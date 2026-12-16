@@ -5,13 +5,13 @@ import json
 import os
 from pathlib import Path
 import platform
-import re
 import subprocess
 import sys
 
 from vectors import assemble, sources
 from receipt import integration, results, transcript
 from mutate import edits
+from parity import completed
 
 home = Path(__file__).resolve().parents[1]
 env = os.environ
@@ -102,11 +102,10 @@ def clock():
 
 def replay(rows):
     program = assemble(sources(home.parent), rows)
-    result = run([laser, 'test', 'tests.lsrk', '--target=native64'], 2, log='tests.log')
-    count, total = re.search(r'(\d+)/(\d+) passed', result).groups()
-    expected = len(re.findall(r'^pub fn test_', program, re.M))
-    assert int(count) == int(total) == expected and expected > 0
-    print(result, flush=True)
+    result = run([laser, 'test', 'tests.lsrk', '--target=native64', '--json'], 2, log='tests.log')
+    count, failed = completed('tests.lsrk', program, result)
+    assert not failed, failed
+    print(f'{count} three-arm tests passed', flush=True)
     run([laser, 'build', 'driver.lsrk', '--target=wasm32', '--release', '--lean',
          '-o', 'driver.wasm'], 2, log='driver.log')
     print(run(['node', home/'oracle/wasm.mjs'], 2), flush=True)
