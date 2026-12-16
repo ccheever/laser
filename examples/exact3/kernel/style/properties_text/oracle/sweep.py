@@ -110,6 +110,25 @@ def fingerprint(name,digest):
         key.update(file.read_bytes())
     return [name+'.lsrk',digest,key.hexdigest()]
 
+def material(name,out):
+    body=''.join((out/f).read_text() for f in ('prefix',name+'.lsrk','suffix'))
+    executable='\n'.join(line for line in body.splitlines() if line.strip() and not line.startswith('//'))
+    return [hashlib.sha256((text+os.environ['K_PIN']).encode()).hexdigest() for text in (body,executable)]
+
+def record(folder):
+    # The runner can be interrupted. Reject any incomplete results or
+    # recreated input whose stored digest differs from the original run.
+    output=['file\treplay_sha256\trunner_sha256\tcode_sha256\tsource_sha256\tseeded\trefused\ttimeout\tequivalent']
+    for file in (here.parent/'SOURCES.txt').read_text().splitlines():
+        name=Path(file).stem
+        out=folder/name
+        raw,executable=material(name,out)
+        assert raw==(out/'digest').read_text().strip()
+        source=hashlib.sha256((out/file).read_bytes()).hexdigest()
+        row=fingerprint(name,raw)+[executable,source]+counts(name,folder/(name+'.tsv'))
+        output.append('\t'.join(map(str,row)))
+    (here/'sweeps.tsv').write_text('\n'.join(output)+'\n')
+
 def verify(work):
     data=rows(here/'sweeps.tsv')
     files=(here.parent/'SOURCES.txt').read_text().splitlines()
@@ -119,19 +138,32 @@ def verify(work):
         name=Path(row['file']).stem
         out=work/'sweeps'/name
         key=fingerprint(name,stage(name,out))
-        cached=key==[row[k] for k in ('file','replay_sha256','runner_sha256')]
+        source=hashlib.sha256((out/row['file']).read_bytes()).hexdigest()
         n=[int(row[k]) for k in ('seeded','refused','timeout','equivalent')]
-        if not cached:
-            n=run_sweep(name,out)
         assert 0<n[0]<=40 and sum(n[1:])==n[0]
-        result[name]=dict(cached=cached,replay_sha256=key[1],runner_sha256=key[2],
+        if source!=row['source_sha256']:
+            n=run_sweep(name,out)
+            status='fresh'
+        elif key==[row[k] for k in ('file','replay_sha256','runner_sha256')]:
+            status='verified'
+        else:
+            # Follow the steering instruction to sweep only edited files.
+            # A different linked fixture is never a cache hit.
+            result[name]=dict(status='archived',replay_sha256=key[1],previous_sha256=row['replay_sha256'],
+                              same_code=material(name,out)[1]==row['code_sha256'])
+            continue
+        result[name]=dict(status=status,replay_sha256=key[1],runner_sha256=key[2],
                           seeded=n[0],refused=n[1],timeout=n[2],equivalent=n[3])
     return result
 
 if __name__=='__main__':
+    if sys.argv[1]=='record':
+        record(Path(os.environ['CARGO_TARGET_DIR'])/'sweep')
+        sys.exit()
     name=sys.argv[1]
     out=Path(os.environ['CARGO_TARGET_DIR'])/'sweep'/name
     digest=stage(name,out)
+    (out/"digest").write_text(digest+"\n")
     print(digest,flush=True)
     if len(sys.argv)>2:
         print(*fingerprint(name,digest),*run_sweep(name,out),sep='\t')
