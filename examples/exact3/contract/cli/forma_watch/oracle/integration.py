@@ -20,7 +20,7 @@ def install():
     checksum=hashlib.sha256((work/'libwatch.a').read_bytes()).hexdigest()
     (src/'main.rs').write_text((rust/'contract/cli/src/main.rs').read_text()+'\nmod fw; // '+checksum+'\n')
     assert not (rust/'contract/cli/build.rs').exists()
-    (cli/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("WATCH_LIB"));println!("cargo:rustc-link-lib=static=watch");}\n')
+    (cli/'build.rs').write_text('fn main(){println!("cargo:rerun-if-changed=build.rs");println!("cargo:rustc-link-search=native={}",env!("WATCH_LIB"));println!("cargo:rustc-link-lib=static=watch");}\n')
     s=splice(original('check'),'#[derive(Default)]\npub(super) struct Checker','/// What the background build reads',(adapter/'checker.rs').read_text())
     s=splice(s,'impl Checker {\n    /// A retention build made','#[cfg(test)]\nmod tests','')
     s=splice(s,'    match fingerprint(&job.dir','\n}', '''    let after = fingerprint(&job.dir,&job.inputs,&job.manifests)==job.print;
@@ -66,7 +66,7 @@ def reset():
     for name in ['main','forma_walk','forma_check','forma_scrub']:
         path=src/(name+'.rs')
         shutil.copy(rust/'contract/cli/src'/path.name,path)
-    for path in (src/'fw.rs',cli/'build.rs'):
+    for path in (src/'fw.rs',cli/'build.rs',cli/'tests/fw_watch_capture.rs'):
         assert not (rust/'contract/cli'/path.relative_to(cli)).exists()
         path.unlink(missing_ok=True)
     if not (tree/'.git').exists():
@@ -165,9 +165,12 @@ def binding_source():
     def inject(m):
         return m[0]+'''
     if let Some(path)=std::env::var_os("FW_SUCCESS_LOG") {
+        static SEEN:std::sync::Once=std::sync::Once::new();
+        SEEN.call_once(||{
         use std::io::Write;
         let mut file=std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap();
         file.write_all(b"'''+m[1]+'''\\n").unwrap();
+        });
     }
 '''
     code=re.sub(r'pub fn (cli_\w+)\([^\n]+\n[\s\S]*?LaserError::from_status\(st\)\?;',inject,code)
@@ -194,5 +197,9 @@ def trace():
 
 if __name__=='__main__':
     for step in sys.argv[1:]:
-        if step=='trace':trace()
+        if step=='capture':
+            import capture
+            os.environ['CARGO_PROFILE_TEST_OPT_LEVEL']='1'
+            capture.run()
+        elif step=='trace':trace()
         else:run_side(step)
