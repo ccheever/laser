@@ -1273,6 +1273,34 @@ fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload:
       h=cs_probe_optional_expr(hash: h, id: as_u32(payload[field.start+1]), edit right:, payload:)
   return h
 
+fn cs_probe_derive_calls(start, expr: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  var id=expr
+  while true:
+    let call=right.at(id)
+    if call.tag!=10: break
+    h=cs_probe_word(hash: h, id: as_u32(payload[call.start]), spans:, bytes:)
+    let args=as_u32(payload[call.start+1])
+    let first=spans[args*2]
+    let end=spans[args*2+1]
+    h=h*%257+%(end-first)
+    if first==end: break
+    for j in first..<end:
+      h=cs_probe_optional_expr(hash: h, id: items[j], edit right:, payload:)
+      let arg=right.at(items[j])
+      if arg.tag==21:
+        let params=as_u32(payload[arg.start])
+        for k in spans[params*2]..<spans[params*2+1]:
+          h=cs_probe_word(hash: h, id: items[k], spans:, bytes:)
+        h=cs_probe_optional_expr(hash: h, id: as_u32(payload[arg.start+1]), edit right:, payload:)
+      else if arg.tag==0:
+        let bits=payload[arg.start]
+        h=(h*%257+%as_u32(bits&4294967295))*%257+%as_u32(bits>>32)
+      else if arg.tag==1:
+        h=cs_probe_word(hash: h, id: as_u32(payload[arg.start]), spans:, bytes:)
+    id=items[first]
+  return h
+
 fn cs_probe_tools(start, node: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
   let c=right.at(node)
@@ -1297,6 +1325,7 @@ fn cs_probe_tools(start, node: u32, edit right: Arena[CsAstEntry], payload: Slic
     h=cs_probe_optional_expr(hash: h, id: as_u32(payload[binding.start+1]), edit right:, payload:)
     let site=right.at(as_u32(payload[binding.start+2]))
     h=h*%257+%as_u32(payload[site.start])
+    h=cs_probe_derive_calls(start: h, expr: as_u32(payload[binding.start+1]), edit right:, payload:, spans:, items:, bytes:)
   let clauses=as_u32(payload[c.start+14])
   for i in spans[2*clauses]..<spans[2*clauses+1]:
     let clause=right.at(items[i])
@@ -1929,3 +1958,6 @@ fn test_cs_read_tool() -> bool:
 
 fn test_cs_read_component_rules() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  requires ready\n  always \x22a\x22:\n    expect state x == false\n", digest: 3289924430)
+
+fn test_cs_read_query() -> bool:
+  return cs_probe_view_fields(src: b"component List:\n  query result = from t in rows where t.active order by t.age desc limit 5\n", digest: 1239713559)

@@ -158,6 +158,30 @@ fn optional_expr(add: &mut impl FnMut(u32), expr: Option<&contract_syntax::Expr>
     }
 }
 
+fn derive_calls(add: &mut impl FnMut(u32), mut e: &contract_syntax::Expr) {
+    use contract_syntax::Expr;
+    while let Expr::Call(name, args, _) = e {
+        word(add, name);
+        add(args.len() as u32);
+        for arg in args {
+            optional_expr(add, Some(arg));
+            match arg {
+                Expr::Arrow { params, body, .. } => {
+                    for param in params {
+                        word(add, param);
+                    }
+                    optional_expr(add, Some(body));
+                }
+                Expr::Number(n, _) => number(add, *n),
+                Expr::Str(s, _) => word(add, s),
+                _ => {}
+            }
+        }
+        let Some(first) = args.first() else { break };
+        e = first;
+    }
+}
+
 fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
     use contract_syntax::TypeExpr;
     if let Some(routes) = &file.routes {
@@ -211,6 +235,7 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             word(add, &binding.name);
             optional_expr(add, Some(&binding.expr));
             add(binding.span.line);
+            derive_calls(add, &binding.expr);
         }
         for clause in &c.requires {
             add(75);

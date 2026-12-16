@@ -547,6 +547,8 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"state"): field=5
     if cs_p_at_ident(p:, tokens:, text:, word: b"derive"): field=7
+    let query=cs_p_at_ident(p:, tokens:, text:, word: b"query")
+    if query: field=7
     if cs_p_at_ident(p:, tokens:, text:, word: b"resource"): field=8
     if cs_p_at_ident(p:, tokens:, text:, word: b"mutation"): field=9
     if cs_p_at_ident(p:, tokens:, text:, word: b"action"): field=10
@@ -562,7 +564,9 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     if field!=0:
       var id=CS_NONE
       var persist=CS_NONE
-      if field==8:
+      if query:
+        id=cs_source_query(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      else if field==8:
         id=cs_source_resource(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)
       else if field==11:
         id=cs_source_task(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a: decl, edit q:)

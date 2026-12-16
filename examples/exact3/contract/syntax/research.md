@@ -2956,3 +2956,10 @@ derive's name and expression site. Two existing expected hashes
 changed with this projection. The Rust oracle recomputed all 31
 literal cases. The new expectations passed on all three engines
 (66/66) and 2755 native responses matched Wasm.
+
+Each query produces a derive using the ordinary expression rows for
+calls and arrows. Clause spans remain on the generated expressions.
+The oracle walks each leading chain of calls to check argument
+order, arrow parameters, body sites, descending sort and slice
+offsets. All 52 added cases matched Rust. All 67 tests passed on
+three engines and 2807 native responses matched Wasm.

@@ -257,3 +257,54 @@ fn cs_source_app(first: u32, discard: bool, edit p: CsParser, tokens: Slice[u32]
   let root=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
   let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 98, tag: 0, n: 3, a: root, b: list, c: at, d: 0, e: 0, g: 0)
+
+// Query clauses create ordinary expressions without a second parse.
+// The clause token supplies the position for the generated call and
+// its arrow, sort direction or zero offset.
+fn cs_source_query_call(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], f: Slice[u32], word: Slice[u8], source, expr: u32) -> u32:
+  let at=cs_ex_token_span(tokens:, i: f[11])
+  var ids: FixedArray[u32,3]=fixed_new()
+  ids[0]=source
+  var n: u32=2
+  var size=word.len
+  if f[21]==3:
+    ids[1]=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits: 0, at:)
+    ids[2]=expr
+    n=3
+  else:
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[14])
+    var one: FixedArray[u32,1]=fixed_new()
+    one[0]=name
+    let params=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: one.as_slice())
+    ids[1]=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 21, a: params, b: expr, c: 0, d: 0, at:)
+    if f[21]==2:
+      // The reply contains two zero-separated spellings.
+      size=6
+      let desc=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: word.tail(size+1))
+      ids[2]=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 1, a: desc, b: 0, c: 0, d: 0, at:)
+      n=3
+  let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: word.take(size))
+  let args=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: ids.as_slice().take(n))
+  return cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 10, a: label, b: args, c: 0, d: 0, at:)
+
+fn cs_source_query(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  var f: FixedArray[u32,32]=fixed_new()
+  var fields: FixedArray[u32,1]=fixed_new()
+  var value=CS_NONE
+  var expr=CS_NONE
+  while true:
+    let r=cs_p_parse_query_member(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: fields.as_mut_slice(), keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==0: break
+    if r.status==CS_VIEW_EXPR:
+      expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if expr==CS_NONE: return CS_NONE
+      if r.value==0: value=expr
+    else if r.status==136:
+      value=cs_source_query_call(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, f: f.as_slice(), word: msg.take(f[3]), source: value, expr:)
+      if value==CS_NONE: return CS_NONE
+    else: return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: f[10], c: 0): return CS_NONE
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
+  let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: value, c: at, d: 0, e: 0, g: 0)

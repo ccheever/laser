@@ -445,6 +445,9 @@ adapter, fixture or host parsing callback enters the module.
   also contributes a type 41 derive in clause order to field 7.
   Field 14 holds type 75 requires clauses and field 15 holds type
   71 properties with the same representation as File field 24.
+  A query contributes one type 41 derive to field 7. Its expression
+  uses ordinary filter, sortBy and slice calls, with the original
+  clause tokens supplying the generated expression spans.
   File field 7 holds type 29 constant styles. Attribute rows in field
   3 preserve order and spelling. A disabled line is parsed and removed
   before checking duplicates across the style. Inheritance, parameters,

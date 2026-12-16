@@ -29,6 +29,20 @@ const cases = [
       'never refuses "bare":','always "bad":\n    expect old()',
       '/- requires\n  state value = 2','/- always "bad":\n    stray\n  state value = 2'
   ].map(body=>'component App:\n  '+body+'\n'),
+  ...['', ' where t.active', ' where t.age > 19'].flatMap(where=>
+    ['', ' order by t.name',' order by t.age desc', ' order by t.cost asc'].flatMap(order=>
+      ['', ' limit 5', ' limit count+1'].map(limit=>
+        'component List:\n  query result = from t in rows'+where+order+limit+'\n'))),
+  ...['from i in items\n    where i.ok\n    order by i.name desc\n    limit 4',
+      '\n    from row in result\n    where row.ok\n    limit 1',
+      'from i in items limit 3 order by i', 'from i in items order down', 'from i in items order by',
+      'from i in items where', 'from i in items limit', 'foo', 'from', 'from r', 'from r in'
+  ].map(body=>'component List:\n  query visible = '+body+'\n'),
+  'component List:\n  query foo = from n in f(1) where q(n)\n  members "extra"\n',
+  'component List:\n  /- query foo = from n in rows where ready\n  members "extra"\n',
+  'component List:\n  query foo = from n in rows; state z = 2\n',
+  'component List:\n  query foo\n',
+  'component List:\n  query = x\n',
   ...sections,
   ...['mount','when ready','when true','key=revision','when open key=track.id'].flatMap(
     gate=>['play(tracks)', 'play(tracks, bpm=120, ended=done)', 'play([track], swing=n+1, loop=true)',
