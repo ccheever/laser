@@ -172,3 +172,15 @@ ran each binary six times in alternating order. All 48 measured steps
 passed. Only the mixed image called web_census_replacements. The
 cause of the slow runs remains unresolved. The original failures,
 test limits and partial coverage remain in place.
+
+## Diagnostic dependency after the full run
+
+Merge cf2c777adb updated the diagnostic owner's fixture handling. The
+[post-merge comparison](oracle/postmerge-vectors.json) is the direct
+output of ./check.sh vectors. Both Lean targets still approved 404 of
+603 sites. All 450 tests passed on each arm, Rust regenerated the same
+386 vectors and matched 20,112,064 generated results. The harness
+detected 156 binding faults and refused all 38 seeded K changes.
+The Wasm replay grew from 543,384 to 544,680 bytes. The full Cargo
+integration figures above remain those from f0e9ebe13a. The post-merge
+comparison runs the Rust harvest and K replay only.
