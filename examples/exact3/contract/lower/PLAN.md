@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc. The 28 directories in [GROUPS.tsv](GROUPS.tsv) partition
 186 files and 76,949 lines including tests and build code. The count follows
 the assignment's newline split. Each directory has one writer. The lead
-writes foundation, tags, styles, types.lsrk and the aggregate files at this level. Put
+writes foundation, tags, styles, shared, types.lsrk and the aggregate files at this level. Put
 each other group's source, join order, oracle, check, evidence, coverage
 rows and research in its own directory. Integrate by Rust path. Preserve the
 unmodified Rust tests. A group can start with constructed input rows when
@@ -11,12 +11,22 @@ its required interfaces exist. The last group runs the whole pipeline.
 Cross-cutting integration tests stay with their owning group until all
 cases replay, including those needing entry. No credit for declarations.
 
+Attributes can start with scroll bounds using values/flex.lsrk and
+values/literals.lsrk, and with table projection using the tag catalog.
+The controls edge remains for the placeholder refusal in attrs.rs.
+Elements needs the attribute and component dispatch interfaces. Entry
+needs the element dispatcher. Those two groups remain downstream.
+
 ## Frozen interface
 
 [types.lsrk](types.lsrk) SHA-256
 `72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638`
-is the sole source of shared declarations. Bring layout changes to the lead.
-Native and Wasm consumers import individual names on 2f0700f0 and 9d7587d8.
+defines the 143 frozen projections. Update 6 additions live under
+[shared](shared), with one defining module per record and a stable
+[export list](EXPORTS.md). Published layouts stay fixed. A changed
+layout needs a new record. The flattened build keeps arena functions
+internal. The sibling tests exercise the public imports directly.
+Native and Wasm consumers import individual names on 2f0700f0, 9d7587d8, 91ed8193 and 335a4d45.
 Stage the frozen sibling in scratch and use
 `from "types.lsrk" import ClOperand`. Record arguments and results
 can cross that boundary. The three-module probe calls a constructor
@@ -203,7 +213,38 @@ path. Plan paths and sources in group vendor trees correspond to
 plan/semantics/paths and plan/semantics/sources in the lead snapshot.
 Styles adds Forma types, core name, lex, conditions and grammar and
 values/measure for token names. Subsequent copies must match after import removal and
-final newline normalization. Any other difference stops the join.
+final newline normalization. The 549c1a092f merge brought old color
+and motion copies in two group trees. Use the root vendor files for
+these two modules. The group's standalone check retains its snapshot.
+Motion moved modules into subdirectories. Lower uses its existing
+flat names. [The replacement list](oracle/vendor-aliases.tsv) pins
+both sides of each reviewed difference. The old color decimal parser
+has no replacement file because the current parser uses exact-num.
+An unlisted difference or changed replacement stops the join.
+The design group has private reuse and publish helpers with the same
+spellings as shared job operations. Qualify those two private helpers
+during flattening. Public sibling names and signatures stay fixed.
+The e8e8008207 merge adds controls and diagnostics snapshots matching
+already reviewed color and motion hashes. Pin their paths too.
+
+### Elements and entry can start at e8e8008207
+
+All six elements dependencies have production slices. Begin the node
+walk with shared/views.lsrk and the frozen ClElementStep. Handle tags,
+control context and child requests in that order. Keep explicit
+requests for unresolved target, expression and Plan services.
+
+Entry can start against ClLowering, ClLowerCx, ClLowerCapture and the
+frozen ClElementStep while elements starts. Implement the checked job
+lifetime, package queries and refusal merge independently. Lend the
+same generation to every request. Defer a successful result until
+the real elements dispatcher and builder complete. A placeholder
+reply cannot be used to claim a replay or a successful lowering.
+
+The groups, graphics, controls and diagnostics ledgers now have
+complete or replayed rows at rung 3 throughout. Their group checks
+remain part of every combined check. Navigation still needs the
+higher rung.
 
 ### Components and graphics can start at 656e49ae2
 

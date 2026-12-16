@@ -1,0 +1,45 @@
+fn cl_components_test_key(code,line,col: u32, want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  let n=cl_sharing_key(limit: code,line:,col:,edit dst: dst.as_mut_slice())
+  if n!=want.len: return false
+  return cl_same(a: dst.as_slice().take(n),b: want)
+
+pub fn test_cl_components_regions() -> bool:
+  facets no_gc, fuel
+  var jobs: FixedArray[u32,9]=fixed_new()
+  var bytes: FixedArray[u8,2]=fixed_new()
+  if cl_sharing_key(limit: 0,line: 0,col: 0,edit dst: bytes.as_mut_slice())!=0: return false
+  if cl_sharing_key(limit: 1,line: 1,col: 2,edit dst: bytes.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_region(kind: 3,origin: true,sites: true,route: true,edit jobs: jobs.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_region(kind: 0,origin: true,sites: true,route: true,edit jobs: jobs.as_mut_slice().take_mut(8))!=CL_NONE: return false
+  for mask in 0..<8:
+    let origin=(mask&1)!=0
+    let sites=(mask&2)!=0
+    let route=(mask&4)!=0
+    for k in 0..<3:
+      let n=cl_sharing_region(kind: k,origin:,sites:,route:,edit jobs: jobs.as_mut_slice())
+      if jobs[0]!=k+1: return false
+      var p: u32=3
+      if k==1:
+        if jobs[1]!=4 or jobs[2]!=6 or jobs[3]!=9: return false
+        p=4
+        if origin:
+          if jobs[p]!=11: return false
+          p+=1
+      else:
+        if jobs[1]!=5+k or jobs[2]!=8+k: return false
+      if sites:
+        if jobs[p]!=12: return false
+        p+=1
+      if k==1:
+        if jobs[p]!=13: return false
+        p+=1
+      else:
+        if jobs[p]!=14+k/2 or jobs[p+1]!=16: return false
+        p+=2
+      if route and k!=2:
+        if jobs[p]!=18-k: return false
+        p+=1
+      if p!=n: return false
+  return true

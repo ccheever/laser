@@ -1,0 +1,10 @@
+// The offsets describe one row in the caller's contiguous borrow.
+pub record WebDesignImport:
+	start: u32
+	body: u32
+	end: u32
+
+pub record WebDesignComponent:
+	rank: u32
+	start: u32
+	end: u32

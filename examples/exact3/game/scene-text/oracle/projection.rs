@@ -6,6 +6,45 @@ pub fn run(record: bool) {
     ];
     let mut count = 0;
     for i in 0..if record { 192 } else { 1_000_000 } {
+        // Compare the sequence of requested visits with Rust iterator
+        // semantics, including the first lookup or value failure on each side.
+        let compare = i & 1 == 0;
+        let lengths = [(i / 2 % 7) as u32, (i / 14 % 5) as u32];
+        let missing = (i / 70 % 10) as u32;
+        let invalid = (i / 700 % 10) as u32;
+        let fail_side = (i / 7000 % 2) as u32;
+        let mut job = k::StScan::default();
+        let mut ok = true;
+        let mut seen = vec![];
+        let valid = loop {
+            let count = lengths[job.side as usize];
+            let request = k::st_scan(&mut job, compare, count, ok).unwrap();
+            let id = (job.side, job.row);
+            match request {
+                1 => (),
+                2 => ok = id != (fail_side, missing),
+                4 => ok = id != (fail_side, invalid),
+                3 | 5 => {
+                    assert_eq!(request, if compare {5} else {3});
+                    seen.push(id);
+                    assert!(seen.len() <= 10);
+                }
+                6 => break true,
+                7 => break false,
+                _ => panic!(),
+            }
+        };
+        let mut want = vec![];
+        let complete = (0..=u32::from(compare)).all(|side| {
+            (0..lengths[side as usize]).all(|row| {
+                let id = (side, row);
+                if id == (fail_side, missing) { return !compare; }
+                if compare && id == (fail_side, invalid) { return false; }
+                want.push(id);
+                true
+            })
+        });
+        assert_eq!((valid, seen), (complete, want));
         let role = if i % 2 == 0 { 3 } else { 4 };
         let [ty, key, f, file, raw, canonical] =
             std::array::from_fn(|_| cases[random(&mut seed) % cases.len()]);

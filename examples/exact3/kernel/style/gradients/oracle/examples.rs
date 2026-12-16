@@ -142,12 +142,101 @@ fn place(s: &str, w: f32, h: f32) {
         &u32s(&colors),
     )
 }
+// Exercise authored values directly, including signed motion lanes and
+// IDs which must never be looked up for an ordinary placement.
+fn typed_placement(case: u32, dark: bool) {
+    use ColorValue::*;
+    use StopUnit::*;
+    let tiny = case == 4;
+    let colors = if tiny {
+        vec![
+            LightDark(Color(0x102030ff), Color(0x3f0f1f20)),
+            Wide(523),
+            Wide(91),
+            Fixed(Color(0xfefcfaf0)),
+        ]
+    } else {
+        vec![
+            Fixed(Color(0xffffffff)),
+            LightDark(Color(0x011ce088), Color(0xabcdef99)),
+            Role(255),
+            Platform(65535),
+            Wide(548),
+            Moving([-32768, -7, 32767], 145),
+            Profiled(61239),
+        ]
+    };
+    let mut g = Gradient {
+        kind: GradientKind::Linear(Direction::Angle(90.)),
+        repeating: case >= 2,
+        interpolation: Some(exact_color::Interpolation::OKLAB),
+        stops: colors
+            .into_iter()
+            .enumerate()
+            .map(|(i, color)| Stop {
+                color,
+                unit: match (case, i) {
+                    (1, 1) => Auto,
+                    (1, 3) => Px,
+                    _ => Percent,
+                },
+                at: match case {
+                    0 if i == 0 => -0.0,
+                    3 => 25.0,
+                    4 => i as f32 / 4096.,
+                    _ => i as f32 * 8.,
+                },
+            })
+            .collect(),
+    };
+    let mut input = u32s(&geometry(g.geometry(125., 76.)));
+    input.extend(u64s(&positions(&g.stops)));
+    for s in &g.stops {
+        input.extend(u32s(&authored(s.color)))
+    }
+    let calls = std::cell::RefCell::new(vec![]);
+    let (placed, geom) = g.placed_with(125., 76., dark, &|id| {
+        calls.borrow_mut().push(id);
+        None
+    });
+    assert!(!placed.repeating);
+    assert_eq!(placed.kind, g.kind);
+    let mut t = u32s(&geometry(geom));
+    t.extend(u32s(&[placed.interpolation.is_some() as u32]));
+    if let Some(h) = placed.interpolation {
+        assert_eq!(Some(h), g.interpolation)
+    }
+    for s in &placed.stops {
+        assert_eq!(s.unit, Percent);
+        t.extend(u32s(&[s.at.to_bits()]));
+        t.extend(u32s(&authored(s.color)));
+    }
+    let mut trace = vec![];
+    if tiny {
+        assert_eq!(&*calls.borrow(), &[523, 91]);
+        // Record the arguments and answer of the external gradient resolver.
+        g.repeating = false;
+        for (i, s) in g.stops.iter_mut().enumerate() {
+            s.at = (i as f32 / 3.) * 100.
+        }
+        trace.extend(u64s(&positions(&g.stops)));
+        trace.extend(u64s(&pixels(&g.resolved_with(dark, &|_| None))));
+    } else {
+        assert!(calls.borrow().is_empty());
+    }
+    emit(8, (case >= 2) as u32, &input, &t, &trace)
+}
+
 fn main() {
     if let Some(s) = std::env::args().nth(1) {
         place(&s, 0., 0.);
         return;
     }
 
+    for case in 0..=4 {
+        typed_placement(case, false)
+    }
+    typed_placement(4, true);
     for hex in include_str!("gradients_cases.inc").lines() {
         let b = (0..hex.len())
             .step_by(2)

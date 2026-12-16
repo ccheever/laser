@@ -11,50 +11,133 @@ pub const SURFACE_ARGUMENTS_FILE: &str = include_str!("publish_surface_path.txt"
 type Args = BTreeMap<String, Vec<String>>;
 type Keys = BTreeMap<String, Args>;
 
-// Each host read completes exactly one K request. Only construct native
-// return types after the whole projection succeeded.
-fn read(root: &Path, keys: bool) -> Result<Option<(Args, Keys)>, CompileError> {
+type Maps = Result<Option<(Args, Keys)>, CompileError>;
+
+fn refusal(path: &Path, message: String) -> CompileError {
+    let mut words = [0; 6];
+    assert_eq!(cli_k::cli_surface_failure(false, &mut words).unwrap(), 0);
+    crate::publication::diagnostic::error(words, message, &[path])
+}
+
+// No K slice can describe a wider document. Keep the original I/O snapshot
+// (including path and byte offsets) for this explicitly partial Rust path.
+fn wide(path: &Path, keys: bool, bytes: &[u8]) -> Maps {
+    if keys {
+        return Ok(Some((
+            Args::new(),
+            serde_json::from_slice(bytes).unwrap_or_default(),
+        )));
+    }
+    let json: serde_json::Value =
+        serde_json::from_slice(bytes).map_err(|e| refusal(path, e.to_string()))?;
+    let args = json.as_object().and_then(|surfaces| {
+        surfaces
+            .iter()
+            .map(|(name, args)| {
+                let fields: Option<Vec<_>> = args
+                    .as_array()?
+                    .iter()
+                    .map(|arg| Some(arg.get("name")?.as_str()?.to_owned()))
+                    .collect();
+                Some((name.clone(), fields?))
+            })
+            .collect::<Option<Args>>()
+    });
+    args.map(|a| Some((a, Keys::new()))).ok_or_else(|| {
+        refusal(
+            path,
+            "expected surface names mapped to argument declarations with a `name` string".into(),
+        )
+    })
+}
+
+fn loan<T: Default + Clone>(size: usize) -> Option<Vec<T>> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(size).ok()?;
+    v.resize(size, T::default());
+    Some(v)
+}
+
+const ABI_LIMIT: usize = u32::MAX as usize;
+fn capacity(input: usize, previous: usize, limit: usize) -> Option<usize> {
+    let ceiling = input.saturating_mul(8).saturating_add(256).min(limit);
+    let next = if previous == 0 {
+        input.max(256)
+    } else {
+        previous.saturating_mul(2)
+    };
+    (input <= limit && previous < ceiling).then_some(next.min(ceiling))
+}
+
+fn read(root: &Path, keys: bool) -> Maps {
     let mut relative = [0; 64];
-    let len =
-        cli_k::cli_surface_read(keys, 0, &[], &mut [], &mut [], &mut [], &mut relative).unwrap();
-    let path = root.join(std::str::from_utf8(&relative[..len as usize]).unwrap());
+    let name = cli_k::cli_surface_read(keys, 0, &[], &mut [], &mut [], &mut [], &mut relative)
+        .ok()
+        .and_then(|n| relative.get(..usize::try_from(n).ok()?))
+        .and_then(|b| std::str::from_utf8(b).ok())
+        .ok_or_else(|| refusal(root, "invalid surface path request".into()))?;
+    let path = root.join(name);
     let (state, input) = match std::fs::read(&path) {
         Ok(bytes) => (1, bytes),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (2, Vec::new()),
         Err(e) => (3, e.to_string().into_bytes()),
     };
-    let mut cap = input.len().max(256);
-    loop {
-        let mut rows = vec![0; cap];
-        let mut doc = vec![0; cap];
-        let mut projection = vec![0; cap];
-        let mut strings = vec![0; cap];
-        let n = cli_k::cli_surface_read(
+    decode(
+        &path,
+        keys,
+        state,
+        &input,
+        ABI_LIMIT,
+        cli_k::cli_surface_read,
+    )
+}
+
+fn decode(
+    path: &Path,
+    keys: bool,
+    state: u32,
+    input: &[u8],
+    limit: usize,
+    mut call: impl FnMut(
+        bool,
+        u32,
+        &[u8],
+        &mut [u32],
+        &mut [u8],
+        &mut [u8],
+        &mut [u8],
+    ) -> Result<i64, cli_k::LaserError>,
+) -> Maps {
+    let invalid = || refusal(path, "invalid surface projection".into());
+    let mut previous = 0;
+    while let Some(cap) = capacity(input.len(), previous, limit) {
+        previous = cap;
+        let (Some(mut rows), Some(mut doc), Some(mut projection), Some(mut strings)) =
+            (loan(cap), loan(cap), loan(cap), loan(cap))
+        else {
+            break;
+        };
+        let n = call(
             keys,
             state,
-            &input,
+            input,
             &mut rows,
             &mut doc,
             &mut projection,
             &mut strings,
         )
-        .unwrap();
+        .map_err(|_| invalid())?;
         match n {
-            -1 => {
-                cap *= 2;
-                continue;
-            }
+            -1 => continue,
             -3 => return Ok(None),
             -2 => {
-                return Err(CompileError {
-                    pass: "analyze",
-                    id: "analyze-surface-declaration".into(),
-                    message: String::from_utf8(strings[..rows[0] as usize].to_vec()).unwrap(),
-                    span: Default::default(),
-                    file: Some(path.as_path().into()),
-                    related: Box::new([]),
-                });
+                let bytes = strings.get(..rows[0] as usize).ok_or_else(invalid)?;
+                return Err(refusal(
+                    path,
+                    String::from_utf8(bytes.to_vec()).map_err(|_| invalid())?,
+                ));
             }
+            n if n < 0 || n as usize > rows.len() || n % 3 != 0 => return Err(invalid()),
             _ => {}
         }
         let mut args = Args::new();
@@ -93,6 +176,11 @@ fn read(root: &Path, keys: bool) -> Result<Option<(Args, Keys)>, CompileError> {
         }
         return Ok(Some((args, actions)));
     }
+    if state == 1 {
+        wide(path, keys, input)
+    } else {
+        Err(invalid())
+    }
 }
 
 pub(super) fn arguments(app_root: &Path) -> Result<Option<Args>, CompileError> {
@@ -100,7 +188,8 @@ pub(super) fn arguments(app_root: &Path) -> Result<Option<Args>, CompileError> {
 }
 pub(super) fn keys(app_root: &Path) -> Keys {
     read(app_root, true)
-        .unwrap()
+        .ok()
+        .flatten()
         .map(|v| v.1)
         .unwrap_or_default()
 }
@@ -188,25 +277,63 @@ pub(super) fn newer_rust_than(root: &Path, decl: &str) -> Option<PathBuf> {
 #[path = "publish_plan_loan.rs"]
 mod loan;
 
+fn lint(message: String) -> BakeError {
+    let mut words = [0; 6];
+    assert_eq!(cli_k::cli_surface_failure(true, &mut words).unwrap(), 0);
+    assert_eq!(words[0], 3);
+    assert_eq!(&words[2..], &[0, 0, u32::MAX, 0]);
+    BakeError::Lint {
+        site: None,
+        id: crate::publication::diagnostic::IDS[words[1] as usize],
+        message,
+    }
+}
+fn fallback_shape(plan: &Plan) -> Result<(), BakeError> {
+    wide_shape(plan).map_err(|error| match error {
+        BakeError::Lint { message, .. } => lint(message),
+        other => other,
+    })
+}
+
 pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
+    // Guard the packed table extent before narrowing any offset.
+    let size = 124u128
+        + plan
+            .strings
+            .iter()
+            .map(|s| s.len() as u128 + 4)
+            .sum::<u128>()
+        + 20 * plan.types.len() as u128
+        + 8 * plan.fields.len() as u128
+        + 32 * plan.resources.len() as u128
+        + 8 * plan.args.len() as u128
+        + 12 * plan.derives.len() as u128
+        + plan.code.len() as u128
+        + 4 * plan.surfaces.len() as u128;
+    if size > ABI_LIMIT as u128 {
+        return fallback_shape(plan);
+    }
     let doc = loan::surface_loan(plan);
-    let mut dst = vec![0; 256];
-    let mut detail = vec![0; 256];
-    loop {
-        match cli_k::cli_surface_plan(&doc, &mut detail, &mut dst).unwrap() {
+    let mut previous = 0;
+    while let Some(cap) = capacity(doc.len(), previous, ABI_LIMIT) {
+        let size = if previous == 0 { 256 } else { cap };
+        previous = size;
+        let (Some(mut dst), Some(mut detail)) = (loan(size), loan(size)) else {
+            break;
+        };
+        let Ok(code) = cli_k::cli_surface_plan(&doc, &mut detail, &mut dst) else {
+            break;
+        };
+        match code {
             0 => return Ok(()),
-            -1 => {
-                detail.resize(detail.len() * 2, 0);
-                dst.resize(dst.len() * 2, 0);
-            }
+            -1 => continue,
+            n if n < 0 || n as usize > size => break,
             n => {
-                return Err(BakeError::Lint {
-                    site: None,
-                    id: "bake-surface-record",
-                    message: String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec())
-                        .unwrap(),
-                });
+                return Err(lint(
+                    String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap(),
+                ));
             }
         }
     }
+    fallback_shape(plan)
 }

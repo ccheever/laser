@@ -1,0 +1,32 @@
+pub record TuiRootFrameRow:
+	owner: u64
+	token: u64
+	base: u64
+	count: u64
+	cursor: u64
+	parent: u32
+	receiver: u32
+	function: u32
+	flags: u32
+
+pub fn tui_root_frame_create(edit rows: Arena[TuiRootFrameRow],item: TuiRootFrameRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_root_frame_find(rows: Arena[TuiRootFrameRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_root_frame_edit(edit rows: Arena[TuiRootFrameRow],slot: u32,item: TuiRootFrameRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

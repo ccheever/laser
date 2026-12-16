@@ -1,30 +1,62 @@
 """Build generated FFI as a sibling rlib so lower keeps forbid(unsafe_code)."""
 from pathlib import Path
-import os, re, runpy, shutil
+import json, os, re, runpy, shutil
 
-def stage(tree,work,oracle):
+def workspace(tree,work):
     copy=work/'workspace'
     if not copy.exists():
         shutil.copytree(tree,copy,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     package=copy/'contract/lower'
     shutil.rmtree(package)
     shutil.copytree(tree/'contract/lower',package)
+    shutil.copyfile(tree/'Cargo.lock',copy/'Cargo.lock')
+    svg=copy/'host/svg-file'
+    shutil.rmtree(svg)
+    shutil.copytree(tree/'host/svg-file',svg)
+    return copy
+
+# A successful FFI call with a different valid result must also be
+# observable. This catches an adapter that only unwraps the status.
+corruptions={
+    'cl_font_axes_read': ('out_ret>0 && out_ret<4','out_ret=0'),
+    'cl_icons_read_confined': ('out_ret==0 && job[7]==0 && job[6]>0','job[6]=0'),
+}
+
+def stage(tree,work,oracle):
+    copy=workspace(tree,work)
+    package=copy/'contract/lower'
     ffi=copy/'asset-ffi'
     ffi.mkdir(exist_ok=True)
     (ffi/'Cargo.toml').write_text('[package]\nname="asset-ffi"\nversion="0.0.1"\nedition="2024"\n[lib]\npath="lib.rs"\n')
     # Observe entry in the generated wrappers only. Cargo still runs the
     # original inline and external tests without any fixture injection.
     def observed(m):
-        return m[0]+"""
+        fault=''
+        if m[1] in corruptions:
+            cond,change=corruptions[m[1]]
+            fault="""
+        if std::env::var("ASSET_CORRUPT").as_deref()==Ok("%s") && %s {
+            eprintln!("CORRUPT %s");
+            %s;
+        }""" % (m[1],cond,m[1],change)
+        return m[0]+fault+"""
         static SEEN: std::sync::Once = std::sync::Once::new();
         SEEN.call_once(|| {
             if let Some(d) = std::env::var_os("ASSET_TRACE") {
-                std::fs::File::create(std::path::Path::new(&d).join("%s")).unwrap();
+                std::fs::write(std::path::Path::new(&d).join("%s"),
+                    std::env::current_exe().unwrap().to_str().unwrap()).unwrap();
             }
         });""" % m[1]
     code=(work/'abi/assets.rs').read_text()
-    code,hits=re.subn(r'(?m)^pub fn (cl_\w+)\([^\n]*\{',observed,code)
-    assert hits>0
+    code,hits=re.subn(r'(?ms)^pub fn (cl_\w+)\([^\n]*\{[^}]*?(?:(?!^}).)*?LaserError::from_status\(st\)\?;',observed,code)
+    def bypass(m):
+        return m[0]+"""
+        if std::env::var("ASSET_SKIP").as_deref()==Ok("%s") {
+            eprintln!("BYPASS %s");
+            return Err(LaserError::ContractViolation);
+        }""" % (m[1],m[1])
+    code,seeds=re.subn(r'(?m)^pub fn (cl_\w+)\([^\n]*\{',bypass,code)
+    assert hits==seeds and hits>0
     (ffi/'lib.rs').write_text(code)
     (ffi/'build.rs').write_text('''fn main(){
         println!("cargo:rustc-link-search=native={}",std::env::var("ASSET_LIB").unwrap());
@@ -37,8 +69,6 @@ def stage(tree,work,oracle):
     lock=(tree/'Cargo.lock').read_text()
     # Use the SVG provider's own runtime bridge with the common archive.
     svg=copy/'host/svg-file'
-    shutil.rmtree(svg)
-    shutil.copytree(tree/'host/svg-file',svg)
     (work/'svg.rs').write_text('pub use asset_ffi::ffi;\n')
     previous=Path.cwd()
     try:
@@ -79,37 +109,102 @@ def stage(tree,work,oracle):
         assert path.read_text().endswith(after)
     return copy
 
+def private(copy,oracle,run,label):
+    package=copy/'contract/lower/src'
+    shutil.copy(oracle/'private.rs',package/'asset_private.rs')
+    with (package/'lib.rs').open('a') as f:
+        f.write('\n#[cfg(test)] mod asset_private;\n')
+    log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib','asset_private',
+            '--','--nocapture','--test-threads=1',cwd=copy,log=label)
+    rows=re.findall(r'OBS (.*)',log)
+    assert rows and any('forma-icon-duplicate' in row for row in rows),rows[:1]
+    return rows
+
+def tracing(work,package):
+    trace=work/'trace'/package
+    if trace.exists(): shutil.rmtree(trace)
+    trace.mkdir(parents=True)
+    os.environ['ASSET_TRACE']=str(trace)
+    return trace
+
+def require(expected,observed,where):
+    missing=set(expected)-set(observed)
+    if missing: raise AssertionError((where,'K bypassed',sorted(missing)))
+
+def guard(oracle):
+    spec=json.loads((oracle/'required.json').read_text())
+    pattern=r'\b(?:k|asset_ffi)::(cl_\w+)\('
+    calls=set()
+    for file,names in spec['calls'].items():
+        body=(oracle/'adapter'/file).read_text()
+        found=set(re.findall(pattern,body))
+        require(names,found,file)
+        require(found,names,file)
+        calls.update(found)
+    return spec['entries'],calls
+
+def skip(trace,names,run,cwd,arguments):
+    # Replay the exact observing executable with one wrapper returning
+    # before its FFI call. Require both the seeded branch and a test failure.
+    for name in sorted(names):
+        program=(trace/name).read_text()
+        os.environ['ASSET_SKIP']=name
+        os.environ.pop('ASSET_TRACE',None)
+        try:
+            log=run(program,*arguments,cwd=cwd,log='skip_'+name,fail=True)
+            assert 'BYPASS '+name in log,name
+        finally:
+            del os.environ['ASSET_SKIP']
+
 def integrate(tree,work,oracle,run):
     from harvest import runtime
+    expected,calls=guard(oracle)
+    os.environ.pop('ASSET_CORRUPT',None)
+    os.environ.pop('ASSET_SKIP',None)
+    os.environ.pop('ASSET_TRACE',None)
+    original=private(workspace(tree,work),oracle,run,'private_stock')
     stock=runtime(tree,work,oracle,run,'stock')
     copy=stage(tree,work,oracle)
     results={}
     for package in ['contract-lower','exact-core-eval']:
         cmd=['cargo','test','--offline','--locked','-p',package]
-        trace=work/'trace'/package
-        if trace.exists(): shutil.rmtree(trace)
-        trace.mkdir(parents=True)
-        os.environ['ASSET_TRACE']=str(trace)
+        trace=tracing(work,package)
         log=run(*cmd,cwd=copy,log=package)
         totals=re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored',log)
         assert totals and sum(int(n) for n,_ in totals)>0
         results[package]=dict(command=' '.join(cmd),passed=sum(int(n) for n,_ in totals),ignored=sum(int(n) for _,n in totals))
         print(results[package],flush=True)
         results[package]['entries']=sorted(p.name for p in trace.iterdir())
-    trace=work/'trace'/'supplement'
-    if trace.exists(): shutil.rmtree(trace)
-    trace.mkdir()
-    os.environ['ASSET_TRACE']=str(trace)
+    # Do this before compiling the private test binary over the unit binary.
+    remaining=calls-set(expected['private'])-set(expected['supplement'])
+    require(remaining,results['contract-lower']['entries'],'unit')
+    skip(work/'trace/contract-lower',remaining,run,copy/'contract/lower',['--test-threads=1'])
+    for name in corruptions:
+        exe=(work/'trace/contract-lower'/name).read_text()
+        os.environ['ASSET_CORRUPT']=name
+        try:
+            out=run(exe,'--test-threads=1',cwd=copy/'contract/lower',log='corrupt_'+name,fail=True)
+            assert 'CORRUPT '+name in out and 'test result: FAILED' in out,name
+        finally:
+            del os.environ['ASSET_CORRUPT']
+    trace=tracing(work,'supplement')
     adapted=runtime(copy,work,oracle,run,'adapted')
     assert stock==adapted, 'compare stock.log with adapted.log'
     entries=sorted(p.name for p in trace.iterdir())
-    seen=set(entries+results['contract-lower']['entries'])
-    assert {'cl_assets_sources','cl_assets_visit','cl_declare_color_profiles',
-            'cl_font_axes_read','cl_declare_fonts','cl_icon_svg_read','cl_icons_draws',
-            'cl_icons_home_leaves','cl_assets_home_action','cl_icons_read_confined','cl_images_hint','cl_assets_sound_step'} <= seen, seen
-    results['supplement']=dict(command='rustc --edition=2024 runtime.rs with each Cargo artifact set',
-        observations=len(stock.splitlines()),entries=entries)
-    print(len(stock.splitlines()),'matching runtime observations,',len(seen),'distinct adapter calls',flush=True)
+    results['supplement']=dict(observations=len(stock.splitlines()),entries=entries)
+    trace=tracing(work,'private')
+    actual=private(copy,oracle,run,'private_adapted')
+    assert original==actual,'compare private_stock.log and private_adapted.log'
+    results['private']=dict(observations=len(actual),entries=sorted(p.name for p in trace.iterdir()))
+    for suite,required in expected.items():
+        require(required,results[suite]['entries'],suite)
+    seen=set().union(*(v['entries'] for v in results.values()))
+    require(calls,seen,'all suites')
+    skip(trace,expected['private'],run,copy/'contract/lower',['asset_private','--test-threads=1'])
+    skip(work/'trace/supplement',set(expected['supplement'])-set(expected['private']),run,work,[])
+    results['refused_bypasses']=sorted(calls)
+    results['refused_corruptions']=sorted(corruptions)
+    print(len(stock.splitlines())+len(actual),'matching runtime observations,',len(seen),'distinct adapter calls',flush=True)
     return results
 
 if __name__=='__main__':

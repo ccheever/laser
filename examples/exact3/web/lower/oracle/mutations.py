@@ -16,6 +16,12 @@ def seed(work,stage,run,laser,tests):
         ('witness','if pos>=56','if pos>56',['digest']),
         ('witness','return as_i64(pos)','return as_i64(pos)+1',['bytes']),
         ('expr_finite','if op==6 or','if op==61 or',['facts']),
+        ('lower_fold','if f==23:', 'if false:', ['fold']),
+        ('alternative_fields','if accept(part):','if not accept(part):', ['field_']),
+        ('finite_keys','if cmp==0:', 'if false:', ['intern_']),
+        ('lower_walk','return op==47','return false',['walk_']),
+        ('lower_reasons','slots[id*2+1]==0','slots[id*2+1]!=0',['reasons']),
+        ('lowering','if op==9 and roots.len!=0:', 'if false:', ['parameter']),
         ('lowering','if frame.stack==0: return -6','if frame.stack==0: return -7',['body']),
         ('lowering','or op==19 or (op==33','or op==17 or (op==33',['body']),
         ('lower_print','b"e.target.value"','b"e.value"',['body']),
@@ -25,6 +31,8 @@ def seed(work,stage,run,laser,tests):
         ('finite_visit','s: b"?"','s: b":"',['visit_fixture']),
         ('web_decode','raw=as_u64(lengths[as_u32(arg)])', 'raw=arg', ['decode_bytes']),
         ('alternative_values','b"==="', 'b"=="', ['alt_']),
+        ('witness_check','if code==3:', 'if false:', ['verify_']),
+        ('witness_publish','fold: true','fold: false',['publish_']),
         ('witness_plan','let action=i>=derives', 'let action=i>derives', ['plan_records']),
     ]
     from mutate import groups
@@ -47,5 +55,8 @@ def seed(work,stage,run,laser,tests):
         p.write_text(mutated+'\n'+'\n'.join(selected).expandtabs(2))
         result=json.loads(run(laser,'test',p,'--json',reject=True))
         assert not result['ok'] and result['failed']>0
+        entry,=result['entries']
+        assert entry['path']==str(p) and entry['status']=='complete' and result['entry_errors']==0
+        assert result['failed']==sum(t['status']=='failed' for t in entry['tests'])
         stage['refused'].append(dict(file=name,original=good,fault=bad,failed=result['failed']))
         print(name,good,result['failed'],flush=True)

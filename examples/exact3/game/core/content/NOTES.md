@@ -1,10 +1,30 @@
 ## For the lead
 
-No change to the shared declarations. Include the six production sources
-in `join` order, after delivery, schema and world. The only required
-in-crate providers are the base data hash, FNV and UTF-8 helpers, schema's
-`gc_schema_compare`, `GcContentEdit`, `gc_world_new` and the world resource
-pool. Delivery is included for schema in the standalone content build.
+Content consumes the argument and payload interfaces from shared/join.
+The independent module check links the published files as sibling
+inodes and imports each public type and operation from its owner.
+The aggregate uses the same bodies through oracle/shared.py. Include
+the nine local production files in join order. History supplies the
+apply and restore-input declarations in the standalone adapter check.
+
+The closed Blob is a plain sequence of bytes. GcLiveSeal now retains
+an immutable root across capture, open, restore, fork and release in
+a separate native owner. The portable replay uses a detached pool.
+The live Cargo adapter still needs the original type to satisfy
+World::resource and retain pointer identity. Please supply a binding
+between the World pool and the slot in each ResourceCapture,
+a typed projection from a GcPayload to a game resource, and a release
+operation tied to ResourceCapture retirement. For open resources we
+also need a registered type's Clone, drop, codec and maker operations
+with the resource ID and schema lifetime. A packed root token on its
+own does not expose a borrowed Rust value.
+
+The one-word setup and current projection now covers Args.bytes.
+For an open registration, please expose the decoded argument root
+and its schema's DecodeArgs and EncodeArgs dispatch, including typed
+makers and captured setup callbacks. Keep the pending input count
+paired with the argument queue in History. The published headers
+suffice for the closed value, with no change to frozen declarations.
 
 ## Lending the stores
 
@@ -15,7 +35,13 @@ source the row hash is the digest and the key and spelling are empty.
 Publish returned counts on success. Never retain byte slices over a write.
 
 A supplied-plan record is six words per initializer in registration order.
-The session handle table is five words per row in active / pending order.
+The closed Blob handle table is five words per row in active / pending order.
+For a live session, lend a generated row array and an exclusive window
+to `gc_content_offer`. Its returned root receives the opaque game value.
+The all-ones sentinel requests more capacity with no edit. Pass the
+same rows to `gc_content_latest` and `gc_content_take_due`. Commit the
+latter cursor with the requested transfer. Recycle the vacated slot
+only after relinquishing its typed value.
 Give `gc_content_initialise` a detached candidate and supply all starts
 as (id,digest) pairs, followed separately by restored (tick,id,digest)
 triples. On success a world may consume the candidate.
@@ -132,3 +158,22 @@ The combined ledger failed on the first group. With 9d7587d8 active,
 before reading Content. Please renew the Delivery receipt or account
 for the Update 3 to Update 4 transition in the group summary. Content
 matches the active pin and all nine paths in GROUPS.tsv.
+
+## Update 6 validation
+
+The independent 202-source production join at b6a8643bd7 plus Content
+da4d28eb0e passed native64 and wasm32 verification and release builds
+with compiler 335a4d45. Each approved 6,908 of 12,535 checks. The group
+ledger passed for 166 rows. The aggregate import probe still fails as
+described above. The Content check guards the pin and both binary
+hashes, recorded as laser_sha256 and lean_checker_sha256.
+
+
+## Shared provider validation
+
+The aggregate at e8e8008207 with the Content join passed on 3214567e49
+without RUST_TREE. The change to oracle/imports.py in 1c8318c03b
+resolved the earlier GcStatus probe failure. The 230-source join
+approved 7,255 of 13,035 checks per target and exported all 873 Wasm
+functions. The native GcLiveSeal specialization builds separately.
+Use shared/join once and leave native_owner.lsrk out of the flat join.

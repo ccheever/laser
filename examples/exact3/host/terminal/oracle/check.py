@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 from replay import replay
+from modules import local, native
 
 env = os.environ
 work = Path(env["TMPDIR"])
@@ -84,10 +85,11 @@ def test(code, vectors):
 code = Path("vendor/base/codec.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/table.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()+"\n"+"\n".join(f.read_text() for f in sorted(Path(".").glob("*.lsrk")))
 code="\n".join(f.read_text() for f in sorted(Path("vendor/text/tables").glob("*.lsrk")))+"\n"+code
 code=Path("vendor/width/data.lsrk").read_text()+"\n"+code
+code=local(code)
 if mode=="replay":
     print(test(code, committed.read_text()))
     sys.exit()
-source.write_text(code)
+source.write_text(native(code,work))
 build = json.loads(run(laser,"build",source,"--release","--lean","--emit-abi",work,
                        "--static-lib",archive,"--json"))
 assert build["ok"] and build["verification_mode"]=="lean4"
@@ -142,6 +144,10 @@ def original(module,begin,end):
     start=s.index(begin)
     return s[start:s.index(end,start)]
 
+publication=original("host","let shown_set:", "self.presented = Some(painted);")
+(crate/"examples/publication.inc").write_text("{"+publication+"}")
+motion=original("input","let len = text.graphemes(true).count();","if self.caret != next {")
+(crate/"examples/motion.inc").write_text("{"+motion+"Ok(Some(After::At(next)))}")
 edit=original("input","let mut boundaries = value.grapheme_indices","self.field_text.insert(node, value.clone());")
 edit=edit.replace("return Ok(());","return None;").replace("self.caret = value","let caret = value")
 (crate/"examples/edit.inc").write_text("{"+edit+"Some((value,caret))}")
@@ -157,10 +163,13 @@ view=original("inline","let max_app_rows =", "let painted = host.stage_slice(fro
 (crate/"examples/view.inc").write_text("{"+view+"(from,show)}")
 raster = (crate/"src/raster.rs").read_text()
 (crate/"examples/scalar.inc").write_text(raster[raster.index("fn fast_single_width("):raster.index("/// Blit a 12-byte")])
+(crate/"examples/blit.inc").write_text(original("raster","fn blit_cells_raw(","/// Compute "))
 (crate/"examples/fit.inc").write_text(raster[raster.index("fn fit_rect("):raster.index("/// Map a 6-bit")])
 shutil.copyfile("oracle/adapter/pack.rs",crate/"examples/pack.inc")
 paint = (crate/"src/paint.rs").read_text()
-(crate/"examples/field.inc").write_text(paint[paint.index("struct FieldCell"):paint.index("#[allow(clippy::too_many_arguments)]",paint.index("struct FieldCell"))])
+(crate/"examples/field.inc").write_text(paint[paint.index("pub struct FieldHits"):paint.index("#[allow(clippy::too_many_arguments)]",paint.index("struct FieldCell"))])
+viewport=original("paint","let width = rect.w.max(1) as usize;\n    let FieldLayout","\n}\n\n#[cfg(test)]")
+(crate/"examples/viewport.inc").write_text("{"+viewport+"}")
 link = original("grid","    pub fn link(&mut self, url:", "    /// Switch the open hyperlink")
 (crate/"examples/link.inc").write_text("impl Links {"+link+"}")
 grid = (crate/"src/grid.rs").read_text()
@@ -186,10 +195,29 @@ if mode!="harvest":
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar piece trim field overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
+    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar blit piece trim field viewport motion publication cache overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
+    from floats import compare
+    floating=compare(crate,work,run)
+    assert not (floating.keys() & evidence["generated"].keys())
+    evidence["generated"].update(floating)
+    print(floating,flush=True)
     if mode=="generated": sys.exit()
+# Compile a carrier fixture in the existing sibling Cargo package. The
+# terminal package and its dependency graph are left unchanged.
+env["TERM_MODULE"]=str(work/"terminal.ibc")
+builder=tree/"js/ibex-compile/examples/terminal_fixture.rs"
+builder.parent.mkdir(exist_ok=True)
+shutil.copyfile("oracle/ibex_build.rs",builder)
+run("cargo","run","--offline","--locked","-p","exact-js-ibex-compile","--example","terminal_fixture",cwd=tree)
+builder.unlink()
+shutil.copyfile("oracle/ibex_calls.rs",crate/"examples/ibex_calls.rs")
+def vm_calls():
+    return cargo("run","--features","ibex","--example","ibex_calls").splitlines()
+carrier=vm_calls()
+assert carrier and all(row.startswith("ibex ") for row in carrier)
+assert {row.split()[1] for row in carrier}=={"echo","missing","fail"}
 cargo("run","--features","png-images","--example","harvest")
 # Use the exact method bodies under the two reference arithmetic profiles.
 probe=work/"rect.rs"
@@ -211,6 +239,9 @@ with Path(env["TERM_VECTORS"]).open("a") as f:
             fault={2**64-1:1,2**64-2:2}.get(checked,0)
             assert fault or a==b
             print(a,fault,file=f)
+with Path(env["TERM_VECTORS"]).open("a") as f:
+    for call in carrier:
+        print(*call.split()[:5],file=f)
 vectors = Path(env["TERM_VECTORS"]).read_text()
 if mode=="harvest": sys.exit()
 assert committed.read_text()==vectors, "reference drift"
@@ -253,6 +284,11 @@ evidence["answer_controls"]=answer_controls(evidence["integration"],work,run)
 # Additional opt-in path. Keep the default Cargo counts separate.
 env["TERM_WITNESS"]=str(work/"ibex.calls")
 (work/"ibex.calls").write_text("")
+actual=vm_calls()
+assert actual==carrier, "Ibex return, public error or fault count differs"
+assert "term_ibex_next" in (work/"ibex.calls").read_text()
+evidence["ibex_calls"]=dict(Counter(call.split()[1] for call in actual))
+(crate/"examples/ibex_calls.rs").unlink()
 ibex_log=cargo("test","--features","ibex")
 evidence["with_ibex_feature"]=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",ibex_log)))
 assert evidence["with_ibex_feature"]
@@ -262,7 +298,7 @@ from subset import subset
 evidence["rung2"]["mutations_refused"]=[]
 for label,(old,new) in seeds.items():
     name=label.split("_")[0]
-    target = Path(name+".lsrk").read_text()
+    target = local(Path(name+".lsrk").read_text())
     assert code.count(target)==1 and target.count(old)==1, name
     mutated = code.replace(target,target.replace(old,new))
     file = work/("fault_"+label+".lsrk")

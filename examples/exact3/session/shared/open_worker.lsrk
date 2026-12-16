@@ -1,0 +1,42 @@
+// The task stays detached until a stage failure or the Opened message.
+// The host supplies the panic boundary and the checkpoint reference.
+pub record SesOpenWorker:
+	task: u32
+	host: u32
+	url: u32
+	directory: u32
+	state: u32
+	outcome: u32
+
+sum SesOpenOutcome:
+	Ready
+	Panicked
+
+fn ses_open_outcome(panicked: bool) -> SesOpenOutcome:
+	if panicked: return SesOpenOutcome.Panicked
+	return SesOpenOutcome.Ready
+
+pub fn ses_open_new(task, host, url, directory: u32) -> SesOpenWorker:
+	requires task!=0 and host!=0 and directory!=0
+	return SesOpenWorker(task:,host:,url:,directory:,state: 0,outcome: 0)
+
+// The return selects task adoption (1) or worker launch (2).
+pub fn ses_open_stage(edit w: SesOpenWorker, written: bool) -> u32:
+	if w.state!=0: return 0
+	w.state=1
+	if written: w.state=2
+	return w.state
+
+// 3 delivers the verdict, 4 builds the panic finding at the checkpoint.
+pub fn ses_open_return(edit w: SesOpenWorker, panicked: bool, verdict, checkpoint: u32) -> u32:
+	if w.state!=2: return 0
+	match ses_open_outcome(panicked):
+		SesOpenOutcome.Ready:
+			if verdict==0: return 0
+			w.outcome=verdict
+			w.state=3
+		SesOpenOutcome.Panicked:
+			if checkpoint==0: return 0
+			w.outcome=checkpoint
+			w.state=4
+	return w.state

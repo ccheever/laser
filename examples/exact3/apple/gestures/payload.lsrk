@@ -1,0 +1,93 @@
+// A payload has a wire tag and six numeric words. For a drop these are
+// four byte ranges, the presence bit for before_key and one unused word.
+// Each range packs offset and length. The callback receives a temporary
+// projection, never a pointer into a previous motion event.
+record AppleGestureText:
+	start: u32
+	len: u32
+
+fn apple_gesture_pack_range(start,len: u32) -> u64:
+	return (as_u64(start)<<32)|as_u64(len)
+
+fn apple_gesture_range(word: u64) -> AppleGestureText:
+	return AppleGestureText(start: as_u32(word>>32), len: as_u32(word))
+
+// Negative values refuse a malformed tag. Empty and absent before_key
+// remain distinct. No arithmetic on an f64 is needed to store a value.
+@export_abi
+pub fn apple_gesture_commit_size(wire: u32, item,before,src,dst: u32) -> i64:
+	if wire<9 or wire>17: return -1
+	if wire!=17: return 0
+	return as_i64(as_u64(item)+as_u64(before)+as_u64(src)+as_u64(dst))
+
+fn apple_gesture_copy_text(edit pool: Slice[u8], start: u32, text: Slice[u8]) -> u32:
+	for i in 0..<text.len: pool[start+i]=text[i]
+	return start+text.len
+
+@export_abi
+pub fn apple_gesture_commit_pack(wire: u32, values: Slice[u64], item,before,src,dst: Slice[u8], present: bool, edit words: Slice[u64], edit pool: Slice[u8]) -> i32:
+	let required=apple_gesture_commit_size(wire:, item: item.len, before: before.len, src: src.len, dst: dst.len)
+	if required<0: return -1
+	if words.len<7 or required>as_i64(pool.len): return -2
+	var n: u32=0
+	if wire==11 or wire==12 or wire==16: n=2
+	if wire==13: n=6
+	if values.len<n: return -1
+	if wire==17:
+		if not present and before.len!=0: return -1
+		if not num_utf8(item) or not num_utf8(before) or not num_utf8(src) or not num_utf8(dst): return -1
+	for i in 0..<7: words[i]=0
+	words[0]=as_u64(wire)
+	for i in 0..<n: words[1+i]=values[i]
+	if wire==17:
+		words[1]=apple_gesture_pack_range(start: 0, len: item.len)
+		let b=apple_gesture_copy_text(edit pool:, start: 0, text: item)
+		words[2]=apple_gesture_pack_range(start: b, len: before.len)
+		let a=apple_gesture_copy_text(edit pool:, start: b, text: before)
+		words[3]=apple_gesture_pack_range(start: a, len: src.len)
+		let z=apple_gesture_copy_text(edit pool:, start: a, text: src)
+		words[4]=apple_gesture_pack_range(start: z, len: dst.len)
+		let end=apple_gesture_copy_text(edit pool:, start: z, text: dst)
+		if present: words[5]=1
+	return 0
+
+@export_abi
+pub fn apple_gesture_commit_range(words: Slice[u64], field,capacity: u32) -> u64:
+	if words.len<7 or words[0]!=17 or field>=4: return 0xffffffffffffffff
+	if field==1 and words[5]==0: return 0xffffffffffffffff
+	let word=words[field+1]
+	let r=apple_gesture_range(word)
+	if r.start>capacity or r.len>capacity-r.start: return 0xffffffffffffffff
+	return word
+
+// Row i in the new queue is either a saved kind or one from this batch.
+// Validate the plan in full before changing a caller's destination.
+@export_abi
+pub fn apple_gesture_cues(ops,old,incoming: Slice[u64], edit kinds: Slice[u64]) -> bool:
+	if ops.len>kinds.len: return false
+	for i in 0..<ops.len:
+		let op=ops[i]
+		let at=as_u32(op)
+		if (op>>32)>1: return false
+		if (op>>32)==0:
+			if at>=old.len or old[at]>3: return false
+		else if at>=incoming.len or incoming[at]>3: return false
+	for i in 0..<ops.len:
+		let op=ops[i]
+		let at=as_u32(op)
+		if (op>>32)==0: kinds[i]=old[at]
+		else: kinds[i]=incoming[at]
+	return true
+
+@export_abi
+pub fn apple_gesture_drain_cues(edit h: Slice[u64], edit nodes: Slice[u64], edit kinds: Slice[u64], cap: u32, edit ids: Slice[u64], edit codes: Slice[u32]) -> i64:
+	if h.len<5 or h[0]==0 or h[3]>as_u64(nodes.len) or h[3]>as_u64(kinds.len): return -1
+	let count=as_u32(h[3])
+	var n=count
+	if cap<n: n=cap
+	if n>ids.len or n>codes.len: return -2
+	for i in 0..<n:
+		ids[i]=nodes[i]
+		codes[i]=apple_gesture_haptic_kind(as_u32(kinds[i]))
+	for i in n..<count: kinds[i-n]=kinds[i]
+	return as_i64(apple_gesture_take_haptics(edit h:, edit cues: nodes, cap:))

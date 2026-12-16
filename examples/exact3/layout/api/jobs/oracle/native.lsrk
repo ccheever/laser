@@ -1,0 +1,71 @@
+pub fn test_la_jobs_wide_text() -> bool:
+	facets fuel
+	let text=b"ab"
+	if la_job_compare_window(text: b"", cached: b"", start: 0, size: 0, other: 0)!=1: return false
+	if la_job_window(start: 0xffffffff, end: 4294968320, limit: 1024)!=4294968319: return false
+	if la_job_window(start: 9, end: 8, limit: 2)!=0: return false
+	if la_job_compare_window(text:, cached: text, start: 4294967296, size: 4294967298, other: 4294967298)!=1: return false
+	if la_job_compare_window(text:, cached: text, start: 3, size: 2, other: 2)!=0: return false
+	if la_job_compare_window(text:, cached: text, start: 0, size: 2, other: 3)!=0: return false
+	if la_job_compare_window(text:, cached: text, start: 0, size: 1, other: 1)!=0: return false
+	if la_job_compare_window(text:, cached: b"ax", start: 0, size: 2, other: 2)!=0: return false
+	var key: FixedArray[u64, 12]=fixed_new()
+	if not la_job_request_edges(key: key.as_slice(), size: 0, edges: b"abcd"): return false
+	key[2]=0xffffffff
+	key[4]=4294967300
+	if not la_job_request_edges(key: key.as_slice(), size: 4294967300, edges: b"abc\x80"): return false
+	if la_job_request_edges(key: key.as_slice(), size: 4294967301, edges: b"abc\x80"): return false
+	if la_job_request_edges(key: key.as_slice(), size: 4294967299, edges: b"abcd"): return false
+	if la_job_request_edges(key: key.as_slice(), size: 4294967301, edges: b"abc"): return false
+	if la_job_request_edges(key: key.as_slice(), size: 4294967301, edges: b"a\x80bc"): return false
+	key[2]=4294967296
+	if la_job_request_edges(key: key.as_slice(), size: 4294967300, edges: b"abcd"): return false
+	key[2]=2
+	key[4]=1
+	if la_job_request_edges(key: key.as_slice(), size: 3, edges: b"abcd"): return false
+	key[4]=3
+	key[3]=1
+	if la_job_request_edges(key: key.as_slice(), size: 3, edges: b"abcd"): return false
+	key[1]=3
+	if la_job_request_edges(key: key.as_slice(), size: 3, edges: b"abcd"): return false
+	key[1]=2
+	key[6]=0x80000000
+	if not la_job_request_edges(key: key.as_slice(), size: 3, edges: b"abcd"): return false
+	key[6]=0x80000001
+	if la_job_request_edges(key: key.as_slice(), size: 3, edges: b"abcd"): return false
+	key[6]=0x7f800000
+	return not la_job_request_edges(key: key.as_slice(), size: 3, edges: b"abcd")
+
+pub fn test_la_jobs_wide_tickets() -> bool:
+	facets fuel
+	var h: FixedArray[u64, 3]=fixed_new()
+	var c: FixedArray[u64, 5]=fixed_new()
+	var key: FixedArray[u64, 7]=fixed_new()
+	var row: FixedArray[u64, 8]=fixed_new()
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 0, key: key.as_slice(), row: row.as_slice(), action: 0, issue: false)!=0: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap: 0, key: key.as_slice(), row: row.as_slice(), action: 0, issue: true)!=6: return false
+	key[6]=7
+	h[0]=0xffffffff
+	h[2]=h[0]
+	let cap: u64=4294967296
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 0, issue: true)!=1 or c[0]!=7: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 1, issue: true)!=3: return false
+	if c[2]!=cap or h[2]!=cap or h[0]!=cap: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 1, issue: true)!=6: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 1, issue: false)!=0: return false
+	row[0]=cap
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 1, issue: false)!=2: return false
+	row[0]=0
+	row[7]=42
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 2, issue: false)!=2: return false
+	if c[1]!=cap or c[2]!=42 or c[4]!=cap: return false
+	row[6]=7
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 2, issue: true)!=7: return false
+	h[1]=19
+	row[7]=12
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 2, issue: false)!=4: return false
+	if c[3]!=12 or c[4]!=19 or h[1]!=42 or h[2]!=0xffffffff: return false
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 1, issue: true)!=5 or c[2]!=42: return false
+	row[7]=19
+	if la_job_native_pending(edit h: h.as_mut_slice(), edit c: c.as_mut_slice(), cap:, key: key.as_slice(), row: row.as_slice(), action: 5, issue: true)!=3: return false
+	return h[1]==19 and h[2]==cap and h[0]==cap

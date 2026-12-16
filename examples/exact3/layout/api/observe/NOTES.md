@@ -1,31 +1,49 @@
 ## For the lead
 
-The single-writer ledger change landed. No shared declaration change is
-needed. The lead's work.lsrk still calls the compact bookmark helpers.
-For full-width job integration, lend one zeroed u64 index per directory
-and per overlay set. Use la_obs_find, la_obs_put and la_obs_erase for
-the directory with one-based dense payloads. After a swap removal,
-update the moved key's slot with la_obs_put. Reserve eight words per
-leaf and keep the loan at its high-water length across erasures. A new
-key returns 1, an update 2 and a storage refusal 0. Keep the four header
-words and internal links private to K. Keys may use all 64 bits.
+All three published interfaces cover children.rs. The live job adapter
+now uses the typed page, bookmark and ordered view. The disposable
+cold adapter returns a borrowed slice only for the requested fragment.
+The grid consumer and the reference tree are unchanged. The old
+oracle/adapter/bookmark.py rehearsal targets the previous adapter.
+Use the observe gate directly on this version.
 
-Use la_obs_put with value 1 for overlays and la_obs_lower_leaf for the
-cold ordered view. A zero leaf offset ends the view. Read the index at
-offset + 1. Keep raw dirty endpoints in two u64 words, initialized to
-(u64::MAX, 0). Use la_obs_range for union, la_obs_begin for the nine-word
-u64 cursor, then la_obs_poll. Results 0, 1, 2 and 3 mean done, yield,
-resolve child cursor[5] - 1 and short cursor. Discard an unfinished
-list on a refused resolution. Resume a yield with the unchanged cursor.
-The jobs owner still exposes a borrowed Rust BTreeSet. Replacing that
-API with a range iterator would remove the last Rust projection.
+For a join that calls la_obs_saved_read or la_obs_saved_change, use
+observe/oracle/saved.py's link_saved on the assembled body containing
+the files in SOURCES order. It stages shared/pages.lsrk and
+shared/bookmarks.lsrk beside the entry file, prepends the imports from
+saved.lsrk and appends its body and oracle/storage/bookmarks.lsrk once.
+It makes the LaOverlayCursor annotation explicit as in the rehearsal.
+The standalone gate and producer join both do this. The plain SOURCES
+manifest stays usable by the aggregate, which concatenates bodies and
+checks names before compiling. Its loader would need the same module
+step to call the new wrappers in the combined session. No change to
+the shared declarations is needed.
 
-No shared type changes requested. Job and transaction storage remain with their
-respective owners. Keep the production files in SOURCES order.
+Lend zeroed arrays of eight u64 words per directory leaf and two header
+words plus seven u64 words per bookmark. Preserve them across calls.
+Only K interprets the page image. The directory maps each packed key
+to a stable one-based handle. A page contains up to eight slots. Each
+occupied slot stores the key, live flag and five payload words for
+fragment, serial, first, end and overlay token. A free slot links to
+the previous free head. Reserve before inserting a new key. Retire
+the displaced token on replacement or take. Token zero is empty.
+
+la_obs_saved_change operations 1 through 5 keep, union a dirty range,
+take, attach an overlay and take the lowest key for retirement. Results
+0 through 4 mean absent, installed, displaced, grow and retry, and
+invalid input. la_obs_saved_read returns a five-word snapshot with
+no transfer. Use la_obs_put with value 1 for overlay membership and
+la_saved_view with one output word per live key. Invalidate the output
+loan after a new insertion. A full-width maximum key is valid.
+
+Use la_obs_begin for the nine-word u64 placement cursor, then
+la_obs_poll. Results 0 through 3 mean done, yield, resolve child
+cursor[5] - 1, and short cursor. Discard an unfinished list on a
+refused resolution. Resume a yield with the unchanged cursor.
 
 ## Job and transaction integration
 
-Use shared.lsrk once, then PLAN.md order and this group's SOURCES. There
+Use shared.lsrk once, then PLAN.md order and the module step above. There
 is no group-local vendor. The core unit and base libraries already appear
 in the lead's join. Copy no versions into the observation group.
 
@@ -66,7 +84,7 @@ planes documented in summary.lsrk, including all outgoing placements.
 
 ### Saved runs
 
-The existing compact session directory is a live prefix of keys with parallel payloads. Reserve
+The older compact compatibility directory is a live prefix of keys with parallel payloads. Reserve
 one spare element before keep and swap-remove the payload returned by
 remove. An overwrite or remove transfers the old overlays to graph.
 Use a sorted u32 overlay loan per mark. The spare element for insertion
@@ -74,7 +92,7 @@ is also required here. No bookmark owns a fragment. Transfer clear to
 the release queue with a zeroed pair and the per-mark overlay counts.
 A return of 1 retires a mark and 2 an overlay. Stop on zero.
 
-An eight-word cursor survives a placements yield. Validate the observed
+The compatibility cursor uses eight words. The active session retains nine u64 words on yield. Validate the observed
 ID and serial before borrowing the old list. Begin selects a full clone
 when lengths match or a prefix of cursor[2] otherwise. On a requested
 index call resolve with the tree and placed keys and any live patch.
@@ -96,6 +114,16 @@ The order buffer needs one u32 per table row. Owners needs one u32 per
 row, question and external hold plus one. Retry a short destination.
 The adapter's Dump::input documents the planes.
 
+For the native dump, pass one-based foreign string handles in place
+of packed spans. la_obs_state_plan takes a plan with two header words
+and one pair per leaf. Set word zero to the starting literal byte
+offset. K returns the total literal length and stores the number of
+pairs in word one. Each pair gives a literal offset and the handle
+to copy there. Concatenate literal windows, then insert leaves in the
+returned order. This keeps both the total output and foreign strings
+independent of a single u32 byte loan. The standalone replay still
+checks packed spans against the committed Rust bytes.
+
 The comparison cursor returns 2 for mismatch and 3 for refusal.
 la_obs_comparison_message takes that status plus the solver, recorded
 answer and actual Debug bytes. Pass only the actual (refusal) bytes
@@ -106,7 +134,7 @@ unrecognized status. As with state_text, read UTF-8 only on a full write.
 
 The native path passes full-width endpoints and child keys. It refuses
 a missing child or a successor of u64::MAX before changing a mark.
-The compact session still reserves u32::MAX as its unchanged sentinel.
+The compatibility cursor still reserves u32::MAX as its unchanged sentinel.
 
 Use la_obs_frame_refusal before taking a frame or downcasting its saved
 payload. Codes 1, 2 and 3 mean no entering frame, no waiting frame and

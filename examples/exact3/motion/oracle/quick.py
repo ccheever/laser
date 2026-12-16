@@ -11,6 +11,9 @@ from isolated import isolate, assemble, suite
 
 
 def run(name):
+    if name=="clock_rows":
+        from contracts import clock_contracts
+        clock_contracts()
     entry=suite((name,None))
     oracle=Path("oracle")
     if entry=="velocity":
@@ -22,7 +25,8 @@ def run(name):
         data=bytes.fromhex((oracle/(entry+".txt")).read_text())
     case='const MOTION_'+entry.upper()+'_VECTORS: Slice[u8]=b"'
     case+="".join("\\x%02x"%x for x in data)+'"\n'+(oracle/(entry+".lsrk")).read_text()
-    parts,n=isolate(case)
+    from schemas import storage_tests
+    parts,n=isolate(case+storage_tests(entry))
     with tempfile.TemporaryDirectory() as tmp:
         src=Path(tmp)/"quick.lsrk"
         text=assemble(parts)

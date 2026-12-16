@@ -60,3 +60,32 @@ pub fn placement(s: &[u32]) -> Vec<u32> {
         u32::from(style.display == Display::None),
     ]
 }
+
+// Construct the DOM in the unmodified driver and observe its private
+// form_grid result. Each word gives a top-level kind and a row count.
+pub fn section_order(input: &[u32]) -> Vec<u32> {
+    use exact_core::layout_seam::LayoutDriver;
+    let mut driver = crate::inspectable_driver();
+    driver.begin();
+    let style=ComputedStyle::default();
+    let table=SlotId::initial(1);
+    assert!(driver.mount(table,None,LayoutKind::Table,&style,"",None).unwrap());
+    let mut slot=2;
+    let mut direct=Vec::new();
+    for &word in input {
+        let id=SlotId::initial(slot);
+        direct.push(id);
+        slot+=1;
+        let kind=LayoutKind::ALL[(word&255) as usize];
+        assert!(driver.mount(id,Some(table),kind,&style,"",None).unwrap());
+        for _ in 0..(word>>8) {
+            let row=SlotId::initial(slot);
+            slot+=1;
+            assert!(driver.mount(row,Some(id),LayoutKind::TableRow,&style,"",None).unwrap());
+        }
+    }
+    let (_, items)=driver.form_grid(table,&direct,Some(Context::Table));
+    let result=items.into_iter().flat_map(|v|[v.slot.slot,v.area.row,v.area.rows]).collect();
+    while driver.rollback().is_none() {}
+    result
+}

@@ -53,6 +53,74 @@ def query_cases():
             routes=array('routes',b)
             lines.append(f'if web_bindings_name_guard(data: {data(a)}, frames: {frames}, visit: {arg})!= {value}: return false')
             lines.append(f'if web_bindings_visit_name(data: {data(a)}, frames: {frames}, routes: {routes}, visit: {arg})!={rest[0]}: return false')
+        if op==27:
+            args=', '.join(k+': '+data(s.encode()) for k,s in zip(['value','name','other'],a))
+            raw=value.encode()
+            lines.append(f'var dst: FixedArray[u8,{max(1,len(raw))}]=fixed_new()')
+            call=f'web_bindings_style_text(op: {arg}, {args}, edit dst: dst.as_mut_slice().take_mut('
+            if raw: lines.append(f'if {call}{len(raw)-1}))!= -1: return false')
+            lines.append(f'if {call}{len(raw)}))!={len(raw)} or not dst.as_slice().eq_at(0,{data(raw)}): return false')
+            lines.append(f'if web_bindings_style_parts(flags: {b}, css: {data(a[0].encode())})!={rest[0]}: return false')
+        if op==26:
+            spans=array('spans',b)
+            codes=array('codes',rest[0])
+            lines.append(f'var dst: FixedArray[u32,{max(len(value),1)}]=fixed_new()')
+            call=f'web_bindings_arms(text: {data(a)}, spans: {spans}, codes: {codes}, edit dst: dst.as_mut_slice().take_mut('
+            if value: lines.append(f'if {call}{len(value)-1}))!= -1: return false')
+            lines.append(f'if {call}{len(value)}))!={len(value)}: return false')
+            for j,x in enumerate(value): lines.append(f'if dst[{j}]!={x}: return false')
+        if op==25:
+            args=', '.join(k+': '+data(s.encode()) for k,s in zip(['subject','v','x','key','a','b'],a))
+            raw=value.encode()
+            lines.append(f'var dst: FixedArray[u8,{len(raw)}]=fixed_new()')
+            call=f'web_bindings_member_region(kind: {arg}, flags: {b}, id: {rest[0]}, {args}, edit dst: dst.as_mut_slice()'
+            lines.append(f'if {call}.take_mut({len(raw)-1}))!= -1: return false')
+            lines.append(f'if {call})!={len(raw)} or not dst.as_slice().eq_at(0,{data(raw)}): return false')
+        if op==23:
+            args=', '.join(k+': '+array(k,xs) for k,xs in zip(['delivered','bindings','actions','writes'],rest[0]))
+            lines.append(f'var dst: FixedArray[u64,{max(1,len(value))}]=fixed_new()')
+            call=f'web_bindings_writers(code: {data(a)}, flags: {data(b)}, {args}, edit dst: dst.as_mut_slice().take_mut('
+            if value: lines.append(f'if {call}{len(value)-1}))!= -1: return false')
+            lines.append(f'if {call}{len(value)}))!={len(value)}: return false')
+            for j,x in enumerate(value): lines.append(f'if dst[{j}]!={x}: return false')
+        if op==24:
+            table=array('table',b)
+            lines.extend(['var dst: FixedArray[u64,16]=fixed_new()',f'var values: FixedArray[u64,{len(rest[0])}]=fixed_new()'])
+            for j,x in enumerate(rest[0]): lines.append(f'values[{j}]={x}')
+            call=f'web_bindings_stop_lookup(data: {data(a)}, continuous: {str(bool(arg)).lower()}, numeric: b"", rows: {table}, values: values.as_slice(), edit dst: dst.as_mut_slice()'
+            if value>0: lines.append(f'if {call}.take_mut({value-1}))!= -9: return false')
+            lines.append(f'if {call})!= {value}: return false')
+            for j,x in enumerate(rest[1]): lines.append(f'if dst[{j}]!={x}: return false')
+        if op==22:
+            (count,fields),outer=rest
+            ends=array('ends',b)
+            lines.extend(['var fast: FixedArray[u64,1]=fixed_new()', 'fast[0]=17','var fields: FixedArray[u32,5]=fixed_new()', f'var dst: FixedArray[u8,{len(value)}]=fixed_new()'])
+            call=f'web_bindings_plan_row(site: {fields[0]}, flags: {arg}, deps: {count}, outer: {data(outer.encode())}, text: {data(a)}, ends: {ends}, fast: fast.as_slice().take({fields[2]}), edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice()'
+            lines.append(f'if {call}.take_mut({len(value)-1}))!= -1: return false')
+            lines.append('if fields[1]!=0: return false')
+            lines.append(f'if {call})!={len(value)} or not dst.as_slice().eq_at(0,{data(value)}): return false')
+            for j,x in enumerate(fields): lines.append(f'if fields[{j}]!={x}: return false')
+        if op==21:
+            groups,marks=rest
+            ends=array('ends',b)
+            offsets=array('groups',groups)
+            lines.append(f'var marks: FixedArray[u32,{len(marks)}]=fixed_new()')
+            lines.append(f'var dst: FixedArray[u8,{max(len(value),1)}]=fixed_new()')
+            def invoke(m,n):
+                return f'web_bindings_exclusions(item: {data(arg.encode())}, text: {data(a)}, ends: {ends}, groups: {offsets}, edit marks: marks.as_mut_slice().take_mut({m}), edit dst: dst.as_mut_slice().take_mut({n}))'
+            lines.append(f'if {invoke(len(marks)-1,len(value))}!= -1: return false')
+            if value: lines.append(f'if {invoke(len(marks),len(value)-1)}!= -1: return false')
+            lines.append(f'if {invoke(len(marks),len(value))}!={len(value)}: return false')
+            lines.append(f'if not dst.as_slice().eq_at(0,{data(value)}): return false')
+            for j,x in enumerate(marks): lines.append(f'if marks[{j}]!={x}: return false')
+        if op==20:
+            ends=array('ends',b)
+            size=len(b)+arg
+            lines.append(f'var dst: FixedArray[u32,{max(1,size)}]=fixed_new()')
+            call=f'web_bindings_versions(text: {data(a)}, ends: {ends}, navigation: {str(bool(arg)).lower()}, edit dst: dst.as_mut_slice().take_mut('
+            if size: lines.append(f'if {call}{size-1}))!= -1: return false')
+            lines.append(f'if {call}{size}))!={len(value)}: return false')
+            for j,x in enumerate(value): lines.append(f'if dst[{j}]!={x}: return false')
         if op==18:
             args=', '.join(k+': '+array(k,xs) for k,xs in zip(['ops','derives','reads','owned','regions'],a))
             lines.append(f'if web_bindings_selection(flags: {arg}, {args})!={value}: return false')
@@ -88,9 +156,15 @@ def query_cases():
             rows=array('layout',rest[0])
             lines.append('var dst: FixedArray[u8,512]=fixed_new()')
             for var,t in zip(['memo','steps','mem','heap','tmp','aux','text','schema'],['u32','u64','u32','u8','u8','u32','u8','u8']):
-                lines.append(f'var {var}: FixedArray[{t},1024]=fixed_new()')
+                size=arg if var=='steps' and arg else 16384 if arg and var!='memo' else 1024
+                lines.append(f'var {var}: FixedArray[{t},{size}]=fixed_new()')
             params=', '.join('edit '+var+': '+var+'.as_mut_slice()' for var in ['memo','steps','mem','heap','tmp','aux','text','schema'])
             call=f'web_bindings_constant(code: {data(a)}, plan: {data(b)}, rows: {rows}, {params}, edit dst: dst.as_mut_slice()'
+            if arg:
+                for loan in sorted({arg-1,256}):
+                    expected=-1 if loan<arg else len(value)
+                    trial=call.replace('steps.as_mut_slice()',f'steps.as_mut_slice().take_mut({loan})')
+                    lines.append(f'if {trial})!={expected}: return false')
             if value: lines.append(f'if {call}.take_mut({len(value)-1}))!= -1: return false')
             lines.append(f'if {call}.take_mut({len(value)}))!={len(value)}: return false')
             if value: lines.append(f'if not dst.as_slice().eq_at(0,{data(value)}): return false')
@@ -127,7 +201,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op==18 or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

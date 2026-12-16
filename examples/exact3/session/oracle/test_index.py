@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from index import observe
+from index import observe, prepare, validated_suite
 
 
 def exercise():
@@ -40,11 +40,90 @@ def exercise():
     print("Independent report, collection, tampering and publication change passed")
 
 
+def archive_helper():
+    directory=Path("examples/exact3/session")
+    directory.mkdir(parents=True)
+    before=Path.cwd()
+    os.chdir(directory)
+    try:
+        Path("types.lsrk").write_text("// example\n")
+        Path("archive").mkdir()
+        helper=Path("checks/oracle/adapter/browser.py")
+        helper.parent.mkdir(parents=True)
+        helper.write_text("def browser(work): return 'workspace'\n")
+        Path("checks/evidence.json").write_text("{}")
+        archive=prepare("archive",before/"lib")
+        staged=archive.parent/helper
+        assert staged.read_bytes()==helper.read_bytes()
+        assert not (archive.parent/"checks/evidence.json").exists()
+        staged.write_text("")
+        assert helper.read_text()
+        print("Archive sees an isolated copy of the browser helper")
+    finally:
+        os.chdir(before)
+
+
+def waits_inputs():
+    from wait_replay import inputs
+    root=Path("test_waits")
+    group=root/"waits"
+    frozen=root/"types.lsrk"
+    files=[frozen,group/"a.lsrk",group/"vendor/b.lsrk",group/"oracle/cases.jsonl",
+           group/"oracle/mutations.tsv",group/"oracle/check.py",group/"mutation-survivors.tsv"]
+    for f in files:
+        f.parent.mkdir(parents=True,exist_ok=True)
+        f.write_text("original")
+    prior=inputs(group)
+    for f in files:
+        f.write_text("changed")
+        assert inputs(group)!=prior,f
+        f.write_text("original")
+    (group/"REPORT.md").write_text("new report")
+    (group/"evidence.json").write_text("{}")
+    assert inputs(group)==prior
+    print("Changing waits source, vendor, records, replay or sample invalidates the digest")
+
+
+def replay_entries():
+    from replay_result import complete
+    success=dict(path="a.lsrk",status="complete",tests=[dict(name="test_one",status="passed")])
+    data=dict(test_report_version=2,entry_errors=0,passed=1,failed=0,ok=True,entries=[success])
+    assert complete(data,"a.lsrk")["passed"]==1
+    for changes in (dict(entries=[]),dict(entries=[success,success]),dict(entry_errors=1),
+                    dict(entries=[dict(success,path="other.lsrk")]),
+                    dict(entries=[dict(success,status="invalidated")]),
+                    dict(entries=[dict(success,tests=[dict(status="not_run")])])):
+        try:
+            complete({**data,**changes},"a.lsrk")
+        except ValueError:
+            continue
+        raise AssertionError(changes)
+    print("Missing, additional, rejected and invalidated test entries refused")
+
+
+def matched_replay():
+    build=dict(ok=True,compiler_pin="pin",sha256="src",modules={"a":[]},inputs={"base":"digest"},groups=["a"])
+    suite=dict(build,group_wasm=2,group_passed=2,shared="digest",replay_sha256="hash",cases={"shared":1,"a":2},wasm=3,passed=3,arms=["native-o3","native-asan-ubsan","pilot"])
+    assert validated_suite(build,suite)["passed"]==3
+    for changes in (dict(compiler_pin="old"),dict(sha256="stale"),dict(modules={}),dict(inputs={}),
+                    dict(cases={"shared":1,"b":2}),dict(cases={"shared":1,"a":4}),dict(wasm=0),dict(group_passed=1),dict(group_wasm=3),dict(arms=["pilot"])):
+        try:
+            validated_suite(build,{**suite,**changes})
+        except ValueError:
+            continue
+        raise AssertionError(changes)
+    print("Mismatched library, group and backend reports refused")
+
+
 if __name__=="__main__":
     root=Path.cwd()
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
         os.chdir(stage)
         try:
             exercise()
+            archive_helper()
+            matched_replay()
+            waits_inputs()
+            replay_entries()
         finally:
             os.chdir(root)

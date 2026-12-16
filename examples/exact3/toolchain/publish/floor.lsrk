@@ -1,0 +1,35 @@
+from "types.lsrk" import XtcCheckpoint
+from "xtc_checkpoint.lsrk" import xtc_checkpoint_new, xtc_checkpoint_bind, xtc_checkpoint_sequence, xtc_checkpoint_digest
+
+// Four u64 values per checkpoint, in root, targets, timestamp, time
+// order. Two SHA-256 digests and an optional timestamp digest per side.
+// Compare in the refusal order of TrustLedger::commit.
+@export_abi
+pub fn xtc_publish_floor(domain,channel,new_domain,new_channel: Slice[u8],prev,next: Slice[u64],old_hashes,new_hashes: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if prev.len!=4 or next.len!=4: return 255
+	if old_hashes.len!=64 and old_hashes.len!=96: return 255
+	if new_hashes.len!=64 and new_hashes.len!=96: return 255
+	if domain.len!=new_domain.len or not domain.eq_at(0,new_domain): return 1
+	if channel.len!=new_channel.len or not channel.eq_at(0,new_channel): return 1
+	// The equal domain and channel just checked share IDs 0 and 1.
+	var old=xtc_checkpoint_new()
+	var candidate=xtc_checkpoint_new()
+	if not xtc_checkpoint_bind(edit row: old,domain: 0,channel: 1,values: prev,hashes: old_hashes): return 255
+	if not xtc_checkpoint_bind(edit row: candidate,domain: 0,channel: 1,values: next,hashes: new_hashes): return 255
+	for i in 0..<3:
+		let prior=xtc_checkpoint_sequence(row: old,index: i)
+		let offered=xtc_checkpoint_sequence(row: candidate,index: i)
+		if offered<prior: return 2+i*2
+		let a=xtc_checkpoint_digest(row: old,index: i)
+		let b=xtc_checkpoint_digest(row: candidate,index: i)
+		if offered==prior and a<old_hashes.len and b<new_hashes.len:
+			if not new_hashes.eq_at(b,old_hashes.tail(a).take(32)): return 3+i*2
+	if candidate.time_floor<old.time_floor: return 8
+	return 0
+
+// Do not verify the bridge before the signed release, even after a clock jump.
+@export_abi
+pub fn xtc_publish_clock(now,signed_at: u64) -> u64:
+	if signed_at>now: return signed_at
+	return now

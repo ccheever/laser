@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -133,15 +133,15 @@
         "cwd": "$WORK",
         "command": "$LASER build uses.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libuses.a",
         "exit": 0,
-        "approved": 926,
-        "residual": 607
+        "approved": 866,
+        "residual": 534
       },
       {
         "name": "verify_kept",
         "cwd": "$WORK",
         "command": "$LASER verify kept.lsrk --lean",
         "exit": 0,
-        "approved": 26,
+        "approved": 30,
         "residual": 8
       },
       {
@@ -149,8 +149,8 @@
         "cwd": "$WORK",
         "command": "$LASER build kept.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libkept.a",
         "exit": 0,
-        "approved": 943,
-        "residual": 590
+        "approved": 887,
+        "residual": 517
       },
       {
         "name": "verify_warnings",
@@ -165,8 +165,60 @@
         "cwd": "$WORK",
         "command": "$LASER build warnings.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libwarnings.a",
         "exit": 0,
-        "approved": 969,
-        "residual": 622
+        "approved": 909,
+        "residual": 549
+      },
+      {
+        "name": "verify_schedule",
+        "cwd": "$WORK",
+        "command": "$LASER verify schedule.lsrk --lean",
+        "exit": 0,
+        "approved": 21,
+        "residual": 8
+      },
+      {
+        "name": "build_schedule",
+        "cwd": "$WORK",
+        "command": "$LASER build schedule.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libschedule.a",
+        "exit": 0
+      },
+      {
+        "name": "verify_publish_warnings",
+        "cwd": "$WORK",
+        "command": "$LASER verify publish_warnings.lsrk --lean",
+        "exit": 0,
+        "approved": 30,
+        "residual": 28
+      },
+      {
+        "name": "build_publish_warnings",
+        "cwd": "$WORK",
+        "command": "$LASER build publish_warnings.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libpublish_warnings.a",
+        "exit": 0,
+        "approved": 946,
+        "residual": 586
+      },
+      {
+        "name": "verify_walk_statements",
+        "cwd": "$WORK",
+        "command": "$LASER verify walk_statements.lsrk --lean",
+        "exit": 0,
+        "approved": 15,
+        "residual": 4
+      },
+      {
+        "name": "build_walk_statements",
+        "cwd": "$WORK",
+        "command": "$LASER build walk_statements.lsrk --symbol-prefix cli_grants_ --release --lean --emit-abi abi --static-lib libwalk_statements.a",
+        "exit": 0
+      },
+      {
+        "name": "build_publish_test",
+        "cwd": "$WORK",
+        "command": "$LASER build publish_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_preorder --wasm-export laser_test_cli_walk_bad_tree --wasm-export laser_test_cli_publish_invalid --wasm-export laser_test_cli_publish_mixed --wasm-export laser_test_cli_publish_warnings_1 --wasm-export laser_test_cli_publish_warnings_2 --wasm-export laser_test_cli_publish_warnings_3 --wasm-export laser_test_cli_publish_warnings_4 --wasm-export laser_test_cli_publish_warnings_5 --wasm-export laser_test_cli_publish_warnings_6 --wasm-export laser_test_cli_publish_warnings_7 --wasm-export laser_test_cli_publish_warnings_8 --wasm-export laser_test_cli_publish_warnings_9 --wasm-export laser_test_cli_publish_warnings_10 --wasm-export laser_test_cli_publish_warnings_11 --wasm-export laser_test_cli_publish_warnings_12 --wasm-export laser_test_cli_publish_warnings_13 --wasm-export laser_test_cli_publish_warnings_14 --wasm-export laser_test_cli_publish_warnings_15 --wasm-export laser_test_cli_publish_warnings_16 --wasm-export laser_test_cli_publish_warnings_17 --wasm-export laser_test_cli_publish_warnings_18 --wasm-export laser_test_cli_publish_warnings_19 --wasm-export laser_test_cli_publish_warnings_20 --wasm-export laser_test_cli_publish_warnings_21 --wasm-export laser_test_cli_publish_warnings_22 --wasm-export laser_test_cli_publish_warnings_23 --wasm-export laser_test_cli_publish_warnings_24 --wasm-export laser_test_cli_publish_warnings_25 --wasm-export laser_test_cli_publish_warnings_26 --wasm-export laser_test_cli_publish_warnings_27 --wasm-export laser_test_cli_publish_warnings_28 --wasm-export laser_test_cli_publish_warnings_29 --wasm-export laser_test_cli_publish_warnings_30 --wasm-export laser_test_cli_publish_warnings_31 --wasm-export laser_test_cli_publish_warnings_32 --wasm-export laser_test_cli_publish_warnings_33 --wasm-export laser_test_cli_publish_warnings_34 --wasm-export laser_test_cli_publish_warnings_35 --wasm-export laser_test_cli_publish_warnings_36 --wasm-export laser_test_cli_publish_warnings_37 --wasm-export laser_test_cli_publish_warnings_38 --wasm-export laser_test_cli_publish_warnings_39 --wasm-export laser_test_cli_publish_warnings_40 --wasm-export laser_test_cli_publish_warnings_41 --wasm-export laser_test_cli_publish_warnings_42 --wasm-export laser_test_cli_publish_warnings_43 --wasm-export laser_test_cli_publish_warnings_44 --wasm-export laser_test_cli_publish_warnings_45 --wasm-export laser_test_cli_publish_warnings_46 --wasm-export laser_test_cli_publish_warnings_47 --wasm-export laser_test_cli_publish_warnings_48 --wasm-export laser_test_cli_publish_warnings_49 --wasm-export laser_test_cli_publish_warnings_50 --wasm-export laser_test_cli_publish_warnings_51 --wasm-export laser_test_cli_publish_warnings_52 --wasm-export laser_test_cli_publish_warnings_53 --wasm-export laser_test_cli_publish_warnings_54 --wasm-export laser_test_cli_publish_warnings_55 --wasm-export laser_test_cli_publish_warnings_56 --wasm-export laser_test_cli_publish_warnings_57 --wasm-export laser_test_cli_publish_warnings_58 --wasm-export laser_test_cli_publish_warnings_59 --wasm-export laser_test_cli_publish_warnings_60 --wasm-export laser_test_cli_publish_warnings_61 --wasm-export laser_test_cli_publish_warnings_62 --wasm-export laser_test_cli_publish_warnings_63 --wasm-export laser_test_cli_publish_warnings_64 --wasm-export laser_test_cli_publish_warnings_65 --wasm-export laser_test_cli_publish_warnings_66 --wasm-export laser_test_cli_publish_warnings_67 --wasm-export laser_test_cli_publish_warnings_68 --wasm-export laser_test_cli_publish_warnings_69 --wasm-export laser_test_cli_publish_warnings_70 --wasm-export laser_test_cli_publish_warnings_71 --wasm-export laser_test_cli_publish_warnings_72 --wasm-export laser_test_cli_publish_warnings_73 --wasm-export laser_test_cli_publish_warnings_74 --wasm-export laser_test_cli_publish_warnings_75 --wasm-export laser_test_cli_publish_warnings_76 --wasm-export laser_test_cli_publish_warnings_77 --wasm-export laser_test_cli_publish_warnings_78 --wasm-export laser_test_cli_publish_warnings_79 --wasm-export laser_test_cli_publish_warnings_80 --wasm-export laser_test_cli_publish_warnings_81 --wasm-export laser_test_cli_publish_warnings_82 --wasm-export laser_test_cli_publish_warnings_83 --wasm-export laser_test_cli_publish_warnings_84 --wasm-export laser_test_cli_publish_warnings_85 --wasm-export laser_test_cli_publish_warnings_86 --wasm-export laser_test_cli_publish_warnings_87 --wasm-export laser_test_cli_publish_warnings_88 --wasm-export laser_test_cli_publish_warnings_89 --wasm-export laser_test_cli_publish_warnings_90 --wasm-export laser_test_cli_publish_warnings_91 --wasm-export laser_test_cli_publish_warnings_92 --wasm-export laser_test_cli_publish_warnings_93 --wasm-export laser_test_cli_publish_warnings_94 --wasm-export laser_test_cli_publish_warnings_95 --wasm-export laser_test_cli_publish_warnings_96 --wasm-export laser_test_cli_publish_warnings_97 --wasm-export laser_test_cli_publish_warnings_98 --wasm-export laser_test_cli_publish_warnings_99 --wasm-export laser_test_cli_publish_warnings_100 --wasm-export laser_test_cli_publish_warnings_101 --wasm-export laser_test_cli_publish_warnings_102 --wasm-export laser_test_cli_publish_warnings_103 --wasm-export laser_test_cli_publish_warnings_104 --wasm-export laser_test_cli_publish_warnings_105 --wasm-export laser_test_cli_publish_warnings_106 --wasm-export laser_test_cli_publish_warnings_107 --wasm-export laser_test_cli_publish_warnings_108 --wasm-export laser_test_cli_publish_warnings_109 --wasm-export laser_test_cli_publish_warnings_110 --wasm-export laser_test_cli_publish_warnings_111 --wasm-export laser_test_cli_publish_warnings_112 --wasm-export laser_test_cli_publish_warnings_113 --wasm-export laser_test_cli_publish_warnings_114 --wasm-export laser_test_cli_publish_warnings_115 --wasm-export laser_test_cli_publish_warnings_116 --wasm-export laser_test_cli_publish_warnings_117 --wasm-export laser_test_cli_publish_warnings_118 --wasm-export laser_test_cli_publish_warnings_119 --wasm-export laser_test_cli_publish_warnings_120 --wasm-export laser_test_cli_publish_warnings_121 --wasm-export laser_test_cli_publish_warnings_122 --wasm-export laser_test_cli_publish_warnings_123 --wasm-export laser_test_cli_publish_warnings_124 --wasm-export laser_test_cli_publish_warnings_125 --wasm-export laser_test_cli_publish_warnings_126 --wasm-export laser_test_cli_publish_warnings_127 --wasm-export laser_test_cli_publish_warnings_128 --wasm-export laser_test_cli_publish_warnings_129 --wasm-export laser_test_cli_publish_warnings_130 --wasm-export laser_test_cli_publish_warnings_131 --wasm-export laser_test_cli_publish_warnings_132 --wasm-export laser_test_cli_publish_warnings_133 --wasm-export laser_test_cli_publish_warnings_134 --wasm-export laser_test_cli_publish_warnings_135 --wasm-export laser_test_cli_publish_warnings_136 --wasm-export laser_test_cli_publish_warnings_137 --wasm-export laser_test_cli_publish_warnings_138 --wasm-export laser_test_cli_publish_warnings_139 --wasm-export laser_test_cli_publish_warnings_140 --wasm-export laser_test_cli_publish_warnings_141 --wasm-export laser_test_cli_publish_warnings_142 --wasm-export laser_test_cli_publish_warnings_143 --wasm-export laser_test_cli_publish_warnings_144 --wasm-export laser_test_cli_publish_warnings_145 --wasm-export laser_test_cli_publish_warnings_146 --wasm-export laser_test_cli_publish_warnings_147 --wasm-export laser_test_cli_publish_warnings_148 --wasm-export laser_test_cli_publish_warnings_149 --wasm-export laser_test_cli_publish_warnings_150 --wasm-export laser_test_cli_publish_warnings_151 --wasm-export laser_test_cli_publish_warnings_152 --wasm-export laser_test_cli_publish_warnings_153 --wasm-export laser_test_cli_publish_warnings_154 --wasm-export laser_test_cli_publish_warnings_155 --wasm-export laser_test_cli_publish_warnings_156 --wasm-export laser_test_cli_publish_warnings_157 --wasm-export laser_test_cli_publish_warnings_158 --wasm-export laser_test_cli_publish_warnings_159 --wasm-export laser_test_cli_publish_warnings_160 --wasm-export laser_test_cli_publish_warnings_161 --wasm-export laser_test_cli_publish_warnings_162 --wasm-export laser_test_cli_publish_warnings_163 --wasm-export laser_test_cli_publish_warnings_164 --wasm-export laser_test_cli_publish_warnings_165 --wasm-export laser_test_cli_publish_warnings_166 --wasm-export laser_test_cli_publish_warnings_167 --wasm-export laser_test_cli_publish_warnings_168 --wasm-export laser_test_cli_publish_warnings_169 --wasm-export laser_test_cli_publish_warnings_170 --wasm-export laser_test_cli_publish_warnings_171 --wasm-export laser_test_cli_publish_warnings_172 --wasm-export laser_test_cli_publish_warnings_173 --wasm-export laser_test_cli_publish_warnings_174 --wasm-export laser_test_cli_publish_warnings_175 --wasm-export laser_test_cli_publish_warnings_176 --wasm-export laser_test_cli_publish_warnings_177 --wasm-export laser_test_cli_publish_warnings_178 --wasm-export laser_test_cli_publish_warnings_179 --wasm-export laser_test_cli_publish_warnings_180 --wasm-export laser_test_cli_publish_warnings_181 --wasm-export laser_test_cli_publish_warnings_182 --wasm-export laser_test_cli_publish_warnings_183 --wasm-export laser_test_cli_publish_warnings_184 --wasm-export laser_test_cli_publish_warnings_185 --wasm-export laser_test_cli_publish_warnings_186 --wasm-export laser_test_cli_publish_warnings_187 --wasm-export laser_test_cli_publish_warnings_188 --wasm-export laser_test_cli_publish_warnings_189 --wasm-export laser_test_cli_publish_warnings_190 --wasm-export laser_test_cli_publish_warnings_191 --wasm-export laser_test_cli_publish_warnings_192 --wasm-export laser_test_cli_publish_warnings_193 --wasm-export laser_test_cli_publish_warnings_194 --wasm-export laser_test_cli_publish_warnings_195 --wasm-export laser_test_cli_publish_warnings_196 --wasm-export laser_test_cli_publish_warnings_197 --wasm-export laser_test_cli_publish_warnings_198 --wasm-export laser_test_cli_publish_warnings_199 --wasm-export laser_test_cli_publish_warnings_200 -o publish_test.wasm",
+        "exit": 0,
+        "approved": 1280,
+        "residual": 600
       }
     ],
     "2": [
@@ -293,7 +345,7 @@
         "cwd": "$WORK",
         "command": "./app_cases vectors",
         "exit": 0,
-        "cases": 481
+        "cases": 505
       },
       {
         "name": "generate_app",
@@ -342,6 +394,39 @@
         "tests": 201
       },
       {
+        "name": "replay_schedule",
+        "cwd": "$WORK",
+        "command": "$LASER test schedule_test.lsrk",
+        "exit": 0,
+        "passed": 26,
+        "tests": 26
+      },
+      {
+        "name": "replay_publish_warnings",
+        "cwd": "$WORK",
+        "command": "$LASER test publish_warnings_test.lsrk",
+        "exit": 0,
+        "passed": 202,
+        "tests": 202
+      },
+      {
+        "name": "replay_walk_statements",
+        "cwd": "$WORK",
+        "command": "$LASER test walk_statements_test.lsrk",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2
+      },
+      {
+        "name": "wasm_publish_test",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js publish_test.wasm test_cli_preorder test_cli_walk_bad_tree test_cli_publish_invalid test_cli_publish_mixed test_cli_publish_warnings_1 test_cli_publish_warnings_2 test_cli_publish_warnings_3 test_cli_publish_warnings_4 test_cli_publish_warnings_5 test_cli_publish_warnings_6 test_cli_publish_warnings_7 test_cli_publish_warnings_8 test_cli_publish_warnings_9 test_cli_publish_warnings_10 test_cli_publish_warnings_11 test_cli_publish_warnings_12 test_cli_publish_warnings_13 test_cli_publish_warnings_14 test_cli_publish_warnings_15 test_cli_publish_warnings_16 test_cli_publish_warnings_17 test_cli_publish_warnings_18 test_cli_publish_warnings_19 test_cli_publish_warnings_20 test_cli_publish_warnings_21 test_cli_publish_warnings_22 test_cli_publish_warnings_23 test_cli_publish_warnings_24 test_cli_publish_warnings_25 test_cli_publish_warnings_26 test_cli_publish_warnings_27 test_cli_publish_warnings_28 test_cli_publish_warnings_29 test_cli_publish_warnings_30 test_cli_publish_warnings_31 test_cli_publish_warnings_32 test_cli_publish_warnings_33 test_cli_publish_warnings_34 test_cli_publish_warnings_35 test_cli_publish_warnings_36 test_cli_publish_warnings_37 test_cli_publish_warnings_38 test_cli_publish_warnings_39 test_cli_publish_warnings_40 test_cli_publish_warnings_41 test_cli_publish_warnings_42 test_cli_publish_warnings_43 test_cli_publish_warnings_44 test_cli_publish_warnings_45 test_cli_publish_warnings_46 test_cli_publish_warnings_47 test_cli_publish_warnings_48 test_cli_publish_warnings_49 test_cli_publish_warnings_50 test_cli_publish_warnings_51 test_cli_publish_warnings_52 test_cli_publish_warnings_53 test_cli_publish_warnings_54 test_cli_publish_warnings_55 test_cli_publish_warnings_56 test_cli_publish_warnings_57 test_cli_publish_warnings_58 test_cli_publish_warnings_59 test_cli_publish_warnings_60 test_cli_publish_warnings_61 test_cli_publish_warnings_62 test_cli_publish_warnings_63 test_cli_publish_warnings_64 test_cli_publish_warnings_65 test_cli_publish_warnings_66 test_cli_publish_warnings_67 test_cli_publish_warnings_68 test_cli_publish_warnings_69 test_cli_publish_warnings_70 test_cli_publish_warnings_71 test_cli_publish_warnings_72 test_cli_publish_warnings_73 test_cli_publish_warnings_74 test_cli_publish_warnings_75 test_cli_publish_warnings_76 test_cli_publish_warnings_77 test_cli_publish_warnings_78 test_cli_publish_warnings_79 test_cli_publish_warnings_80 test_cli_publish_warnings_81 test_cli_publish_warnings_82 test_cli_publish_warnings_83 test_cli_publish_warnings_84 test_cli_publish_warnings_85 test_cli_publish_warnings_86 test_cli_publish_warnings_87 test_cli_publish_warnings_88 test_cli_publish_warnings_89 test_cli_publish_warnings_90 test_cli_publish_warnings_91 test_cli_publish_warnings_92 test_cli_publish_warnings_93 test_cli_publish_warnings_94 test_cli_publish_warnings_95 test_cli_publish_warnings_96 test_cli_publish_warnings_97 test_cli_publish_warnings_98 test_cli_publish_warnings_99 test_cli_publish_warnings_100 test_cli_publish_warnings_101 test_cli_publish_warnings_102 test_cli_publish_warnings_103 test_cli_publish_warnings_104 test_cli_publish_warnings_105 test_cli_publish_warnings_106 test_cli_publish_warnings_107 test_cli_publish_warnings_108 test_cli_publish_warnings_109 test_cli_publish_warnings_110 test_cli_publish_warnings_111 test_cli_publish_warnings_112 test_cli_publish_warnings_113 test_cli_publish_warnings_114 test_cli_publish_warnings_115 test_cli_publish_warnings_116 test_cli_publish_warnings_117 test_cli_publish_warnings_118 test_cli_publish_warnings_119 test_cli_publish_warnings_120 test_cli_publish_warnings_121 test_cli_publish_warnings_122 test_cli_publish_warnings_123 test_cli_publish_warnings_124 test_cli_publish_warnings_125 test_cli_publish_warnings_126 test_cli_publish_warnings_127 test_cli_publish_warnings_128 test_cli_publish_warnings_129 test_cli_publish_warnings_130 test_cli_publish_warnings_131 test_cli_publish_warnings_132 test_cli_publish_warnings_133 test_cli_publish_warnings_134 test_cli_publish_warnings_135 test_cli_publish_warnings_136 test_cli_publish_warnings_137 test_cli_publish_warnings_138 test_cli_publish_warnings_139 test_cli_publish_warnings_140 test_cli_publish_warnings_141 test_cli_publish_warnings_142 test_cli_publish_warnings_143 test_cli_publish_warnings_144 test_cli_publish_warnings_145 test_cli_publish_warnings_146 test_cli_publish_warnings_147 test_cli_publish_warnings_148 test_cli_publish_warnings_149 test_cli_publish_warnings_150 test_cli_publish_warnings_151 test_cli_publish_warnings_152 test_cli_publish_warnings_153 test_cli_publish_warnings_154 test_cli_publish_warnings_155 test_cli_publish_warnings_156 test_cli_publish_warnings_157 test_cli_publish_warnings_158 test_cli_publish_warnings_159 test_cli_publish_warnings_160 test_cli_publish_warnings_161 test_cli_publish_warnings_162 test_cli_publish_warnings_163 test_cli_publish_warnings_164 test_cli_publish_warnings_165 test_cli_publish_warnings_166 test_cli_publish_warnings_167 test_cli_publish_warnings_168 test_cli_publish_warnings_169 test_cli_publish_warnings_170 test_cli_publish_warnings_171 test_cli_publish_warnings_172 test_cli_publish_warnings_173 test_cli_publish_warnings_174 test_cli_publish_warnings_175 test_cli_publish_warnings_176 test_cli_publish_warnings_177 test_cli_publish_warnings_178 test_cli_publish_warnings_179 test_cli_publish_warnings_180 test_cli_publish_warnings_181 test_cli_publish_warnings_182 test_cli_publish_warnings_183 test_cli_publish_warnings_184 test_cli_publish_warnings_185 test_cli_publish_warnings_186 test_cli_publish_warnings_187 test_cli_publish_warnings_188 test_cli_publish_warnings_189 test_cli_publish_warnings_190 test_cli_publish_warnings_191 test_cli_publish_warnings_192 test_cli_publish_warnings_193 test_cli_publish_warnings_194 test_cli_publish_warnings_195 test_cli_publish_warnings_196 test_cli_publish_warnings_197 test_cli_publish_warnings_198 test_cli_publish_warnings_199 test_cli_publish_warnings_200",
+        "exit": 0,
+        "passed": 204,
+        "tests": 204,
+        "target": "wasm32"
+      },
+      {
         "name": "control_apps",
         "cwd": "$WORK",
         "command": "./app_cases control",
@@ -365,6 +450,34 @@
         "name": "bypass_kept_names",
         "cwd": "$WORK",
         "command": "./app_cases kept_names",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "skip_publication",
+        "cwd": "$WORK",
+        "command": "./app_cases skip_publication",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_publication",
+        "cwd": "$WORK",
+        "command": "./app_cases replace_publication",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "skip_walk",
+        "cwd": "$WORK",
+        "command": "./app_cases skip_walk",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "replace_walk",
+        "cwd": "$WORK",
+        "command": "./app_cases replace_walk",
         "exit": 7,
         "refused": true
       },
@@ -406,6 +519,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate tokens.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tokens-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test tokens_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "2fadb990a07b5cdeb080c35d3a87dbd3fd104697605ad806c6b7404777bfae9b",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 451,
         "seeded": 40,
         "refused": 39,
@@ -417,7 +533,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "6",
+            "seconds": "5",
             "source": "if c<128: return as_u8(c)"
           }
         ],
@@ -428,6 +544,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate keywords.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/keywords-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test keywords_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "8e19081901dfe0b576262fd1309977ce672cd4c5bf7cd96cbfd1fec9d136e5ef",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 214,
         "seeded": 40,
         "refused": 39,
@@ -439,7 +558,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "10",
+            "seconds": "5",
             "source": "if start>s.len or s.len-start<word.len: return CLI_NO_WORD"
           }
         ],
@@ -450,6 +569,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate literals.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/literals-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test literals_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "011876808cabd77dcab3b75c34f93e168c3a72af4e8b0a889337503edc342f4e",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 654,
         "seeded": 40,
         "refused": 39,
@@ -461,7 +583,7 @@
             "was": "i==s.len",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "7",
+            "seconds": "6",
             "source": "if i==s.len: break"
           }
         ],
@@ -472,6 +594,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate keys.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/keys-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test keys_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "a347cd305b049725cb9e42357738a90dba35d7facf98285dc47a46cb92e365ec",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 226,
         "seeded": 40,
         "refused": 36,
@@ -483,7 +608,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "19",
+            "seconds": "10",
             "source": "while i>0 and s[i]>=128 and s[i]<192:"
           },
           {
@@ -493,7 +618,7 @@
             "was": "not more",
             "became": "false",
             "result": "SURVIVED",
-            "seconds": "15",
+            "seconds": "10",
             "source": "if not more: break"
           },
           {
@@ -503,7 +628,7 @@
             "was": "prefix==0",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "16",
+            "seconds": "10",
             "source": "if prefix==0:"
           },
           {
@@ -513,7 +638,7 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "22",
+            "seconds": "9",
             "source": "more=false"
           }
         ],
@@ -524,6 +649,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate escape.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/escape-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test escape_test.lsrk'",
         "exit": 0,
+        "reused": true,
+        "inputs_sha256": "233e79e9eed608893eddff812fb345d8fc7bf83cd144c984f1c11cd4da555269",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 302,
         "seeded": 40,
         "refused": 40,
@@ -535,6 +663,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate files.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/files-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test files_test.lsrk'",
         "exit": 0,
+        "reused": true,
+        "inputs_sha256": "d0113f4507976cb23c145790a9e87b365b5e2044ff59051f6638d8e24f71d65f",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 481,
         "seeded": 40,
         "refused": 40,
@@ -546,6 +677,9 @@
         "cwd": "$WORK/audit",
         "command": "kmutate metadata.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/metadata-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test metadata_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "55c1e3b5edcb9edc4aa6918dc22f768cca41bd78c5ab389dfc1b272d96ad3e91",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "possible": 204,
         "seeded": 40,
         "refused": 39,
@@ -557,7 +691,7 @@
             "was": "<",
             "became": "<=",
             "result": "SURVIVED",
-            "seconds": "17",
+            "seconds": "11",
             "source": "if end<0: return 0"
           }
         ],
@@ -568,6 +702,11 @@
         "cwd": "$WORK/audit",
         "command": "kmutate uses.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/uses-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test uses_test.lsrk'",
         "exit": 0,
+        "reused": true,
+        "inputs_sha256": "328678c950dc6de38b2dfd89d3fd61666aff3c532552e71610d28d035dda7e2c",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "83b2b354d4a8e491840b573946b596e7ea0a852da0af749aaa738799a1be8c34",
+        "replay_sha256": "470ecddd44a3cec159ae673ce7922780a885c0f865f68d891b72ce7a3cf483f0",
         "possible": 276,
         "seeded": 40,
         "refused": 40,
@@ -579,7 +718,10 @@
         "cwd": "$WORK/audit",
         "command": "kmutate kept.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/kept-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test kept_test.lsrk'",
         "exit": 0,
-        "possible": 144,
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "64e939bd4a15aaff8ecc95dfbddbe4cefbb9d14049eb72083abc4dbe0fff8bcd",
+        "replay_sha256": "6953a4d43372d40c3e692903588189d6a036b43145e982e69fc0434fcd03e3f6",
+        "possible": 159,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -590,6 +732,11 @@
         "cwd": "$WORK/audit",
         "command": "kmutate warnings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/warnings-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test warnings_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "3b2e6dd777bdd6923dc18e49a3a0488f80dfa25e9ceaaf8743a400502a172d2d",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "1a60643d4e40bda2c8b609093e7ef3690e3798d21dd60622204213c179b4c7db",
+        "replay_sha256": "80008370d438f9b0a7abb44aee1a5603ac48ea8a918e0af2889f7999d4bfdbdb",
         "possible": 199,
         "seeded": 40,
         "refused": 38,
@@ -601,7 +748,7 @@
             "was": ">",
             "became": ">=",
             "result": "SURVIVED",
-            "seconds": "21",
+            "seconds": "17",
             "source": "if p>dst.len or s.len>dst.len-p: return CLI_MSG_FULL"
           },
           {
@@ -611,8 +758,84 @@
             "was": "false",
             "became": "true",
             "result": "SURVIVED",
-            "seconds": "21",
+            "seconds": "17",
             "source": "return cli_message_size(cli_midi_message(call:, key:, base:, ts:, granted: true, has: false, edit dst:))"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_schedule",
+        "cwd": "$WORK/audit",
+        "command": "kmutate schedule.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/schedule-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test schedule_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "39eca1f3759559bf7e9e808b30abdf7e6411145fca335994faed69a0690946bd",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "possible": 89,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_publish_warnings",
+        "cwd": "$WORK/audit",
+        "command": "kmutate publish_warnings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/publish_warnings-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test publish_warnings_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "70436fcc34696ed61d2d2dcba35470dc1b69d97e4d1f2d760d9864d961974e35",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "current_inputs_sha256": "9c00837a7d5e2e85e36926175c58e2f5ec686f956cfa60e943ce155f4ba2439d",
+        "replay_sha256": "69809da6cf809f5816f53f865d81f1af32bf4867fc233cac3f944c1c4c75b346",
+        "possible": 201,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "publish_warnings.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if source>modules.len or modules.len-source<8 or source%8!=0: return -2"
+          },
+          {
+            "file": "publish_warnings.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "13",
+            "source": "if kind<3: id=0"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_walk_statements",
+        "cwd": "$WORK/audit",
+        "command": "kmutate walk_statements.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/walk_statements-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test walk_statements_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "861a1e9daee8fcbf82b78e24cb2c64218a3debc7c86f1eeb9cab184808455a28",
+        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "possible": 67,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "walk_statements.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": "depth==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if depth==0: return -2"
           }
         ],
         "timeouts": []

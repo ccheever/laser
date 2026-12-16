@@ -8,7 +8,9 @@ groups = {
     'seed':['seed.lsrk'],
     'failure_view':['failure_view.lsrk'],
     'canonical':['vendor/base/digest.lsrk','canonical.lsrk'],
+    'pages':['vendor/base/digest.lsrk','pages.lsrk'],
     'index':['index.lsrk'],
+    'stream':['vendor/base/text.lsrk','stream.lsrk'],
     'statics':['vendor/base/text.lsrk','statics.lsrk'],
     'inventory':['vendor/base/fields.lsrk','vendor/base/number.lsrk',
                  'vendor/base/text.lsrk','inventory.lsrk'],
@@ -43,7 +45,8 @@ groups['call_ordering']=groups['scene']+['call_ordering.lsrk']
 
 groups['results']=groups['replay']+['call_ordering.lsrk','results.lsrk']
 
-groups['properties']=groups['child']+groups['replay']+['properties.lsrk']
+math_sources=sorted(str(p) for p in Path('vendor/base/libm').glob('*.lsrk'))
+groups['properties']=groups['child']+groups['replay']+math_sources+['properties.lsrk']
 
 groups['facts']=groups['child']+['requests.lsrk','facts.lsrk']
 
@@ -69,6 +72,9 @@ def cases(group):
             yield (f'vfy_compare(core: {literal(core)}, present: {str(key is not None).lower()}, '
                    f'key: {literal(key or [])}, force: {str(force).lower()}, expected: {literal(expected)}, '
                    f'sha: {literal(digest)})')
+    elif group=='pages':
+        for core,key,force,expected,digest in records('vectors'):
+            yield f'vfy_paged_case(s: {literal(expected)},want: {literal(digest)},force: {str(force).lower()})'
     elif group=='child':
         for typ,*row in records('child'):
             if typ=='note':
@@ -135,6 +141,9 @@ def cases(group):
     elif group=='failure_view':
         for tag,index,code,want in records('failure_view'):
             yield f'vfy_guard(kind: {tag}, index: {index}, code: {literal(code)})=={str(want).lower()}'
+    elif group=='stream':
+        for source,expected in records('scan'):
+            yield f'vfy_stream_case(source: {literal(source)}, expected: {literal(expected)})'
     elif group=='statics':
         for source,expected in records('scan'):
             yield f'vfy_scan_case(source: {literal(source)}, expected: {literal(expected)})'

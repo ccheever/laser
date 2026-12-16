@@ -65,8 +65,21 @@ def ledger(paths, mode='fault', prefix=''):
         command = "cd .. && kmutate units/covered.lsrk --root . --run 'bash units/check.sh covered'"
     if mode=='workspaces':
         command = "cd .. && kmutate units/workspaces.lsrk --root . --run 'bash units/check.sh workspaces'"
-    jobs=1 if mode in ('flags','lookup','wide','command','margin','scope','review','route','covered','chain','membership','index','endpoints','timing','workspaces','warning_order','copies') else 2
-    report=dict(command=command+f" --max 500 --jobs {jobs} --timeout 40",
+    if mode=='definition':
+        command = "cd .. && kmutate units/$FILE --root . --run 'bash units/check.sh definition'"
+    if mode=='limits':
+        command = "cd .. && kmutate units/limits.lsrk --root . --run 'bash units/check.sh limits'"
+    if mode=='report':
+        command = "cd .. && kmutate units/report.lsrk --root . --run 'bash units/check.sh report'"
+    if mode=='decode':
+        command = "cd .. && kmutate units/decode.lsrk --root . --run 'bash units/check.sh decode'"
+    if mode in ('membership','projection','declared','selection'):
+        command = f"cd .. && kmutate units/$FILE --root . --run 'bash units/check.sh {mode}'"
+    if mode=='settings':
+        command = "cd .. && kmutate units/$FILE --root . --run 'bash units/check.sh settings'"
+    jobs=1 if mode in ('flags','lookup','wide','command','margin','scope','review','route','covered','chain','index','endpoints','timing','workspaces','warning_order','copies') else 2
+    timeout=120 if mode in ('report','decode','declared','selection','limits','projection','definition','settings','membership') else 40
+    report=dict(command=command+f" --max 500 --jobs {jobs} --timeout {timeout}",
                 seeded=len(rows),refused=len(rows)-len(survivors)-len(pending),
                 explained=len(survivors),timeout=len(pending))
     if pending:

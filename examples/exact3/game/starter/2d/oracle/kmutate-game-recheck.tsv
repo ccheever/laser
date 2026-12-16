@@ -1,0 +1,6 @@
+result	line	was	became	occurrence	mutated
+SURVIVED	25	>	>=	#0	if value>=bound: return bound
+SURVIVED	26	<	<=	#0	if value<= -bound: return -bound
+SURVIVED	76	<	<=	#0	if height<=min_h: return min_h
+refused 	83	12	11	#0	if slot>=11 or row.len<12: return false
+refused 	83	12	11	#1	if slot>=12 or row.len<11: return false

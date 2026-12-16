@@ -1,6 +1,6 @@
 from pathlib import Path
 import signing, parts, overlay, audit, bypass as negative
-import json, os, platform, re, subprocess, sys, tempfile
+import csv, json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
 laser = env['LASER']
@@ -31,8 +31,16 @@ def replay():
     yield Path("oracle/gradle.lsrk").read_text()
     yield Path("oracle/fixture.lsrk").read_text()
     yield Path("oracle/tool.lsrk").read_text()
+    yield Path("oracle/tables.lsrk").read_text()
+    yield Path("oracle/dex_table.lsrk").read_text()
+    yield Path("oracle/game_table.lsrk").read_text()
+    yield Path("oracle/hybrid_table.lsrk").read_text()
+    yield Path("oracle/abi_edges.lsrk").read_text()
     yield Path("oracle/verify.lsrk").read_text()
     yield Path("oracle/activity.lsrk").read_text()
+    yield Path("oracle/fixture_capacity.lsrk").read_text()
+    for guard in sorted(Path('oracle/guards').glob('*.lsrk')):
+        yield guard.read_text()
     yield from parts.replay(literal)
     for i,row in enumerate(vectors.read_text().splitlines()):
         data, expected = row.split(' ')
@@ -44,16 +52,60 @@ class Disagreement(Exception): pass
 def test(source, path):
     path.write_text(source+'\n'+'\n'.join(replay()).expandtabs(2))
     r = subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE)
-    if r.returncode and mode=='mutant':
-        sys.exit(1)
+    if not r.stdout.strip():
+        raise RuntimeError(f'laser test exited {r.returncode} before producing a test report')
     report = json.loads(r.stdout)
     if not report['ok']:
         if path.stem!="fault": print(report)
         raise Disagreement('three-arm mismatch')
+    r.check_returncode()
     return {k:v for k,v in report.items() if k!='elapsed_ms'}
 
+def integration(root,extra={}):
+    command=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1']
+    proc=subprocess.run(command,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=dict(env,**extra))
+    log=proc.stdout
+    (work/('reference.log' if root==tree else 'adapter.log')).write_text(log)
+    totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    errors=[line for line in log.splitlines() if line.startswith(('called `','error:', 'error[','test ')) and ('FAILED' in line or not line.startswith('test '))]
+    if not totals or proc.returncode: print(log[-2400:],file=sys.stderr)
+    return dict(command=' '.join(command),exit=proc.returncode,counts={k:sum(map(int,c)) for k,c in zip(('passed','failed','ignored'),zip(*totals))},errors=errors)
+def failures(log):
+    names=set(re.findall(r'(?m)^test (\S+) \.\.\. FAILED$',log))
+    return names,len(re.findall(r'test result: ',log))
+def wiring(root,trace):
+    # The unmodified Rust tests must reach every K entry the staged adapter
+    # names, and must fail when that entry returns without calling K.
+    called=set(trace.read_text().split())
+    named=set()
+    for f in (root/'android/tool').rglob('*.rs'):
+        if f.name!='android.rs':
+            named|=set(re.findall(r'\bffi::((?:at|cl|ms)_\w+)',f.read_text()))
+    with open('oracle/rung3-unreached.tsv') as rows:
+        unreached={row['binding']:row['reached_by'] for row in csv.DictReader(rows,delimiter='\t')}
+    assert named-called==set(unreached),dict(unreached_now=sorted(named-called),listed=sorted(unreached))
+    log=(work/'adapter.log').read_text()
+    base,results=failures(log)
+    refused=[]
+    poisoned=[]
+    for name in sorted(named&called):
+        for extra in ({},{'AT_POISON':'1'}):
+            skipped=work/'skipped.txt'
+            skipped.unlink(missing_ok=True)
+            proc=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1'],
+                cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,env=dict(env,AT_SKIP=name,AT_SKIPPED=str(skipped),**extra))
+            failed,count=failures(proc.stdout)
+            marked=skipped.exists() and name in skipped.read_text().split()
+            if marked and (failed-base or count<results):
+                refused.append(name)
+                if extra: poisoned.append(name)
+                break
+            print('adapter entry not load-bearing',name,extra,sorted(failed),count,flush=True)
+    assert refused==sorted(named&called),sorted(set(named&called)-set(refused))
+    return dict(named=len(named),called=sorted(named&called),refused_when_skipped=len(refused),refused_only_when_poisoned=poisoned,unreached=unreached)
 if mode=="local":
-    test(joined(),work/"suite.lsrk")
+    r=test(joined(),work/"suite.lsrk")
+    print({k:v for k,v in r.items() if not isinstance(v,(list,dict))})
     sys.exit()
 if mode=="mutant":
     with tempfile.TemporaryDirectory(dir=work) as d:
@@ -106,15 +158,29 @@ if mode=='bench':
 
 cargo=['cargo','build','--offline','--locked','-p','exact-android-tool','--lib','--message-format=json']
 artifacts=[json.loads(x) for x in run(*cargo,cwd=tree).splitlines()]
-externs={}
+candidates={}
 for obj in artifacts:
     if obj['reason']!='compiler-artifact': continue
     for f in obj['filenames']:
         if f.endswith(('.rlib','.dylib','.so')):
             cmd+=['-L','dependency='+str(Path(f).parent)]
             if obj['target']['name'] in ('exact_android_tool','sha2','serde_json','serde','toml','ring','tempfile','exact_delivery') and f.endswith('.rlib'):
-                externs[obj['target']['name']]=f
-for name,path in externs.items(): cmd+=["--extern",name+"="+path]
+                candidates.setdefault(obj['target']['name'],[])
+                if f not in candidates[obj['target']['name']]: candidates[obj['target']['name']].append(f)
+# Cargo builds serde twice (host build scripts and the target library) and
+# reports both in completion order. Keep the one set of libraries in which a
+# derive from `serde` is accepted by `toml`, `serde_json` and `exact_delivery`.
+import itertools
+probe=work/'externs.rs'
+probe.write_text('#[derive(serde::Deserialize,serde::Serialize)] struct P{_a:u8}\n'
+    'fn _f(x:&exact_delivery::BinaryEnvelope)->bool{let _:Result<P,_>=toml::from_str("_a=1");let _:Result<P,_>=serde_json::from_str("{}");serde_json::to_vec(x).is_ok()}\nfn main(){}\n')
+names=sorted(candidates)
+for choice in itertools.product(*(candidates[n] for n in names)):
+    trial=[a for n,f in zip(names,choice) for a in ('--extern',n+'='+f)]
+    if subprocess.run([*cmd[:5],*cmd[9:],*trial,'--emit=metadata','-o',work/'externs.rmeta',probe],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+        cmd+=trial
+        break
+else: raise RuntimeError('no consistent set of Cargo libraries for the oracle')
 run(*cmd,'oracle/world.rs')
 measured={}
 def compare(exe):
@@ -130,7 +196,7 @@ def compare(exe):
         measured[key]=int(n)
     return result.stdout
 actual=compare(bench)
-if mode=='harvest':
+if mode in ('harvest','vectors'):
     vectors.write_text(actual)
 assert actual==vectors.read_text(), 'world oracle drift'
 parts.prepare(src,work)
@@ -142,7 +208,15 @@ cases=compare(work/'parts')
 if mode in ('harvest','vectors'): Path('oracle/parts.vec').write_text(cases)
 assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
 if mode=='vectors': sys.exit()
+if mode=='wiring':
+    trace=work/'trace.txt'
+    trace.unlink(missing_ok=True)
+    staged=overlay.stage(tree,work)
+    integration(staged,dict(AT_TRACE=str(trace)))
+    print(json.dumps(wiring(staged,trace),indent=1))
+    sys.exit()
 if mode=='compare':
+    print(negative.controls(work,cmd,run,adapter_only=True))
     print(json.dumps(measured,sort_keys=True))
     sys.exit()
 # A silent early return at the Rust boundary has to fail a real comparison.
@@ -163,6 +237,7 @@ assert wasm_count==replayed['passed']
 seeds=[('world_table.lsrk','first+11','first+10'),
     ('world_table.lsrk','if multiple: status=3','if multiple: status=4'),
     ('verify.lsrk','if directory<32 or directory>data.len','if directory<32 and directory>data.len'),
+    ('verify.lsrk','size>local.len-start','start+size>local.len'),
     ('manifest.lsrk','if counts[j]!=1','if counts[j]==1'),
     ('symbols.lsrk','mask==511','mask==510'),
     ('verify.lsrk','align<16384','align<=16384'),
@@ -209,23 +284,18 @@ def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
 report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),
     rung1=dict(audit=audit_counts,command='laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json',native=proof(build),wasm32=proof(wasm),wasm_command='laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json'),
-    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=measured,adapter_bypass=dict(rejected=bypassed,entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=measured["world_stem"],wasm_tests=wasm_count,tests=replayed,refused=mutations),
+    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=measured,adapter_bypass=dict(**bypassed,entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=measured["world_stem"],wasm_tests=wasm_count,tests=replayed,refused=mutations),
     rung3=dict(dependent=None,passed=False))
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report)
-def integration(root):
-    command=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-android-tool','--','--test-threads=1']
-    proc=subprocess.run(command,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    log=proc.stdout
-    (work/('reference.log' if root==tree else 'adapter.log')).write_text(log)
-    totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
-    errors=[line for line in log.splitlines() if line.startswith(('called `','error:', 'error[','test ')) and ('FAILED' in line or not line.startswith('test '))]
-    if not totals or proc.returncode: print(log[-2400:],file=sys.stderr)
-    return dict(command=' '.join(command),exit=proc.returncode,counts={k:sum(map(int,c)) for k,c in zip(('passed','failed','ignored'),zip(*totals))},errors=errors)
 if mode in ('check','harvest'):
     r=report['rung3']
     r['reference']=integration(tree)
-    r['mixed_adapter']=integration(overlay.stage(tree,work))
+    staged=overlay.stage(tree,work)
+    trace=work/'trace.txt'
+    trace.unlink(missing_ok=True)
+    r['mixed_adapter']=integration(staged,dict(AT_TRACE=str(trace)))
+    r['adapter_wiring']=wiring(staged,trace)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(r)
     if r['reference']['exit'] or r['mixed_adapter']['exit']: sys.exit(1)

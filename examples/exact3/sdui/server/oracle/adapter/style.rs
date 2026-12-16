@@ -1,3 +1,27 @@
+pub(crate) fn error_code(source: u32, status: u32) -> &'static str {
+    let mut buf = [0; 64];
+    let n = ffi::ss_error_code(source, status, &mut buf).unwrap();
+    ss_bindings::static_text(&buf[..n as usize])
+}
+impl fmt::Display for TemplateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let fix = self.fix.as_deref().unwrap_or("");
+        let mut dst = vec![0; self.code.len() + self.message.len() + fix.len() + 6];
+        let n = ffi::ss_template_display(
+            self.code.as_bytes(),
+            self.message.as_bytes(),
+            fix.as_bytes(),
+            self.fix.is_some(),
+            &mut dst,
+        )
+        .map_err(|_| fmt::Error)?;
+        if n == 0 {
+            return Err(fmt::Error);
+        }
+        f.write_str(std::str::from_utf8(&dst[..n as usize]).map_err(|_| fmt::Error)?)
+    }
+}
+
 fn template_error(kind: u32, detail: u32, name: &str, screen: &str, hint: &str) -> TemplateError {
     let mut dst = vec![0; name.len() + screen.len() + hint.len() + 512];
     let r = ffi::ss_template_error(
@@ -11,17 +35,7 @@ fn template_error(kind: u32, detail: u32, name: &str, screen: &str, hint: &str) 
     .unwrap();
     assert_ne!(r, 0);
     let (msg, fix) = dst[..(r >> 32) as usize].split_at(r as u32 as usize);
-    let code = match kind {
-        1 => "DEPTH_EXCEEDED",
-        2 => "UNKNOWN_STYLE",
-        3 => "BUDGET_EXCEEDED",
-        4 => "DUPLICATE_SLOT",
-        6 => "UNKNOWN_SLOT",
-        7 => "STRING_TOO_LONG",
-        8 => "TOO_MANY_PATCHES",
-        9 => "SEQ_OVERFLOW",
-        _ => "WIRE_LIMIT",
-    };
+    let code = error_code(0, kind);
     TemplateError {
         code,
         message: std::str::from_utf8(msg).unwrap().into(),

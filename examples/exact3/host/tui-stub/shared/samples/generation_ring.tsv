@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+generation_ring.lsrk	13	1	rows.push(item)	true	refused
+generation_ring.lsrk	13	1	rows.push(item)	false	refused
+generation_ring.lsrk	14	3	0xffffffff	0x100000000	refused
+generation_ring.lsrk	14	3	0xffffffff	0xfffffffe	refused
+generation_ring.lsrk	19	1	i!=0	false	refused
+generation_ring.lsrk	19	1	!=	==	refused
+generation_ring.lsrk	19	3	0	1	refused
+generation_ring.lsrk	20	3	1	0	refused
+generation_ring.lsrk	20	3	1	2	refused
+generation_ring.lsrk	22	1	r.owner==owner and r.token==token	false	refused
+generation_ring.lsrk	22	1	==	!=	refused
+generation_ring.lsrk	22	1	r.owner==owner and r.token==token	true	refused
+generation_ring.lsrk	22	1	and	or	refused
+generation_ring.lsrk	22	1	==	!=	refused
+generation_ring.lsrk	23	3	0xffffffff	0xfffffffe	refused
+generation_ring.lsrk	23	3	0xffffffff	0x100000000	refused
+generation_ring.lsrk	26	1	<	<=	SURVIVED
+generation_ring.lsrk	28	1	r.owner!=item.owner or r.token!=item.token	true	refused
+generation_ring.lsrk	28	1	false	true	refused
+generation_ring.lsrk	28	1	!=	==	refused
+generation_ring.lsrk	28	1	or	and	refused
+generation_ring.lsrk	28	1	r.owner!=item.owner or r.token!=item.token	false	refused
+generation_ring.lsrk	28	1	!=	==	refused
+generation_ring.lsrk	30	1	true	false	refused

@@ -1,0 +1,152 @@
+@export_abi
+pub fn at_world_platform(target: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if at_world_eq(a: target,b: b"aarch64-apple-ios"):
+		at_world_frame(edit d:, edit n:, s: b"arm64")
+		at_world_frame(edit d:, edit n:, s: b"ios")
+		at_world_frame(edit d:, edit n:, s: b"16.0")
+		at_world_frame(edit d:, edit n:, s: b"iphoneos")
+	if at_world_eq(a: target,b: b"aarch64-apple-ios-sim"):
+		at_world_frame(edit d:, edit n:, s: b"arm64")
+		at_world_frame(edit d:, edit n:, s: b"ios-simulator")
+		at_world_frame(edit d:, edit n:, s: b"16.0")
+		at_world_frame(edit d:, edit n:, s: b"iphonesimulator")
+	if at_world_eq(a: target,b: b"aarch64-apple-darwin"):
+		at_world_frame(edit d:, edit n:, s: b"arm64")
+		at_world_frame(edit d:, edit n:, s: b"macos")
+		at_world_frame(edit d:, edit n:, s: b"13.0")
+		at_world_frame(edit d:, edit n:, s: b"macosx")
+	if at_world_eq(a: target,b: b"x86_64-apple-darwin"):
+		at_world_frame(edit d:, edit n:, s: b"x86_64")
+		at_world_frame(edit d:, edit n:, s: b"macos")
+		at_world_frame(edit d:, edit n:, s: b"13.0")
+		at_world_frame(edit d:, edit n:, s: b"macosx")
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_ld(archive, isolated, arch, platform, minimum, sdk: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_frame(edit d:, edit n:, s: b"ld")
+	at_world_frame(edit d:, edit n:, s: b"-r")
+	at_world_frame(edit d:, edit n:, s: b"-arch")
+	at_world_frame(edit d:, edit n:, s: arch)
+	at_world_frame(edit d:, edit n:, s: b"-platform_version")
+	at_world_frame(edit d:, edit n:, s: platform)
+	at_world_frame(edit d:, edit n:, s: minimum)
+	at_world_frame(edit d:, edit n:, s: sdk)
+	at_world_frame(edit d:, edit n:, s: b"-exported_symbol")
+	at_world_frame(edit d:, edit n:, s: b"_exact_world_*")
+	at_world_frame(edit d:, edit n:, s: b"-force_load")
+	at_world_frame(edit d:, edit n:, s: archive)
+	at_world_frame(edit d:, edit n:, s: b"-o")
+	at_world_frame(edit d:, edit n:, s: isolated)
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_link(selected, simulator: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not selected: return 0
+	var n: u32=0
+	if simulator: at_world_frame(edit d:,edit n:,s: b"aarch64-apple-ios-sim")
+	else: at_world_frame(edit d:,edit n:,s: b"aarch64-apple-ios")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"Metal")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"MetalPerformanceShaders")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"GameController")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"AVFoundation")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"CoreText")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"CoreGraphics")
+	at_world_frame(edit d:, edit n:, s: b"-framework")
+	at_world_frame(edit d:, edit n:, s: b"CoreFoundation")
+	return at_world_done(n:,limit: d.len,bad: false)
+
+// Build argv followed by target directory and the flags to append.
+@export_abi
+pub fn at_world_cargo(manifest, target: Slice[u8], debug, snapshot, contacts: bool, edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_frame(edit d:, edit n:, s: b"build")
+	at_world_frame(edit d:, edit n:, s: b"--manifest-path")
+	at_world_frame(edit d:, edit n:, s: manifest)
+	at_world_frame(edit d:, edit n:, s: b"--release")
+	at_world_frame(edit d:, edit n:, s: b"--target")
+	at_world_frame(edit d:, edit n:, s: target)
+	at_world_frame(edit d:, edit n:, s: b"--message-format=json-render-diagnostics")
+	if debug:
+		at_world_frame(edit d:, edit n:, s: b"--config")
+		at_world_frame(edit d:, edit n:, s: b"profile.release.debug=\"line-tables-only\"")
+		at_world_frame(edit d:, edit n:, s: b"--config")
+		at_world_frame(edit d:, edit n:, s: b"profile.release.strip=false")
+	at_world_frame(edit d:,edit n:,s: b"")
+	if snapshot: at_world_frame(edit d:,edit n:,s: b"world-target-snap")
+	else if debug: at_world_frame(edit d:,edit n:,s: b"world-target-dbg")
+	else: at_world_frame(edit d:,edit n:,s: b"world-target")
+	at_world_frame(edit d:,edit n:,s: b"--cfg=exact_baked_shaders")
+	if snapshot: at_world_frame(edit d:,edit n:,s: b"--cfg=exact_world_snapshot")
+	if contacts: at_world_frame(edit d:,edit n:,s: b"--cfg=exact_game_two_contacts")
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_bake(kind: u32, manifest, package, target, shader, meta, asset: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	at_world_frame(edit d:, edit n:, s: b"run")
+	at_world_frame(edit d:, edit n:, s: b"--locked")
+	at_world_frame(edit d:, edit n:, s: b"--manifest-path")
+	at_world_frame(edit d:, edit n:, s: manifest)
+	at_world_frame(edit d:, edit n:, s: b"-p")
+	at_world_frame(edit d:, edit n:, s: package)
+	at_world_frame(edit d:, edit n:, s: b"--example")
+	at_world_frame(edit d:, edit n:, s: b"bake_shaders")
+	at_world_frame(edit d:, edit n:, s: b"--")
+	if kind==0:
+		at_world_frame(edit d:, edit n:, s: b"--bake-assets")
+		at_world_frame(edit d:, edit n:, s: asset)
+	else:
+		if kind==1:
+			at_world_frame(edit d:, edit n:, s: b"--contract")
+			at_world_frame(edit d:, edit n:, s: target)
+			at_world_frame(edit d:, edit n:, s: shader)
+			at_world_frame(edit d:, edit n:, s: b"--meta")
+			at_world_frame(edit d:, edit n:, s: meta)
+		else:
+			at_world_frame(edit d:, edit n:, s: b"--verify")
+			at_world_frame(edit d:, edit n:, s: target)
+			at_world_frame(edit d:, edit n:, s: shader)
+		if asset.len!=0:
+			at_world_frame(edit d:, edit n:, s: b"--assets")
+			at_world_frame(edit d:, edit n:, s: asset)
+	return at_world_done(n:,limit: d.len,bad: false)
+
+@export_abi
+pub fn at_world_inspect(kind: u32, path: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if kind==0:
+		at_world_frame(edit d:, edit n:, s: b"llvm-nm")
+		at_world_frame(edit d:, edit n:, s: b"--defined-only")
+		at_world_frame(edit d:, edit n:, s: b"--demangle")
+		at_world_frame(edit d:, edit n:, s: b"--no-llvm-bc")
+		at_world_frame(edit d:, edit n:, s: path)
+	if kind==1:
+		at_world_frame(edit d:, edit n:, s: b"nm")
+		at_world_frame(edit d:, edit n:, s: b"-U")
+		at_world_frame(edit d:, edit n:, s: b"--no-llvm-bc")
+		at_world_frame(edit d:, edit n:, s: path)
+	if kind==2:
+		at_world_frame(edit d:, edit n:, s: b"--sdk")
+		at_world_frame(edit d:, edit n:, s: path)
+		at_world_frame(edit d:, edit n:, s: b"--show-sdk-version")
+	if kind==3:
+		at_world_frame(edit d:, edit n:, s: b"nm")
+		at_world_frame(edit d:, edit n:, s: b"-gU")
+		at_world_frame(edit d:, edit n:, s: b"--no-llvm-bc")
+		at_world_frame(edit d:, edit n:, s: path)
+	return at_world_done(n:,limit: d.len,bad: false)

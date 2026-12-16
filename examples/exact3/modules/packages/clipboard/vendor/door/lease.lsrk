@@ -100,7 +100,7 @@ fn door_grant_all(edit r: Arena[DoorRow], p: u32, queue: bool) -> u64:
 
 // Admission returns 1 acquired, 2 inherited, 3 queued, 4 cancelled,
 // 5 stale, 6 undeclared edge, 7 expansion, 8 busy. Response a is the
-// granted identity or conflicting key.
+// granted identity or conflicting key. 9 refuses depth overflow.
 fn door_lease_admit(edit r: Arena[DoorRow], p: u32) -> u64:
 	facets no_gc, fuel
 	let call=r.at(p)
@@ -119,6 +119,7 @@ fn door_lease_admit(edit r: Arena[DoorRow], p: u32) -> u64:
 					r[i].t=61
 					expanded=true
 		if expanded: return 7
+		if outer.f==4294967295: return 9
 		outer.f+=1
 		r[parent]=outer
 		r[0]=outer

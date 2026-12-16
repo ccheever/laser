@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+timer_hooks.lsrk	16	1	rows.push(item)	false	refused
+timer_hooks.lsrk	16	1	rows.push(item)	true	refused
+timer_hooks.lsrk	22	1	!=	==	refused
+timer_hooks.lsrk	22	1	i!=0	false	refused
+timer_hooks.lsrk	23	3	1	2	refused
+timer_hooks.lsrk	25	1	r.owner==owner and r.token==token	false	refused
+timer_hooks.lsrk	25	1	==	!=	refused
+timer_hooks.lsrk	25	1	==	!=	refused
+timer_hooks.lsrk	25	1	and	or	refused
+timer_hooks.lsrk	25	1	r.owner==owner and r.token==token	true	refused
+timer_hooks.lsrk	26	3	0xffffffff	0x100000000	refused
+timer_hooks.lsrk	29	1	<	<=	SURVIVED
+timer_hooks.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	false	refused
+timer_hooks.lsrk	31	1	!=	==	refused
+timer_hooks.lsrk	31	1	r.owner!=item.owner or r.token!=item.token	true	refused
+timer_hooks.lsrk	31	1	or	and	refused
+timer_hooks.lsrk	31	1	false	true	refused
+timer_hooks.lsrk	31	1	!=	==	refused
+timer_hooks.lsrk	33	1	true	false	refused
+timer_hooks.lsrk	43	1	==	!=	refused
+timer_hooks.lsrk	43	1	hook==1	false	refused
+timer_hooks.lsrk	43	1	hook==1	true	refused
+timer_hooks.lsrk	44	1	hook==2	false	refused
+timer_hooks.lsrk	44	1	hook==2	true	refused
+timer_hooks.lsrk	44	1	==	!=	refused
+timer_hooks.lsrk	44	3	2	3	refused
+timer_hooks.lsrk	45	1	hook==3	true	refused
+timer_hooks.lsrk	45	1	hook==3	false	refused
+timer_hooks.lsrk	45	1	==	!=	refused
+timer_hooks.lsrk	45	3	3	2	refused
+timer_hooks.lsrk	46	1	hook==4	false	refused
+timer_hooks.lsrk	46	1	==	!=	refused
+timer_hooks.lsrk	46	1	hook==4	true	refused
+timer_hooks.lsrk	50	1	!=	==	refused
+timer_hooks.lsrk	57	1	item.owner==owner and tui_timer_hooks_allowed(item.target,tui_timer_hooks_present)	true	refused
+timer_hooks.lsrk	57	1	item.owner==owner and tui_timer_hooks_allowed(item.target,tui_timer_hooks_present)	false	refused
+timer_hooks.lsrk	57	1	and	or	refused
+timer_hooks.lsrk	57	1	==	!=	refused
+timer_hooks.lsrk	60	3	0	1	refused
+timer_hooks.lsrk	63	3	3	2	refused

@@ -738,3 +738,178 @@ charge before the adapter constructs the new design. Source groups
 are linked backwards by name so settlement emits entries in the
 original order without a scan per token. Derived sources are reported
 and excluded from the count.
+
+## Compiler update 6
+
+The identifier benchmark under 335a4d45 checks 1,466,368 names in
+each process. Across nine paired rounds the medians were 14.699 ms
+in K, 24.657 ms in stock Rust and 23.093 ms in the Rust control.
+The median of the paired ratios to stock was 0.551 in K and 0.968
+in the control. All three had median peak resident size 2,162,688
+bytes and checksum 3011914679949512704. The core benchmark library
+has 517 approved sites and 422 residual checks in 86 functions.
+These are shared-machine samples of one predicate.
+
+The root record check already constructs every published record and
+passes each by value to a reader in another file. The byte and word
+arrays at the host boundary encode variable-length data and offsets
+within borrowed packets. A host-callable export still uses those
+loans. The private K call graph owns the table contents and the
+decisions about their publication. The const constructor issue in
+tokens.rs concerns Rust constant evaluation across the ABI.
+
+## Exchange integration
+
+The exchange gate bypasses 38 production files including the five
+shared importer modules. Both Rust library combinations passed 279
+Forma tests and 205 contract-lower tests. The three ignored operand
+tests also passed in separate runs. All 65 calls in the 13 import_kinds
+cases matched on input, vocabulary and result. Skipping each of 47
+exchange bindings changed 35 answers and caused 12 assertions to fail.
+The CSS comparison used seed 9143 and the JSON comparison used seed
+7241, with one million documents per reader.
+
+Native and Wasm verification each approved 7,493 sites and retained
+7,587 checks in 1,066 functions on compiler 335a4d45. The Wasm
+library used 687,190 bytes. With replay it used 1,333,493 bytes.
+The 91 tests used 947 Rust rows and additional private-state cases.
+All passed on the three native arms and under Node. The gate detected
+136 targeted changes. The independent sample detected 950 out of
+960 changes. The ten equivalent changes are explained in
+[the exchange ledger](exchange/mutation-survivors.tsv). The independent
+sample finished while the gate was running and is recorded separately
+in the exchange oracle.
+
+## Theme importers
+
+Tailwind has two independent orders. An override keeps the first
+insertion slot, while a declaration after a reset receives a fresh
+slot. The order of removal also affects the reports. The K input
+index reserves a queue only for each distinct namespace actually
+reset. Each new slot joins the queues for its matching prefixes.
+Removing a single key clears the slot. A later wildcard then skips
+that slot and can still remove a newer declaration of the same key.
+
+Comparing final reports missed a mutation that reserved the same
+queue twice. That had no visible effect on a roomy table. The
+private checks now inspect the namespace count, the slot chosen by
+a repeated reset, and the exact size of the last two-word link. They
+also lend a buffer one word short to the public slot builder. The
+same distinction matters for type parts. The same suffix can request
+a separate fold for a type and cause a refusal for another kind.
+
+On a chain of references a cached expansion at one depth can exceed
+the limit at another depth. K indexes each result by both the key
+and the caller depth. It charges every substitution, including reuse.
+The length cap on one output is checked after substitution errors.
+Truncating storage after the first excess byte still lets a later
+missing variable determine the reason. A direct test sets the spent
+counter just below 16 MiB to check the last byte, the first excess
+byte and a subsequent empty substitution.
+
+The extra call comparison captures input, design, vocabulary when
+present, and the complete public return in the same order in both
+processes. Both sets of unmodified tests also run. Only the extra
+transcript fixes the number of repetitions of each scale input.
+That makes the comparison independent of the time taken by either
+implementation.
+
+## Crossing the theme and exchange boundary
+
+The source history crossed this boundary twice. Each theme importer
+produced named groups with the original block, variable, spelling,
+token and reason. The adapter reconstructed nested Rust vectors,
+joined the groups, and sent just the names and blocks back to K.
+For a refusal it used the indices from K to copy a report and replace
+its token and reason. This left an intermediate object whose lifetime
+extended across a checker callback.
+
+The shared directory in [origins.lsrk](shared/origins.lsrk) now owns
+the publication cursor and the index. Its record fits in four words
+and the groups occupy a variable-sized loan. A failed append cannot
+change the visible count, end or earlier directory entries. That lets
+the caller retry even after an incomplete token or an exhausted buffer.
+The same K module works when imported from a sibling and in the full
+ABI assembly. The binding lends two lists and a checker reply. The
+existing exchange name lookup sees the same first field for each
+source. K computes the final report text from the complete record.
+
+A missing test for ordering came to light when changing the two output
+passes had no effect. All retained indices happened to precede all
+refusals in the first vectors. Running the same Rust calls with a
+refusal first killed both substitutions. The integration control also
+returns an incorrect order after an otherwise valid K call and checks
+for a difference in the public answer.
+
+The 40-change sample on the sibling rejected 36 changes. All four
+survivors are explained in its ledger. The one-word-short directory
+case is distinct from a successful directory followed by insufficient
+room for the reply count. At exactly 100 bytes the latter test must
+return short even with no groups. The first theme-wide sample after
+adoption rejected 1,345 changes with 38 explained equivalents. Both
+samples used compiler 335a4d45. The root base comparison found all
+vendored inputs byte-identical to snapshot 007.
+
+### Folding result publication
+
+`shared/folding.lsrk` moves result ownership into a loan that survives
+more than one override. A failed probe rewinds tentative writes, then
+publishes the complete diagnostic stream under the same key. Exact
+numeric payloads avoid recovering a value from CSS. The two test
+functions are separate K consumers. Early mutations found exact-fit
+and null-handle gaps, including an empty last string. The capacity
+mutation at 24 bytes cannot fit either required length word.
+This gives lower a result store. It does not establish that lower
+has removed its Rust calls. No foreign rows are counted here.
+
+### Design publication
+
+The K parser can be imported as a sibling when staged from the same
+production sources. Its original grammar records need no second
+parser. `shared/design.lsrk` indexes them by source and parent.
+A package override hides the token and its children as one unit.
+A selected when has its own value position. Keeping it distinct
+from the declaration avoids losing the original diagnostic offset.
+Tests exercise two packages with the same short component name and
+different parameter lists. The ambiguity is on component identity.
+An exact home still finds the original declaration.
+
+The shared handoff checked three probes with the original library and
+again with an integrated K build at 335a4d45. The downstream caller
+reproduced all 24 tuple values, both icon records and the diagnostic at
+line 11, column 20 on the three test arms and on wasm32. The first
+fixture had a conditional duration and therefore gave only errors.
+The revised fixture retains that explicit rejection and varies a length
+on the successful path. The replay asserts nonempty values, icons and
+errors to keep an all-error case from passing as coverage.
+
+### Package line bands and override probes
+
+Lower needs two locations for a replacement. The name still refers to
+the declaration, but the value may come from a later condition. Keeping
+the original source and both row handles in the table frame also lets
+lower report an error before translating to a package line. The source
+grammar remains immutable. Table links in FormaDesign are offsets in a
+separate output loan, so a failed append can be retried without exposing
+a partial design. The exact same frozen record type now passes into
+lower's design arena without a second declaration in the parser.
+
+For the three-probe differential, Wasm produced 526, 526 and 530 bytes
+excluding the reserved prefix. The integrated Rust caller converts
+those frames to public types and no longer appends library declarations
+or sets override values. It invokes the K-backed layout and checker.
+The stock side independently clones, selects and joins through the
+original Rust API. Both produced the same two successes and one
+refusal. Tests of the shared result loan separately compare the values
+with the independent reads. Profile substitution, the choice of probe
+sets and foreign call-site adoption remain lower's work.
+
+The focused caller also rejects a missing packet and the next valid
+packet substituted for the requested probe. The shared audit rejects
+153 of 160 sampled changes. Each of the seven remaining changes has
+an equivalence argument in the survivor ledger. In particular the
+two band checks compare the same line whenever the band is nonzero.
+The sibling checks include 15 module tests and one generated consumer,
+plus a separate opt-in consumer using the downstream K declarations.
+The combined build at 3214567e approves 9,251 sites and retains 9,611
+checks on each target. These interface checks add no Forma file credit.

@@ -194,3 +194,81 @@ The three small probes still fail on this pin. The loan, callback and
 import checks exit with codes 1, 2 and 2 respectively and the same
 diagnostics as on 378c10b8. New support for cross-file calls does
 not extend the public record form to the boolean field in this probe.
+
+## Audit follow-up on 91ed8193
+
+The packed standalone session still lends one u32-indexed array of
+56-word rows. The new row check prevents overflow, and insert refuses
+a full loan before writing the row. The integrated order path uses
+sibling ordinals independently of the size and sparsity of that array.
+The algorithm needs only a projection of the current list. It no
+longer allocates a packed row for every unrelated slot.
+
+### style/state.rs
+
+The K cursor controls the slot sequence, field order and scalar text.
+The adapter still calls Rust Debug for six values in oracle/adapter/state.rs.
+Those are the dependency record, keyword counts, refusal, text string,
+box style and text style. The output must match the pinned Rust Debug
+implementations byte for byte, including escapes and nested fields.
+The K session has compact contributions and handles for those values,
+so a complete writer also needs access to the full nested fields and
+the formatter for every type reached through them. The 35-line file
+stays partial. The stable pointer vectors in oracle/tree.rs and the
+public trace in oracle/adapter/calls.rs check the current division.
+
+### Update 5 probe results
+
+On 91ed8193 the stored slice, callback and imported boolean record
+still fail with exit codes 1, 2 and 2. The stored view now also emits
+LSR0105 at line 7, followed by LSR1001 at line 2. The import diagnostic
+now permits f32 and f64 alongside fixed-width integers. The boolean
+probe still fails with the diagnostic below.
+
+```
+consumer.lsrk: K line 1: $SCRATCH/repros/fields.lsrk: K line 2: public record fields require a fixed-width integer, f32 or f64
+```
+
+## Update 7 on 3214567e
+
+The boolean import probe above now passes. So does a scalar callback with
+a concrete named callee. Without that caller the compiler reports LSR0105
+and asks for a concrete call. Both are used by the shared tree services.
+The exact stored child projection in repro/style.lsrk still fails check
+with LSR0105 on line 7 and LSR1001 on line 2. The void finalizer in
+repro/undo.lsrk still fails on line 3 with "an operation must return a
+fixed-width scalar". The named callbacks in shared/leaves.lsrk return
+bool and work. A dynamic host MeasureLeaf object still has to outlive
+the slot, the undo record and any outstanding measurement.
+
+### Session integration
+
+The regular group build stages the three shared K source modules in
+scratch. The compiler refused symlinks for sibling modules and a hard
+link across mounts failed with EXDEV. A module search path or a declared
+package import would let the build resolve the existing sources directly.
+The aggregate builder currently accepts only files below each group's
+root and checks for unresolved calls before resolving sibling imports.
+It uses portable.lsrk with the original local slot and field operations.
+The group's linked job and direct tests use the published modules.
+The parent's check.sh build on this checkout stops at "update the
+recorded compiler pin" because its own compiler-pin is 335a4d45.
+The tree group checks its recorded pin against the actual binary.
+
+### Remaining typed data
+
+K owns the slot and free-list edits, the three retained block IDs and
+the undo depth for measured leaf sources. The stock job still needs
+typed Rust views for all borrowed values. Its leaner K projection does
+not include full calc, grid and nested style objects. LaStyleHold has a
+u32 length. A larger StoredText needs a paged block representation. The
+raw cursor and text scan now keep u64 lengths and offsets. The stock
+adapter keeps the full typed value for restoration. The transaction's
+flat log omits the original tree and turn of its style ticket and keeps
+a bit for an absent source. NOTES.md specifies the shared changes.
+
+The debug writer now needs Rust Debug only for the two style objects.
+The full nested values and matching float formatters are missing. K
+writes the dependency and keyword records, all locally produced
+refusals and escaped UTF-8. These changes supersede the Update 5
+description of six host formatters.

@@ -49,6 +49,13 @@ The manifest input is the original parsed Value tree. The adapter forwards
 each scalar and its type before K examines any Settings field. Browser state
 belongs to the emitted program on its mount.
 
+In code_replace an empty source and empty needle produce an empty
+string. On a non-empty source K refuses an empty needle with -3 where
+Rust does not terminate. This happens at the first unquoted byte.
+An entirely quoted string is copied as in Rust. The nonterminating
+case is a documented ABI refusal in oracle/refusals.tsv and is never
+sent to the Rust reference.
+
 The caller holds sibling resources across requests. For example,
 instance_plan returns ordered five-byte operations for view, expression,
 scope and template calls. The adapter forwards each operation, stopping on
@@ -58,7 +65,9 @@ The Rust harness still provides the plan and bytecode reader, runtime
 snapshot, route and event helpers, source ranges, and typed return objects.
 
 The standalone build stages the latest shared base snapshot and unchanged
-sanitizer and routing helpers. A joined web build resolves imports already
+sanitizer and routing helpers. The check compares vendor/web/routing_bytes.lsrk
+with ../routing/bytes.lsrk. The local name avoids a collision with this
+group’s bytes.lsrk. It also compares the three copies from sanitize. A joined web build resolves imports already
 declared by sibling groups. See [NOTES.md](NOTES.md) for their interfaces
 and [coverage.csv](coverage.csv) for the evidence level of each file.
 
@@ -66,16 +75,20 @@ and [coverage.csv](coverage.csv) for the evidence level of each file.
 
 Supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 RUST_TREE, EXACT3_PIN, K_PIN and the Rust toolchain selected by the pin.
-The lane environment provides these and the script defaults RUST_TREE
-to the lane's Rust copy. Cargo runs offline and locked. Node executes
-WebAssembly. Bun runs the routed-turn fixture generator.
+Set RUST_TREE explicitly for Rust commands. Use absolute paths for the
+tools, scratch directories and source tree. Cargo runs offline and locked.
+Node executes WebAssembly, Bun runs the routed-turn fixture generator and
+kmutate must be on PATH for the mutation sample. The K sources, including
+generated literals and Unicode data, are committed.
 
 * `./check.sh` builds both targets with Lean, compares newly harvested
   answers against the committed vectors, runs the generated and early-return
   checks, replays the vectors and tests mutations. It also builds the lead's
   combined module and runs both unmodified and K-linked web and dependent
   suites. The control, harvest and linked copies have separate build outputs.
-  A failed stage leaves a nonzero exit and diagnostics in the evidence.
+  The control also republishes the routed fixtures and compares every
+  file and the engine answers with the linked run. A failed stage leaves
+  a nonzero exit and diagnostics in the evidence.
 * `./check.sh differential` reruns the builds, Rust harvesting and
   generated comparisons, adapter bypass check, vector replay and both
   mutation passes in separate scratch space. It writes differential.json.
@@ -83,10 +96,16 @@ WebAssembly. Bun runs the routed-turn fixture generator.
   `./check.sh capture` reharvests from Rust. `./check.sh generated` runs
   the seeded differential, Unicode comparison and adapter negative controls.
 * `./check.sh seeds` continues a matching saved replay. `./check.sh audit`
-  runs three deterministic kmutate edits per implementation. The command
+  samples six deterministic kmutate edits per implementation, increased
+  to twelve each for web_settings, route_split and route_instances. The command
   joins the selected exports with all transitive K helpers from the mutant
   copy. The unmodified closure must pass the same tests first. A survivor
   must match an exact justified row in mutation-survivors.tsv.
+* `./check.sh wasm-audit` needs neither a native linker nor RUST_TREE.
+  It runs the raw ABI vectors, exports and executes every K test body,
+  and reruns the targeted and sampled mutations on wasm32. Its separate
+  wasm-audit.json and mutation-wasm.tsv give no native or sanitizer credit.
+  The default and differential commands still require all three test arms.
 * `./check.sh join` checks embed, sanitize and history. `./check.sh stock`
   and `./check.sh linked` run the two full suites independently.
   `./check.sh focused` restricts the web suite to its library and four test
@@ -96,9 +115,9 @@ WebAssembly. Bun runs the routed-turn fixture generator.
 * `./check.sh bench` alternates seven optimized pairs of 10,000 first
   acceptance insertions. The measurements include process peak RSS.
 
-The oracle includes 932 lines of Rust outside the adapter. The adapter
+The oracle includes 1,104 lines of Rust outside the adapter. The adapter
 has 1,141 lines of Rust and 109 lines of Python for installing it in the
 scratch copy and driving Cargo. The other Python and JavaScript drivers
-total 661 lines. All are excluded from the ported line count. See
+total 813 lines. All are excluded from the ported line count. See
 [REPORT.md](REPORT.md) and [BLOCKERS.md](BLOCKERS.md) before claiming
 integration.

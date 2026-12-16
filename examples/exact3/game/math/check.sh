@@ -50,4 +50,5 @@ if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then
 fi
 cat core.lsrk "$here/tests/guards.lsrk" > guards.lsrk
 "$LASER" test guards.lsrk --target=native64 --json | tee guards.log
+bash "$here/oracle/shared.sh"
 python3 "$here/oracle/evidence.py"

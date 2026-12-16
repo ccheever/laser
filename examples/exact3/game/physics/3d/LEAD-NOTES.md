@@ -21,3 +21,322 @@ working types need a single joined source.
 The lead is implementing the sealed tables, plane and feature queries
 in mesh. The frozen P3Mesh will refer to numeric tables loaned by
 the shape owner. No private handles or duplicate shared types are needed.
+
+## Body on compiler update 6
+
+The original layout files stay frozen. For new consumers the numeric
+record in `shared/body.lsrk` can be imported and edited across files.
+The earlier five-header restriction describes the old compiler and the
+original public headers. See EXPORTS.md for the presence mask and lifetime.
+The initial 7,374 lines overlap other seams. Publishing this row only
+removes the Body dependency in the files listed below.
+
+### bodies
+
+Import `P3BodyRow` and `p3_body_create` from `shared/body.lsrk`.
+In `src/body.rs`, `p3_body_load` in `bodies/columns.lsrk` replaces the five
+component fallbacks before `p3_body_read`. `p3_component_slot` selects
+the supplied or provider-default candidate in `read<C>`. The World
+adapter loans columns and parentage, then projects the result. This
+covers the 258-line body row. In `src/authored.rs` (273), feed the same
+reader the borrowed dt in `read_body` and use the row inertia for
+`angular_response`. Shape and resource access still need the provider.
+
+### broad
+
+In `src/broadphase.rs` (1,092), import `P3BodyRow`, `p3_body_store`,
+`p3_body_find` and `p3_body_edit` from `shared/body.lsrk`. Keep one
+row per accepted root. Use mode 0 for `Derived::body`, and retain
+the collider-specific radius and endpoint information in the proxy.
+Only install refresh edits after validating the new generation.
+
+### geometry
+
+In `src/geometry/mod.rs` (755) and `src/geometry/query_shapes.rs` (109)
+import `P3BodyRow` and `p3_body_find` from `shared/body.lsrk`.
+Replace the Body borrow in placement, capsule travel and support with
+the accepted row. Use its pose in `query_parts`. Keep the binary64 query
+conversion separate from the working rotation used for motion.
+
+### packs
+
+In `src/solver/lanes/check.rs` (328) import `P3BodyRow`, `p3_body_store`
+and `p3_body_edit` from `shared/body.lsrk`. Seed Shadow's private row
+arena in `begin`. Replace its body copies after acceleration and drift.
+Keep it separate from the live pack to preserve the independent comparison.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336) import
+`P3BodyRow` and `p3_body_find` from `shared/body.lsrk`. Replace body
+lookups for `at_time` and `carry` with the two accepted rows. Work on
+copies when sampling a candidate time. A kinematic carrier uses mode 1.
+Leave the f64 momentum intact across the sample.
+
+### drift
+
+In `src/ccd.rs` (740) import `P3BodyRow`, `p3_body_find` and
+`p3_body_edit` from `shared/body.lsrk`. Use the solver's slots for
+displacement and impulse response. Replace the accepted body at the
+same slot only after a successful advancement or clamp.
+
+### solver
+
+In `src/solver.rs` (1,198) import `P3BodyRow`, `p3_body_store`,
+`p3_body_find` and `p3_body_edit` from `shared/body.lsrk`.
+Use a fresh arena for `SolverScratch.bodies` per attempt. Insert in
+gather order, and copy velocity and pose changes back after a pass.
+Mode 2 locates dynamic bodies only. Preserve gathered order on updates.
+
+### commit
+
+In `src/commit.rs` (353) import `P3BodyRow`, `p3_body_find` and
+`p3_body_edit` from `shared/body.lsrk`. Read gathered overrides instead
+of draining the host body vector. Publish pose and saved velocity after
+capacity checks and keep each child's own radius during proxy update.
+
+### terrain
+
+In `src/source_geometry.rs` (131) import `P3BodyRow` and
+`p3_body_find` from `shared/body.lsrk`. Supply the root row to `empty`
+and the pose to `embedded`. Source names and proxy geometry still need
+their own storage.
+
+### step
+
+In `src/step.rs` (1,063) import `P3BodyRow`, `p3_body_find` and
+`p3_body_store` from `shared/body.lsrk`. Gather each required root
+once, store the slot found by id in the attempt's slot map and use its
+local centre for anchors. On retry discard the attempt's arena.
+
+## Geometry and ordinary part walks on compiler update 6
+
+The initial inventory includes 14 partial rows and 7,072 lines for
+Geometry. Import `P3GeometryRow`, `p3_geometry_create`,
+`p3_geometry_find`, `p3_geometry_store` and `p3_geometry_move` from
+`shared/geometry.lsrk`. The row stores the collider key, sealed shape
+ordinal, local or placed basis and centre, dimensions and part count.
+A placed view over a single borrowed shape uses ordinal zero. The K
+geometry owner retains the sealed store. Keep each table alive for its
+consumers. No derived address lives in a walk cursor.
+
+### bodies
+
+In `src/authored.rs` (273) use `p3_geometry_create` on the resolved
+BodyShape inputs and store the validated frames for mass assembly
+with `p3_geometry_store`. The World resource and authored row provider
+still own the input stream.
+
+### broad
+
+In `src/broadphase.rs` (1,092) use `p3_geometry_store` for the parts
+and placed frames of a new proxy. In `update_bound` use the keyed slot
+and `p3_geometry_move` after the body moves. Use store for a changed
+shape, since move refuses a change of key, tag or ordinal.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), use the constructor's parts count for
+`Geometry::len`, and `p3_geometry_move` when publishing a new centre and
+basis from `p3_geo_place`. In `src/geometry/query_shapes.rs` (109) find
+the local row and its sealed ordinal before running the binary64 query.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), find the placed frame before bounds,
+contact and triangle queries. Supply the borrowed mesh's sealed cluster
+count when creating the row. Never substitute its triangle count.
+
+### terrain
+
+In `src/part_walk.rs` (58), import `P3WalkPlan`, `P3WalkCursor`,
+`P3WalkItem`, `p3_walk_plan`, `p3_walk_begin`, `p3_walk_next`,
+`p3_walk_cold` and `p3_walk_rediscovered` from `shared/part_walk.lsrk`.
+`terrain/ordinary.lsrk` resolves both placed rows. The K cursor replaces
+the counters in the adapter and the nested Rust iterators. The two
+no-op hooks check the ordinary plan. The selected field walk in
+`src/mesh_windows.rs` (229) also uses the plan for digest refresh
+and for choosing a full product. `src/geometry/mesh_window.rs` (40)
+needs the retained table for `Index::read`. In `src/source_geometry.rs`
+(131), install source frames with `p3_geometry_store` before publishing
+a proxy.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), use
+`p3_geometry_find` for the two local frames and `p3_geometry_create`
+for the two trial placements. Never overwrite an accepted frame while
+testing a future plane.
+
+### drift
+
+In `src/ccd.rs` (740), use the local rows for the blocker placements
+in the clamp and impact paths. Borrow the same sealed ordinal on both
+sides of a retry and install the resulting frame only on acceptance.
+
+### commit
+
+In `src/commit.rs` (353), update the placed frames of moved roots and
+children with `p3_geometry_move`. Treat a refusal as a stale key or a
+changed shape. A new shape requires a full proxy refresh.
+
+### step
+
+In `src/step.rs` (1,063), use the placed row and cursor for the active
+walk and the local row for sweep slop. The indexed path can choose a
+selected list instead of the full product. The World and Ground
+transaction remains open.
+
+## Contact storage on compiler update 6
+
+Import `P3ContactScratch`, `p3_scratch_create`, `p3_scratch_find`,
+`p3_scratch_store`, `p3_scratch_grow` and `p3_scratch_charge` from
+`shared/scratch.lsrk`. This replaces the clip, alternate and witness
+vectors and their retry loop for a contact. The four Rust vectors used
+two sets of witnesses. The contact paths share a single witness arena
+because each call selects just one of the two paths. Bind the side,
+travel and optional test controls at the call boundary. Never hang
+onto an arena pointer in a row.
+
+### geometry
+
+In `src/geometry/mod.rs` (755) call `p3_owned_contact` with the two
+borrowed stores. For a mesh route call `p3_owned_mesh_contact`.
+A refusal returns to the caller without accumulating visits. This
+replaces the Rust resize loops in parts.rs and mesh_contact.rs.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), pass the cluster and side in the
+request to `p3_owned_mesh_contact`. Use the accepted row for accumulated
+node and triangle counts. Keep the sealed store independent of temporary
+growth. Sealing and retained query storage have separate lifetimes.
+
+### terrain
+
+In `src/source_geometry.rs` (131) pass the visible and ghost table,
+orientation and request to `p3_owned_source_contact`. Its capacity
+refusal does not publish a patch or double-charge a retry. This removes
+the source adapter's resize loop. The World still owns source selection.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336) bind
+the approach side to the first sweep and use a fresh contact lease for
+each future placement. Charge regions through `p3_scratch_charge`.
+The search still needs the sweep collection and carried bracket.
+
+### drift
+
+In `src/ccd.rs` (740) use `p3_scratch_find` for the active owner,
+call the owned contact entry, then update the paid counters through
+`p3_scratch_store`. Keep limits and seeds local to that operation.
+
+### solver
+
+In `src/solver.rs` (1,198) borrow the contact workspace for each
+refresh or relaxation query. Use the resulting patch only on status
+zero. Solver row and body arrays have their own storage.
+
+### step
+
+In `src/step.rs` (1,063) create the workspace before contact generation
+and pass the core travel ends on the unswept path. Reset capacity at
+each new lease. The current ABI releases the arenas after a call.
+Cross-tick retained storage and the step transaction remain separate.
+
+## Proxy on compiler update 6
+
+Import `P3ProxyRow`, `p3_proxy_create`, `p3_proxy_find`,
+`p3_proxy_store` and `p3_proxy_bound` from `shared/proxy.lsrk`. Keys
+contain both entity index and generation. Two children can share a root
+and still own different surfaces, bounds and collision masks.
+
+### broad
+
+In `src/broadphase.rs` (1,092), also import `p3_proxy_material` and
+`p3_proxy_rolling` for the two validation stages in Proxy::read.
+`broad/proxy.lsrk` adapts these rows to the existing K filters for
+Proxy::allows and Derived::candidate. Use `p3_proxy_store` for a full
+refresh. A broad-phase prediction updates only its six bounds through
+`p3_proxy_bound`. The retained slot map is a separate seam.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), look up the child for its collider
+offset and relative input, then resolve the root pose for authored
+support. In `src/geometry/query_shapes.rs` (109) the same keys select
+the local geometry and accepted body for binary64 queries.
+
+### terrain
+
+In `src/part_walk.rs` (58), callers supply placed frames for the two
+child keys. In `src/mesh_windows.rs` (229) use the child key in window
+selection and the root for recorded motion. In `src/source_geometry.rs`
+(131) validate the surface before storing a proxy for a source frame.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), fetch
+core reach and child shape by key and velocity by root. Predicted
+placements stay local to the candidate being evaluated.
+
+### drift
+
+In `src/ccd.rs` (740) use the child key for pair identity and the
+root for clamps and body edits. Skip a missing child before dereference.
+
+### commit
+
+In `src/commit.rs` (353) publish bounds using `p3_proxy_bound`. A
+failed identity check indicates that the whole child row needs refresh.
+
+### step
+
+In `src/step.rs` (1,063) retain the proxy table with its input snapshot.
+Read surface properties from the child and solve using the root body.
+Discard the staged table if a provider refuses publication.
+
+## Part on compiler update 6
+
+Import `P3PartRow`, `p3_part_create`, `p3_part_index`, `p3_part_find`,
+`p3_part_store` and `p3_part_select` from `shared/part.lsrk`. Resolve the
+key in the placed table for the current snapshot. Validate ordinals
+before converting them to table indices.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), `p3_part_contact` from
+`geometry/part_contact.lsrk` replaces the native cluster dispatch.
+Pass the two frames with their u64 ordinals, request and scratch.
+K selects the cluster, reverses the normal when required and restores
+witness orientation. Empty and mesh/mesh pairs need no cluster loan.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155) use `p3_part_index` before reading
+the root of the selected cluster. Reject a missing ordinal before
+allocating contact buffers.
+
+### terrain
+
+In `src/source_geometry.rs` (131), create a handle for each source
+frame and use the sole visible cluster. Keep ghost support points
+private to the loan.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), carry
+the two part ordinals with the query. A trial frame must still contain
+the selected part before any support-plane read.
+
+### drift
+
+In `src/ccd.rs` (740), find the matching collider and ordinal together
+during rediscovery. Preserve the previous handle if selection fails.
+
+### step
+
+In `src/step.rs` (1,063), take both ordinals from the K walk cursor.
+The caller can reuse an existing handle with `p3_part_select` within
+the same frame. A frame replacement requires a new lookup.

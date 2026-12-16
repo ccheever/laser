@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+graph.lsrk	7	1	false	true	refused	7	if vertices.len%2!=0: return false
+graph.lsrk	11	1	next<end or next>targets.len	true	refused	3	if next<end or next>targets.len: return false
+graph.lsrk	11	1	or	and	refused	5	if next<end or next>targets.len: return false
+graph.lsrk	13	1	end!=targets.len	false	refused	7	if end!=targets.len: return false
+graph.lsrk	14	1	<	<=	refused	0	for i in 0..<targets.len:
+graph.lsrk	15	1	targets[i]>=vertices.len/2	false	refused	6	if targets[i]>=vertices.len/2: return false
+graph.lsrk	15	1	>=	>	refused	5	if targets[i]>=vertices.len/2: return false
+graph.lsrk	16	1	true	false	refused	4	return true
+graph.lsrk	28	1	counts.len<n	true	refused	7	if counts.len<n: return 2
+graph.lsrk	28	1	<	<=	refused	4	if counts.len<n: return 2
+graph.lsrk	28	1	counts.len<n	false	refused	3	if counts.len<n: return 2
+graph.lsrk	29	1	not	(removed)	refused	4	if not cl_components_graph(vertices:, targets:): return 5
+graph.lsrk	29	1	not cl_components_graph(vertices:, targets:)	true	refused	4	if not cl_components_graph(vertices:, targets:): return 5
+graph.lsrk	32	1	not queue.push(0)	false	refused	3	if not queue.push(0): return 2
+graph.lsrk	40	1	<	<=	refused	0	for j in start..<end:
+graph.lsrk	42	1	counts[u]==0 and u!=0	false	refused	6	if counts[u]==0 and u!=0:
+graph.lsrk	49	1	false	true	refused	5	if id==0 or (vertices[id*2]&13)!=1: return false
+graph.lsrk	49	1	!=	==	refused	6	if id==0 or (vertices[id*2]&13)!=1: return false
+graph.lsrk	49	1	or	and	refused	7	if id==0 or (vertices[id*2]&13)!=1: return false
+graph.lsrk	50	1	==	!=	refused	6	return cl_components_start(vertices:, id:)==vertices[id*2+1]
+graph.lsrk	59	1	keep.len<n	true	refused	6	if keep.len<n: return 2
+graph.lsrk	59	1	<	<=	refused	5	if keep.len<n: return 2
+graph.lsrk	59	1	keep.len<n	false	refused	6	if keep.len<n: return 2
+graph.lsrk	60	1	not cl_components_graph(vertices:, targets:)	false	refused	3	if not cl_components_graph(vertices:, targets:): return 5
+graph.lsrk	60	1	not	(removed)	refused	6	if not cl_components_graph(vertices:, targets:): return 5
+graph.lsrk	61	1	<	<=	refused	0	for i in 0..<n: keep[i]=0
+graph.lsrk	63	1	false	true	SURVIVED	5	var changed=false
+graph.lsrk	65	1	!=	==	refused	8	if keep[i]!=0 or (vertices[i*2]&3)!=3: continue
+graph.lsrk	65	1	or	and	refused	7	if keep[i]!=0 or (vertices[i*2]&3)!=3: continue
+graph.lsrk	68	1	true	false	refused	4	var ready=true
+graph.lsrk	71	1	and	or	refused	6	if (vertices[child*2]&2)!=0 and child!=0:
+graph.lsrk	71	1	(vertices[child*2]&2)!=0 and child!=0	true	refused	8	if (vertices[child*2]&2)!=0 and child!=0:
+graph.lsrk	74	1	==	!=	refused	3	if (vertices[i*2]&8)==0 and cl_components_inline(vertices:, id: child): continue
+graph.lsrk	75	1	false	true	refused	4	ready=false
+graph.lsrk	77	1	ready	false	refused	6	if ready:
+graph.lsrk	79	1	true	false	refused	4	changed=true
+graph.lsrk	80	1	not changed	false	SURVIVED	4	if not changed: break
+graph.lsrk	80	1	not changed	true	refused	6	if not changed: break
+graph.lsrk	81	1	<	<=	refused	2	for i in 0..<n:
+graph.lsrk	82	1	keep[i]!=0	false	refused	6	if keep[i]!=0: keep[i]=1

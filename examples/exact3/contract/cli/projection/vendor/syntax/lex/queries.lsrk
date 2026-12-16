@@ -1,0 +1,29 @@
+// Expose private parser and formatter queries to the integration adapter.
+// All offsets refer to this call's source. No persistent pointers cross.
+@export_abi
+pub fn cs_template_query(src: Slice[u8], start: u32, expr: bool, edit stack: Slice[u32]) -> CsResult:
+  if cs_invalid_utf8(src)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  if expr: return cs_template_expr_end(src:, edit stack:)
+  if start>=src.len: return CsResult(status: CS_OK, value: src.len)
+  return cs_template_literal_end(src:, start:, end: src.len, edit stack:)
+
+@export_abi
+pub fn cs_escape_query(src: Slice[u8], edit dst: Slice[u8]) -> CsEscape:
+  if cs_invalid_utf8(src)!=CS_NONE: return CsEscape(refusal: 5, code: 0, next: 0)
+  let esc=cs_escape(src:, start: 0, end: src.len)
+  if esc.refusal==0: return esc
+  let n=cs_escape_message(edit dst:, start: 0, src:, esc:)
+  return CsEscape(refusal: esc.refusal, code: 0, next: n)
+
+@export_abi
+pub fn cs_vendor_query(src: Slice[u8], pos: u32) -> u32:
+  if pos>=src.len or cs_invalid_utf8(src)!=CS_NONE: return 0
+  return cs_vendor_attr_dashes(src:, pos:)
+
+@export_abi
+pub fn cs_trivia_query(kind: u32) -> bool:
+  return cs_raw_token_is_trivia(CsRawToken(kind:, start: 0, end: 0, line: 1, col: 1))
+
+@export_abi
+pub fn cs_error_ids(edit dst: Slice[u8]) -> u32:
+  return cs_copy_table(table: CS_LEX_IDS, edit dst:)

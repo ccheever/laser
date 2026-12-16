@@ -120,6 +120,9 @@ fn check(s: &str, exact: bool) {
 }
 pub fn run() {
     fields::run();
+    for b in 0u8..=31 {
+        check(&format!("\"\\{}\"", char::from(b)), true);
+    }
     quote(&String::from_iter((0..32).map(char::from)));
     quote("line1\nline2\t\"quoted\"\\\u{0007}");
     quote("boss-🚀-ok");
@@ -155,6 +158,17 @@ pub fn run() {
         r#""\uD800""#,
         r#""\ud801\u1234""#,
         r#""\uDC01""#,
+        r#""\uD800\uDBFF""#,
+        r#""\uD800\uDC00""#,
+        r#""\uDBFF\uDFFF""#,
+        r#""\uDBFF\uE000""#,
+        r#""\uD800\uE000""#,
+        r#""\ud800\nDC00""#,
+        r#""\ud800\n""#,
+        r#""\ud800\\u0041""#,
+        r#"{"op":"checkpoint","name":"\uDBFF\uE000"}"#,
+        r#"{"op":"checkpoint","name":"\ud800\nDC00"}"#,
+        r#"{"name":"\ud800\uDC00","op":"checkpoint"}"#,
         r#""\x""#,
         r#""\u00"#,
         r#""\u000雪""#,

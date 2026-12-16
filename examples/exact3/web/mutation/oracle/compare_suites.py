@@ -1,13 +1,11 @@
 """Contrast adapter failures with the untouched crate, using the same offline runner."""
 from pathlib import Path
 import json,os,re,shutil,subprocess,sys
-from suites import offline
+from suites import offline,totals
 
 def collect(path):
     data=path.read_text()
-    result={key: sum(map(int,re.findall(r'test result: [^\n]*?(\d+) '+key,data))) for key in ('passed','failed','ignored')}
-    failures=re.findall(r'(?m)^test (?!result: )(.*) \.\.\. FAILED$',data)
-    result['failures']=sorted(failures)
+    result=totals(data)
     result['failed_targets']=sorted(set(re.findall(r'(?m)^error: test failed, to rerun pass .+? --test ([^\s\x60]+)',data)))
     return result
 
@@ -29,6 +27,10 @@ def contrast(work):
     if not tree.exists():
         shutil.copytree(os.environ['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     (tree/'target').mkdir(exist_ok=True)
+    # Check the stock build inputs before switching workspace roots.
+    for name in ('Cargo.toml','build.rs','src/lib.rs','src/mutation.rs','src/mutation_gates.rs','src/mutation_host.rs'):
+        path=tree/'web'/name
+        assert path.read_bytes()==(Path(os.environ['RUST_TREE'])/'web'/name).read_bytes()
     env=dict(os.environ,NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     compared={}
     for group,crate in [('dependent','exact-web-routes-check'),('web','exact-static-web')]:
@@ -40,7 +42,7 @@ def contrast(work):
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]
         if group=='web':
             for target in observed['failed_targets']: cmd+=['--test',target]
-            if '--lib' in linked.read_text():cmd+=['--lib']
+            if re.search(r'error: test failed, to rerun pass .*? --lib',linked.read_text()):cmd+=['--lib']
             if not observed['failed']:continue
         print(' '.join(cmd),flush=True)
         with stock.open('w') as output:

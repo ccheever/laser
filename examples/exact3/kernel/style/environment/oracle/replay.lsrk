@@ -30,7 +30,13 @@ fn ks_replay_environment(data: Slice[u8]) -> bool:
 			if ks_style_cells_parse(s)!=c: return false
 			let response=ks_style_cells_of(id: a,isText: b==1,text: s,edit dst: buf.as_mut_slice())
 			if response!=((as_u64(d)<<32)|as_u64(e)): return false
+			if d>=3:
+				if ks_cells_reason(code: d,edit dst: buf.as_mut_slice())!=as_u64(m): return false
 			if m>0 and not buf.as_slice().eq_at(0,expected): return false
+		else if tag==12:
+			if ks_style_cells_column()!=a or ks_style_cells_row()!=b: return false
+			if ks_cells_reason(code: 2,edit dst: buf.as_mut_slice())!=0: return false
+			if ks_cells_reason(code: 6,edit dst: buf.as_mut_slice())!=0: return false
 		else if tag==2:
 			let size=ks_style_env_css(v: b,x: c,y: d,plus: e,linked: a==1,edit dst: buf.as_mut_slice())
 			if size!=as_i64(m) or not buf.as_slice().eq_at(0,expected): return false
@@ -48,6 +54,9 @@ fn ks_replay_environment(data: Slice[u8]) -> bool:
 		else if tag==4:
 			if ks_env_segments_consistent(cols: a,rows: b,count: c)!=(f==1): return false
 			if ks_env_segment(cols: a,rows: b,count: c,x: d,y: e)!=g: return false
+		else if tag==11:
+			let value=ks_ec_read(s:,enabled: a==1,cell: b,raw: c,resolved: d,x: e,y: f)
+			if value!=((as_u64(g)<<32)|as_u64(h)): return false
 		else if tag==10:
 			let v=ks_dimension_spaced(enabled: a==1,cell: b,tag: c,a: d,b: e,mask: f)
 			if g==0 and v!=4294967296: return false
@@ -84,3 +93,58 @@ fn test_ks_environment_short() -> bool:
 	if ks_dimension_spaced(enabled: true,cell: 0x41000000,tag: 9,a: 0,b: 0,mask: 1)!=4294967296: return false
 	if ks_dimension_spaced(enabled: true,cell: 0x41000000,tag: 9,a: 0,b: 0,mask: 2)!=4294967296: return false
 	return ks_style_env_parse(text: b"\xff",linked: true)==4 and not ks_style_env_reads_local_region(b"\xff")
+
+fn ks_ec_value(tag,x,y: u32) -> KsDimension:
+	return KsDimension(tag:,kind: 0,edge: 0,x: 0,y: 0,aBits: x,bBits: y,comparison: 0)
+
+fn ks_ec_read(s: Slice[u8],enabled: bool,cell,raw,resolved,x,y: u32) -> u64:
+	facets fuel
+	var r=ks_cells_request(enabled:,cell:,value: ks_ec_value(tag: raw,x:,y:),resolved: false)
+	if (r>>32)==2:
+		r=ks_cells_request(enabled:,cell:,value: ks_ec_value(tag: resolved,x:,y:),resolved: true)
+	if (r>>32)!=3: return r
+	var tree: FixedArray[u64,128]=fixed_new()
+	let read=ks_calc_read(s:,edit nodes: tree.as_mut_slice())
+	let count=as_u32(read>>32)
+	if count==0 or count>64 or as_u32(read)!=s.len: return 0xffffffffffffffff
+	var data: FixedArray[u64,130]=fixed_new()
+	var stack: FixedArray[u64,64]=fixed_new()
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[2]=0x4420000043a00000
+	ctx[4]=0x41900000
+	return ks_cells_comparison(key: 4294967297,cell:,tree: tree.as_slice().take(2*count),ctx: ctx.as_slice(),edit data: data.as_mut_slice(),edit stack: stack.as_mut_slice())
+
+@export_abi
+fn test_ks_ec_bounds() -> bool:
+	facets fuel
+	var tree: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var ctx: FixedArray[u64,5]=fixed_new()
+	let cell: u32=0x41000000
+	let bad: u64=17179869184
+	tree[0]=512
+	tree[1]=0x402c000000000000
+	for i in 0..<6:
+		var words: u32=2
+		var work: u32=1
+		var len: u32=5
+		var capacity: u32=4
+		var key: u64=1
+		if i==0: work=0
+		if i==1: words=1
+		if i==2: len=4
+		if i==3: capacity=3
+		if i==4: key=0
+		let rc=ks_cells_comparison(key:,cell:,tree: tree.as_slice().take(words),ctx: ctx.as_slice().take(len),edit data: data.as_mut_slice().take_mut(capacity),edit stack: stack.as_mut_slice().take_mut(work))
+		if i<5 and rc!=bad: return false
+		if i==5 and rc!=0x41800000: return false
+	tree[0]=4294967297
+	if ks_cells_comparison(key: 1,cell:,tree: tree.as_slice(),ctx: ctx.as_slice(),edit data: data.as_mut_slice(),edit stack: stack.as_mut_slice())!=4294967296: return false
+	for tag in 0..<10:
+		let v=ks_ec_value(tag:,x: 0,y: 0)
+		let req=ks_cells_request(enabled: false,cell:,value: v,resolved: false)
+		if tag<5 and req!=4294967296: return false
+		if tag>=5 and req!=8589934592: return false
+		if ks_cells_request(enabled: false,cell:,value: v,resolved: true)!=4294967296: return false
+	return true

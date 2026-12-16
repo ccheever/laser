@@ -1,0 +1,817 @@
+use super::*;
+use crate::{demand::ViewQuery, journal::Write, CoreSession, Turn};
+use alloc::{boxed::Box, collections::LinkedList, rc::Rc};
+
+impl LayoutSeam {
+    /// Only a completed peer with the same cascade inputs can supply a result.
+    /// Both rows are live in this session and use its current fonts and environment.
+    fn matching_style(&self, id: SlotId, peer: SlotId) -> Option<Shared> {
+        if id == peer {
+            return None;
+        }
+        let (row, other) = (self.rows.get(id)?, self.rows.get(peer)?);
+        if self.kind(id) != self.kind(peer)
+            || row.site.ptr_key() != other.site.ptr_key()
+            || row.state != other.state
+            || row.inline != other.inline
+        {
+            return None;
+        }
+        let (mine, theirs) = (self.k_link(id, kw::PARENT), self.k_link(peer, kw::PARENT));
+        if mine != theirs {
+            let parent = self.rows.get(mine?)?;
+            let previous = self.rows.get(theirs?)?;
+            if !parent.style.0.identical(&previous.style.0) {
+                return None;
+            }
+        }
+        Some(other.style.clone())
+    }
+}
+
+impl CoreSession {
+    /// Apply a viewport to every root in one layout turn.
+    pub fn resize_roots(
+        &mut self,
+        roots: &[crate::SlotId],
+        space: Constraints,
+    ) -> Result<(), crate::CoreVerdict> {
+        let body = self.layout.body;
+        self.resize_session(roots, space, body)
+    }
+    /// Apply a viewport and a body font to every root in one layout turn.
+    pub fn resize_session(
+        &mut self,
+        roots: &[crate::SlotId],
+        space: Constraints,
+        body: BodyFont,
+    ) -> Result<(), crate::CoreVerdict> {
+        self.turn(|turn| {
+            turn.set_font_viewport([space.width as f32 / 64., space.height as f32 / 64.])?;
+            turn.set_body_font(roots, body)?;
+            roots
+                .iter()
+                .try_for_each(|&id| turn.constrain_root(id, space))
+        })
+    }
+}
+
+enum HostText {
+    Platform(points::PlatformText),
+    Custom(Box<dyn TextMeasurer>),
+}
+
+/// Cloneable, `'static` handle to the session's host text measurer.
+#[derive(Default, Clone)]
+pub struct TextSource(Option<Rc<HostText>>);
+
+impl TextSource {
+    /// The session uses the built-in hostless grid.
+    pub fn uses_default_grid(&self) -> bool {
+        self.0.is_none()
+    }
+
+    /// The session uses a custom host `TextMeasurer` rather than the built-in grid or platform host.
+    pub fn uses_custom_measurer(&self) -> bool {
+        matches!(self.0.as_deref(), Some(HostText::Custom(_)))
+    }
+}
+
+impl core::ops::Deref for TextSource {
+    type Target = dyn TextMeasurer;
+
+    fn deref(&self) -> &Self::Target {
+        match self.0.as_deref() {
+            Some(HostText::Platform(host)) => host,
+            Some(HostText::Custom(host)) => host.as_ref(),
+            None => &MONOSPACE,
+        }
+    }
+}
+
+/// The text source and per-session layout driver owned by `CoreSession`.
+#[derive(Default)]
+pub(crate) struct LayoutLinks {
+    pub(super) text: TextSource,
+    pub(crate) borders: Option<BorderReader>,
+    pub(crate) driver: Option<Box<dyn LayoutDriver>>,
+    native_button_sizing: bool,
+    retiring: Option<Box<LinkedList<LayoutRetirement>>>,
+}
+
+impl LayoutLinks {
+    pub(crate) fn poll_retired(&mut self) {
+        if self
+            .retiring
+            .as_mut()
+            .is_some_and(|owners| Self::poll_queue(owners))
+        {
+            self.retiring = None;
+        }
+    }
+
+    fn poll_queue(owners: &mut LinkedList<LayoutRetirement>) -> bool {
+        if owners.front_mut().is_some_and(|poll| poll()) {
+            owners.pop_front();
+        }
+        owners.is_empty()
+    }
+
+    pub(crate) fn with_borders(borders: Option<BorderReader>) -> Self {
+        Self {
+            borders,
+            ..Default::default()
+        }
+    }
+}
+
+/// Late-binding Tier-2 shaper attachment hook passed into layout driver construction.
+#[cfg(exact_tier2_text)]
+pub type ShaperAttachHook =
+    Box<dyn FnOnce(Box<dyn LayoutDriver>) -> Result<Box<dyn LayoutDriver>, alloc::string::String>>;
+
+/// Inputs consumed when booting a fresh layout session.
+pub struct SessionInputs {
+    /// Host dimensions before rounding the layout constraints.
+    pub viewport_points: Option<[f32; 2]>,
+    pub insets: [i32; 4],
+    /// Optional full document layout environment for boot (`LLP 1245.000` S1).
+    pub layout_env: Option<LayoutEnv>,
+    /// Preferences for the first exactViewport record, independent of geometry.
+    pub viewport_preferences: u32,
+    pub id: u64,
+    pub measure: Option<MeasurePoints>,
+    pub column: named::FontColumn,
+    pub body: BodyFont,
+    pub border_grid: Option<BorderGrid>,
+    pub driver: Option<LayoutDriverFactory>,
+    /// Opt-in native button caption sizing policy (`LLP 1258.003` D1).
+    pub native_button_sizing: bool,
+    #[cfg(exact_tier2_text)]
+    pub driver_instance: Option<Box<dyn LayoutDriver>>,
+    #[cfg(exact_tier2_text)]
+    pub shaper_attach: Option<ShaperAttachHook>,
+}
+impl From<u64> for SessionInputs {
+    fn from(id: u64) -> Self {
+        Self {
+            id,
+            viewport_points: None,
+            insets: [0; 4],
+            layout_env: None,
+            viewport_preferences: 0,
+            measure: None,
+            column: Default::default(),
+            body: Default::default(),
+            border_grid: None,
+            driver: None,
+            native_button_sizing: false,
+            #[cfg(exact_tier2_text)]
+            driver_instance: None,
+            #[cfg(exact_tier2_text)]
+            shaper_attach: None,
+        }
+    }
+}
+impl SessionInputs {
+    pub fn with_column(id: u64, index: usize) -> Option<Self> {
+        Some(Self {
+            id,
+            viewport_points: None,
+            insets: [0; 4],
+            layout_env: None,
+            viewport_preferences: 0,
+            measure: None,
+            column: named::FontColumn::from_index(index)?,
+            body: Default::default(),
+            border_grid: None,
+            driver: None,
+            native_button_sizing: false,
+            #[cfg(exact_tier2_text)]
+            driver_instance: None,
+            #[cfg(exact_tier2_text)]
+            shaper_attach: None,
+        })
+    }
+    /// A session with every link: the border reader and the named styles' reader.
+    pub fn session(self) -> CoreSession {
+        self.with_links(Some(read_border), Some(named::NAMED_STYLES))
+    }
+    /// A session with the links its product selected: the border reader where its plan
+    /// declares a border style, and the named styles' reader where it can name a text
+    /// style.
+    pub fn with_links(
+        self,
+        borders: Option<BorderReader>,
+        styles: Option<named::NamedStyles>,
+    ) -> CoreSession {
+        let mut result = CoreSession::with_borders(self.id, borders);
+        result.layout.link(self.column, styles);
+        result.layout.body = self.body;
+        result.layout.border_grid = self.border_grid;
+        result.layout_links.text.0 = self
+            .measure
+            .map(|f| Rc::new(HostText::Platform(points::PlatformText(f))));
+        result.layout_links.native_button_sizing = self.native_button_sizing;
+        result.set_layout_factory(self.driver);
+        result
+    }
+}
+impl CoreSession {
+    /// Set native button caption sizing for current and future layout drivers (`LLP 1258.003` D1).
+    pub fn set_native_button_sizing(&mut self, enabled: bool) {
+        self.layout_links.native_button_sizing = enabled;
+        if let Some(driver) = self.layout_links.driver.as_mut() {
+            driver.set_native_button_sizing(enabled);
+        }
+    }
+
+    /// Detach the current and displaced layout drivers so a closing host can poll their storage.
+    pub fn take_layout_retirement(&mut self) -> Option<LayoutRetirement> {
+        let links = &mut self.layout_links;
+        let current = links.driver.take().map(|driver| driver.retire());
+        let Some(mut owners) = links.retiring.take() else {
+            return current;
+        };
+        owners.extend(current);
+        Some(Box::new(move || LayoutLinks::poll_queue(&mut owners)))
+    }
+
+    /// The installed solver, for comparing a retained layout with a fresh job.
+    pub fn layout_driver(&self) -> Option<&dyn LayoutDriver> {
+        self.layout_links.driver.as_deref()
+    }
+    pub fn set_layout_driver(&mut self, mut driver: Option<Box<dyn LayoutDriver>>) {
+        if let Some(driver) = &mut driver {
+            driver.set_native_button_sizing(self.layout_links.native_button_sizing);
+            driver.set_text_source(&self.layout_links.text);
+            driver
+                .set_root_font(self.layout.body)
+                .expect("an empty layout driver accepts the session root font");
+            if let Some(insets) = self.layout.insets.as_deref() {
+                let _ = driver.set_env(&insets.env);
+            }
+        }
+        if let Some(previous) = core::mem::replace(&mut self.layout_links.driver, driver) {
+            self.layout_links
+                .retiring
+                .get_or_insert_default()
+                .push_back(previous.retire());
+        }
+    }
+    /// A keyed region's parent is a container: a live slot laid out as a text, or not laid
+    /// out at all, is the wrong type (`1190/mount-container`).
+    pub(crate) fn require_region_parent(&self, id: SlotId) -> Result<(), CoreFault> {
+        #[cfg(test)]
+        if self.seeds.any_mount {
+            return Ok(());
+        }
+        self.layout
+            .require_container(id)
+            .map_err(|_| CoreFault::TypeMismatch)
+    }
+    pub fn set_layout_factory(&mut self, factory: Option<LayoutDriverFactory>) {
+        self.set_layout_driver(factory.map(|make| make()));
+    }
+    pub fn with_text_measurer(session_id: u64, measurer: Box<dyn TextMeasurer>) -> Self {
+        let mut s = Self::new(session_id);
+        s.layout_links.text.0 = Some(Rc::new(HostText::Custom(measurer)));
+        s
+    }
+    /// The layout driver reported scrollport bounds on flush. A scroll reads only the settled row.
+    pub fn scroll_port(&self, id: SlotId) -> Option<ScrollPort> {
+        let output = self.layout.output(id)?;
+        Some(output.scroll_port(self.layout.extended_with(id, self.layout_links.borders)))
+    }
+    /// A node's settled layout record, as the next revision would publish it.
+    pub fn layout_output(&self, id: SlotId) -> Option<LayoutOutput> {
+        self.layout.output(id)
+    }
+    /// The border paint and scroll bounds settled beside a node's layout record, where it
+    /// has either.
+    pub fn layout_extended(&self, id: SlotId) -> Option<crate::layout_seam::Extended> {
+        self.layout.extended_with(id, self.layout_links.borders)
+    }
+    /// The body font the session's styles are computed at.
+    pub fn body_font(&self) -> BodyFont {
+        self.layout.body
+    }
+    /// Current session-owned document layout environment, when enabled.
+    pub fn layout_env(&self) -> Option<&LayoutEnv> {
+        self.layout.layout_env()
+    }
+    pub fn layout_counters(&self) -> LayoutCounters {
+        self.layout.counters()
+    }
+    pub fn computed_style(&self, id: SlotId) -> Option<core::cell::Ref<'_, ComputedStyle>> {
+        self.layout.style(id)
+    }
+    /// Encoded Tier-2 glyph lines from the installed layout driver, when present.
+    pub fn glyph_lines(&self, id: SlotId) -> Option<alloc::string::String> {
+        let driver = self.layout_links.driver.as_deref()?;
+        let deco = self
+            .layout
+            .style(id)
+            .map(|s| {
+                #[cfg(exact_typography)]
+                {
+                    s.effective_decoration()
+                }
+                #[cfg(not(exact_typography))]
+                {
+                    s.text_decoration_line()
+                }
+            })
+            .unwrap_or(0);
+        driver.glyph_lines_styled(id, deco)
+    }
+    /// Advance the layout driver's host environment revision (Dynamic Type / Bold
+    /// Text / locale / registered fonts) and immediately re-shape & flush settled
+    /// layout so subsequent scene publication sees the updated glyph lines even at
+    /// an unchanged viewport (`LLP 1236.000` D4).
+    pub fn set_layout_env_revision(&mut self, rev: u64) {
+        if let Some(driver) = self.layout_links.driver.as_deref_mut() {
+            driver.set_env_revision(rev);
+            let _ = self.turn(|turn| {
+                turn.session.layout.needs_flush = true;
+                Ok(())
+            });
+        }
+    }
+    /// A backing scale change can alter intrinsic widths at a fixed viewport.
+    #[cfg(exact_host_appkit)]
+    pub fn remeasure_text(&mut self) -> Result<(), crate::CoreVerdict> {
+        self.turn(|turn| {
+            let session = &mut *turn.session;
+            if let Some(driver) = session.layout_links.driver.as_deref_mut() {
+                driver.remeasure_text();
+                session.layout.needs_flush = true;
+            }
+            Ok(())
+        })
+    }
+
+    /// Exact shrink-wrap width (in 1/64 px) for a Tier-2 text slot (`LLP 1186.004` D4).
+    pub fn tight_text_width(&mut self, id: SlotId, max_width: i32, precision: i32) -> Option<i32> {
+        self.layout_links
+            .driver
+            .as_deref_mut()?
+            .tight_text_width(id, max_width, precision)
+    }
+
+    #[cfg(exact_native)]
+    pub(crate) fn project_editor_text(
+        &mut self,
+        id: SlotId,
+        field: crate::scene_delta::StringProperty,
+        value: Option<&Text>,
+    ) -> Result<(), CoreFault> {
+        use crate::scene_delta::StringProperty::{Placeholder, Value};
+        if !matches!(field, Value | Placeholder)
+            || !self.layout.rows.get(id).is_some_and(|row| {
+                matches!(self.layout.kind(id), Some(LayoutKind::Field | LayoutKind::TextArea))
+                    && row.style.get().content_sized_field()
+            })
+        {
+            return Ok(());
+        }
+        if field == Value {
+            let text = match value {
+                Some(value) => value.clone(),
+                None => self.text("")?,
+            };
+            self.layout.set_text(
+                id,
+                &text,
+                &mut self.scratch.journal,
+                &mut self.layout_links.driver,
+            )?;
+        } else if let Some(driver) = self.layout_links.driver.as_mut() {
+            match value {
+                Some(text) => text.with_str(|s| driver.set_text_reservation(id, Some(s)))?,
+                None => driver.set_text_reservation(id, None)?,
+            }
+            self.layout.needs_flush = true;
+        }
+        Ok(())
+    }
+
+    /// The menu shows a value when an option lacks a label or the selection has no match.
+    #[cfg(exact_select_control)]
+    pub(crate) fn reserve_select_value(
+        &mut self,
+        id: SlotId,
+        value: Option<&Text>,
+    ) -> Result<(), CoreFault> {
+        if !self.layout_links.native_button_sizing {
+            return Ok(());
+        }
+        let Some(kind) = self.layout.kind(id) else {
+            return Ok(());
+        };
+        let parent = self.layout.k_link(id, kw::PARENT).and_then(|p| self.layout.kind(p));
+        if kind != LayoutKind::Select && parent != Some(LayoutKind::Select) {
+            return Ok(());
+        }
+        if let Some(driver) = self.layout_links.driver.as_mut() {
+            match value {
+                Some(text) => text.with_str(|s| driver.set_text_reservation(id, Some(s)))?,
+                None => driver.set_text_reservation(id, None)?,
+            }
+            self.layout.needs_flush = true;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn flush_layout(&mut self) -> Result<(), CoreFault> {
+        self.layout
+            .flush(&mut self.scratch.journal, &mut self.layout_links)
+    }
+}
+impl Turn<'_> {
+    /// A missing text binding contributes no run. An authored empty run still has metrics.
+    pub fn text_present(&mut self, id: SlotId, present: bool) -> Result<(), CoreFault> {
+        self.change_kind(id, LayoutKind::AbsentText, LayoutKind::Text, present)
+    }
+    pub(crate) fn field_multiline(&mut self, id: SlotId, multiline: bool) -> Result<(), CoreFault> {
+        self.change_kind(id, LayoutKind::Field, LayoutKind::TextArea, multiline)
+    }
+    pub(crate) fn pressable_link(&mut self, id: SlotId, linked: bool) -> Result<(), CoreFault> {
+        self.change_kind(id, LayoutKind::ButtonBox, LayoutKind::Link, linked)
+    }
+    /// Switch a container between ordinary flow and an out-of-flow modal dialog block.
+    pub fn dialog_block(&mut self, id: SlotId, modal: bool) -> Result<(), CoreFault> {
+        self.change_kind(id, LayoutKind::Container, LayoutKind::Dialog, modal)
+    }
+    pub fn set_intrinsic_size(
+        &mut self,
+        id: SlotId,
+        size: Option<(f32, f32)>,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            if !matches!(
+                kind,
+                LayoutKind::Image | LayoutKind::Svg | LayoutKind::WebView | LayoutKind::NativeView
+            ) {
+                return Err(CoreFault::TypeMismatch);
+            }
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_intrinsic_size(id, size)?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    /// Update or clear `\n`-separated measurement reservation candidates on a text node.
+    pub fn set_text_reservation(
+        &mut self,
+        id: SlotId,
+        reservation: Option<&str>,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            if !matches!(kind, LayoutKind::Text | LayoutKind::AbsentText) {
+                return Ok(());
+            }
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_text_reservation(id, reservation)?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    /// Attach or clear multi-run styled spans on a Tier-1 text leaf (LLP 1186.005 D1).
+    pub fn set_text_runs(
+        &mut self,
+        id: SlotId,
+        runs: Option<alloc::boxed::Box<[OwnedTextRun]>>,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            if !matches!(kind, LayoutKind::Text | LayoutKind::AbsentText) {
+                return Err(CoreFault::TypeMismatch);
+            }
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_text_runs(id, runs)?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    /// Set an SVG node's viewBox natural ratio when `id` is an `Svg` box; no-op on other kinds.
+    pub fn set_svg_view_box(
+        &mut self,
+        id: SlotId,
+        size: Option<(f32, f32)>,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            if kind != LayoutKind::Svg {
+                return Ok(());
+            }
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_intrinsic_size(id, size)?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    /// Set a textarea's preferred row count (stored as `(rows as f32, 0.0)` in intrinsic storage).
+    pub fn set_textarea_rows(&mut self, id: SlotId, rows: Option<u32>) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            if !matches!(kind, LayoutKind::Field | LayoutKind::TextArea) {
+                return Ok(());
+            }
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_intrinsic_size(id, rows.map(|n| (n as f32, 1.0)))?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    /// Set a table cell's `colspan` (`row == false`) or `rowspan` (`row == true`); no-op on other kinds.
+    pub fn set_table_span(
+        &mut self,
+        id: SlotId,
+        row_span: bool,
+        span: Option<u32>,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            if kind != LayoutKind::TableCell {
+                return Ok(());
+            }
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_table_span(id, row_span, span)?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    pub fn set_owner(
+        &mut self,
+        id: SlotId,
+        owner: Option<super::OwnerBlock>,
+        container: Option<(i32, Option<i32>)>,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_owner(id, owner, container);
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    /// Cover (`covered == true`, solver `display: none`) or uncover a box in layout.
+    pub fn set_covered(&mut self, id: SlotId, covered: bool) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            if let Some(driver) = s.layout_links.driver.as_mut() {
+                driver.set_covered(id, covered)?;
+            }
+            s.layout.needs_flush = true;
+            Ok(())
+        })
+    }
+    fn change_kind(
+        &mut self,
+        id: SlotId,
+        off: LayoutKind,
+        on: LayoutKind,
+        enable: bool,
+    ) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let Some(kind) = s.layout.kind(id) else {
+                return Ok(());
+            };
+            let _ = kind;
+            let j = &mut s.scratch.journal;
+            let switched = s.layout.kcall(j, |t, log, turn, wm| {
+                core_k::core_layout_switch(t, log, pack(id), off as u64, on as u64, enable, turn, wm).unwrap()
+            })?;
+            if switched >> 32 == 1 {
+                let kind = LayoutKind::wire(switched as u32).ok_or(CoreFault::InvalidPlan)?;
+                if let Some(driver) = s.layout_links.driver.as_mut() {
+                    driver.set_kind(id, kind)?;
+                }
+                s.layout
+                    .sync_paragraph_runs(id, None, &mut s.layout_links.driver)?;
+                s.layout.needs_flush = true;
+            }
+            Ok(())
+        })
+    }
+
+    pub fn layout_node(
+        &mut self,
+        text: &str,
+        parent: Option<SlotId>,
+        kind: LayoutKind,
+        space: Constraints,
+        site: StyleSite,
+    ) -> Result<SlotId, CoreFault> {
+        self.layout_node_before(text, parent, kind, space, site, None)
+    }
+    pub(crate) fn layout_node_before(
+        &mut self,
+        text: &str,
+        parent: Option<SlotId>,
+        kind: LayoutKind,
+        space: Constraints,
+        site: StyleSite,
+        before: Option<SlotId>,
+    ) -> Result<SlotId, CoreFault> {
+        let id = self.create_text(text)?;
+        self.stage(|s| {
+            let Some(Write::Create(_, text_val)) = s.scratch.writes.last() else {
+                return Err(CoreFault::StaleSlot);
+            };
+            let row = Unstyled {
+                kind,
+                text: text_val.clone(),
+                site,
+                parent,
+                space: space.validate()?,
+            };
+            s.layout.mount(
+                id,
+                row,
+                text,
+                &mut s.scratch.journal,
+                &mut s.layout_links.driver,
+            )?;
+            if let Some(p) = parent {
+                s.insert_child(p, id, before)?;
+            }
+            Ok(id)
+        })
+    }
+    pub fn selector_state(&mut self, id: SlotId, change: StateChange) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let row = s.layout.edit(id, &mut s.scratch.journal)?;
+            if row.site.event(&mut row.state, change)? {
+                s.layout
+                    .restyle(id, &mut s.scratch.journal, &mut s.layout_links.driver)?;
+            }
+            Ok(())
+        })
+    }
+    pub fn inline_style_value(&self, id: SlotId, property: StylePropId) -> Option<StyleOperand> {
+        self.session
+            .layout
+            .row(id)
+            .ok()
+            .and_then(|row| row.inline.get(property))
+    }
+    pub fn set_style_value(
+        &mut self,
+        id: SlotId,
+        property: StylePropId,
+        value: Option<StyleOperand>,
+    ) -> Result<(), CoreFault> {
+        let changed = self.stage(|s| {
+            s.layout
+                .edit(id, &mut s.scratch.journal)?
+                .inline
+                .set(property, value)
+        })?;
+        if !changed {
+            return Ok(());
+        }
+        if let Some((target, dirty)) = &mut self.style_run {
+            if *target == id {
+                *dirty = true;
+                return Ok(());
+            }
+        }
+        self.restyle_box(id, None)
+    }
+
+    fn restyle_box(&mut self, id: SlotId, peer: Option<SlotId>) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let ready = peer.and_then(|other| s.layout.matching_style(id, other));
+            s.layout.restyle_from(
+                id,
+                ready,
+                &mut s.scratch.journal,
+                &mut s.layout_links.driver,
+            )
+        })
+    }
+
+    /// Bound declarations are validated and journaled in order. Only the
+    /// resulting cascade can be observed by the following field or child.
+    pub(crate) fn with_style_run(
+        &mut self,
+        id: SlotId,
+        peer: Option<SlotId>,
+        publish: impl FnOnce(&mut Self) -> Result<(), CoreFault>,
+    ) -> Result<(), CoreFault> {
+        let previous = self.style_run.replace((id, false));
+        let result = publish(self);
+        let dirty = self.style_run.is_some_and(|(_, changed)| changed);
+        self.style_run = previous;
+        self.guarded(|_| result)?;
+        if dirty {
+            self.restyle_box(id, peer.filter(|_| previous.is_none()))?;
+        }
+        Ok(())
+    }
+
+    pub fn set_layout_style(&mut self, id: SlotId, site: StyleSite) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let last = s.layout.k_link(id, kw::PARENT).is_some() && s.layout.k_link(id, kw::NEXT).is_none();
+            let r = s.layout.edit(id, &mut s.scratch.journal)?;
+            r.site = site;
+            r.site.last(&mut r.state, last)?;
+            s.layout
+                .restyle(id, &mut s.scratch.journal, &mut s.layout_links.driver)
+        })
+    }
+    pub fn set_body_font(&mut self, roots: &[SlotId], body: BodyFont) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            s.layout.set_body(
+                roots,
+                body,
+                &mut s.scratch.journal,
+                &mut s.layout_links.driver,
+            )
+        })
+    }
+    pub fn layout_parent(&self, id: SlotId) -> Option<SlotId> {
+        self.session.layout.parent(id).ok().flatten()
+    }
+    pub fn is_rtl(&self, id: SlotId) -> bool {
+        self.session
+            .layout
+            .style(id)
+            .is_some_and(|s| s.direction == crate::style_ir::Direction::Rtl)
+    }
+    pub fn layout_fills_root(&self, id: SlotId) -> bool {
+        let layout = &self.session.layout;
+        if layout.row(id).is_err() {
+            return false;
+        }
+        let Some(parent) = layout.k_link(id, kw::PARENT) else {
+            return true;
+        };
+        if layout.k_link(id, kw::PREV).is_some() || layout.k_link(id, kw::NEXT).is_some() {
+            return false;
+        }
+        layout.row(parent).is_ok() && layout.k_link(parent, kw::PARENT).is_none()
+    }
+    /// Flush layout in the current turn and read `id`'s settled bounding box (`LLP 1212.003` D1).
+    pub fn layout_rect(&mut self, id: SlotId) -> Result<Rect, CoreFault> {
+        self.guarded(|s| {
+            s.flush_layout()?;
+            s.layout
+                .output(id)
+                .map(|o| o.rect)
+                .ok_or(CoreFault::StaleSlot)
+        })
+    }
+    pub fn constrain_root(&mut self, id: SlotId, space: Constraints) -> Result<(), CoreFault> {
+        self.stage(|s| {
+            let space = space.validate()?;
+            s.layout.row(id)?;
+            let j = &mut s.scratch.journal;
+            let result = s.layout.kcall(j, |t, log, turn, wm| {
+                core_k::core_layout_constrain(t, log, pack(id), word(space.width), word(space.height), turn, wm)
+                    .unwrap()
+            })?;
+            check(result as u32)?;
+            if result >> 32 == 1 {
+                if let Some(driver) = s.layout_links.driver.as_mut() {
+                    driver.constrain_root(id, space)?;
+                }
+                s.layout.needs_flush = true;
+            }
+            Ok(())
+        })
+    }
+}
+impl ViewQuery<'_, '_> {
+    pub fn layout(&mut self, id: SlotId) -> Result<LayoutOutput, CoreFault> {
+        self.turn.guarded(|s| {
+            s.flush_layout()?;
+            s.layout.output(id).ok_or(CoreFault::StaleSlot)
+        })
+    }
+    pub fn computed_style(&mut self, id: SlotId) -> Result<ComputedStyle, CoreFault> {
+        self.turn
+            .guarded(|s| s.layout.style(id).ok_or(CoreFault::StaleSlot)?.try_copy())
+    }
+}

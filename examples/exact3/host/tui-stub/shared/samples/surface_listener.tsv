@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+surface_listener.lsrk	17	1	rows.push(item)	false	refused
+surface_listener.lsrk	17	1	rows.push(item)	true	refused
+surface_listener.lsrk	18	3	0xffffffff	0xfffffffe	refused
+surface_listener.lsrk	23	1	!=	==	refused
+surface_listener.lsrk	23	1	i!=0	false	refused
+surface_listener.lsrk	23	3	0	1	refused
+surface_listener.lsrk	24	3	1	0	refused
+surface_listener.lsrk	26	1	and	or	refused
+surface_listener.lsrk	26	1	==	!=	refused
+surface_listener.lsrk	26	1	r.owner==owner and r.token==token	true	refused
+surface_listener.lsrk	26	1	==	!=	refused
+surface_listener.lsrk	26	1	r.owner==owner and r.token==token	false	refused
+surface_listener.lsrk	27	3	0xffffffff	0x100000000	refused
+surface_listener.lsrk	30	1	<	<=	SURVIVED
+surface_listener.lsrk	32	1	!=	==	refused
+surface_listener.lsrk	32	1	or	and	refused
+surface_listener.lsrk	32	1	r.owner!=item.owner or r.token!=item.token	true	refused
+surface_listener.lsrk	32	1	r.owner!=item.owner or r.token!=item.token	false	refused
+surface_listener.lsrk	32	1	false	true	refused
+surface_listener.lsrk	32	1	!=	==	refused
+surface_listener.lsrk	34	1	true	false	refused
+surface_listener.lsrk	43	1	hook==1	true	refused
+surface_listener.lsrk	43	1	==	!=	refused
+surface_listener.lsrk	43	1	hook==1	false	refused
+surface_listener.lsrk	44	1	hook==2	false	refused
+surface_listener.lsrk	44	1	==	!=	refused
+surface_listener.lsrk	44	1	hook==2	true	refused
+surface_listener.lsrk	44	3	2	3	refused
+surface_listener.lsrk	44	3	2	1	refused
+surface_listener.lsrk	45	1	hook==3	false	refused
+surface_listener.lsrk	45	1	hook==3	true	refused
+surface_listener.lsrk	45	1	==	!=	refused
+surface_listener.lsrk	49	1	!=	==	refused
+surface_listener.lsrk	55	3	0	1	refused
+surface_listener.lsrk	56	1	==	!=	refused
+surface_listener.lsrk	56	1	item.owner==owner and tui_surface_listener_allowed(item.target,tui_surface_listener_present)	false	refused
+surface_listener.lsrk	56	1	item.owner==owner and tui_surface_listener_allowed(item.target,tui_surface_listener_present)	true	refused
+surface_listener.lsrk	56	1	and	or	refused
+surface_listener.lsrk	59	3	0	1	refused
+surface_listener.lsrk	62	3	3	4	refused

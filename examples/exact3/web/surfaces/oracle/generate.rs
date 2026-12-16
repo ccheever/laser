@@ -83,6 +83,9 @@ fn main() {
     let mut c = [0; 1024];
     let mut rows = [0; 256];
     let mut seen = 0u64;
+    let mut composite_seed = seed;
+    let mut files = BTreeMap::new();
+    let (mut documents, mut batches) = (0, 0);
     for i in 0..1_000_000 {
         let mut src = String::new();
         for _ in 0..next(&mut seed) % 15 {
@@ -188,7 +191,13 @@ fn main() {
             i64::from(plan_uses_sdui(&facts)),
             "plan {i} {pair:?} {tag}"
         );
+        compare_head(seen, &mut composite_seed, &src, &bytes);
+        add_document(seen, &mut composite_seed, &html, &src, &mut files);
+        if files.len() == 1000 {
+            documents += compare_batch(seen, &mut files, &js);
+            batches += 1;
+        }
         seen += 1;
     }
-    println!("{seen}");
+    println!("{seen} {documents} {batches}");
 }

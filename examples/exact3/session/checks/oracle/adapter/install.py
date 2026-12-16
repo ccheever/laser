@@ -1,5 +1,6 @@
 """Install generated FFI and the narrow overlay in an isolated Cargo workspace."""
 from pathlib import Path
+import hashlib
 import shutil
 
 
@@ -7,29 +8,39 @@ def install(tree, dest):
     session=tree/"session"
     bindings=session/"ses_bindings"
     bindings.mkdir()
-    (bindings/"Cargo.toml").write_text("""[package]
-name = "ses_bindings"
+    # Different scratch workspaces share a Cargo target and have the
+    # same relative path. Key the package as well as the link name by
+    # its actual inputs, so Cargo cannot reuse a stale build executable.
+    archive=dest/"libsession.a"
+    generated=dest/"session.rs"
+    digest=hashlib.sha256(archive.read_bytes())
+    digest.update(generated.read_bytes())
+    name="ses_bindings_"+digest.hexdigest()[:32]
+    (bindings/"Cargo.toml").write_text(f"""[package]
+name = "{name}"
 version = "0.1.0"
 edition = "2021"
 [lib]
+name = "ses_bindings"
 path = "lib.rs"
 """)
-    shutil.copyfile(dest/"session.rs",bindings/"lib.rs")
-    shutil.copyfile(dest/"libsession.a",bindings/"libsession.a")
-    (bindings/"build.rs").write_text('''fn main() {
-    println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
-    println!("cargo:rustc-link-lib=static=session");
-    println!("cargo:rerun-if-changed=libsession.a");
+    shutil.copyfile(generated,bindings/"lib.rs")
+    shutil.copyfile(archive,bindings/("lib"+name+".a"))
+    (bindings/"build.rs").write_text("""fn main() {
+    println!("cargo:rustc-link-search=native={}",std::env::var("CARGO_MANIFEST_DIR").unwrap());
+    println!("cargo:rustc-link-lib=static=ARCHIVE");
+    println!("cargo:rerun-if-changed=libARCHIVE.a");
 }
-''')
+""".replace("ARCHIVE",name))
     manifest=session/"Cargo.toml"
+    dependency='ses_bindings = {path = "ses_bindings", package = "'+name+'"}'
     manifest.write_text(manifest.read_text().replace("[dependencies]\n",
-        '[dependencies]\nses_bindings = {path = "ses_bindings"}\n',1))
+        "[dependencies]\n"+dependency+"\n",1))
     lock=tree/"Cargo.lock"
     body=lock.read_text()
     i=body.index("dependencies = [",body.index('name = "exact-session"'))+len('dependencies = [')
-    lock.write_text(body[:i]+'\n "ses_bindings",'+body[i:]+
-        '\n[[package]]\nname = "ses_bindings"\nversion = "0.1.0"\n')
+    lock.write_text(body[:i]+f'\n "{name}",'+body[i:]+
+        f'\n[[package]]\nname = "{name}"\nversion = "0.1.0"\n')
     for name, source in overlays(tree).items():
         (session/"src"/name).write_text(source)
 

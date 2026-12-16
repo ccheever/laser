@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	8	1	stack.len<3	true	refused	6	if stack.len<3: return STYLE_BAD
+walk.lsrk	8	1	<	<=	SURVIVED	6	if stack.len<3: return STYLE_BAD
+walk.lsrk	11	1	depth>=stack.len-2	false	refused	5	if depth>=stack.len-2: return STYLE_BAD
+walk.lsrk	11	1	depth>=stack.len-2	true	refused	6	if depth>=stack.len-2: return STYLE_BAD
+walk.lsrk	11	1	>=	>	refused	6	if depth>=stack.len-2: return STYLE_BAD
+walk.lsrk	13	1	==	!=	refused	6	if op==0 or op==7:
+walk.lsrk	13	1	op==0 or op==7	true	refused	6	if op==0 or op==7:
+walk.lsrk	13	1	op==0 or op==7	false	refused	6	if op==0 or op==7:
+walk.lsrk	13	1	==	!=	refused	6	if op==0 or op==7:
+walk.lsrk	15	1	==	!=	refused	6	else if op==2:
+walk.lsrk	15	1	op==2	false	refused	6	else if op==2:
+walk.lsrk	15	1	op==2	true	refused	6	else if op==2:
+walk.lsrk	17	1	depth==0	false	refused	6	if depth==0: next=10
+walk.lsrk	17	1	depth==0	true	refused	6	if depth==0: next=10
+walk.lsrk	21	1	ec_entry(name:, kind: 1, cycle: false)!=0	false	refused	6	else if ec_entry(name:, kind: 1, cycle: false)!=0: next=3
+walk.lsrk	21	1	!=	==	refused	6	else if ec_entry(name:, kind: 1, cycle: false)!=0: next=3
+walk.lsrk	21	1	false	true	refused	6	else if ec_entry(name:, kind: 1, cycle: false)!=0: next=3
+walk.lsrk	22	1	==	!=	refused	5	else if op==3 or op==4 or op==5:
+walk.lsrk	22	1	==	!=	refused	6	else if op==3 or op==4 or op==5:
+walk.lsrk	22	1	or	and	refused	6	else if op==3 or op==4 or op==5:
+walk.lsrk	22	1	op==3 or op==4 or op==5	false	refused	6	else if op==3 or op==4 or op==5:
+walk.lsrk	22	1	op==3 or op==4 or op==5	true	refused	6	else if op==3 or op==4 or op==5:
+walk.lsrk	24	1	==	!=	refused	6	if op==5: kind=ec_follow(kind: 1, symlink: result==0, cycle: result==0)
+walk.lsrk	24	1	op==5	true	refused	6	if op==5: kind=ec_follow(kind: 1, symlink: result==0, cycle: result==0)
+walk.lsrk	24	1	==	!=	refused	6	if op==5: kind=ec_follow(kind: 1, symlink: result==0, cycle: result==0)
+walk.lsrk	26	1	kind==1	false	refused	5	if kind==1:
+walk.lsrk	26	1	==	!=	refused	6	if kind==1:
+walk.lsrk	27	1	>=	>	refused	6	if depth+3>=stack.len: return STYLE_BAD
+walk.lsrk	27	1	depth+3>=stack.len	true	refused	6	if depth+3>=stack.len: return STYLE_BAD
+walk.lsrk	29	1	==	!=	refused	6	if op==5: stack[depth+3]=1
+walk.lsrk	29	1	op==5	false	refused	6	if op==5: stack[depth+3]=1
+walk.lsrk	29	1	op==5	true	refused	6	if op==5: stack[depth+3]=1
+walk.lsrk	32	1	kind==2	true	refused	6	else if kind==2: next=6
+walk.lsrk	32	1	kind==2	false	refused	6	else if kind==2: next=6
+walk.lsrk	32	1	==	!=	refused	6	else if kind==2: next=6
+walk.lsrk	33	1	==	!=	refused	6	else if kind==3: next=4
+walk.lsrk	34	1	kind==4	false	refused	6	else if kind==4: next=5
+walk.lsrk	34	1	==	!=	refused	6	else if kind==4: next=5
+walk.lsrk	34	1	kind==4	true	refused	6	else if kind==4: next=5
+walk.lsrk	35	1	==	!=	refused	6	else if op==6: next=11
+walk.lsrk	35	1	op==6	false	refused	6	else if op==6: next=11
+walk.lsrk	35	1	op==6	true	refused	6	else if op==6: next=11
+walk.lsrk	36	1	op==10	true	refused	6	else if op==10: return 10
+walk.lsrk	36	1	==	!=	refused	6	else if op==10: return 10
+walk.lsrk	36	1	op==10	false	refused	6	else if op==10: return 10
+walk.lsrk	42	1	false	true	refused	6	var ok=false
+walk.lsrk	43	1	==	!=	refused	6	if op==7: ok=ec_hash(op: 1, s: b"dir", edit state:, edit tail:, edit digest:)
+walk.lsrk	43	1	op==7	true	refused	6	if op==7: ok=ec_hash(op: 1, s: b"dir", edit state:, edit tail:, edit digest:)
+walk.lsrk	45	1	op==1	false	refused	6	else if op==1: ok=ec_hash(op: 1, s: b"crate", edit state:, edit tail:, edit digest:)
+walk.lsrk	45	1	op==1	true	refused	6	else if op==1: ok=ec_hash(op: 1, s: b"crate", edit state:, edit tail:, edit digest:)
+walk.lsrk	46	1	not ok	true	refused	6	if not ok: return false
+walk.lsrk	46	1	not ok	false	refused	5	if not ok: return false
+walk.lsrk	46	1	false	true	refused	6	if not ok: return false
+walk.lsrk	46	1	not	(removed)	refused	6	if not ok: return false
+walk.lsrk	47	1	not	(removed)	refused	6	if not ec_hash(op: 1, s: path, edit state:, edit tail:, edit digest:): return false
+walk.lsrk	47	1	false	true	SURVIVED	6	if not ec_hash(op: 1, s: path, edit state:, edit tail:, edit digest:): return false
+walk.lsrk	47	1	not ec_hash(op: 1, s: path, edit state:, edit tail:, edit digest:)	false	refused	6	if not ec_hash(op: 1, s: path, edit state:, edit tail:, edit digest:): return false
+walk.lsrk	48	1	op==11	false	refused	6	if op==11: return ec_hash(op: 1, s: data, edit state:, edit tail:, edit digest:)
+walk.lsrk	48	1	==	!=	refused	6	if op==11: return ec_hash(op: 1, s: data, edit state:, edit tail:, edit digest:)
+walk.lsrk	48	1	op==11	true	refused	6	if op==11: return ec_hash(op: 1, s: data, edit state:, edit tail:, edit digest:)

@@ -1,0 +1,19 @@
+from "fields.lsrk" import GcRect
+from "anchors.lsrk" import GcViewsAnchorRow, GcViewsPage, gc_views_page_store
+
+@export_abi
+pub fn gc_views_graph() -> u32:
+	var page=GcViewsPage(rows: 0, used: 0, exclusive: false, more: false)
+	var row=GcViewsAnchorRow(first: 0, count: 0, x: 0, y: 0, width: 0, height: 0)
+	let rect=GcRect(x: 1.0, y: 2.0, width: 3.0, height: 4.0)
+	var bytes: FixedArray[u8, 3]=fixed_new()
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"ok", split: false, more: false, rect:)!=0: return 1
+	if row.count!=2 or row.width!=1077936128 or page.rows!=1 or page.used!=2: return 2
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"no", split: false, more: false, rect:)!=2: return 3
+	if gc_views_page_store(edit page:, edit row:, edit bytes: bytes.as_mut_slice(), name: b"!", split: false, more: false, rect:)!=0: return 4
+	if row.first!=2 or page.rows!=2 or page.used!=3: return 5
+	if bytes[0]!=111 or bytes[1]!=107 or bytes[2]!=33: return 6
+	return 0
+
+pub fn test_gc_views_import() -> bool:
+	return gc_views_graph()==0

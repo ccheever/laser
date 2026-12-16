@@ -47,7 +47,8 @@ def boundaries(portable):
     for i,name in enumerate(('answers','capture','limits')):
         functions+=f'\npub fn test_os_{name}() -> u32:\n\t{init}\n\treturn os_boundary(edit h:{heap},which:{i})\n'
     contracts=(O/'contracts.lsrk').read_text()
-    functions+='\n'+(contracts.replace('Arena[u32]','Slice[u32]') if portable else contracts)
+    functions+='\n'+(contracts.replace('h:Arena[u32]','h:Slice[u32]') if portable else contracts)
     for name in re.findall(r'fn (os_contract_\w+)\(',contracts):
-        functions+=f'\npub fn test_{name}() -> u32:\n\t{init}\n\tlet _=os_new(edit h:{heap})\n\treturn {name}(edit h:{heap})\n'
+        setup=init.replace('8192','65536') if name=='os_contract_threshold' else init
+        functions+=f'\npub fn test_{name}() -> u32:\n\t{setup}\n\tlet _=os_new(edit h:{heap})\n\treturn {name}(edit h:{heap})\n'
     return src+functions

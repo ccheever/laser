@@ -4,7 +4,7 @@ The first slice substitutes a boolean for the world table and runs the original
 wire and replace_once functions verbatim. This isolates hook identity, duplicate
 refusal, exact diagnostic text, Unicode suffixes and output capacity. It cannot
 show that the enclosing build supplied the correct enabled bit. The linked
-crate and dependent are separate gates. The text module is base 006 unchanged.
+crate and dependent are separate gates. The text module is base 007 unchanged.
 The benchmark measures enabled pagehide wiring on a fixed body, counting heap
 traffic at the Rust adapter and timing pairs with alternating order. No speed
 threshold or replacement recommendation applies.
@@ -14,11 +14,11 @@ owned inputs and the returned String. The allocator records requested Rust heap
 bytes, including adapter and input, excluding stack and C allocations. The K
 writer uses slices only. K lost all seven time pairs on this loaded host.
 
-## Recheck on 91ed8193
+## Earlier check on 91ed8193
 
 [observed] The previous checkout had recorded evidence for only the original
-hook. The expanded module graph now builds for native and wasm32. See
-evidence.json. The graph includes base 006 and contract URL support via
+hook. That expanded graph built for native and wasm32.
+The earlier graph used base 006 and contract URL support via
 sanitize. The origin writer normalizes compact, octal and hexadecimal IPv4
 addresses before applying the loopback rule. A separate function for the
 address reader avoids the previous Lean cutpoint failure. No language change
@@ -36,10 +36,10 @@ lane restriction on reviewers. This study extends LLP 0042 locally.
 payloads. The K projection in message.lsrk uses an explicit frame arena,
 bounds the payload depth at 64 and keeps separate cursors for command bytes
 and diagnostic paths. It borrows canonical bridge JSON and validates via
-base 006. Repeated record lookup scans the wire fields for each Contract
-field. The harness has 56 message vectors, including field reordering,
+base 007. Repeated record lookup scans the wire fields for each Contract
+field. The first harness had 56 message vectors, including field reordering,
 64-bit integers, one optional request, invalid literals and nested failures.
-The 109-test replay also covers the selected JS assets, digest framing,
+That 109-test replay also covered the selected JS assets, digest framing,
 URL normalization and wire hooks. It does not establish integrated parity.
 
 [inferred] Repeated scans and 66 frame pushes per message merit profiling
@@ -56,8 +56,8 @@ because routes_tests.rs reads the Rust module as text. The fixed writer
 overwrites the opening quote with the slash. The scratch crate keeps the
 original source beside a redirected Rust module so that the unmodified
 source check still runs. The adapter also calls K for type-dependent
-surface rows and local handler schemas. Both runs now pass 478 and fail
-the same two products cases. See oracle/linked-failures.txt.
+surface rows and local handler schemas. After both fixes, the selected runs passed 478 and failed
+the same two products cases.
 
 [inferred] A source check alone cannot protect the new emitter. Keep
 exact relative and absolute loader byte tests, the linked consumer and
@@ -94,3 +94,239 @@ metadata and web_dataset_emit results through the expressions interface.
 and immutable WebCompletion work across the new compiler's ABI. No
 language change is needed here. Extend negative tests for each provider
 branch before relying on this implementation for publication.
+
+## World assembly and preview policy
+
+[observed] A world can be declared in the plain map and also own a
+selected bundle. K now merges those sorted sets before the Rust caller
+installs indices in facts. It orders literal options by name, replaces
+duplicate literals and carries a dynamic renderScale separately. Rust
+supplies the exact-plan constant and formats the number. The scalar
+ABI avoids exposing a pointer to a Rust Code or a world delivery.
+The preview adapter stores unsorted origin bytes until K selects the
+literal subset, adds declared origins only for a bound source and
+deduplicates. Twelve policy and twelve head cases compare with the
+original Rust functions. At this stage non-ASCII host conversion was still missing.
+
+[observed] A mutated merge consumed the plain row on a greater-than
+comparison. The overlapping test passed because the two mistakes
+cancelled on its last two keys. A disjoint case with the bundles first
+caught it. A sampled change made all world manifests appear absent.
+A short output slice, an unreachable invalid declaration and ordered
+selection now check that boundary. Neither discovery licenses claims
+about mutations outside the sample. The message projection has 58
+Rust cases after adding a recursive list fixture at depths 64 and 65.
+
+[inferred] Keep the fixed-width indices and borrowed byte views. They
+permit direct tests of order and failure. Building new string tables
+for every lookup in the Rust adapter is avoidable. An integrated owner
+could retain the sorted tables across route, view and resource queries.
+Until those costs are measured, a cheaper lookup in isolation would
+not establish a faster publication. No language change proposed.
+
+## Current experiment on 335a4d45
+
+The reference runs on rustc 1.100.1. The previous native and Wasm
+builds used 91ed8193. The native build had refused the nested shift loop
+in the older preview work. The same minimal loop now verifies with one
+of eleven sites approved on wasm32. The production u64 address reader
+keeps the explicit u32 shift count. No remaining row needs a compiler
+change to share record fields. The host paths, upstream Contract source
+map, typed operation model and publication census are still external
+objects. Changing the ABI for a local row cannot produce those inputs.
+
+The source audit runs on the joined production module. It checks for
+duplicate declarations, i64 slices, f32 literals and large local arrays.
+The compiler checks unresolved calls. An equal-length unequal pair and a
+nonzero offset exercise variable needles. The audit also compares every
+imported base file with snapshot 007 and checks the assigned coverage
+paths against the other groups.
+
+### Provider and world ownership
+
+K owns the pending path indices, sort and action selection for the app's
+modules/web walk. One checked request spans each list, canonicalization
+or read. The Rust host assigns contiguous handles to directory entries
+and owns the opaque paths. A K heap orders children and a LIFO index
+table retains the unvisited paths across calls. Cancellation invalidates
+the epoch. A stale identity leaves the current request unchanged. Returning
+the indices to the caller after each action costs a boundary crossing.
+Retaining every resolved PathBuf until the walk ends can grow with the
+number of files. The Rust recursive walker drops some paths earlier.
+There is no measurement supporting a faster integrated walk.
+
+The esbuild graph now crosses as bytes. K decodes the input keys, checks
+output cardinality and returns the export strings. Path failures take
+precedence over a deferred output error. The Rust host still supplies
+provider types, generated API objects and Oxc's count of import edges.
+The projected world manifest similarly carries the raw names and surface
+keys. Reachability is computed by K. A quadratic scan over two tables
+remains possible. Measure it before choosing a sorted index.
+
+The bridge keeps the compact per-delivery declaration bytes in the
+projected plan. The shim passes them unchanged. K assembles the outer
+document and projects the payload. The message adapter is tested again
+against the original harvested answers with either of its bindings
+skipped. Both early returns invalidate the replay. The direct generated
+test and these adapter calls cover different stages of the path.
+
+### Generated comparisons
+
+The generator links the same Cargo artifacts as the fixed-vector oracle.
+Use the pinned compiler-artifact filenames before switching to the stock
+dependent workspace. During an earlier run a concurrent Cargo build
+replaced transitive rlibs, leaving rustc unable to load exact_static_web
+(E0463). The current check finishes linking both probes first.
+
+One seed composes a million cases for each of the URL, policy, frame,
+send, attachment, esbuild graph and bridge readers. The bridge reports
+two comparisons on the same inputs, one for values and refusal class
+and one for exact public diagnostic bytes. The generator prints the first
+difference per comparison. Its counts include repeated grammar choices.
+It does not enumerate all Unicode, all malformed schemas, all OS paths
+or the full plan type space.
+
+The first five streams exposed 180,043 origin differences, 5,119 policy
+differences and 224 bridge differences. IgnoredAny takes an input-sized
+delimiter stack, separate from Value's recursion limit. Calling
+base_skip_field for unknown fields removed the deep-input differences.
+A second comparison found 673,804 cases where the adapter had lost a
+serde diagnostic. Replaying the typed visitor reduced that to 58 on the
+first attempt. The remaining cases involved a failing ignored field,
+escaped strings and a newline at the error cursor. The final reader uses
+the failed field's independent stack to locate the error. It renders
+the diagnostic only on refusal. This keeps diagnostic reconstruction
+off the successful read path at the cost of scanning rejected inputs twice.
+One more mismatch came from negative zero. A serde type error prints
+the decoded f64, including its decimal point. Reusing base_display over
+the decoded bits fixes that distinction without recognizing a particular
+spelling in the input. The final difference was a duplicate key followed
+by a newline. The visitor signals the duplicate before reading the value.
+The enclosing map then skips trailing whitespace before adding the
+location. Moving the cursor accordingly makes the reported location
+line 3, column 0 in the generated document.
+
+K maps labels from committed UTS #46 runs, handles scalar expansion,
+composes common Latin pairs and emits Punycode. It also decodes existing
+A-labels enough to validate the supported scalar subset. All eight
+initial fixed origin differences and controls now agree. The broader
+probe includes Arabic and Hindi domains for which K lacks contextual
+and bidi handling. Do not infer general URL parity from the generated
+distribution. These cases remain red in oracle/origins.tsv.
+
+### Experimental workload and adoption
+
+Seven alternating pairs in baseline.csv measure 2,000 owned calls to
+the enabled pagehide attachment hook per sample. Rust's median was
+2.843 ms per batch. The K adapter's was 10.691 ms. The median of the
+paired K/Rust ratios was 4.33 with a range of 3.17 to 5.53. The repeated
+Rust control had median ratio 0.99 with a range of 0.58 to 1.15. Host
+contention makes these uncertainty bounds descriptive. They are the
+observed extrema, with no distributional confidence claim. Every K pair
+was slower. Rust requested 9,428,000 bytes and the K adapter requested
+4,648,000 bytes per batch from Rust's global allocator. Stack, peak
+resident and native K allocations are excluded. The same private Rust
+function ships in the reference. No integrated speed or memory comparison
+is established. Keep Rust.
+
+The standing language ergonomics question is whether a borrowed ordered
+table and a capacity-checked output cursor can avoid repeated argument
+packing. Shared records and arena loans address some of the earlier
+friction. Profile the joined workload before proposing a language change.
+No language change is proposed, so there is no new sub-RFC. The lane's
+no-reviewer instruction leaves the design seats open.
+
+### Message timing and memory
+
+The earlier wire workload omitted the complete message compiler.
+Run ./check.sh message-bench to reproduce the section comparison.
+This links the unmodified private world_message.rs with its quote and
+escape functions and the released exact-plan and serde_json artifacts.
+The direct Cargo request for a build-only serde_json panicked at
+resolver/features.rs:326 with “did not find features”. Building
+exact-grants alongside exact-plan provides the normal target dependency.
+The Rust harness uses opt-level 3, panic abort, thin LTO and one codegen
+unit. K uses a Lean-checked release library and its generated ABI.
+
+Each side starts from an owned plan and its published delivery.
+Rust's map holds parsed declarations. K's delivery holds compact JSON.
+The benchmark includes K table packing, output growth, lookups, the
+native calls and conversion back to the public Result. It excludes plan
+construction, parsing the fixture, the producer of each delivery, and
+rendering the rest of an application. It calls the shipping Rust body
+but does not measure an integrated web publication. This is a baseline
+for an experimental section only.
+
+The first trial used 100 repetitions. Some samples lasted less than
+one millisecond. The raw trial remains in oracle/message-pilot.csv.
+The reported run used one unmeasured warmup per implementation and
+2,000 repetitions per pair. Each implementation answered the same
+58 inputs correctly before measurement. Each pair alternated which
+implementation ran first, with a second Rust measurement at the end.
+
+| Workload | Median Rust ms | Median K ms | Paired K/Rust median (min–max) | Repeat Rust median (min–max) |
+|---|---:|---:|---:|---:|
+| Success, 46,000 calls | 13.540 | 92.145 | 6.71 (6.15–7.55) | 1.06 (0.86–1.25) |
+| Refusal, 70,000 calls | 14.498 | 251.206 | 17.59 (16.52–20.56) | 0.99 (0.85–1.10) |
+
+The ratios use individual pairs, so dividing the column medians gives
+different values. The range describes observed samples on a shared
+machine. Scheduling uncertainty is large even after the longer runs.
+Both comparisons favor Rust in every pair. The Rust allocator counted
+20,564,000 requested bytes for successful Rust batches and 62,220,000
+for K with its adapter. The refusal batches requested 10,656,000 and
+114,430,000 bytes respectively. The counters miss K native storage
+and peak resident memory. Adapter instrumentation is present with
+tracing disabled. These measurements cannot isolate the cost of K
+projection from rebuilding tables or retrying short buffers. Profile
+that split in the integrated subsystem before optimizing or adopting it.
+
+### One unresolved matrix failure
+
+In the instrumented full web run, every_mechanism_and_pair_publishes
+reported Style(BadColor { style: TextColor }) for the combination
+owned-delayed-state+design-token. It accepted 2,693 of 2,701 inputs.
+Seven refusals are expected, so this left one extra refusal. The
+unmodified Rust test passed separately. The very same linked binary
+also passed when run alone with one test thread, no trace and no
+binding skipped. It accepted 2,694 cases and checked 6,486 documents.
+See oracle/matrix-reruns.json for commands and both outputs. This
+changes scheduling and logging together. Neither rerun explains the
+failure. Preserve the original result in the integration counts.
+
+### First integration on 335a4d45
+
+Commit b6eeb81dd1 records the combined run started before the shared
+sanitizer changed. The full web suite passed 1,040, failed 44 and
+ignored 250. The trace contained 13,257,543 successful ABI calls.
+The 54 observed bindings each had an unmodified passing test fail
+when forced to return early. The dependent had 206,906 calls and
+matched stock on 86 passes, five failures and 21 ignored tests.
+
+The lead's merge at 549c1a092f changed the shared sanitizer and
+published base 007. All ten base files used here are byte-identical
+between 006 and 007. The sanitizer now carries the preceding dash
+count over chunk boundaries. The new check records dependency digests.
+To limit the cost of tracing, a test thread now holds its append
+descriptor until it exits. It still issues one write for each native
+call. The reader streams the trace without materializing millions
+of strings at once. No binding or test filter changed.
+
+### Matrix controls after the sanitizer merge
+
+The new full run again reported 2,693 accepted inputs. This time the
+one excess refusal was native-readonly+design-mode, at line 11,
+column 20, with the same TextColor error. The diagnostic moved to a
+different pair. The harness left both original source and checks intact.
+In oracle/matrix-controls.json the Rust and K-linked controls each run
+only the matrix test with RUST_TEST_THREADS=2. Both executables passed
+with MODULES_TRACE unset and with it set. Stock Rust ignores this
+variable. The linked run wrote a trace when enabled. Each isolated run
+accepted 2,694 of 2,701 and checked 6,486 documents. Neither tracing
+alone nor the isolated workload explains both full-run failures.
+
+The complete ten-test matrix binaries also passed when run separately
+with two test threads and no MODULES_TRACE. Their original outputs are
+in oracle/matrix-binaries.json. The linked suite's two BadColor failures
+remain unexplained. Neither the repeated standalone successes nor the
+matching failures elsewhere establish integrated parity.

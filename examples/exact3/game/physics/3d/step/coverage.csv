@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/physics/3d/src/lib.rs,288,src,partial,1,warm.lsrk,"K canonicalises arrays and rotates into local space. Registration, resources, the capability, public re-exports and tool reports remain in Rust."
+game/physics/3d/src/step.rs,1063,src,partial,1,control.lsrk frontier.lsrk warm.lsrk,"K computes admission, stamp resets, wake propagation, impulse transport, retry decisions and local transforms. World and terrain traversal, scratch ownership and tick dispatch remain in the host."
+game/physics/3d/tests/common/mod.rs,195,test,untouched,0,,Rust
+game/physics/3d/tests/observe.rs,582,test,untouched,0,,Projected default suite ran. Ignored cases remain uncredited.
+game/physics/3d/tests/observe/first_difference.rs,164,test,untouched,0,,Rust
+game/physics/3d/tests/drawn.rs,66,test,untouched,0,,Projected default suite ran. Ignored cases remain uncredited.
+game/physics/3d/tests/play.rs,10,test,replayed,1,control.lsrk frontier.lsrk warm.lsrk,Both play tests passed with the step projection.
+game/physics/3d/tests/architecture/scene.rs,143,test,untouched,0,,Rust
+game/physics/3d/tests/architecture/native.rs,21,test,untouched,0,,Rust
+game/physics/3d/tests/architecture/wasm.rs,54,test,untouched,0,,Rust
+game/physics/3d/examples/physics_spatial.rs,142,example,untouched,0,,Rust

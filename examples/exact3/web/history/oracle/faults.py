@@ -26,7 +26,20 @@ def closure(body, tests, entries):
         if keep:header.append(module+' import '+', '.join(keep))
     return '\n'.join(header)+'\n'+code
 
+def wasm_test(src,path):
+    # The normal gate still requires all three laser test arms. This
+    # separate target lets hosts without a native linker run every case.
+    path.write_text(src.replace('pub fn test_web_', '@export_abi\npub fn test_web_'))
+    out=path.with_suffix('.wasm')
+    build=subprocess.run([os.environ['LASER'],'build',path,'--target=wasm32','--release','--lean','-o',out,'--json'],text=True,capture_output=True)
+    if build.returncode: raise RuntimeError((build.stderr+build.stdout)[-900:])
+    count=src.count('pub fn test_web_')
+    r=json.loads(subprocess.check_output(['node','oracle/test-wasm.mjs',out,str(count)]))
+    if not r['ok']: print(r,flush=True)
+    return r
+
 def try_test(src,path):
+    if os.environ.get('HISTORY_TEST_WASM')=='1': return wasm_test(src,path)['ok']
     path.write_text(src)
     p=subprocess.run([os.environ['LASER'],'test',path,'--pilot-fuel','200000000','--json'],capture_output=True,text=True)
     try:r=json.loads(p.stdout)
@@ -39,6 +52,19 @@ def try_test(src,path):
 
 def mutate(body,tests,work):
     faults=[
+        ('instance_depths','for j in 0..<m[0]:','for j in 1..<m[0]:'),
+        ('split_style','pw+%cw','pw+cw'),
+        ('window_enabled','web_history_equal(a: value, b: b"_exact_auto") or ',''),
+        ('window_enabled','web_history_equal(a: value, b: b"_exact_new") or ',''),
+        ('window_enabled','if m[0]==1 and (m[1]==1 or link==1)','if (m[1]==1 or link==1)'),
+        ('history_part','if m[4]==1 and found==0','if m[4]==0 and found==0'),
+        ('settings_read','m[k+1]>=15','m[k+1]>15'),
+        ('settings_read','or x==95 or x==45','or x==45'),
+        ('persist_init','for i in 1..<m.len','for i in 2..<m.len'),
+        ('split_site','for j in 0..<8:\n\t\tdst[j+6]','for j in 0..<7:\n\t\tdst[j+6]'),
+        ('settings_read','if m[slot]!=1: continue','if (m[slot]&1)==0: continue'),
+        ('split_site','if pane and modal: dst[5]=1','if modal: dst[5]=1'),
+        ('route_instances','if needle.len==0: return -3','if needle.len==0: return 0'),
         ('instance_depths','if kept!=0','if kept==0'),
         ('fragment_link','if v!=0: return v\n\t\t\tlet l=web_history_save','if v==0: return v\n\t\t\tlet l=web_history_save'),
         ('fragment_link','if l!=0: return l\n\t\t\tif op!=30','if l==0: return l\n\t\t\tif op!=30'),

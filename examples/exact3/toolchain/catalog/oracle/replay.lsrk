@@ -1,0 +1,171 @@
+fn xtc_test_withdraw(data,offsets,result: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u32,67]=fixed_new()
+	var flags: FixedArray[u8,67]=fixed_new()
+	for i in 0..<offsets.len/4:
+		spans[i]=offsets.read_u32_le(4*i)
+		flags[i]=3
+	if not xtc_catalog_step(commits: data,offsets: spans.as_slice().take(result.len+1),edit withdrawn: flags.as_mut_slice().take_mut(result.len)): return false
+	return flags[result.len]==3 and flags.as_slice().eq_at(0,result)
+
+fn xtc_test_validity(a,b,w: u64,check: bool,now: u64,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	buf[expected.len]=199
+	let n=xtc_catalog_validity(issued: a,expires: b,window: w,check:,now:,edit dst: buf.as_mut_slice())
+	return n==expected.len and buf[n]==199 and buf.as_slice().eq_at(0,expected)
+
+fn xtc_test_number(s: Slice[u8],ok: bool,expected: u64) -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u64,1]=fixed_new()
+	v[0]=97
+	let r=xtc_catalog_number(raw: s,edit value: v.as_mut_slice())
+	return r==ok and v[0]==expected
+
+fn xtc_test_digest(s: Slice[u8],ok: bool,expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u8,33]=fixed_new()
+	h[32]=199
+	let r=xtc_catalog_digest(raw: s,edit digest: h.as_mut_slice().take_mut(32))
+	return r==ok and h[32]==199 and h.as_slice().eq_at(0,expected)
+
+pub fn test_xtc_catalog_private() -> bool:
+	facets no_gc, fuel
+	if not xtc_catalog_private_verified(): return false
+	var ids: FixedArray[u8,192]=fixed_new()
+	ids[0]=2
+	ids[64]=1
+	ids[128]=2
+	var order: FixedArray[u32,3]=fixed_new()
+	var ranks: FixedArray[u32,3]=fixed_new()
+	if xtc_catalog_keys(keys: ids.as_slice(),last: false,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=2: return false
+	if ranks[0]!=2 or ranks[1]!=1 or ranks[2]!=0: return false
+	if xtc_catalog_keys(keys: ids.as_slice(),last: true,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=2: return false
+	if ranks[0]!=0 or ranks[1]!=1 or ranks[2]!=2: return false
+	order[0]=0x12345678
+	ranks[0]=0x87654321
+	if xtc_catalog_keys(keys: ids.as_slice().take(129),last: true,edit order: order.as_mut_slice().take_mut(2),edit ranks: ranks.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if xtc_catalog_keys(keys: ids.as_slice().take(128),last: false,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=0xffffffff: return false
+	if xtc_catalog_keys(keys: ids.as_slice(),last: false,edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice().take_mut(2))!=0xffffffff: return false
+	if order[0]!=0x12345678 or ranks[0]!=0x87654321: return false
+	var b: FixedArray[u8,127]=fixed_new()
+	var a: FixedArray[u32,3]=fixed_new()
+	if xtc_catalog_step(commits: b"",offsets: a.as_slice().take(0),edit withdrawn: b.as_mut_slice().take_mut(0)): return false
+	if xtc_catalog_step(commits: b"",offsets: a.as_slice(),edit withdrawn: b.as_mut_slice().take_mut(0)): return false
+	a[0]=1
+	if xtc_catalog_step(commits: b"",offsets: a.as_slice(),edit withdrawn: b.as_mut_slice().take_mut(2)): return false
+	a[0]=0
+	if xtc_catalog_step(commits: b"x",offsets: a.as_slice(),edit withdrawn: b.as_mut_slice().take_mut(2)): return false
+	a[1]=1
+	if xtc_catalog_step(commits: b"",offsets: a.as_slice(),edit withdrawn: b.as_mut_slice().take_mut(2)): return false
+	if xtc_catalog_digest(raw: b"00",edit digest: b.as_mut_slice().take_mut(1)): return false
+	if xtc_catalog_validity(issued: 1,expires: 2,window: 2,check: true,now: 0,edit dst: b.as_mut_slice())!=255: return false
+	var room: FixedArray[u8,128]=fixed_new()
+	if xtc_catalog_validity(issued: 1,expires: 2,window: 2,check: false,now: 900,edit dst: room.as_mut_slice())!=0: return false
+	var j: FixedArray[u64,5]=fixed_new()
+	if xtc_catalog_anchor(action: 0,ticket: 0,status: 0,time: 6,edit job: j.as_mut_slice())!=1: return false
+	if xtc_catalog_anchor(action: 0,ticket: 0,status: 0,time: 6,edit job: j.as_mut_slice().take_mut(4))!=255: return false
+	if xtc_catalog_anchor(action: 1,ticket: 0,status: 0,time: 6,edit job: j.as_mut_slice())!=255: return false
+	if xtc_catalog_anchor(action: 1,ticket: 1,status: 4,time: 6,edit job: j.as_mut_slice())!=255: return false
+	if xtc_catalog_anchor(action: 1,ticket: 1,status: 3,time: 6,edit job: j.as_mut_slice())!=2: return false
+	if xtc_catalog_anchor(action: 1,ticket: 2,status: 2,time: 6,edit job: j.as_mut_slice())!=255: return false
+	if xtc_catalog_anchor(action: 1,ticket: 2,status: 1,time: 6,edit job: j.as_mut_slice())!=0: return false
+	if xtc_catalog_anchor(action: 1,ticket: 2,status: 1,time: 6,edit job: j.as_mut_slice())!=255: return false
+	return xtc_row_protocol() and xtc_catalog_short(text: b"\xff")==0
+
+fn xtc_test_anchor(now,issued: u64,events: Slice[u8],tag,floor: u64) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,5]=fixed_new()
+	var op=xtc_catalog_anchor(action: 0,ticket: 0,status: 0,time: now,edit job: job.as_mut_slice())
+	for i in 0..<events.len/2:
+		if op!=as_u32(events[2*i]) or job[1]!=as_u64(i+1): return false
+		op=xtc_catalog_anchor(action: 1,ticket: i+1,status: as_u32(events[2*i+1]),time: issued,edit job: job.as_mut_slice())
+	return op==0 and job[2]==tag and job[4]==floor
+
+fn xtc_test_row(i: u32,seq: u64,record,core,bytes,parsed: Slice[u8],steps,op: u32,reason: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	dst[reason.len]=201
+	for k in 0..<steps:
+		var code: u32=255
+		if k==0:
+			code=xtc_catalog_row(index: i,seq:,record:,core:,data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())
+		else if k==1:
+			code=xtc_catalog_row(index: i,seq:,record:,core:,data: bytes,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())
+		else:
+			code=xtc_catalog_row(index: i,seq:,record:,core:,data: parsed,edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if k+1<steps:
+			if code!=k+1 or job[0]!=as_u64(code) or job[1]!=seq: return false
+		else:
+			if code!=op: return false
+			if op>=3 and job[1]!=as_u64(reason.len): return false
+			if op!=1 and op!=2 and job[0]!=3: return false
+	return dst[reason.len]==201 and dst.as_slice().eq_at(0,reason)
+
+fn xtc_row_protocol() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,96]=fixed_new()
+	if xtc_catalog_row(index: 0,seq: 1,record: b"",core: b"",data: b"",edit job: job.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=255: return false
+	if xtc_catalog_row(index: 0,seq: 1,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(95))!=255: return false
+	if xtc_catalog_row(index: 0xffffffff,seq: 4294967296,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+	if xtc_catalog_row(index: 0,seq: 1,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())!=255: return false
+	return xtc_catalog_row(index: 0,seq: 4294967296,record: b"",core: b"",data: b"",edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())==255
+
+fn xtc_catalog_private_verified() -> bool:
+	facets no_gc, fuel
+	if not xtc_full_page_count(): return false
+	var ends: FixedArray[u32,2]=fixed_new()
+	var seq: FixedArray[u64,3]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	var tmp: FixedArray[u32,3]=fixed_new()
+	var meta: FixedArray[u64,6]=fixed_new()
+	let both=b"\x01\x00"
+	ends[0]=2
+	ends[1]=3
+	seq[0]=9
+	seq[1]=0xffffffffffffffff
+	seq[2]=9
+	meta[0]=0x100000000
+	meta[1]=19
+	meta[2]=7
+	meta[3]=55
+	meta[4]=17
+	meta[5]=19
+	order[0]=23
+	for i in 0..<7:
+		var m: u32=6
+		var n: u32=2
+		var k: u32=3
+		var t: u32=3
+		if i==0: m=5
+		if i==1: n=0
+		if i==2: n=1
+		if i==3: k=2
+		if i==4: t=2
+		if i==5: ends[1]=1
+		if i==6: ends[1]=4
+		if xtc_catalog_verified(older: both.take(n),ends: ends.as_slice(),seq: seq.as_slice(),edit order: order.as_mut_slice().take_mut(k),edit tmp: tmp.as_mut_slice().take_mut(t),edit meta: meta.as_mut_slice().take_mut(m)): return false
+		if meta[4]!=17 or meta[5]!=19 or order[0]!=23: return false
+	ends[1]=3
+	if xtc_catalog_verified(older: b"\x02\x01",ends: ends.as_slice(),seq: seq.as_slice(),edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if not xtc_catalog_verified(older: both,ends: ends.as_slice(),seq: seq.as_slice(),edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if meta[0]!=0x100000000 or meta[1]!=19 or meta[2]!=7 or meta[3]!=55 or meta[4]!=2 or meta[5]!=0: return false
+	return order[0]==1 and order[1]==2 and order[2]==0
+
+fn xtc_full_page_count() -> bool:
+	facets no_gc, fuel
+	var flags: FixedArray[u8,1024]=fixed_new()
+	var ends: FixedArray[u32,1024]=fixed_new()
+	var seq: FixedArray[u64,1024]=fixed_new()
+	var order: FixedArray[u32,1024]=fixed_new()
+	var tmp: FixedArray[u32,1024]=fixed_new()
+	for i in 0..<1024:
+		ends[i]=i+1
+		seq[i]=as_u64(i%3)
+		flags[i]=1
+	var meta: FixedArray[u64,6]=fixed_new()
+	if not xtc_catalog_verified(older: flags.as_slice(),ends: ends.as_slice(),seq: seq.as_slice(),edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit meta: meta.as_mut_slice()): return false
+	if meta[4]!=1024 or meta[5]!=1: return false
+	return order[0]==1022 and order[1]==1019 and order[1023]==0

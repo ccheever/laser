@@ -43,7 +43,7 @@ fn cs_bytes(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
 fn cs_append_number(edit dst: Slice[u8], pos, num: u32) -> u32:
   if pos>dst.len: return CS_NONE
   var temp: FixedArray[u8, 24]=fixed_new()
-  let count=base_digits(bits: as_u64(num), signed: false, edit dst: temp.as_mut_slice())
+  let count=base_digits(bits: as_u64(num), is_signed: false, edit dst: temp.as_mut_slice())
   let data=temp.as_slice()
   let digits=data.take(as_u32(count))
   return cs_bytes(edit dst:, pos:, src: digits)

@@ -1,0 +1,45 @@
+from "cargo_metadata.lsrk" import AtCargoRange, AtCargoMetadata, at_cargo_range, at_cargo_fits, at_cargo_slot, at_metadata_new, at_metadata_member, at_metadata_include, at_metadata_find, at_metadata_publish
+
+@export_abi
+pub fn test_at_cargo_range() -> bool:
+	let r=at_cargo_range(first: 1, count: 2)
+	if r.first!=1 or r.count!=2 or not at_cargo_fits(range: r, length: 3): return false
+	if at_cargo_slot(range: r, length: 3, index: 1)!=2 or at_cargo_slot(range: r, length: 3, index: 2)!=4294967295: return false
+	if at_cargo_slot(range: r, length: 2, index: 0)!=4294967295: return false
+	let empty=at_cargo_range(first: 0, count: 0)
+	if not at_cargo_fits(range: empty, length: 0) or at_cargo_slot(range: empty, length: 0, index: 0)!=4294967295: return false
+	let upper=at_cargo_range(first: 4294967294, count: 1)
+	if at_cargo_slot(range: upper, length: 4294967295, index: 0)!=4294967294: return false
+	if at_cargo_fits(range: at_cargo_range(first: 4294967295, count: 1), length: 4294967295): return false
+	return not at_cargo_fits(range: upper, length: 0)
+
+@export_abi
+pub fn test_at_metadata_ownership() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoMetadata]=arena_new(0)
+	var members: Arena[u32]=arena_new(0)
+	var meta=at_metadata_new(packages: at_cargo_range(first: 1, count: 2), resolve: 0, first_member: 0)
+	if meta.members.first!=0 or meta.members.count!=0 or meta.resolve!=0: return false
+	if not at_metadata_include(edit metadata: meta, edit members:, id: 4): return false
+	if not at_metadata_include(edit metadata: meta, edit members:, id: 4) or members.len!=1: return false
+	if not at_metadata_publish(edit rows:, metadata: meta, packages: 3, resolves: 1, members: 1): return false
+	var other=at_metadata_new(packages: at_cargo_range(first: 3, count: 0), resolve: 4294967294, first_member: members.len)
+	if at_metadata_member(metadata: other, members:, id: 4): return false
+	if not at_metadata_include(edit metadata: other, edit members:, id: 4294967294): return false
+	if not at_metadata_include(edit metadata: other, edit members:, id: 8): return false
+	if not at_metadata_member(metadata: other, members:, id: 4294967294): return false
+	if not at_metadata_member(metadata: other, members:, id: 8) or at_metadata_member(metadata: other, members:, id: 4): return false
+	if other.members.first!=1 or other.members.count!=2 or members.len!=3: return false
+	if at_metadata_include(edit metadata: meta, edit members:, id: 6): return false
+	if at_metadata_publish(edit rows:, metadata: other, packages: 2, resolves: 4294967295, members: 3): return false
+	if at_metadata_publish(edit rows:, metadata: other, packages: 3, resolves: 4294967294, members: 3): return false
+	if at_metadata_publish(edit rows:, metadata: other, packages: 3, resolves: 4294967295, members: 2): return false
+	if not at_metadata_publish(edit rows:, metadata: other, packages: 3, resolves: 4294967295, members: 3): return false
+	if rows.len!=2 or at_metadata_find(rows:, resolve: 4294967294)!=1 or at_metadata_find(rows:, resolve: 8)!=4294967295: return false
+	other.members=at_cargo_range(first: 1, count: 4)
+	if at_metadata_member(metadata: other, members:, id: 4294967294): return false
+	other.members=at_cargo_range(first: 4294967295, count: 4)
+	if at_metadata_include(edit metadata: other, edit members:, id: 0): return false
+	other.members=at_cargo_range(first: 4, count: 0)
+	if at_metadata_member(metadata: other, members:, id: 0): return false
+	return not at_metadata_include(edit metadata: other, edit members:, id: 0)

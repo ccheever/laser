@@ -1,0 +1,45 @@
+from "shared.lsrk" import LcOutcome
+from "summaries.lsrk" import LcCounts, lc_counts_new, lc_counts_add, lc_counts_admit
+
+pub fn test_lc_summary() -> bool:
+	facets fuel
+	var rows: Arena[LcCounts]=arena_new(128)
+	if not rows.push(lc_counts_new()) or not rows.push(lc_counts_new()): return false
+	var outcome=LcOutcome(tag: 0, unpublished: 2, difference: 3, message_first: 0, message_count: 0)
+	for i in 0..<5:
+		outcome.tag=i
+		if not lc_counts_add(edit rows:, index: 1, outcome:, recovered: false): return false
+	if not lc_counts_add(edit rows:, index: 1, outcome:, recovered: true): return false
+	outcome.tag=5
+	if lc_counts_add(edit rows:, index: 1, outcome:, recovered: false): return false
+	outcome.tag=2
+	outcome.unpublished=0
+	if not lc_counts_add(edit rows:, index: 1, outcome:, recovered: false): return false
+	if lc_counts_add(edit rows:, index: 2, outcome:, recovered: false): return false
+	let other=rows.at(0)
+	var row=rows.at(1)
+	if row.differing_unpublished!=1 or row.total!=7 or row.differs!=2 or other.total!=0: return false
+	if row.matched!=1 or row.refused!=1 or row.trapped!=1 or row.unpublished!=1 or row.recoverable!=1: return false
+	if not lc_counts_admit(row:, total: 7, minimum: 4) or lc_counts_admit(row:, total: 7, minimum: 5): return false
+	if lc_counts_admit(row:, total: 6, minimum: 3): return false
+	row.recoverable=0
+	return not lc_counts_admit(row:, total: 7, minimum: 4)
+
+pub fn test_lc_inconsistent_summary() -> bool:
+	var c=lc_counts_new()
+	c.total=1
+	c.matched=2
+	if lc_counts_admit(row: c, total: 1, minimum: 0): return false
+	c.matched=1
+	c.differs=1
+	if lc_counts_admit(row: c, total: 1, minimum: 0): return false
+	c.differs=0
+	c.differing_unpublished=1
+	if lc_counts_admit(row: c, total: 1, minimum: 0): return false
+	c.differing_unpublished=0
+	c.total=18446744073709551615
+	c.matched=c.total
+	var rows: Arena[LcCounts]=arena_new(64)
+	if not rows.push(c): return false
+	let m=LcOutcome(tag: 0, unpublished: 0, difference: 0, message_first: 0, message_count: 0)
+	return not lc_counts_add(edit rows:, index: 0, outcome: m, recovered: false)

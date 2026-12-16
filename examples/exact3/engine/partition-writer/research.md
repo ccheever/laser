@@ -330,8 +330,7 @@ presence of a name requests row comparison. Every comparison outcome
 returns from that earlier branch. The equality case never reaches the
 changed comparison. This survivor is in the equivalence table.
 
-The updated [raw pairs](samples.json) use the archive built with
-compiler 91ed8193. The benchmark and full check produced byte-identical
+An intermediate benchmark used the archive built with compiler 91ed8193. The benchmark and full check produced byte-identical
 static libraries. In nine paired runs the median for 4.5 million
 admissions was 8.98 ms in Rust and 61.82 ms in K. The median of paired
 ratios was 6.75×. Peak RSS reached 2,048 KiB each. Both modes returned
@@ -348,3 +347,77 @@ out. The generated totals match [oracle/mutations.tsv](oracle/mutations.tsv).
 All 49,068 regular files in this archive had the same hashes before and
 afterward. The benchmark, audit and integration built identical native
 archives on the new pin.
+
+## Compiler rollover during archive verification
+
+The first fresh archive attempt on compiler 91ed8193 finished 230 stock
+cases in 10,125.70 seconds and 20 extended cases in 10,105.74 seconds.
+During these walks the installed compiler changed to 335a4d45. The
+comparison driver stopped as intended before issuing evidence.
+
+```
+AssertionError: compiler changed during replay
+```
+
+The two compilers produced byte-identical native archives from the same
+source. The rerun uses fixed copies of the 335a4d45 executable and the
+Lean checker from the environment, compared by SHA-256 at launch.
+The new shared record support still does not represent stored, capturing
+Rust callbacks or borrowed engine views. The join selects dependency
+functions with internal helpers. It is not needed to duplicate a local
+record. All local state already crosses calls in numeric slices.
+
+The [latest admission samples](samples.json) use that same native
+archive with compiler 335a4d45. The nine paired runs measured a median
+5.17 ms in Rust and 53.18 ms through the K binding for 4.5 million
+admissions. The median paired ratio was 10.26×. Maximum process RSS
+reached 2,176 KiB in Rust and 2,048 KiB in K. The shared machine and
+the single-call workload limit the interpretation of both differences.
+
+## Final archive check
+
+The full [evidence](evidence.json) comes from an unmodified Git archive
+of eaf1eef0d70bbccaf29a201b2b367c1897ed9729. That archive has the same
+writer implementation, tests, vectors, adapter and check as the final
+commit. The build, quick replay, full check, audit and benchmark ran
+on Linux x86-64. The build and quick replay also passed with RUST_TREE,
+EXACT3_BASE and LANE_ROOT unset. The check used Rust 1.100.1, Exact3
+fa6a2bcc and Laser 335a4d45. All 49,068 regular files retained their
+original hashes. Base snapshot 007 landed during this run. The shared
+refresh tool reports the digest matches 006 and 007 byte for byte.
+
+| Check | Result |
+|---|---|
+| Lean, writer | 388 approved, 262 residual |
+| Lean, Wasm replay | 911 approved, 436 residual |
+| Stock release capture | 230 passed including 7 extra probes, 9,382.53 s |
+| Unique vectors | 1,734 fresh, 1,736 replayed with the saved set |
+| Native, sanitizers, Pilot, Wasm | 47 passed in each mode |
+| Targeted changes | 19 refused |
+| Generated comparisons | 1,000,000 cases each for pw_same, pw_collection, pw_rows and pw_feed |
+| UTF-8 refusals | 566,073 invalid pairs in the generated set |
+| Default writer | 203 unit, 10 device host, 3 compile-fail passed |
+| Extended writer | All 20 passed, 9,363.18 s |
+| Dependent exact-origin-start | 45 passed including 3 Linux syscall checks |
+| Example | Both launches passed, both missing-argument panics caught |
+| Entry replay and bypass | 77 passed normally, all 77 failed on injected skips |
+| Per-file audit | 357 rejected, 3 equivalent, no timeouts |
+
+The two saved-only vectors were inbox schedules. All generated
+comparison values matched the reference. The regular writer and
+dependent recorded 73 and 60 direct entries respectively. The four
+linked binaries each contained 89 writer exports. The entry replay
+counts direct Rust-to-K calls. Fourteen other K functions are called
+internally. The entry logs are not an execution count for those helpers.
+
+An independent check of captured inputs first compared raw JSON lines
+and stopped with `AssertionError: load`. The capture prints spaces
+between integers, while the saved rows have no spaces. Comparing the
+decoded integer tuples, as the harness does, confirmed every live row
+was present. Both overlays retained the original 22 test files exactly.
+There is one coverage row per scoped path across the whole checkout.
+
+No macOS runner was available in this lane. Darwin handling is present
+for platform-specific tests, symbols and timing. It remains unverified
+on that host. Native callbacks, Rust-owned payloads, engine operations,
+Wire serialization and operating-system operations remain outside K.

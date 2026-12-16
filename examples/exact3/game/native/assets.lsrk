@@ -1,0 +1,6 @@
+@export_abi
+pub fn gn_asset_error(paths,cause: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var span: FixedArray[u32, 2]=fixed_new()
+	if gn_source_file(paths:,refusal: cause,edit span: span.as_mut_slice()):
+		return gn_message(a: cause,b: b" (assets/",c: paths.tail(span[0]).take(span[1]-span[0]),d: b")",e: b"",edit dst:)
+	return gn_message(a: cause,b: b"",c: b"",d: b"",e: b"",edit dst:)

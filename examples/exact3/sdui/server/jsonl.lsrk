@@ -1,3 +1,19 @@
+from "types.lsrk" import SsLineBudget
+
+pub fn ss_measure_lines(s: Slice[u8],batch: bool) -> SsLineBudget:
+	if not batch: return SsLineBudget(width: s.len,count: 1)
+	var start: u32=0
+	var count: u32=0
+	var width: u32=0
+	for i in 0..<s.len:
+		if s[i]!=10: continue
+		if i-start>width: width=i-start
+		count+=1
+		start=i+1
+	if s.len-start>width: width=s.len-start
+	if start<s.len or count==0: count+=1
+	return SsLineBudget(width:,count:)
+
 // The canonical JSON pass orders keys, keeps the last duplicate and
 // checks all syntax, Unicode and numbers before we publish a node.
 // Each value occupies three words [end, kind, payload]. Strings borrow
@@ -100,6 +116,29 @@ fn ss_guard(t: Slice[u64],pool: Slice[u8],op: u32) -> u64:
 	return 0
 
 // Counts supplied in canonical op order, including total rows at 3.
+// The canonical writer returns one syntax status. On rejection replay
+// the shared scanner to retain its serde-compatible reason and cursor.
+// The low word stays 1 for wire conversion and the high word identifies
+// the reason. The rejected tape holds the line and byte column.
+fn ss_json_failure(s: Slice[u8],edit t: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	while true:
+		let code=base_pull(s:,edit state: state.as_mut_slice())
+		if code==0 or code>35 or t.len<2: return 1
+		if code<16: continue
+		let stop=state[0]
+		var line: u64=1
+		var start: u32=0
+		for i in 0..<stop:
+			if s[i]==10:
+				line+=1
+				start=i+1
+		t[0]=line
+		t[1]=as_u64(stop-start)
+		return (as_u64(code)<<32)|1
+	return 1
+
 @export_abi
 pub fn ss_jsonl_line(s: Slice[u8],done: bool,counts: Slice[u32],edit links: Slice[u32],edit json: Slice[u8],edit pool: Slice[u8],edit t: Slice[u64]) -> u64:
 	facets no_gc, fuel
@@ -117,7 +156,7 @@ pub fn ss_jsonl_line(s: Slice[u8],done: bool,counts: Slice[u32],edit links: Slic
 	if start==s.len: return 9
 	let size=base_json(s: s.tail(start).take(end-start),edit tape: links,edit dst: json)
 	if size== -1: return 8
-	if size<0: return 1
+	if size<0: return ss_json_failure(s: s.tail(start).take(end-start),edit t:)
 	let e=ss_json_tree(s: json.take(as_u32(size)),edit pool:,edit t:)
 	if e!=0: return as_u64(e)
 	let at=ss_key(t:,pool:,at: 0,name: b"op")

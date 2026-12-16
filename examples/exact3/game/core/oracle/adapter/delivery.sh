@@ -7,7 +7,11 @@ delivery="$GC_ROOT/delivery/oracle/adapter"
 audit="$out/delivery-audit"
 mkdir -p "$audit/abi"
 ln -s "$out/integrated" "$audit/integrated"
-ln -s "$out/libjoined.a" "$audit/libjoined.a"
+# The example links the whole Core overlay, including its generated
+# owner sessions. Keep Cargo's native search path isolated to the audit.
+for archive in "$out"/lib*.a; do
+    ln -s "$archive" "$audit/${archive##*/}"
+done
 cp "$out/combined/joined.rs" "$audit/abi/gc.rs"
 python3 "$delivery/skip.py" "$audit"
 export GC_ABI="$audit/probed.rs" CARGO_TARGET_DIR="$audit/target" CARGO_PROFILE_DEV_DEBUG=0

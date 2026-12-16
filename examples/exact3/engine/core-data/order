@@ -1,5 +1,5 @@
-vendor/base/003/text.lsrk
-vendor/base/003/radix.lsrk
+vendor/base/007/text.lsrk
+vendor/base/007/radix.lsrk
 vendor/plan/types.lsrk
 vendor/plan/entry.lsrk
 vendor/plan/reader.lsrk
@@ -7,6 +7,7 @@ vendor/plan/values/scalar.lsrk
 vendor/plan/values/page.lsrk
 vendor/plan/values/fields.lsrk
 vendor/engine/core-eval/types.lsrk
+vendor/engine/core-eval/lib.lsrk#CE_WORDS
 vendor/engine/core-eval/decimal.lsrk
 vendor/engine/core-eval/locale.lsrk
 vendor/engine/core-eval/numbers.lsrk
@@ -14,7 +15,7 @@ vendor/engine/core-eval/strings.lsrk
 vendor/engine/core-eval/value.lsrk
 vendor/engine/core-eval/bounds.lsrk
 types.lsrk
-vendor/base/005/libm/integral.lsrk
+vendor/base/007/libm/integral.lsrk
 polls.lsrk
 lib.lsrk
 projection.lsrk
@@ -24,6 +25,6 @@ terminal_surface.lsrk
 terminal_reload.lsrk
 viewport.lsrk
 host_facts.lsrk
-vendor/base/002/digest.lsrk
+vendor/base/007/digest.lsrk
 kept.lsrk
 vendor/engine/core-eval/expressions.lsrk#ce_rem

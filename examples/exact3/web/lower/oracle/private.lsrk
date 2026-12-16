@@ -63,6 +63,7 @@ pub fn test_web_lower_lift_boundaries() -> bool:
 	if not web_lower_matches(nodes: nodes.as_slice(), hits: b"\x00\x01\x00", root: 2, evidence: 0): return false
 	if web_lower_matches(nodes: nodes.as_slice(), hits: b"\x01\x00\x00", root: 2, evidence: 0): return false
 	nodes[9]=0
+	if not web_lower_matches(nodes: nodes.as_slice(), hits: b"\x00\x01\x00", root: 2, evidence: 0): return false
 	if web_lower_lift(nodes: nodes.as_slice(), roots: roots.as_slice(), edit tape: tape.as_mut_slice().take_mut(1))!=-1: return false
 	if web_lower_lift(nodes: nodes.as_slice().take(11), roots: roots.as_slice(), edit tape: tape.as_mut_slice())!=-3: return false
 	nodes[9]=3

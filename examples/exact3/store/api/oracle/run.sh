@@ -7,6 +7,7 @@ join_sources() {
 }
 {
     if [ "$id" = sm ]; then join_sources "$X/store/api/store.lsrk"; fi
+    if [ "$id" = gdur ]; then join_sources "$dir/shared/session.lsrk"; fi
     join_sources "$dir"/*.lsrk "$dir/oracle/replay.lsrk"
     if [ -f "$dir/oracle/adapter/abi.lsrk" ]; then cat "$dir/oracle/adapter/abi.lsrk"; fi
 } > "$id.lsrk"

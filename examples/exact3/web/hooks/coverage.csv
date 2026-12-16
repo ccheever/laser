@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/control.rs,1445,src,partial,1,hooks/hooks.lsrk hooks/cold.lsrk hooks/shared.lsrk hooks/restore.lsrk hooks/rows.lsrk,Module replay with controls. Adapter pending
-web/src/control/emission.rs,219,src,partial,1,hooks/emission.lsrk,Ordered expansion and anchor refusal. Isolated module replay only
-web/src/control_hooks_tests.rs,1032,test,untouched,0,,Rust oracle
-web/tests/control_differential.rs,365,test,untouched,0,,Hourly exchange
-web/tests/form.rs,589,test,untouched,0,,Rust and browser oracle
-web/tests/root-submit.rs,110,test,untouched,0,,Rust oracle
+web/src/control.rs,1445,src,complete,2,hooks.lsrk cold.lsrk shared.lsrk restore.lsrk rows.lsrk plan.lsrk project.lsrk publication.lsrk,K owns site selection and row arena plus dataset bytecode scan and all writer and page edits. Adapter converts sibling plan facts and Page ranges. Browser runs published JS
+web/src/control/emission.rs,219,src,complete,2,emission.lsrk,K owns literal bytes and defaults and ordered expansion and diagnostics. Rust materializes the legacy view
+web/src/control_hooks_tests.rs,1032,test,replayed,2,oracle/observed.tsv oracle/vectors.tsv,13 of 13 including ignored cases through adapter
+web/tests/control_differential.rs,365,test,partial,2,oracle/observed.tsv oracle/fixtures.mjs oracle/exchange_inputs.mjs,172 fixtures and 160 generated traces with 397 rebuilds match. Missing Chromium recordings and browser frames
+web/tests/form.rs,589,test,partial,2,oracle/observed.tsv oracle/browser.py oracle/form_inputs.rs,Five pass. Stock byte cap blocks two cases and Chromium preflight. 16 downstream pages match. Stale retained_source prefix
+web/tests/root-submit.rs,110,test,replayed,2,oracle/observed.tsv,One of one through adapter

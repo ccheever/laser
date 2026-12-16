@@ -29,6 +29,15 @@ def stage():
         assert p.read_bytes()==(base/version/p.name).read_bytes(),p
         print(p.name,'matches',version)
         shutil.copy(p,work/p.name)
+    # Rename only the file, since both groups have a bytes.lsrk.
+    phase['providers']={}
+    for local,provider in [('web/routing_bytes','routing/bytes'),('web/sanitize','sanitize/sanitize'),
+                           ('contract/shared','sanitize/vendor/contract/shared'),('contract/url','sanitize/vendor/contract/url')]:
+        public=Path('..')/(provider+'.lsrk')
+        copy=Path('vendor')/(local+'.lsrk')
+        assert copy.read_bytes()==public.read_bytes(),(copy,public)
+        phase['providers'][str(copy)]=dict(source=str(public),sha256=hashlib.sha256(copy.read_bytes()).hexdigest())
+        print(copy,'matches',public)
     for p in Path("vendor").glob("*/*.lsrk"): shutil.copy(p,work/p.name)
     phase['snapshot']=version
     shutil.copy('../types.lsrk',work)
@@ -38,6 +47,7 @@ def stage():
     phase['source']=hashlib.sha256(body.encode()).hexdigest()
     for target,opts in [('native',['--static-lib',work/'libhistory.a','--emit-abi',work]),
                         ('wasm',['--target=wasm32','-o',work/'history.wasm'])]:
+        if target=='native' and mode=='wasm-audit': continue
         r=json.loads(run(laser,'build',src,'--release','--lean',*opts,'--json'))
         assert r['ok']
         phase[target]=dict(approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
@@ -54,6 +64,10 @@ def rust():
     if mode in ('check','generated','differential'):
         from control import generated,control,shapes
         phase['generated']=generated(work,run)
+        run('rustc','--edition=2021','-O','oracle/wide.rs','-L',work,'-lstatic=history','-o',work/'wide')
+        phase['wide']=json.loads(run(work/'wide'))
+        assert phase['wide']['bytes']>=1<<32
+        print(phase['wide'],flush=True)
         run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
         table=run(work/'unicode')
         assert table in Path('settings_shape.lsrk').read_text()
@@ -72,13 +86,18 @@ def rust():
             rows.append(pair)
         print(json.dumps(dict(workload='first acceptance x 10000',units=['ns','peak RSS bytes'],pairs=rows),indent=2))
         return
+    from control import boundaries
+    env['BOUNDARIES']=boundaries(work,root)
     run('rustc','--edition=2021','-O','oracle/harvest.rs','-o',work/'harvest')
-    from tree import collect
-    result=run(work/'harvest')+collect(run)
+    from tree import collect,generated_plans
+    generate=mode in ('check','generated','differential')
+    result=run(work/'harvest')+collect(run,generate)
     path=Path('oracle/vectors.tsv')
     if mode in ('harvest','capture'): path.write_text(result)
     assert result==path.read_text(),'Rust drift'
-    if mode in ('check','generated','differential'): phase['settings_shape']=shapes(work,run)
+    if generate:
+        phase['plan_cases']=generated_plans(run)
+        phase['settings_shape']=shapes(work,run)
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
@@ -86,7 +105,8 @@ def literal(s):
 def tests():
     code=Path('oracle/extra.lsrk').read_text()
     lines=Path('oracle/vectors.tsv').read_text().splitlines()
-    for i,line in enumerate(lines):
+    refusals=Path('oracle/refusals.tsv').read_text().splitlines()
+    for i,line in enumerate(lines+refusals):
         name,m,data,want=line.split('\t')
         words=m.split(',') if m else []
         count=len(want)//2
@@ -95,11 +115,15 @@ def tests():
         for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
         code+=f'\tvar d: FixedArray[u8,{max(count,1)}]=fixed_new()\n\tlet v=a.as_slice()\n'
         call=f'web_{name}(m: v.take({len(words)}), data: {literal(data)}, edit dst: '
+        if i>=len(lines):
+            assert int(want)<-1
+            code+=f'\treturn {call}d.as_mut_slice())=={int(want)}\n'
+            continue
         if count:
             code+=f'\tif true:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut({count-1}))!=-1: return false\n'
         code+=f'\tif {call}d.as_mut_slice())!={count}: return false\n'
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
-    phase.update(vectors=len(lines),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
+    phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 
 def replay(body):
@@ -111,7 +135,7 @@ def replay(body):
     phase.update(passed=r['passed'],arms=r['arms'])
     print(r,flush=True)
     phase['wasm']=int(run('node','oracle/wasm.mjs',work/'history.wasm'))
-    assert phase['wasm']==phase['vectors']
+    assert phase['wasm']==phase['vectors']+phase['abi_refusals']
     if mode in ('replay','capture'): return
     mutations(body,code)
 
@@ -129,7 +153,7 @@ def join():
     return log
 
 def mutations(body,code):
-    if './check.sh seeds' not in phase['commands']: phase['commands'].append('./check.sh seeds')
+    if mode!='wasm-audit' and './check.sh seeds' not in phase['commands']: phase['commands'].append('./check.sh seeds')
     phase['refused']=[]
     from faults import mutate
     for fault in mutate(body,code,work):
@@ -148,9 +172,9 @@ if __name__=='__main__' and mode=='seeds':
     source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     assert saved['rung1']['source']==hashlib.sha256(source.encode()).hexdigest()
     code=tests()
-    assert phase['digest']==saved['rung2']['digest']
+    assert all(phase[k]==saved['rung2'][k] for k in ('digest','refusal_digest'))
     phase=saved['rung2']
-    assert phase['passed']==code.count('pub fn test_') and phase['wasm']==phase['vectors']
+    assert phase['passed']==code.count('pub fn test_') and phase['wasm']==phase['vectors']+phase['abi_refusals']
     mutations(source,code)
     path.write_text(json.dumps(saved,indent=2)+'\n')
     sys.exit(0)
@@ -184,7 +208,7 @@ def whole(source):
         assert reference['pin']==evidence['rust_pin']
         assert reference['rustc']==linked['rustc']
         return difference(reference,linked)
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         sampling=pool.submit(sample)
         control=pool.submit(stock)
         attempt('reference',rust)
@@ -201,6 +225,9 @@ def whole(source):
         attempt('linked',trial.result)
         if 'exact-web-routes-check' in linked:
             evidence['comparison']=attempt('comparison',compare)
+        if len(linked.get('routed',[]))==2:
+            from routed import compare_publications
+            evidence['routed_control']=attempt('routed_control',lambda:compare_publications(work,run))
     if failed:
         evidence['failed_stages']=failed
         raise RuntimeError('failed stages: '+', '.join(failed))
@@ -209,7 +236,22 @@ if __name__=='__main__':
     try:
         source=stage()
         phase=evidence['rung2']=dict(commands=[])
-        if mode=='check': whole(source)
+        if mode=='wasm-audit':
+            from faults import wasm_test
+            from audit import audit,report
+            phase=evidence['wasm_audit']=evidence.pop('rung2')
+            code=tests()
+            phase['wasm']=int(run('node','oracle/wasm.mjs',work/'history.wasm'))
+            assert phase['wasm']==phase['vectors']+phase['abi_refusals']
+            phase['commands'].append('./check.sh wasm-audit')
+            r=wasm_test(source+'\n'+code,work/'wasm_cases.lsrk')
+            assert r['ok'] and r['passed']==code.count('pub fn test_web_'),r
+            phase['passed']=r['passed']
+            print(r,flush=True)
+            mutations(source,code)
+            audit([])
+            phase['kmutate']=report()
+        elif mode=='check': whole(source)
         elif mode=='differential':
             from audit import audit,report
             from concurrent.futures import ThreadPoolExecutor
@@ -230,8 +272,8 @@ if __name__=='__main__':
         evidence['failure']=clean(str(e))
         raise
     finally:
-        if mode=='differential':
-            Path('differential.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('differential','wasm-audit'):
+            Path(mode+'.json').write_text(json.dumps(evidence,indent=2)+'\n')
         if mode in ('check','harvest','capture'):
             Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
         if mode in ('linked','focused','check') and 'rung3' in evidence:

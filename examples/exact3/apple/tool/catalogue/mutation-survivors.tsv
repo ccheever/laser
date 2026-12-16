@@ -1,0 +1,33 @@
+file	line	was	became	reason
+catalogue/arguments.lsrk	101	false	true	The cursor starts at one for the status tag. Join ignores slash at that offset. Every nonempty append sets slash from the last byte before the next join.
+catalogue/store.lsrk	67	64	63	The last byte of the second padding block is overwritten by base_pad256 along with all eight big-endian length bytes before compression.
+catalogue/prune.lsrk	30	<=	<	Only the exact budget tie can skip this shortcut. The eviction loop tests the original inequality at index zero and publishes no slots.
+catalogue/prune.lsrk	30	size<=budget and n<256	false	The first iteration checks the same limits before removing anything. An empty directory returns zero below as well. No scratch row is published when the count is zero.
+catalogue/prune.lsrk	30	256	255	With 255 existing entries and sufficient bytes the first loop test still returns zero before publishing any index.
+catalogue/prune.lsrk	33	pass==9	true	The first eight passes use ASCII hexadecimal bytes with high bit zero. Nanoseconds are u32. Signed ordering on these nonnegative keys agrees with unsigned ordering.
+catalogue/prune.lsrk	41	0	1	Eight successive shifts by eight remove every bit of the initial word before it is read by the stable sort.
+catalogue/prune.lsrk	44	8	7	Only keys accepted by at_store_stat reach this stage. Every ASCII hex character fits in seven bits so either fixed-width packing preserves the same lexicographic order.
+catalogue/machine.lsrk	20	>	>=	A disabled row already returns false without an edit in at_store_try_disable. This earlier guard has the same result.
+catalogue/machine.lsrk	20	1	0	A disabled row already returns false without an edit in at_store_try_disable. This earlier guard has the same result.
+catalogue/machine.lsrk	21	1	0	The temporary only tests and edits disabled. Root and budget are read from validated words, never written back or used by the transition.
+catalogue/machine.lsrk	21	0	1	The temporary only tests and edits disabled. Root and budget are read from validated words, never written back or used by the transition.
+catalogue/machine.lsrk	21	1	2	The temporary only tests and edits disabled. Root and budget are read from validated words, never written back or used by the transition.
+catalogue/machine.lsrk	36	false	true	The first append is the nonempty absolute base. It sets slash before any join uses it.
+catalogue/machine.lsrk	66	0	1	Each path through the exhaustive lookup dispatch overwrites n before it is read.
+catalogue/machine.lsrk	79	4	5	The explicit-cache arm consumes bit 0 first. At the XDG test bit 0 is necessarily clear.
+catalogue/machine.lsrk	80	3	4	Both 3 and 4 are nonzero suffixes other than 1 or 2. Both join the same catalogue suffix directly to XDG.
+catalogue/machine.lsrk	81	2	3	An explicit cache has already returned. The added low bit is always clear at this branch.
+catalogue/machine.lsrk	87	<=	<	Environment names are nonempty, and a final path or diagnostic has a tag plus at least one byte. The result can never be zero or one.
+catalogue/machine.lsrk	87	0	1	Environment names are nonempty, and a final path or diagnostic has a tag plus at least one byte. The result can never be zero or one.
+catalogue/store_io.lsrk	35	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/store_io.lsrk	37	1	0	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	37	1	2	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	42	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/store_io.lsrk	46	0	1	On success the acquired bit becomes one either way. On failure take resets it without reading it. Both return the original file.
+catalogue/store_io.lsrk	46	1	0	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	46	1	2	Once open returns, subsequent calls use the loaned file handle only. The temporary path field is never consulted.
+catalogue/store_io.lsrk	47	5	4	The adapter always pairs result zero with errno zero and result minus one with nonzero errno. This test only distinguishes success.
+catalogue/lifecycle.lsrk	6	3	2	Private unpack runs only after a separate three-word caller check. Weakening its precondition cannot admit a shorter slice.
+catalogue/lifecycle.lsrk	10	2	1	Private token conversion runs only after a separate two-word caller check. Weakening its precondition cannot admit a shorter slice.
+catalogue/lifecycle.lsrk	38	0	1	Publication release reads and clears only the builder field. Its temporary store identifier is never inspected or copied back.
+catalogue/message.lsrk	6	false	true	This encoder only appends. The slash flag is read by path joining, which does not run here.

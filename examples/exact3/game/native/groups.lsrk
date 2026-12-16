@@ -1,0 +1,103 @@
+from "vendor/base/text.lsrk" import base_compare
+
+// UTF-8 pair in a shared byte store. A row's ordinal is its original
+// position. Sorting by both fields and position makes occurrence numbers
+// independent of map traversal order.
+pub record GnGroup:
+	start: u32
+	mid: u32
+	end: u32
+
+fn gn_group_cmp(bytes: Slice[u8], a,b: GnGroup) -> i32:
+	let producer=base_compare(a: bytes.take(a.mid).tail(a.start),b: bytes.take(b.mid).tail(b.start))
+	if producer!=0: return producer
+	return base_compare(a: bytes.take(a.end).tail(a.mid),b: bytes.take(b.end).tail(b.mid))
+
+fn gn_group_less(bytes: Slice[u8], rows: Slice[GnGroup], a,b: u32) -> bool:
+	let order=gn_group_cmp(bytes:,a: rows[a],b: rows[b])
+	if order!=0: return order<0
+	return a<b
+
+fn gn_group_sink(bytes: Slice[u8], rows: Slice[GnGroup], edit ids: Slice[u32], root,n: u32) -> unit:
+	var i=root
+	while i<n/2:
+		var j=i*2+1
+		if j+1<n and gn_group_less(bytes:,rows:,a: ids[j],b: ids[j+1]): j=j+1
+		let x=ids[i]
+		if not gn_group_less(bytes:,rows:,a: x,b: ids[j]): break
+		ids[i]=ids[j]
+		ids[j]=x
+		i=j
+
+// Return representative indices and counts in sorted order. Ranks
+// are indexed by original position. No writes before shape validation.
+@export_abi
+pub fn gn_groups(bytes: Slice[u8], rows: Slice[GnGroup], edit ids: Slice[u32], edit ranks: Slice[u32], edit counts: Slice[u32]) -> i64:
+	if rows.len>ranks.len or rows.len>ids.len or rows.len>counts.len: return -1
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.start>r.mid or r.mid>r.end or r.end>bytes.len: return -1
+	for i in 0..<rows.len: ids[i]=i
+	var n=rows.len/2
+	while n>0:
+		n=n-1
+		gn_group_sink(bytes:,rows:,edit ids:,root: n,n: rows.len)
+	n=rows.len
+	while n>1:
+		n=n-1
+		let temp=ids[0]
+		ids[0]=ids[n]
+		ids[n]=temp
+		gn_group_sink(bytes:,rows:,edit ids:,root: 0,n:)
+	var used: u32=0
+	for i in 0..<rows.len:
+		let pos=ids[i]
+		if used>0 and gn_group_cmp(bytes:,a: rows[ids[used-1]],b: rows[pos])==0:
+			ranks[pos]=counts[used-1]
+			counts[used-1]=counts[used-1]+1
+		else:
+			ranks[pos]=0
+			ids[used]=pos
+			counts[used]=1
+			used=used+1
+	return as_i64(used)
+
+// Four stable counting passes give the same order as [u8;4] keys.
+// Input and work planes are borrowed. After the last pass the work
+// plane is free to hold the counts of the compacted colour runs.
+fn gn_pass(src: Slice[u32], edit dst: Slice[u32], shift: u32) -> unit:
+	var buckets: FixedArray[u32, 256]=fixed_new()
+	for i in 0..<src.len:
+		let b=(src[i]>>shift)&255
+		buckets[b]=buckets[b]+1
+	var total: u32=0
+	for i in 0..<256:
+		let n=buckets[i]
+		buckets[i]=total
+		total=total+n
+	for i in 0..<src.len:
+		let b=(src[i]>>shift)&255
+		dst[buckets[b]]=src[i]
+		buckets[b]=buckets[b]+1
+
+@export_abi
+pub fn gn_palette(picture: Slice[u8],edit keys: Slice[u32],edit counts: Slice[u32]) -> i64:
+	let n=picture.len/4
+	if keys.len!=n or counts.len!=n: return -1
+	for i in 0..<n:
+		let at=i*4
+		keys[i]=(as_u32(picture[at])<<24)|(as_u32(picture[at+1])<<16)|(as_u32(picture[at+2])<<8)|as_u32(picture[at+3])
+	gn_pass(src: keys,edit dst: counts,shift: 0)
+	gn_pass(src: counts,edit dst: keys,shift: 8)
+	gn_pass(src: keys,edit dst: counts,shift: 16)
+	gn_pass(src: counts,edit dst: keys,shift: 24)
+	var used: u32=0
+	for i in 0..<n:
+		let k=keys[i]
+		if used!=0 and keys[used-1]==k:
+			counts[used-1]=counts[used-1]+1
+		else:
+			keys[used]=k
+			counts[used]=1
+			used=used+1
+	return as_i64(used)

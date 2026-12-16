@@ -268,3 +268,57 @@ pub fn web_viewport_passive(node: u32, bindings: Slice[u8]) -> bool:
 		let b=bindings[i]
 		if (b&3)==3 or (b&12)==0: return false
 	return true
+
+// A derive retains the evaluator's three scalar replies in wire form.
+// The table and the payload are separate loans because the latter can
+// grow between requests. End offsets include an initial zero sentinel.
+record WebViewportChoices:
+	start: u32
+	fine: u32
+	coarse: u32
+	none: u32
+
+@export_abi
+pub fn web_viewport_scalar(v: Slice[u8]) -> bool:
+	if v.len==0: return false
+	if v[0]==0: return v.len==9
+	if v[0]==1: return v.len==2 and v[1]<=1
+	if v[0]!=2 or v.len<5: return false
+	let n=as_u32(v[1])|(as_u32(v[2])<<8)|(as_u32(v[3])<<16)|(as_u32(v[4])<<24)
+	return v.len-5==n and base_validate(v.tail(5))==as_u64(n)
+
+// Validate the entire triple before publishing a single end offset.
+@export_abi
+pub fn web_viewport_choices(id: u32, fine, coarse, none: Slice[u8], edit ends: Slice[u32], edit ready: Slice[u8], edit data: Slice[u8]) -> i64:
+	facets fuel
+	if id>=ready.len or ends.len==0 or id>=(ends.len-1)/3: return -3
+	let at=3*id
+	let start=ends[at]
+	if start>data.len: return -3
+	let empty=fine.len==0 and coarse.len==0 and none.len==0
+	if not empty:
+		if not web_viewport_scalar(fine) or not web_viewport_scalar(coarse) or not web_viewport_scalar(none): return -3
+	let total=as_u64(start)+as_u64(fine.len)+as_u64(coarse.len)+as_u64(none.len)
+	if total>as_u64(data.len): return -1
+	let row=WebViewportChoices(start:,fine: start+fine.len,coarse: start+fine.len+coarse.len,none: as_u32(total))
+	for i in 0..<fine.len: data[row.start+i]=fine[i]
+	for i in 0..<coarse.len: data[row.fine+i]=coarse[i]
+	for i in 0..<none.len: data[row.coarse+i]=none[i]
+	ends[at+1]=row.fine
+	ends[at+2]=row.coarse
+	ends[at+3]=row.none
+	ready[id]=0
+	if not empty: ready[id]=1
+	return as_i64(row.none)
+
+// Return a borrow into the immutable prefix. A missing derive does not
+// resolve to a neighboring sample, even if the same bytes are repeated.
+@export_abi
+pub fn web_viewport_choice(id, sample, used: u32, ends: Slice[u32], ready: Slice[u8], edit span: Slice[u32]) -> bool:
+	if id>=ready.len or ready[id]==0 or sample>=3 or span.len<2: return false
+	if ends.len==0 or id>=(ends.len-1)/3: return false
+	let at=3*id+sample
+	if ends[at]>=ends[at+1] or ends[at+1]>used: return false
+	span[0]=ends[at]
+	span[1]=ends[at+1]
+	return true

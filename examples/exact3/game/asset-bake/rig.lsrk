@@ -1,0 +1,52 @@
+// The selected hierarchy is in traversal order. Each row's source
+// index addresses the original JSON array. Keep that inverse lookup
+// here, once per rig, and discard it on every return.
+fn ab_node_index(t: Slice[u32], list: u32, edit index: Arena[u32]) -> bool:
+	var p=list+6
+	let n=t[list+4]
+	for i in 0..<n:
+		if not index.push(p): return false
+		p=t[p+1]
+	return true
+
+// Each record is parent, source, name length and the ten pose bits.
+// The root sampler consumes only the parent and rest translation.
+// Names are a concatenated prefix of the animation writer's string tape.
+@export_abi
+pub fn ab_rig(t: Slice[u32], text: Slice[u8], nodes: Slice[u32], edit parents: Slice[u32], edit sources: Slice[u32], edit rest: Slice[u32], edit rows: Slice[u32], edit names: Slice[u8], edit info: Slice[u32]) -> u32:
+	let n=nodes.len/37
+	if nodes.len%37!=0 or parents.len<n or sources.len<n or rows.len/13<n or rest.len/5<n or info.len<2: return 255
+	let list=ab_get(t:, text:, node:6, key:b"nodes")
+	if t[list]!=5: return 7
+	var index: Arena[u32]=arena_new(0)
+	if not ab_node_index(t:, list:, edit index:): return 253
+	var size: u32=0
+	for i in 0..<n:
+		let source=nodes[37*i]
+		info[1]=source
+		if source>=index.len: return 10
+		let item=index.at(source)
+		let name=ab_get(t:, text:, node:item, key:b"name")
+		if t[name]!=0 and t[name]!=4: return 15
+		let begin=t[name+4]
+		let length=t[name+5]-begin
+		if length>names.len-size: return 254
+		size=ab_text(edit dst:names, pos:size, s:text.tail(begin).take(length))
+		let base=13*i
+		let parent=nodes[37*i+1]
+		rows[base]=parent
+		rows[base+1]=source
+		rows[base+2]=length
+		let error=ab_rest(t:, text:, node:item, m:nodes.tail(37*i+5), edit pose:rows.tail_mut(base+3))
+		if error!=0: return error
+		parents[i]=parent
+		sources[i]=source
+		rest[5*i]=parent
+		for j in 0..<3: rest[5*i+1+j]=rows[base+3+j]
+		rest[5*i+4]=0
+	info[0]=size
+	return 0
+
+@export_abi
+pub fn ab_rig_charge(geometry,nodes,palette,bindings,weights,names: u64) -> u64:
+	return 40+geometry+nodes*56+(palette+bindings+weights)*4+names

@@ -36,10 +36,28 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
-The combined build at 74a884c05 stops before compilation. World
-declares gc_twin_present in dense/ordinary.lsrk at line 59 and
-dense/readers.lsrk at line 21. Please coordinate a rename in World
-and its callers. The previous joined build at 49a000de2 passed.
+The resource roster now resolves through gc_schema_resource_slot.
+A list's local ordinal selects its static reader. The unique declared
+ID is the stable kind, including zero and u64::MAX. The shared payload
+pool covers closed byte values. For a live slot, pass the World-owned
+arenas and root to gc_schema_resource_read with the expected registered
+ID and exact destination. A missing, stale or mismatched root refuses
+the read without writing. The standalone import test uses the published
+payload module and the core join supplies its internal projection once.
+
+What remains for registry.rs is an open ResourceEntry.decode, shape and
+about family. Each decoder must accept an evolving Reader, consume just
+its own bytes and construct the selected type with that game's clone,
+hash and drop behavior. The pool cannot infer these operations from
+kind or length. Keep typed reader dispatch open in SEAMS.tsv. The K
+byte specialization alone does not replace live Rc<dyn AnyResource>.
+For declarations.rs retain the originating file and line alongside a
+resource read through deduplication and the warning path.
+
+The World name collision at 74a884c05 was resolved by 06c95271d.
+Keep both dense files. The combined build at 513a16a27 passed on
+both targets with the Update 5 tools. The supplied ID adapter uses
+the existing schema selector. No change to shared types is needed.
 
 The typed gameplay surface remains open. K hooks are indices, so a
 closed game needs a generated dispatch owner for maker, boundary, kind,

@@ -1,0 +1,203 @@
+# Joining the design group
+
+Use sources.txt in order. Supply the lead's base, types, foundation,
+Forma core/name, vendor/kernel/style/words and params/text
+once. The standalone driver uses the same files, imports ClRange, ClSynthetic,
+ClProfiled, ClThemeOrigin and ClDesignScan from the staged sibling via join.import_records and omits
+unrelated groups. No ABI pointer may escape the call.
+
+## For the lead
+
+On e8e8008207, design imports occurrences, expansion, design and
+theme through imports.txt. Stage shared/design.lsrk as design_state
+to leave the root module name available. The shared occurrence and
+expansion indices now distinguish visits and first owners. For
+scan.rs still supply expanded node and statement children, source
+occurrence IDs for rewritten expressions, and scope and shape replies
+from the same generation. The scan's spelling and strictness keys
+only deduplicate the collected literals. They cannot stand in for
+syntax equality. The standalone read receives a merged declaration
+list and no motion result. Entry must supply the original source
+handles and an actual motion completion for cross-pass reuse.
+
+### Declaration and lint handoff
+
+The lint projection borrows ordered names and rendered CSS in one
+text pool. It uses zero for empty text. K owns the tuple store and
+the distinct measure lists. Give entry the checked fold and the
+kernel declaration sink together so the same store can survive
+through scope installation. A span slot in the lint store identifies
+the original definition ordinal. The kernel still owns kind-specific
+typeface entry creation and binding.
+
+### Package handoff
+
+The merged source packet identifies a band and preserves the initial
+app token and icon names across every package. K remaps all name,
+value and when lines and suppresses whole overrides. Please lend the
+typed parsed design tables and the package API occurrence walk with
+that band order. Source IDs alone cannot supply those element bodies.
+
+### Bind handoff
+
+Pass admitted rows in declaration order with name, role, default,
+kind, inherited bit and tuple end. Every identity uses one text pool.
+The output triples carry target, default and distinct end. The job
+needs the original checked generation across scale and typeface
+requests and the final Plan writer. The shared store holds text IDs,
+so entry must retain the rendered CSS pool through that last request.
+
+### Scheme handoff
+
+The K job uses the app prefix and first package position in the
+merged token list. It selects aliases and modes with the original
+alpha bits and returns both name and CSS IDs from the shared store.
+The caller still renders the typed values. Please supply the complete
+checked Forma value and CSS tables in the same generation. A phase or
+a name cache cannot determine the color of a folded expression.
+
+### Retained handoff
+
+An offer now lends ordered carried rows, each with a shared name,
+positional span equality class, written bit and expression equality
+class. K compares the two lists through the expansion owner index,
+independently of whether this design's token names changed. The
+shared design job cannot validate a retained snapshot. design_rows
+now supplies grouped and capture operations. Entry must lend the
+ordered occurrence and place tape, the file generation for fonts,
+opaque JSON defaults and checked expression identities so the same
+capture remains valid beyond the current call. The standalone path
+still invokes the pinned rows provider for that grouped scan.
+
+### Combined build
+
+At e8e8008207 the parent groups.assemble() stops in canonical_vendor
+on controls/vendor/color/common.lsrk versus vendor/color/common.lsrk.
+Please reconcile these copies or review the difference in the parent.
+The design group has no local vendor override. Its two private capture
+helpers are now cl_design_snapshot_equal and cl_design_capture_slots.
+The shared cl_design_reuse and cl_design_publish calls must retain
+their original names in the aggregate.
+
+No layout change requested. The group borrows the declared font, view,
+attribute and expansion generations. Intern structurally equal payloads
+to the same ID within one comparison. Each retained-scan request takes
+the five ClDesignScan words or an empty slice. A zero action requests
+a lite visit and preserves an existing offer. A nonzero action requests
+typing (bit 0), then reuse (bit 1) or fresh scan and grouping (bit 2).
+Publish grouped rows and leftovers on bit 3. Always bind against the
+current design before returning the retained candidate. Drop an unused
+offer after deciding, including on a refused build. A CL_NONE answer
+invalidates the request. Keep the input generation live through bind.
+
+## Call formats
+
+* All indices, counts, ordinals, offsets and text lengths use u32.
+  A packed string is a little-endian byte length followed by UTF-8.
+  For mode checks repeat axis string, value count and packed values.
+  Lend one seen byte per axis. Zero succeeds, a positive length returns
+  the first diagnostic, CL_NONE discards both buffers. For profile
+  substitution and measure lookup supply a list of packed strings.
+* Scan words and expressions return a count of (start,length) pairs
+  in UTF-8 bytes. Expression hits are ordered starts of recognized
+  token words. Intern exact expressions by occurrence, pass IDs,
+  one strictness byte per candidate and one slot per ID. Bind returns
+  chosen occurrence ordinals in first-seen order.
+* Leaves take four words per postorder node. A leaf has tag 0, choice
+  1, let 2 and identifier 3. Then name ID, first child and second child.
+  A let carries value then body. A choice omits its subject. Use fresh
+  work and output arrays on retry. Abandon partial output on CL_NONE.
+* Package merge takes parsed declaration kinds (axis, dial, params,
+  export, token, icon) followed by packed names. Each call receives
+  the original app token and icon names, never prior package additions.
+  The header and per-item codes are documented in packages.lsrk.
+  Span order follows the five ClDiagnostic fields after the text ranges.
+* The synthetic fold result has the diagnostic index count in the high
+  word and the survivor count or CL_NONE for fatal errors in the low
+  word. Both words all ones means invalid input or capacity. Report the
+  selected diagnostics before moving survivors. Supply the next Forma
+  call with the compacted list, renumbered from zero.
+* Scheme rows use the eight words documented in scheme.lsrk. Supply
+  2 × key count + 3 × token count temporary words and three result
+  words per token. The private selector writes declaration and flat value ordinals.
+  cl_theme_scheme_job also takes declared spelling IDs followed by
+  flat CSS IDs. It publishes (name ID, CSS ID, every tuple is One). K interns spelling and role IDs. Value ends
+  count tuples. Each tuple stores a u64 One tag and a separate raw
+  alpha word. All NaN payloads are representable. The owner keeps
+  original spelling and CSS available.
+* Binder rows lend exact CSS IDs, an inheritance flag per tuple and an
+  optional profile ID. Read mapped IDs only after admission. Pass the
+  default first for distinct measure selection. Plan selection returns
+  CL_NONE for omitted entries or the u8 Plan code. No borrowed CSS
+  survives release of the interning table.
+* For profiles supply normalized name and value IDs, bounded flag,
+  when count and colour parser acceptance in five words, plus packed
+  trimmed text. Lend twice the sum of key and token counts in work
+  words. Result pairs identify the declaration and its original
+  source value. Freeze originals until all substitutions finish.
+* The joined role resolver uses the lead's kernel schema types, ROM,
+  common and build/rows files. It emits the canonical spelling into
+  caller storage. High word 0xffffffff with low word zero means
+  unrecognized, both all ones means malformed or insufficient space.
+  Admission returns zero or a high diagnostic class (1 reserved, 2 tint)
+  and low message length. Pass the host role spelling if present.
+  For setMode, pass arity and both literal flags even when neither
+  operand has text. Supply at least eleven bytes for the prefix.
+* Literal scan takes the same tree as leaves. Store a plain leaf's kind
+  in its second word (other 0, string 1, number 2, template 3). Use
+  a stack and result of one word per node. Retain the expression
+  generation while reading the returned ordinals. A one in bit 32
+  means all strings and a one in bit 33 means all numbers. No binding
+  substitution on this path. Only descend through the body of a let.
+
+## Remaining integration needs
+
+* Entry needs to lend the checked syntax and expanded component roots,
+  issue the typing and property requests, and take ClLowerCapture
+  exactly once. Connect ClRead and ClLeft through grouped rows before
+  a capture can be transferred. The isolated adapter invokes the
+  original typed Rust providers.
+* Expose a shared lifetime for the mutable merged Forma packet, the
+  vocabulary and the complete checked reply including icons and dials.
+  The local check can borrow a typed projection of one generation. It
+  cannot store raw indices in a different generation or retain them
+  across the next fold. Expose the declared profile scope, lengths
+  and scale replies for the same generation. No new fields requested.
+
+## Text and scan inputs
+
+The job supplies one contiguous UTF-8 pool with cumulative byte ends.
+cl_theme_keys returns dense IDs and first occurrence indices. Modes zero
+and one mean exact or role-normalized, two and three keep equal strict
+and loose literals distinct. Each four-word bucket holds ordinal plus
+one, byte start, length and namespace. Lend eight words per input.
+cl_theme_scan_read receives token names first and one strictness byte
+per subsequent literal. Lend eight table words per declaration and
+literal byte, two word-list words per literal byte and one candidate
+slot per six bytes (the shortest possible expression is rgb(x)).
+The word count is high, chosen count low. Use the chosen indices to
+read (start, length, literal ordinal) triples while the pool is live.
+For cl_theme_literal_owners lend eight table words, four u64 index
+slots and a keep byte per literal. Each visit gets a distinct ID.
+The read owns deduplication, byte order, token resolution and promotion.
+The original Rust BTreeSet is a destination for already ordered unique
+words required by the unported consumer.
+
+
+cl_theme_profile_mentions takes token names, then default and conditional
+values in declaration order. Limits count cumulative ends. The active
+pairs name each token and its originating profile. cl_theme_profile_error
+takes exact axis/value ID pairs and cumulative condition word ends.
+Its high word is the selected one-based when, zero for a mention. The
+low word counts diagnostic bytes. Zero suppresses the diagnostic.
+
+For cl_theme_retained_inputs the first three offer fields carry
+difference bits for declared fonts and JSON defaults and a zero
+placeholder. K replaces the placeholder after comparing the carried
+rows. Lend four u64 index slots per old attribute. The
+last two are offered read and row slots. The adapter assigns one to
+the offer and reserves two for fresh storage. Pass both ordered view
+packets with lengths, props, required keys and events. K compares
+them and writes the retained read slot followed by published rows and
+the read that supplies left. Zero publication slots preserve both
+caller fields. The opaque snapshots must stay valid through bind.

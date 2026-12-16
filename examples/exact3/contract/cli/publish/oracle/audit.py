@@ -1,4 +1,4 @@
-import csv,os,shlex,subprocess
+import csv,os,shlex,subprocess,json,hashlib
 from pathlib import Path
 from join import sources
 
@@ -7,10 +7,20 @@ def audit(root,work,results,clean,names=None):
                csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t')}
     audit_env = os.environ.copy()
     audit_env['CARGO_TARGET_DIR'] = str(work.parent)
-    for module in names or sources:
+    audit_env['PUBLISH_SHARED']=str(root.parent/'shared')
+    prior=json.loads((root/'oracle/prior_mutations.json').read_text())
+    if names is None:
+        names=['publish_seams']
+        for module in sources:
+            if hashlib.sha256((root/(module+'.lsrk')).read_bytes()).hexdigest()==prior[module]['sha256']:
+                results.setdefault('retained_mutations',[]).append(prior[module])
+            else:
+                names.append(module)
+    for module in names:
         dest=work/(module+'.tsv')
         dest.unlink(missing_ok=True)
-        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/mutant.py'
+        command='if [ -n "$PUBLISH_SHELL_INIT" ]; then . "$PUBLISH_SHELL_INIT"; fi; python3 oracle/mutant.py'
+        if module=='publish_seams': command=command.replace('mutant.py','seams.py')
         if module=='scan': command+=' scan'
         args=['kmutate',module+'.lsrk','--root','.','--run',command,'--jobs','2','--out',str(dest)]
         print('mutating',module,flush=True)

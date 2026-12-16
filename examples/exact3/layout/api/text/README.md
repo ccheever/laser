@@ -3,8 +3,8 @@
 This group owns the shaping boundary and immutable lines in exact-layout.
 The shared declarations in ../shared.lsrk and the layout unit and core
 sources precede SOURCES. Use ./check.sh with LASER, LASER_LEAN_CHECK,
-RUST_TREE, CARGO_TARGET_DIR, EXACT3_PIN and LASER_CACHE_DIR. Select
-Rust 1.100.1 with RUSTUP_TOOLCHAIN. Use ./check.sh bench
+RUST_TREE, K_PIN, CARGO_TARGET_DIR, EXACT3_PIN and LASER_CACHE_DIR. Select
+the pinned Rust toolchain with RUSTUP_TOOLCHAIN. Use ./check.sh bench
 for paired optimized samples of paragraph hashing over mixed UTF-8.
 Alternate order and check each answer. Report elapsed ns and backing bytes.
 
@@ -25,9 +25,17 @@ Alternate order and check each answer. Report elapsed ns and backing bytes.
   Readers can outlive the last ID reference. Graph drains returned lines.
 * The cache slot owns a typed handle until close. Its client supplies
   construction, payload operations and close through explicit actions.
-  No table loan crosses a callback. The Rust adapter supplies ABI storage,
-  Rust type identities, trait dispatch and the representations required
-  by stock callers. A trap discards unpublished state and exact charge.
+  The adapter supplies the TypeId registry, checked downcast and the
+  Rust borrows for callbacks. The graph retains its own Steps queue. A trap discards unpublished state and exact charge.
+
+The native overlay builds a second archive with `--owner LaTextStorage`.
+K retains the paragraph bytes and rolling hash, the line blocks and
+both radix indexes across calls. It grows arenas and assigns slots for
+the typed Rust views. The Rust API requires Rc and Weak identities,
+borrowed strings and Rc<Vec<LineRecord>> values. An initially uncached
+paragraph copies bytes into a String on its first borrowed view.
+Subsequent pushes keep that view current. [NOTES.md](NOTES.md) describes
+the owner build and the portable slice-based interface.
 
 ## Public interface
 
@@ -156,8 +164,8 @@ The [consumer notes](NOTES.md) explain the slot and storage protocols.
 The gate writes its report to `$CARGO_TARGET_DIR/text/evidence.json`.
 It leaves the checked-in snapshot intact. When the lead deletes the
 snapshot in a temporary group, the gate supplies a fresh report there
-too. The compiler commit comes from the checkout containing `LASER`, or
-the environment's compiler-pin file when the executable is installed.
+too. The compiler commit comes from K_PIN. Cargo JSON supplies library paths.
+Only the libraries for standalone rustc have release LTO disabled.
 For the ignored paid-by-use test on macOS, the gate exposes llvm-nm as
 nm on a scratch PATH so the Rust test can use GNU-style options.
 
@@ -167,24 +175,34 @@ and tests private state. Inspect each TSV even when kmutate exits 1.
 
 ```bash
 cd ..
-for file in index debug paragraph shaper lines intern
+for file in index debug paragraph shaper lines intern oracle/shape_abi oracle/line_abi
 do
   kmutate "text/$file.lsrk" --root . --run 'cd text && python3 -B oracle/fault.py' \
-    --out "$CARGO_TARGET_DIR/text/$file.tsv"
+    --out "$CARGO_TARGET_DIR/text/${file##*/}.tsv"
 done
+kmutate text/oracle/owner.lsrk --root . --run 'cd text && python3 -B oracle/owner_test.py' \
+  --out "$CARGO_TARGET_DIR/text/owner.tsv"
 ```
 
 The normal gate replays the changed call paths in
-[oracle/witnesses.tsv](oracle/witnesses.tsv). Each original test must
-pass before the changed one can count as refused. Equivalent mutations
+[oracle/witnesses.tsv](oracle/witnesses.tsv). Each original path must
+meet its expectation. The negative accessor tests require a contract
+violation and require the loosened version to expose the adjacent
+record. The other tests require the original to succeed and the
+mutation to fail. Equivalent mutations
 are explained in [mutation-survivors.tsv](mutation-survivors.tsv).
 The unchanged UTF-8 snapshot and shared core are dependencies. The
-search covers the six local implementations listed in SOURCES.
+search covers the six local implementations listed in SOURCES, both ABI bridges and the retained owner.
 
 K accepts UTF-8 through paragraph construction. Requests borrow validated
 bytes. Line glyph storage and equality preserve raw u32 float payloads.
-Indices and slice lengths must fit u32. The bridge checks wide inputs
-before converting. Rust's usize part budget can exceed u32. The bridge
+Source indices in the native API retain all 64 bits. K uses paired
+words for packed line ranges, and u64 for request bounds. Physical
+loans, record counts, shared LaSpan and LaRange still use u32. K selects UTF-8 windows for Debug and shaping.
+RTL windows start at the high end. The acceptance check repeats the
+last glyph across each boundary to preserve the cluster order check.
+Paragraph comparison takes two independent loans. Rust's usize part
+budget can exceed u32. The bridge
 lends up to one packed record's word count and returns all unused credit.
 A byte range is relative to the paragraph, while line storage uses offsets
 in u32 words. Exact3's native hash has 64-bit length and discriminant
@@ -200,18 +218,39 @@ K supplies the public font constants and constructors. This experiment
 does not support using the overlay in a Rust const expression.
 No other group's Rust bodies are substituted.
 
-### Scaffolding line counts
+### Independent checks
+
+The full gate regenerates the Debug visibility transitions and compares
+the entire table. It checks vendored text against the newest published
+base snapshot. A detached API copy can set BASE_SNAPSHOTS to the same
+snapshot directory. The generator compares Rust with the native K
+exports on every scalar, surrogates, and seeded mixtures of valid and
+malformed UTF-8. It compares NaN arithmetic results by class. All other
+float results, including the sign of zero, compare by bits.
+
+The wide fixture uses the same program in the reference and the
+overlay. The dispatch probe records the result of each API operation
+and which generated K bindings returned successfully during that
+operation. It compares the answers before substituting each Rust-only
+execution in turn and requiring rejection. It also reruns each entry
+with one K result changed after the generated binding checked its
+status. Unchanged observations fail. Only a completed perturbation
+allows a caught Rust panic to count. The benchmark omits these hooks.
+
+### Implementation and scaffolding line counts
 
 | Scope | Lines |
 |---|---:|
-| Rust reference, refusal probes, fixture capture, packer, Debug table reproducer and benchmark | 728 |
-| Rust adapter bodies | 469 |
-| Adapter installer and suite runner | 166 |
-| Python gate, replay generator and mutations | 394 |
-| K ABI bridges | 373 |
-| K differential helpers and graph tests | 734 |
-| Node Wasm replay and mutation checks and mutation checks and mutation checks and mutation checks | 98 |
+| Rust reference, probes, generated comparisons, packer, Debug table and benchmark | 1515 |
+| Rust adapter bodies | 705 |
+| Adapter installer and suite runner | 198 |
+| Python gate, replay generator, owner join and mutations | 673 |
+| K ABI bridges | 460 |
+| K persistent owner | 79 |
+| K differential helpers and graph tests | 1289 |
+| Node Wasm replay and mutation checks | 101 |
 
-The counts exclude generated bindings, vectors, the shell entry point,
-and the unchanged snapshot 002 base text helper. Scaffolding earns
-no source credit. The six local production K files total 1,073 lines.
+Counts exclude generated bindings, vectors, the shell entry point
+and the unchanged snapshot 007 helper. The six local K files in
+SOURCES total 1,223 lines. The persistent owner is specific to the
+native overlay. Scaffolding earns no source credit.

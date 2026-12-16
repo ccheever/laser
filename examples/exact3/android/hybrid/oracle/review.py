@@ -30,7 +30,7 @@ def audit(c, group, fresh):
         trials=rows(path)
         if fresh:
             with TemporaryDirectory(dir=c.WORK) as d:
-                for dep in ("vendor","oracle",group):
+                for dep in ("vendor","oracle","shared",group):
                     shutil.copytree(c.ROOT/dep, Path(d)/dep)
                 for item in ("GROUPS.tsv","types.lsrk"):
                     shutil.copyfile(c.ROOT/item,Path(d)/item)

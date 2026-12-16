@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+regions.lsrk	8	1	kind>2 or jobs.len<9	false	refused	2	if kind>2 or jobs.len<9: return CL_NONE
+regions.lsrk	8	1	kind>2 or jobs.len<9	true	refused	2	if kind>2 or jobs.len<9: return CL_NONE
+regions.lsrk	8	1	>	>=	refused	2	if kind>2 or jobs.len<9: return CL_NONE
+regions.lsrk	8	1	or	and	refused	2	if kind>2 or jobs.len<9: return CL_NONE
+regions.lsrk	8	1	<	<=	refused	3	if kind>2 or jobs.len<9: return CL_NONE
+regions.lsrk	9	3	0	1	SURVIVED	2	var p: u32=0
+regions.lsrk	10	1	kind==1	false	refused	2	if kind==1:
+regions.lsrk	10	1	==	!=	refused	3	if kind==1:
+regions.lsrk	10	1	kind==1	true	refused	3	if kind==1:
+regions.lsrk	13	3	6	5	refused	3	jobs[2]=6
+regions.lsrk	14	3	9	10	refused	3	jobs[3]=9
+regions.lsrk	16	1	origin	true	refused	3	if origin:
+regions.lsrk	16	1	origin	false	refused	3	if origin:
+regions.lsrk	22	3	8	7	refused	2	jobs[2]=8
+regions.lsrk	23	1	kind==2	true	refused	2	if kind==2:
+regions.lsrk	23	1	==	!=	refused	2	if kind==2:
+regions.lsrk	23	1	kind==2	false	refused	2	if kind==2:
+regions.lsrk	24	3	0	1	refused	2	jobs[0]=3
+regions.lsrk	28	1	sites	false	refused	4	if sites:
+regions.lsrk	28	1	sites	true	refused	2	if sites:
+regions.lsrk	31	1	kind==1	true	refused	2	if kind==1:
+regions.lsrk	31	1	kind==1	false	refused	2	if kind==1:
+regions.lsrk	31	1	==	!=	refused	3	if kind==1:
+regions.lsrk	34	1	route	false	refused	2	if route:
+regions.lsrk	34	1	route	true	refused	5	if route:
+regions.lsrk	38	3	14	15	refused	3	jobs[p]=14
+regions.lsrk	39	1	==	!=	refused	2	if kind==2: jobs[p]=15
+regions.lsrk	39	1	kind==2	true	refused	2	if kind==2: jobs[p]=15
+regions.lsrk	39	1	kind==2	false	refused	4	if kind==2: jobs[p]=15
+regions.lsrk	40	2	+	-	refused	2	jobs[p+1]=16
+regions.lsrk	40	3	1	0	refused	3	jobs[p+1]=16
+regions.lsrk	41	3	2	1	refused	2	p+=2
+regions.lsrk	42	1	kind==0 and route	true	refused	2	if kind==0 and route:
+regions.lsrk	42	1	and	or	refused	2	if kind==0 and route:
+regions.lsrk	42	1	kind==0 and route	false	refused	2	if kind==0 and route:
+regions.lsrk	42	1	==	!=	refused	2	if kind==0 and route:
+regions.lsrk	43	3	18	19	refused	2	jobs[p]=18
+regions.lsrk	52	1	==	!=	refused	2	if limit==0: return 0
+regions.lsrk	52	1	limit==0	false	refused	2	if limit==0: return 0
+regions.lsrk	52	1	limit==0	true	refused	2	if limit==0: return 0

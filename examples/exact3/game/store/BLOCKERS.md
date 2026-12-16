@@ -1,5 +1,49 @@
 # game-store-lead
 
+## Update 6, pin 335a4d45
+
+The earlier compiler notes below describe the pins shown at the time. Nested numeric record imports now pass for all 39 eligible records. GsProgress embeds the GsStatus sum and remains private. The four dynamic arena replays build and run inside a Wasm invocation. The shared record and edit operations for table loans are in [shared/loan.lsrk](shared/loan.lsrk). The paged cursor resolves a span by offset and keeps the Rust reference at the ABI.
+
+### Provider adoption by game/core
+
+The new [providers](EXPORTS.md#interfaces-for-gamecore) can share numeric values, immutable byte ranges and versioned handles. This does not solve storage of an arbitrary Rust type. A row that contains pointers, uninitialized padding or drop glue needs its own projection and typed operations. The [query provider](shared/core/fetch.lsrk) completes a detached read and releases before a foreign callback can unwind. A live foreign writer still requires a guard in the language that owns the callback. The [staging provider](shared/core/detached.lsrk) handles six concrete scalar codecs. For a compound value the owner provides its typed projection and the decoder's final cursor. The outstanding data interfaces are in [NEEDS.md](NEEDS.md).
+
+### Registered callbacks and retained views
+
+Save each example in its own file and run `"$LASER" check file.lsrk`. The following concrete callback passes.
+
+```
+fn run(op: fn(u32) -> bool, value: u32) -> bool:
+	return op(value)
+fn valid(v: u32) -> bool:
+	return v!=0
+pub fn gs_validate(x: u32) -> bool:
+	return run(valid, x)
+```
+
+A field for a callback registered by a component type is rejected at line 2 with `expected one typed field per line`.
+
+```
+pub record Registry:
+	copy_page: fn(u32) -> bool
+```
+
+Select closed K operations by tag. An arbitrary Rust caller can also provide a captured closure, a type with padding, or a destructor that calls back into the store and panics. A byte arena cannot safely read the padding or transfer pointer provenance. The generic, guard and loan examples below still fail under 335a4d45. A record containing a slice gives LSR1001. A returned slice without a projected root gives LSR1002. The standalone call example now gives LSR0105 because a function parameter needs a concrete named target. This affects the remaining registered clone, drop, encoding, comparison, borrowing and visitor operations in [SEAMS.tsv](SEAMS.tsv).
+
+### Writable empty suffix
+
+The following call produced LSR0105 because tail returns Slice[u64] while the parameter needs MutSlice[u64].
+
+```
+fn fill(edit marks: Slice[u64]) -> bool:
+	return marks.len==0
+fn example() -> bool:
+	var a: FixedArray[u64, 64]=fixed_new()
+	return fill(edit marks: a.as_mut_slice().tail(64))
+```
+
+A zero-length FixedArray is rejected. The shared publication operation takes a tracking flag. Rust release builds forward an empty marks slice, and the K client verifies the no-tracking path without acquiring a writable empty suffix.
+
 ## Friction
 
 * Before dc92ac9b a standalone types.lsrk gave `types.lsrk: K: expected a nonempty function or block`. Update 1 accepts a declaration-only provider, tested separately below.
@@ -559,3 +603,18 @@ The call, loan and guard reproducers apply to Fetch, per-term lifetimes, lending
 ### Paged
 
 The generic and guard examples apply to persistent leaves and PagedMut. The loan and call examples apply to returning references into shared leaves, lending mutable runs, computing user shapes and invoking visit callbacks. The host still materializes the field path and typed text. The delivery receipt path requires the complete generic row codec and dynamic Wasm owners. The timing example and the full replay of paged tests depend on these contracts.
+
+### Padded and pointer-bearing rows
+
+The initialized byte arena in shared/slot.lsrk handles zero-byte rows and rows containing initialized bytes. An input such as the following Rust type can have padding and an embedded reference.
+
+```
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Borrowed {
+    tag: u8,
+    name: &'static str,
+}
+```
+
+A borrowed Slice[u8] would assert that every byte of the object representation is initialized. It also loses the reference's provenance. A target-sized integer conversion cannot restore that provenance under the strict Miri checks in game/AGENTS.md. Keep the typed allocation and borrow in Rust until the owner supplies a typed layout or safe canonical encoding. The same boundary prevents handing owned values to an untyped byte copy. tests/common/padded.rs and the padded and zero-sized case in tests/paged_cursor.rs exercise this distinction.

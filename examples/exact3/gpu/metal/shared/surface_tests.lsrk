@@ -1,0 +1,52 @@
+from "gm_surface.lsrk" import GmSurfaceState, gm_surface_open, gm_surface_show, gm_surface_visible, gm_surface_timeout, gm_surface_resize, gm_surface_observe, gm_surface_drawable, gm_surface_missing, gm_surface_fits
+
+pub fn test_shared_surface() -> bool:
+	facets fuel
+	var state=GmSurfaceState(id: 0,width: 0,height: 0,shown: false,timeout: true,misses: 19)
+	if gm_surface_open(edit state:,id: 9,width: 80,height: 66,shown: true,timeout: false)!=9: return false
+	if state.id!=9 or state.timeout or state.misses!=0 or not gm_surface_visible(state:): return false
+	if not gm_surface_timeout(edit state:) or not state.timeout: return false
+	for n in 0..<6:
+		let action=gm_surface_observe(edit state:,same: true,seeded: false,hosted: true,w: 80,h: 67)
+		if state.misses!=n+1: return false
+		if n<4 and action!=1: return false
+		if n>=4 and action!=2: return false
+	if not gm_surface_resize(edit state:,width: 80,height: 66) or state.misses!=6: return false
+	if not gm_surface_resize(edit state:,width: 81,height: 66) or state.misses!=0: return false
+	state.misses=255
+	if gm_surface_observe(edit state:,same: true,seeded: false,hosted: true,w: 80,h: 66)!=2 or state.misses!=255: return false
+	if gm_surface_resize(edit state:,width: 81,height: 0) or state.misses!=0: return false
+	if gm_surface_show(edit state:,shown: true): return false
+	if not gm_surface_resize(edit state:,width: 2,height: 1): return false
+	if gm_surface_show(edit state:,shown: false): return false
+	if not gm_surface_missing(state:,source: 0,pending: true,supplied: true,free: true,offscreen: true): return false
+	if gm_surface_fits(state:,width: 2,height: 1,pending: true,fits: true): return false
+	if not gm_surface_show(edit state:,shown: true): return false
+	for w in 0..<4:
+		for h in 0..<3:
+			for flags in 0..<4:
+				let pending=(flags&1)!=0
+				let fits=(flags&2)!=0
+				var expected=w==2 and h==1
+				if pending: expected=w!=0 and h!=0 and fits
+				if gm_surface_fits(state:,width: w,height: h,pending:,fits:)!=expected: return false
+	return true
+
+pub fn test_shared_drawables() -> bool:
+	facets fuel
+	let state=GmSurfaceState(id: 7,width: 25,height: 10,shown: true,timeout: false,misses: 0)
+	for source in 0..<3:
+		for held in 0..<3:
+			for flags in 0..<8:
+				let supplied=(flags&1)!=0
+				let free=(flags&2)!=0
+				let offscreen=(flags&4)!=0
+				var request: u32=0
+				if source==0 and free: request=1
+				if source==2: request=1
+				if source!=0 and supplied: request=2
+				if held==1: request=1
+				if held==2: request=3
+				if gm_surface_drawable(source:,held:,supplied:,free:)!=request: return false
+				if gm_surface_missing(state:,source:,pending: held!=0,supplied:,free:,offscreen:)!=(request==0 and not offscreen): return false
+	return true

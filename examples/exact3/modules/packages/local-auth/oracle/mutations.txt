@@ -5,7 +5,7 @@ not capable => capable
 return 12 => return 11
 phase==14: return 8 => phase==14: return 0
 outcome!=0: return 6 => outcome!=0: return 7
-return n+1 => return n+2
+return n+%1 => return n+%2
 name.len==15 => name.len==14
 bio.len==13 => bio.len==14
 if queued: return 10 => if queued: return 11

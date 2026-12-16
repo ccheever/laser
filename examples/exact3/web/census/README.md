@@ -26,15 +26,17 @@ specifies the interface and names the remaining Rust responsibilities. [Coverage
 
 ### Ownership and wire formats
 
-The [lead descriptor](../types.lsrk) names the shared tables. All public
-Census fields stay in Rust until their producers can return deltas. These
-include the session and caches, policy and feature flags, scripts, styles,
-controls, regions, routes, strings, sites, source locations and the live
-publisher's emitted and document maps. K holds no host pointer. It builds
-private ordered tables per call, then releases them. The adapter appends
-expected keys to a vector for K to deduplicate at settlement. It retains
-diagnostic payloads at the indices K selects on each insertion. Concurrent
-routing counters and test-only route sharing remain in Rust.
+The [lead descriptor](../types.lsrk) names the shared tables. The live
+adapter holds byte logs, static class references, source payloads and
+caller buffers. K uses private arenas for the publication, document and
+refusal indexes. It processes all input events, including cache extension
+and projection resets. The adapter appends expected keys for K to
+deduplicate at settlement and moves payloads according to returned
+ordinals. The Rust activation cache needs a concrete BTreeMap snapshot,
+and the original publication result calls serde_json::json! on that view.
+The adapter supplies a Serialize implementation for that boundary.
+Session state, concurrent routing counters, caches, style and policy
+objects, source maps, scripts, labels and final JSON remain Rust-owned.
 
 * Accounting events contain a tag, two little-endian u32 lengths and UTF-8
   key and class bytes. Tags 0 and 1 mean want and record. Settlement adds
@@ -45,8 +47,9 @@ routing counters and test-only route sharing remain in Rust.
   ordinals for every retained entry. Each destination can be rebuilt from
   the same unmodified log. The typed WebCensusEmission consumer reads key and class handles from
   one table of (offset, length) pairs, validates both spans and emits an
-  event only for applicable destinations. The current adapter uses the settlement summary
-  and does not consume this separate full index.
+  event only for applicable destinations. The linked adapter feeds each live
+  append through this interface. web_census_events converts the retained
+  classes back to record events for handler counting and settlement.
 * Refusals have a tag, two lengths, action, pc and the site and message.
   The low bit marks a command, the next bit selects replacing insertion.
   Ordinals carry the selected diagnostic's identity back to the caller.
@@ -82,8 +85,16 @@ the Cargo targets from metadata and runs each test target once, plus the
 library and documentation. On Linux the web lead's offline runner blocks
 Internet sockets. Keep the original tests and receipts intact.
 
-The opt-in phase reuses the assigned binaries and runs the three census
-cases and the three Duo Lab cases separately from Cargo's normal counts.
+The opt-in phase stages Cargo's assigned binaries, builds the workspace's
+exact-web-bake offline and supplies it to the three Duo Lab tests.
+Those processes use the Wasm manifest's release LTO setting. The two
+publishing cases and the opt-in census group must reach web_census_finish.
+All six cases run separately from Cargo's normal counts.
+After a full run, `./check.sh editor`, `./check.sh bake` and
+`./check.sh controls` repeat the editor probe, staged Duo Lab checks and
+three local stock comparisons respectively. The last command checks
+agreement on the outcome and panic site, so see the per-process exit
+codes in [the control report](oracle/local-controls.json).
 A temporary additional integration target compares complete diagnostic
 output for six editor inputs through both fresh and reused sessions.
 The bypass probe returns a default result early at each generated entry
@@ -91,7 +102,8 @@ in turn. Each must fail the post-call count check. Package binding
 counts record one successful call per name and test thread. Running a
 case through the mixed library cannot by itself earn a replay row.
 
-The Rust vector harness, editor probe and benchmark have 580, 27 and 30
-lines. Rust adapter fragments total 511 lines. The Python installer
-and integration driver have 77 and 184 lines, with another 77 for the
-assigned cases and 36 for the editor comparison. All are test scaffolding.
+The Rust vector harness, editor probe and benchmark have 620, 27 and 30
+lines. Rust adapter fragments total 583 lines. The Python installer
+and integration driver have 81 and 197 lines. The assigned case runner
+has 115, the editor comparison 56 and local controls 56. All are test
+scaffolding.

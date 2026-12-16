@@ -10,6 +10,11 @@ export S="$(mktemp -d "$CARGO_TARGET_DIR/game_data.XXXXXX")"
 export TMPDIR="$S"
 echo "$S"
 python3 ../../base/refresh.py vendor/base | tee "$S/base.log"
+python3 - <<'PY'
+import csv, os, sys
+missing = [p for r in csv.DictReader(open('coverage.csv')) for p in r['k_paths'].split() if not os.path.exists(p)]
+if missing: sys.exit(f'coverage.csv names K paths that do not exist: {missing}')
+PY
 python3 oracle/base.py > "$S/gd.lsrk"
 cat $(cat modules) >> "$S/gd.lsrk"
 python3 oracle/audit.py "$S/gd.lsrk"
@@ -39,6 +44,7 @@ cat "$S/gd.lsrk" tests/*.lsrk > "$S/private.lsrk"
 cat "$S/private.lsrk" "$S/replay.lsrk" > "$S/suite.lsrk"
 python3 oracle/audit.py "$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" --target=native64 | tee "$S/test.log"
+./shared/check.sh
 (source oracle/check.sh)
 (source oracle/adapter/run.sh)
 python3 oracle/mutate.py > "$S/mutants.log"

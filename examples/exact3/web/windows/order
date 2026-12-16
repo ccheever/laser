@@ -20,14 +20,15 @@ vendor/num/lib.lsrk
 vendor/num/digits.lsrk
 vendor/num/text.lsrk
 vendor/num/utf8.lsrk
+vendor/num/js.lsrk
+vendor/color/types.lsrk
 vendor/color/hue.lsrk
 vendor/color/named.lsrk
-vendor/color/decimal.lsrk
+vendor/color/platform.lsrk
 vendor/color/common.lsrk
 vendor/color/syntax.lsrk
 vendor/color/write.lsrk
 vendor/color/transfer.lsrk
-vendor/color/mix.lsrk
 vendor/color/parse.lsrk
 vendor/color/metadata.lsrk
 vendor/color/repair.lsrk
@@ -35,6 +36,7 @@ vendor/color/format.lsrk
 vendor/color/math.lsrk
 vendor/color/trig.lsrk
 vendor/color/conversions.lsrk
+vendor/color/mix.lsrk
 vendor/motion/types.lsrk
 vendor/motion/foundation/velocity.lsrk
 vendor/motion/foundation/word.lsrk
@@ -47,6 +49,8 @@ vendor/motion/transitions/parse.lsrk
 bytes.lsrk
 cold.lsrk
 grouped.lsrk
+support/delivered-wire.lsrk
+vendor/engine/core-regions/delivered.lsrk
 lazy.lsrk
 lazy_runtime.lsrk
 reach.lsrk
@@ -62,3 +66,6 @@ neutral.lsrk
 index.lsrk
 literal.lsrk
 specialize.lsrk
+cache.lsrk
+guards.lsrk
+choices.lsrk

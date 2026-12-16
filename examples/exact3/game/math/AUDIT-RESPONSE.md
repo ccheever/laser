@@ -1,8 +1,9 @@
 # Response to the independent game/math audit
 
 Round 1 used Linux x86-64 at c1d03708 and a macOS arm64 follow-up on
-dc92ac9b. The [receipt](evidence.json) now records the second follow-up
-on 378c10b8 with Rust 1.100.1. The six rows and their rung 3 scope stand
+dc92ac9b. The second follow-up used 378c10b8 with Rust 1.100.1.
+The [receipt](evidence.json) now follows the current pin. The sweep
+below is the historical sample on 378c10b8. The six rows and their rung 3 scope stand
 as confirmed in round 2. The coordinator owns higher rung decisions.
 
 ## F1 — opposite zeros in min and max
@@ -208,7 +209,7 @@ a test failure on every full run.
 ### Round 2 result
 
 The full check exited 0 on 378c10b8 in a fresh build and cache directory
-outside the checkout. The [receipt](evidence.json) records 6,350 replay
+outside the checkout. The audit run recorded 6,350 replay
 checks, 129 suite checks (19 shared with replay), 16 additional checks
 and 101 named mutation failures. Native and Wasm each matched 103,512
 packets and one million additional scalar rows. The native sweep covered
@@ -218,3 +219,26 @@ checks per profile and 130 audio tests. Both targets verified with
 504 of 590 library sites approved, or 605 of 747 with the packet probe.
 The remaining sites keep runtime checks. The two verifier examples are
 covered by the overflow refusal tests.
+
+### Export and shader changes on 335a4d45
+
+The [current evidence](evidence.json) includes the sibling consumer.
+The 378c10b8 sweep above remains the record for unchanged files. On
+335a4d45 I sampled the three changed or new implementation files with
+the same kmutate options. The shader files use `bash oracle/accept.sh`.
+The export uses `bash oracle/shared.sh local-test`, which runs the
+consumer and compares the regenerated module with the vendored file.
+
+| Implementation | Seeded | Initially refused | Caught on recheck | Timed out |
+|---|---:|---:|---:|---:|
+| shared/lerp.lsrk | 40 | 40 | 0 | 0 |
+| shaders/expand.lsrk | 40 | 37 | 3 | 0 |
+| shaders/definitions.lsrk | 40 | 40 | 0 | 0 |
+
+All three remaining edits failed `test_gm_guard_branches` in a three-arm
+batch and again in separate Wasm builds. Removing the depth-zero close
+check makes `),` trap on stack index 4294967294. Disabling the signed
+suffix loses `as_i32`. Inverting the width check joins `else if` into
+one identifier. The unedited Wasm control passed 41 tests, four overflow
+refusals and all five streams. The operator test replaces the checks of
+the removed comparison scan. The suite now has 18 additional checks.

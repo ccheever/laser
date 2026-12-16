@@ -35,8 +35,10 @@ owner. Copy the spelling across owners before using it as a new key.
 | 3, 4, 5, 6 | Look up a pair, look up a key, read a tagged ordinal, intern a resource |
 | 7 | Find the next tagged row after a cursor, optionally within one JSON root |
 | 10–15 | Allocate, retain, validate, release, destroy session handles, read release order |
+| 16–17 | Reserve a handle ID before conversion, install after successful conversion |
 | 20–24 | Create latest stream, push, tick clock, tick display, end |
 | 30–38 | Create ring, push, offer count, offer record, commit outcome, end, query gap, inspect item, read retired slot |
+| 39 | Compare stream metadata and request cause equality for lossless commit errors |
 | 40–46 | Intern incarnation, commit, acknowledge, retire, reload, replay, count pending |
 | 47–49 | Stage, freeze, read |
 | 50–57 | Register policy, query policy, test availability, acquire, release, destroy, count, clear transferred rows |
@@ -57,6 +59,20 @@ owner. Copy the spelling across owners before using it as a new key.
 | 127–129 | Store the support table, insert a grant loan, import public session fields |
 | 130–133 | Collect session loans, seal the schema prefix, count archived events, measure active storage |
 | 134–136 | Reset a transferred table, repack binary data, collect snapshot payloads |
+| 137–139 | Find a borrow ordinal, read a trace column, import a transferred row |
+
+The upload method builds the admission index from schema field bytes.
+The xfer method exports an ordered loan for command 139. Words 10 and
+11 request spellings for reinterning. The yield_releases method fills
+an output slice with the requested release suffix. Command 41 with
+word 6 set checks acceptance before calling Into. Command 49 with a
+nonzero package and word 2 set returns the matching snapshot row even
+when only staged data is present.
+
+The validation_path method reads the current failure and its parent
+rows. Call it with an empty output for the required size, then with that
+many bytes. The status distinguishes a nested field from an error in a
+buffer or a top-level declaration. Collection invalidates these rows.
 
 The owner applies maintenance commands after consumers read the result.
 These commands and cursor 7 have direct [native ABI tests](native_checks.py).

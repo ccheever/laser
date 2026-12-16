@@ -1,0 +1,41 @@
+pub record TuiServeEventRow:
+	owner: u64
+	token: u64
+	kind: u32
+	server_id: u64
+	request_id: u64
+	socket_id: u64
+	method: u32
+	url: u32
+	headers: u32
+	body: u32
+	guard: u32
+	remote: u32
+	ws_key: u32
+	reply: u32
+	outbound: u32
+	permit: u32
+	code: u32
+	reason: u32
+
+pub fn tui_serve_event_create(edit rows: Arena[TuiServeEventRow],item: TuiServeEventRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_serve_event_find(rows: Arena[TuiServeEventRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_serve_event_edit(edit rows: Arena[TuiServeEventRow],slot: u32,item: TuiServeEventRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true

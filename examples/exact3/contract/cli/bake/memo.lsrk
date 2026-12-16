@@ -1,0 +1,39 @@
+// The caller lends initialized backing across calls and a separate pool of
+// opaque evaluator Values. K assigns dense handles and owns the slot table.
+// The first two words are the selected handle and live payload count.
+fn cli_memo_step(edit state: Slice[u8], op, key: u32) -> i64:
+	requires state.len>=8
+	let count=(state.len-8)/4
+	if op==0:
+		let size=state.len
+		state.fill(0,size,as_u8(255))
+		let empty=pa_word(edit d: state, p: 4, v: 0)
+		return 0
+	if key>=count or op>3: return -2
+	let at=8+4*key
+	let used=state.read_u32_le(4)
+	if used>count: return -2
+	var slot=state.read_u32_le(at)
+	if slot!=PA_FULL and slot>=used: return -2
+	if op==3: slot=PA_FULL
+	if op==2 and slot==PA_FULL:
+		if used==count: return -2
+		slot=used
+		let assigned=pa_word(edit d: state, p: at, v: slot)
+		let advanced=pa_word(edit d: state, p: 4, v: used+1)
+	let current=pa_word(edit d: state, p: 0, v: slot)
+	return 0
+
+@export_abi
+pub fn cli_bake_memo(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<9 or (s.len-4)%5!=0: return -2
+	let count=s.read_u32_le(0)
+	if count>1073741821: return -3
+	let need=8+count*4
+	if d.len<need: return -1
+	for i in 0..<(s.len-4)/5:
+		let at=4+5*i
+		let status=cli_memo_step(edit state: d.take_mut(need), op: as_u32(s[at]), key: s.read_u32_le(at+1))
+		if status!=0: return status
+	return as_i64(need)

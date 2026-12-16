@@ -2,8 +2,8 @@
 
 This is an experimental interface for the engine at Exact3 fa6a2bcc.
 [Plan](PLAN.md) defines lifetimes and [groups](GROUPS.tsv) assigns writers.
-The lead records [paint](coverage.csv) here and [engine](engine/coverage.csv)
-in its group. Each other writer owns its own coverage.csv. The table covers the union of product, development, native, web, SSR,
+The lead owns [paint](coverage.csv), [engine](engine/coverage.csv)
+and [geometry](geometry/coverage.csv). Each other writer owns its own coverage.csv. The table covers the union of product, development, native, web, SSR,
 drawing, JS and no-std configurations. The pin's Rust implementation is
 the reference for all unported behavior.
 
@@ -318,12 +318,15 @@ accounting and conversion into the Rust scene container. See
 * ce_stack_room takes preorder node and cumulative-end pairs plus
   the flat child count. Reject the u64 maximum. The low word sizes
   both the u32 flags and the byte mask for the widest sibling group.
-  The high word sizes the u64 output for triples. Lend these buffers
-  to ce_stack_publish with an exclusive candidate map, the same pairs
-  and a flat array of child IDs. The count selects a prefix of node, signed
-  rank bits and flags (isolation bit 0, policy bit 1). Discard scratch
-  and candidate together on failure. The projection owner publishes
-  only the successful prefix, keyed by node.
+  The high word sizes the u64 output for triples. The live adapter
+  calls ce_stack_export with an exclusive candidate map, the same
+  pairs, mutable child IDs and the output. K restores the IDs on
+  success and releases its byte arena at return. For immutable IDs
+  use ce_stack_publish and provide separate flag and mask loans.
+  Only the returned prefix contains published rows. Each triple
+  holds the node, signed rank bits and flags (isolation bit 0,
+  policy bit 1). The projection owner publishes these keyed by
+  node. Discard all scratch and the candidate on failure.
 
 ## Checks
 
@@ -342,10 +345,26 @@ the run, evidence remains in TMPDIR and the check exits unsuccessfully.
 Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
 CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
 for the joined Rust adapter. Its lock covers the entire package check.
-The generated build script tracks both static archives as inputs.
+The generated build script tracks the combined archive and separate
+prefixed providers. The data, routes, input, projection, publish and
+drawing bridges are loaded with oracle/adapter/landed.py. The engine
+reader and the window router have independent tables and entry points.
 The root serializes group checks across runs because groups share
 Cargo's default artifact directory. The lead probes and integrated
 fixture comparison use a separate stock target.
+
+Run `./check.sh seams` to build the complete production graph, verify it
+on native64 and wasm32 and exercise the shared modules as siblings.
+It writes [shared/evidence.json](shared/evidence.json). This mode leaves
+the full result and its integration failures in evidence.json intact.
+Run `python3 -B oracle/seams.py` afterward to compare this evidence with
+the production file hashes, the mutation reports, the public names in
+[EXPORTS.md](EXPORTS.md) and the waiting paths in [SEAMS.tsv](SEAMS.tsv).
+For a changed shared module, run `shared/mutations.sh NAME` and copy
+NAME.tsv from the core-engine/shared-mutations directory under
+CARGO_TARGET_DIR to shared/NAME-mutations.tsv after reviewing survivors.
+[LEAD-NOTES.md](LEAD-NOTES.md) gives the changes by consumer.
+[NEEDS.md](NEEDS.md) lists outstanding owner interfaces.
 
 Use `./check.sh joined` to run the production join and integrated Rust
 checks without repeating each individual group check.
@@ -353,14 +372,19 @@ checks without repeating each individual group check.
 The full check copies each landed group to scratch, runs its check, probes
 the shared declarations and builds the production join in manifest
 order. The lead runs paint directly. Group evidence is embedded under
-combined.groups. The bridge uses the joined library. The differential
+combined.groups. A zero exit still fails the aggregate when a group
+or rung explicitly reports failure or the fresh evidence is missing.
+The bridge uses the joined library. The differential
 mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
 sampled mutation audit.
 
-Scaffolding includes 4,188 lines of lead oracle code, 4,990 lines under
-engine/oracle and 2,848 adapter lines. The lead and engine check.sh scripts add 14 and 10 lines.
-Data files and generated bindings are excluded.
+The lead oracle contains 4,771 lines of scaffolding, excluding the
+3,295 lines in oracle/adapter. The engine oracle has 4,990 lines.
+Shared drivers, tests and mutation tooling account for another 2,152
+lines. Geometry adds 300 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+They exclude generated bindings and data files. The lead and engine
+check.sh scripts add 14 and 10 lines respectively.
 
 The combined graph uses each group's join.list and shares identical
 vendor files by content hash. The root selects base 006 for text,

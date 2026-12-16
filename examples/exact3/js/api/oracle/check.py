@@ -43,6 +43,21 @@ def run(*args, mutant=False, cwd=root, **kw):
         raise RuntimeError(cmd)
     return p.stdout
 
+def test_report(path, mutant=False):
+    # Every invocation names one file. An invalidated or unrun test is
+    # neither a pass nor evidence that a mutation was detected.
+    result=json.loads(run(laser,'test',path,'--json',mutant=mutant))
+    assert result['test_report_version']==2 and not result['entry_errors'],path
+    entry,=result['entries']
+    assert Path(entry['path']).resolve()==path.resolve(),entry['path']
+    assert entry['status']=='complete' and entry['tests'],entry
+    statuses=[case['status'] for case in entry['tests']]
+    assert statuses.count('passed')==result['passed']
+    assert statuses.count('failed')==result['failed']
+    assert len(statuses)==result['passed']+result['failed']
+    assert result['ok']==(not mutant) and bool(result['failed'])==mutant
+    return result
+
 # Require the published base snapshot even for an archive without Git metadata.
 base = root.parents[1]/"base"
 e["base_snapshot"]=max(p.name for p in (base/"snapshot").iterdir() if p.name.isdigit())
@@ -181,8 +196,15 @@ required={"ja":{"global_access","decode_arg_list"},"jp":{"locale","pack_base","p
           "jc":{"from_postcard","compare"}}
 assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
-reference_trace=example("entry")
-assert reference_trace.strip()
+os.environ["ENTRY_CASE"]="0"
+reference_traces=[example('entry')]
+trace_count=6 if short=="ja" else 13
+for index in range(1,trace_count):
+    variant=str(index)
+    reference_traces.append(run(work/"cargo-ref/release/examples"/(short+"_entry"),cwd=ref,
+                                env=dict(os.environ,ENTRY_CASE=variant)))
+assert all(t.strip() for t in reference_traces)
+assert len(set(reference_traces))==len(reference_traces)
 if short=="jp":
     # Re-export provider records in scratch. Neither build consumes this copy.
     run("python3","oracle/freeze.py",ref)
@@ -195,7 +217,7 @@ if short=="jp":
 def test(code,mutant=False):
     path=work/(short+('_bad' if mutant else '_tests')+'.lsrk')
     path.write_text(code+'\n'+vectors)
-    return json.loads(run(laser,'test',path,'--json',mutant=mutant))
+    return test_report(path,mutant)
 stats=test(code)
 assert stats['ok'] and stats['passed']==vectors.count('pub fn test_')
 assert set(stats['arms'])=={'native-o3','native-asan-ubsan','pilot'}
@@ -217,6 +239,7 @@ if short=="jc":
     assert e["wasm32"]["comparisons"]==e["native_differential"]
 for row in Path('oracle/mutations.tsv').read_text().splitlines():
     old,new=row.split('\t')
+    new=new.replace(r"\n","\n").replace(r"\t","\t")
     assert old in code,old
     r=test(code.replace(old,new,1),True)
     assert r['failed'],row

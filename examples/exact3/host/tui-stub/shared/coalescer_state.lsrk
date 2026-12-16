@@ -1,0 +1,32 @@
+pub record TuiCoalescerStateRow:
+	owner: u64
+	token: u64
+	source: u32
+	dirty: u32
+	dirty_all: u32
+	trailing: u32
+	trailing_all: u32
+	in_flight: u64
+	tickets: u32
+
+pub fn tui_coalescer_state_create(edit rows: Arena[TuiCoalescerStateRow],item: TuiCoalescerStateRow) -> u32:
+	facets fuel
+	let slot=rows.len
+	if rows.push(item): return slot
+	return 0xffffffff
+
+pub fn tui_coalescer_state_find(rows: Arena[TuiCoalescerStateRow],owner,token: u64) -> u32:
+	facets fuel
+	var i=rows.len
+	while i!=0:
+		i-=1
+		let r=rows.at(i)
+		if r.owner==owner and r.token==token: return i
+	return 0xffffffff
+
+pub fn tui_coalescer_state_edit(edit rows: Arena[TuiCoalescerStateRow],slot: u32,item: TuiCoalescerStateRow) -> bool:
+	requires slot<rows.len
+	let r=rows.at(slot)
+	if r.owner!=item.owner or r.token!=item.token: return false
+	rows[slot]=item
+	return true
