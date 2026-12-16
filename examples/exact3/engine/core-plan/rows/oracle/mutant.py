@@ -19,6 +19,9 @@ def main(name,seed=None):
             _,types,helper=next(unit for unit in owners.units.values() if unit[2]==name)
             s=Path(types+'.lsrk').read_text()+'\n'+owners.inline(Path(helper+'.lsrk').read_text())
             tests=Path('oracle',name+'.lsrk').read_text()
+        elif name=='moves':
+            s=Path('runs.lsrk').read_text()+Path('install.lsrk').read_text()+Path('moves.lsrk').read_text()
+            tests=Path('oracle/moves.lsrk').read_text()
         elif name=='grouping':
             s=s[:s.index('record CpRowsChain:')]+s[s.index('fn cp_rows_pair'):s.index('fn cp_rows_blank')]+Path('remade.lsrk').read_text()+Path('site_types.lsrk').read_text()+owners.inline(Path('grouping.lsrk').read_text())
             tests=Path('oracle/grouping.lsrk').read_text()
@@ -56,6 +59,7 @@ def main(name,seed=None):
 
 
 seeds={
+    'moves':('if a!=b: positions','if a==b: positions'),
     'grouping':('if j!=i and candidate.name==prev:', 'if j!=i and candidate.name!=prev:'),
     'sequence':('visits[3*i+1]=i','visits[3*i+1]=0'),
     'payload':('return meta.key','return meta.body'),

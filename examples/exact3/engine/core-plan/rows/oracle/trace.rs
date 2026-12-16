@@ -91,6 +91,13 @@ fn structure(old:&[&str],new:&[&str],cap:usize,compact:bool){
     let mapped:Vec<_>=(0..=old.len()).map(|i|runs.map_old(i).map_or(0,|p|p+1)).collect();
     let indices:Vec<_>=new.iter().map(|id|runs.index_of(id,&r.at).unwrap()).collect();
     for (_,k) in &runs.inserted{p.kept.push((k.clone(),Some(kept(k,0))));}
+    if std::env::args().nth(1).as_deref()==Some("transfers"){
+        for (i,k) in changes.iter().rev(){
+            if i%2==0 && r.at.get(&k.identity).is_some(){p.kept.push((k.identity.clone(),Some(kept(&k.identity,0))));}
+        }
+        stage::check_transfers(&r,&p);
+        return
+    }
     let strategy=stage::strategy(&r,&p);
     let lis=increasing(&before);
     println!("{}",json!(["runs",old.len(),new.len(),cap,packed(&surviving),facts,packed(&runs.runs),inserts,p.dropped,flags,tracker.1.get(),identities,mapped,indices,strategy,before.iter().map(|i|i.unwrap_or(u32::MAX as usize)).collect::<Vec<_>>(),lis,edits]));
@@ -125,6 +132,18 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
     if print{println!("{}",json!(["code",code,p.slots.len(),deriving,n,pages,flats,changes,index,own]));}
 }
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("transfers"){
+        let mut state=12345u32;
+        let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);(state>>9) as usize};
+        let all=["","b","é","a/b","d","f","g","h","i","j","x","y"];
+        for i in 0..4096{
+            let mut ids=all;
+            if i%4!=0 {for j in 1..ids.len(){ids.swap(j,next()%(j+1));}}
+            let old=next()%10;
+            structure(&all[..old],&ids[..next()%13],old+next()%5,i%2==0);
+        }
+        println!("4096");return
+    }
     if std::env::args().nth(1).as_deref()==Some("groups"){println!("{}",check_groups());return}
     let plans=feeds();
     let page=&plans[0];

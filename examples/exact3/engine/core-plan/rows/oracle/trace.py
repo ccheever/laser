@@ -35,7 +35,7 @@ def prepare(src,work):
             Moves::Truncated(n)=>(2,n),
             Moves::Moved{after,..}=>(3,after.capacity()),
         }
-    }''')
+    }'''+Path('oracle/transfers.rs').read_text())
     shutil.copy('oracle/trace.rs',work)
 
 def harvest(src,work,run,mode,existing=None):

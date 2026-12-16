@@ -165,3 +165,12 @@ sites in its own subsequence. The adapter supplies string loans using
 indices from the result. A comparison against the private Rust grouping
 loop passed 4,096 generated batches. Mutation testing distinguished two
 occurrences with the same child index and two children on one occurrence.
+
+### Installation order
+
+The entries map now uses the K position owner. Instead of cloning and
+sorting inserted strings, K writes sources by destination and gives
+the host the exact position updates. In-place append passes an empty
+survivor table, so its work stays proportional to the tail. Generated
+comparisons use the original stage_order body and inspect the actual
+sources and capacity across 4,096 permutations and prefix changes.

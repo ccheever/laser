@@ -97,3 +97,16 @@ fails with `$LASER check repro/frames.lsrk` on Update 7.
 A K work stack needs the provider's shared graph and enclosing frame
 handles to suspend and resume that scope. Site lookup and grouping
 already run separately from the frame.
+
+### rows/install.rs — 329 lines
+
+Commit still needs a transferable loan for the staged Instances<Value>
+graph. The host swaps it into the mounted graph and retires the old
+entries. The adapter can plan the transfer with numeric indices, but
+cannot publish or retire the provider's values from a K record.
+`$LASER check repro/instances.lsrk` rejects even a byte loan.
+
+    K line 3: public record fields require a fixed-width integer, float, bool or shared record
+
+A graph owner offering commit/retire by shared handle would avoid
+embedding the loan. The scratch vectors transport those moves for now.
