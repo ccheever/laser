@@ -32,7 +32,8 @@ def build(args):
     return dict(command="laser build "+" ".join(args),approved=approved,residual=total-approved)
 
 def sources():
-    return "\n".join(Path(line).read_text() for line in Path("order").read_text().splitlines())
+    from providers import providers
+    return providers()+"\n".join(Path(line).read_text() for line in Path("order").read_text().splitlines())
 
 cargo = ["cargo","test","--offline","--locked","-p","exact-apple-tool","--test","text_styles"]
 def libraries():
@@ -61,6 +62,8 @@ def extract():
     body=body.replace("assert!(geometry(&good)", "record(&good); boundaries(&good); assert!(geometry(&good)")
     body=body.replace("assert!(geometry(&seed)", "record(&seed); assert!(geometry(&seed)")
     text+="fn harvested_geometry(){\n"+body
+    from fixtures import fixtures
+    text+=fixtures(tests)+Path("oracle/fixtures.rs").read_text()
     (work/"reference.inc").write_text(text)
 
 def harvest():
@@ -68,20 +71,9 @@ def harvest():
     args=libraries()
     (work/"reference.rs").write_bytes(Path("oracle/reference.rs").read_bytes())
     run(args+["reference.rs","-o","reference"])
-    return run(["./reference"])
+    return "\n".join(dict.fromkeys(run(["./reference"]).splitlines()))+"\n"
 
-def lit(h):
-    return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(h))+'"'
-
-def replay(rows):
-    result=[]
-    for i,(kind,*data,expected) in enumerate(rows):
-        names=["pairs","baselines","expected_baselines","pixels","expected_pixels"]
-        assert kind=="geometry" and len(data)==len(names)
-        params=", ".join(n+": "+lit(x) for n,x in zip(names,data))
-        body=f"return at_typography_geometry({params})=={expected}"
-        result.append(f"pub fn test_at_typography_{kind}_{i}() -> bool:\n\tfacets fuel\n\t{body}\n")
-    return "\n".join(result)
+from replay import replay
 
 def verify(source,rows):
     program=source+"\n"+replay(rows)

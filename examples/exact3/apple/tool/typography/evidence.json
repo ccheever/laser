@@ -6,8 +6,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build typography.lsrk --release --lean --static-lib libtypography.a --emit-abi abi",
-    "approved": 5,
-    "residual": 4
+    "approved": 128,
+    "residual": 73
   },
   "geometry_adapter": {
     "command": "rustc --test adapted.rs -L . -lstatic=typography; ./adapted --nocapture",
@@ -17,12 +17,12 @@
     "entries": 1,
     "refused": 1
   },
-  "source_sha256": "33a58ba1d8fa51932785e44b985ac5ea940fc50a7fcf9598840968739681216c",
+  "source_sha256": "8f1bda96ebccae3d8b730a4e060fe2792556275a8bb86cd8c481f07fea285b6a",
   "differential": {
     "oracle": "cargo test --offline --locked -p exact-apple-tool --test text_styles --no-run --message-format=json; rustc reference.rs; ./reference",
-    "vectors": 45,
+    "vectors": 319,
     "command": "laser test tests.lsrk --json --pilot-fuel 200000000",
-    "passed": 45,
+    "passed": 323,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -30,12 +30,12 @@
     ],
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
-      "approved": 50,
-      "residual": 4,
-      "passed": 45
+      "approved": 999,
+      "residual": 207,
+      "passed": 323
     },
     "refused": {
-      "inclusive tolerance": 1,
+      "inclusive tolerance": 4,
       "baseline array": 7,
       "pixel identity": 8
     }

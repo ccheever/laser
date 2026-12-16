@@ -69,4 +69,8 @@ fn boundaries(good: &Value) {
 
 fn main() {
     harvested_geometry();
+    line_height::collect();
+    paragraph::collect();
+    spacing::collect();
+    ink::collect();
 }
