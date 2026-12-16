@@ -1647,3 +1647,128 @@ python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
 independent reference check passed. A repeat with Node's compile cache
 in scratch passed the unchanged gate in 20.55 seconds, including all
 22 cap tests and 2,475 references with zero errors or unchecked links.
+
+## Restoring the combined check after the group handoff
+
+After fetching integration and checking for active group lanes, the
+lead took resources in f1b2fa18e0 and pacing in 0846c3ee3f. Only the
+two state fields changed in GROUPS.tsv. Seven groups remain open,
+three belong to the lead and reports is done. All 62 paths and every
+dependency stayed fixed. The 210 entries in LEAD-NOTES.md cover the
+waiting group and interface pairs in SEAMS.tsv. The 78 interfaces
+include 17 adopted and 61 published. The 49 arena bindings remain
+available. No coverage rung changed.
+
+### What changed in the checks
+
+The previous resource failure came from a change to the vendor file
+list and a change to the shared generator. Comparing the archived
+8e08fdaf01 and current programs gave identical 142,604-byte output
+and 111 passing tests per arm for each. All six K import graphs,
+the vector files and the original sweep results matched. The new
+[resource replay lock](resources/oracle/replay-lock.json) checks the
+old record, the full current vendor inventory, the generator and the
+emitted replay. The [resource comparison](resources/research.md)
+describes the 14 rejected changes and the seven equivalent faults in
+the original broad sample. All 48 provider files matched both their
+published bytes and the Git blob identifiers in vendor-revisions.tsv.
+
+The [pacing replay](pacing/research.md) now verifies 37 refusals from
+the afb487de6a run. The saved failures matched the published counts
+and the imported modules, vectors and 90,111-byte replay matched the
+earlier run. Nine stale inputs were rejected. The three fast stages
+passed 4, 12 and 62 positive tests on wasm32. A future sweep takes
+one changed provider at a time. No K or vector changed in this pass
+and no mutation sweep was repeated.
+
+### Clean builds
+
+With separate clean local clones and empty compiler caches,
+`./check.sh build` completed in 5.451 seconds at integration
+31a620780c and 7.736 seconds at lead revision 287b216805. After
+publishing both group records at f4be3fadda, a third clean clone took
+15.344 seconds. All three runs included eleven groups and invoked
+only the K build, checks and export inspection. The
+integration graph had 46 modules, 298 required exports and 942 of
+1,568 sites approved on each target. The lead graph had 52 modules,
+389 required exports and 1,525 of 2,324 sites approved on each
+target. The other 799 checks remain at runtime. Each required
+function occurred once on each target. The lead wasm32 file matched
+the 160,704 bytes recorded at afb487de6a. See the
+[clean build measurements](oracle/clean-builds.csv) for the hashes.
+
+### Combined check and pacing controls
+
+The full check at 287b216805 passed in 14 minutes 32 seconds. The
+ten child groups passed 819 tests against 6,695 observations on each
+of native O3, native ASan and UBSan, and Pilot. Reports added 138
+tests per arm. The joined checks added 50 schema tests, 151 shared
+tests, two presentation history tests and one link test per arm.
+That gives 1,161 tests per arm. All 266 recorded targeted refusals
+verified. The shared and history replays also passed on wasm32,
+including nine history snapshots. Both the copy and history records
+verified 40 refusals in 40 faults. The joined wasm32 checks exercised
+17 workgroup products, 85 counter traces including three short loans,
+and 64 texture traces with 1,024 invalid requests rejected.
+
+The joined adapter passed 247 Metal tests with five ignored and 60
+painter tests with seven ignored. The 36 Metal test and support files
+and 27 painter Rust files matched the pin in the root, pacing and
+resource workspaces. The 17 stock and mixed report cases agreed on
+706 frames, 275 commands, 230,717,184 wire bytes, 29 capability checks
+and six clock inputs. The driver checked 43 other cases individually,
+26 in archive, 14 in validation and three in native. Pacing rejected
+20 binding substitutions. Resources rejected 47 early returns and
+47 stock answers. The host layer lifecycle passed. The window
+instrument returned 77 because the display was asleep.
+
+The root driver rejected 91 bypasses. The 94 in the previous aggregate
+included three controls in the lead's original pacing adapter. The
+merged adapter replaced those functions with gm_pacing_start,
+gm_pacing_state and gm_link_take. Its binding checks exercise all three.
+For a direct comparison I ran the corresponding original tests separately
+against the joined workspace. With GM_WORK set to the directory of
+libgm_joined.a, include that directory in LIBRARY_PATH as in
+[native SDK setup](native/oracle/sdk.py). An initial manual invocation
+omitted it and failed before any test ran.
+
+```text
+ld: library 'gm_joined' not found
+error: could not compile `exact-gpu-metal` (build script) due to 1 previous error
+```
+
+Use `cargo test --offline --locked -p exact-gpu-metal --lib` in the
+scratch GPU workspace with each filter below. In its metal/src/pacing.rs,
+replace only the indicated result for the one trial, then restore it.
+The three tests passed together before and after the trials. Each
+individual substitution caused exit 101 at the listed assertion in
+the unchanged src/pacing_tests.rs.
+
+| Test filter | Result substituted in the Rust adapter | Assertion |
+|---|---|---|
+| a_link_that_fails_to_start_leaves_the_layer_on_next_drawable | Use 2 for the second gm_pacing_start call with both availability flags | Line 390 received a successful NextDrawable instead of an error |
+| without_the_link_class_the_layer_presents_through_next_drawable | Match on 0 in place of the gm_pacing_state result | Line 318 got DisplayLink instead of NextDrawable |
+| taking_an_update_resumes_a_paused_link | Use 0 for the gm_link_take action | Line 265 reported `a resumed link delivers` |
+
+These three separate trials do not count toward the 91 in evidence.json.
+
+### Verification at f4be3fadda
+
+The second full run used an archive of f4be3fadda with the newly
+published pacing and resource records. It passed in 13 minutes
+43 seconds. Each run had its own scratch GPU copies and Cargo
+targets, with Metal and painter rebuilt after cleaning those two
+packages from the dependency cache. Both checks used the same
+pinned compiler and Exact3 source. The stock and joined results,
+test counts, bypasses and all ten generated group digests agreed.
+Both joined wasm32 files matched the two lead clean builds.
+
+A recursive comparison of the aggregate JSON found exactly two
+differences. The published_evidence_sha256 fields for pacing and
+resources now refer to the updated records. Each matches both the
+respective checked-in file and its isolated regeneration. All ten
+published digests matched the checkout. The [aggregate evidence](evidence.json)
+is the unedited output of the second run. The 22:41 Pacific sync
+found no newer integration changes. The outstanding ownership work
+is listed by group in [BLOCKERS.md](BLOCKERS.md) and by external
+interface in [NEEDS.md](NEEDS.md).
