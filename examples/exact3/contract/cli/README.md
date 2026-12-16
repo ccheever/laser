@@ -14,13 +14,24 @@ See [stable K exports](EXPORTS.md) for signatures and
 The root starts with `./check.sh --shared`, which joins all shared K
 modules and their clients and executes each test natively and on Wasm.
 
+Run `python3 -B oracle/seams.py` in the same lane environment to
+check the index against the pinned source paths, lengths, order and
+published API list. Its totals separate overlapping CLI assignments
+from the web and terminal host rows. The [web consumer](EXPORTS.md#web-source-locations-symbols-and-checker-facts)
+uses typed source locations, definitions and resolved references.
+The [terminal consumer](EXPORTS.md#terminal-contract-result-for-hosttui-stub)
+receives a typed plan view and its encoded payload or the ordered
+diagnostics of a failed stage. These interfaces are available to
+consumers independently of a complete compiler port.
+
 ## Current implementation
 
-The lead owns render, [paths](paths/README.md), [agent](agent/README.md)
-and [grants](grants/README.md).
+The lead owns [paths](paths/README.md). Render, [agent](agent/README.md)
+and [grants](grants/README.md) are open for staffing.
 K implements the render sources, SDK checkout discovery, tool faces,
-agent manifests, their platform projections, grant readers and grant diagnostics. Partial work includes workspace
-budgets, directory walks, import resolution and package manifest reading. Other
+agent manifests, their platform projections, grant readers, grant diagnostics,
+workspace budgets and directory walks. Import resolution and package
+manifest reading are partial. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 007](vendor/base/).
@@ -126,11 +137,11 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,718 | 231 |
-| Paths | 4,379 | 1,698 |
-| Agent | 2,160 | 792 |
-| Grants | 2,438 | 512 |
-| Shared | 309 | 0 |
+| Root and render | 1,923 | 231 |
+| Paths | 5,205 | 1,890 |
+| Agent | 2,395 | 791 |
+| Grants | 2,444 | 512 |
+| Shared | 714 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

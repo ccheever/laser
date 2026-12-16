@@ -1017,3 +1017,42 @@ group replay passed 1,812 tests on each target and rejected all 49
 bypass and replacement controls. Of 440 mutations, 429 were refused
 and 11 have explanations in paths/mutation-survivors.tsv. None timed
 out. This closes workspace_policy.rs at rung 2.
+
+### Shared clients after handoff
+
+The 149 frozen declarations are reachable through a relative link
+under shared. This avoids two copies of a record layout. The 58 shared
+modules now expose 459 public records and functions when the frozen
+records are included. The 67 tracked operations cover 42 distinct CLI
+rows and eight external rows. The two host-facing checks use source
+and symbol leases, or a terminal plan and an ordered error batch.
+The terminal fixture compares 317 bytes on success and two locations
+on refusal. Empty diagnostic suffixes and zero-sized byte and code
+pools exposed differences in the first mutation sample. Tests now
+exercise those exact bounds.
+
+The latest shared join passed 124 checks per target. The samples
+rejected 2,253 of 2,275 changes with 22 documented survivors and no
+timeouts. All six remaining requests passed their final samples,
+including the repeated-child tree index, the empty line table and the
+manifest client's undeclared and absent-name paths. Each operation
+was committed after its own successful join.
+
+### Resolver and test data
+
+The two built-in bodies were originally lent to the Rust adapter by
+the pinned include_str constants. They now occupy 22,269 source bytes
+in K. The test generator reads the original files independently.
+The adapter retains static loans after the K copy succeeds. A first
+mutation sample left four boundary changes alive. Explicit probes
+for short prefixes, watcher path resumption and package ends rejected
+all four on rerun.
+
+The first asset build across modules could not confirm the no_alloc
+certificate on plan_is_portable_asset_path. Linking text twice led
+to duplicate ABI exports. The final replay uses one base text unit
+and keeps the predicate in it for the duration of both runs. The 29
+asset inputs supplied 75 filesystem reads and one source-only loan.
+Their 32 ordered watch paths and 17 parser diagnostics exercise
+production K from the CLI, lower and plan owners. The underlying
+syntax and SVG parsers remain reference producers in this replay.

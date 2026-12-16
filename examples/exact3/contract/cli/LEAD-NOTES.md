@@ -14,6 +14,15 @@ a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
 
+## Published interfaces
+
+At f81c6e78ee all 67 requested interfaces are available. There are 50
+published entries and 17 with observed adoption. These counts include
+eight consumer files from web and host/tui-stub. Use
+`python3 -B oracle/seams.py` to validate the assigned sizes and
+record names. Neither publication nor adoption alone marks a source
+file complete.
+
 ## Group handoff
 
 The lead is working on paths. All other rows are ready to start.
@@ -257,8 +266,10 @@ Replace the `refused` closure in `src/reach.rs` and the equivalent
 app phase, K-selected ID and message, default span, manifest path and
 empty related list. For `src/publication.rs` replace `output_error` at
 each failed completion with the K-selected output path and error text.
-Keep the first failure while continuing the rollback requests. Typed
-journal failures and auth and hatch providers remain open.
+Keep the first failure while continuing the rollback requests. For journal
+failures retain the producer's error and use the transaction cursor.
+The published auth and hatch operations above consume the resulting
+manifest and Plan loans.
 
 ## proof
 
