@@ -1,0 +1,87 @@
+from "frame_names.lsrk" import ClMotionNames, cl_frame_names, cl_motion_load, cl_motion_find, cl_motion_reserve, cl_motion_admit
+from "records.lsrk" import PlanBytes, PlanStrings, PlanTable, PlanText, PlanSession
+from "builder.lsrk" import plan_strings_new
+from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_finish
+
+@export_abi
+pub fn cl_frame_names_guard(op, value: u32) -> bool:
+  facets fuel
+  var builder: u32=6
+  var span: u32=9
+  if op==0: builder=value
+  if op==1: span=value
+  var job=cl_frame_names(generation: 5, builder:)
+  var names: FixedArray[u8,4]=fixed_new()
+  var decls: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,48]=fixed_new()
+  return cl_motion_reserve(edit job:, generation: 5, builder:, span:, name: b"fade", edit names: names.as_mut_slice(), decls: decls.as_slice(), edit dst: dst.as_mut_slice())==0 and job.span==span and job.builder==builder and job.generation==5
+
+// A reservation may be completed with a reduced loan. A bad loan
+// must fail before interning on the intentionally empty builder.
+fn cl_frame_short(mode: u32) -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var job=cl_frame_names(generation: 5, builder: 6)
+  var names: FixedArray[u8,4]=fixed_new()
+  var decls: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,48]=fixed_new()
+  let key=b"fade"
+  var n: u32=4
+  if mode==4: n=0
+  if cl_motion_reserve(edit job:, generation: 5, builder: 6, span: 8, name: key.take(n), edit names: names.as_mut_slice(), decls: decls.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  var d: u32=3
+  dst[0]=97
+  if mode==0: d=2
+  if mode==1: n=3
+  if mode==2: dst[0]=255
+  let rc=cl_motion_admit(edit job:, generation: 5, builder: 6, span: 8, result: 1, cancel: false, names: names.as_slice().take(n), dst: dst.as_slice().take(1), edit decls: decls.as_mut_slice().take_mut(d), edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:)
+  if job.count!=0 or job.span!=8: return false
+  if mode<3: return rc==3 and pool.count==0
+  return rc==2
+
+@export_abi
+pub fn cl_frame_names_capacity() -> bool:
+  facets fuel
+  for i in 0..<5:
+    if not cl_frame_short(mode: i): return false
+  let none: u32=4294967295
+  var job=cl_frame_names(generation: 5, builder: 6)
+  var names: FixedArray[u8,4]=fixed_new()
+  var decls: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,48]=fixed_new()
+  var book=forma_folds_create()
+  var data: FixedArray[u8,24]=fixed_new()
+  if forma_folds_begin(edit book:, design: 1, probe: 2, tuples: 1, edit dst: data.as_mut_slice())==0: return false
+  if forma_folds_finish(edit book:, edit dst: data.as_mut_slice())==0: return false
+  if cl_motion_load(edit job:, generation: 5, book:, data: data.as_slice().take(23), design: 1, probe: 2, edit tokens: dst.as_mut_slice()): return false
+  if not cl_motion_load(edit job:, generation: 5, book:, data: data.as_slice(), design: 1, probe: 2, edit tokens: dst.as_mut_slice()): return false
+  if job.tokens!=0 or job.size!=0: return false
+  if cl_motion_reserve(edit job:, generation: 5, builder: 6, span: 8, name: b"\xff", edit names: names.as_mut_slice(), decls: decls.as_slice(), edit dst: dst.as_mut_slice())!=none: return false
+  for i in 0..<4:
+    var n: u32=4
+    var d: u32=3
+    var gen: u64=5
+    var b: u32=6
+    if i==0: n=3
+    if i==1: d=2
+    if i==2: gen=4
+    if i==3: b=5
+    if cl_motion_reserve(edit job:, generation: gen, builder: b, span: 8, name: b"fade", edit names: names.as_mut_slice().take_mut(n), decls: decls.as_slice().take(d), edit dst: dst.as_mut_slice())!=none: return false
+    if job.span!=none or job.pending!=0: return false
+    job.end=4
+    job.count=1
+    decls[0]=0
+    decls[1]=4
+    decls[2]=15
+    if cl_motion_find(job:, generation: gen, builder: b, names: names.as_slice().take(n), decls: decls.as_slice().take(d), name: names.as_slice())!=none: return false
+    if cl_motion_reserve(edit job:, generation: gen, builder: b, span: 8, name: b"fade", edit names: names.as_mut_slice().take_mut(n), decls: decls.as_slice().take(d), edit dst: dst.as_mut_slice())!=none: return false
+    job.end=0
+    job.count=0
+  return true
