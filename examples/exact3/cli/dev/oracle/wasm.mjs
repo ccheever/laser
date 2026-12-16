@@ -97,4 +97,17 @@ for(const len of [0,1,5,6])for(const i of [0,1]){
     const meta=words(1,Array(len).fill(0))
     num(k.laser_xcli_watch_probe(i,1,meta,words(0,[1,0,0,0,1,0,0,0,0,0]),base),i||len<6?-1:0)
 }
+// The time payload is unspecified if the provider has no mtime.
+num(k.laser_xcli_watch_put(0,put(3,'/f'),words(2,[1,7,5,0,3,9]),words(0,Array(10).fill(0)),view(1,2),base),0)
+assert.equal(m.readBigUInt64LE(start(0)+64),0n)
+assert.equal(m.readBigUInt64LE(start(0)+72),0n)
+for(const [task,op,pending,stored,depth,f,s,n] of [
+    [4,0,0,4,0,5,7,6],[0,19,19,0,0,5,7,6],[0,0,1,0,0,5,7,6],
+    [2,8,8,2,0,5,7,6],[1,9,9,0,0,5,7,6],[2,11,11,2,1,5,7,5],
+    [2,0,0,2,0,4,7,6],[2,0,0,2,0,5,6,6]]){
+    for(const [i,x] of [pending,0,0,depth,stored].entries())m.writeUInt32LE(x,start(0)+4*i)
+    assert.equal(k.laser_xcli_watch(task,op,0,0,0,1,put(1,'app'),words(2,Array(n).fill(0)),view(0,f),words(3,Array(s).fill(0)),base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    calls++
+}
 console.log(calls)

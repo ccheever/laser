@@ -529,3 +529,8 @@ OR on the same line. Invalid bytes in each argument now refuse all
 three when replayed separately. Short buffers and a missing size
 slot are checked directly for six result forms. The unchanged Wasm
 run made 5,677 calls.
+
+The complete group rerun matched the Rust captures, passed 1,653
+cases per backend and 5,677 Wasm calls, and rejected 222 directed
+mutations. The native Lean counts were 2,428 approved and 1,065
+residual. The Wasm counts were 4,950 and 1,149.

@@ -101,7 +101,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 5336.754,
+    "elapsed_ms": 3040.251,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -637,7 +637,7 @@
     ]
   },
   "wasm32": {
-    "calls": 1071,
+    "calls": 1080,
     "approved": 442,
     "residual": 216
   },

@@ -88,3 +88,12 @@ named input lifetime. Check alias rejection when a caller wants
 to compact the table during a borrow. Compare the generated bounds
 checks and timing of a large sorted insertion with the existing
 offset implementation before adopting the change.
+
+## Watch boundary checks
+
+The first pair of sweeps caught 39 store faults and 36 controller
+faults out of 40 each. Added cases include unused time payloads
+with no modification time, short completions, mismatched requests
+and directory stack underflow. The rerun caught 40 and 39 with no
+timeouts. The remaining header comparison cannot change the result.
+See ../mutation-survivors.tsv. The dev rerun made 1,080 Wasm calls.

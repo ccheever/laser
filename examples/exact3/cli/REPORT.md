@@ -2,11 +2,21 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:05 Pacific
+
+The full feedback rerun matched 1,653 cases per backend, made
+5,677 Wasm calls and refused all 222 directed faults. The watch
+sweeps caught 79 of 80 automatic changes with one equivalent
+header comparison. Before correcting the optional booleans the CLI
+passed 166 stock tests and 164 adapted tests. The verifier matched
+24 passes, two failures and seven ignored on both arms. That
+snapshot did not include the watcher.
+
 ## December 15, 22:01 Pacific
 
 Watch is partial at rung 2. The controller matched two private tests
 and 247 edits across 18 sequences. The dev suite passed 130 tests
-per backend, 1,071 Wasm calls and 31 directed mutations. The Rust
+per backend, 1,080 Wasm calls and 31 directed mutations. The Rust
 macOS provider and the remaining path cases are in dev/research.md.
 The preview server and command runner remain.
 
