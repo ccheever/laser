@@ -18,6 +18,22 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Icon identity and publication at 9103dc16d5.** The group now
+uses the shared catalog for names, nonempty SF aliases, ordered
+exports, refusals, subsequent uses and retention. Its key projections
+consume 256 exclusive ends per window. Application and package payloads
+and app manifests all use the shared read owner. The separate
+read_confined API and leaves probe still drive the underlying confined
+protocol directly.
+
+Please keep a single interned text owner, ClResolved and ClTarget
+arenas, the two name lists, live catalog and scratch slots with LowerCx.
+The Rust owner exposes immutable string lists to each query. There is
+no field for a retained index or a revision key. Target filtering must
+still preserve all original target ordinals. Both manifest parsing and
+form indexing need source offsets beyond the packed u32 loan. Windowing
+the index alone cannot address those bytes.
+
 **Fonts and row checks at 9103dc16d5.** The font lookup now uses
 ClAssetCatalog kinds 5 through 8, updated after each insertion. Please
 lend a retained catalog and interned key owner through the Lowerer

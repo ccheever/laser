@@ -114,7 +114,8 @@ fn main() {
                 &mut refused,
                 &mut kept,
                 &mut header,
-                &mut slots
+                &mut slots,
+                &mut vec![0; 16 * n + 2]
             )
             .unwrap()
         );

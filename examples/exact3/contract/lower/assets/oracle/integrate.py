@@ -18,6 +18,11 @@ def workspace(tree,work):
 # A successful FFI call with a different valid result must also be
 # observable. This catches an adapter that only unwraps the status.
 private_faults={
+    'cl_icons_named': ('out_ret==0','out_ret=u32::MAX'),
+    'cl_icons_used': ('out_ret','out_ret=false'),
+    'cl_icons_is_refused': ('out_ret','out_ret=false'),
+    'cl_icons_kept': ('out_ret>0 && out_ret!=u32::MAX','out_ret=0'),
+    'cl_assets_icon_commit': ('out_ret && header[2]>0','header[2]=0'),
     'cl_assets_font_walk': ('leaves && out_ret>0','out_ret=0'),
     'cl_assets_measure': ('out_ret>>32!=4294967295','out_ret=0xffffffff00000000u64'),
     'cl_replace_family': ('answer.first()==Some(&91)','answer[0]=92'),

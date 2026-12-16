@@ -86,17 +86,19 @@ pub fn test_cl_assets_icon_names() -> bool:
   if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"b",edit slots: slots.as_mut_slice())!=1: return false
   if cl_icons_declare(text: b"ab",ends: e,written: e,line: 3,source: 3,form: b"c",edit slots: slots.as_mut_slice())!=CL_NONE-1: return false
   if cl_assets_duplicate(first: b"a",name: b"b",edit dst: dst.as_mut_slice())==CL_NONE or not dst.as_slice().eq_at(0,b"`a` and `b` have identical icon sources: alias one to the other (`b = a`)"): return false
-  if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/y")!=1 or cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/")!=CL_NONE: return false
-  if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"a")!=0: return false
+  var scratch_keys: FixedArray[u32,8]=fixed_new()
+  var scratch_index: FixedArray[u64,24]=fixed_new()
+  if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/y",flags: b"\x00\x00",edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=1 or cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"sf/",flags: b"\x00\x00",edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=CL_NONE: return false
+  if cl_icons_named(names: b"ab",labels: e,sf: b"xy",ends: e,key: b"a",flags: b"\x00\x00",edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=0: return false
   if not cl_icons_role_or_accessory(direct: false,role: b"info") or cl_icons_role_or_accessory(direct: false,role: b"other"): return false
   if not cl_icons_role_or_accessory(direct: true,role: b"other"): return false
-  if cl_icons_used(used: b"ab",ends: e,name: b"a") or not cl_icons_used(used: b"ab",ends: e,name: b"x"): return false
+  if cl_icons_used(used: b"ab",ends: e,name: b"a",edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice()) or not cl_icons_used(used: b"ab",ends: e,name: b"x",edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice()): return false
   var selected: FixedArray[u32,2]=fixed_new()
-  if cl_icons_kept(used: b"ab",ends: e,computed: false,names: b"ac",labels: e,edit selected: selected.as_mut_slice())!=1 or selected[0]!=0: return false
-  if cl_icons_kept(used: b"ab",ends: e,computed: true,names: b"ac",labels: e,edit selected: selected.as_mut_slice())!=2 or selected[1]!=1: return false
+  if cl_icons_kept(used: b"ab",ends: e,computed: false,names: b"ac",labels: e,flags: b"\x00\x00",edit selected: selected.as_mut_slice(),edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=1 or selected[0]!=0: return false
+  if cl_icons_kept(used: b"ab",ends: e,computed: true,names: b"ac",labels: e,flags: b"\x00\x00",edit selected: selected.as_mut_slice(),edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=2 or selected[1]!=1: return false
   // a and c collide modulo two. Preserve the declaration order.
-  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,edit selected: selected.as_mut_slice())!=2 or selected[0]!=0 or selected[1]!=1: return false
-  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,edit selected: selected.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,flags: b"\x00\x00",edit selected: selected.as_mut_slice(),edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=2 or selected[0]!=0 or selected[1]!=1: return false
+  if cl_icons_kept(used: b"ac",ends: e,computed: false,names: b"ca",labels: e,flags: b"\x00\x00",edit selected: selected.as_mut_slice().take_mut(1),edit slots: scratch_keys.as_mut_slice(),edit index: scratch_index.as_mut_slice())!=CL_NONE: return false
   if cl_assets_append_refused(text: b"aa",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=2 or ranges[2]!=1 or ranges[3]!=2 or not dst.as_slice().eq_at(0,b"aa"): return false
   if cl_assets_append_refused(text: b"a",ends: e,edit dst: dst.as_mut_slice(),edit ranges: ranges.as_mut_slice())!=CL_NONE: return false
   return cl_assets_dir(i: 3,edit dst: dst.as_mut_slice())==7 and dst.as_slice().eq_at(0,b"windows") and cl_assets_dir(i: 4,edit dst: dst.as_mut_slice())==0

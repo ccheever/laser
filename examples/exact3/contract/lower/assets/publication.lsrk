@@ -19,46 +19,43 @@ pub fn cl_assets_manifest(attempt: u32, admitted,root: bool, edit path: Slice[u8
 // declarations append to the existing refusals. The kept list replaces
 // the previous one. Both outputs are ordinals into the borrowed lists.
 @export_abi
-pub fn cl_assets_icon_commit(names: Slice[u8], ends: Slice[u32], resolved: Slice[u8], labels: Slice[u32], exported: Slice[u8], edit refused: Slice[u32], edit kept: Slice[u32], edit header: Slice[u32], edit slots: Slice[u32]) -> bool:
-  facets no_gc, fuel
+pub fn cl_assets_icon_commit(names: Slice[u8], ends: Slice[u32], resolved: Slice[u8], labels: Slice[u32], exported: Slice[u8], edit refused: Slice[u32], edit kept: Slice[u32], edit header: Slice[u32], edit slots: Slice[u32], edit index: Slice[u64]) -> bool:
+  facets fuel
   if header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len: return false
-  var n: u32=0
+  if as_u64(ends.len)+as_u64(labels.len)>=4294967294: return false
+  var icons: Arena[ClResolved]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  if not cl_assets_icon_rows(text: resolved,ends: labels,kind: 0,edit slots:,edit icons:,edit ids: used): return false
+  // Missing keys need only retain their written ordinals for this
+  // transaction. They occupy a disjoint range after the resolved IDs.
   var at: u32=0
-  for i in 0..<slots.len: slots[i]=0
-  for i in 0..<labels.len:
-    let end=labels[i]
-    if end<at or end>resolved.len: return false
-    let found=cl_assets_probe(text: resolved,ends: labels,key: resolved.take(end).tail(at),insert: i,edit slots:)
-    if found==CL_NONE-1: return false
-    at=end
-  at=0
   for i in 0..<ends.len:
     let end=ends[i]
     if end<at or end>names.len: return false
     let name=names.take(end).tail(at)
     if not cl_text(name): return false
-    let hit=cl_assets_probe(text: resolved,ends: labels,key: name,insert: CL_NONE,edit slots:)
+    let hit=cl_assets_icon_id(text: resolved,ends: labels,key: name,edit slots:)
     if hit==CL_NONE-1: return false
-    if hit==CL_NONE:
-      refused[n]=i
-      n+=1
+    refused[i]=hit
+    if hit==CL_NONE: refused[i]=labels.len+1+i
     at=end
-  if at!=names.len or n>CL_NONE-header[1]: return false
+  if at!=names.len: return false
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var rejected: Arena[u32]=arena_new(0)
+  let state=cl_catalog_build(edit slots: index,generation: 1,empty: 0,icons:,targets:,stacks:,written: refused.take(ends.len),exported:,edit used:,edit refused: rejected)
+  if not state.live or state.refused>CL_NONE-header[1]: return false
+  for i in 0..<rejected.len: refused[i]=rejected.at(i)-labels.len-1
   var count: u32=0
-  at=0
   for i in 0..<labels.len:
-    let end=labels[i]
-    if end<at or end>resolved.len or exported[i]>1: return false
-    if not cl_text(resolved.take(end).tail(at)): return false
-    at=end
     if exported[i]!=0:
+      if count>=used.len or used.at(count)!=icons.at(i).name: return false
       kept[count]=i
       count+=1
-  if at!=resolved.len: return false
-  header[0]=labels.len
-  header[1]+=n
-  header[2]=count
-  header[3]=0
+  header[0]=state.icons
+  header[1]+=state.refused
+  header[2]=state.used
+  header[3]=as_u32(state.computed)
   return true
 
 // Resolve a list cache hit first. Otherwise request each member's single

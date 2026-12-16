@@ -1,0 +1,104 @@
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_find, cl_catalog_mark, cl_catalog_kept
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+from "types.lsrk" import ClResolved, ClTarget, ClCompletion
+
+// Project one key domain. Intern by first ordinal with zero reserved
+// for the empty string. Handles for unqueried fields stay opaque.
+// Each word is one exclusive text end. Carry the previous end between
+// pages, including across zero-length spellings.
+fn cl_assets_icon_rows(text: Slice[u8], ends: Slice[u32], kind: u32, edit slots: Slice[u32], edit icons: Arena[ClResolved], edit ids: Arena[u32]) -> bool:
+  facets fuel
+  if kind>3 or ends.len==CL_NONE: return false
+  for i in 0..<slots.len: slots[i]=0
+  let n=as_u64(ends.len)
+  var w=cl_window_begin(generation: 1,serial: 0,handle: 0,length: n,start: 0,size: n,stride: 1,text: false)
+  var start: u32=0
+  while w.phase==0:
+    if cl_window_issue(edit state: w,capacity: 256)!=1: return false
+    let q=w.request
+    let base=as_u32(q.offset)
+    let words=ends.tail(base).take(q.length)
+    let reply=ClCompletion(generation: 1,serial: q.serial,error: 0,handle: 0,count: words.len,data: base)
+    if cl_window_offer(edit state: w,reply:,bytes: b"",words:,cancel: false)!=2: return false
+    for j in 0..<w.used:
+      let end=words[j]
+      if end<start or end>text.len: return false
+      let key=text.take(end).tail(start)
+      if not cl_text(key): return false
+      let i=base+j
+      let found=cl_assets_probe(text:,ends:,key:,insert: i,edit slots:)
+      if found==CL_NONE-1: return false
+      var id=i+1
+      if found!=CL_NONE: id=found+1
+      if key.len==0: id=0
+      if kind>=2:
+        if not ids.push(id): return false
+      else:
+        var name=id
+        var sf: u32=0
+        if kind==1:
+          name=0
+          sf=id
+        if not icons.push(ClResolved(name:,sf:,view_box: i,path: i,svg: i)): return false
+      start=end
+    let phase=cl_window_release(edit state: w,generation: 1,serial: q.serial,data: base,cancel: false)
+    if phase!=0 and phase!=3: return false
+  return w.phase==3 and start==text.len
+
+// The index was built from the same spelling loan. A miss has no
+// handle, even for an empty string, unless that spelling was interned.
+fn cl_assets_icon_id(text: Slice[u8], ends: Slice[u32], key: Slice[u8], edit slots: Slice[u32]) -> u32:
+  facets fuel
+  if ends.len==0: return CL_NONE
+  let hit=cl_assets_probe(text:,ends:,key:,insert: CL_NONE,edit slots:)
+  if hit>=ends.len: return hit
+  if key.len==0: return 0
+  return hit+1
+
+fn cl_assets_icon_lookup(text: Slice[u8], ends: Slice[u32], key: Slice[u8], kind: u32, flags: Slice[u8], edit slots: Slice[u32], edit index: Slice[u64]) -> u32:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var ids: Arena[u32]=arena_new(0)
+  if not cl_assets_icon_rows(text:,ends:,kind:,edit slots:,edit icons:,edit ids:): return CL_NONE-1
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var state=cl_catalog_build(edit slots: index,generation: 1,empty: 0,icons:,targets:,stacks:,written: ends.take(0),exported: flags,edit used:,edit refused:)
+  if not state.live: return CL_NONE-1
+  for i in 0..<ids.len:
+    if kind==3:
+      if not cl_catalog_mark(edit state:,edit slots: index,generation: 1,name: ids.at(i),refusal: true,edit names: refused): return CL_NONE-1
+    else:
+      if not cl_catalog_mark(edit state:,edit slots: index,generation: 1,name: ids.at(i),refusal: false,edit names: used): return CL_NONE-1
+  let name=cl_assets_icon_id(text:,ends:,key:,edit slots:)
+  if name>=CL_NONE-1: return name
+  return cl_catalog_find(state:,edit slots: index,generation: 1,kind:,name:)
+
+fn cl_assets_icon_keep(used: Slice[u8], ends: Slice[u32], computed: bool, names: Slice[u8], labels: Slice[u32], flags: Slice[u8], edit selected: Slice[u32], edit slots: Slice[u32], edit index: Slice[u64]) -> u32:
+  facets fuel
+  if selected.len<labels.len: return CL_NONE
+  var icons: Arena[ClResolved]=arena_new(0)
+  var marked: Arena[u32]=arena_new(0)
+  if not cl_assets_icon_rows(text: names,ends: labels,kind: 0,edit slots:,edit icons:,edit ids: marked): return CL_NONE
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var state=cl_catalog_build(edit slots: index,generation: 1,empty: 0,icons:,targets:,stacks:,written: ends.take(0),exported: flags,edit used: marked,edit refused:)
+  if not state.live: return CL_NONE
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>used.len: return CL_NONE
+    let id=cl_assets_icon_id(text: names,ends: labels,key: used.take(end).tail(at),edit slots:)
+    if id==CL_NONE-1: return CL_NONE
+    if id!=CL_NONE and not cl_catalog_mark(edit state:,edit slots: index,generation: 1,name: id,refusal: false,edit names: marked): return CL_NONE
+    at=end
+  if at!=used.len: return CL_NONE
+  if computed and not cl_catalog_mark(edit state:,edit slots: index,generation: 1,name: CL_NONE,refusal: false,edit names: marked): return CL_NONE
+  var n: u32=0
+  for i in 0..<icons.len:
+    if cl_catalog_kept(state:,edit slots: index,generation: 1,icons:,id: i):
+      selected[n]=i
+      n+=1
+  return n

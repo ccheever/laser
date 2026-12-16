@@ -35,3 +35,4 @@ plan_profiles.lsrk
 windows.lsrk
 read_pages.lsrk
 font_requests.lsrk
+icon_catalog.lsrk
