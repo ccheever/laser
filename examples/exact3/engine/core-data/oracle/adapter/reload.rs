@@ -57,8 +57,8 @@ pub fn queued_work_count(book: &dyn Book) -> usize {
     let (calls, http) = data.map_or((0, 0), |d| (d.issued.len(), d.http.len()));
     crate::k::cd_queued_work_count(
         data.is_some(),
-        calls.try_into().unwrap(),
-        http.try_into().unwrap(),
+        calls as u64,
+        http as u64,
     )
     .unwrap() as usize
 }
