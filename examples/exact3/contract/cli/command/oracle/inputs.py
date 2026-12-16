@@ -42,3 +42,11 @@ def generate(work,rust):
     text='\n'.join(tests)
     (work/'inputs.sha256').write_text(hashlib.sha256((text+'\n'.join(roster)).encode()).hexdigest()+'\n')
     (work/'inputs_test.lsrk').write_text(text)
+
+def wasm(work):
+    # The TOML producer certifies the parser together with base_float.
+    # Join the same provider closure to retain the no_alloc proof.
+    names=('fields','text','number','radix','pull','json','reader','dispatch','options','inputs_test')
+    pieces=[(work/(name+'.lsrk')).read_text() for name in names]
+    assert all(line.split('"')[1][:-5] in names for part in pieces for line in part.splitlines() if line.startswith('from '))
+    (work/'joined_test.lsrk').write_text('\n'.join(re.sub('(?m)^from .*\n','',part).expandtabs(2) for part in pieces))

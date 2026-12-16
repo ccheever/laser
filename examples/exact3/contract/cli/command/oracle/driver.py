@@ -45,7 +45,12 @@ def main():
     g.evidence['wasm_vectors']=wasm.strip()
     for module in ('tokens','round','results','inputs'):
         replay(module)
-        if module!='tokens':g.wasm_replay(module+'_wasm',(module,))
+        if module=='inputs':
+            import inputs
+            inputs.wasm(g.work)
+            g.wasm_replay('inputs_wasm',('joined',))
+        elif module!='tokens':
+            g.wasm_replay(module+'_wasm',(module,))
     controls.run(arguments=False,additional=[
         ('protocol','inputs',[
             ('if n<=0: return false','if n>0: return false'),
