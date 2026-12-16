@@ -101,8 +101,18 @@ def audit():
 def finish():
     import mutate, suites
     evidence=json.loads((work/'local.json').read_text())
-    evidence['mutations']=dict(command="kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
-                                files=mutate.results(),equivalence='mutation-survivors.tsv',
+    samples=mutate.results()
+    for name,row in samples.items():
+        stem=name.removesuffix('.lsrk')
+        assert row['pin']==evidence['compiler'] and row['tried']==40,name
+        if stem in mutate.earlier:
+            row['fast']=True
+            row['first']='python3 -B oracle/focused.py '+stem
+        elif row['fast']:
+            guard='python3 -B oracle/index_limit.py && ' if stem=='scripts' else ''
+            row['first']=guard+'python3 -B oracle/fast.py '+stem
+    evidence['mutations']=dict(command="kmutate FILE --jobs 2 --fast FIRST --root . --max 40 --run './check.sh replay' --out FILE.tsv",
+                                files=samples,equivalence='mutation-survivors.tsv',
                                 storage_guard='python3 -B oracle/capacity.py',driver='oracle/mutate.py')
     evidence['integration']=suites.collect()
     evidence['group_build']=json.loads((work/'joined.json').read_text())

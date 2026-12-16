@@ -68,14 +68,25 @@ census entries once. The owner keeps field tags separate and compares
 UTF-8 keys as bytes. A comparison uses a transient loan from the second
 owner. A paired edit creates an independent candidate, adds the paired
 name and emits the scheme rule. The caller drops refused candidates.
-No shape map or verdict cache is retained by Rust on this path.
+For a single native table Rust keeps no shape map or verdict cache.
+
+Large fields use [script pages](oracle/adapter/pages.rs), the
+[import directory](oracle/adapter/imports.rs) and
+[style pages](oracle/adapter/styles.rs). To bound generated owner loans,
+the adapter switches before a script charge exceeds 1 GiB, an import
+buffer exceeds 256 MiB or a style charge exceeds 64 MiB. Script and
+style charges include row space. Rust owns the directories and the
+cross-page comparison, ordering and accounting. For edit Values a
+separate 8 MiB budget includes metadata. K emits the table envelope
+and ordered fields. Rust fills large fields from smaller K documents.
 
 The Rust side still keeps Arc revisions, host paths and borrowed text,
 asset and paint handles. It runs std::fs calls, timing, Contract sessions
 and publication. The [Value adapter](oracle/adapter/payload.rs) lends
 style, site, Shift and dial fields. It converts resolved K events into
-serde_json::Value. It retains exact floats, nulls and deep typed subtrees
-during conversion. The K imports come from the web lead’s base modules.
+serde_json::Value. K writes and reads exact quarter steps from −1 to 1
+through float tag 11. The host retains other pre-existing floats, nulls
+and subtrees at depth 120 during conversion. The K imports come from the web lead’s base modules.
 See [the remaining typed input requirements](NOTES.md). Dependency diagnostics
 and file errors also have host formatting. The full web suite exercises
 a smaller adapter. See [notes for the lead](NOTES.md) and the
@@ -114,6 +125,14 @@ for scripts, verdicts, imports and shape data. It also renders refusals in K. Th
 fixtures stay separate. Every configuration uses a scratch copy of web.
 The supplemental run also stages a private copy of forma. The reference
 and every original Rust test file stay untouched.
+
+The [return probes](oracle/challenge.py) run Cargo-built test binaries
+twice per challenge. Each selected baseline must pass. Changing the
+successful K return must make the same test fail. A separate Cargo
+build runs a deliberately defective pair_color that calls K and uses
+the pinned Rust decision. The wire test must catch it even though the
+ordinary paired-sheet result is right. The file inventory is checked
+after the Cargo calls.
 
 
 ## Evidence boundaries
