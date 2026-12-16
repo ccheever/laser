@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/queue.rs,671,src,untouched,0,,Interface only
+loop/src/queue/merge_tests.rs,103,test,untouched,0,,Interface only
+loop/src/queue/tests.rs,667,test,untouched,0,,Interface only
+loop/src/queue/tests/regressions.rs,255,test,untouched,0,,Interface only
+loop/tests/queue_receipts.rs,1119,test,untouched,0,,Interface only
+loop/tests/queue_receipts/landing_timing.rs,167,test,untouched,0,,Interface only
+loop/tests/queue_receipts/preview.rs,1002,test,untouched,0,,Interface only
