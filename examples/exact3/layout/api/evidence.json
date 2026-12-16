@@ -16,7 +16,7 @@
         "files": 4
       },
       "tree": {
-        "files": 15
+        "files": 16
       },
       "graph": {
         "files": 7
@@ -96,6 +96,7 @@
       "tree/fields.lsrk",
       "tree/undo.lsrk",
       "tree/state.lsrk",
+      "tree/portable.lsrk",
       "graph/lifetime.lsrk",
       "graph/values.lsrk",
       "graph/payload.lsrk",
@@ -160,14 +161,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 7759,
-        "total": 13698,
-        "residual": 5939
+        "approved": 7808,
+        "total": 13784,
+        "residual": 5976
       },
       "wasm32": {
-        "approved": 7759,
-        "total": 13698,
-        "residual": 5939
+        "approved": 7808,
+        "total": 13784,
+        "residual": 5976
       }
     },
     "base": {
@@ -256,12 +257,12 @@
         },
         "3": {
           "complete": {
-            "files": 31,
-            "lines": 10053
+            "files": 32,
+            "lines": 10554
           },
           "partial": {
-            "files": 10,
-            "lines": 8041
+            "files": 9,
+            "lines": 7540
           },
           "replayed": {
             "files": 9,
@@ -315,7 +316,7 @@
           3
         ],
         "layout/api/src/incremental/children.rs": [
-          "partial",
+          "complete",
           3
         ],
         "layout/api/src/incremental/observe.rs": [
@@ -517,8 +518,8 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2683,
-    "sha256": "a07e80a508bd4037cc93d9be65abbcd4f648c45b713fc8fd991b88ae0b4ea4ae",
+    "symbols": 2697,
+    "sha256": "c44ed3773d10eac5fd31a67c86f18253965083f7b3c404d56664a1ff51d6f6bd",
     "record_module": {
       "path": "fields.lsrk",
       "records": 130,
@@ -551,6 +552,8 @@
         "shared/calc_values_tests.lsrk": "3a90e31914cb81b692f087f79872e3132ec9e79b0acdf074bb8f588b72a761ae",
         "shared/calculations.lsrk": "0e3557a669cebd0c2238ce1b5d50b211ac259a71a8bcc1d765f5db34a95de22a",
         "shared/calculations_tests.lsrk": "5f9440646356a414840b9f66baae65aba32fc8eb2922d65e519947222a078d51",
+        "shared/cold_context.lsrk": "105a85bcd95e96c8d3947cfdd8f300a6c2d929d13576528daea068defcf8c962",
+        "shared/cold_context_tests.lsrk": "4bb9e40f059cc4bd15225dac8c39bee56189bde450d033b3bb2e6e01275427b0",
         "shared/constructors.lsrk": "6c2cb111a210a9a53509df1ea5279df16e8dbd8fb86f75bf33386b554cd9e85d",
         "shared/constructors_tests.lsrk": "84aa3dce1f9cd7157a6fa92ebd0d0b438ece3ff397c4d102fc1e83f2640c909b",
         "shared/entries.lsrk": "8ee14b0840ec03823f6230db1087ae34c84564637090aec96713cea6e3b602fd",
@@ -561,6 +564,8 @@
         "shared/fields_tests.lsrk": "9c3aee80a23cec92b720d6a6860b08c7f12691b2b654a1808e2da86661a4667a",
         "shared/frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
         "shared/frames_tests.lsrk": "0ea6a5faedcade5ceb0ccd5e9c38bd346e436475391338602c9ccfaba36cb6b3",
+        "shared/inline_cache.lsrk": "42a46f9ebc44b97408f804bd351172a844c2af4460a4f03684d9d323a053ecf4",
+        "shared/inline_cache_tests.lsrk": "74a6c22a271e0ef3a8167d3f44c52d0e7a52165ffa5a5db3f4d4c3d2e8782ed5",
         "shared/layout_callbacks.lsrk": "951526d62ffacf1875c361e11f53037a5b6fd75dec57f413b809af0025b3ea31",
         "shared/layout_callbacks_tests.lsrk": "722aa35ac7e0d6b1aa79d4a5f21082ff372e57ab74479c99e19d260ca126d456",
         "shared/layout_job.lsrk": "ddcb11be463c2e59ec702f9c81302d407ee6b85ae48c3689c023b4326fc4b464",
@@ -575,6 +580,8 @@
         "shared/pages_tests.lsrk": "332ae89921676a4ab4c4fac2a3567f15d6838e38186fd995bee07f93c00e21d7",
         "shared/patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
         "shared/patches_tests.lsrk": "d5fb91745ec0eab861ac7966fa752cf106328c1dda15fa56c0bc7f0734c53faa",
+        "shared/postings.lsrk": "e5658138462eb18a6480b8de052ecab7d5fa4183920be6d85f02232bc0ffcf64",
+        "shared/postings_tests.lsrk": "bf1394037246c9d1f4d78e95b2e6e86db0b51b6a43f7c891b64ad4eb4e1d7fa1",
         "shared/receipts.lsrk": "dc49403432e54277728fddee3d043b004cadfa43a77b489e230a04c7dbc79357",
         "shared/receipts_tests.lsrk": "d2130857046cc261e8b18d58f78e08115d99f4cdc417f9b6a247105a954069ca",
         "shared/solvers.lsrk": "fcbd91fa9207722a25f847e5f70c181c6e12d273672860a3b6dea0e863682182",
@@ -582,7 +589,9 @@
         "shared/styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
         "shared/styles_tests.lsrk": "21ed54123626b4c4d3cde8a2305164f528e3c57240de50e8401c9f1e91f02c0d",
         "shared/tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a",
-        "shared/tree_tests.lsrk": "99504e95f46e29b3261e03722fb5c0063a80d045b667b101f8b172ca49e97b4d"
+        "shared/tree_tests.lsrk": "99504e95f46e29b3261e03722fb5c0063a80d045b667b101f8b172ca49e97b4d",
+        "shared/writes.lsrk": "bd1b51429ba7803257526b0e5645624492c3410c4318760f5754887b8a57fcd5",
+        "shared/writes_tests.lsrk": "75e9169bee2d7e4188fb28c839d0527cfb2a6f42bec0fabe3808da59f2178d34"
       },
       "tests": [
         "test_la_saved_bookmark",
@@ -593,6 +602,9 @@
         "test_la_calc_dimension_and_fold",
         "test_la_calcs_linear",
         "test_la_calcs_instructions",
+        "test_la_cold_binding",
+        "test_la_cold_nested",
+        "test_la_cold_reset",
         "test_la_make_once",
         "test_la_make_bounds",
         "test_la_entry_link",
@@ -608,6 +620,8 @@
         "test_la_frame_context_and_answer",
         "test_la_frame_foreign_or_retired",
         "test_la_frame_reply_boundaries",
+        "test_la_inline_lifetime",
+        "test_la_inline_wrong_owner",
         "test_la_layout_measure_requests",
         "test_la_layout_ratio",
         "test_la_lowered_job",
@@ -627,6 +641,10 @@
         "test_la_patch_transfer",
         "test_la_patch_allocation_refusal",
         "test_la_patch_snapshot_full",
+        "test_la_post_issue",
+        "test_la_post_cancel",
+        "test_la_post_complete",
+        "test_la_post_decode",
         "test_la_diff_roots",
         "test_la_diff_image",
         "test_la_solver_offer",
@@ -637,6 +655,8 @@
         "test_la_tree_slots_undo",
         "test_la_tree_foreign_or_exhausted",
         "test_la_tree_last_free_link",
+        "test_la_write_ownership",
+        "test_la_write_apply",
         "test_la_stock_slots",
         "test_la_saved_cold_view",
         "test_la_saved_cache_planes",
@@ -650,11 +670,14 @@
         "test_la_shared_receipt",
         "test_la_shared_leaf_save",
         "test_la_shared_removed",
+        "test_la_shared_cold_sink",
+        "test_la_write_consumer",
         "test_la_entry_mask_4294967295",
         "test_la_entry_mask_0",
         "test_la_entry_mask_3",
         "test_la_entry_mask_255",
         "test_la_shared_calculations",
+        "test_la_post_consumer",
         "test_la_cli_layout"
       ],
       "arms": [
@@ -663,14 +686,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 3088,
-        "total": 4581,
-        "residual": 1493
+        "approved": 3608,
+        "total": 5351,
+        "residual": 1743
       },
       "wasm32": {
-        "approved": 3088,
-        "total": 4581,
-        "residual": 1493
+        "approved": 3608,
+        "total": 5351,
+        "residual": 1743
       },
       "stock_pages": 822,
       "stock_calculations": 39,
@@ -681,6 +704,10 @@
         "skip_exchange",
         "replace_read",
         "replace_equality",
+        "replace_inline_request",
+        "keep_declined",
+        "replace_write",
+        "replace_shape_input",
         "replace_basis",
         "skip_make",
         "skip_orphan",
@@ -703,8 +730,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 300,
-      "bytes": 372859,
+      "exports": 305,
+      "bytes": 386552,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -724,7 +751,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "eb1c39fea9082e9c6e7170692e04b8e6ee14e51f",
+  "source_revision": "aa41a6cd9dada7187fd334246320ef7dff1b1c59",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
