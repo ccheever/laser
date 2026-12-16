@@ -197,8 +197,8 @@ indentation while leaving the upstream sources unchanged.
 
 ## Scaffolding
 
-Outside the adapter directory, oracle has 647 lines of Rust, 1,050
-of Python, 16 of Node and 1,000 of K tests and fixtures. The adapter
+Outside the adapter directory, oracle has 647 lines of Rust, 1,062
+of Python, 16 of Node and 1,003 of K tests and fixtures. The adapter
 directory adds 461 lines of Rust and 12 of Python. The integration
 driver includes the substitution snippets for the scratch tree.
 Counts exclude generated bindings, data, recorded logs and dependencies.

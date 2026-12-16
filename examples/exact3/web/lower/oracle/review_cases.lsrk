@@ -24,7 +24,9 @@ pub fn test_web_lower_review_plan() -> bool:
 	rows[4]=72
 	rows[5]=4
 	let claimed=b"3660315a9af3df255d8f19ab077e4797822b41488a0e2a04bc6af71213c23274"
-	for i in 0..<8:
+	if web_lower_review_spans(previous:, rows: rows.as_slice().take(5)): return false
+	for i in 0..<9:
+		var prefix=previous.len
 		var size: u32=240
 		var length: u32=6
 		var digest: u32=64
@@ -35,8 +37,9 @@ pub fn test_web_lower_review_plan() -> bool:
 		rows[5]=4
 		if i==5: rows[5]=5
 		if i==6: rows[5]=3
-		if i==7: length=0
-		let n=web_lower_review(artifact: b"page", claimed: claimed.take(digest), recipe: b"r", expected: b"r", previous:, unknown: rows.as_slice().take(0), rows: rows.as_slice().take(length), closed: false, text:, strings: rows.as_slice().take(0), candidates: candidates.as_slice(), derives: 1, slots: b"", routed: false, edit code: code.as_mut_slice(), edit graph: graph.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice(), edit pool: pool.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit kept: kept.as_mut_slice(), edit rebuilt: rebuilt.as_mut_slice().take_mut(size), edit index: index.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if i>=7: length=0
+		if i==8: prefix=0
+		let n=web_lower_review(artifact: b"page", claimed: claimed.take(digest), recipe: b"r", expected: b"r", previous: previous.take(prefix), unknown: rows.as_slice().take(0), rows: rows.as_slice().take(length), closed: false, text:, strings: rows.as_slice().take(0), candidates: candidates.as_slice(), derives: 1, slots: b"", routed: false, edit code: code.as_mut_slice(), edit graph: graph.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice(), edit pool: pool.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit kept: kept.as_mut_slice(), edit rebuilt: rebuilt.as_mut_slice().take_mut(size), edit index: index.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if i==0 and n!=0: return false
 		if i==1 and (n<=0 or not dst.as_slice().eq_at(0,b"artifact digest mismatch")): return false
 		if (i==2 or i==3) and n!=-1: return false
