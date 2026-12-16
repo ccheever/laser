@@ -808,3 +808,29 @@ new impulses and preserve the original hints on publication.
 For `src/step.rs` (1,063), keep the live map sorted, gather old
 keys before edits and check each insertion for refusal. Do not
 retain a row index across an insertion at a smaller position.
+
+## TriMesh3D
+
+Import `P3MeshView` and its operations from
+`shared/mesh_view.lsrk`. Use a single owner for the view arena
+and keep the referenced sealed words alive for every reader.
+
+### mesh
+
+For `src/geometry/mesh.rs` (1,155), call `p3_mesh_open` after
+sealing and `p3_mesh_bind` after checking the length. Rebind
+the same ordinal on table replacement.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), pass the range returned by the
+shape directory to `p3_mesh_open`. In `src/geometry/query_shapes.rs`
+(109), use `p3_mesh_lookup` to borrow that range for the callback.
+
+### terrain
+
+For `src/geometry/mesh_window.rs` (40) and `src/mesh_windows.rs`
+(229), resolve the selected cluster with `p3_mesh_cluster_root`.
+In `src/geometry/source_mesh.rs` (157) and
+`src/source_geometry.rs` (131), use `p3_mesh_incident_at` with
+the stored local vertex id and the current incident position.

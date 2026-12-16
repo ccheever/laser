@@ -724,3 +724,11 @@ The direct module passed 4 tests on all three arms and the Wasm replay.
 Both targets approved 26 sites and retained 4.
 Wasm rejected 7 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## TriMesh3D publication
+
+`shared/mesh_view.lsrk` covers TriMesh3D (2,576 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 22 sites and retained 7.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

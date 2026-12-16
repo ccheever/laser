@@ -305,3 +305,18 @@ above the second one.
 | `p3_observe(edit rows, pair)` | Append in encounter order or return false. |
 | `p3_observed_find(rows, start, low, high)` | Start at or before the end. Return the next full match or the length. |
 | `p3_observation_action(pair, was, discontinuous)` | Return 0 unchanged, 1 began, 2 ended or 3 ended then began. Renewal preserves the membership count. |
+
+## Sealed triangle meshes
+
+Import `P3MeshView` and its operations from `shared/mesh_view.lsrk`.
+The data owner holds the immutable word store. A view describes
+the layout of an already sealed mesh and its extent. Mesh sealing
+is still responsible for topology and finite vertex checks.
+
+| Operation | Contract |
+|---|---|
+| `p3_mesh_open(words, ordinal, start, length)` | Check the range, counts, footprint and node count. A zero returned length means an invalid layout. Offsets include start. |
+| `p3_mesh_lookup(meshes, ordinal)` | Find the requested ordinal or return the length. |
+| `p3_mesh_bind(edit meshes, view)` | Require a successful open. Replace the ordinal or append. Return false on refusal. |
+| `p3_mesh_cluster_root(view, words, cluster)` | Borrow the same store with a valid view. Return the root word offset or the store length. |
+| `p3_mesh_incident_at(view, words, vertex, position)` | Borrow a valid view. Return the triangle ordinal or 0xffffffff outside the incident list. |
