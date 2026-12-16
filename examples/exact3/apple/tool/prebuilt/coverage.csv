@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/dev_host.rs,187,src,untouched,0,,Interface only
+apple/tool/src/build/dev_host.rs,187,src,partial,1,commit.lsrk,Commit check and normalization only
 apple/tool/src/build/prebuilt.rs,1005,src,untouched,0,,Interface only
 apple/tool/src/build/prebuilt_local.rs,405,src,untouched,0,,Interface only
 apple/tool/src/build/prebuilt_local_tests.rs,775,test,untouched,0,,Interface only

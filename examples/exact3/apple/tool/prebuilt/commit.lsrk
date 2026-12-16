@@ -1,0 +1,17 @@
+// Validate the entire commit before writing. 0 means invalid and -40
+// asks the caller for a larger window. Success returns the byte count.
+@export_abi
+pub fn at_prebuilt_commit(commit: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if commit.len!=40: return 0
+	for i in 0..<40:
+		let c=commit[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=70: continue
+		if c<97 or c>102: return 0
+	if dst.len<40: return -40
+	for i in 0..<40:
+		let c=commit[i]
+		dst[i]=c
+		if c>=65 and c<=70: dst[i]=c+32
+	return 40
