@@ -10,17 +10,114 @@ inspection job retains the surface list until its drawer roster
 request completes or fails. The host performs requested file, worker
 and process operations. No worker may be started by a pure query.
 
-The controls consumer uses these field queries.
+## Interface and ownership
 
-| Original | K query | Borrowed input |
+The table uses the actual exports in the local build order. In a
+sequence each unqualified name also takes the `at_selection_` prefix.
+The plan owner lends immutable inputs for one call. Selection owns
+intermediate state and publishes the result into the caller's storage.
+The Rust adapter copies the result or interns static references. Canvas
+jobs keep the supplied worker completion alive across buffer retries.
+
+| Rust item | K operation or representation | Result owner |
 | --- | --- | --- |
-| field_insets, content_insets | at_selection_field_insets, at_selection_content_insets | matching node and style edges |
-| textarea, growing_textarea | at_selection_textarea, at_selection_growing_textarea | semantic tag and field sizing bindings |
-| field_policy, secure_field_text, field_type_may_be_secure | at_selection_field_policy, at_selection_secure_field_text, at_selection_field_type_may_be_secure | values, types, editability and per-node handlers |
-| field_handles, field_submit, field_completion | at_selection_field_handles, at_selection_field_submit, at_selection_field_completion | events by node |
-| app_drawers_requested, app_canvas, resident_canvas, drawing_worker | at_selection_app_drawers_requested, at_selection_canvas_entry for both routes, at_selection_drawing_worker | caller plan, request state and completions |
+| RequestFlag, ListFlag, RequiredLinks | AtRequiredLinks in declaration order, with 0 absent, 1 present and 2 carrying the flag | link job |
+| OriginCollection | at_selection_origin_kind, flat 0, projected 1, notebook 2 | link job |
+| KindRefusal | at_selection_kind_refusals, ordered sites and UTF-8 spans | admission job |
+| CanvasSelection | at_selection_canvas_selection, ordered streams and undrawn flag | canvas job |
+| Tier2Promotion, tier2_carried_style, format_tier2_promotion_diagnostic | core-plan promotion rows, cp_tier2_carried_style, cp_format_tier2_promotion_diagnostic | core-plan re-exports |
+| `classifies_accounts` | at_selection_typed_links (request word equals 2) | selection |
+| `has_seek` | at_selection_typed_links (list word equals 2) | selection |
+| `app_sources` | at_selection_wire_sources | selection |
+| `required_inputs` | at_selection_required_inputs | selection |
+| `required_links` | at_selection_wire_links | selection |
+| `required_plan_links` | at_selection_typed_links | selection |
+| `required_collection_links` | at_selection_typed_links | selection |
+| `literal_string` | at_selection_literal_string | selection |
+| `swift` | at_selection_wire_registry (discard the router bit) | selection |
+| `swift_registry` | at_selection_wire_registry | selection |
+| `swift_origin_registry` | at_selection_wire_origin_registry | selection |
+| `origin_open` | at_selection_clock_entries then opener and opener_text | selection |
+| `opener` | at_selection_opener then opener_text | selection |
+| `for_envelope` | at_selection_wire_origin | selection |
+| `constructor` | at_selection_origin_recipe then origin_arguments | selection |
+| `check` | at_selection_origin_check | selection |
+| `features` | at_selection_origin_recipe then origin_arguments | selection |
+| `link_border_grid` | at_selection_link_border_grid | selection |
+| `native_hints` | at_selection_native_hints | selection |
+| `appearance` | at_selection_appearance | selection |
+| `emits_paint` | at_selection_emits_paint | selection |
+| `inline_paragraphs` | at_selection_inline_paragraphs | selection |
+| `accessibility_hidden` | at_selection_accessibility_hidden | selection |
+| `heading` | at_selection_heading | selection |
+| `select_control` | at_selection_select_control | selection |
+| `slider` | at_selection_slider | selection |
+| `switch_control` | at_selection_switch_control | selection |
+| `date_picker` | at_selection_date_picker | selection |
+| `native` | at_selection_native | selection |
+| `kind_refusals` | at_selection_kind_refusals | selection |
+| `uses_box_transforms` | at_selection_uses_box_transforms | selection |
+| `text_styles` | at_selection_text_styles | selection |
+| `tier2_text_promotions` | at_selection_tier2_text_promotions | selection |
+| `needs_tier2_text` | at_selection_needs_tier2_text | selection |
+| `style_refusals` | at_selection_style_rows (tier and canvas off) | selection |
+| `style_refusals_for_tier` | at_selection_style_rows (canvas off) | selection |
+| `style_refusals_for_product` | at_selection_style_rows after style_requests, presentation_flags and stamp_answers | selection |
+| `reports` | at_selection_reports | selection |
+| `clock` | at_selection_clock | selection |
+| `image_control_hit` | at_selection_image_control_hit | selection |
+| `image_roots` | at_selection_image_roots | selection |
+| `accessibility` | at_selection_accessibility | selection |
+| `landmarks` | at_selection_landmarks | selection |
+| `separator_keys` | at_selection_separator_keys | selection |
+| `status_announcements` | at_selection_status_announcements | selection |
+| `requires_label_breaks` | at_selection_requires_label_breaks | selection |
+| `typography` | at_selection_typography | selection |
+| `alerts` | at_selection_alerts | selection |
+| `prompt_fields` | at_selection_prompt_fields | selection |
+| `colour_scopes` | at_selection_colour_scopes | selection |
+| `scroll_indicators` | at_selection_scroll_indicators | selection |
+| `snap` | at_selection_snap | selection |
+| `press_haptics` | at_selection_press_haptics | selection |
+| `visual_effects` | at_selection_visual_effects | selection |
+| `appearance_effects` | at_selection_appearance_effects | selection |
+| `native_property` | at_selection_native_property | selection |
+| `autofocus` | at_selection_autofocus | selection |
+| `pinned_headers` | at_selection_pinned_headers | selection |
+| `header_search` | at_selection_header_search | selection |
+| `navigation_chrome` | at_selection_navigation_chrome | selection |
+| `local_drops` | at_selection_local_drops | selection |
+| `drag_links` | at_selection_drag_links | selection |
+| `drag_assets` | at_selection_drag_assets | selection |
+| `spring_links` | at_selection_spring_links | selection |
+| `hrefs` | at_selection_hrefs | selection |
+| `viewport` | at_selection_viewport | selection |
+| `keyboard_geometry` | at_selection_keyboard_geometry | selection |
+| `viewport_preferences` | at_selection_viewport_preferences | selection |
+| `fold_env` | at_selection_fold_env | selection |
+| `style_reads` | at_selection_style_visit | selection |
+| `vector_sites` | at_selection_vector_sites | selection |
+| `test_identifiers` | at_selection_test_identifiers | selection |
+| `sdui` | at_selection_sdui | selection |
+| `field_insets` | at_selection_field_insets | selection |
+| `content_insets` | at_selection_content_insets | selection |
+| `textarea` | at_selection_textarea | selection |
+| `growing_textarea` | at_selection_growing_textarea | selection |
+| `field_policy` | at_selection_field_policy | selection |
+| `secure_field_text` | at_selection_secure_field_text | selection |
+| `field_handles` | at_selection_field_handles | selection |
+| `field_submit` | at_selection_field_submit | selection |
+| `field_completion` | at_selection_field_completion | selection |
+| `app_drawers_requested` | at_selection_app_drawers_requested | canvas job |
+| `app_canvas` | at_selection_canvas_entry then canvas | canvas job |
+| `canvas` | at_selection_canvas | canvas job |
+| `resident_canvas` | at_selection_canvas_entry then canvas_selection | canvas job |
+| `drawing_worker` | at_selection_drawing_worker | canvas job |
 
-Only coverage.csv and the replay establish implemented behavior.
+The public textarea queries are re-exported from fields. The adapter
+keeps the external core-plan re-exports at their Rust dependency boundary.
+The K provider implementations used here live in the lead's vendor tree.
+`coverage.csv` records evidence separately from this interface inventory.
 
 ## Borrowed columns
 
@@ -87,9 +184,8 @@ The colour query borrows one node and the usual expression columns.
 The first colour-space property decides. A missing property and the
 literal srgb succeed. A computed or unsupported colour returns the
 complete UTF-8 refusal with its site, surface and colour. An undersized
-loan receives no writes and the negative required size. Roster
-compilation and parsing, arity checks, GPU fallback and grouped
-diagnostics remain in the reference.
+loan receives no writes and the negative required size. K also parses roster bytes, checks arity, selects GPU fallback and
+groups diagnostics. The host builds and invokes the requested worker.
 
 ## Control gates
 
