@@ -307,13 +307,13 @@
       },
       "replay": {
         "vectors": 28,
-        "tests": 5,
+        "tests": 6,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "wasm": 5
+        "wasm": 6
       },
       "commands": [
         {
@@ -355,7 +355,7 @@
           "memory.lsrk": "ae88060df83b90069e2ec7b27a50b9af73d0f5ffc26cd702c7f2ed6966dac8f4",
           "prefix": "5cad2f563bda0d286e032b54ecd12c22ffc67393ee006a6742a4a9d5997d7e87",
           "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-          "tests": "d4ccc693f294d59ce7547a27a79800be770ae65cc7e08d51fbadef1c82e36d6c",
+          "tests": "1adf0a30ad62291aeb36d6a5b03bffc7cb1c82524de6f80625fd46c54953c639",
           "transient_image.lsrk": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
@@ -379,7 +379,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "c0d44700f1ddc2584d6c7d989de5144da0c086df4cd1d2c6d95ef1613fbc2f26",
+        "inputs_sha256": "213fda1f8024491b5f63b91a6db56cd8b2702e26664b319558cabbdab01a61b7",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -1130,10 +1130,10 @@
         "bypasses_refused": [
           "gv_objects_pipeline"
         ],
-        "sha256": "fb078a6315e5722a79cd0015ccf61fd52b57be33133a1411f45b1ac7d9a6933c"
+        "sha256": "60f57666445913c8729b6f07a41d5709df37ac9bf94ce418c1470bd3854a7c52"
       },
       "replay": {
-        "vectors": 48,
+        "vectors": 64,
         "tests": 12,
         "arms": [
           "native-o3",
@@ -1181,7 +1181,7 @@
         "files": {
           "pipeline.lsrk": "a82a0bfe445de05f133171df6564373cf20dbad74d59789b05f0e7e17fbfd327",
           "prefix": "38c3169606af30fdc3f72e4691ce958bc5a5d5236d094accb0f2d635e6980d5c",
-          "tests": "d9f17fbfd14f26262600ae9fbba4ec6a5220c52453402324368ffb7aca606411",
+          "tests": "b777d10ed18e83d1db97c7254e2c0688a141fe261fcc1580ab088f50e391ab8e",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -1204,23 +1204,326 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "4d0118c7a92925c080b0e74df7998e3a9dd0cfdb52168b5a7349dd4a4e0f5155",
+        "inputs_sha256": "c8be126a6c9f9093ce2ecc715ddbcba2165ceca2d5e8720e1653c2a178a46cfa",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
         "full_runs": 0,
         "equivalent": []
       }
+    },
+    "reflection": {
+      "lean": {
+        "approved": 26,
+        "total": 52,
+        "residual": 26,
+        "sha256": "3ce29831b435bece2197e533a47e674190e9314b468cf2c2957e1548fed1e95b"
+      },
+      "native": {
+        "cases": [
+          "lookup"
+        ],
+        "rust_controls": [],
+        "bypasses_refused": [
+          "gv_objects_reflection_trace"
+        ],
+        "sha256": "251e01835fa9dd15952e15c501faffd8fb232858974fd3ba9b8a297791e44f78",
+        "generated": {
+          "inputs": 1000000,
+          "matched": 381674,
+          "missed": 618326
+        }
+      },
+      "replay": {
+        "vectors": 36,
+        "tests": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": 5
+      },
+      "commands": [
+        {
+          "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_objects --message-format=json -- --extern bridge=$S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/e3d5762a1826ed58/out/gv_objects-e3d5762a1826ed58 --test-threads=1",
+          "exit": 0
+        },
+        {
+          "command": "GV_BYPASS=gv_objects_reflection_trace $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/e3d5762a1826ed58/out/gv_objects-e3d5762a1826ed58 --test-threads=1",
+          "exit": 101
+        },
+        {
+          "command": "GV_GENERATED=1000000 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/e3d5762a1826ed58/out/gv_objects-e3d5762a1826ed58 --ignored --exact generated --nocapture",
+          "exit": 0
+        },
+        {
+          "command": "$LASER test $S/replay.lsrk --json",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build $S/mutated.lsrk --target=wasm32 --dev --lean -o $S/mutated.wasm",
+          "exit": 0
+        },
+        {
+          "command": "node ../oracle/wasm.cjs $S/mutated.wasm",
+          "exit": 0
+        }
+      ],
+      "mutations": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "reflection.lsrk": "b42ef239aafead56fb569cd1f362df790d822046b8d61e1084aa652201e0d3e0",
+          "shader.lsrk": "c97c97c652b34c32dc1b6da2b2f891db2b7e31be9620644967bf26c0c033b300",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "tests": "f1107be169a80a97fbdaea87ded63cf6630f39c9e0bc2c70c7804981c727172f",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "reflection.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' reflection.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' reflection.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' reflection.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' reflection.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "20dccbd149d76e791b57621c1ef93b9cacef60bf4408a00d3e4c8422eb5524b4",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      }
+    },
+    "trim": {
+      "lean": {
+        "approved": 10,
+        "total": 16,
+        "residual": 6,
+        "sha256": "aaccc5f3662683d674d3532e34ae15999f234d3f9e57aa4ebdfc6957e2849e20"
+      },
+      "native": {
+        "cases": [
+          "eviction::remove_in_serial_then_key_order"
+        ],
+        "rust_controls": [],
+        "bypasses_refused": [
+          "gv_objects_trim"
+        ],
+        "sha256": "2fdc39d14392938c1aed378b4decd1b2e72860aadca527445a0c6119c966d830"
+      },
+      "replay": {
+        "vectors": 40,
+        "tests": 10,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": 10
+      },
+      "commands": [
+        {
+          "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_objects --message-format=json -- --extern bridge=$S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/be7f0f2759d3ba0b/out/gv_objects-be7f0f2759d3ba0b --test-threads=1",
+          "exit": 0
+        },
+        {
+          "command": "GV_BYPASS=gv_objects_trim $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/be7f0f2759d3ba0b/out/gv_objects-be7f0f2759d3ba0b --test-threads=1",
+          "exit": 101
+        },
+        {
+          "command": "$LASER test $S/replay.lsrk --json",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build $S/mutated.lsrk --target=wasm32 --dev --lean -o $S/mutated.wasm",
+          "exit": 0
+        },
+        {
+          "command": "node ../oracle/wasm.cjs $S/mutated.wasm",
+          "exit": 0
+        }
+      ],
+      "mutations": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "pass_cache.lsrk": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
+          "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests": "66504a0f6d27f2f578e87aba3254c18ec9ef0844ddbd25c7c8dc0796afc55dd6",
+          "trim.lsrk": "e22701cf9d72183922f2ebf6cc9a9fc4812f8624104a1887055d58eedaa73e4d",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "trim.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' trim.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' trim.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' trim.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' trim.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "a34818a7c393a2acad76f85f322a78a27bdf2f534b583f613829e4301f2615f2",
+        "seeded": 36,
+        "refused": 36,
+        "fast_refused": 36,
+        "full_runs": 0,
+        "equivalent": []
+      }
+    },
+    "refusal": {
+      "lean": {
+        "approved": 8,
+        "total": 8,
+        "residual": 0,
+        "sha256": "9bd7ecd2a318d1697979c118e9fadd4105736270a4aee21205ee70c3306d91f6"
+      },
+      "native": {
+        "cases": [
+          "refusal_messages"
+        ],
+        "rust_controls": [],
+        "bypasses_refused": [
+          "gv_objects_refusal"
+        ],
+        "sha256": "a4f544678a9a7b3a0d0a51ee1f54148fec509ce3716cad6c13639cc857a834e8"
+      },
+      "replay": {
+        "vectors": 2,
+        "tests": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": 3
+      },
+      "commands": [
+        {
+          "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_objects --message-format=json -- --extern bridge=$S/libbridge.rlib",
+          "exit": 0
+        },
+        {
+          "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6c9777064bc1aa85/out/gv_objects-6c9777064bc1aa85 --test-threads=1",
+          "exit": 0
+        },
+        {
+          "command": "GV_BYPASS=gv_objects_refusal $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6c9777064bc1aa85/out/gv_objects-6c9777064bc1aa85 --test-threads=1",
+          "exit": 101
+        },
+        {
+          "command": "$LASER test $S/replay.lsrk --json",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build $S/mutated.lsrk --target=wasm32 --dev --lean -o $S/mutated.wasm",
+          "exit": 0
+        },
+        {
+          "command": "node ../oracle/wasm.cjs $S/mutated.wasm",
+          "exit": 0
+        }
+      ],
+      "mutations": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "refusal.lsrk": "b37c54ca6ba19e20a1c813b8095af5d75d876e6b8ad074fcb2708a4a4b742c6c",
+          "tests": "a2b3d4866e015551dcb22f3a3a824fdce6fad7b0505acd559a371f937130c545",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "refusal.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix refusal.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix refusal.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "6711a5c5d617a8e01523cb734c3a7cdcf8227da268d16e086b4ee39c83bc222c",
+        "seeded": 31,
+        "refused": 31,
+        "fast_refused": 31,
+        "full_runs": 0,
+        "equivalent": []
+      }
     }
   },
   "totals": {
-    "vectors": 928,
-    "tests_per_arm": 152,
-    "wasm": 152,
-    "rust_cases": 18,
-    "bypasses_refused": 17,
-    "seeded": 459,
-    "refused": 455,
+    "vectors": 1022,
+    "tests_per_arm": 171,
+    "wasm": 171,
+    "rust_cases": 21,
+    "bypasses_refused": 20,
+    "seeded": 566,
+    "refused": 562,
     "equivalent": 4
   },
   "integration": {
@@ -1232,6 +1535,110 @@
       {
         "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_objects_bridge $S/integration/bridge.rs -L $S/integration -lstatic=overlay -o $S/integration/libgv_objects_bridge.rlib",
         "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O $S/integration/controls.rs -L $S/integration -lstatic=overlay -o $S/integration/controls $CARGO_LINK_PATHS --extern ash=$CARGO_ARTIFACTS/libash.rlib --extern exact_gpu_device=$CARGO_ARTIFACTS/libexact_gpu_device.rlib",
+        "exit": 0
+      },
+      {
+        "command": "$S/integration/controls active all",
+        "exit": 0
+      },
+      {
+        "command": "$S/integration/controls skip hash.bytes",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip hash.u32",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip hash.u64",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip lazy",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip evict",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip mip",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip feedback",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip layout",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip transient.memory",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip transient.refusal",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip render.path",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls skip render.create",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard hash.bytes",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard hash.u32",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard hash.u64",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard lazy",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard evict",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard mip",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard feedback",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard layout",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard transient.memory",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard transient.refusal",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard render.path",
+        "exit": 101
+      },
+      {
+        "command": "$S/integration/controls discard render.create",
+        "exit": 101
       },
       {
         "command": "cargo test --release --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $RUST_TREE/gpu/Cargo.toml",
@@ -1272,7 +1679,65 @@
       "failure": "vulkan_astc_negotiation_and_compressed_zero_init_pass_validation failed on both sides with ERROR_LAYER_NOT_PRESENT",
       "corpus": "build.rs failed at tests/support/bake_corpus.rs:37:32, provide the pinned validator with EXACT_SPIRV_VAL"
     },
+    "controls": {
+      "entries": [
+        "hash.bytes",
+        "hash.u32",
+        "hash.u64",
+        "lazy",
+        "evict",
+        "mip",
+        "feedback",
+        "layout",
+        "transient.memory",
+        "transient.refusal",
+        "render.path",
+        "render.create"
+      ],
+      "refused": {
+        "skip": [
+          "hash.bytes",
+          "hash.u32",
+          "hash.u64",
+          "lazy",
+          "evict",
+          "mip",
+          "feedback",
+          "layout",
+          "transient.memory",
+          "transient.refusal",
+          "render.path",
+          "render.create"
+        ],
+        "discard": [
+          "hash.bytes",
+          "hash.u32",
+          "hash.u64",
+          "lazy",
+          "evict",
+          "mip",
+          "feedback",
+          "layout",
+          "transient.memory",
+          "transient.refusal",
+          "render.path",
+          "render.create"
+        ]
+      },
+      "generated": {
+        "bytes": 1000000,
+        "u32": 1000000,
+        "u64": 1000000,
+        "render": 1000000,
+        "transient": 1000000,
+        "lazy": 1000000,
+        "mip": 1000000,
+        "feedback": 1000000,
+        "evict": 1000000,
+        "layout": 1000000
+      }
+    },
     "rung3": false,
-    "source_sha256": "017ae9af682525dc0aee8bc396b93c4aa0d50a8c0f10d9cac918beebf801b402"
+    "source_sha256": "e12717103c6d88c9398d5c836f9633fd063871ad122ca93b8c93cfb566ecc58f"
   }
 }

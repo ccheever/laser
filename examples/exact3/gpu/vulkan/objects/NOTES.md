@@ -132,13 +132,25 @@ rows after six header words holding profile path, extension availability,
 attachment count, C, resolve count and D. The first two words become
 the selected native path and the subpass count.
 
+## Verified modules
+
+Lend verified names and code to gv_objects_register. The private
+GvObjectsModule uses GvSpan for both byte names and u32 code. K retains
+the spans in separate arenas and appends a NUL outside each name's count.
+GvShaderEntry.reflection is the first module index. Its stages field is
+the row count. The words and word_count fields cover all code in the
+registration. A failed registration restores all four lengths and leaves
+the native handles with the caller. Use gv_objects_entry with the interned
+key, generation, stage and exact name bytes. Its output selects the first
+matching row. Keep the arenas alive for the device generation.
+
 ## For the lead
 
-In SEAMS.tsv add gpu/vulkan/src/ffi/render_pass.rs and
-gpu/vulkan/src/ffi/resources.rs to the context row in sorted order and
-raise its lines waiting from 8738 to 9150. Both constructors borrow a
-device. Neither path currently occurs in any row, so oracle/seams.py
-fails its partial-path subset assertion. No field change is needed.
+In SEAMS.tsv add gpu/vulkan/src/ffi/resources.rs to the context row in
+sorted order and raise its lines waiting from 8738 to 9074. This missing
+path breaks the partial-path subset assertion in oracle/seams.py.
+The render pass now borrows the native device through the ash adapter.
+No field change is needed.
 
 The combined runner also reports four undeclared workers files
 (compiler, compiler_owner, handoff and warm_queue) and a manifest
@@ -147,8 +159,10 @@ and stream). Please reconcile those manifests with their owners.
 All objects production files are in join.txt. The declared graph can
 be built separately in scratch. That is a diagnostic only.
 
-Live staging requires the immutable device command view, descriptor
-changes, retained verified module words, reflection and minimums in
-NEEDS.md. The queue must publish once on acceptance and drive retirement
+Please publish the immutable finished-frame reader and descriptor changes
+in NEEDS.md. It must yield command index, kind, typed descriptor and byte
+spans. Feed verification results and binding minimums to staging. The
+registry can now retain names and module words after that call.
+The queue must publish once on acceptance and drive retirement
 on completion. The native boundary needs a context lease, allocation
 tokens and typed dispatch for opcodes 1536 through 1551.

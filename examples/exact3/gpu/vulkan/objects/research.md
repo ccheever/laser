@@ -25,7 +25,9 @@ dispatchers and inspects the borrowed ash records while live. The 30 loans
 include differing profile and extension availability. A first mutation
 survived subtraction of the resolve count from the required capacity.
 A two-reference loan with room for one now rejects it. All 40 seeds failed.
-The injected call and ownership of the returned native handle are separate.
+The overlay feeds the resulting descriptors to the requested ash function
+after K issues the injection and creation requests. Typed pointers remain
+valid through the call. The existing Owned constructor adopts the result.
 
 ## Memory requests
 
@@ -39,10 +41,24 @@ suballocation algorithm, host mappings and Vulkan loader remain external.
 
 ## Runtime overlay
 
-The test-only shim bypasses hash updates, mip dimensions, Feedback::read,
-eviction decisions and lazy memory selection at runtime. The unmodified
-crate ran 166 passing cases, 11 ignored and the same single failure on
-both sides. The ASTC test reported ERROR_LAYER_NOT_PRESENT at
+The overlay replaces hash updates, mip dimensions, Feedback::read, eviction,
+lazy memory selection, transient image construction and Drop, layout probing
+and render pass creation. The controls compile the same fragments beside
+stock bodies with recording dispatch. Each entry must reach the generated
+binding and its result must change when the binding result is perturbed.
+The two negative controls skip the call or discard its answer and return
+the stock value. Each runs in a separate process.
+
+The generated comparison runs a million inputs per path. Native effects
+include injected errors, device errors, rollback order and refusal text.
+The driver calls are recorded. The inputs satisfy the Vulkan preflight
+contract, including one resolve slot per color whenever resolves are used.
+The reference cache retains native keys and values in the overlay. One K
+call now computes the entire removal sequence over borrowed serials.
+The Rust adapter removes those entries and drops their native holdings.
+
+The unmodified crate and the overlay each passed 166 cases, ignored 11
+and had the same single failure. The ASTC test reported ERROR_LAYER_NOT_PRESENT at
 tests/astc_zero_init.rs:83. The transient heap test reached K. Of the real
 dependent's cases 34 passed and 13 were ignored on both sides, with no
 observed object call. The unmodified corpus build failed at
@@ -89,7 +105,18 @@ pipeline handles, aggregate counters, earliest failure and sticky device
 loss with the original stage_made. The 70 batches include a missing result,
 a later device loss, timeout, empty batches and the test probe beyond eight.
 The fixture lends already compiled handles. This leaves real pipeline records,
-module lookup and worker invocation outside the measured path.
+worker invocation and shader verification outside the measured path.
+
+## Module retention and lookup
+
+The K registry imports GvShaderEntry and retains verified modules in typed
+arenas. A failed copy restores all lengths. Lookup compares stage and exact
+byte name in reflection order. The oracle uses the search in Prepared::new
+before its preflight assertion. The 36 replay cases and seeded million
+compare lookup hits and misses. A miss is an absent search result. It
+does not exercise the preflight assertion. Two surviving mutations exposed
+gaps at the first failed copy and at an unpublished registry row. Added
+tests for both. The trim tests also check scratch state and bounded storage.
 
 ## Passes and bindings
 
@@ -110,18 +137,21 @@ Owned constructor and Drop run against a recording device. The device
 answers before Rust drops the owner. The 28 cases compare injection,
 support queries, native failures, update ordering, handles and teardown.
 K checks cancellation, stale completions and exhausted ticket space
-separately. Context retention is a caller obligation. The effects still
-need a generation-aware dispatch loop before they can replace live calls.
+separately. Context retention is a caller obligation. The synchronous
+overlay drives layout, transient image and render pass requests.
+Other general buffer and image operations still need a native
+allocator token and a generation-aware dispatcher.
 
 ## Graphics records
 
 The with_record callback reads Rust's borrowed VkGraphicsPipelineCreateInfo
-before any scratch is released. The 48 descriptors cover vertex
+before any scratch is released. The 64 descriptors cover vertex
 slots and rates, attribute formats, target lists, constant factors,
-depth tests and writes, negative and rounded integer bias, signed zero
-slopes, sample masks, render passes, dynamic rendering and feedback chains.
-The K record is a projection. Shader names, layout resolution, module
-lifetime and worker execution require the other owners. Two initial
+depth tests and writes, negative and rounded integer bias, sample masks,
+render passes, dynamic rendering and feedback chains. Slope comparisons
+use bits for both zeros, infinities, NaN payloads and signed subnormals.
+The K record is a projection. Connecting the registry to live layouts
+and worker execution requires the other owners. Two initial
 mutations removed early size checks while later checks still rejected
 small malformed inputs. Inputs near u64 overflow exercise both checks.
 
