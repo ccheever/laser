@@ -36,7 +36,7 @@ impl Campaign {
             let mut out = input.clone();
             out[..4].copy_from_slice(&rust_answer(frame));
             compare!(gv_commands_classify, input, out, 0);
-            if check_frame(frame, &mut table, &mut self.words) {
+            if check_frame(frame, &mut table, &mut self.words, true) {
                 let mut destroyed = 0;
                 for c in &frame.commands {
                     match c {

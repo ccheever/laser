@@ -1,4 +1,5 @@
 """Compile unmodified test inputs from the pin, then compare against existing K owners."""
+import csv
 import json
 import os
 from pathlib import Path
@@ -33,7 +34,22 @@ def between(text, first, end):
     return text[start:text.index(end, start)]
 
 
-def stage():
+def coverage():
+    with (here/"coverage.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    names = {"fixtures", "generated_frames", "corpus", "generated", "bake_corpus"}
+    expected = {"gpu/vulkan/tests/support/"+name+".rs" for name in names}
+    expected.add("gpu/vulkan/build.rs")
+    assert len(rows) == len(expected) and {row["rust_path"] for row in rows} == expected
+    for row in rows:
+        path = g.rust/row["rust_path"]
+        assert int(row["rust_lines"]) == path.read_bytes().count(b"\n"), path
+        claim = ("replayed", "2") if path.stem in {"fixtures", "generated_frames"} else ("untouched", "0")
+        assert (row["status"], row["rung"]) == claim, path
+    return {row["rust_path"]:int(row["rust_lines"]) for row in rows}
+
+
+def stage(entries):
     if ws.exists():
         shutil.rmtree(ws)
     shutil.copytree(g.rust/"gpu", ws, ignore=shutil.ignore_patterns(".git", "target"))
@@ -62,6 +78,7 @@ def stage():
 #[path="../../painter/tests/support/scenes.rs"] mod scenes;
 '''
         work += (oracle/"adapter/validate.in").read_text() + (oracle/"inputs.in").read_text()
+        work += (oracle/"limits.in").read_text()
         corpus = (crate/"tests/support/corpus.rs").read_text()
         bake_source = (crate/"tests/support/bake_corpus.rs").read_text()
         work += (oracle/"adapter/keys.in").read_text() + (oracle/"scenes.in").read_text()
@@ -84,6 +101,8 @@ fn compute_frame(transient_attachments: bool) -> Frame {
         queue += between((src/"lib.rs").read_text(), "    fn reap(", "    fn complete_front(")
         queue += between((src/"generation.rs").read_text(), "    pub(super) fn publish_faults", "\n}\n\n/// Retries")
         queue += "\n}\n" + (oracle/"adapter/queue.in").read_text()
+        used = set(re.findall(r"(?:bridge::|compare!\(\s*)((?:gv|gd|gm)_\w+)", work+queue))
+        assert used == set(entries), (used, entries)
         (src/"gv_queue.rs").write_text(queue)
         # The stock dev dependency on the fixture crate is target gated.
         packages = ["exact-gpu-web-fixture", "exact-gpu-ring-fixture", "exact-gpu-painter", "exact-gpu-manifest"]
@@ -119,7 +138,7 @@ def measure(args, data):
         ratios = [pair[i]/pair[0] for pair in data["paired_ns"]]
         data["ratios_to_rust"][name] = dict(median=statistics.median(ratios), low=min(ratios), high=max(ratios))
     data["commands"] = g.commands
-    (here/"bench.json").write_text(json.dumps(data, indent=2)+"\n")
+    (s/"bench.json").write_text(json.dumps(data, indent=2)+"\n")
 
 
 def native(args, entries):
@@ -142,8 +161,12 @@ def native(args, entries):
         counts[name] = dict(zip(keys, map(int, row.split())))
     assert set(counts) == {"boundary","fixtures","generated","variants","draw_states","bake",
                            "keyed_fixtures","source_generated","steady","restricted","gallery","compute"}
+    cases = set(calls.read_text().splitlines())
+    assert cases and all(f"test {case} ... " in out for case in cases)
     assert "0 failed" in out
-    return dict(gallery_scenes=int(re.search(r"gallery_scenes (\d+)", out)[1]),
+    return dict(precedence_checks=int(re.search(r"precedence_checks (\d+)", out)[1]),
+                entries=len(entries), refused=len(entries),
+                gallery_scenes=int(re.search(r"gallery_scenes (\d+)", out)[1]),
                 combined_kinds=int(re.search(r"combined_kinds (\d+)", out)[1]),
                 campaigns=counts, bypasses_refused=entries,
                 fixture_expected_bytes=int(re.search(r"expected_bytes (\d+)", out)[1]),
@@ -171,10 +194,11 @@ data = dict(compiler=compiler, exact3=os.environ["EXACT3_PIN"],
             host=platform.system()+" "+platform.machine(),
             rustc=g.run(["rustc", "--version"], "rustc").strip())
 data["lean"], entries = build(g, here, bench)
-args = stage()
+args = stage(entries)
 if bench:
     measure(args, data)
 else:
+    data["rust_lines"] = coverage()
     data["native"] = native(args, entries)
     data["shader_bake"] = bake()
     data["replay"] = replay(g, here, s/"capture")
@@ -186,4 +210,4 @@ else:
     data["integration"] = dict(stock_library_tests_listed=int(re.search(r"(\d+) tests?,", stock)[1]),
                                rung3=False, reason="Queue submit/poll unavailable. No driver or dependent evidence.")
     data["commands"] = g.commands
-    (here/"evidence.json").write_text(json.dumps(data, indent=2)+"\n")
+    (s/"evidence.json").write_text(json.dumps(data, indent=2)+"\n")

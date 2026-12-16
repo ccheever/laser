@@ -108,7 +108,7 @@ fn gallery() {
     let scenes = crate::scenes::scenes();
     println!("gallery_scenes {}", scenes.len());
     for (i, (_, list)) in scenes.iter().enumerate() {
-        let i = i as u32;
+        let i = u32::try_from(i).unwrap();
         frames.push(crate::canvas::canvas(i, 64, 64));
         let mut replay = Replay::new(Handle::new(i, 1), Handle::new(i, 1), 64, 64, list);
         loop {

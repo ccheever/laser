@@ -1,26 +1,18 @@
 #!/usr/bin/env bash
-if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
-    source "$LANE_ROOT/lane-env.sh"
-fi
 set -euo pipefail
-cd "$(dirname "$0")"
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}" "${K_PIN:?}"
+if [[ ${1:-} != replay ]]; then
+    : "${RUST_TREE:?Set RUST_TREE to the pinned Exact3 checkout}" "${EXACT3_PIN:?}"
+    export RUST_TREE="$(cd "$RUST_TREE" && pwd)"
+fi
+unset PYTHONOPTIMIZE
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
-export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_corpus"
-case ${1:-} in bench|replay) S="${S}_$1" ;; esac
+CARGO_TARGET_DIR=$(cd "$CARGO_TARGET_DIR" && pwd)
+LASER_CACHE_DIR=$(cd "$LASER_CACHE_DIR" && pwd)
+cd "$(dirname "$0")"
+export S="$CARGO_TARGET_DIR/vulkan_corpus"
+case ${1:-} in bench|replay|record) S="${S}_$1" ;; esac
 mkdir -p "$S"
 export TMPDIR="$S"
-# ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.
-if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
-    pkg=com.apple.pkg.CLTools_macOS_SDK
-    volume=$(pkgutil --pkg-info "$pkg" | awk '/^volume: / {print $2}')
-    sdkdir=$(pkgutil --files "$pkg" | awk '/CommandLineTools\/SDKs$/ {print}')
-    if [[ -n $volume && -n $sdkdir ]]; then
-        for sdk in "$volume$sdkdir"/MacOSX26.*.sdk; do
-            if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
-        done
-    fi
-fi
 exec python3 oracle/corpus.py "$@"

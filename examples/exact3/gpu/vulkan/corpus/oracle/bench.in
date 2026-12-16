@@ -53,7 +53,9 @@ fn bench_work() {
                 };
                 sum = sum
                     .wrapping_mul(31)
-                    .wrapping_add(u32::from_le_bytes(black_box(answer).map(|x| x as u8)) as u64);
+                    .wrapping_add(u64::from(u32::from_le_bytes(
+                        black_box(answer).map(|x| u8::try_from(x).unwrap()),
+                    )));
             }
         }
         (start.elapsed().as_nanos(), sum)

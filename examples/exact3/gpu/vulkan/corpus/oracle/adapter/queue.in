@@ -45,7 +45,7 @@ pub fn exercise(frames: &[u64], legacy: bool) {
             (n - s.flight.len()) as u64,
             s.counters.0 - retired,
             s.passes.0,
-            result.err().unwrap_or_default().as_raw() as u32 as u64,
+            u64::from(result.err().unwrap_or_default().as_raw().cast_unsigned()),
         ]);
         compare!(gv_queue_reap, q, expected, result.is_err() as u32);
         let mut faults = vec![s.completed, 99];
@@ -55,7 +55,7 @@ pub fn exercise(frames: &[u64], legacy: bool) {
         let mut expected = faults.clone();
         expected[1] = (s.replies.len() - published) as u64;
         let (_, got) = compare!(gv_queue_faults, faults, expected, 0);
-        let new = &got[2..2 + got[1] as usize];
+        let new = &got[2..2 + usize::try_from(got[1]).unwrap()];
         assert_eq!(&s.replies[published..], new);
         for &serial in new {
             order.check(

@@ -46,6 +46,7 @@ def vectors(g, here, capture):
                 fresh.extend(struct.pack("<BI", int(name != "gv_commands_classify"), len(row)))
                 fresh.extend(row)
         if g.mode == "record":
+            saved = g.S/saved.name
             saved.write_bytes(lzma.compress(fresh))
     raw = lzma.decompress(saved.read_bytes())
     if capture is not None:
@@ -80,6 +81,7 @@ def additional_vectors(g, here, info, fixed):
         raw = (g.S/"shaders").read_bytes()
         fresh = struct.pack("<I", len(raw))+raw+(g.S/"device").read_bytes()
         if g.mode == "record":
+            saved = g.S/saved.name
             saved.write_bytes(lzma.compress(fresh))
     payload = lzma.decompress(saved.read_bytes())
     if not fixed:
@@ -158,5 +160,5 @@ def mutations(g, here, blocks, source, helper, key_test):
             return previous
     refused = faults.targeted("core/corpus", files, edits)
     record = dict(sha256=key, refused=refused, edits=edits, files=faults.inputs(files))
-    saved.write_text(json.dumps(record, indent=2)+"\n")
+    (g.S/saved.name).write_text(json.dumps(record, indent=2)+"\n")
     return record
