@@ -397,6 +397,8 @@ fn main() {
             event_case(i as usize, &name, tick);
             frame_case(i as usize, tick);
             physical_case(i as usize, &name, tick);
+            placement_case(i as usize, bits, tick);
+            axis_case(i as usize, tick as u32);
             wire(&bytes);
             parse_actions(&raw);
             binding(&controls);
@@ -410,7 +412,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical holding"
+        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical holding placement axis"
     );
 }
 
@@ -517,4 +519,96 @@ fn physical_case(i: usize, name: &str, x: u64) {
         }
     }
     assert!(rows.next().is_none());
+}
+
+// Exercise rebasing and stable ordering, including unordered enqueue_deferred
+// timestamps. The next open tick and the clamp derive from the real host.
+fn placement_case(i: usize, began: u64, random: u64) {
+    use exact_game_host::{place, HostTime};
+    use std::num::NonZeroU32;
+    let stamp = |j: usize| match j % 19 {
+        0 => 0,
+        1 => 1 << 63,
+        2 => f64::INFINITY.to_bits(),
+        3 => f64::NEG_INFINITY.to_bits(),
+        4 => f64::NAN.to_bits(),
+        5 => 1,
+        6 => began,
+        _ => random.rotate_left(j as u32),
+    };
+    let stamps = [stamp(i), stamp(i + 7)];
+    let mut rows = [k::WebItem::default(); 2];
+    let mut order = [0; 2];
+    let mut times = [0; 2];
+    for (n, &bits) in stamps.iter().enumerate() {
+        assert_eq!(
+            k::gw_enqueue(
+                &mut rows[..=n],
+                bits,
+                &Default::default(),
+                &Default::default(),
+                true
+            )
+            .unwrap(),
+            n as u32
+        );
+    }
+    assert_eq!(k::gw_prepare(&rows, &mut times, &mut order).unwrap(), 2);
+    assert_eq!(times, stamps);
+    let first = usize::from(f64::from_bits(times[0]) > f64::from_bits(times[1]));
+    assert_eq!(order, [first as u32, 1 - first as u32]);
+    let age = ((f64::from_bits(began) - f64::from_bits(times[first])).max(0.0) * 1e6 + 0.5) as u64;
+    let hz = (random as u32) % 241;
+    let ticks = ((random >> 32) as u8).max(1);
+    let placed = place(
+        HostTime(age),
+        NonZeroU32::new(hz.max(1)).unwrap(),
+        ticks,
+        HostTime(0),
+    )
+    .unwrap();
+    let mut state = k::WebDrive::default();
+    let effect = k::gw_drive(
+        &mut rows,
+        &order,
+        &mut state,
+        ticks.into(),
+        hz,
+        began,
+        false,
+        false,
+        0,
+        0,
+    )
+    .unwrap();
+    assert_eq!(effect, if placed.offset == 1 { 4 } else { 2 }, "{times:?}");
+    assert_eq!(state.clamps, u64::from(placed.clamped));
+    assert_eq!(state.consumed, u64::from(placed.offset == 1));
+}
+fn axis_case(i: usize, random: u32) {
+    let x = match i % 29 {
+        0 => 0,
+        1 => 1 << 31,
+        2 => f32::INFINITY.to_bits(),
+        3 => f32::NEG_INFINITY.to_bits(),
+        4 => f32::NAN.to_bits(),
+        5 => 1,
+        _ => random,
+    };
+    let code = i as u32 % 8;
+    let d = k::WebDevice {
+        op: 14,
+        code,
+        x: x.into(),
+        ..Default::default()
+    };
+    let valid = exact_game_session::GamepadAxis::ALL
+        .get(code as usize)
+        .is_some()
+        && f32::from_bits(x).is_finite();
+    assert_eq!(
+        k::gw_signal(&d, &[]).unwrap(),
+        if valid { 0 } else { 4 },
+        "{d:?}"
+    );
 }

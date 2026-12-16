@@ -59,6 +59,8 @@ pub struct Session {
     pub code: &'static str,
     #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
     refusal: Vec<u8>,
+    #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+    poison_code: [u8; 5],
     session: exact_game_session::Session<()>,
     inspect: fn(&Sim) -> String,
     frame: k::WebFrame,
@@ -87,6 +89,13 @@ impl Session {
             code: "",
             #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
             refusal: vec![],
+            #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+            poison_code: {
+                let mut bytes = [0; 5];
+                let slot = k::gw_message_slot(true, cfg!(panic = "immediate-abort")).unwrap();
+                assert_eq!(k::gw_message_code(&mut bytes, slot).unwrap(), 5);
+                bytes
+            },
             session: exact_game_session::Session::new_single(generation, identity),
             inspect: |_| "{}".into(),
             frame: Default::default(),
@@ -257,17 +266,13 @@ impl Session {
     pub fn message_bytes(&self) -> &[u8] {
         #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
         {
-            static CODE: std::sync::OnceLock<[u8; 5]> = std::sync::OnceLock::new();
             let slot = k::gw_message_slot(self.session.poisoned(), cfg!(panic = "immediate-abort"))
                 .unwrap();
-            if slot == 0 {
-                return &self.refusal;
-            }
-            return CODE.get_or_init(|| {
-                let mut bytes = [0; 5];
-                assert_eq!(k::gw_message_code(&mut bytes, slot).unwrap(), 5);
-                bytes
-            });
+            return if slot == 0 {
+                &self.refusal
+            } else {
+                &self.poison_code
+            };
         }
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
         self.message.as_bytes()
@@ -743,8 +748,15 @@ impl Session {
 pub use exact_game_scenario as scenario;
 
 #[doc(hidden)]
-pub fn visible(s: &Session, v: u64) -> u64 {
-    k::gw_visible(s.panicked(), v).unwrap()
+pub fn exported(s: &Session) -> k::WebOutput {
+    k::gw_public(
+        &s.frame,
+        s.panicked(),
+        s.output.as_ptr() as u64,
+        s.output.len() as u64,
+        s.message_bytes().len() as u64,
+    )
+    .unwrap()
 }
 #[doc(hidden)]
 pub fn release(s: &Session) -> bool {

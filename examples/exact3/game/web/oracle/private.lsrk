@@ -1216,3 +1216,12 @@ pub fn test_packet_boundaries() -> bool:
 	s.credit=0
 	map[0]=1
 	return not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice())
+
+pub fn test_public_output() -> bool:
+	let frame=WebFrame(arena: 11, staged: 1, length: 10)
+	let a=gw_public(frame:, poisoned: false, address: 4294967297, length: 4294967308, message: 4294967297)
+	if a.address!=4294967297 or a.length!=12 or a.diagnostic!=1 or a.arena!=11 or a.staged!=1: return false
+	let b=gw_public(frame:, poisoned: true, address: 17, length: 43, message: 19)
+	if b.address!=0 or b.length!=0 or b.diagnostic!=19 or b.arena!=0 or b.staged!=0: return false
+	let c=gw_public(frame:, poisoned: false, address: 0, length: 4294967295, message: 4294967296)
+	return c.address==0 and c.length==GW_BAD and c.diagnostic==0

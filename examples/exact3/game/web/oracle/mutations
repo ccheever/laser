@@ -175,3 +175,5 @@ signal digital_tags|d.op==14|d.op==0
 store host_store|width=17|width=16
 drain host_credit|state.wake=1|state.wake=0
 snapshot snapshot_kinds|bits: e.tick|bits: 0
+public public_output|length: length&0xffffffff|length: length
+public public_output|value: as_u64(frame.staged)|value: 0

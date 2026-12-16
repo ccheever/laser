@@ -75,3 +75,10 @@ pub record WebPacket:
 	wake: u32
 	count: u32
 	used: u32
+
+pub record WebOutput:
+	address: u64
+	length: u32
+	diagnostic: u32
+	arena: u32
+	staged: u32
