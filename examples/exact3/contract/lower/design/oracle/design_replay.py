@@ -8,7 +8,7 @@ def test(row):
     tag,data=row.split(' ',1)
     if tag=='B':
         b,n,v=data.split()
-        return [f'return cl_package_band_line(band: {b}, line: {n})=={v}']
+        return [f'return cl_package_band_line(band: {b}, line: {n}, checked: false)=={v}']
     if tag=='L':
         n,v=data.split()
         return [f'return cl_theme_packages_band({n})==0x{int(v):016x}']
