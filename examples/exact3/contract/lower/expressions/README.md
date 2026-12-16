@@ -79,7 +79,7 @@ not a change to the frozen ClStore schema.
 The lead's base snapshot supplies byte, UTF-8, number and table primitives.
 The vendored Plan files supply assembly and decoding, exact-num supplies the
 JavaScript number writer and contract-types supplies the width check. The
-group has 1,833 implementation lines, 2,756 lines of oracle and test code
+group has 1,833 implementation lines, 2,790 lines of oracle and test code
 including the reproducer, and 1,854 lines of adapter code. Counts exclude
 vendors, the shell launcher, vectors, CSV data and generated bindings.
 
@@ -112,7 +112,10 @@ Run `./check.sh replay` for native, sanitizer and Pilot tests without Rust.
 Run `./check.sh k-only` to include the release library, Lean and Wasm with
 RUST_TREE unset. Both modes use the committed K and vectors directly.
 `./check.sh mutate` runs four edits with seed 1243 and 40 default edits
-on visits.lsrk. It checks hashes before retaining prior results for the
+on visits.lsrk. In that scratch copy, four reserved test generations
+simulate a refused allocation, lookup miss, failed cleanup and incomplete
+cleanup. The ordinary build uses unmodified shared modules. The sweep
+checks hashes before retaining prior results for the
 eleven unchanged files from oracle/prior-mutations.json. Use the modes
 `shapes`, `static`, `assertions`, `statements` or `tagged` to rerun one
 of those focused samples. See mutation-survivors.tsv for the equivalent

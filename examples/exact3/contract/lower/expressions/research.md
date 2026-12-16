@@ -276,3 +276,14 @@ the wrapper bytes. All 786,402 layouts and 1,310,750 refusals matched,
 including the local count on error and unchanged output buffers. This
 isolated experiment does not test typed inference. It is separate from
 the automatic clean run and its counts in evidence.json.
+
+## Failure injection for the shared services
+
+The first clean run at bcacc72a15 stopped with five unaccounted edits
+in visits.lsrk. Removing the root parent guard is equivalent because
+cl_occ_add refuses every present parent for the first row. The other
+four concerned failed admission, a missing lookup and a broken or
+incomplete cleanup. The mutation workspace now injects these replies
+only for generations 990 through 993, with 994 as a positive control.
+The production checks still import the unchanged lead modules. The
+occurrence snapshot is private and the caller discards it on refusal.

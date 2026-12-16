@@ -34,6 +34,23 @@ def test_visits(root,work,laser,run,wasm):
     commands.extend(['laser '+' '.join(build),f'node oracle/wasm.js {len(names)} visit_suite.wasm'])
     return len(names),commands
 
+def fault_cases(root,directory):
+    # As in the lead's service_faults.py, substitute a failed push or
+    # reply in a disposable dependency. No original fixture uses these
+    # generations. The active consumer is always the exact kmutate copy.
+    path=directory/'occurrences.lsrk'
+    s=path.read_text()
+    for old,new in [
+        ('if not rows.push(row):','if generation==990 or not rows.push(row):'),
+        ('if id>=rows.len:', 'if generation==991 or id>=rows.len:'),
+        ('while memo.head!=4294967295:', 'if memo.generation==992: return false\n  if memo.generation==993: return true\n  while memo.head!=4294967295:'),
+    ]:
+        assert s.count(old)==1,old
+        s=s.replace(old,new)
+    path.write_text(s)
+    (directory/'visits_test.lsrk').write_text((root/'oracle/visits_test.lsrk').read_text()+
+                                                (root/'oracle/visits_faults.lsrk').read_text())
+
 def mutations(root,work,graph):
     # Compiler update 6 permits carry-forward only with unchanged K and
     # vectors. Keep the original command, counts and compiler identifiable.
@@ -47,7 +64,7 @@ def mutations(root,work,graph):
     directory=work/'visits'
     directory.mkdir(exist_ok=True)
     for name in graph: shutil.copyfile(work/name,directory/name)
-    shutil.copyfile(root/'oracle/visits_test.lsrk',directory/'visits_test.lsrk')
+    fault_cases(root,directory)
     replay='if [ -n "${K_SHELL_ENV:-}" ]; then . "$K_SHELL_ENV"; fi; cat visits.lsrk visits_test.lsrk > trial.lsrk && "$LASER" test trial.lsrk'
     for suffix,flags in [('', ['--max','4','--seed','1243']),('_default',[])]:
         key='visits.lsrk'+suffix
@@ -64,5 +81,5 @@ def mutations(root,work,graph):
         with (root/'mutation-survivors.tsv').open() as f: known=list(csv.DictReader(f,delimiter='\t'))
         identity=lambda row:tuple(row[x] for x in ['file','line','was','became'])
         assert {identity(r) for r in pending}=={identity(r) for r in known if r['file']=='visits.lsrk' and r.get('seed','1')==('1' if suffix else '1243') and r['reason'].strip()},pending
-        results[key]=dict(sampled=len(rows),refused=len(rows)-len(pending),command=shlex.join(cmd))
+        results[key]=dict(service_faults=['push refused','lookup missing','clear refused','clear incomplete'],sampled=len(rows),refused=len(rows)-len(pending),command=shlex.join(cmd))
     return results
