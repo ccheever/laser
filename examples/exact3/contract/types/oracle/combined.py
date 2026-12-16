@@ -20,7 +20,7 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
-        referenced.update(("ct_publish_begin","ct_publish_type","ct_component_begin",
+        referenced.update(("ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
                            "ct_component_scope","ct_component_find"))
         def early(m):
             name=m[1]
@@ -41,6 +41,10 @@ def make(ctx,faults=False):
         input=input[:i]+('    if out_ret==1 && !bindings.is_empty() && std::env::var("CT_SUPPRESS").as_deref()==Ok("replace_scope_row") '
                          '{ bindings[1]=if bindings[1]==0 {1} else {0}; }\n')+input[i:]
         names.append("replace_scope_row")
+        i=input.index("    Ok(out_ret)",input.index("pub fn ct_checker_next("))
+        input=input[:i]+('    if out_ret==17 && std::env::var("CT_SUPPRESS").as_deref()==Ok("skip_root_check") '
+                         '{ state[0]=25; return Ok(25); }\n')+input[i:]
+        names.append("skip_root_check")
     for m in modules:
         input+=f'\npub mod {m} {{ pub use crate::ffi; }}\n'
     lib=work/("libfaults.rlib" if faults else "libct_ffi.rlib")
@@ -61,7 +65,22 @@ def stage(ctx):
     assert component.read_text().count(edit)==1
     component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,t)"))
     install_scope(ctx,component.parent)
+    install_checker(ctx,component.parent)
     return tree,lib
+
+def install_checker(ctx,src):
+    lib=src/"lib.rs"
+    code=lib.read_text()
+    start=code.index("fn check_with_sites(")
+    end=code.index("#[cfg(test)]\nmod scope_tests;",start)
+    code=code[:start]+'include!("ct_checker_services.rs");\n\n'+code[end:]
+    for flags,mode,n in [("false, true, true","0, false",1),("mapped, true, true","0, mapped",2),
+                         ("mapped, true, false","1, mapped",1),("true, false, false","2, true",1)]:
+        old=f"check_with_sites(file, ({flags}),"
+        assert code.count(old)==n,flags
+        code=code.replace(old,f"check_with_sites(file, ({mode}),")
+    lib.write_text(code)
+    shutil.copy(ctx.root/"oracle/checker_services.rs",src/"ct_checker_services.rs")
 
 def install_scope(ctx,src):
     # The actual checker, lower and analyzer must read K component rows.
@@ -123,7 +142,7 @@ def compare(ctx,tree,info):
         if p.returncode==0 and p.stdout==stock:missed.append(name)
         info["calls"].append({"name":name,"exit":p.returncode})
     assert not missed,missed
-    print("Detected",len(names)-3,"suppressed lead bindings and three substituted rows")
+    print("Detected",len(names)-4,"suppressed lead bindings and four substituted results")
 
 def generated(ctx,tree,lib):
     info=ctx.step("generated")

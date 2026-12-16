@@ -616,3 +616,19 @@ the checker and both tested dependents. The projection reuses
 the same [directory](oracle/producer/scopes.rs) and K declarations
 as the public lease. Its extra suppression test changes a successful
 slot row to a derive before the Rust frame reads it.
+
+## Group handoff at 17:08 Pacific
+
+Commit `8e9a05b564` changed only GROUPS.tsv. The group called
+`lead` had ten complete rung 3 rows but still said `lead` after
+the storage work. All twelve complete groups say `done`. The
+driver alone still has unfinished source and remains assigned here.
+All groups are ready. There are no unclaimed unfinished groups.
+The previous local merge at 17:07 found `03cc742837` current.
+Compiler updates 6 and 7 support the shared loans and row arrays
+used here. The driver still needs the upstream operations in NEEDS.md.
+
+[checker.lsrk](shared/checker.lsrk) owns the order of checker
+requests, scope of site capture, expansion choice and terminal
+decisions. K calls use a separate three-word continuation per file.
+The joined adapter supplies declarations and syntax operations.

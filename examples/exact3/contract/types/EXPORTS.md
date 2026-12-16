@@ -412,3 +412,16 @@ The two-field `CtSignature` in the original `shared.lsrk` is a
 descriptor. Import the row from `signatures.lsrk` in its own reader
 module. For single-file assembly see [assembly.py](oracle/assembly.py),
 which qualifies the reader's row as `CtSignatureRow` in that build.
+
+## Checker driver
+
+Vendor [checker.lsrk](shared/checker.lsrk) for `check_with_sites`.
+Keep a separate three-word state for each active file. Call
+`ct_checker_begin` with API 0 for ordinary checks (including holes),
+1 for full expansion or 2 for verification, the mapping bit and the
+component count. Verification always retains sites. Call
+`ct_checker_next` with the pending operation and its reply count.
+A mismatched or terminal operation returns zero without modifying
+state. The operation table is in the K file. See the
+[service adapter](oracle/checker_services.rs) for the requested
+syntax, declaration, placement and comparison loans.
