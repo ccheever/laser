@@ -13,3 +13,16 @@ The Rust closure only supplies format capabilities. It does not supply
 a selected alpha, count or result to K. Non-square dimensions distinguish
 the two axis orders. The single advertised entry is an explicit limit
 of the isolated slice.
+
+## Rotation
+
+The separate rotation loan covers the 800 by 400 example and rejected
+transforms independently of configuration. The 72 additional comparisons
+and short loan passed all arms, including Wasm. The optimized repeated
+workload uses the same ten words (80 bytes), no heap allocation in either
+decision, and a checksum over status and first vertex. Seven alternating
+process pairs are in [rotation.csv](oracle/rotation.csv). Both processes
+peaked at 2,129,920 bytes including the test runner. Rust took 3.26 to
+3.46 ms per 500,000 calls, K 1.29 to 1.41 ms. Rust constructs a capability
+value and returns a copied array while K edits the input directly. No
+integrated comparison or inference of shipping performance follows.

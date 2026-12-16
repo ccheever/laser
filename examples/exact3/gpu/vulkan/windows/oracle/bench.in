@@ -1,0 +1,19 @@
+#[test]
+fn benchmark(){
+    use std::hint::black_box;
+    let Ok(which)=std::env::var("GV_LANG") else {return};
+    let run=|k:bool|{
+        let start=std::time::Instant::now();
+        let mut acc=0u64;
+        for i in 0..500000u64 {
+            let mut q=black_box([1<<(i%9),511,i&1,800,400,99,99,99,99,99]);
+            let status=if k{bridge::gv_windows_rotation(&mut q).unwrap()}else{
+                let pair=rotation(q);q=pair.0;pair.1
+            };
+            acc+=black_box(q)[6]+u64::from(status);
+        }
+        (start.elapsed().as_nanos(),acc)
+    };
+    let (ns,sum)=run(which=="K");
+    std::fs::write(std::env::var("S").unwrap()+"/sample",format!("{ns},{sum}")).unwrap();
+}

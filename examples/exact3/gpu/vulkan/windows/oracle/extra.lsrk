@@ -1,0 +1,3 @@
+pub fn test_gv_windows_short_rotation() -> bool:
+	var q: FixedArray[u64,9]=fixed_new()
+	return gv_windows_rotation(edit q: q.as_mut_slice())==3

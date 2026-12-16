@@ -1,0 +1,24 @@
+
+fn rotation(mut q:[u64;10])->([u64;10],u32){
+    let t=vk::SurfaceTransformFlagsKHR::from_raw(q[0] as u32);
+    let caps=vk::SurfaceCapabilitiesKHR{current_transform:t,
+        supported_transforms:vk::SurfaceTransformFlagsKHR::from_raw(q[1] as u32),..Default::default()};
+    let accept=pre_transform(&caps,q[2]!=0);
+    let Some(r)=PresentRotation::from_transform(t) else {assert!(accept.is_err());return (q,2)};
+    let size=r.chain_extent(Size{width:q[3] as u32,height:q[4] as u32});
+    q[5..].copy_from_slice(&[r as u64,r.first_vertex() as u64,size.width as u64,size.height as u64,r.swaps_axes() as u64]);
+    (q,accept.is_err() as u32)
+}
+
+#[test]
+fn rotations(){
+    for t in [0,1,2,4,8,16,32,64,128,256,3,u32::MAX as u64]{
+        for supported in [t,1,511]{
+            for color in [0,1]{
+                let q=[t,supported,color,800,400,99,99,99,99,99];
+                let (out,status)=rotation(q);
+                compare!(gv_windows_rotation,q,out,status);
+            }
+        }
+    }
+}

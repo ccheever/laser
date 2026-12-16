@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -55,20 +55,134 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d13034d82df1299c/out/gv_windows-d13034d82df1299c --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cd5d9801cbd90785/out/gv_windows-cd5d9801cbd90785 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_windows_config $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d13034d82df1299c/out/gv_windows-d13034d82df1299c --test-threads=1",
+      "command": "GV_BYPASS=gv_windows_config $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cd5d9801cbd90785/out/gv_windows-cd5d9801cbd90785 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_windows_answer $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/d13034d82df1299c/out/gv_windows-d13034d82df1299c --test-threads=1",
+      "command": "GV_BYPASS=gv_windows_answer $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/cd5d9801cbd90785/out/gv_windows-cd5d9801cbd90785 --test-threads=1",
       "exit": 101
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     }
-  ]
+  ],
+  "extended": {
+    "lean": {
+      "approved": 60,
+      "total": 60,
+      "residual": 0,
+      "sha256": "a40dcb328417c46dfb6fe4f7a024ebce5cadbfbf822a716f618bc89ef918b9e3"
+    },
+    "native": {
+      "cases": [
+        "windows::configurations",
+        "windows::rotations",
+        "windows::sticky_turn"
+      ],
+      "rust_controls": [],
+      "bypasses_refused": [
+        "gv_windows_config",
+        "gv_windows_answer",
+        "gv_windows_rotation"
+      ],
+      "sha256": "73117bf69416df03e4cb7264ffdb4a2005030e73d7b5083bc13151670b613e15"
+    },
+    "replay": {
+      "vectors": 250,
+      "tests": 25,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "wasm": 25,
+    "mutations": {
+      "rotation.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "rotation.lsrk": "b055765cfe57a2a38082bf86151bf94e7b34dd8da12c73d737be2635504af15a",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "swapchain.lsrk": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
+          "tests": "227e72a2eaa4d956fb4ec63c359212a3a59ffbc17b917aee865c5907fc72e66d",
+          "view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
+          "windows.lsrk": "99fe3505a16b12c63209865ac27844023e07a9dbb131ca4a12077788d7adbb3c"
+        },
+        "command": [
+          "kmutate",
+          "rotation.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat windows.lsrk rotation.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat windows.lsrk rotation.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "ea02041fe741fcb8cdc21da58b5d7402fe259ed1e33121c61666af52e18a22fa",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      }
+    },
+    "commands": [
+      {
+        "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_windows --message-format=json -- --extern bridge=$S/libbridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_config $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_answer $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_rotation $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "$LASER test $S/replay.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/portable.lsrk --target=wasm32 --release --lean -o $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+        "exit": 0
+      }
+    ]
+  }
 }
