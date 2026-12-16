@@ -800,6 +800,16 @@ and a retry. The original published row and byte counts remain intact.
 
 ## web
 
+For web/src/binding-stops.rs, drawing_layout.rs, app_data_types.rs,
+app_data.rs, list_hint.rs and admission.rs, use the Web file list
+in [EXPORTS.md](EXPORTS.md). Use `shared/source_symbols.lsrk` for
+`cli_source_location` on both span IDs from the locations group's
+`cli_source_map_write`, `cli_source_map_node` or `cli_source_map_region`.
+Use `cli_symbol_define`, `cli_symbol_checked`, `cli_symbol_refer` and
+`cli_symbol_target` for definitions and authored fn references.
+Keep the mapped plan and symbol spans on the same captured revision.
+The web owner still has to connect its calls and replay those rows.
+
 The contract-session entry in web/SEAMS.tsv and web/NEEDS.md lists six
 source files and 2,281 lines. Use the consumer's measured count here.
 The steering table truncated the description and gave zero. The web
@@ -995,3 +1005,6 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `import_sources.lsrk` join on 3214567e passed 111 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.
+
+The `source_symbols.lsrk` join on 3214567e passed 113 cases on each target.
+The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.

@@ -696,3 +696,39 @@ at end of directory. Operations 0 through 4 mean done, list,
 read, overflow and next entry. `cli_import_supply` commits one
 completed file. `cli_import_find` selects the first matching name.
 Retire both arenas on error.
+
+## Web source locations, symbols and checker facts
+
+For web's `contract-session` entry, vendor the following files with
+their original basenames. Start with [shared.lsrk](shared.lsrk).
+The six consumer rows account for 2,281 lines.
+
+| Operation | Files from contract/cli | Use |
+| --- | --- | --- |
+| CompileSession | [session_state.lsrk](shared/session_state.lsrk), [context.lsrk](shared/context.lsrk) | `cli_session_new`, `cli_session_contract`, `cli_session_enter` and `cli_session_leave` bind the overlays and cache. Use one fresh context per invocation. |
+| SourceMap | [source_map.lsrk](shared/source_map.lsrk), [source_table.lsrk](shared/source_table.lsrk) | `cli_map_create` binds `CliSourceMap.sources` to an index in the arena of `CliSourceTable`. Use `cli_source_unit` in local ID order for the captured paths and texts. |
+| Symbol graph | [source_symbols.lsrk](shared/source_symbols.lsrk) and the types owner's [checked.lsrk](../types/shared/checked.lsrk) | Store one definition arena and one edge arena per compilation. Keep the sealed checker generation and source loans live through the last lookup. |
+| Publication declarations | [declarations.lsrk](shared/declarations.lsrk) | `cli_declarations_begin` with local true and secondary false, then `cli_declarations_admit` for a snapshot request and `cli_declarations_publish` after the TypeScript producer replies. The selected plan is turn.plan. |
+
+All new fields are u32. `CliSourceLocation` contains file, line, col
+and end_col. `cli_source_location` resolves a `CliSpan` index through
+the selected source table, including its nonzero base. A missing file
+ID distinguishes a bad lookup from a valid zero coordinate.
+`CliSymbolDefinition` holds kind, name, span, optional checked type ID
+and optional writes list. `cli_symbol_define` returns the next definition
+index. `cli_symbol_checked` attaches a sealed type fact for a declaration's
+occurrence and scope. No type is attached on a stale or missing fact.
+
+`CliSymbolEdge` contains the reference span and its target index.
+`cli_symbol_refer` suppresses hidden and self references. Intern equal
+spans together. `cli_symbol_target` selects the last matching edge of
+the supplied kind at file, line and column. For binding-stops pass the
+interned fn kind, then resolve the returned definition's span through
+`cli_source_location`. The two arenas replace the JSON round trip for
+this lookup. The symbol resolver supplies the already resolved edges.
+See [source_symbols_test.lsrk](shared/source_symbols_test.lsrk).
+
+The checker and lowering owners publish their own records. Use the
+original [checker exports](../types/EXPORTS.md) and
+[lowering exports](../lower/EXPORTS.md) for those producers. The
+settlement builder belongs to [exact-plan](../../plan/EXPORTS.md).
