@@ -73,6 +73,7 @@ CARGO_TARGET_DIR. From this directory run the following commands.
 - `./check.sh replay` runs the same local gates through the fixed
   mutations and skips the two full Cargo suites. The Rust wrapper
   comparison writes [its own results](oracle/adapter-evidence.json).
+  The run adapter comparison records its 11 skip checks in the main evidence.
 - `./check.sh sweep` retains the compiler pin and checks source digests in
   [the sample](oracle/sweep.tsv) and resamples changed implementations.
   Name a file explicitly after a test-only change, for example
@@ -86,7 +87,7 @@ CARGO_TARGET_DIR. From this directory run the following commands.
 ## Size and accounting
 
 The 22 local implementation fragments total 1,285 lines of K. The
-scaffolding contains 2,018 lines of harness and test code under oracle
+scaffolding contains 2,177 lines of harness and test code under oracle
 outside adapter, 985 lines of adapter and native probes inside adapter,
 and five lines in check.sh. These counts exclude data, generated files
 and vendor copies. Only the seven source paths in [coverage.csv](coverage.csv)

@@ -10,6 +10,7 @@ use serde_json::json;
 mod native {include!("abi/rows.rs");}
 mod index;
 include!("private.rs");
+include!("wrappers.rs");
 
 // Only typed payloads not inspected by the original body are projected.
 // Each kept identity occupies one leaf slot equal to its old position.
@@ -95,6 +96,7 @@ fn structure(old:&[&str],new:&[&str],cap:usize,compact:bool){
         for (i,k) in changes.iter().rev(){
             if i%2==0 && r.at.get(&k.identity).is_some(){p.kept.push((k.identity.clone(),Some(kept(&k.identity,0))));}
         }
+        adapted::compare(&r,&surviving,&changes,&p,&edits,tracker.1.get());
         check_patch(&r,runs,&surviving,&changes,&facts,&inserts,tracker.1.get(),&edits,new);
         stage::check_transfers(&r,&p);
         return
@@ -141,18 +143,28 @@ fn main(){
         let mut state=12345u32;
         let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);(state>>9) as usize};
         let all=["","b","é","a/b","d","f","g","h","i","j","x","y"];
+        let mut compared=0;
         for i in 0..4096{
             let mut ids=all;
             if i%4!=0 {for j in 1..ids.len(){ids.swap(j,next()%(j+1));}}
             let old=next()%10;
             structure(&all[..old],&ids[..next()%13],old+next()%5,i%2==0);
+            compared+=1;
         }
-        println!("4096");return
+        println!("{compared}");return
     }
     if std::env::args().nth(1).as_deref()==Some("groups"){println!("{}",check_groups());return}
     let plans=feeds();
     let page=&plans[0];
     if std::env::args().nth(1).is_some(){
+        let (p,index,projected)=plans.iter().find_map(|p|(0..p.derives.len()).find_map(|i|
+            exact_plan::bytecode::page_derive(p,i).map(|view|(p,i,view)))).unwrap();
+        let (rows,_,pages,resources,types,fields)=cd_projection(p);
+        let mut row=rows[index*5..index*5+5].to_vec();
+        row[0]=0;
+        let original=p.code(p.derives[index].body);
+        let mut body=Vec::new();
+        let mut accepted=0;
         let mut seed=0x6132fc90u32;
         let mut tags=[false;256];
         let mut tested=0;
@@ -170,7 +182,36 @@ fn main(){
             let a=Value::Number(f64::from_bits(left));
             let b=Value::Number(f64::from_bits(right));
             assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b));
+            let nested=|mut v:Value|{
+                for j in 0..data[7]%6 {
+                    v=match j%3{
+                        0=>Value::some(v),
+                        1=>Value::record(vec![Value::Bool(true),v]),
+                        _=>Value::list(vec![v]),
+                    };
+                }
+                v
+            };
+            let (a,b)=(nested(a),nested(b));
+            assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b),"{left:x} {right:x}");
             let code=&data[..(seed%33) as usize];
+            body.clear();
+            body.extend_from_slice(original);
+            let at=seed as usize%body.len();
+            match i%6{
+                0=>body[at]=(i/6) as u8,
+                1=>body.truncate(at),
+                2=>body.extend_from_slice(code),
+                3=>body[1..5].copy_from_slice(&seed.to_le_bytes()),
+                4=>{body.clear();body.extend_from_slice(code);},
+                _=>{}
+            }
+            row[1]=body.len() as u32;
+            let expected=exact_plan::bytecode::page_projection(p,&body).filter(|v|v.item==projected.item);
+            let mut flat=[0;2];
+            assert!(native::cp_rows_projections(&row,&body,&pages,&resources,&types,&fields,0,&mut flat).unwrap(),"{body:?}");
+            assert_eq!(flat,expected.map_or([u32::MAX,0],|v|[v.resource as u32,v.field as u32]),"{body:?}");
+            accepted+=usize::from(expected.is_some());
             if let Some(tag)=code.first(){tags[*tag as usize]=true;}
             scan(page,code,seed,8,false);
             let text=String::from_utf8_lossy(code);
@@ -186,6 +227,7 @@ fn main(){
             let want=owner("/0",&s);
             assert_eq!(want,(got!=0).then(||{let at=(got>>32) as usize;&s[at..at+got as u32 as usize]}),"{s:?}");
         }
+        assert!(accepted>0 && accepted<tested);
         assert!(tags.iter().all(|t|*t));
         println!("{tested}");
         return

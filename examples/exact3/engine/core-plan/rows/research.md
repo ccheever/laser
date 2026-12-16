@@ -204,8 +204,10 @@ argument conversion as core-data/oracle/adapter/project.rs. The
 standalone join selects the required definitions from unchanged copies
 of the parent plan provider. cp_rows_projections checks their results
 against Rust page_derive for the validated fixtures in the trace.
-The bytecode generator varies the instructions consuming those
-projections. It does not generate a million independent plan tables.
+On each of a million iterations the generator also varies a projection
+body, changing opcodes and operands, truncating, adding tails and keeping
+some bodies valid. It checks the original page_projection and item type
+against the K derive on the same plan tables. The tables stay fixed.
 
 The landing protocol selects the provider request, distinguishes a
 miss from a fresh render and charges only the chosen answer. The first
@@ -221,3 +223,15 @@ and basic reader but omits that operation. vendor/plan/rows_page.lsrk
 now supplies only the missing group-private declarations. The build
 checks each against a selection from the unchanged vendor files with
 local names. No parent file or public ABI changed.
+
+
+### Direct run adapter checks
+
+The reference trace also includes the real runs and position adapters
+in a separate module. The model lends one slot per old leaf to both.
+The comparison covers both move destinations, deletion order, address
+replacement, old and new identity lookup, str loans, visit accounting
+and all five Recurring calls. Disabling each of eleven methods in turn
+has to fail the comparison. The count of transitions comes from the
+calls that finished. The million raw-bit key pairs are also embedded in
+up to five alternating option, record and list layers.

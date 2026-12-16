@@ -20,7 +20,7 @@ def run(r,*args,refuse=False,**fields):
     result=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=result.stdout
     if args[0]=='rustc' and 'maps.rs' in args: cmd='rustc --edition=2021 maps.rs $CARGO_ARTIFACTS'
-    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O trace.rs -L abi -lstatic=cprows -lstatic=patch $CARGO_ARTIFACTS'
+    if args[0]=='rustc' and 'trace.rs' in args: cmd='rustc --edition=2021 -O -Cdebug-assertions=yes trace.rs -L abi -lstatic=cprows -lstatic=patch -lstatic=rowstore $CARGO_ARTIFACTS'
     row=dict(command=cmd,exit=result.returncode,**fields)
     evidence['rungs'][str(r)].append(row)
     if m:=re.search(r'(\d+)/(\d+) (?:CheckIr sites approved|sites Lean-certified)|LEAN (\d+)/(\d+)',log):
@@ -98,6 +98,7 @@ def main():
         transfers=int(run(2,'./trace','transfers'))
         assert transfers==4096
         evidence['rungs']['2'][-1].update(compared=transfers)
+        evidence['rungs']['2'].append(trace.refuse_skips(work))
         groups=int(run(2,'./trace','groups'))
         assert groups>0
         evidence['rungs']['2'][-1].update(compared=groups)
