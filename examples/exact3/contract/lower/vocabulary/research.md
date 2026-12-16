@@ -316,3 +316,12 @@ exercise both decisions, incomplete projected expressions, short name
 buffers and invalid component ranges. The seed locations were inspected
 separately to select boundary cases. Only Wasm executions count as fault
 results. No change to the K language is needed for these cases.
+
+The application comparison initially matched every line while a skipped
+cl_part_colors_style returned success. A single scrollbar color catches
+the pair grammar, and two valid colors reach the callback without
+needing its refusal. The added pairs put notacolor in the first and
+second positions independently. Both must yield the original provider
+diagnostic. The focused rerun matched all 374 lines, and a skipped
+style reply now changes the answer. The earlier exploratory comparison
+also needed RUST_TREE set for the source fixture reader.

@@ -130,6 +130,6 @@ Part colors drives style requests until the first refusal or final
 success. Values retains literal validation and the original token error.
 See NOTES.md for the remaining cross-group interfaces.
 
-The oracle and check driver contain 2,053 lines including K tests.
+The oracle and check driver contain 2,057 lines including K tests.
 Adapter scaffolding adds 1,125 lines. These totals exclude vectors,
 compiler output and vendor sources. None earn port credit.
