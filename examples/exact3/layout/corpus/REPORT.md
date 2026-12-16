@@ -20,7 +20,7 @@ The record declarations were frozen in 5f1f9f83f before the plan in
 | 4 | 0 | 0 |
 | Total | 102 | 29,942 |
 
-Coverage by status includes 21 complete (5,002 lines), 79 partial (24,640 lines), 2 replayed (300 lines).
+Coverage by status includes 22 complete (5,065 lines), 78 partial (24,577 lines), 2 replayed (300 lines).
 
 Each source or test appears in one group only. The root coverage table
 contains frames. Every other table is under the named directory. Rung 2

@@ -187,6 +187,13 @@ native. This path needs neither a Rust checkout nor recorded test results.
 It runs no tests. Check the source hash and counts in the scratch
 `build.json` against `combined.json` from a full run on the same commit.
 
+For the Rust adapter the launcher selects `oracle/aggregate.py adapter`.
+It adds canonical shared modules to the adapter inputs before the group
+manifests. This avoids private copies. The original frames import probes
+and individual group replays retain their own dependency lists. The
+combined browser comes from captures. The computed group separately
+checks its instrumented transport with the same session contract.
+
 The full `./check.sh` runs the lead suite, every landed group check in
 manifest order and both joined builds. A failing suite does not skip the
 others. Run `./check.sh joined` to add provider, record and shared-module
