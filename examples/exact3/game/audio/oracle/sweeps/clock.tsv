@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+clock.lsrk	11	1	i>GA_SLOTS	true	refused	1	if i>GA_SLOTS: return GD_NONE
+clock.lsrk	11	1	>	>=	refused	6	if i>GA_SLOTS: return GD_NONE
+clock.lsrk	24	1	!=	==	refused	1	if (shift>>63)!=0: sign=GA_MAX
+clock.lsrk	33	1	!=	==	refused	5	if q[p]<m[8] and m[1]!=35: return m[11]
+clock.lsrk	45	1	m[3]==0	true	refused	2	if m[3]==0:
+clock.lsrk	50	1	frames>0 and shift<old	false	refused	2	if frames>0 and shift<old: shift=9223372036854775807
+clock.lsrk	50	1	>	>=	SURVIVED	40	if frames>0 and shift<old: shift=9223372036854775807
+clock.lsrk	51	1	frames<0 and shift>old	false	refused	5	if frames<0 and shift>old: shift=as_i64(as_u64(1)<<63)
+clock.lsrk	51	1	and	or	refused	1	if frames<0 and shift>old: shift=as_i64(as_u64(1)<<63)
+clock.lsrk	53	1	<=	<	refused	1	if end<=m[11]: return 471
+clock.lsrk	65	1	entries>(GA_MAX>>2)	true	refused	2	if entries>(GA_MAX>>2): return 0
+clock.lsrk	69	1	sizes[i]>4294967295	true	refused	2	if sizes[i]>4294967295: return 0
+clock.lsrk	85	1	m.len<GA_BUS or err.len<1 or buses.len%GA_ROW!=0 or bank.len%GA_ROW!=0	false	refused	6	if m.len<GA_BUS or err.len<1 or buses.len%GA_ROW!=0 or bank.len%GA_ROW!=0: return 8
+clock.lsrk	85	1	<	<=	refused	0	if m.len<GA_BUS or err.len<1 or buses.len%GA_ROW!=0 or bank.len%GA_ROW!=0: return 8
+clock.lsrk	86	1	buses.len/GA_ROW>(m.len-GA_BUS)/GA_STRIDE	false	refused	1	if buses.len/GA_ROW>(m.len-GA_BUS)/GA_STRIDE: return 8
+clock.lsrk	86	1	>	>=	refused	0	if buses.len/GA_ROW>(m.len-GA_BUS)/GA_STRIDE: return 8
+clock.lsrk	88	1	plain	true	refused	0	if plain:
+clock.lsrk	94	1	<	<=	refused	0	for i in 0..<m.len:
+clock.lsrk	99	1	seed==23	false	refused	3	if seed==23: m[27]=1
+clock.lsrk	107	1	!=	==	refused	2	if a.low!=ga_nil or a.high!=ga_nil:
+clock.lsrk	109	1	id<first	false	refused	3	if id<first: first=id
+clock.lsrk	111	1	bank[i*GA_ROW]<=first	true	refused	3	if bank[i*GA_ROW]<=first: m[18]=m[18]+1
+clock.lsrk	111	1	<=	<	refused	2	if bank[i*GA_ROW]<=first: m[18]=m[18]+1
+clock.lsrk	111	1	bank[i*GA_ROW]<=first	false	refused	3	if bank[i*GA_ROW]<=first: m[18]=m[18]+1
+clock.lsrk	134	1	==	!=	refused	3	if m[3]==0: return 466
+clock.lsrk	134	1	m[3]==0	false	refused	0	if m[3]==0: return 466
+clock.lsrk	135	1	!=	==	refused	1	if as_u64(hz)!=m[5] and m[1]!=24:
+clock.lsrk	135	1	as_u64(hz)!=m[5] and m[1]!=24	false	refused	2	if as_u64(hz)!=m[5] and m[1]!=24:
+clock.lsrk	139	1	from_tick!=m[8] or to<from_tick	true	refused	2	if from_tick!=m[8] or to<from_tick:
+clock.lsrk	139	1	!=	==	refused	1	if from_tick!=m[8] or to<from_tick:
+clock.lsrk	147	1	<=	<	refused	6	if frames<=(GA_MAX/8) and n<=(GA_MAX/16): size=ga_max(a: frames<<3, b: n<<4)
+clock.lsrk	147	1	and	or	refused	5	if frames<=(GA_MAX/8) and n<=(GA_MAX/16): size=ga_max(a: frames<<3, b: n<<4)
+clock.lsrk	151	1	>	>=	SURVIVED	47	if size>2147483647 and m[1]!=28:
+clock.lsrk	151	1	size>2147483647 and m[1]!=28	false	refused	2	if size>2147483647 and m[1]!=28:
+clock.lsrk	151	1	!=	==	refused	5	if size>2147483647 and m[1]!=28:
+clock.lsrk	159	1	==	!=	refused	5	if m[1]==7: info[6]=64
+clock.lsrk	164	1	m[1]==29	false	refused	1	if m[1]==29: return 999
+clock.lsrk	164	1	==	!=	refused	2	if m[1]==29: return 999
+clock.lsrk	165	1	==	!=	refused	2	if m[1]==30: m[8]=to
+clock.lsrk	165	1	m[1]==30	true	refused	1	if m[1]==30: m[8]=to

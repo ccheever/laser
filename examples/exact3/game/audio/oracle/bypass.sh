@@ -15,10 +15,10 @@ for dep in core data math; do
 done
 CARGO_PKG_NAME=exact-game-audio rustc -Cstrip=debuginfo --edition 2021 --crate-name exact_game_audio --crate-type rlib \
     -Cdebug-assertions=yes -Coverflow-checks=yes "${deps[@]}" --extern "audio_ffi=$D/libaudio_ffi.rlib" \
-    "$S/overlay/game/audio/src/lib.rs" -o "$D/libexact_game_audio.rlib"
+    "$D/src/lib.rs" -o "$D/libexact_game_audio.rlib"
 export CARGO_PKG_NAME=exact-game-audio
 rustc -Cstrip=debuginfo --edition 2021 --test --crate-name exact_game_audio -Cdebug-assertions=yes -Coverflow-checks=yes \
-    "${deps[@]}" --extern "audio_ffi=$D/libaudio_ffi.rlib" "$S/overlay/game/audio/src/lib.rs" -o "$D/unit"
+    "${deps[@]}" --extern "audio_ffi=$D/libaudio_ffi.rlib" "$D/src/lib.rs" -o "$D/unit"
 tests=(audio edges heard host limits work)
 for t in "${tests[@]}"; do
     rustc -Cstrip=debuginfo --edition 2021 --test -Copt-level=1 -Cdebug-assertions=yes -Coverflow-checks=yes \

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+oracle/digest.lsrk	4	3	192000	191999	refused	39	var dst: FixedArray[f32,192000]=fixed_new()
+oracle/digest.lsrk	4	3	192000	192001	refused	30	var dst: FixedArray[f32,192000]=fixed_new()
+oracle/digest.lsrk	5	3	120	119	refused	35	return ga_replay(src: GA_PLAIN, batch: GA_FIXED_BATCH, ticks: 120, edit dst: dst.as_mut_slice())
+oracle/digest.lsrk	5	3	120	121	refused	23	return ga_replay(src: GA_PLAIN, batch: GA_FIXED_BATCH, ticks: 120, edit dst: dst.as_mut_slice())
+oracle/digest.lsrk	10	3	192000	191999	refused	47	var dst: FixedArray[f32,192000]=fixed_new()
+oracle/digest.lsrk	10	3	192000	192001	refused	23	var dst: FixedArray[f32,192000]=fixed_new()
+oracle/digest.lsrk	11	3	120	121	refused	21	return ga_replay(src: GA_HEARD, batch: GA_FIXED_BATCH, ticks: 120, edit dst: dst.as_mut_slice())
+oracle/digest.lsrk	11	3	120	119	refused	26	return ga_replay(src: GA_HEARD, batch: GA_FIXED_BATCH, ticks: 120, edit dst: dst.as_mut_slice())

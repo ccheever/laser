@@ -235,3 +235,44 @@ fn refusal_answers() {
     receipt.write(&r);
     assert_eq!(receipt.bytes, [0, 69, 48, 52, 53, 48, 1, 5, 0, 0, 0, 0, 0, 0, 0]);
 }
+#[test]
+fn count_answers() {
+    // Exact fixed-point values, not only their ratios.
+    let fixed = (Gain::new(0.5).0, Gain::new(1.0).0, Pitch::new(1.5).0, Pitch::new(0.25).0);
+    assert_eq!(fixed, (32768, 65536, 98304, 16384));
+    // Absolute work counts from a fresh mixer, not their differences.
+    let audio = Audio::new()
+        .bus("music")
+        .sound("hiss", Source::Noise(Noise { seconds: 1.0, envelope: Envelope::default() }))
+        .filter("hiss", Filter::low_pass(1000.0));
+    let mut mixer = Mixer::new(48000, &audio);
+    let mut stream = Stream::begin(1, Tick(0), 48000, 60);
+    let voice = VoiceState {
+        sound: SoundId::named("hiss"),
+        bus: BusId::named("music"),
+        gain: exact_game_core::Track::constant(0.5),
+        pitch: exact_game_core::Track::constant(1.0),
+        place: None,
+    };
+    let start = AudioKind::Start { key: VoiceKey::Instance(7), voice };
+    mixer.push(&stream.batch([AudioCommand::at(Tick(0), start)])).unwrap();
+    let mut out = Rendered::default();
+    mixer.render(Tick(0)..Tick(4), 60, &mut out).unwrap();
+    assert_eq!((mixer.filter_reads(), mixer.frames_mixed(), mixer.queued()), (3217, 3200, 0));
+}
+
+#[test]
+fn room_answers() {
+    // make_room reserves what Rust reserves and panics where Rust panics.
+    let audio = Audio::new().bus("music");
+    let mut mixer = Mixer::new(48000, &audio);
+    let mut spare = Rendered::default();
+    mixer.make_room(10, 4, 100, &mut spare);
+    assert!(spare.samples.capacity() >= 200 && spare.sounds.capacity() >= 266);
+    assert!(spare.dropped.capacity() >= 266 && spare.late.capacity() >= 266);
+    assert_eq!(spare.levels.len(), 2);
+    assert!(spare.levels.iter().all(|(id, l)| *id == BusId::MASTER && l.capacity() >= 4));
+    let text = |e: Box<dyn std::any::Any + Send>| e.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| e.downcast_ref::<String>().cloned());
+    let wide = std::panic::catch_unwind(move || Mixer::new(48000, &audio).make_room(0, 0, usize::MAX, &mut Rendered::default()));
+    assert_eq!(text(wide.unwrap_err()).as_deref(), Some("attempt to multiply with overflow"));
+}

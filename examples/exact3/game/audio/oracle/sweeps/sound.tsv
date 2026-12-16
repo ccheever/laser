@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sound.lsrk	21	1	==	!=	refused	0	if a[p+3]==0: return 1
+sound.lsrk	27	1	!=	==	refused	1	if a[p+1]!=5 and not (gm_finite(hz) and hz>ga_nil): return 5
+sound.lsrk	30	1	not (seconds>ga_nil and seconds<=longest)	true	refused	0	if not (seconds>ga_nil and seconds<=longest): return 6
+sound.lsrk	30	1	and	or	refused	1	if not (seconds>ga_nil and seconds<=longest): return 6
+sound.lsrk	34	1	not	(removed)	refused	0	if not ga_units(x: ga_float(a[p+i]), hi:): return 7
+sound.lsrk	57	1	>	>=	SURVIVED	36	if m>1.4142135623730951:
+sound.lsrk	84	1	seed==58	false	refused	3	if seed==58: distance=far
+sound.lsrk	109	1	or	and	refused	8	if err.len<4 or params.len<GA_ROW or used>a.len or used%GA_ROW!=0: return 8
+sound.lsrk	126	1	or	and	refused	4	if a[found+14]!=0 or ga_float(a[found+15])!=ga_one or ga_float(a[found+16])!=ga_one: mask=mask|2
+sound.lsrk	126	1	a[found+14]!=0 or ga_float(a[found+15])!=ga_one or ga_float(a[found+16])!=ga_one	false	refused	4	if a[found+14]!=0 or ga_float(a[found+15])!=ga_one or ga_float(a[found+16])!=ga_one: mask=mask|2
+sound.lsrk	135	1	and	or	refused	3	if params[1]==0 and params[5]!=samples: return 8
+sound.lsrk	173	1	!=	==	refused	6	if code!=0 or op>=2: return code
+sound.lsrk	174	1	not ga_bank_text(edit data:, at: size, part: name)	false	refused	0	if not ga_bank_text(edit data:, at: size, part: name): return 8
+sound.lsrk	187	1	st.len<GA_BST	false	refused	3	if st.len<GA_BST: return false
+sound.lsrk	188	1	<	<=	refused	0	for i in 0..<GA_BST:
+sound.lsrk	208	1	stage==1	true	refused	5	if stage==1: return 4
+sound.lsrk	210	1	>=	>	refused	9	if j>=a.len/GA_ROW: return 0
+sound.lsrk	253	1	j>=ns	false	refused	0	if j>=ns:
+sound.lsrk	266	1	!=	==	refused	4	if a[p+22]!=0:
+sound.lsrk	292	1	==	!=	refused	10	if k==6 and tag==5: continue
+sound.lsrk	308	1	<	<=	refused	0	for i in 0..<k:
+sound.lsrk	324	1	<	<=	refused	0	while st[0]<6:
+sound.lsrk	326	1	or	and	refused	7	if next==GD_NONE or next==pos: return GD_NONE
+sound.lsrk	357	1	r.code!=0	true	refused	5	if r.code!=0: return 472
+sound.lsrk	379	1	r.code!=0	true	refused	0	if r.code!=0: return 472
+sound.lsrk	386	1	<	<=	refused	0	for j in 6..<12:
+sound.lsrk	413	1	step==0	false	refused	6	if step==0: st[25]=1
+sound.lsrk	424	1	st[0]>3	false	refused	5	if st[0]>3:
+sound.lsrk	437	1	st[26]==2	false	refused	3	if st[26]==2:
+sound.lsrk	515	1	==	!=	refused	0	if stage==1 and st[19]==st[18]:
+sound.lsrk	520	1	base+as_u64(at)!=st[16]	false	refused	5	if base+as_u64(at)!=st[16]:
+sound.lsrk	566	1	!=	==	refused	0	let plain=st[23]!=0
+sound.lsrk	573	1	!=	==	refused	0	if why!=0:
+sound.lsrk	580	1	size>as_u64(src.len-r.pos)	true	refused	0	if size>as_u64(src.len-r.pos):
+sound.lsrk	600	1	st[0]!=4	false	SURVIVED	33	if st[0]!=4: return GD_NONE
+sound.lsrk	639	1	==	!=	refused	1	if code==4: return gd_copy(edit dst:, at: 0, src: b"samples hold fewer than 2^31 frames")
+sound.lsrk	641	1	code==6	true	refused	0	if code==6: return gd_copy(edit dst:, at: 0, src: b"a sound lasts more than zero seconds and at most 300")
+sound.lsrk	662	1	<	<=	refused	8	if row.len<GA_ROW or span.len<3: return false
+sound.lsrk	666	1	or	and	refused	4	if row[0]!=gd_fnv1a(b"master") or row[1]!=8 or n!=6: return false
+sound.lsrk	666	1	false	true	refused	4	if row[0]!=gd_fnv1a(b"master") or row[1]!=8 or n!=6: return false

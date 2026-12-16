@@ -41,27 +41,21 @@ fn reserve<T>(v: &mut Vec<T>, n: usize) -> Result<(), TryReserveError> {
     v.clear();
     v.try_reserve_exact(n)
 }
-fn buffers(out: &mut Rendered, sizes: [usize; 9], render: bool) -> Result<(), TryReserveError> {
-    // make_room reserves additional capacity without erasing a previously
-    // published Rendered. Only the private render target is reset.
-    if render {
-        out.samples.clear();
-        out.sounds.clear();
-        out.late.clear();
-        out.dropped.clear();
-    }
+fn buffers(out: &mut Rendered, sizes: [usize; 9]) -> Result<(), TryReserveError> {
+    out.samples.clear();
+    out.sounds.clear();
+    out.late.clear();
+    out.dropped.clear();
     out.samples.try_reserve_exact(sizes[3])?;
     out.levels.resize_with(sizes[7], || (BusId::MASTER, vec![]));
     for (_, l) in &mut out.levels {
-        if render {
-            l.clear();
-        }
+        l.clear();
         l.try_reserve_exact(sizes[8])?;
     }
     let n = sizes[6];
-    out.sounds.try_reserve_exact(n)?;
-    out.late.try_reserve_exact(n)?;
-    out.dropped.try_reserve_exact(n)
+    out.sounds.try_reserve(n)?;
+    out.dropped.try_reserve(n)?;
+    out.late.try_reserve(n)
 }
 impl Mixer {
     pub fn new(rate: u32, audio: &Audio) -> Self {
@@ -148,16 +142,29 @@ impl Mixer {
         frames: usize,
         spare: &mut Rendered,
     ) {
-        let nb = usize::try_from(self.m[28]).unwrap();
-        let sizes = room(nb, commands, ticks, frames).expect("mixer storage exceeds K slice");
-        if self.q.len() < sizes[2] {
-            self.q.resize(sizes[2], 0)
+        let nb = self.m[28];
+        let mut s = [0; 6];
+        let held = self.q.len() as u64;
+        let (c, t, f) = (commands as u64, ticks as u64, frames as u64);
+        let code = k::ga_make_room(nb, c, t, f, held, &mut s).unwrap();
+        let size = |x: u64| usize::try_from(x).unwrap_or(usize::MAX);
+        // Rust's own reservations, in Rust's order, so its capacity checks and
+        // arithmetic panics are met at the same requests.
+        self.q.reserve(size(s[0]));
+        assert!(code != 1, "attempt to multiply with overflow");
+        for out in [&mut self.spare, spare] {
+            out.samples.reserve(size(s[1]));
+            out.levels.resize(size(nb), (BusId::MASTER, Vec::new()));
+            out.levels.iter_mut().for_each(|(_, l)| l.reserve(ticks));
+            assert!(code != 2, "attempt to add with overflow");
+            out.sounds.reserve(size(s[2]));
+            out.dropped.reserve(size(s[2]));
+            out.late.reserve(size(s[2]));
         }
-        reserve(&mut self.incoming, sizes[2]).unwrap();
-        reserve(&mut self.levels, sizes[4]).unwrap();
-        reserve(&mut self.report, sizes[5]).unwrap();
-        buffers(&mut self.spare, sizes, false).unwrap();
-        buffers(spare, sizes, false).unwrap();
+        // K's scratch is warmed only where it fits; a render reserves it again.
+        let _ = reserve(&mut self.incoming, size(s[5]));
+        let _ = reserve(&mut self.levels, size(s[3]));
+        let _ = reserve(&mut self.report, size(s[4]));
     }
     pub fn render(
         &mut self,
@@ -195,7 +202,7 @@ impl Mixer {
         let request = room(nb, queued, n, frames);
         let r = &mut self.spare;
         let ready = request.is_some_and(|sizes| {
-            buffers(r, sizes, true)
+            buffers(r, sizes)
                 .and_then(|_| reserve(&mut self.levels, sizes[4]))
                 .and_then(|_| reserve(&mut self.report, sizes[5]))
                 .is_ok()

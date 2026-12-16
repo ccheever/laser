@@ -367,6 +367,25 @@ pub fn ga_queue_room(m: Slice[u64], count: u32) -> u64:
 	if n>as_u64(GD_NONE/GA_CMD): return GA_MAX
 	return n*as_u64(GA_CMD)
 
+// make_room only reserves, so it holds no K slice and takes the full u64
+// range. Words past u64 saturate and fail in the reservation, as Rust's
+// capacity check does. Rust checks frames*2 before SLOTS+commands.
+@export_abi
+pub fn ga_make_room(buses, commands, ticks, frames, held: u64, edit sizes: Slice[u64]) -> u32:
+	if sizes.len<6: return 3
+	sizes[5]=GA_MAX
+	if commands<=GA_MAX/as_u64(GA_CMD): sizes[5]=commands*as_u64(GA_CMD)
+	sizes[0]=ga_sub(a: sizes[5], b: held)
+	if frames>GA_MAX/2: return 1
+	sizes[1]=frames*2
+	if commands>GA_MAX-as_u64(GA_SLOTS): return 2
+	sizes[2]=commands+as_u64(GA_SLOTS)
+	sizes[3]=GA_MAX
+	if ticks==0 or buses<=(GA_MAX>>2)/ticks: sizes[3]=(buses*ticks)<<2
+	sizes[4]=GA_MAX
+	if sizes[2]<=GA_MAX/20: sizes[4]=sizes[2]*20
+	return 0
+
 // Complete the reservation and publish the header only after a full render.
 // A failed loan follows the seeded allocation path without touching output.
 @export_abi

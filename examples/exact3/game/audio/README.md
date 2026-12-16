@@ -56,6 +56,16 @@ checks the identities of all survivors against
 [the equivalence notes](mutation-survivors.tsv). It reports timeouts
 separately. The regular check runs its own targeted mutations.
 
+The check does not re-sweep. [oracle/sweep.tsv](oracle/sweep.tsv) keeps
+one row per swept file with its counts, the compiler pin of the sweep
+and the sha256 of the K file as it was swept. Rows swept this round also
+name their raw kmutate table under oracle/sweeps/ and its sha256.
+check.py fails when a swept file's hash differs from its row, when a
+raw table disagrees with its counts, or when a table's survivor is
+missing from the equivalence notes. A file whose K changed is swept
+again with `kmutate FILE --root . --max 40 --jobs 2 --fast
+'AUDIO_PILOT=... bash oracle/seed.sh' --run 'bash oracle/seed.sh'`.
+
 For one module, use
 `kmutate mixer.lsrk --root . --run 'bash oracle/seed.sh'`.
 Each invocation uses the files in its temporary copy. The default runner
@@ -125,7 +135,7 @@ and reverse and root reexports use the same entries.
 | ModalImpact::new, synthesize_modal_impact, estimate_zero_crossing_hz | impact_defaults, impact, modal_finish, synthesize, crossings | Synthesizer releases scratch after publishing mono PCM |
 | SoundKey::Voice, OneShot, Span, Late, Level | key words, span, close, levels, report rows | Mixer appends timeline, dropped keys, lateness and per-tick levels |
 | Rendered::bus, master, digest | bus_query, named, digest | Published render owns samples and reports, digest reads in order |
-| Mixer::new, plain, seeded, make_room, queued, frames_mixed, filter_reads | mixer with plain and seed, room, queue_room, profile, count | Mixer owns queue, slots, active order, filter memory, bus ramps, work counters and spare storage |
+| Mixer::new, plain, seeded, make_room, queued, frames_mixed, filter_reads | mixer with plain and seed, room, make_room, queue_room, profile, count | Mixer owns queue, slots, active order, filter memory, bus ramps, work counters and spare storage |
 | Mixer::push, shift, render, render_unclamped | push, shift, reserve, render_finish, render with clamp flag | Validate before clock commit, reserve before rendering, exchange output on success |
 | AudioFacts::from_rendered, check, AudioExpect::clean_audible | master_index, facts, check, findings, clean_audible | Snapshot owns aggregates, check publishes ordered failures |
 | batch_refused, Refused::code, data, Display, Debug, Error, Receipt::write, RECEIPT | offset, refused, refused_same, arity, argument, display, debug, receipt, RECEIPT | Refusal owns outer and inner leaves. Receipt reuses 256 bytes and replaces overflow with E0002 |
@@ -208,20 +218,23 @@ calls still require a single compilation unit.
 ## Size and evidence
 
 By newline count the 15 local K modules listed in `modules` hold
-3,678 lines, and sampling.lsrk adds 55 (vendor copies excluded). The
-examples, replay and fixture literals add 47 lines. The differential harness contains 4,314 K,
-2,188 Rust, 732 Python, 224 shell and 22 JavaScript lines. The adapter
-contains 1,765 Rust, 139 Python and 21 shell lines. The top-level check
+3,697 lines, and sampling.lsrk adds 55 (vendor copies excluded). The
+examples, replay and fixture literals add 47 lines. The differential harness contains 4,557 K,
+2,440 Rust, 911 Python, 229 shell and 22 JavaScript lines. The adapter
+contains 1,775 Rust, 139 Python and 21 shell lines. The top-level check
 adds 67 lines and the Clang wrapper six. Generated ABI files, vendor
 copies, tests and scaffolding are excluded from ported source totals.
 
 Twelve sources and both examples are complete under the caller-lent
 storage convention. `mixer.rs` and `sound.rs` are partial: some
 buffers are still lent as one slice with a u32 length, and the rows
-name the sizes where Rust answers and the binding panics. Ten test
-files are replayed. The four files of the nested `web` package are
-untouched at rung 0. 24 of the 28 rows have rung 3 evidence, across
-10,262 Rust lines by wc -l. The unchanged Cargo tests and the detailed
+name the sizes where Rust answers and the binding traps. BLOCKERS.md
+in the lane names the missing capability (a slice length above u32)
+and the lines it holds back. Ten test files are replayed. The four
+files of the nested `web` package belong to the web lane and are listed
+in [web/coverage.csv](web/coverage.csv). check.py asserts the two tables
+split the Rust files between them. All 24 rows here have rung 3 evidence, across
+10,199 Rust lines by wc -l. The unchanged Cargo tests and the detailed
 traces run natively. Three-arm and Wasm checks use bounded vectors.
 The 96,000-frame streams run on native and Wasm. The regular Pilot
 suite uses the shorter replays. Both complete streams also pass the

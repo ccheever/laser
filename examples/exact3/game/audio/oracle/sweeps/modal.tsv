@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+modal.lsrk	3	1	and	or	refused	1	if material==0 and index==1: return GaMode(hz: 685.0, decay: 0.038, gain: 0.35)
+modal.lsrk	5	1	material==0 and index==3	true	refused	5	if material==0 and index==3: return GaMode(hz: 1940.0, decay: 0.014, gain: 0.12)
+modal.lsrk	6	1	==	!=	refused	6	if material==1 and index==0: return GaMode(hz: 220.0, decay: 0.045, gain: 0.60)
+modal.lsrk	6	1	and	or	refused	2	if material==1 and index==0: return GaMode(hz: 220.0, decay: 0.045, gain: 0.60)
+modal.lsrk	7	1	material==1 and index==1	false	refused	0	if material==1 and index==1: return GaMode(hz: 510.0, decay: 0.028, gain: 0.35)
+modal.lsrk	7	1	==	!=	refused	1	if material==1 and index==1: return GaMode(hz: 510.0, decay: 0.028, gain: 0.35)
+modal.lsrk	7	1	and	or	refused	0	if material==1 and index==1: return GaMode(hz: 510.0, decay: 0.028, gain: 0.35)
+modal.lsrk	9	1	material==2 and index==0	false	refused	2	if material==2 and index==0: return GaMode(hz: 440.0, decay: 0.040, gain: 0.45)
+modal.lsrk	10	1	and	or	refused	0	if material==2 and index==1: return GaMode(hz: 1120.0, decay: 0.026, gain: 0.38)
+modal.lsrk	11	1	and	or	refused	0	if material==2 and index==2: return GaMode(hz: 2380.0, decay: 0.016, gain: 0.25)
+modal.lsrk	11	1	==	!=	refused	2	if material==2 and index==2: return GaMode(hz: 2380.0, decay: 0.016, gain: 0.25)
+modal.lsrk	11	1	material==2 and index==2	true	refused	6	if material==2 and index==2: return GaMode(hz: 2380.0, decay: 0.016, gain: 0.25)
+modal.lsrk	11	1	material==2 and index==2	false	refused	3	if material==2 and index==2: return GaMode(hz: 2380.0, decay: 0.016, gain: 0.25)
+modal.lsrk	11	1	==	!=	refused	1	if material==2 and index==2: return GaMode(hz: 2380.0, decay: 0.016, gain: 0.25)
+modal.lsrk	12	1	material==2 and index==3	false	refused	0	if material==2 and index==3: return GaMode(hz: 3820.0, decay: 0.009, gain: 0.14)
+modal.lsrk	12	1	and	or	refused	1	if material==2 and index==3: return GaMode(hz: 3820.0, decay: 0.009, gain: 0.14)
+modal.lsrk	15	1	material==3 and index==2	false	refused	2	if material==3 and index==2: return GaMode(hz: 4190.0, decay: 0.085, gain: 0.22)
+modal.lsrk	15	1	==	!=	refused	2	if material==3 and index==2: return GaMode(hz: 4190.0, decay: 0.085, gain: 0.22)
+modal.lsrk	16	1	material==3 and index==3	false	refused	1	if material==3 and index==3: return GaMode(hz: 6150.0, decay: 0.050, gain: 0.12)
+modal.lsrk	17	1	and	or	refused	2	if material==4 and index==0: return GaMode(hz: 580.0, decay: 0.260, gain: 0.46)
+modal.lsrk	17	1	material==4 and index==0	true	refused	1	if material==4 and index==0: return GaMode(hz: 580.0, decay: 0.260, gain: 0.46)
+modal.lsrk	18	1	and	or	refused	0	if material==4 and index==1: return GaMode(hz: 1590.0, decay: 0.200, gain: 0.36)
+modal.lsrk	18	1	material==4 and index==1	false	refused	1	if material==4 and index==1: return GaMode(hz: 1590.0, decay: 0.200, gain: 0.36)
+modal.lsrk	19	1	material==4 and index==2	false	refused	2	if material==4 and index==2: return GaMode(hz: 2940.0, decay: 0.140, gain: 0.25)
+modal.lsrk	20	1	material==4 and index==3	true	refused	0	if material==4 and index==3: return GaMode(hz: 4710.0, decay: 0.090, gain: 0.16)
+modal.lsrk	28	1	<	<=	refused	0	for i in 0..<4:
+modal.lsrk	30	1	mode.hz==zero	true	refused	0	if mode.hz==zero: return (material<<8)|i
+modal.lsrk	46	1	<	<=	refused	2	if frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000: return 0
+modal.lsrk	46	1	frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000	false	refused	8	if frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000: return 0
+modal.lsrk	46	1	or	and	refused	4	if frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000: return 0
+modal.lsrk	46	1	or	and	refused	3	if frames<16 or pcm.len<frames or material>4 or rate<8000 or rate>96000: return 0
+modal.lsrk	58	1	not (freq<nyquist)	true	refused	2	if not (freq<nyquist): freq=nyquist
+modal.lsrk	60	1	<	<=	SURVIVED	46	if freq<floor: continue
+modal.lsrk	60	1	freq<floor	true	refused	2	if freq<floor: continue
+modal.lsrk	103	1	==	!=	refused	2	if n==0: return -1.0
+modal.lsrk	108	1	>=	>	refused	0	if (a<0 and b>=0) or (a>0 and b<=0): count+=1
+modal.lsrk	108	1	<=	<	refused	2	if (a<0 and b>=0) or (a>0 and b<=0): count+=1
+modal.lsrk	108	1	(a<0 and b>=0) or (a>0 and b<=0)	false	refused	2	if (a<0 and b>=0) or (a>0 and b<=0): count+=1
+modal.lsrk	121	1	mix.len!=frames or pcm.len<frames	false	refused	5	if mix.len!=frames or pcm.len<frames: return 0
+modal.lsrk	121	1	!=	==	refused	5	if mix.len!=frames or pcm.len<frames: return 0

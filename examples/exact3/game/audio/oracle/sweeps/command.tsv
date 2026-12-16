@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+command.lsrk	9	1	lo<x.lo	true	refused	2	if lo<x.lo: hi=hi+%1
+command.lsrk	32	1	==	!=	refused	3	if d==0: return GaQuotient(hi: 0, lo: 0, valid: 0)
+command.lsrk	32	1	d==0	false	refused	2	if d==0: return GaQuotient(hi: 0, lo: 0, valid: 0)
+command.lsrk	42	1	or	and	refused	2	if carry!=0 or rem>=d:
+command.lsrk	82	1	places[mid]<id	true	refused	1	if places[mid]<id:
+command.lsrk	86	1	<	<=	refused	5	let found=lo<n and places[lo]==id
+command.lsrk	87	1	found==placed	true	refused	0	if found==placed: return n
+command.lsrk	90	1	i>lo	false	refused	0	while i>lo:
+command.lsrk	96	1	<	<=	refused	0	for i in lo..<last:
+command.lsrk	106	1	as_u64(commands)>GA_MAX-state[4]	false	refused	5	if as_u64(commands)>GA_MAX-state[4]: return 2
+command.lsrk	107	1	>	>=	refused	3	if n>places.len or commands>places.len-n or undo.len/2<n+commands: return 2
+command.lsrk	107	1	n>places.len or commands>places.len-n or undo.len/2<n+commands	false	refused	7	if n>places.len or commands>places.len-n or undo.len/2<n+commands: return 2
+command.lsrk	107	1	or	and	refused	4	if n>places.len or commands>places.len-n or undo.len/2<n+commands: return 2
+command.lsrk	108	1	<	<=	refused	0	for i in 0..<commands:
+command.lsrk	118	1	==	!=	refused	6	if (tag==1 or tag==2 or tag==3) and rows[p+3]==0:
+command.lsrk	118	1	==	!=	refused	0	if (tag==1 or tag==2 or tag==3) and rows[p+3]==0:
+command.lsrk	120	1	!=	==	refused	1	let placed=tag!=3 and rows[p+23]!=0
+command.lsrk	120	1	!=	==	refused	0	let placed=tag!=3 and rows[p+23]!=0
+command.lsrk	124	1	undo.len-j<2	false	refused	4	if undo.len-j<2: return 2
+command.lsrk	124	1	undo.len-j<2	true	refused	0	if undo.len-j<2: return 2
+command.lsrk	124	1	<	<=	refused	2	if undo.len-j<2: return 2
+command.lsrk	137	1	first!=0	false	refused	5	if first!=0: return 0
+command.lsrk	144	1	or	and	refused	6	if count>GA_MAX-first or (first==0 and count==0 and state[8]!=31): return false
+command.lsrk	144	1	false	true	refused	6	if count>GA_MAX-first or (first==0 and count==0 and state[8]!=31): return false
+command.lsrk	144	1	and	or	refused	2	if count>GA_MAX-first or (first==0 and count==0 and state[8]!=31): return false
+command.lsrk	144	1	>	>=	refused	4	if count>GA_MAX-first or (first==0 and count==0 and state[8]!=31): return false
+command.lsrk	145	1	or	and	refused	6	if history!=state[0] or first!=state[5] or first+count!=state[4]: return false
+command.lsrk	145	1	false	true	refused	7	if history!=state[0] or first!=state[5] or first+count!=state[4]: return false
+command.lsrk	145	1	history!=state[0] or first!=state[5] or first+count!=state[4]	false	refused	5	if history!=state[0] or first!=state[5] or first+count!=state[4]: return false
+command.lsrk	145	1	or	and	refused	4	if history!=state[0] or first!=state[5] or first+count!=state[4]: return false
+command.lsrk	146	1	state[8]!=31	false	refused	1	if state[8]!=31:
+command.lsrk	148	1	first==0	true	refused	5	if first==0: state[1]=origin
+command.lsrk	150	1	state[8]!=32	true	refused	5	if state[8]!=32:
+command.lsrk	150	1	!=	==	refused	0	if state[8]!=32:
+command.lsrk	160	1	count>GD_NONE/GA_CMD or state[6]>4294967295	true	refused	2	if count>GD_NONE/GA_CMD or state[6]>4294967295: return false
+command.lsrk	181	1	<	<=	refused	0	if prefix.len<GA_CMD or header.len<5 or state.len<9 or rows.len%GA_CMD!=0: return 2
+command.lsrk	183	1	n==1	false	refused	0	if n==1:
+command.lsrk	193	1	pair.len<2	false	refused	5	if pair.len<2: return 8
+command.lsrk	195	1	instance	false	refused	2	if instance: pair[0]=1
+command.lsrk	201	1	or	and	refused	0	if state.len<=6 or state[6]>available or state[6]>=4294967295: return GD_NONE

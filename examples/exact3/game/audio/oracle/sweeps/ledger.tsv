@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	10	1	>=	>	refused	4	if state.len>=4: state[3]=0
+ledger.lsrk	23	1	!=	==	refused	0	if x!=y: return x<y
+ledger.lsrk	23	1	x!=y	false	refused	0	if x!=y: return x<y
+ledger.lsrk	24	1	false	true	refused	0	return false
+ledger.lsrk	33	1	state[2]==39 and source==0	true	refused	0	if state[2]==39 and source==0: key[2]=0
+ledger.lsrk	33	1	state[2]==39 and source==0	false	refused	6	if state[2]==39 and source==0: key[2]=0
+ledger.lsrk	41	1	ga_before(a: key.as_slice(), i: 0, b: rows, j: mid*5, width: 5)	true	refused	0	if ga_before(a: key.as_slice(), i: 0, b: rows, j: mid*5, width: 5):
+ledger.lsrk	46	1	==	!=	refused	0	if n==GA_LEDGER:
+ledger.lsrk	46	1	n==GA_LEDGER	true	refused	2	if n==GA_LEDGER:
+ledger.lsrk	52	1	>	>=	refused	2	while end>lo:
+ledger.lsrk	53	1	<	<=	refused	0	for j in 0..<5:
+ledger.lsrk	65	1	<	<=	refused	0	for i in 0..<n:
+ledger.lsrk	71	1	<	<=	refused	3	for i in 0..<3:
+ledger.lsrk	72	1	left[i]!=right[i]	true	refused	0	if left[i]!=right[i]: return false
+ledger.lsrk	72	1	!=	==	refused	0	if left[i]!=right[i]: return false
+ledger.lsrk	75	1	!=	==	refused	5	if a[i]!=b[i]: return false
+ledger.lsrk	75	1	false	true	refused	4	if a[i]!=b[i]: return false
+ledger.lsrk	75	1	a[i]!=b[i]	false	refused	3	if a[i]!=b[i]: return false
+ledger.lsrk	76	1	false	true	refused	0	if last_a.len!=last_b.len: return false
+ledger.lsrk	77	1	<	<=	refused	0	for i in 0..<last_a.len:
+ledger.lsrk	78	1	last_a[i]!=last_b[i]	false	refused	5	if last_a[i]!=last_b[i]: return false
+ledger.lsrk	78	1	!=	==	refused	7	if last_a[i]!=last_b[i]: return false
+ledger.lsrk	86	1	or	and	refused	4	if state.len<3 or change.len<7 or key.len<5: return 8
+ledger.lsrk	86	1	state.len<3 or change.len<7 or key.len<5	false	refused	5	if state.len<3 or change.len<7 or key.len<5: return 8
+ledger.lsrk	86	1	<	<=	refused	0	if state.len<3 or change.len<7 or key.len<5: return 8
+ledger.lsrk	86	1	state.len<3 or change.len<7 or key.len<5	true	refused	0	if state.len<3 or change.len<7 or key.len<5: return 8
+ledger.lsrk	90	1	as_u64(rows.len/5)<need	false	refused	0	if as_u64(rows.len/5)<need: return 8
+ledger.lsrk	90	1	<	<=	refused	0	if as_u64(rows.len/5)<need: return 8
+ledger.lsrk	90	1	as_u64(rows.len/5)<need	true	refused	2	if as_u64(rows.len/5)<need: return 8
+ledger.lsrk	92	1	==	!=	refused	0	if as_u64(at)==state[0]: return 0
+ledger.lsrk	105	1	or	and	refused	4	if state.len<4 or state[0]>as_u64(GA_LEDGER): return GD_NONE
+ledger.lsrk	105	1	state.len<4 or state[0]>as_u64(GA_LEDGER)	false	refused	4	if state.len<4 or state[0]>as_u64(GA_LEDGER): return GD_NONE
+ledger.lsrk	107	1	rows.len<n or snapshot.len<n	false	refused	4	if rows.len<n or snapshot.len<n: return GD_NONE
+ledger.lsrk	107	1	rows.len<n or snapshot.len<n	true	refused	0	if rows.len<n or snapshot.len<n: return GD_NONE
+ledger.lsrk	107	1	or	and	refused	5	if rows.len<n or snapshot.len<n: return GD_NONE
+ledger.lsrk	114	1	or	and	refused	0	if state.len<=0 or state[0]>available or state[0]>=4294967295: return GD_NONE
+ledger.lsrk	114	1	state.len<=0 or state[0]>available or state[0]>=4294967295	false	refused	0	if state.len<=0 or state[0]>available or state[0]>=4294967295: return GD_NONE
+ledger.lsrk	114	1	or	and	refused	0	if state.len<=0 or state[0]>available or state[0]>=4294967295: return GD_NONE
+ledger.lsrk	114	1	state.len<=0 or state[0]>available or state[0]>=4294967295	true	refused	0	if state.len<=0 or state[0]>available or state[0]>=4294967295: return GD_NONE
+ledger.lsrk	114	1	<=	<	refused	6	if state.len<=0 or state[0]>available or state[0]>=4294967295: return GD_NONE
