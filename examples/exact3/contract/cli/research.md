@@ -1295,3 +1295,19 @@ both absolute paths and relative sibling references, keeping the
 app sequence number. This preserves the difference between two
 packages in the same fixture. The input digest covers the normalized
 paths and contents, process arguments and local binding responses.
+
+### Command ownership
+
+The verify oracle records command arguments and the job directory in
+a local child. Executing the downstream compiler here would duplicate
+the semantics lane's work and obscure exactly which arguments the
+CLI selected. SDK names are raw Unix bytes for filesystem and job
+requests. The missing-SDK message uses UTF-8 replacement characters.
+
+The TypeScript observer captures the exact serde request and
+publication order. A temporary process returns success, refusal and
+malformed payloads. Runtime source filtering uses the plan provider's
+own predicates and the source indices of module and fetch rows. The
+host retains canonicalization and process I/O. There is no native
+TypeScript tool pack in this environment. The gated test still reports
+its skip, and a separate probe captures the writes that follow it.

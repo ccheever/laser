@@ -1,0 +1,146 @@
+from "ts_io.lsrk" import cli_ts_stderr
+from "text.lsrk" import base_compare
+from "cursor.lsrk" import base_append
+
+// The caller pins argv and each successful reply until verification
+// completes. Args and job fields are NUL terminated. File bytes and
+// environment bytes are Unix paths. The caller supplies displayed
+// error bytes exactly as it received them from the operating system.
+const CLI_VERIFY_USAGE: Slice[u8]=b"usage: contract verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n\nRuns delivered test prefixes, an explore script and adaptive walks on the runner,\nincluding seeded stores. Shrinks findings before Lean confirms the tests, explore,\nfindings and a walk sample. Prints property suggestions and a reproducing receipt.\nDefaults: --walks 20 --steps 40 --confirm 2; --walk-seed defaults to the app path.\nWithout Lean or with --runner-only, the receipt says the semantics did not run.\n--types runs the Lean type checker; --prove <Module> regenerates the embedding\nand builds semantics/Apps/Proofs/<Module>.lean."
+const CLI_VERIFY_NONE: u32=4294967295
+
+pub record CliVerify:
+	op: u32
+	code: u32
+	start: u32
+	end: u32
+	size: u32
+
+fn cli_verify_word(s, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: s,b: value)==0
+
+fn cli_verify_value(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if cli_verify_word(s:,value: b"--prove") or cli_verify_word(s:,value: b"--walks"): return true
+	if cli_verify_word(s:,value: b"--steps") or cli_verify_word(s:,value: b"--walk-seed"): return true
+	return cli_verify_word(s:,value: b"--confirm")
+
+fn cli_verify_emit(a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: a,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: b,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: c,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: d,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	return state[0]
+
+fn cli_verify_result(op,code,size: u32) -> CliVerify:
+	if size==CLI_VERIFY_NONE: return CliVerify(op: 6,code: 2,start: 0,end: 0,size: 0)
+	return CliVerify(op:,code:,start: 0,end: 0,size:)
+
+// op 0 exit, 1 stdout, 2 stderr, 3 canonicalize, 4 is_file, 5 run.
+// op 6 is an invalid loan or insufficient caller storage. No bytes
+// may be consumed until the returned operation publishes them.
+pub fn cli_verify_begin(args: Slice[u8], edit dst: Slice[u8]) -> CliVerify:
+	facets no_gc, fuel
+	var file=CLI_VERIFY_NONE
+	var end: u32=0
+	var pos: u32=0
+	var pending=CLI_VERIFY_NONE
+	var usage=false
+	for i in 0..<args.len:
+		if args[i]!=0: continue
+		let at=pos
+		let s=args.tail(at).take(i-at)
+		pos=i+1
+		let flag=s.len>0 and s[0]==45
+		if pending!=CLI_VERIFY_NONE:
+			if flag: break
+			pending=CLI_VERIFY_NONE
+		else if cli_verify_word(s:,value: b"--help") or cli_verify_word(s:,value: b"-h"):
+			return cli_verify_result(op: 1,code: 0,size: cli_verify_emit(a: CLI_VERIFY_USAGE,b: b"\n",c: b"",d: b"",edit dst:))
+		else if cli_verify_word(s:,value: b"--types") or cli_verify_word(s:,value: b"--runner-only"):
+			continue
+		else if cli_verify_value(s:):
+			pending=at
+		else if not flag and file==CLI_VERIFY_NONE:
+			file=at
+			end=i
+		else:
+			usage=true
+			break
+	if pending!=CLI_VERIFY_NONE:
+		var length: u32=0
+		while pending+length<args.len and args[pending+length]!=0: length+=1
+		let word=args.tail(pending).take(length)
+		return cli_verify_result(op: 2,code: 2,size: cli_verify_emit(a: word,b: b" needs a value\n",c: CLI_VERIFY_USAGE,d: b"\n",edit dst:))
+	if file==CLI_VERIFY_NONE or usage or pos!=args.len:
+		return cli_verify_result(op: 2,code: 2,size: cli_verify_emit(a: CLI_VERIFY_USAGE,b: b"\n",c: b"",d: b"",edit dst:))
+	let n=cli_verify_emit(a: args.tail(file).take(end-file),b: b"",c: b"",d: b"",edit dst:)
+	if n==CLI_VERIFY_NONE: return cli_verify_result(op: 6,code: 2,size: 0)
+	return CliVerify(op: 3,code: 0,start: file,end:,size: n)
+
+fn cli_verify_path(root,tail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if root.len==0 or root[root.len-1]==47:
+		return cli_verify_emit(a: root,b: tail,c: b"",d: b"",edit dst:)
+	return cli_verify_emit(a: root,b: b"/",c: tail,d: b"",edit dst:)
+
+pub fn cli_verify_file(turn: CliVerify, args,root,error: Slice[u8], ok: bool, edit dst: Slice[u8]) -> CliVerify:
+	facets no_gc, fuel
+	if turn.op!=3 or turn.start>turn.end or turn.end>=args.len:
+		return cli_verify_result(op: 6,code: 2,size: 0)
+	if not ok:
+		let path=args.tail(turn.start).take(turn.end-turn.start)
+		return cli_verify_result(op: 2,code: 1,size: cli_verify_emit(a: path,b: b": ",c: error,d: b"\n",edit dst:))
+	let n=cli_verify_path(root:,tail: b"semantics/lakefile.toml",edit dst:)
+	if n==CLI_VERIFY_NONE: return cli_verify_result(op: 6,code: 2,size: 0)
+	return CliVerify(op: 4,code: 0,start: turn.start,end: turn.end,size: n)
+
+fn cli_verify_job(turn: CliVerify, args,root,file,cargo: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: root,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: b"\x00",edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: cargo,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: b"\x00run\x00-q\x00-p\x00contract-difftest\x00--manifest-path\x00",edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: root,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if root.len>0 and root[root.len-1]!=47:
+		if not base_append(s: b"/",edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: b"Cargo.toml\x00--\x00verify\x00",edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: file,edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: b"\x00",edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: args.take(turn.start),edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	if not base_append(s: args.tail(turn.end+1),edit dst:,edit state: state.as_mut_slice()): return CLI_VERIFY_NONE
+	return state[0]
+
+pub fn cli_verify_sdk(turn: CliVerify, args,root,file,cargo: Slice[u8], exists,configured: bool, edit dst: Slice[u8]) -> CliVerify:
+	facets no_gc, fuel
+	if turn.op!=4 or turn.start>turn.end or turn.end>=args.len:
+		return cli_verify_result(op: 6,code: 2,size: 0)
+	if not exists:
+		let prefix=b"contract verify: the semantics are not at "
+		if prefix.len>=dst.len: return cli_verify_result(op: 6,code: 2,size: 0)
+		let n=cli_verify_emit(a: prefix,b: b"",c: b"",d: b"",edit dst:)
+		let used=cli_ts_stderr(s: root,edit dst: dst.tail_mut(n))
+		if used<0: return cli_verify_result(op: 6,code: 2,size: 0)
+		let pos=n+as_u32(used)
+		var m: u32=0
+		if root.len==0 or root[root.len-1]==47:
+			m=cli_verify_emit(a: b"semantics\n",b: b"",c: b"",d: b"",edit dst: dst.tail_mut(pos))
+		else:
+			m=cli_verify_emit(a: b"/semantics\n",b: b"",c: b"",d: b"",edit dst: dst.tail_mut(pos))
+		if m==CLI_VERIFY_NONE: return cli_verify_result(op: 6,code: 2,size: 0)
+		return cli_verify_result(op: 2,code: 2,size: pos+m)
+	if configured: return cli_verify_result(op: 5,code: 0,size: cli_verify_job(turn:,args:,root:,file:,cargo:,edit dst:))
+	return cli_verify_result(op: 5,code: 0,size: cli_verify_job(turn:,args:,root:,file:,cargo: b"cargo",edit dst:))
+
+pub fn cli_verify_exit(turn: CliVerify, started: bool, status: i32, error: Slice[u8], edit dst: Slice[u8]) -> CliVerify:
+	facets no_gc, fuel
+	if turn.op!=5: return cli_verify_result(op: 6,code: 2,size: 0)
+	if not started:
+		return cli_verify_result(op: 2,code: 2,size: cli_verify_emit(a: b"contract verify: cargo: ",b: error,c: b"\n",d: b"",edit dst:))
+	if status<0: return cli_verify_result(op: 0,code: 1,size: 0)
+	if status>255: return cli_verify_result(op: 0,code: 255,size: 0)
+	return cli_verify_result(op: 0,code: as_u32(status),size: 0)

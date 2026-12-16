@@ -1,0 +1,70 @@
+from "radix.lsrk" import base_nibble
+from "number.lsrk" import base_digits
+from "cursor.lsrk" import base_append
+
+// A nonnegative result publishes the complete bytecode. Negative
+// results reserve -1 for a short buffer and encode errors as -2-len.
+fn cli_ts_error(text: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if text.len>err.len: return -1
+	for i in 0..<text.len:
+		err[i]=text[i]
+	return -2-as_i64(text.len)
+
+pub fn cli_ts_header(data: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if data.len<6 or not data.eq_at(0,b"IBC0"):
+		return cli_ts_error(text: b"invalid ibex3 bytecode header from TypeScript driver",edit err:)
+	let version=data.read_u16_le(4)
+	if version==2: return as_i64(data.len)
+	var state: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: b"TypeScript driver emitted IBC v", edit dst: err, edit state: state.as_mut_slice()): return -1
+	let n=base_digits(bits: as_u64(version),is_signed: false,edit dst: err.tail_mut(state[0]))
+	if n<0: return -1
+	state[0]+=as_u32(n)
+	let tail=b", but this build requires IBC v2; rebuild ts-tools or set EXACT_TS_TOOLS_DIR to a directory with a matching bin/exact-ts-build"
+	if not base_append(s: tail, edit dst: err, edit state: state.as_mut_slice()): return -1
+	return -2-as_i64(state[0])
+
+pub fn cli_ts_hex(text: Slice[u8], edit dst: Slice[u8], edit err: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if (text.len&1)!=0: return cli_ts_error(text: b"odd-length hex bytecode payload",edit err:)
+	let n=text.len/2
+	if n>dst.len: return -1
+	for i in 0..<n:
+		let high=base_nibble(c: as_u32(text[i*2]))
+		let low=base_nibble(c: as_u32(text[i*2+1]))
+		if high>=16 or low>=16: return cli_ts_error(text: b"invalid hex digit in bytecode payload",edit err:)
+		dst[i]=as_u8(high*16+low)
+	return as_i64(n)
+
+// The host reports the environment, canonicalizes the requested path
+// and checks is_file. Empty overrides fall through to the cache.
+pub fn cli_ts_driver(root,cache,home,profile: Slice[u8], have_cache,have_home,have_profile,windows: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	if root.len!=0:
+		if not base_append(s: root, edit dst:, edit state: state.as_mut_slice()): return -1
+		if root[root.len-1]!=47:
+			if not base_append(s: b"/", edit dst:, edit state: state.as_mut_slice()): return -1
+	else:
+		if have_cache:
+			if not base_append(s: cache, edit dst:, edit state: state.as_mut_slice()): return -1
+			if cache.len!=0 and cache[cache.len-1]!=47:
+				if not base_append(s: b"/", edit dst:, edit state: state.as_mut_slice()): return -1
+		else:
+			if have_home:
+				if not base_append(s: home, edit dst:, edit state: state.as_mut_slice()): return -1
+			else if have_profile:
+				if not base_append(s: profile, edit dst:, edit state: state.as_mut_slice()): return -1
+			else:
+				return -2
+			let n=state[0]
+			if n!=0 and dst[n-1]!=47:
+				if not base_append(s: b"/", edit dst:, edit state: state.as_mut_slice()): return -1
+			if not base_append(s: b".cache/", edit dst:, edit state: state.as_mut_slice()): return -1
+		if not base_append(s: b"exact/ts-tools/", edit dst:, edit state: state.as_mut_slice()): return -1
+	if not base_append(s: b"bin/exact-ts-build", edit dst:, edit state: state.as_mut_slice()): return -1
+	if windows:
+		if not base_append(s: b".exe", edit dst:, edit state: state.as_mut_slice()): return -1
+	return as_i64(state[0])

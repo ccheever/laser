@@ -1,0 +1,120 @@
+from "exports.lsrk" import cli_manifest_decode, cli_manifest_member
+from "pull.lsrk" import base_pull
+from "ts.lsrk" import cli_ts_hex, cli_ts_header
+from "cursor.lsrk" import base_append
+
+const CLI_TS_NONE: u32=4294967295
+
+// The caller loans a decoded object and its seven-word node table.
+// Serde's Value::as_u64 ignores floats, negatives and malformed fields.
+// Read the numeric bits only for the selected node, including duplicates.
+fn cli_ts_position(s: Slice[u8], target: u32) -> u64:
+	facets no_gc, fuel
+	if target==CLI_TS_NONE: return 4294967296
+	var state: FixedArray[u32,135]=fixed_new()
+	var pos: u32=0
+	while true:
+		let tag=base_pull(s:,edit state: state.as_mut_slice())
+		if tag==0 or tag>=16: return 4294967296
+		if tag==2 or tag==4 or tag==5: continue
+		if pos==target:
+			if tag!=9 or state[6]!=0: return 4294967296
+			return as_u64(state[5])
+		pos+=7
+	return 4294967296
+
+fn cli_ts_member(nodes: Slice[u32], text: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cli_manifest_member(nodes:,buf: text,obj:,key:,flag: 0)
+
+fn cli_ts_copy(nodes: Slice[u32], text: Slice[u8], key: u32, fallback: Slice[u8], edit dst: Slice[u8],edit used: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if key==CLI_TS_NONE or nodes[key]!=6:
+		return base_append(s: fallback,edit dst:,edit state: used)
+	let lo=nodes[key+4]
+	return base_append(s: text.tail(lo).take(nodes[key+5]-lo),edit dst:,edit state: used)
+
+fn cli_ts_fault(message: Slice[u8],edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	var used: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: b"contract-ts-driver",edit dst: dst,edit state: used.as_mut_slice()): return -1
+	meta[0]=used[0]
+	if not base_append(s: message,edit dst: dst,edit state: used.as_mut_slice()): return -1
+	meta[1]=used[0]
+	meta[2]=used[0]
+	return 0
+
+fn cli_ts_refusal(s: Slice[u8],nodes: Slice[u32],text: Slice[u8],obj: u32,edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	var used: FixedArray[u32,2]=fixed_new()
+	let code=cli_ts_member(nodes:,text:,obj:,key: b"code")
+	let message=cli_ts_member(nodes:,text:,obj:,key: b"message")
+	if not cli_ts_copy(nodes:,text:,key: code,fallback: b"contract-ts-driver",edit dst: dst,edit used: used.as_mut_slice()): return -1
+	meta[0]=used[0]
+	if not cli_ts_copy(nodes:,text:,key: message,fallback: b"invalid TypeScript driver refusal",edit dst: dst,edit used: used.as_mut_slice()): return -1
+	meta[1]=used[0]
+	let loc=cli_ts_member(nodes:,text:,obj:,key: b"location")
+	let file=cli_ts_member(nodes:,text:,obj: loc,key: b"file")
+	if file!=CLI_TS_NONE and nodes[file]==6:
+		let line=cli_ts_position(s:,target: cli_ts_member(nodes:,text:,obj: loc,key: b"line"))
+		let col=cli_ts_position(s:,target: cli_ts_member(nodes:,text:,obj: loc,key: b"col"))
+		if line<4294967296 and col<4294967296:
+			if not cli_ts_copy(nodes:,text:,key: file,fallback: b"",edit dst: dst,edit used: used.as_mut_slice()): return -1
+			meta[3]=1
+			meta[4]=as_u32(line)
+			meta[5]=as_u32(col)
+	meta[2]=used[0]
+	return 0
+
+// 1 success, 0 diagnostic, -1 loan too small. On success meta[0..3]
+// holds the exclusive ends of the bundle, manifest and optional IBC.
+// On refusal they delimit code, message and optional file. meta[3..6]
+// stores the file flag, line and column. The caller retains the module.
+pub fn cli_ts_reply(s: Slice[u8],edit nodes: Slice[u32],edit text: Slice[u8],edit dst: Slice[u8],edit meta: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if meta.len<6: return -1
+	for j in 0..<6:
+		meta[j]=0
+	var err: FixedArray[u8,256]=fixed_new()
+	let n=cli_manifest_decode(s:,edit nodes:,edit buf: text,edit dst: err.as_mut_slice())
+	if n<=-10:
+		var used: FixedArray[u32,2]=fixed_new()
+		if not base_append(s: b"contract-ts-driver",edit dst: dst,edit state: used.as_mut_slice()): return -1
+		meta[0]=used[0]
+		if not base_append(s: b"invalid TypeScript driver result: ",edit dst: dst,edit state: used.as_mut_slice()): return -1
+		if not base_append(s: err.as_slice().take(as_u32(-10-n)),edit dst: dst,edit state: used.as_mut_slice()): return -1
+		meta[1]=used[0]
+		meta[2]=used[0]
+		return 0
+	if n<7: return -1
+	let ok=cli_ts_member(nodes:,text:,obj: 0,key: b"Ok")
+	let refusal=cli_ts_member(nodes:,text:,obj: 0,key: b"Err")
+	if refusal==7 and nodes[refusal+6]==as_u32(n):
+		return cli_ts_refusal(s:,nodes:,text:,obj: refusal,edit dst:,edit meta:)
+	if ok!=7 or nodes[ok]!=1 or nodes[ok+6]!=as_u32(n):
+		return cli_ts_fault(message: b"invalid TypeScript driver result: expected a Result",edit dst:,edit meta:)
+	var i=ok+7
+	var count: u32=0
+	while i<as_u32(n):
+		if nodes[i]!=6:
+			return cli_ts_fault(message: b"invalid TypeScript driver result: expected a string",edit dst:,edit meta:)
+		count+=1
+		i=nodes[i+6]
+	if count<2:
+		return cli_ts_fault(message: b"invalid TypeScript driver result: expected bundle and manifest",edit dst:,edit meta:)
+	if count>3:
+		return cli_ts_fault(message: b"invalid TypeScript driver result: unexpected extra payload",edit dst:,edit meta:)
+	var written: FixedArray[u32,2]=fixed_new()
+	for j in 0..<2:
+		if not cli_ts_copy(nodes:,text:,key: 14+7*j,fallback: b"",edit dst: dst,edit used: written.as_mut_slice()): return -1
+		meta[j]=written[0]
+	meta[2]=written[0]
+	if count==3:
+		let hex=text.tail(nodes[32]).take(nodes[33]-nodes[32])
+		var len=cli_ts_hex(text: hex,edit dst: dst.tail_mut(written[0]),edit err: err.as_mut_slice())
+		if len>=0:
+			len=cli_ts_header(data: dst.tail(written[0]).take(as_u32(len)),edit err: err.as_mut_slice())
+		if len== -1: return -1
+		if len<0: return cli_ts_fault(message: err.as_slice().take(as_u32(-2-len)),edit dst:,edit meta:)
+		meta[2]+=as_u32(len)
+	return 1

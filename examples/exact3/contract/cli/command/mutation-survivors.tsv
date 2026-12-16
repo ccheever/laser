@@ -1,0 +1,2 @@
+file	line	was	became	reason
+dispatch.lsrk	187	false	true	The only read is gated by words == 1. The first accepted word always overwrites first_help before that read.
