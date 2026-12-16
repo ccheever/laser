@@ -130,3 +130,26 @@ sources under session, 217 were unchanged. The three changed files
 are the assigned implementation paths. No Rust test file was patched.
 The compile caught one shadowing error where offsets had hidden the
 scoped replay points. Keeping the two loans distinct fixed it.
+
+## Runtime evidence
+
+Supplementary runs of hosts:: gave the same 45 passes, 5 failures
+and 9 ignores on stock and linked Rust. The wider filter includes
+style and undo tests owned by host_edits. Within the assignment
+all 14 top-level tests, 12 of 14 secure journal tests, 2 of 5 reader
+tests and the directory name test passed. Five tests refused the web
+launch because Bun is absent. The board-only reader test passes via
+Studio without reaching the hosting bindings.
+
+The binding probe compiled a separate copy of the generated Rust
+bindings with a one-shot refusal switch. It first recorded actual
+calls by test thread, then disabled one binding at a time and required
+a failing case with the marker and ContractViolation. This rejected
+37 omissions in named threads. The wait test starts its resident on
+an unnamed thread. In a separate process the same test passed with
+all symbols available and failed when ses_host_admit_wait refused.
+Each of the 14 top-level tests therefore reached a K binding. The
+probe observed 38 of 50 exported hosting bindings. A missing binding
+demonstrates a runtime call, not full ownership of its caller. See
+evidence.json for unobserved exports, including helpers also used
+inside K.

@@ -71,9 +71,33 @@ def check(tree,build):
         assert result.returncode and "missing binding "+binding in result.stdout and "ContractViolation" in result.stdout,(binding,case,result.stdout[-1200:])
         refused[binding]=case
         print("refused",binding,case,flush=True)
-    return dict(command=" ".join(cmd),control="$TEST hosts:: --test-threads=1",passed=len(passed),
+    result=dict(command=" ".join(cmd),control="$TEST hosts:: --test-threads=1",passed=len(passed),
                 failures=sorted(failed),negative="HOST_DISABLE=$BINDING $TEST $CASE --exact --test-threads=1",
                 by_case=by_case,refused=refused,unobserved=sorted(names-refused.keys()))
+
+
+    worker(binary,tree,build,result)
+    return result
+
+
+def worker(binary,tree,build,result):
+    # The wait fixture sends Op::Wait to a resident on an unnamed thread.
+    # Isolate the test in its own process to attribute that binding.
+    case="hosts::tests::waiting_for_one_read_rechecks_earlier_waits_after_carrier_progress"
+    name="ses_host_admit_wait"
+    for binding in ("",name):
+        p=subprocess.run([binary,case,"--exact","--test-threads=1"],cwd=tree/"session",text=True,
+                         env={**os.environ,"HOST_DISABLE":binding},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=75)
+        (build/("probe_worker_"+binding+".log")).write_text(p.stdout)
+        if binding:
+            assert p.returncode and "missing binding "+binding in p.stdout and "ContractViolation" in p.stdout
+        else:
+            assert p.returncode==0 and "1 passed" in p.stdout
+    result["worker"]={"case":case,"control":"passed","refused":name}
+    result["by_case"].setdefault(case,[]).append(name)
+    result["refused"][name]=case
+    if name in result["unobserved"]:
+        result["unobserved"].remove(name)
 
 
 if __name__=="__main__":
