@@ -68,7 +68,8 @@ impl Hooks {
     }
     fn text_k(&self, hooks: &mut RowHooks) {
         let part = |i| {
-            written(|d| k::web_control_text_rows(self.control_mask(), self.control_reader(), i, d))
+            let (tag,index)=self.reader.map_or((5,0), |r|r.parts());
+            written(|d| k::web_control_text_parts(self.control_mask(), tag, index, i, d))
         };
         hooks.text_input = true;
         hooks.attrs = part(0);
