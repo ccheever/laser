@@ -603,3 +603,14 @@ directory when needed. Use `ses_log_page` before `ses_client_record`
 and `ses_log_publish` only after a successful write. Enumerate the
 captured prefix through `ses_log_find`. Keep the row partial until its
 adapter consumes the K directory and the remaining conditions pass.
+
+## transport
+
+For `under_session_root.canonical` in `session/src/directories.rs`
+(72 lines), replace the Rust short circuit in
+`transport/oracle/adapter/directories.rs` with `ses_root_begin` and
+`ses_root_finish` from `shared/root_choice.lsrk`. Use the existing
+`ses_under_root` component comparisons in K. Perform canonicalization
+only on the pending request, with its ticket. A failed operation
+consumes the request and ignores the comparison. Return the terminal
+`contained` bit.

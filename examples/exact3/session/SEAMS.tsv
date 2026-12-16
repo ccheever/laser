@@ -40,5 +40,5 @@ Error	payload	session/src/request_json.rs	274	published
 Line.refused	storage	session/src/client.rs	180	published
 Staged	storage	session/src/edit_stage.rs	133	adopted
 Provenance	callback	session/src/provenance.rs	102	published
-under_session_root.canonical	callback	session/src/directories.rs	72	open
+under_session_root.canonical	callback	session/src/directories.rs	72	published
 exact-image-api	payload	engine/core-engine/src/image_sizes.rs	0	open

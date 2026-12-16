@@ -383,3 +383,15 @@ and bytes with `ses_client_record`, call `ses_log_publish` with the old
 count. Failure leaves the prefix intact. `ses_log_find` maps a zero-based
 ordinal to a one-based page in the high word and local index in the low
 word. Zero means absent. Earlier snapshots still bound the visible count.
+
+## Canonical session root
+
+Vendor `shared/root_choice.lsrk` and `types.lsrk`. Import `SesRequest`
+and `SesCompletion` directly from the latter. `SesRootCheck(request,
+contained)` is terminal when its request has op zero. Pass the lexical
+`ses_under_root` result to `ses_root_begin` with a fresh nonzero
+serial. A direct hit returns true immediately. A miss requests op 3 on
+resource 1. A zero ticket cannot request a lookup. `ses_root_finish`
+takes the matching completion and the canonical `ses_under_root`
+result. Errors are misses. Stale and repeated completions return false
+and leave the state intact.
