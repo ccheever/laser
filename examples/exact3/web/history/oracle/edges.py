@@ -32,7 +32,11 @@ def cases(body,tests,lines):
         src=src[:src.index('pub fn test_web_')]
         words,lens,datas=bounds(src)
         vs=sorted(by[name],key=lambda v:(len(v[0]),len(v[1])))
-        base=[vs[0],vs[-1],vs[len(vs)//2]]
+        # One base per arity and leading word (operation or mode), so a
+        # multiplexed entry has its guards probed in every operation.
+        groups={}
+        for v in vs: groups.setdefault((len(v[0]),v[0][0] if v[0] else None),v)
+        base=[vs[0],vs[-1],vs[len(vs)//2]]+list(groups.values())[:12]
         seen=set()
         def add(m,d):
             key=(tuple(m),d)

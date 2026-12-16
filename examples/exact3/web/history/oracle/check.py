@@ -110,6 +110,14 @@ def streams(lines):
     for i,line in enumerate(lines):
         name,m,data,want=line.split('\t')
         words=[int(x) for x in m.split(',')] if m else []
+        if name=='route_instances' and len(words)==6 and words[3]>0 and words[1]>4:
+            # code_replace through web_script_part at the smallest parts.
+            for k,part in enumerate((4,5,9)):
+                code+=f'\npub fn test_web_script_part_{20000+3*i+k}() -> bool:\n'
+                code+=f'\tvar a: FixedArray[u32,6]=fixed_new()\n'
+                for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
+                code+=f'\treturn web_test_code_stream(m: a.as_slice(), data: {literal(data)}, want: {literal(want)}, part: {part})\n'
+            continue
         if name=='persist_commit': op=[0]+words
         elif name=='persist_init': op=[1]+words
         elif name=='fragment_href': op=[2]

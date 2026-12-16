@@ -117,8 +117,13 @@ component App:
         for path in ["tests/routes/history-commits-scalar.contract","tests/routes/history-commits-split.contract",
                      "tests/routes/cold-fragment.contract","tests/routes/private-scroll-key-row.contract",
                      "tests/routes/declared-split.contract","../apps/web-fixture/back-hint/app.contract",
-                     "../apps/web-fixture/tabs/app.contract","../apps/web-fixture/routes/app.contract"] {
-            let source=std::fs::read_to_string(root.join(path)).unwrap();
+                     "../apps/web-fixture/tabs/app.contract","../apps/web-fixture/routes/app.contract",
+                     "pages"] {
+            // "pages" is the paged feed of contract/cli/tests/pages.rs.
+            let source=if path=="pages" {
+                let all=include_str!("../../contract/cli/tests/pages.rs");
+                all.split_once("const FEED: &str = r#\"").unwrap().1.split_once("\"#;").unwrap().0.to_string()
+            } else {std::fs::read_to_string(root.join(path)).unwrap()};
             let raw=contract::compile(&source).unwrap_or_else(|why|panic!("{path}: {why:?}"));
             let plan=Plan::new(&raw);
             for action in &plan.actions {
@@ -131,23 +136,28 @@ component App:
                     Input::fragments(&plan,row.expr).record("fragment_link",&[fragments::fragment_link(&plan,row.expr) as u8]);
                 }
             }
-            if path.contains("back-hint") {
+            // The paged feed has resource pages; back-hint has none.
+            if path.contains("back-hint") || path=="pages" {
+                assert_eq!(plan.resource_pages.is_empty(),path.contains("back-hint"));
                 let mut digest=Input::default();
                 digest.data=plan.encode();
                 digest.record("keep_digest",crate::web_keep::plan_digest12(&plan).as_bytes());
                 for ids in [vec![],vec![7],vec![3,2,18]] {
                     let input=Input{m:ids.iter().map(|&i|i as u32).collect(),data:crate::web_keep::plan_digest12(&plan).into_bytes()};
                     input.record("web_keep_emit",crate::web_keep::runtime(&plan,&ids).as_bytes());
-                    let rt="r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;if(success)row.value=answer.value;";
+                    let rt="r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;if(success)row.value=answer.value;row.active={resource:index,request,forced:refresh};";
                     let header="row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};";
+                    for routed in [true,false] {
                     let mut head=header.to_string();
-                    let result=crate::web_keep::wire_runtime(&plan,&ids,true,rt.into(),&mut head);
+                    let result=crate::web_keep::wire_runtime(&plan,&ids,routed,rt.into(),&mut head);
+                    let pages=!plan.resource_pages.is_empty() as u32;
                     for (which,src,answer) in [(0,rt,result),(1,header,head)] {
-                        let mut args=Input::new(&[which,1,0]);
+                        let mut args=Input::new(&[which,routed as u32,pages]);
                         args.m.extend(&input.m);
                         args.data.extend(&input.data);
                         args.data.extend(src.as_bytes());
                         args.record("keep_wire",answer.as_bytes());
+                    }
                     }
                 }
             }
