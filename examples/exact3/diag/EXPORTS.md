@@ -4,19 +4,21 @@ Vendor **`shared/diagnostic.lsrk`** unchanged. It has no sibling
 dependencies. Version 1 fixes the names, field order, widths and meanings
 in that file. Import the three types directly, including the nested ones.
 Use the functions needed by the caller. The compiler rejects unused imports.
+Keep one tab per indentation level. In this example the first
+`id_size` bytes of the pool contain the id and the rest contain the message.
 
 ```k
 from "diagnostic.lsrk" import Diagnostic, DiagnosticText, DiagnosticRange, diagnostic_new, diagnostic_sort, diagnostic_render
 
-pub fn format_one(pool: Slice[u8], edit dst: Slice[u8]) -> i64:
-    facets no_gc, fuel
-    var rows: FixedArray[Diagnostic,1]=fixed_new()
-    if pool.len<1: return -1
-    let id=DiagnosticText(offset: 0,size: 1)
-    let message=DiagnosticText(offset: 1,size: pool.len-1)
-    rows[0]=diagnostic_new(id:,class: 1,severity: 1,message:)
-    if not diagnostic_sort(edit rows: rows.as_mut_slice(),pool:): return -1
-    return diagnostic_render(rows: rows.as_slice(),pool:,edit dst:)
+pub fn format_one(id_size: u32, pool: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: FixedArray[Diagnostic,1]=fixed_new()
+	if id_size>pool.len: return -1
+	let id=DiagnosticText(offset: 0,size: id_size)
+	let message=DiagnosticText(offset: id_size,size: pool.len-id_size)
+	rows[0]=diagnostic_new(id:,class: 1,severity: 1,message:)
+	if not diagnostic_sort(edit rows: rows.as_mut_slice(),pool:): return -1
+	return diagnostic_render(rows: rows.as_slice(),pool:,edit dst:)
 ```
 
 The caller owns one byte pool and a dense live slice of rows. Keep all

@@ -143,4 +143,4 @@ The check script, top-level oracle files and private tests contain
 vector lines. These counts exclude the port and do not earn coverage.
 
 The separate importing client and its checks in `oracle/shared` account
-for 343 more lines and 32 generated list cases.
+for 346 more lines and 32 generated list cases.
