@@ -21,17 +21,27 @@ fn intl_calendar_id(src: Slice[u8], index: Slice[u32], locale, calendar: Slice[u
 	// 258 for a missing marker, 259 for a missing entry.
 	var resolved: FixedArray[u8, 64]=fixed_new()
 	var meta: FixedArray[u64, 4]=fixed_new()
-	var value: u8=59
 	let status=intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())
 	if status==1: return 258
 	if status!=0: return 259
-	if meta[1]>0:
-		value=src[as_u32(meta[0])]
-	if p<names.len and which>15:
-		if value==57: return 14
-		return 8
-	if value==11: return 1
-	if value==107: return 10
+	// CalendarPreference is one Postcard u8: algorithm<<3 | Hijri rule.
+	// An empty payload fails; unknown codes decode to Gregorian/civil.
+	if meta[1]==0: return 257
+	let value=as_u32(src[as_u32(meta[0])])
+	var hijri: u32=8
+	let rule=value&7
+	if rule==1: hijri=14
+	if rule==2: hijri=13
+	if rule==4: hijri=0
+	if p<names.len and which>15: return hijri
+	return intl_preferred(code: value>>3, hijri:)
+
+// Algorithm codes 1..14 in CalendarPreference order, as calendar ids.
+// ISO 8601 and unknown codes format as Gregorian.
+fn intl_preferred(code, hijri: u32) -> u32:
+	let ids: Slice[u8]=b"\x00\x01\x02\x03\x04\x0c\x05\x00\x06\x07\x00\x00\x09\x0a\x0b"
+	if code==10: return hijri
+	if code<ids.len: return as_u32(ids[code])
 	return 0
 
 fn intl_floor(x, div: i64) -> i64:

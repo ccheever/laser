@@ -393,8 +393,15 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 				plan[5]=11
 				flags=flags|(as_u64(1)<<56)
 				plan[1]=flags
-			if cycle.eq_at(0,b"h12"): plan[5]=12
-			if cycle.eq_at(0,b"h23"): plan[5]=23
+			// Bits 56..57 keep the cycle for formatting: 1 h11, 2 h12, 3 h23.
+			if cycle.eq_at(0,b"h12"):
+				plan[5]=12
+				flags=flags|(as_u64(2)<<56)
+				plan[1]=flags
+			if cycle.eq_at(0,b"h23"):
+				plan[5]=23
+				flags=flags|(as_u64(3)<<56)
+				plan[1]=flags
 		let cal=intl_keyword(key:, base:, name: b"ca")
 		// Region overrides affect region-priority data only.
 		let region=intl_subregion(key:, base:, name: b"rg")

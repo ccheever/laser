@@ -180,6 +180,23 @@ fn intl_single_ok(store: Slice[u8]) -> bool:
 	if not intl_pattern_ok(pattern: store, double: false): return false
 	return as_u32(base_scalar(s: store, at: 0))<55296
 
+// The serde default FractionInfo: digits u8, Rounding variant, then
+// Option<u8> and Option<Rounding>. Rounding has four variants.
+fn intl_fraction_ok(data: Slice[u8], edit c: IntlCursor) -> bool:
+	facets no_gc, fuel
+	let digits=intl_byte(src: data, edit c:)
+	if c.err!=0 or intl_var(src: data, edit c:, narrow: true)>3: return false
+	if c.err!=0: return false
+	let cash=intl_byte(src: data, edit c:)
+	if c.err!=0 or cash>1: return false
+	if cash==1:
+		let n=intl_byte(src: data, edit c:)
+		if c.err!=0: return false
+	let rounding=intl_byte(src: data, edit c:)
+	if c.err!=0 or rounding>1: return false
+	if rounding==1 and intl_var(src: data, edit c:, narrow: true)>3: return false
+	return c.err==0
+
 fn intl_payload_ok(data: Slice[u8], slot: u32) -> bool:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
@@ -255,17 +272,20 @@ fn intl_payload_ok(data: Slice[u8], slot: u32) -> bool:
 	if slot==12: return intl_items_ok(items: table, generic: true)
 	if slot==8:
 		if not intl_rows_ok(table:, kind: 2): return false
-		for j in 0..<2:
+		// PatternIndices holds four u8 + Option<u8> pairs. Formatting reads
+		// the first two; Postcard still decodes the accounting pairs.
+		for j in 0..<4:
 			let selected=intl_byte(src: data, edit c:)
 			let has=intl_byte(src: data, edit c:)
-			if c.err!=0 or has>1 or intl_row(data: table, i: selected)==0: return false
+			if c.err!=0 or has>1 or (j<2 and intl_row(data: table, i: selected)==0): return false
 			if has==1:
 				let minus=intl_byte(src: data, edit c:)
-				if c.err!=0 or intl_row(data: table, i: minus)==0: return false
+				if c.err!=0 or (j<2 and intl_row(data: table, i: minus)==0): return false
 		return true
 	if slot==9:
 		let values=intl_span(src: data, edit c:, text: false)
-		return c.err==0 and table.len%3==0 and c.at-values==table.len/3*2 and c.at<data.len
+		if c.err!=0 or table.len%3!=0 or c.at-values!=table.len/3*2: return false
+		return intl_fraction_ok(data:, edit c:)
 	if slot==10:
 		return table.len>0 and base_validate(table.tail(1))==as_u64(table.len-1)
 	if table.len<6 or data.len-c.at<3: return false
