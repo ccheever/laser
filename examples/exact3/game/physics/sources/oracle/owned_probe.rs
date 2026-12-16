@@ -77,6 +77,7 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    reverse();
     changes();
     fans();
     invalidations();
@@ -149,5 +150,25 @@ fn changes() {
             assert_eq!(dst,expected);
             assert_eq!(n as usize,dst.iter().filter(|&&x|x<1<<32).count());
         }
+    }
+}
+
+fn reverse() {
+    let mut rows=Vec::new();
+    let mut expected=std::collections::BTreeMap::new();
+    for j in 0..511u32 {
+        let id=0x80000001+((37*j)%131);
+        let key=[u64::from(j),!u64::from(j)];
+        expected.entry(id).or_insert((key,j));
+        rows.push(k::PsReverse::default());
+        let n=k::ps_reverse(id,&key,j,&mut rows).unwrap() as usize;
+        assert_eq!(n,expected.len());
+        rows.truncate(n);
+        for (r,(&num,&(b,ord))) in rows.iter().zip(&expected){
+            assert_eq!((r.id,[r.x,r.y],r.ordinal),(num,b,ord));
+        }
+        let mut picks=[0;4];
+        assert_eq!(k::ps_reverse_picks(&[0,id,0,id],&rows,1,&mut picks).unwrap(),1);
+        assert_eq!(rows[picks[0] as usize].id,id);
     }
 }

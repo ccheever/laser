@@ -8,7 +8,7 @@ game/physics/sources/src/prescribed.rs,248,src,partial,1,terrain.lsrk windows.ls
 game/physics/sources/src/revise.rs,308,src,partial,2,transaction.lsrk interface.lsrk providers.lsrk windows.lsrk index.lsrk owners.lsrk rows.lsrk,K stages revisions and computes both sets of stale slots using typed snapshots. Rust runs the caller validator and receipt provider
 game/physics/sources/src/saved.rs,236,src,partial,2,transaction.lsrk slots.lsrk index.lsrk,K searches saved rows and controls ordered validation. Rust owns Data encoding and schema
 game/physics/sources/src/selection.rs,379,src,partial,2,selection.lsrk windows.lsrk owners.lsrk rows.lsrk,K walks both fan directions and accumulates ghost points. Rust borrows receipts and invokes held and closed in live queries
-game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk index.lsrk,K indexes provisional names and validates sorted slot references. Rust owns PagedMap storage and Data codecs
+game/physics/sources/src/slots.rs,292,src,partial,2,slots.lsrk index.lsrk owners.lsrk rows.lsrk,K owns a typed reverse feature directory as well as name allocation and reference checks. Rust retains Data-backed PagedMap storage
 game/physics/sources/src/slots_tests.rs,102,test,replayed,1,slots.lsrk transaction.lsrk,Original unit via K name edits and saved validation. Native full case.
 game/physics/sources/src/tier.rs,101,src,complete,2,tier.lsrk,Typed registration and capability schedule with revision solve and publication requests
 game/physics/sources/src/windows.rs,143,src,complete,2,windows.lsrk types.lsrk,ordered motion windows and planar projection

@@ -1,4 +1,4 @@
-from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid, PsPatchObservation
+from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid, PsPatchObservation, PsReverse
 
 fn ps_coords(v: GMV3) -> PsCoords:
 	return PsCoords(x: v.x, y: v.y, z: v.z)
@@ -221,4 +221,49 @@ pub fn ps_change_slots(wake: bool, rows: Slice[PsPatchObservation], edit dst: Sl
 		if stale:
 			dst[i]=r.slot
 			count=count+1
+	return count
+
+// One spare row per insertion. Reusing a name preserves its original key.
+@export_abi
+pub fn ps_reverse(id: u32, block: Slice[u64], ordinal: u32, edit rows: Slice[PsReverse]) -> u32:
+	facets fuel
+	requires rows.len>0 and block.len>=2
+	let n=rows.len-1
+	var left: u32=0
+	var right=n
+	while left<right:
+		let mid=left+(right-left)/2
+		if rows[mid].id<id: left=mid+1
+		else: right=mid
+	if left<n and rows[left].id==id: return n
+	var pos=n
+	while pos>left:
+		rows[pos]=rows[pos-1]
+		pos=pos-1
+	rows[left]=PsReverse(id:, x: block[0], y: block[1], ordinal:)
+	return rows.len
+
+@export_abi
+pub fn ps_reverse_picks(features: Slice[u32], rows: Slice[PsReverse], side: u32, edit picks: Slice[u32]) -> u32:
+	facets fuel
+	requires side<2 and picks.len>=4
+	var count: u32=0
+	for i in 0..<features.len/2:
+		let id=features[i*2+side]
+		if as_u64(id)<=PS_FACE: continue
+		var lo: u32=0
+		var hi=rows.len
+		while lo<hi:
+			let m=lo+(hi-lo)/2
+			if rows[m].id<id: lo=m+1
+			else: hi=m
+		if lo==rows.len or rows[lo].id!=id: return 5
+		var seen=false
+		let used=count
+		for j in 0..<used:
+			if picks[j]==lo: seen=true
+		if seen: continue
+		if count==4: return 5
+		picks[count]=lo
+		count=count+1
 	return count

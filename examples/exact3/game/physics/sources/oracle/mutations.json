@@ -318,5 +318,13 @@
   [
     "dst[i]=r.slot",
     "dst[i]=0"
+  ],
+  [
+    "rows[pos]=rows[pos-1]",
+    "rows[pos]=rows[pos]"
+  ],
+  [
+    "if picks[j]==lo: seen=true",
+    "if picks[j]!=lo: seen=true"
   ]
 ]

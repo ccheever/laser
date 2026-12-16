@@ -23,3 +23,9 @@ pub record PsPatchObservation:
 	y: u64
 	slot: u64
 	present: u32
+
+pub record PsReverse:
+	id: u32
+	x: u64
+	y: u64
+	ordinal: u32

@@ -109,3 +109,28 @@ pub fn test_ps_patch_snapshot() -> bool:
 	if ps_change_slots(wake: false, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[11]!=PS_NONE: return false
 	if ps_change_slots(wake: true, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=4: return false
 	return dst[0]==0xffffffff and dst[11]==0xffffffff and dst[7]==PS_NONE
+
+pub fn test_ps_reverse_directory() -> bool:
+	facets fuel
+	var rows: FixedArray[PsReverse, 5]=fixed_new()
+	var block: FixedArray[u64, 2]=fixed_new()
+	var pairs: FixedArray[u32, 12]=fixed_new()
+	var picks: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<4:
+		rows[i]=PsReverse(id: 2147483650+i, x: 0, y: 1, ordinal: i)
+	block[0]=0xffffffffffffffff
+	block[1]=3
+	if ps_reverse(id: 2147483652, block: block.as_slice(), ordinal: 10, edit rows: rows.as_mut_slice())!=4 or rows[2].ordinal!=2: return false
+	if ps_reverse(id: 2147483649, block: block.as_slice(), ordinal: 10, edit rows: rows.as_mut_slice())!=5: return false
+	if rows[0].x!=block[0] or rows[0].y!=3 or rows[0].ordinal!=10 or rows[4].ordinal!=3: return false
+	for i in 0..<5: pairs[2*i+1]=rows[4-i].id
+	pairs[0]=2147483648
+	pairs[2]=rows[2].id
+	pairs[4]=rows[2].id
+	pairs[6]=rows[0].id
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 0, edit picks: picks.as_mut_slice())!=2 or picks[0]!=2 or picks[1]!=0: return false
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=5: return false
+	pairs[9]=rows[2].id
+	if ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())!=4: return false
+	pairs[9]=0xffffffff
+	return ps_reverse_picks(features: pairs.as_slice(), rows: rows.as_slice(), side: 1, edit picks: picks.as_mut_slice())==5
