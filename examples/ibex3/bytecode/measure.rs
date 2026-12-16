@@ -1,6 +1,8 @@
 //! Paired times with both implementations in one executable. Memory counters
 //! are built into a second executable, never the timer.
+#[cfg(not(feature = "placement"))]
 use super::*;
+#[cfg(not(feature = "placement"))]
 use std::hint::black_box;
 
 #[cfg(feature = "memory")]
@@ -45,7 +47,13 @@ mod memory {
     }
 }
 
-fn pair(action: &str, name: &str, case: &str, mut rust: impl FnMut(), mut laser: impl FnMut()) {
+pub(super) fn pair(
+    action: &str,
+    name: &str,
+    case: &str,
+    mut rust: impl FnMut(),
+    mut laser: impl FnMut(),
+) {
     rust();
     laser();
     #[cfg(feature = "memory")]
@@ -83,6 +91,7 @@ fn pair(action: &str, name: &str, case: &str, mut rust: impl FnMut(), mut laser:
     }
 }
 
+#[cfg(not(feature = "placement"))]
 fn walk(code: &[u8], decode: impl Fn(&[u8], usize) -> Result<DecodedInst, DecodeError>) {
     let mut pc = 0;
     while pc < code.len() {
@@ -92,6 +101,7 @@ fn walk(code: &[u8], decode: impl Fn(&[u8], usize) -> Result<DecodedInst, Decode
     }
 }
 
+#[cfg(not(feature = "placement"))]
 pub fn run(action: &str, name: &str, m: &ModuleView<'_>) {
     let parts = functions(m);
     let codes = parts.as_slice();

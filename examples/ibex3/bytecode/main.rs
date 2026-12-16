@@ -8,6 +8,8 @@ mod format;
 #[path = "decode.rs"]
 mod k;
 mod measure;
+#[cfg(feature = "placement")]
+mod placement;
 include!("bridge.rs");
 
 const _: () = assert!(usize::BITS == 64);
@@ -127,6 +129,8 @@ fn check_boundaries(code: &[u8], batch: k::Batch, prefix: &[DecodedInst]) {
             );
         }
         assert_eq!(control, pcs);
+        #[cfg(feature = "placement")]
+        placement::check(code, cap, batch, want, &pcs);
     }
 }
 
@@ -307,6 +311,9 @@ fn main() {
             print!("{name} ");
             check_app(&module);
         } else {
+            #[cfg(feature = "placement")]
+            placement::run(&action, name, &functions(&module));
+            #[cfg(not(feature = "placement"))]
             measure::run(&action, name, &module);
         }
     }

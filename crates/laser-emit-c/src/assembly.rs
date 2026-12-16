@@ -15,7 +15,7 @@ pub(crate) struct NativeBody {
     pub reference: Option<String>,
     pub body: String,
     pub prelude: String,
-    pub block: bool,
+    pub keep_bridge: bool,
 }
 
 // Checked arithmetic can trap even inside PureExpr. A register alternative
@@ -208,7 +208,7 @@ fn native(f: &IrFunction, v: &AsmVariant, reference: Option<String>, pfx: &str) 
         body.push_str("    if (_result != _expected) return LASER_TRAP_CONTRACT;\n");
     }
     body.push_str("    *out_ret = _result;\n    return LASER_OK;\n");
-    NativeBody { reference, body, prelude: String::new(), block: false }
+    NativeBody { reference, body, prelude: String::new(), keep_bridge: false }
 }
 
 /// Use only for explicitly selected native builds. Never store these objects

@@ -16,6 +16,8 @@ python3 examples/direct/compare.py
 python3 examples/direct/compare.py --block
 python3 examples/direct/compare.py --block --check-levels
 python3 -B examples/direct/domain.py
+target/release/laser query machine examples/direct/placement.lsrk difference --json
+python3 -B examples/direct/placement.py
 ```
 
 The linked experiments require Darwin Arm64, Clang, LLVM objdump,
@@ -65,7 +67,8 @@ first form has a private leaf ending in `ret`. The second places the
 sequence in its C bridge. Optional word pins cover the full sequence.
 Use at most 64 instructions. `query machine` shows the expected words.
 
-- Scalar parameters are one to six u64s in x0 onward. Return u64 in x0.
+- Scalar parameters are one to six u64s. The default map starts in x0
+  and returns a u64 in x0.
   Use x0 through x15. The permitted operations are `rev`, `rbit`, `clz`,
   `add`, `sub`, `mul`, `and`, `orr` and `eor`.
 - Use `lsl`, `lsr` or `ror` with an immediate from `#0` to `#63`.
@@ -78,8 +81,8 @@ Use at most 64 instructions. `query machine` shows the expected words.
   `hs` and `lo` on the carry. Only `subs` also permits `hi` and `ls`.
   Use two initialized source registers. Flags must come from the
   current body. `query machine` reports flag reads and writes.
-- A single immutable byte slice can supply a 16-byte read. Its base in
-  x0 is only available to `ldr qN, [x0]`. The portable body must first
+- A single immutable byte slice can supply a 16-byte read. Its base is
+  available only for the load, such as `ldr qN, [x0]` with the default map. The portable body must first
   read little-endian words at offsets 0 and 8. On short input the bridge
   returns the bounds status without publishing a result.
 - Use v0 through v7 for `cnt` on 16 bytes, `addv` to a low byte and
@@ -90,6 +93,26 @@ Use at most 64 instructions. `query machine` shows the expected words.
   may run up to 64 iterations. Finish with one return or an unsigned
   comparison with a single total return on each side. No calls or
   contracts in the reference.
+
+## Inside a K caller
+
+`block` accepts two independent options. Use `inline` on a private
+helper to request placement inside its caller. Use `inputs` and `output`
+to set registers in parameter order. See [placement.lsrk](placement.lsrk).
+
+```text
+fn low_bits(word:u64) -> u64:
+  unsafe asm arm64 block inline inputs x9 output x10 "ubfx x10, x9, #0, #4" words 0xd3400d2a
+  facets no_gc
+  return word&15
+```
+
+Supply the whole map or omit it. Inputs must be distinct within x0
+through x15. The output can reuse an input. A view uses one input
+register for its base. A write through its w or x name ends that
+register's permission to address memory. The compiler still arranges
+call arguments and checks. The map is local to the block. The source
+query reports the request. Inspect the linked caller to check placement.
 
 Pilot and normal builds retain the portable implementation. Native
 selection is explicit. `--check-asm` compares on each call. `--asm`

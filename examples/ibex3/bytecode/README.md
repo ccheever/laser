@@ -53,3 +53,38 @@ to reusable buffers, and re-counting before each fill respectively.
 `Boundary.count` is zero on failure. Use the complete decoder to
 recover operands. [LLP 0046](../../../llp/0046-direct-control.research.md)
 records controls, trust boundaries and measurements.
+
+## Physical registers in the PC walk
+
+On Darwin Arm64 use LLVM 22 and the same Rust setup as above.
+
+```sh
+cd examples/ibex3/bytecode
+python3 -B compare.py /path/to/ibex3 --placement --bench > run.log
+python3 -B placement_summary.py "$(git -C /path/to/ibex3 rev-parse --short HEAD)"=run.log
+```
+
+The [placement experiment](placement.py) keeps the decoder source intact.
+It generates temporary alternatives without certification annotations,
+forces runtime checks and requires a specific linked loop on this target.
+Compiler changes may require reviewing that witness. The Rust decoder
+checks semantics independently. The timed Rust walk uses the same 512-byte
+descriptor table as K. It has the same outputs and quota. Rust can
+optimize its own checks. Shipping Ibex has no matching PC-column API.
+
+In [the measurements](placement.csv), `count` scans without writing and
+`pcs` writes each PC. The left side defaults to inlined Rust. `k` uses
+the original K expression, `helper` uses a widened portable function,
+`called` uses a separate physical block, `placed` requests the block
+inline and `replay` compares each inline result with portable K.
+For `A-vs-B` the left is A, the right is B and `separate` is a
+non-inlined Rust walk. Each call processes one function. The complete
+return value and written prefix are consumed on both sides.
+
+The nanosecond columns are medians per application across 108 pairs.
+p0 through p8 give each process's median paired right/left ratio over
+12 order-balanced pairs of 120 traversals. The reported ratio is the
+median of those nine estimates. Low and high give the percentile 95%
+interval from 10,000 resamples of processes. The digest identifies
+the timed executable. See [the decision](../../../llp/0046.016-inline-blocks.rfc.md#assessment)
+for the limits of these comparisons.

@@ -87,7 +87,10 @@ def run(args, work):
     if not rows[32].startswith("const "):
         raise ValueError("unexpected rows after the opcode table")
     subprocess.run([laser, "test", source], check=True)
-    mode = ["--force-all-checks"] if args.forced else ["--lean"]
+    if args.placement:
+        import placement
+        placement.build(source, work, laser)
+    mode = ["--force-all-checks"] if args.forced or args.placement else ["--lean"]
     if args.inline:
         mode += ["--inline-record", "decode_inst"] if args.inline == "named" else ["--inline-records"]
     report = json.loads(subprocess.check_output([
@@ -122,22 +125,29 @@ path = "main.rs"
 ibex-bc = {{ path = {json.dumps(str(crate))} }}
 [features]
 memory = []
+placement = []
 [profile.release]
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-strip = {'"none"' if args.inline else '"symbols"'}
+strip = {'"none"' if args.inline or args.placement else '"symbols"'}
 panic = "abort"
 """)
     (work / "build.rs").write_text("""
 fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
     println!("cargo:rustc-link-lib=static=decode");
+    #[cfg(feature = "placement")]
+    for variant in ["helper", "called", "placed", "replay"] {
+        println!("cargo:rustc-link-lib=static={variant}");
+    }
     println!("cargo:rerun-if-changed=libdecode.a");
 }
 """)
     for name in ("main.rs", "measure.rs", "flat.rs"):
         shutil.copyfile(HERE / name, work / name)
+    if args.placement:
+        shutil.copyfile(HERE / "placement.rs", work / "placement.rs")
     rust = crate / "src"
     (work / "bridge.rs").write_text(bridge((rust / "decode.rs").read_text()))
     # Keep the entire disassembler unchanged. Wire its crate imports in main.rs.
@@ -147,6 +157,8 @@ fn main() {
                for bits in (16, 32)]
     (work / "format.rs").write_text("pub use ibex_bc::ModuleView;\n" + "\n".join(readers))
     cmd = ["cargo", "+1.99.1", "build", "--release", "--offline", "--quiet"]
+    if args.placement:
+        cmd += ["--features", "placement"]
     exe = work / "target/release/compare"
     subprocess.run(cmd, cwd=work, check=True)
     if args.inline:
@@ -167,11 +179,15 @@ fn main() {
             raise ValueError(f"unexpected linked record call count {calls}")
         print("linked", hashlib.sha256(exe.read_bytes()).hexdigest(), "calls", calls,
               "batch bytes", len(body.splitlines()) * 4, "entry", body.splitlines()[0])
+    if args.placement:
+        placement.inspect(exe)
     subprocess.run([exe, "check", *apps], check=True)
     if args.bench:
         for i in range(9):
             subprocess.run([exe, str(i), *apps], check=True)
         subprocess.run(cmd + ["--features", "memory"], cwd=work, check=True)
+        if args.placement:
+            placement.inspect(exe)
         subprocess.run([exe, "memory", *apps], check=True)
 
 
@@ -180,7 +196,9 @@ if __name__ == "__main__":
     parser.add_argument("ibex", type=Path)
     parser.add_argument("--ibex3c", type=Path)
     parser.add_argument("--laser", type=Path, default=HERE.parents[2] / "target/release/laser")
-    parser.add_argument("--inline", choices=["control", "named"])
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--inline", choices=["control", "named"])
+    selection.add_argument("--placement", action="store_true")
     parser.add_argument("--forced", action="store_true")
     parser.add_argument("--bench", action="store_true")
     with tempfile.TemporaryDirectory(prefix="ibex-decode-") as work:

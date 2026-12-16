@@ -12,6 +12,9 @@ pub struct MachineLeaf {
     flags: Option<Producer>,
     pinned: bool,
     block: bool,
+    inline: bool,
+    inputs: Vec<usize>,
+    output: usize,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -30,7 +33,7 @@ enum Producer {
 struct State {
     integer: [bool; 16],
     vector: [Vector; 8],
-    base: bool,
+    base: Option<usize>,
     leaf: MachineLeaf,
 }
 
@@ -70,8 +73,8 @@ impl State {
     }
     fn write(&mut self, r: usize) {
         self.integer[r] = true;
-        if r == 0 {
-            self.base = false;
+        if self.base == Some(r) {
+            self.base = None;
         }
         self.leaf.writes.insert(format!("x{r}"));
     }
@@ -186,11 +189,15 @@ impl State {
                     word(0x9a800000, d, n, m) | cc << 12,
                 ))
             }
-            ("ldr", [dst, "[x0]"]) if self.base && self.leaf.read_bytes == 0 => {
+            ("ldr", [dst, address]) if self.leaf.read_bytes == 0 => {
+                let base = self.base.ok_or("load needs a live byte view base")?;
+                if *address != format!("[x{base}]") {
+                    return Err(format!("load must use the declared view at [x{base}]"));
+                }
                 let d = reg(dst, 'q', "")?;
                 self.vector(d, Vector::Bytes);
                 self.leaf.read_bytes = 16;
-                Ok((format!("ldr q{d}, [x0]"), word(0x3dc00000, d, 0, 0)))
+                Ok((format!("ldr q{d}, [x{base}]"), word(0x3dc00000, d, base, 0)))
             }
             // @ref LLP 0046.005#proposal — reduction leaves only lane zero
             // available, even when source and destination share a register.
@@ -235,6 +242,15 @@ impl MachineLeaf {
     pub fn block(&self) -> bool {
         self.block
     }
+    pub fn inline_requested(&self) -> bool {
+        self.inline
+    }
+    pub fn input_registers(&self) -> &[usize] {
+        &self.inputs
+    }
+    pub fn output_register(&self) -> usize {
+        self.output
+    }
     pub fn code(&self) -> &[(String, u32)] {
         &self.code
     }
@@ -255,6 +271,32 @@ impl MachineLeaf {
     }
 
     pub(super) fn parse(body: &[&str], inputs: usize, view: bool, block: bool) -> Result<Self> {
+        // @ref LLP 0046.015#revision — this map is the sole source for
+        // initialization, view provenance, constraints and inspection.
+        if !(1..=6).contains(&inputs) || (view && inputs != 1) {
+            return Err("expected 1–6 scalar inputs or one byte view".into());
+        }
+        let inline = block && body.first() == Some(&"inline");
+        let body = &body[usize::from(inline)..];
+        let (inputs, output, body) = if let ["inputs", rest @ ..] = body {
+            if !block {
+                return Err("register maps require an Arm64 block".into());
+            }
+            let Some((names, ["output", result, ops @ ..])) = rest.split_at_checked(inputs) else {
+                return Err(format!("expected {inputs} input registers then output xN"));
+            };
+            let mut mapped = Vec::with_capacity(inputs);
+            for name in names {
+                let r = reg(name, 'x', "")?;
+                if mapped.contains(&r) {
+                    return Err(format!("duplicate input register x{r}"));
+                }
+                mapped.push(r);
+            }
+            (mapped, reg(result, 'x', "")?, ops)
+        } else {
+            ((0..inputs).collect(), 0, body)
+        };
         let (ops, pins) = match body.iter().position(|t| *t == "words") {
             Some(i) => (&body[..i], Some(&body[i + 1..])),
             None => (body, None),
@@ -265,7 +307,7 @@ impl MachineLeaf {
         let mut state = State {
             integer: [false; 16],
             vector: [Vector::Empty; 8],
-            base: view,
+            base: view.then(|| inputs[0]),
             leaf: Self {
                 code: vec![],
                 writes: BTreeSet::new(),
@@ -274,10 +316,15 @@ impl MachineLeaf {
                 flags: None,
                 pinned: pins.is_some(),
                 block,
+                inline,
+                inputs,
+                output,
             },
         };
         if !view {
-            state.integer[..inputs].fill(true);
+            for &r in &state.leaf.inputs {
+                state.integer[r] = true;
+            }
         }
         for token in &ops[..ops.len() - usize::from(!block)] {
             let raw = token
@@ -287,8 +334,10 @@ impl MachineLeaf {
             let instruction = state.step(raw)?;
             state.leaf.code.push(instruction);
         }
-        if !state.integer[0] || (view && state.leaf.read_bytes != 16) {
-            return Err("fixed body must initialize x0 and read its declared view".into());
+        if !state.integer[output] || (view && state.leaf.read_bytes != 16) {
+            return Err(format!(
+                "fixed body must initialize x{output} and read its declared view"
+            ));
         }
         if !block {
             state.leaf.code.push(("ret".into(), 0xd65f03c0));

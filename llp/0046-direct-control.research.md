@@ -132,6 +132,8 @@ them. Pull one P2 check forward to make exactness falsifiable.
 - P0 [Align private scratch](0046.012-aligned-scratch.rfc.md)
 - P1 [Extract fields and choose shifts](0046.013-bit-fields.rfc.md)
 - P1 [Use local flags for selection](0046.014-conditions.rfc.md)
+- P1 [Map block inputs and results to registers](0046.015-block-registers.rfc.md)
+- P1 [Place an exact block inside a K caller](0046.016-inline-blocks.rfc.md)
 - P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
 
 ## Decision rule
@@ -481,6 +483,99 @@ machine semantics remain separate open problems.
 [observed] The complete workspace passed 572 tests and ignored seven
 after the two additions. The release compiler and ordinary K checker
 have no dependency on the offline model or operand generator.
+
+## Register placement in Ibex
+
+[observed] The [register map](0046.015-block-registers.rfc.md)
+and [private inline block](0046.016-inline-blocks.rfc.md) can be used
+independently. The [K examples](../examples/direct/placement.lsrk)
+exercise displaced byte views, tied and distinct outputs, six live
+arguments and caller flags. The default convention still works.
+A declaration in ordinary K keeps its interface, ownership and
+portable meaning. Native selection is explicit and cannot transfer
+a portable certificate to the selected instructions.
+
+[observed] In the [Ibex experiment](../examples/ibex3/bytecode/placement.py)
+the only selected operation is `ubfx x10, x9, #0, #4`. It extracts the
+instruction width from the descriptor. The linked count and fill loops
+each contained the requested `0xd3400d2a` once. The trusted loop used
+the result as the width. The differential loop checked equality and
+continued with the portable value. The check follows the continuing
+path from PC to byte to descriptor to next PC. It requires each side
+exit to leave the loop and the back edge to reach the PC copy. It does
+not check all surrounding code or prove dynamic reachability.
+
+| K form | Count bytes | Fill bytes | Calls in each loop |
+| --- | ---: | ---: | ---: |
+| Original expression | 268 | 388 | 0 |
+| Widened portable helper | 268 | 388 | 0 |
+| Separate block | 316 | 476 | 1 |
+| Inline block | 268 | 388 | 0 |
+| Inline with comparison | 280 | 400 | 0 |
+
+[observed] Sizes cover the complete linked functions. The separate
+helper adds another 16 bytes. No stack references appeared in the
+inline loops. The [measurement recipe](../examples/ibex3/bytecode/README.md#physical-registers-in-the-pc-walk)
+and [process estimates](../examples/ibex3/bytecode/placement.csv)
+cover both apps on both revisions. All timings are from one Apple M5
+Ultra, Darwin Arm64, LLVM 22.1.8 and Rust 1.99.1 with fat LTO.
+We compared the source snapshots with the pinned Ibex commits.
+The count and PC outputs agree with the shipping typed decoder on
+the app corpus and synthetic cases including failures and quotas.
+Rust has no shipping API with just these outputs.
+
+[observed] Across eight cells (count and fill for two apps and two
+revisions) the median paired inline/separate-block time ratios ran
+from 0.618 to 0.632. The 95% intervals all lay between 0.611 and
+0.638. Against the original K expression the range was 0.995 to 1.006
+and all eight intervals included 1. The widened portable helper
+comparison had effects in both directions. For the newer mini runtime
+the inline fill relative to the widened portable helper was 1.011
+(1.005 to 1.025). Pinning this instruction has no consistent advantage.
+
+[observed] The original K walk relative to inlined Rust took 0.896 to
+0.928 of the time, and 0.906 to 0.931 against separately called Rust.
+All corresponding upper interval limits were below 0.955. Rust used
+a safe walk over the same 512-byte table with the same validation and
+quota. Each side consumed the full boundary and any PCs. This matches
+call granularity for the separate case. ABI, optimizer and runtime
+checks still differ. Rust can narrow its load or remove a bounds check.
+K kept all runtime checks. No result establishes a win on the full
+decoder or disassembler.
+
+[observed] Each implementation reused 2,100 bytes for the older
+revision's PC column and 2,216 for the newer one. The second executable
+recorded zero Rust allocator events and zero additional peak bytes
+during the walks. It cannot observe every native allocation. All four
+temporary alternatives omit certification declarations. Ordinary K
+retains the four original `certify no_alloc` declarations. On these
+runs the inline archive occupied 6,920 bytes. Its build took 240 and
+241 ms, including process launch. The portable helper archive occupied
+6,488 bytes and took 75 and 103 ms. Cache paths differ. These are
+observations of this workflow, including the cost of native selection.
+
+[observed] Relative to 57bba19b the release compiler grew from 4,984,432
+to 4,985,328 bytes. For 60 alternating warm pairs of fresh processes,
+median `check` on the decoder changed from 10.89 to 10.71 ms. Median
+paired ratio was 0.980 (95% interval 0.956 to 0.996). For `query machine`
+on the unchanged population example, 7.03 became 7.24 ms, ratio 1.017
+(0.982 to 1.083). Both intervals use 10,000 paired bootstrap resamples.
+These small samples leave longer builds and the query cost open. Offline
+inspection, timing and Rust builds run only on request. Temporary
+build directories are scoped to a run.
+
+[observed] The workspace passed 573 tests and ignored seven. The existing
+fixed and block comparisons passed in both native modes at three
+optimization levels. The instruction generator checked 2,283 linked
+sequences per configuration against LLVM assembly. The placement
+fixture also checks caller-visible results and failure behavior.
+
+[inferred] Keep the optional map and private inline request. Withdraw
+the per-descriptor specialization from consideration for Ibex. Keep
+the simpler original K as the baseline and shipping Rust in production.
+The important gain here is removing an avoidable call when an exact
+sequence is necessary. An ordinary expression already gives the compiler
+freedom to find a comparable implementation of this operation.
 
 ## Remaining work
 

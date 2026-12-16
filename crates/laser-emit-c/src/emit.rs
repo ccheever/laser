@@ -599,9 +599,11 @@ impl<'a> CEmitter<'a> {
     fn emit_fn_sig(&mut self, f: &IrFunction) {
         // @ref LLP 0036.002#revised-trial-without-syntax — use the same hint
         // on both declarations without touching the status or output arguments.
-        let linkage = if self.asm_bodies.get(&f.name).is_some_and(|body| body.block) {
+        let linkage = if self.asm_bodies.get(&f.name).is_some_and(|body| body.keep_bridge) {
             // @ref LLP 0046.011#revision — keep one inspectable enclosing bridge.
             if f.export_abi { "__attribute__((noinline)) " } else { "static __attribute__((noinline)) " }
+        // @ref LLP 0046.016#proposal — private inline blocks use the same
+        // attribute on the declaration and definition at every native site.
         } else if self.opts.header_inline
             || (!f.export_abi && (self.asm_bodies.contains_key(&f.name)
                 || self.inline_records.contains(&f.id)))

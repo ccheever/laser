@@ -5,13 +5,15 @@ use super::k::{Batch, Instruction};
 const TABLE: &[u8; 512] = include_bytes!("layout.bin");
 
 // @ref LLP 0046.008#comparison — same column, same validation and quota.
-#[inline(never)]
+#[cfg_attr(feature = "placement", inline(always))]
+#[cfg_attr(not(feature = "placement"), inline(never))]
 pub fn boundaries<const WRITE: bool>(code: &[u8], dst: &mut [u32]) -> super::k::Boundary {
     let mut pc = 0;
     let mut count = 0;
     while pc < code.len() {
         let wire = code[pc];
-        let n = usize::from(TABLE[usize::from(wire) * 2] & 15);
+        let i = usize::from(wire) * 2;
+        let n = usize::from(u16::from_le_bytes([TABLE[i], TABLE[i + 1]]) & 15);
         let status = if n == 0 {
             2
         } else if n > code.len() - pc {

@@ -3,11 +3,12 @@ use super::{LASER, Trial};
 use laser_syntax::compact::{self, Layout};
 
 const BITS: &str = include_str!("../../../../examples/direct/bits.lsrk");
+const PLACEMENT: &str = include_str!("../../../../examples/direct/placement.lsrk");
 const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.lsrk");
 
 #[test]
 fn formatting_preserves_requested_layout_words_and_operands() {
-    for src in [BITS, DECODE] {
+    for src in [BITS, DECODE, PLACEMENT] {
         let before = compact::lower_with_asm(src).unwrap();
         for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
             let pretty = compact::format(src, layout).unwrap();
@@ -175,10 +176,12 @@ fn blocks_exclude_return_and_account_for_all_early_writes() {
     let code = laser_emit_c::emit_assembly(&m, &variants, "arm64", true, Default::default())
         .unwrap()
         .c_source;
-    assert!(code.contains(r#""+&r"(kr5) : : "x6""#));
+    assert!(
+        code.contains(r#""+&r"(kr0), "+&r"(kr1) : "r"(kr2), "r"(kr3), "r"(kr4), "r"(kr5) : "x6""#)
+    );
     assert!(code.contains(r#""+&r"(kr0) : : "memory", "v5", "v6", "v7""#));
-    assert!(code.contains(r#""+&r"(kr1) : : "cc", "x7""#));
-    assert!(code.contains(r#""+&r"(kr1) : : "cc", "x2""#));
+    assert!(code.contains(r#""+&r"(kr0) : "r"(kr1) : "cc", "x7""#));
+    assert!(code.contains(r#""+&r"(kr0) : "r"(kr1) : "cc", "x2""#));
     assert!(!code.contains("naked, noinline"));
     // A flag producer can have no scratch clobbers and no flag consumers.
     let sum = "pub fn sum(a,b:u64) -> u64:\n  unsafe asm arm64 block \"adds x0, x0, x1\"\n  facets no_gc\n  return a+%b\n";
@@ -187,7 +190,7 @@ fn blocks_exclude_return_and_account_for_all_early_writes() {
     let code = laser_emit_c::emit_assembly(&m, &variants, "arm64", true, Default::default())
         .unwrap()
         .c_source;
-    assert!(code.contains(r#""+&r"(kr1) : : "cc");"#), "{code}");
+    assert!(code.contains(r#""+&r"(kr0) : "r"(kr1) : "cc");"#), "{code}");
     for bad in [
         src.replace("rev x0, x0", "ret"),
         src.replace("0xdac00c00", "0xdac00c00 0xd65f03c0"),
@@ -196,6 +199,82 @@ fn blocks_exclude_return_and_account_for_all_early_writes() {
     ] {
         t.write("bits.lsrk", &bad);
         t.run(LASER, &query, false);
+    }
+}
+
+#[test]
+fn private_inline_operands_drive_the_query_and_both_native_modes() {
+    let t = Trial::new("block-map");
+    t.write("mapped.lsrk", PLACEMENT);
+    let query = ["query", "machine", "mapped.lsrk", "difference", "--json"];
+    let log = t.run(LASER, &query, true);
+    assert!(
+        log.contains(r#""inputs":["x12:u64", "x15:u64", "x7:u64", "x10:u64", "x9:u64", "x4:u64"]"#)
+    );
+    assert!(log.contains(r#""output":"x6:u64","inline_requested":true"#));
+    let view = t.run(
+        LASER,
+        &["query", "machine", "mapped.lsrk", "last_byte", "--json"],
+        true,
+    );
+    assert!(view.contains(r#""inputs":["x11:base"],"output":"x11:u64""#));
+    assert!(view.contains(r#""expected_word":"0x3dc00163""#));
+    let (beam, variants) = compact::lower_with_asm(PLACEMENT).unwrap();
+    let (m, _) = laser_ir::elaborate_k("mapped", &beam, &[], None);
+    for check in [false, true] {
+        let code = laser_emit_c::emit_assembly(&m, &variants, "arm64", check, Default::default())
+            .unwrap()
+            .c_source;
+        for helper in ["difference", "last_byte", "lower"] {
+            let header = format!("static LASER_ALWAYS_INLINE uint32_t laser_{helper}(");
+            assert_eq!(code.matches(&header).count(), 2);
+        }
+        for part in [
+            r#"kr12 __asm__("x12") = (uint64_t)(uintptr_t)l_0;"#,
+            r#"kr6 __asm__("x6");"#,
+            r#""+&r"(kr12), "=&r"(kr6) : "r"(kr15), "r"(kr7), "r"(kr10), "r"(kr9), "r"(kr4) : "x8""#,
+            r#""+&r"(kr2) : "r"(kr13) : "cc", "x14""#,
+            r#""+&r"(kr11) : : "memory", "v3""#,
+            "uint64_t result = kr6;",
+            "uint64_t result = kr11;",
+        ] {
+            assert!(code.contains(part), "{part}");
+        }
+    }
+    for args in ["", "a,b,c,d,e,f,g:u64"] {
+        let src = PLACEMENT.replacen("a,b,c,d,e,f: u64", args, 1);
+        t.write("mapped.lsrk", &src);
+        for cmd in [&query[..], &["build", "mapped.lsrk", "--asm"]] {
+            let message = t.run(LASER, cmd, false);
+            assert!(
+                !message.contains("panicked") && !message.is_empty(),
+                "{message}"
+            );
+        }
+    }
+    for (old, new, why) in [
+        ("inputs x12 x15", "inputs x12 x12", "duplicate input"),
+        ("inputs x12 x15", "inputs x15", "input registers"),
+        ("inputs x12 x15", "inputs x16 x15", "number in 0..16"),
+        ("output x6", "output x16", "number in 0..16"),
+        ("output x6", "output x0", "initialize x0"),
+        ("x6, x12, x15", "x6, x0, x15", "initialized integer"),
+        ("x6, x12, x15", "x6, x6, x15", "initialized integer"),
+        ("[x11]", "[x0]", "declared view"),
+        ("umov w11", "umov w0", "initialize x11"),
+        (
+            "ldr q3, [x11]",
+            r#"orr x2, x11, x11" "ldr q3, [x11]"#,
+            "initialized integer",
+        ),
+        ("fn difference", "pub fn difference", "private K function"),
+        ("block inline inputs", "fixed inputs", "maps require"),
+    ] {
+        let src = PLACEMENT.replacen(old, new, 1);
+        assert_ne!(src, PLACEMENT);
+        t.write("mapped.lsrk", &src);
+        let message = t.run(LASER, &query, false);
+        assert!(message.contains(why), "{new} {message}");
     }
 }
 

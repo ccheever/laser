@@ -122,6 +122,12 @@ fn reads(mut body: &[IrStmt], arg: LocalId) -> Option<&[IrStmt]> {
 }
 
 pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Result<(), String> {
+    if leaf.inline_requested() && (f.export_abi || f.is_pub) {
+        return Err(format!(
+            "K line {}: inline blocks require a private K function",
+            v.line()
+        ));
+    }
     let view = leaf.read_bytes() != 0;
     let u64_ty = Ty::Scalar(ScalarTy::U64);
     let ty = if view {
@@ -132,7 +138,8 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
     } else {
         u64_ty
     };
-    if !matches!((leaf.read_bytes(), f.params.len()), (16, 1) | (0, 1..=6))
+    if leaf.input_registers().len() != f.params.len()
+        || !matches!((leaf.read_bytes(), f.params.len()), (16, 1) | (0, 1..=6))
         || f.ret_ty != u64_ty
         || f.params.len() != v.inputs().len()
         || !f.params.iter().zip(v.inputs()).all(|(id, name)| {
@@ -167,21 +174,37 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
     Ok(())
 }
 
-// @ref LLP 0046.011#revision — the statement owns all its physical
-// arguments until completion. No expression here can lower to a call.
-fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, actual: &str) {
-    let args = actual.split(", ").collect::<Vec<_>>();
+// @ref LLP 0046.015#revision — a register can occur in exactly one
+// constraint. Tied inputs carry the result through the same variable.
+// All arguments here are locals. No expression can lower to a call.
+fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[String]) {
     let mut clobbers = leaf.writes().clone();
-    let mut bindings = vec![];
-    for (i, arg) in args.iter().enumerate() {
+    let mut outputs = vec![];
+    let mut inputs = vec![];
+    let result = leaf.output_register();
+    for (&i, arg) in leaf.input_registers().iter().zip(args) {
         let reg = format!("x{i}");
-        clobbers.remove(&reg);
+        let written = clobbers.remove(&reg);
         writeln!(
             body,
             r#"    register uint64_t kr{i} __asm__("{reg}") = (uint64_t)(uintptr_t){arg};"#
         )
         .unwrap();
-        bindings.push(format!(r#""+&r"(kr{i})"#));
+        if written || i == result {
+            outputs.push(format!(r#""+&r"(kr{i})"#));
+        } else {
+            inputs.push(format!(r#""r"(kr{i})"#));
+        }
+    }
+    if !leaf.input_registers().contains(&result) {
+        let reg = format!("x{result}");
+        clobbers.remove(&reg);
+        writeln!(
+            body,
+            r#"    register uint64_t kr{result} __asm__("{reg}");"#
+        )
+        .unwrap();
+        outputs.push(format!(r#""=&r"(kr{result})"#));
     }
     if leaf.writes_flags() {
         clobbers.insert("cc".into());
@@ -194,18 +217,19 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, actual: &st
         .map(|s| format!(r#""{s}""#))
         .collect::<Vec<_>>()
         .join(", ");
-    let clobbers = if clobbers.is_empty() {
-        String::new()
-    } else {
-        format!(" : : {clobbers}")
+    let operands = match (inputs.is_empty(), clobbers.is_empty()) {
+        (true, true) => String::new(),
+        (false, true) => format!(" : {}", inputs.join(", ")),
+        (true, false) => format!(" : : {clobbers}"),
+        (false, false) => format!(" : {} : {clobbers}", inputs.join(", ")),
     };
     writeln!(
         body,
-        r#"    __asm__ volatile("{text}" : {}{clobbers});"#,
-        bindings.join(", ")
+        r#"    __asm__ volatile("{text}" : {}{operands});"#,
+        outputs.join(", ")
     )
     .unwrap();
-    body.push_str("    uint64_t result = kr0;\n");
+    writeln!(body, "    uint64_t result = kr{result};").unwrap();
 }
 
 pub(super) fn render(
@@ -249,31 +273,34 @@ _Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
         )
         .unwrap();
     }
-    let args = f
+    let mut actual = f
         .params
         .iter()
         .map(|p| format!("l_{}", p.0))
-        .collect::<Vec<_>>()
-        .join(", ");
+        .collect::<Vec<_>>();
+    let args = actual.join(", ");
     let mut body = String::new();
     if let Some(name) = &reference {
         writeln!(body,"    uint64_t expected = 0;\n    uint32_t status = {pfx}{name}({args}, &expected);\n    if (status != LASER_OK) return status;").unwrap();
     }
-    let actual = if view {
+    if view {
         writeln!(
             body,
             "    if ({args}.len < {}u) return LASER_TRAP_BOUNDS;",
             leaf.read_bytes()
         )
         .unwrap();
-        format!("{args}.ptr")
-    } else {
-        args
-    };
+        actual[0].push_str(".ptr");
+    }
     if leaf.block() {
         register_block(&mut body, leaf, &text, &actual);
     } else {
-        writeln!(body, "    uint64_t result = {symbol}({actual});").unwrap();
+        writeln!(
+            body,
+            "    uint64_t result = {symbol}({});",
+            actual.join(", ")
+        )
+        .unwrap();
     }
     if reference.is_some() {
         body.push_str("    if (result != expected) return LASER_TRAP_CONTRACT;\n");
@@ -283,6 +310,6 @@ _Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
         reference,
         body,
         prelude,
-        block: leaf.block(),
+        keep_bridge: leaf.block() && !leaf.inline_requested(),
     }
 }
