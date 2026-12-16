@@ -155,6 +155,16 @@ if mode!="audit":
     stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"webcss.wasm"))
     (work/"comparisons.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
+ok=True
+if mode in ("check","scoped"):
+    from integrate import exercise, stock
+    integration=dict(commands=[])
+    stock_ok=stock(work,integration)
+    ok=exercise(work,integration,run,mode=="check") and stock_ok
+    integration["passed"]=ok
+    evidence["rung3" if ok and mode=="check" else "integration_attempt"]=integration
+    (work/"integration-progress.json").write_text(json.dumps(integration,indent=2)+"\\n")
+
 import audit
 if mode=="audit":
     stage=dict(commands=[])
@@ -162,13 +172,6 @@ findings=audit.audit(stage,work,replay())
 assert not [row for rows in findings.values() for row in rows if row["result"]=="SURVIVED"]
 if mode=="audit":
     sys.exit()
-(work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-out=P("evidence.json")
-out.write_text(json.dumps(evidence,indent=2)+"\n")
-if mode in ("check","scoped"):
-    from integrate import exercise, stock
-    stage=evidence["rung3"]=dict(commands=[])
-    stock(work,stage)
-    ok=exercise(work,stage,run,mode=="check")
-    out.write_text(json.dumps(evidence,indent=2)+"\n")
-    sys.exit(0 if ok else 1)
+(work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\\n")
+P("evidence.json").write_text(json.dumps(evidence,indent=2)+"\\n")
+sys.exit(0 if ok else 1)

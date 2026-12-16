@@ -27,17 +27,17 @@ def install(work, run):
         keep=s[s.index("#[cfg(test)]\nmod tests"):]
         if name=="motion":
             read=s[s.index("fn read_module("):s.index("/// Runtime helper")]
-            read=read[:read.index("    let mut required")]+"    let mut required = k::web_css_motion_need(photo).unwrap();\n"+read[read.index("    for section in Parser"):]
+            read=read[:read.index("    let mut required")]+"    let mut required = need(photo);\n"+read[read.index("    for section in Parser"):]
             read=read[:read.index("                if required.get")]+"""                let kind = match export.kind {
                     ExternalKind::Func => 0,
                     ExternalKind::Memory => 2,
                     _ => 1,
                 };
-                required = k::web_css_motion_seen(required, kind, export.name.as_bytes()).unwrap();
+                required = seen(required, kind, export.name.as_bytes());
             }
         }
     }
-    let name = output(32, |dst| k::web_css_motion_missing(required, dst).unwrap());
+    let name = missing(required);
     if !name.is_empty() {
 """+read[read.index("        return Err(format!("):]
             keep=read+"\n"+keep
@@ -55,7 +55,7 @@ def suite(work,tree,stage,label,package,args):
         env["WEB_CSS_OBSERVED"]=str(observed)
     result=0
     batches=[args]
-    if label=="web":
+    if label in ("web","reference-web"):
         cmd=["cargo","metadata","--offline","--locked","--format-version","1","--no-deps"]
         metadata=json.loads(subprocess.check_output(cmd,cwd=tree,env=env))
         unit=next(p for p in metadata["packages"] if p["name"]==package)
@@ -72,8 +72,8 @@ def suite(work,tree,stage,label,package,args):
     text=log.read_text()
     counts=summarize(text)
     stage[label]=dict(exit=result,**counts)
-    if label in ("scoped","modules") and observed.exists():
-        hits=set(observed.read_text().splitlines())
+    if label in ("scoped","modules"):
+        hits=set(observed.read_text().splitlines()) if observed.is_file() else set()
         cases=set(re.findall(r"(?m)^test (.+?) \.\.\. (?:ok|FAILED)$",text))
         stage[label]["observed"]=len(cases & hits)
         stage[label]["no_direct_observation"]=sorted(cases-hits)
@@ -84,7 +84,22 @@ def suite(work,tree,stage,label,package,args):
         P("oracle",label+"-failure.txt").write_text("\n".join(x.rstrip() for x in keep.splitlines())+"\n")
     print(label,stage[label],flush=True)
     (work/"integration-progress.json").write_text(json.dumps(stage,indent=2)+"\n")
-    return not result and counts.get("passed",0)>0
+    # A missing or truncated run cannot be equal to a failing control.
+    valid=(counts["passed"]>0 and counts["failed"]==len(counts["failures"])
+           and bool(result)==bool(counts["failed"]) and "could not compile" not in text
+           and "process didn't exit successfully" not in text)
+    if label.startswith("reference-"):
+        return valid
+    reference=stage["reference-"+label]
+    row=stage[label]
+    before=set(reference["failures"])
+    after=set(row["failures"])
+    row["new_failures"]=sorted(after-before)
+    row["reference_only"]=sorted(before-after)
+    same=all(row[k]==reference[k] for k in ("targets","passed","failed","ignored","failures","exit"))
+    if label in ("scoped","modules"):
+        valid=valid and row["observed"]>0 and not row["no_direct_observation"] and row["observed"]==row["passed"]+row["failed"]
+    return valid and same
 
 
 SCOPED=["--test","shadow","--test","omitted","--test","mode_pins"]
@@ -93,10 +108,12 @@ MODULES=["--lib","--","css_sheet::","motion::"]
 
 def stock(work,stage):
     tree=prepare(work)
+    ok=True
     for label,args in [("reference-scoped",SCOPED),("reference-modules",MODULES)]:
-        suite(work,tree,stage,label,"exact-static-web",args)
+        ok=suite(work,tree,stage,label,"exact-static-web",args) and ok
         if label=="reference-scoped" and "release_publications_keep_every_byte" in stage[label]["failures"]:
-            paired.publication(work,True)
+            ok=paired.publication(work,True) and ok
+    return ok
 
 
 def exercise(work,stage,run,full):
@@ -108,12 +125,13 @@ def exercise(work,stage,run,full):
     if "release_publications_keep_every_byte" in stage.get("reference-scoped",{}).get("failures",[]):
         matched=paired.compare(work,stage)
     units=suite(work,tree,stage,"modules",package,MODULES)
-    dependent=suite(work,tree,stage,"dependent","exact-web-routes-check",[])
-    if "reference-scoped" in stage:
-        for key in ["scoped","modules"]:
-            before=set(stage["reference-"+key]["failures"])
-            after=set(stage[key]["failures"])
-            stage[key]["new_failures"]=sorted(after-before)
-            stage[key]["reference_only"]=sorted(before-after)
-    all_web=not full or suite(work,tree,stage,"web",package,[])
-    return matched and scoped and units and dependent and all_web
+    # Do not run the entire workspace twice after a failed prerequisite.
+    if not (matched and scoped and units):
+        stage["stopped"]="scoped/module comparison or direct observations"
+        return False
+    controls=prepare(work)
+    if not suite(work,controls,stage,"reference-dependent","exact-web-routes-check",[]): return False
+    if full and not suite(work,controls,stage,"reference-web",package,[]): return False
+    tree=install(work,run)
+    if not suite(work,tree,stage,"dependent","exact-web-routes-check",[]): return False
+    return not full or suite(work,tree,stage,"web",package,[])
