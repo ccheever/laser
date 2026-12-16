@@ -750,7 +750,7 @@ pub use exact_game_scenario as scenario;
 #[doc(hidden)]
 pub fn exported(s: &Session) -> k::WebOutput {
     k::gw_public(
-        &s.frame,
+        s.frame,
         s.panicked(),
         s.output.as_ptr() as u64,
         s.output.len() as u64,

@@ -1,7 +1,7 @@
 """Rebuild K independently, then compare stock and adapted scratch workspaces."""
 from pathlib import Path
 import hashlib, json, os, platform, re, shutil, subprocess, sys
-from join import joined
+from join import joined, graph
 from scan import scan
 from replay import replay
 from mutate import refuse
@@ -120,7 +120,10 @@ if sys.argv[1:]==["bench"]:
 
 src=joined()
 log["scan"]=scan(src)
-(work/'web.lsrk').write_text(src)
+shutil.copyfile('rows.lsrk',work/'rows.lsrk')
+(work/'web.lsrk').write_text(graph(src))
+log['rows_sha256']=digest(work/'rows.lsrk')
+log['joined_sha256']=hashlib.sha256(src.encode()).hexdigest()
 log['source_sha256']=digest(work/'web.lsrk')
 verify('web.lsrk','native')
 verify('web.lsrk','wasm32','--target=wasm32')

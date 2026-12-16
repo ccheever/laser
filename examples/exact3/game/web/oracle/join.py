@@ -1,6 +1,16 @@
 """Select intact dependency declarations for the portable single-file build."""
 from pathlib import Path
 import re
+def graph(src):
+    rows=Path("rows.lsrk").read_text()
+    names=set()
+    for path in Path("sources.order").read_text().split():
+        for fields in re.findall(r'^from "rows.lsrk" import (.*)$',Path(path).read_text(),re.M):
+            names.update(fields.split(", "))
+    assert names==set(re.findall(r"^pub record (\w+):",rows,re.M))
+    assert src.count(rows)==1
+    return 'from "rows.lsrk" import '+', '.join(sorted(names))+'\n'+src.replace(rows,'')
+
 def joined():
     sections=[]
     for path in Path('sources.order').read_text().split():
@@ -17,7 +27,7 @@ def joined():
         if not path.startswith('vendor/'):
             src=re.sub(r'^from "rows.lsrk" import .*\n','',src,flags=re.M)
         if path=="vendor/base/text.lsrk":
-            # Snapshot 006. The two character predicates use the shared
+            # Snapshot 007. The two character predicates use the shared
             # Unicode 18 page and property tables, not case mappings.
             src=(src[:src.index("// Case data")]+
                  src[src.index("const BASE_PAGES"):src.index("fn base_word24")]+
