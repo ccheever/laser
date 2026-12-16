@@ -3,11 +3,13 @@ import json, re, shutil
 from keys import stage,cases
 from group_runner import evidence,run,repo,oracle,work,laser
 
-def check(samples):
+def build():
     for f in ('name_table.lsrk','name_table_test.lsrk','oracle/keys.py','oracle/keys.rs','oracle/keys.tsv'):
         shutil.copyfile(repo/f,work/f.split('/')[-1])
     run(1,'keys_build',[laser,'build','name_table.lsrk','--release','--lean',
                          '--emit-abi','abi','--static-lib','libname_table.a'])
+
+def check(samples):
     run(2,'keys_compare_build',['rustc','--edition=2024','-O','keys.rs','-L','native=.','-l','static=name_table','-o','keys'])
     raw=run(2,'keys_vectors',['./keys','12','--record'])
     assert raw==(work/'keys.tsv').read_text()

@@ -90,3 +90,26 @@ fn main() {
         println!("{i},{},{},{},{},{},{}",times[0],times[1],times[2],times[3],times[4],times[5]);
     }
 }
+
+// Independent stable interpreter for the benchmark's table ABI.
+fn rust_ids(paths:bool,bytes:&[u8],ends:&[u32],ids:&mut[u32],order:&mut[u32])->Option<i64>{
+    use std::{ffi::OsStr,os::unix::ffi::OsStrExt,path::Path};
+    let start=|i:usize|if i==0{0}else{ends[i-1] as usize};
+    let key=|i:u32|&bytes[start(i as usize)..ends[i as usize] as usize];
+    let compare=|a:u32,b:u32|{
+        let (left,right)=(key(a),key(b));
+        if paths { Path::new(OsStr::from_bytes(left)).cmp(Path::new(OsStr::from_bytes(right))) }
+        else { left.cmp(right) }
+    };
+    let mut rows:Vec<u32>=(0..ends.len() as u32).collect();
+    rows.sort_by(|&a,&b|compare(a,b));
+    let mut count=0;
+    for row in rows {
+        if count==0 || !compare(order[count-1],row).is_eq() {
+            order[count]=row;
+            count+=1;
+        }
+        ids[row as usize]=order[count-1];
+    }
+    Some(count as i64)
+}

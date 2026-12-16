@@ -1,0 +1,5 @@
+from "shared.lsrk" import CliLoadedUnit
+
+// A loader can append to this batch, then truncate on a rejected load.
+pub fn cli_repro_recovery(unit: CliLoadedUnit) -> u32:
+	return unit.refused

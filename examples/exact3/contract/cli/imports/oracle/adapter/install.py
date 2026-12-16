@@ -31,7 +31,8 @@ def cut(text,start,end,new):
     j=text.index(end,i+len(start))
     return text[:i]+new+text[j:]
 
-save('refused',original('refused').split('impl Refused')[0]+fragment('refused'))
+save('refused',original('refused').split('impl Refused')[0]+
+     'use cli_k as k;\nimpl Refused'+fragment('refused').split('impl Refused')[1].replace('ids::cli_import_ids','cli_k::name_table::cli_import_ids'))
 
 s=original('members')
 s=s.replace('use std::collections::{BTreeMap, HashMap, HashSet};','use std::collections::HashSet;')

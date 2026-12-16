@@ -21,6 +21,14 @@
         "residual": 163
       },
       {
+        "name": "keys_build",
+        "cwd": "$WORK",
+        "command": "$LASER build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a",
+        "exit": 0,
+        "approved": 143,
+        "residual": 108
+      },
+      {
         "name": "wasm_build",
         "cwd": "$WORK",
         "command": "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_import_member_paths --wasm-export laser_test_cli_recovery_0 --wasm-export laser_test_cli_recovery_12 --wasm-export laser_test_cli_recovery_24 --wasm-export laser_test_cli_recovery_36 --wasm-export laser_test_cli_recovery_48 --wasm-export laser_test_cli_recovery_60 --wasm-export laser_test_cli_recovery_72 --wasm-export laser_test_cli_recovery_84 --wasm-export laser_test_cli_recovery_96 --wasm-export laser_test_cli_recovery_108 --wasm-export laser_test_cli_recovery_120 --wasm-export laser_test_cli_recovery_132 --wasm-export laser_test_cli_recovery_144 --wasm-export laser_test_cli_recovery_156 --wasm-export laser_test_cli_recovery_168 --wasm-export laser_test_cli_recovery_180 --wasm-export laser_test_cli_recovery_192 --wasm-export laser_test_cli_recovery_204 --wasm-export laser_test_cli_recovery_216 --wasm-export laser_test_cli_recovery_228 --wasm-export laser_test_cli_recovery_240 --wasm-export laser_test_cli_recovery_252 --wasm-export laser_test_cli_recovery_264 --wasm-export laser_test_cli_recovery_276 --wasm-export laser_test_cli_recovery_288 --wasm-export laser_test_cli_recovery_300 --wasm-export laser_test_cli_recovery_312 --wasm-export laser_test_cli_recovery_324 --wasm-export laser_test_cli_apply_0 --wasm-export laser_test_cli_apply_1 --wasm-export laser_test_cli_apply_2 --wasm-export laser_test_cli_apply_3 --wasm-export laser_test_cli_apply_4 --wasm-export laser_test_cli_apply_5 --wasm-export laser_test_cli_apply_6 --wasm-export laser_test_cli_apply_7 --wasm-export laser_test_cli_apply_8 --wasm-export laser_test_cli_apply_9 --wasm-export laser_test_cli_apply_10 --wasm-export laser_test_cli_apply_11 --wasm-export laser_test_cli_apply_12 --wasm-export laser_test_cli_apply_13 --wasm-export laser_test_cli_apply_14 --wasm-export laser_test_cli_apply_15 --wasm-export laser_test_cli_apply_16 --wasm-export laser_test_cli_apply_17 --wasm-export laser_test_cli_apply_18 --wasm-export laser_test_cli_apply_19 --wasm-export laser_test_cli_apply_20 --wasm-export laser_test_cli_apply_21 --wasm-export laser_test_cli_apply_22 --wasm-export laser_test_cli_apply_23 --wasm-export laser_test_cli_apply_24 --wasm-export laser_test_cli_apply_25 --wasm-export laser_test_cli_apply_26 --wasm-export laser_test_cli_apply_27 --wasm-export laser_test_cli_apply_28 --wasm-export laser_test_cli_apply_29 --wasm-export laser_test_cli_apply_30 --wasm-export laser_test_cli_apply_31 --wasm-export laser_test_cli_apply_32 --wasm-export laser_test_cli_apply_33 --wasm-export laser_test_cli_apply_34 --wasm-export laser_test_cli_apply_35 --wasm-export laser_test_cli_apply_36 --wasm-export laser_test_cli_apply_37 --wasm-export laser_test_cli_apply_38 --wasm-export laser_test_cli_apply_39 --wasm-export laser_test_cli_apply_40 --wasm-export laser_test_cli_apply_41 --wasm-export laser_test_cli_apply_42 --wasm-export laser_test_cli_apply_43 --wasm-export laser_test_cli_apply_44 --wasm-export laser_test_cli_apply_45 --wasm-export laser_test_cli_apply_46 --wasm-export laser_test_cli_apply_47 --wasm-export laser_test_cli_recovery_storage --wasm-export laser_test_cli_recovery_hidden --wasm-export laser_test_cli_entry_sequence --wasm-export laser_test_cli_home_selection --wasm-export laser_test_cli_import_packages --wasm-export laser_test_cli_import_library --wasm-export laser_test_cli_import_helpers --wasm-export laser_test_cli_import_members --wasm-export laser_test_cli_import_graph -o imports.wasm",
@@ -59,14 +67,6 @@
         "exit": 0,
         "approved": 1501,
         "residual": 103
-      },
-      {
-        "name": "keys_build",
-        "cwd": "$WORK",
-        "command": "$LASER build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a",
-        "exit": 0,
-        "approved": 143,
-        "residual": 108
       },
       {
         "name": "keys_wasm_build",
@@ -155,6 +155,20 @@
         "command": "./recovery",
         "exit": 0,
         "vectors": 332
+      },
+      {
+        "name": "identity_build",
+        "cwd": "$WORK",
+        "command": "rustc @identity.args",
+        "exit": 0
+      },
+      {
+        "name": "identity",
+        "cwd": "$WORK",
+        "command": "./identity 1000000",
+        "exit": 0,
+        "comparisons": 1000000,
+        "seed": 421
       },
       {
         "name": "edit_build",
@@ -3920,6 +3934,7 @@
           ],
           "members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own": [
             "cli_home",
+            "cli_import_ids",
             "cli_link_members",
             "cli_named_home",
             "cli_read_relative",
@@ -4322,7 +4337,7 @@
       "cli_member_deferred": "members.rs",
       "cli_standalone_members": "members.rs",
       "cs_splice": "members.rs",
-      "cli_import_ids": "members.rs",
+      "cli_import_ids": "refused.rs",
       "cli_packages": "packages.rs",
       "cli_import_read": "packages.rs",
       "cli_namespace": "packages.rs",
@@ -4349,7 +4364,7 @@
       "library.rs": "fae27ef9b2711f57e35fc44531247a8e91e968106b03ef2b1e5d45eb48401d6d",
       "members.rs": "cb401b94a12fc67f83526e0df03f71721ec9a0cb7b69ba2b0355d15d84366d8d",
       "packages.rs": "49d2ad93e35054e9a23f1d63075b6c9e47e12801819f16c45504609702433e06",
-      "refused.rs": "33c7ebd11362a6d68126cc098817b10c829285b6971692c47f91953b877ee97c",
+      "refused.rs": "42679287ce0dc631819b90cabf57dedee0a82ca7f6a5e3d9a3869ed9be4ecb44",
       "uses.rs": "74b33c364a6bf2bbdd0156e2ca7a76321fa44fee7df5f3aae5b77a510922e209"
     }
   },

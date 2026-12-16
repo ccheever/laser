@@ -267,3 +267,35 @@ The adapter keeps the parsed Arc payloads and the recursive Rust call
 stack. Rebuilding a sorted table for each lookup is a performance
 risk, particularly for many re-exports. There is no evidence of
 parity for that workload.
+
+## refused.rs on Update 7
+
+[observed] The adapter lends two string fields per error and two per
+hidden declaration plus a separate Unix path loan. The K table assigns
+IDs. A missing path uses the absent sentinel, so an empty path with
+a real ID stays distinct. The first 225 generated trials enumerate
+all pairs from 14 path spellings and absence. The comparison checks
+raw OsStr spelling as well as equality and order. The original
+Refused::join runs directly from the Rust checkout. The matched
+benchmark now uses Rust stable sorting for both tables and retains
+the packed hash join. Earlier interning measurements describe the
+old implementation.
+
+### Recovery after moving identity into K
+
+[observed] The [18 new pairs](paired-table.csv) used the same 96
+diagnostics and 2,000 joins per arm. The matched Rust control stably
+sorts both identity tables and clones the same retained payloads as
+the adapter. Its sort uses the Rust standard library. The packed
+comparison isolates the precomputed six-word join. The medians
+and 95% paired bootstrap intervals use the method above.
+
+| Original ms | Matched ms | K adapter ms | K vs original | K vs matched | Packed Rust ms | Packed K ms | K vs Rust packed | Absolute repeat |
+|---|---|---|---|---|---|---|---|---|
+| 42.755 | 16.048 | 37.462 | -12.7% [-13.8%, -9.9%] | +134.0% [+131.1%, +140.5%] | 0.664 | 1.381 | +140.4% [+101.0%, +157.5%] | 2.5% |
+
+[observed] Peak resident bytes in separate processes in order of
+shipping Rust, K adapter, matched Rust, packed Rust and packed K were
+2,850,816, 3,293,184, 3,276,800, 2,719,744, 2,719,744.
+These include startup. The shared machine and the synthetic input do
+not establish integrated parity. Keep Rust in production.

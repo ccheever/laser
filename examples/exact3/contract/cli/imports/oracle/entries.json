@@ -343,6 +343,7 @@
   ],
   "members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own": [
     "cli_home",
+    "cli_import_ids",
     "cli_link_members",
     "cli_named_home",
     "cli_read_relative",

@@ -44,6 +44,8 @@ def core():
     run(1,'build',[laser,'build','imports.lsrk','--release','--lean',
                    '--emit-abi','abi','--static-lib','libimports.a'])
     run(1,"verify",[laser,"verify","imports.lsrk","--lean"])
+    from table_check import build as build_table
+    build_table()
     from recovery import observe, edits
     cases += observe()
     if "bench" in sys.argv:
@@ -51,6 +53,8 @@ def core():
         from paired import paired
         paired()
         return
+    from identity import compare as compare_ids
+    compare_ids(1_000_000)
     cases += edits() + (repo/'recovery_test.lsrk').read_text() + (repo/'walk_test.lsrk').read_text()
     (work/"replay.lsrk").write_text(source+"\n"+cases)
     replay()

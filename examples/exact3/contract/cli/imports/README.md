@@ -72,7 +72,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 | library | Private design admission, JSON exports, self subpaths, deepest owner, cache lookup, alias selection and ordering | File reads, syntax payloads and re-export recursion |
 | members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
 | packages | JSON metadata, design selection, namespace, first root and manifest, containment | Ancestor discovery, host reads, digesting, source IDs and watcher effects |
-| refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
+| refused | Text and path identity, message and declaration matching, interval, passed actions, suppression, phase order and deduplication | Refused storage, single-error iteration over hidden declarations and payload transfer |
 | uses | Reached set, writable fixes, adjacency lists, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
 
 K-owned workspaces use local arenas and initialized output loans. Index
@@ -83,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 568 lines of Rust and 1254 lines of Python outside
-the adapter. The adapter has 348 Rust lines and 285 Python lines,
+The test harness has 623 lines of Rust and 1272 lines of Python outside
+the adapter. The adapter has 350 Rust lines and 286 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.

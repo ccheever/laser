@@ -32,6 +32,11 @@ expose ordered components, uses and per-use name and alias IDs, tied to
 the same syntax_lease. It must distinguish failed parses from misses
 and keep the published rows live across recursive re-exports.
 
+For [refused](repro/refused.lsrk), add a refused u32 ID to
+CliLoadedUnit for the existing CliRefused row. The graph owner needs
+to append and truncate its diagnostics, hidden names and data_words
+as a unit on rollback. A copied batch cannot encode that transition.
+
 ## Join and remaining dependencies
 
 Import the packed input routines in [order](order) and the separate
