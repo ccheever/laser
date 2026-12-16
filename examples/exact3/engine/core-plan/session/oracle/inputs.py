@@ -400,6 +400,15 @@ impl Session {
         first=mount_pin.index(start)
         code=mount_pin[first:mount_pin.index(end,first)].replace("crate::TIMERS","exact_core_plan::TIMERS")
         (work/f"original_program_{i}.rs").write_text("{"+code+"}")
+    region_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/regions.rs").read_text()
+    first=region_pin.index("impl crate::Links {",region_pin.index("fn check<"))
+    code=region_pin[first:region_pin.index("\n}",first)+2]
+    (work/"original_regboot_links.rs").write_text(code.replace("crate::","").replace("vocab::","exact_core_plan::vocab::"))
+    first=mount_pin.index("        let link = links\n            .selected_regions")
+    code=mount_pin[first:mount_pin.index("        let base = link.kept.map",first)]
+    (work/"original_regboot_mount.rs").write_text("{"+code.replace("crate::","")+
+        "Ok([(link.shape)().into(),link.direct.into(),keyed.is_some().into(),windows.is_some().into(),positions.into()])}")
+    shutil.copy(Path(__file__).with_name("regboot_step.rs"),work)
     shutil.copy(Path(__file__).with_name("program_step.rs"),work)
     shutil.copy(Path(__file__).with_name("init_step.rs"),work)
     first = mount_pin.index("        let value = if CARRY {")

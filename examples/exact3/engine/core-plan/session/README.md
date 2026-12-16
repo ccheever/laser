@@ -1895,3 +1895,14 @@ initializers, K installs write declarations, requests every action
 body and conditionally runs the timer provider. Each request consumes
 the preceding result. Op 235 observes the lowering calls and surviving
 state when a provider fails at any of the twelve source positions.
+
+## Region selection during mount
+
+cp_session_regboot_shape uses the links group's list scan and shape
+selector for both the validation function and the lowering template.
+cp_session_regboot_step requests the contextual fallback lazily and
+selects a direct list, keyed rows or a window table. After the row
+and window callbacks, cp_session_regboot_rows gates the index reader.
+The provider lends a program, typed row links, windows and graph clock.
+Op 236 compares callback order and the resulting choices with the
+original mount and region selection bodies.

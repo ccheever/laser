@@ -58,3 +58,16 @@ QUEUE_EDITS.update({
     "program_step_timer": ("else if (selection&CP_LINKS_TIMERS)!=0: next=7", "else if (selection&CP_LINKS_TIMERS)==0: next=7"),
     "program_step_stop": ("else if failed: next=8", "else if failed: next=0"),
 })
+
+QUEUE_EDITS.update({
+    "regboot_step_borrow": ("if not ready: return 16", "if ready: return 16"),
+    "regboot_step_shape": ("flags+cp_links_selected_regions", "flags*cp_links_selected_regions"),
+    "regboot_step_cells": ("flags=4\n\tif (selection&CP_LINKS_WINDOWS)", "flags=0\n\tif (selection&CP_LINKS_WINDOWS)"),
+    "regboot_step_authored": ("if (selection&CP_LINKS_WINDOWS)!=0: flags+=8", "if (selection&CP_LINKS_WINDOWS)==0: flags+=8"),
+    "regboot_step_lazy": ("if parent and contextual and not ready", "if parent or (contextual and not ready)"),
+    "regboot_step_fallback": ("parent and not (contextual and eager)", "parent and (contextual and eager)"),
+    "regboot_step_direct": ("if windowed and not authored: return 3", "if windowed and not authored: return 2"),
+    "regboot_step_keyed": ("if not windowed: requests=2", "if not windowed: requests=0"),
+    "regboot_step_regions": ("if (shape&8)!=0: requests+=4", "if (shape&8)==0: requests+=4"),
+    "regboot_step_positions": ("if result!=0 and kept: result+=4", "if result!=0: result+=4"),
+})

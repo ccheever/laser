@@ -244,6 +244,8 @@ def install(root):
     install_image(state, directory, replace, session_abi=True)
     install_boot_order(mount)
     install_initializers(mount)
+    replace(mount, "        let link = links\n            .selected_regions::<SELECT>(p)", "        let base = link.kept.map",
+            Path(__file__).with_name("regboot_bridge.rs").read_text())
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
         return false;

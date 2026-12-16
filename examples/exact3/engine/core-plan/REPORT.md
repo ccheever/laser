@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,238 production K lines. The index handoff preserves 1,770
+with 6,276 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2928,3 +2928,26 @@ timeouts. Added cursor reuse, invalid phase, site and binding boundaries
 and maximum count tests. The rerun rejected 223/227, with no timeouts.
 One equivalent advance and three masks hidden by literal precedence
 are documented in session/mutation-survivors.tsv.
+
+### Integrated checks through initializer installation
+
+All 96,676 observations matched stock, including 567 write-site
+reads and eight wide actions. All 40 faults were rejected. Both
+core-plan runs passed 457/458. Both cost runs passed 25 with 6
+ignored. First revision memory was 154,680 and 81,682,764 bytes
+for the overlay, 8,153 bytes per added row. The single failure in
+both core-plan runs was app_and_declared_fixture_plans at census.rs:344.
+The census SHA256 remains 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The final diagnostic remains “RuntimeError: 2 integration runs failed
+or diverged. See rung 3.”
+
+### Region selection
+
+Op 236 added 8,320 stock traces, bringing the harvest to 106,098
+default and 90 AppKit rows. Focused replay passed 17/17 and caught
+10/10 faults. Native three-arm passed 1,446/1,446 in 95,061 ms.
+Wasm32 replay passed 1,446/1,446 after a 57,094 ms build with LEAN
+11,956/16,535. Adapter metadata passed with 15 warnings. Integration
+is running. The independent program cursor sweep rejected 202/211
+with no timeouts. Additional count and cursor reuse assertions passed
+10/10 focused tests after this full replay. The sweep is rerunning.

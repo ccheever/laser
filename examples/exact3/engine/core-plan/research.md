@@ -2727,3 +2727,13 @@ The K cursor controls the two passes. The adapter lends typed steps,
 route metadata and the timer callback. The first K test used |= on
 a slice element and failed with “invalid assignment target”. Explicit
 read, bitwise OR and assignment compiled.
+
+### Window and keyed setup
+
+The pin asks a kept program for its index before filtering out a
+windowed parent. It asks for the contextual fallback only after
+finding a windowed parent. The bridge preserves this order, including
+the rows callback for a discarded index. The test extracts the
+original decisions with typed callbacks recording their invocations.
+It uses the original NodeType value and includes independent switches
+for the product and property masks.

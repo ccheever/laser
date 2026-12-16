@@ -59,4 +59,75 @@ pub fn test_cp_program_step_invalid() -> bool:
 		if cp_session_program_step(second: i<4, selection: 0, unsettled: b"", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=9: return false
 		if i==2 or i==3 or i==6 or i==8:
 			if cp_session_program_step(second: i>=4, selection: 0, unsettled: b"", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	c[0]=0
+	c[1]=7
+	c[2]=9
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"\x01", guards: 0xffffffff, actions: 0xffffffff, failed: false, edit cursor: c.as_mut_slice())!=1: return false
+	if c[0]!=1 or c[1]!=0 or c[2]!=1: return false
+	c[0]=2
+	if cp_session_program_step(second: false, selection: 0, unsettled: b"\x01", guards: 0, actions: 0, failed: false, edit cursor: c.as_mut_slice())!=0: return false
+	c[0]=6
+	c[1]=1
+	c[2]=0
+	if cp_session_program_step(second: true, selection: 0, unsettled: b"", guards: 0, actions: 1, failed: false, edit cursor: c.as_mut_slice())!=9: return false
+	return true
+
+fn cp_regboot_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let selection=as_u32(msg[0])
+	let mask=as_u32(msg[1])
+	let bits=as_u32(msg[2])
+	let present=(bits&1)!=0
+	var nodes: FixedArray[u8,2]=fixed_new()
+	nodes[0]=1
+	nodes[1]=5
+	if (bits&2)!=0: nodes[1]=4
+	for i in 0..<7: msg[i]=0
+	var shape=cp_session_regboot_shape(selection:, mask:, present:, ready: false, nodes: b"")
+	if shape==16: shape=cp_session_regboot_shape(selection:, mask:, present:, ready: true, nodes: nodes.as_slice())
+	if shape==0xffffffff:
+		msg[0]=1
+		return 0
+	if shape>14: return 8
+	msg[2]=as_u64(shape&3)
+	var calls: u64=16+msg[2]
+	if (shape&4)!=0: calls=calls*16+2
+	var authored=false
+	if (shape&8)!=0:
+		calls=calls*16+3
+		authored=(bits&32)!=0
+	let parent=(selection&CP_LINKS_WINDOWS)!=0 and (bits&8)!=0
+	let contextual=(bits&4)!=0
+	var requests=cp_session_regboot_step(shape:, parent:, contextual:, ready: false, eager: false, authored:)
+	if requests==8:
+		calls=calls*16+4
+		requests=cp_session_regboot_step(shape:, parent:, contextual:, ready: true, eager: (bits&16)!=0, authored:)
+	if requests>6: return 8
+	if (requests&1)!=0:
+		calls=calls*16+5
+		msg[3]=1
+	let kept=(bits&64)!=0
+	if kept: calls=calls*16+6
+	if (requests&4)!=0: calls=calls*16+7
+	let rows=cp_session_regboot_rows(requests:, kept:, index: kept and (bits&128)!=0, regions: (requests&4)!=0 and (bits&256)!=0)
+	if rows>7: return 8
+	msg[4]=as_u64(rows&1)
+	msg[5]=as_u64((rows&2)!=0)
+	if (rows&4)!=0:
+		calls=calls*16+8
+		msg[6]=as_u64((bits&512)!=0)
+	msg[1]=calls
+	return 0
+
+pub fn test_cp_regboot_step_invalid() -> bool:
+	facets no_gc, fuel
+	if cp_session_regboot_shape(selection: CP_LINKS_LISTS, mask: CP_LINKS_LISTS, present: true, ready: false, nodes: b"")!=16: return false
+	if cp_session_regboot_shape(selection: CP_LINKS_LISTS, mask: CP_LINKS_LISTS, present: false, ready: false, nodes: b"")!=0xffffffff: return false
+	if cp_session_regboot_shape(selection: CP_LINKS_LISTS, mask: 0, present: true, ready: false, nodes: b"")!=0: return false
+	for i in 0..<18:
+		let request=cp_session_regboot_step(shape: i, parent: false, contextual: true, ready: false, eager: false, authored: false)
+		if (request==9)!=(i>14 or (i&3)==3): return false
+		let rows=cp_session_regboot_rows(requests: i, kept: false, index: true, regions: true)
+		if (rows==9)!=(i!=0 and i!=2 and i!=3 and i!=4 and i!=6): return false
+		if rows!=9 and (rows&5)!=0: return false
 	return true
