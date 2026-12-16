@@ -250,3 +250,25 @@ verification of nine modules approved 312 of 626 sites. Runtime checks
 remain at the other 314. Each of 284 K tests passed on optimized native,
 checked native, Pilot and Wasm. The [focused result](oracle/focused.json)
 keeps the test names and counts observed at the scope call.
+
+[observed] With the final range check the [layout repeat](oracle/inspection/final-pairs.txt)
+had a median −6.92% change. Paired changes ranged from −47.52 to +22.94%
+between the second and tenth observations. The Rust repeat median was
+−12.03%, with a range of −32.02 to +8.01%. Byte and call counts were
+unchanged. Parity remains unresolved.
+
+## Driver-only tests
+
+[observed] A separate [observer](oracle/visual.in) ran the nine original
+visual tests, keeping every assertion. The [captured calls](oracle/visual/compile.jsonl)
+contain 39 compile inputs, including repeated sizes. Rust accepted 19
+and refused 20. Twelve reported lower-attr-value, five type-haptic and
+three lower-unknown-attr. They exercise compile and bake directly. No
+visual input is counted as a K replay. In particular, successful
+compilation alone does not check the style or capability assertions.
+
+[observed] A matched stock rerun passed the 33 gallery and visual cases
+but failed the separate preview timing assertion at 212 ms for a 200 ms
+limit. The previous check script stopped on that failure. The suite now
+retains failed case names, records any absent cases and continues to the
+other arm. The timing assertion and test profiles are unchanged.

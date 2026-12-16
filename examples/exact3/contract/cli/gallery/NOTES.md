@@ -30,3 +30,10 @@ can be repeated without re-booting the session.
 The brief gives 4,469 newline-terminated lines for these five paths.
 PLAN's count of 4,474 includes a final empty segment for each file.
 This group's ledger uses the five numbers in the brief.
+
+Driver input handoff is in [visual/compile.jsonl](oracle/visual/compile.jsonl).
+Each row has test name, exact source bytes as a JSON string and accepted
+status. On refusal it also carries ID, line and message. The 39 calls
+preserve repeated inputs. All layout and capability assertions are
+still in the pinned test. They must run with the K driver before the
+visual row can move.

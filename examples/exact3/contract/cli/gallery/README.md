@@ -69,7 +69,7 @@ An identical failing baseline still precludes rung 3.
 ./check.sh bench
 ```
 
-The oracle has 1,649 lines of Python, Rust and include files outside
+The oracle has 1,655 lines of Python, Rust and include files outside
 the adapter, plus 630 in the adapter directory. Counts exclude vectors,
 fixtures, the shell launcher, shared harness files and generated bindings.
 All are scaffolding. The adapter modifies a separate scratch tree only.

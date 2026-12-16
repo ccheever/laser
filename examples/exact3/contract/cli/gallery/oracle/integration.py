@@ -33,13 +33,19 @@ def suites():
         counts[mode]=group
         evidence['rungs']['3'][-1].update(contract=group,dependent=dep,
             cargo_errors=re.findall('^error: test failed, to rerun pass .+',full,re.M))
-        log=run(3,'focused_'+mode,[*args,'reuse'])
+        log=run(3,'focused_'+mode,[*args,'reuse'],exits=(0,101))
+        if evidence['rungs']['3'][-1]['exit']:
+            failures.append('focused_'+mode)
+            evidence['rungs']['3'][-1].update(failed=summarize(log)['failed'])
         if mode=='adapter':
             calls=re.findall(r'^placement hits (\w+) (\d+)$',log,re.M)
             assert len(calls)==sum(s.startswith('gallery::') and not s.startswith('gallery::tests::') for s in required)
             evidence['rungs']['3'][-1]['scope_calls']={name:int(count) for name,count in calls}
         got=set(re.findall(r'^test (\S+) \.\.\. ok$',log,re.M))
-        assert not set(required)-got,set(required)-got
+        if set(required)-got:
+            evidence['rungs']['3'][-1].update(missing=sorted(set(required)-got))
+            if 'focused_'+mode not in failures:
+                failures.append('focused_'+mode)
         evidence['rungs']['3'][-1].update(passed=len(got),required=len(required),
             gallery=sum(n.startswith('gallery::') for n in got),
             visual_rust_only=sum(n.startswith('visual::') for n in got))
@@ -50,3 +56,14 @@ def suites():
     if extra or sorted(after['fatal'])!=sorted(before['fatal']):
         failures.append('suite delta')
     evidence['integrated_clean']=not (before['failed'] or after['failed'] or before['fatal'] or after['fatal'])
+    if not evidence['integrated_clean']:
+        failures.extend('full_'+name for name,row in counts.items() if row['failed'] or row['fatal'])
+    observe_visual()
+
+
+def observe_visual():
+    observed=run(3,'visual_inputs',['python3','-B',oracle/'visual.py'])
+    match=re.search(r'visual inputs (\d+) cases (\d+) accepted (\d+)',observed)
+    assert match and int(match[2])==9
+    evidence['rungs']['3'][-1].update(inputs=int(match[1]),visual_rust_only=int(match[2]),
+                                      accepted=int(match[3]))
