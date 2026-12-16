@@ -1,8 +1,8 @@
 # exact-core-plan ownership and integration
 
 Exact3 fa6a2bcc. [GROUPS.tsv](GROUPS.tsv) assigns all 115 paths once, in
-dependency order. The lead writes the root files, vendor snapshots and
-`index/` and `session/`. Every other group has one writer, confined to its named directory,
+dependency order. The lead writes the root files, vendor snapshots,
+`shared/` and `session/`. The index writer inherits the existing K owner. Every other group has one writer, confined to its named directory,
 including its own oracle, check, evidence, coverage and research. A method
 belongs to the file defining it, including extensions of Session. Submit
 coverage by original path. The lead merges rows and checks counts. A type

@@ -474,7 +474,9 @@ def main():
             for group in landed:
                 if group == "index":
                     execute(checks, "index", [sys.executable, "-B", "oracle/check.py"], replica)
-                elif (replica / group / "check.sh").is_file():
+                    if not (replica / group / "check.sh").is_file():
+                        continue
+                if (replica / group / "check.sh").is_file():
                     execute(checks, group + "/check.sh", ["bash", "./check.sh"], replica / group)
                 elif list(sources(group)):
                     checks.append(dict(step=group + "/check.sh", exit=1, failure="missing group check.sh"))

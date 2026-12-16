@@ -532,3 +532,38 @@ for every derive. Use one private arena per state.
 * `cp_derived_next(rows, edit cursor, edit cell)` visits alias
   cells from cursor zero in declaration order. Retain each for
   settlement and stop on the first refusal.
+
+## Index reservations and read loans
+
+Copy `shared/index_types.lsrk`, `shared/index_views.lsrk` and the
+frozen `types.lsrk` as siblings. Import CpAnchor, CpRowHeight and
+CpSpan from the frozen file. CpMeasurementToken, CpWindow and
+CpIndexError also remain there. The owner and tree stay private to
+[index](index/README.md).
+
+- `cp_index_reserve(first, limit, length, entries, narrow)` computes
+  CpIndexReserve before appending nodes. Supply the current node
+  count, exclusive node budget, required leaf count, logical work so
+  far and whether the reference target is 32-bit. A zero base means
+  status 6. Otherwise append through end exclusive. On allocation
+  failure pop back to first and retain the saved work charge. The
+  caller still handles allocation and publication.
+- `cp_index_observe` adds each call's word 9 once to a CpIndexWork
+  shared by all owners on the calling thread. Include refused calls.
+  The host owns the binding of that observer to a thread.
+- `cp_index_request` takes the captured CpAnchor and viewport, zero
+  for retarget. Resolve only when CpIndexResolver.waiting is set.
+  `cp_index_answer` consumes the matching old row once. Pass answer
+  to op 31 word 6 or op 32 word 7. A missing row is 0xffffffff.
+- `cp_index_ordered_key` returns the byte span for one row of the
+  ordered snapshot. Supply exactly the live exclusive ends and the
+  live byte count. A count of 0xffffffff together with first of
+  0xffffffff indicates failure. Keep the snapshot alive and unchanged
+  through the last read.
+- `cp_index_debug` validates the extent of an exact fingerprint loan
+  and publishes CpIndexDebug offsets. Read generation and epoch at
+  words 1 and 2, ordered positions from word 3, then use
+  `cp_index_debug_row` for the three-word height rows. Each tree
+  occupies twice base words. The work field indexes the final charge.
+  Borrow the corresponding ordered keys for the entire view. The
+  adapter still supplies Rust Debug formatting.

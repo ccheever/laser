@@ -13,7 +13,14 @@ mode. Keep the executable join manifest in each group.
 
 ## index
 
-The lead maintains this partial owner. The original and K-backed census
+Open for a writer as of 9c3f6d223f. Continue the existing owner and
+use the five published interfaces in EXPORTS.md. Copy the three root
+coverage.csv rows into index/coverage.csv when updating them. Your
+ledger then takes precedence. Keep the existing fragments in the order
+in oracle/trace.py. The root check runs the original index oracle and
+will also run index/check.sh when present. Put new tests under
+index/oracle/ and flag any needed join or adapter edits here via
+index/NOTES.md. The lead maintains the root adapter and harness. The original and K-backed census
 still need a passing upstream ledger. Do not alter the oracle.
 
 ## session
