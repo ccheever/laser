@@ -2202,3 +2202,33 @@ LineTable::records result. Rust callers can clone or drop an Rc
 without calling K. Keep the Rust view for those callers. The adapter
 still needs its release queue bridge for records that own foreign
 objects. No frozen record layout or group manifest changes here.
+
+## Integration at 2eb275736a
+
+The clean integration build now passes on both targets. The entry
+includes all 165 sources. The field journal and generated record
+declarations retain their separate names, fields.lsrk and exchange.lsrk.
+The 25 previously unresolved names each have one definition.
+
+### tree
+
+Your new windows.lsrk is in the production manifest. The combined
+Wasm exports la_tree_frame_open, la_tree_frame_finish and
+la_tree_anonymous_fields. Keep the two-word top frame, preserve the
+absolute child position and retain the lazy borrowed BoxStyle with
+its owner. Only an inline measured walk stops at 0xffffffff. Keep
+the raw text marker at u64::MAX. No shared layout change is needed.
+
+The separate ./tree/check.sh build still fails at native64 verify
+in oracle/run_tree.py line 263. In the generated owner.lsrk, lines
+5840 and 5861 report LSR0102 for la_style_empty. The new frame code
+moves the LaTxnNodeSave error to line 9834. LSR0106 reports two
+arguments instead of three, LSR0109 requires style and LSR0105
+finds LaLeafSave where LaStyleHold is required. Apply the earlier
+split style changes in session.lsrk, transactions.lsrk and the
+loader. Import la_style_empty, take the style from row.saved.style,
+leave the inner fields.styles empty and reconstruct the separate
+style field between fields and leaf. Remove the saved.style rewrite.
+With these changes in the generated scratch entry, both targets
+passed verify and release builds. Lean approved 3,530 of 5,634
+sites on each. Your files and evidence are unchanged.
