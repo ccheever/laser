@@ -52,8 +52,7 @@ t=replace(t,'            if opening &&','            let _ = thread.join','''   
                 _=>{}
             }
 ''')
-t=t.replace('current.load(SeqCst) != generation','!crate::k::ns_started(current.load(SeqCst),generation,true).unwrap()')
-t=t.replace('if let (Some((generation, Err(_))), false) = (paused, kept) {','if let Some((generation,_))=paused.filter(|(_,result)|crate::k::ns_pause_error(result.is_err(),kept).unwrap()) {')
+t=replace(t,'    let mut stream = None;','\n}\n\n/// The operating system', (oracle/'adapter/serve.rs').read_text())
 t=t.replace('!matches!(e.kind(), ErrorKind::Xrun | ErrorKind::RealtimeDenied)','crate::k::ns_platform(matches!(e.kind(),ErrorKind::Xrun),matches!(e.kind(),ErrorKind::RealtimeDenied)).unwrap()')
 p.write_text(t)
 s=lib.read_text()

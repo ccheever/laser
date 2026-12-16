@@ -4,6 +4,8 @@ The adapter retains Rust storage for opaque values and shared atomics. Calls to 
 
 The sound session now owns the outstanding credit and retry state in K. The adapter supplies a persistent array in place of separate Rust fields. A short-array test now feeds a refusal for the current generation, so skipping validation produces a visible result. Callback and teardown interleavings beyond the supplied tests remain a risk. The sound and audio ports do not replace the required opaque Rust Player and session callbacks in this integration.
 
+The worker marks an open before sampling the generation and clears the mark before deciding whether to publish a stream. K requests the two observations in order. The private test covers cancellation before and after the platform call, failed and retained pauses, stale opens, reopening and close. A real device and thread scheduling remain outside the trace.
+
 ## Measurements
 
 One million mono interleaves of eight stereo frames. The table gives medians of seven alternating optimized pairs with matching checksums. See baseline.json for raw samples. Linux process peak RSS includes startup and can reflect the parent high-water mark. It does not isolate heap allocation.
@@ -26,3 +28,4 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | session.lsrk | 40 | 40 | 0 |
 | system.lsrk | 18 | 18 | 0 |
 | device.lsrk | 33 | 32 | 1 |
+| worker.lsrk | 40 | 40 | 0 |

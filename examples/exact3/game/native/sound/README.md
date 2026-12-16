@@ -13,10 +13,10 @@ This experimental port is partial. The table covers the public Rust surface. See
 | Count, Player, Sound | player and sound imports | dependency state |
 | consumer, Heard.new, held, counts, seed, Consume.take, volume, suspend, wake_by, finish | ns_begin, ns_complete, ns_offer, ns_sent, ns_silenced, ns_suspend, ns_finish | world thread owns generation, queue credit, retry and reporting |
 | Platform.start, pause, Stream, Lost, Cpal | ns_platform | host owns CPAL stream and callbacks |
-| System.new, waits, seed, Output impl, Drop | ns_system, ns_pause_error, ns_started | worker owns stream and pending commands |
+| System.new, waits, seed, Output impl, Drop | ns_worker, ns_system, ns_pause_error, ns_started | worker owns stream and pending commands |
 | sounding main | ns_launch | launcher owns window |
 
-A zeroed seven-word array lives in Heard. K advances generation, retry ticks, first-refusal state, queue phase, rate, outstanding sends and the queue's refusal flag. The callback lends its interleaved output exclusively. The generated mixing function is checked for no allocation. A declined send leaves credit unchanged. Rust supplies the mutex and atomic operations and retains the command buffers, counters, reader, deferred Make closure, stream, Tape and player. Rust still drives the worker loop, pause and wake calls, held playback and parts of diagnostic reporting. Rung 3 covers the K decisions called at run time, with exact-game-guide as the dependent.
+A zeroed seven-word array lives in Heard. K advances generation, retry ticks, first-refusal state, queue phase, rate, outstanding sends and the queue's refusal flag. The callback lends its interleaved output exclusively. The generated mixing function is checked for no allocation. A declined send leaves credit unchanged. Rust supplies the mutex and atomic operations and retains the command buffers, counters, reader, deferred Make closure, stream, Tape and player. The output worker lends a second three-word array to K for the pending request, generation and occupancy. Rust receives the commands and executes the requested host operations. Rust still drives held playback and parts of diagnostic reporting. Rung 3 covers the K decisions called at run time, with exact-game-guide as the dependent.
 
 ## Running
 
@@ -29,4 +29,4 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 365 lines of Rust, Python and JavaScript, including 113 Rust lines. The adapter has 139 additional lines including its installation scripts. The committed vectors occupy 785 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 365 lines of Rust, Python and JavaScript, including 113 Rust lines. The adapter has 182 additional lines including its installation scripts. The committed vectors occupy 785 lines. All of these counts exclude generated bindings. None count as ported code.

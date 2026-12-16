@@ -219,3 +219,43 @@ device.lsrk	16	1	rendered<frames	true	refused	3	if rendered<frames: return rende
 device.lsrk	16	1	rendered<frames	false	refused	3	if rendered<frames: return rendered*as_u64(channels)
 device.lsrk	16	1	<	<=	SURVIVED	2	if rendered<frames: return rendered*as_u64(channels)
 device.lsrk	20	1	==	!=	refused	3	return current==generation
+worker.lsrk	6	1	job.len!=3	true	refused	1	if job.len!=3: return 9
+worker.lsrk	6	1	job.len!=3	false	refused	1	if job.len!=3: return 9
+worker.lsrk	9	1	last==0	true	refused	1	if last==0:
+worker.lsrk	9	1	last==0	false	refused	1	if last==0:
+worker.lsrk	9	1	==	!=	refused	1	if last==0:
+worker.lsrk	10	1	command==1	true	refused	1	if command==1:
+worker.lsrk	10	1	==	!=	refused	1	if command==1:
+worker.lsrk	10	1	command==1	false	refused	1	if command==1:
+worker.lsrk	14	1	==	!=	refused	1	else if command==2:
+worker.lsrk	14	1	command==2	false	refused	1	else if command==2:
+worker.lsrk	14	1	command==2	true	refused	1	else if command==2:
+worker.lsrk	15	1	job[2]!=0	true	refused	1	if job[2]!=0: op=5
+worker.lsrk	16	1	command==3	true	refused	1	else if command==3:
+worker.lsrk	16	1	==	!=	refused	1	else if command==3:
+worker.lsrk	16	1	command==3	false	refused	1	else if command==3:
+worker.lsrk	21	1	last==1	false	refused	1	else if last==1:
+worker.lsrk	24	1	not ns_started(current:,generation:job[1],ok:true)	false	refused	1	if not ns_started(current:,generation:job[1],ok:true): op=3
+worker.lsrk	24	1	not ns_started(current:,generation:job[1],ok:true)	true	refused	1	if not ns_started(current:,generation:job[1],ok:true): op=3
+worker.lsrk	24	1	true	false	refused	1	if not ns_started(current:,generation:job[1],ok:true): op=3
+worker.lsrk	25	1	==	!=	refused	1	else if last==2:
+worker.lsrk	25	1	last==2	true	refused	1	else if last==2:
+worker.lsrk	27	1	failed	true	refused	1	if failed:
+worker.lsrk	27	1	failed	false	refused	1	if failed:
+worker.lsrk	29	1	ns_started(current:,generation:job[1],ok:true)	true	refused	1	else if ns_started(current:,generation:job[1],ok:true):
+worker.lsrk	29	1	ns_started(current:,generation:job[1],ok:true)	false	refused	1	else if ns_started(current:,generation:job[1],ok:true):
+worker.lsrk	29	1	true	false	refused	1	else if ns_started(current:,generation:job[1],ok:true):
+worker.lsrk	32	1	last==5	false	refused	1	else if last==5:
+worker.lsrk	32	1	last==5	true	refused	1	else if last==5:
+worker.lsrk	32	1	==	!=	refused	1	else if last==5:
+worker.lsrk	33	1	ns_pause_error(failed:,kept:)	true	refused	1	if ns_pause_error(failed:,kept:):
+worker.lsrk	33	1	ns_pause_error(failed:,kept:)	false	refused	1	if ns_pause_error(failed:,kept:):
+worker.lsrk	36	1	!=	==	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	!=	==	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	and	or	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	last!=3 and last!=4 and last!=6 and last!=7	true	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	!=	==	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	!=	==	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	last!=3 and last!=4 and last!=6 and last!=7	false	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	and	or	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+worker.lsrk	36	1	and	or	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:

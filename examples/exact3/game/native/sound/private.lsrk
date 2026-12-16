@@ -132,3 +132,24 @@ pub fn test_digest() -> bool:
 	if ns_finish(digest:0,frames:0,rate:0,edit dst:b.as_mut_slice().take_mut(79))!=0: return false
 	let n=ns_finish(digest:0xa2d1e411cb24e07c,frames:480000,rate:48000,edit dst:b.as_mut_slice())
 	return n==s.len and b.as_slice().eq_at(0,s)
+
+pub fn test_worker() -> bool:
+	var a:FixedArray[u64,3]=fixed_new()
+	if ns_worker(edit job:a.as_mut_slice().take_mut(2),command:1,generation:0,current:0,failed:false,kept:false)!=9: return false
+	// Open, pause while retained, failed resume, lost, stale open,
+	// cancelled completion, failed start, reopen and explicit close.
+	let cmd=b"\x02\x01\x00\x00\x00\x02\x00\x02\x00\x00\x02\x01\x00\x00\x01\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x04"
+	let expected=b"\x00\x01\x02\x04\x00\x05\x00\x05\x06\x00\x00\x01\x03\x00\x01\x02\x00\x01\x02\x04\x00\x01\x02\x04\x00\x07\x00\x09"
+	var g:u64=0
+	for i in 0..<cmd.len:
+		if cmd[i]==1: g+=1
+		var current=g
+		if i==12 or i==16: current=0
+		let op=ns_worker(edit job:a.as_mut_slice(),command:as_u32(cmd[i]),generation:g,current:,failed:i==6 or i==8 or i==19,kept:i==6)
+		if op!=as_u32(expected[i]) or a[1]!=g: return false
+		if op!=9 and a[0]!=as_u64(op): return false
+		let live=(i>=3 and i<8) or i==23 or i==24
+		if live and a[2]!=1: return false
+		if not live and a[2]!=0: return false
+	a[0]=8
+	return ns_worker(edit job:a.as_mut_slice(),command:1,generation:0,current:0,failed:false,kept:false)==9
