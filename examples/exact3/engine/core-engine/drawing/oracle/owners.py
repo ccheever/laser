@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import shutil
 
-owners={"head":"CeDrawingHead","payload":"CeDrawPayload","ledger":"CeDrawLedger"}
+owners={"head":"CeDrawingHead","payload":"CeDrawPayload","ledger":"CeDrawLedger","registry":"CeDrawRegistry"}
 
 
 def extras():
@@ -25,6 +25,19 @@ def stage(folder,name,tests):
         body=Path("retained",name+".lsrk").read_text()
         for row in re.findall(r'^from "([^"]+)" import',body,re.M):
             shutil.copy(Path("retained",row),folder)
+    if name=="registry":
+        # Only the two retained buffers change representation. Layout
+        # and live keys are still borrowed slices. Use the same kernels.
+        kernels=Path("draw_records.lsrk").read_text().replace("@export_abi\n","")
+        for field in ("q","retired"):
+            kernels=kernels.replace(field+": Slice[u64]",field+": Arena[u64]")
+        if tests:
+            methods=body.split("owner CeDrawRegistry:")[1]
+            body+="\nowner CeRegTight:"+methods.replace("arena_new(0)","arena_new(328)",1).replace("arena_new(0)","arena_new(8)")
+            # Inspect the logical arena length after a refused partial row.
+            body+="\n\tfn storage() -> u32:\n\t\treturn q.len\n"
+            body+="\nowner CeRegTiny:"+methods.split("fn reg_observe")[0].replace("arena_new(0)","arena_new(120)")
+        body=kernels+"\n"+body
     if tests and name=="ledger":
         # Two rows, three bytes, one edge and one ticket. Exercise both
         # sides of checked_add by starting two steps short of u64::MAX.

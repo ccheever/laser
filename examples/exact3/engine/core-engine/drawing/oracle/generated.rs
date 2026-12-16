@@ -132,6 +132,14 @@ fn generated() {
                     }
                 }
             }
+            if i == 7 {
+                r.seed_scan = true;
+                r.laid_out(false, |_| layout);
+                r.laid_out(true, |_| layout);
+                r.repaint();
+                let retired = r.retirements();
+                print!(" {:?} {:?} {:?}", r.counts, r.visits, retired);
+            }
             println!();
         }
     }
