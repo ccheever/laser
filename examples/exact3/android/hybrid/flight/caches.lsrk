@@ -1,0 +1,48 @@
+// The eight unconditional banks are followed by tier2 faces, media,
+// dialogs, scope, accents and the two native view banks. The latter
+// always share one capability. No bit can retire the snapshot roots.
+@export_abi
+pub fn ah_flight_invalidate_encoder_caches(features: u32,edit requests: Slice[u8]) -> u32:
+	facets fuel
+	if features>255 or requests.len<17: return 0
+	for i in 0..<8: requests[i]=as_u8(i+1)
+	var n: u32=8
+	for i in 0..<8:
+		if (features&(1<<i))==0: continue
+		requests[n]=as_u8(9+i)
+		n+=1
+	if (features&128)!=0:
+		requests[n]=17
+		n+=1
+	return n
+
+// A Vec of roots is one retained row at key zero. A dialog queue
+// uses two words per invoker. The group adapter resolves these views
+// directly from the provider when that provider is installed.
+@export_abi
+pub fn ah_flight_roots(dir: Slice[u32],space: u32) -> bool:
+	facets fuel
+	let span=ah_index_get(dir:,space:,id:0)
+	return span!=0xffffffffffffffff and as_u32(span)!=0
+
+@export_abi
+pub fn ah_flight_revision(dynamic: bool,roles: u32,inks: Slice[u32]) -> u64:
+	facets fuel
+	if dynamic: return 1
+	if roles!=0: return 3
+	for i in 0..<inks.len:
+		if inks[i]!=0: return 3
+	return 1
+
+// Apply a retirement request to a K provider's actual header. A feature
+// with a private writer (dialog projection) receives the request itself.
+// Rows, membership and flags retain the allocated storage for reuse.
+@export_abi
+pub fn ah_flight_reset_bank(request: u32,edit bank: Slice[u32],edit reverse: Slice[u32]) -> bool:
+	if request==9: return ah_face_reset(edit st:bank)
+	if request==15: return ah_accent_reset(edit dir:bank,edit rev:reverse)
+	if request==17: return ah_path_reset(edit dir:bank)
+	if request==0 or request==13 or request>17: return false
+	if request==1 or request==2 or request==6 or request==8 or request==14:
+		return ah_index_reset(edit dir:bank)
+	return ah_live_reset(edit bank:)
