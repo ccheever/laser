@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/close_tests.rs,300,test,untouched,0,,Awaiting runtime comparison
+session/src/close_tests.rs,300,test,replayed,2,actor.lsrk queue.lsrk identity.lsrk,Six unmodified close cases passed on stock and linked binaries.
 session/src/lib.rs,1325,src,partial,2,identity.lsrk close.lsrk actor.lsrk queue.lsrk resolved.lsrk,Identity and end report and scene lookup and actor and queue policies. Rust owns typed payloads and I/O.
 session/src/startup.rs,193,src,partial,2,startup.lsrk,Launch transitions verified. Provider payloads and calls remain Rust.
-session/tests/notebook.rs,419,test,untouched,0,,Awaiting runtime comparison
-session/tests/origin_module.rs,803,test,untouched,0,,Awaiting runtime comparison
-session/tests/origin_plain.rs,121,test,untouched,0,,Awaiting runtime comparison
-session/tests/origin_session.rs,943,test,untouched,0,,Awaiting runtime comparison
-session/tests/served_session.rs,255,test,untouched,0,,Awaiting runtime comparison
+session/tests/notebook.rs,419,test,replayed,2,actor.lsrk queue.lsrk startup.lsrk identity.lsrk,6 passed on stock and linked with the shared fixture root redirected into the lane. Parents exercise the ignored killed_leg child.
+session/tests/origin_module.rs,803,test,untouched,0,,17 of 18 passed with lane fixtures. The same module wait failed before Calls on stock and K. No credit.
+session/tests/origin_plain.rs,121,test,replayed,2,actor.lsrk queue.lsrk startup.lsrk identity.lsrk,1 passed on stock and linked with the shared fixture root redirected into the lane.
+session/tests/origin_session.rs,943,test,replayed,2,actor.lsrk queue.lsrk startup.lsrk identity.lsrk,16 passed on stock and linked with the shared fixture root redirected into the lane.
+session/tests/served_session.rs,255,test,replayed,2,actor.lsrk queue.lsrk startup.lsrk identity.lsrk,3 passed on stock and linked with the shared fixture root redirected into the lane.

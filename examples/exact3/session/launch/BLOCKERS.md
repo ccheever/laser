@@ -1,0 +1,95 @@
+# Session launch
+
+## Integration
+
+origin, hosting and resident have no published group directories at the
+integration tip. Compilation, core construction, origin writer launch,
+state and host dispatch still depend on provider APIs. Tests in
+session/tests/support/mod.rs:40 write a literal /tmp path outside this
+lane. Use a guarded unmodified control and report a second run redirecting
+only the helper to TMPDIR, without crediting it as unmodified.
+
+## Friction
+
+Compiler 3214567e rejected this nested update in the startup continuation
+derived from session/src/startup.rs.
+
+```
+record Serial:
+	serial: u64
+record Frame:
+	request: Serial
+fn bump(edit f: Frame) -> bool:
+	f.request.serial+=1
+	return true
+```
+
+The original diagnostic was `K line 127: invalid assignment target`.
+The code now uses `f.request.serial=q.serial+1`, where q is the saved
+request. The compound form would keep the edit on one path.
+The test driver also requires labels even on adjacent boolean literals
+in a call. Naming run_ok and closed_ok clarified the precedence cases.
+
+For Waiting and Held in session/src/lib.rs the first arena used a
+boolean flag and updated a link in a single statement.
+
+```
+pub record Slot:
+	live: bool
+	next: u32
+@export_abi
+pub fn update(edit rows: Slice[Slot]) -> bool:
+	if rows.len==0: return false
+	rows[0].next=1
+	return true
+```
+
+The linked list got `K line 34: invalid assignment target`. With
+whole-row stores the next diagnostic was `[LSR1003] edit Slice[SesLaunchSlot]: SesLaunchSlot.live needs a fixed-width numeric type or ordinary numeric record`.
+The code now edits a local copy and stores the whole row with u32 flags.
+For a shorter test loan `a.as_mut_slice().take_mut(2)` on a fixed row
+array got ``[LSR0107] unknown method `as_mut_slice` for this receiver``
+and `[LSR0107] unsupported call target in K`. A second smaller fixed
+array works. Direct field edits and prefix loans of numeric rows would
+keep the short-buffer test and adapter closer to the original.
+
+## Remaining source paths
+
+For lib.rs, K needs the resident actor's owned engine and operation
+dispatch, running host and journal operations, and origin admission
+and shutdown. The group table assigns these to resident, hosting and
+origin. None has a published implementation in the joined session.
+The typed CoreEngine traits, callback captures and native stream
+and inbox table still execute in Rust. K controls admission, pending
+reply allocation and retirement, wake policy and close ordering.
+Rust retains message decoding, native payloads, dispatch effects and
+file traversal. A production adapter would also need session-scoped
+registration for all opaque borrows.
+
+For startup.rs, the Contract mapped compile, complete typed Plan and
+source map, prepared origin collection, mapped engine construction
+and actual carrier registrations have no end-to-end K providers
+with the session interfaces. The Rust adapter holds these slots and
+the suite OnceCell. K determines requests, failure and publication.
+The current adapter exceeds forwarding-only scope.
+
+## Fixture and upstream failures
+
+Both unmodified session suites failed the same 195 cases. Many
+integration fixtures fail with `Operation not permitted` at
+session/tests/support/mod.rs line 42. The literal /tmp/exs- directory
+escapes the lane. Other existing failures include edit, state and host
+tests. See evidence.json for both full command outputs. The configured
+browser package was unavailable. No tool installation was attempted.
+
+Even after redirecting the shared directory, the stock origin_module
+case verifying_accepts_a_concrete_launcher_in_an_arc stops at line 68
+with `not within the bound; last seen: no node has test id module-failed`.
+The fixture supplies app.ts and no data/Cargo.toml. The inline branch
+at startup.rs line 170 wins before the supplied process launcher.
+The same failure recurred in a repeat of the whole stock target.
+Changing the pin's behavior or the test belongs with the crate owner.
+
+The linked origin_module target reproduced that same failure on both
+runs. Its Calls assertion cannot execute past the failed wait. The
+other 17 cases passed in both configurations using the lane fixture.

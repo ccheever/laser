@@ -132,3 +132,26 @@ selects inline Ibex. The test times out looking for module-failed at
 origin_module.rs line 68. The following Calls assertion is never reached
 on the stock run. No change to the fixture, launcher choice, timeout or
 expected reply was made.
+
+The repeated digest on the final archive returned the same checksum
+on all twelve pairs. Median times in milliseconds were 50.32 for Rust,
+42.71 for K and 50.96 for the Rust repeat. Individual samples varied
+widely. The driver peaked at 1,654,784 bytes. These figures measure no
+queue, compile or startup work.
+
+The first repository check exhausted its 60-second budget after the
+budget scan. The other checks passed independently. The complete retry
+passed in 30.02 seconds. Early direct rustc experiments picked
+incompatible cached artifacts (`multiple different versions of crate
+exact_engine_api`, `unresolved import serde_json`, or unavailable
+ibex_vm rlib). All package comparisons use the locked Cargo graph.
+
+The linked session had the same 248 passes, 195 failures and 76
+ignored cases. Failure names matched, including multiplicity. The
+dependent exact-session-host-engine passed all 14 cases in each
+configuration. The linked lane fixture also passed 43, failed one
+and ignored one. The same module wait failed on the linked binary's
+repeat. The assigned rows therefore credit the six close cases and
+four fully exercised integration files. The origin_module row stays
+uncredited because of the unreachable tail of the failing case.
+A failure shared with stock still prevents an integration claim.
