@@ -1,6 +1,11 @@
 use laser_style as k;
 fn flags(r: &ColorRole) -> u32 {
-    k::ks_role_flags(r.name.as_bytes(), r.ios.as_bytes(), r.macos.as_bytes()).unwrap()
+    // The longest equality test is 11 ASCII bytes and all prefix
+    // tests are shorter. Lend at least 12 bytes of longer UTF-8 strings.
+    fn prefix(s: &str) -> &[u8] {
+        &s.as_bytes()[..s.floor_char_boundary(s.len().min(16))]
+    }
+    k::ks_role_flags(prefix(r.name), prefix(r.ios), prefix(r.macos)).unwrap()
 }
 pub fn role(text: &str) -> Option<u8> {
     u8::try_from(k::ks_role(text.as_bytes()).unwrap()).ok()
@@ -18,10 +23,30 @@ pub fn is_tint_role(id: u8) -> bool {
     role_of(id).is_some_and(|r| flags(r) & 16 != 0)
 }
 pub fn theme_property(role: &ColorRole) -> String {
-    let mut dst = vec![0; 8 + 2 * role.name.len()];
-    let len = k::ks_theme_property(role.name.as_bytes(), &mut dst).unwrap();
-    dst.truncate(len as usize);
-    String::from_utf8(dst).unwrap()
+    let mut result = Vec::new();
+    let mut rest = role.name;
+    let lead = rest.as_bytes().first().copied().unwrap_or(0);
+    let mut first = true;
+    loop {
+        let n = rest.floor_char_boundary(rest.len().min(65536));
+        let (part, next) = rest.split_at(n);
+        let old = result.len();
+        result.resize(old + 8 + 2 * n, 0);
+        let written = k::ks_roles_property_chunk(
+            part.as_bytes(),
+            lead,
+            first,
+            next.is_empty(),
+            &mut result[old..],
+        )
+        .unwrap();
+        result.truncate(old + written as usize);
+        if next.is_empty() {
+            return String::from_utf8(result).unwrap();
+        }
+        first = false;
+        rest = next;
+    }
 }
 #[track_caller]
 pub fn overridden(id: u8) -> Option<ColorValue> {
@@ -30,7 +55,26 @@ pub fn overridden(id: u8) -> Option<ColorValue> {
     unpack(k::ks_style_roles_overridden(&s.keys, &s.tags, &s.bits, id.into()).unwrap())
 }
 pub fn native_name_ok(name: &str) -> bool {
-    k::ks_native_name_ok(name.as_bytes()).unwrap()
+    let bytes = name.as_bytes();
+    let mut rest = bytes;
+    loop {
+        let (part, next) = rest.split_at(rest.len().min(65536));
+        if !k::ks_roles_native_chunk(
+            part,
+            &bytes[..bytes.len().min(6)],
+            &bytes[bytes.len().saturating_sub(5)..],
+            rest.len() == bytes.len(),
+            next.is_empty(),
+        )
+        .unwrap()
+        {
+            return false;
+        }
+        if next.is_empty() {
+            return true;
+        }
+        rest = next;
+    }
 }
 pub fn intern_literals(text: &str) {
     let mut at = 0;

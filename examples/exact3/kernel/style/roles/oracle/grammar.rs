@@ -276,6 +276,15 @@ fn main() {
             ok,
             "native {i} {native:?}"
         );
+        let split = native.len().min(6 + i % 10);
+        let (prefix, suffix) = native.split_at(split);
+        let head = &native[..native.len().min(6)];
+        let tail = &native[native.len().saturating_sub(5)..];
+        let segmented = k::ks_roles_native_chunk(prefix, head, tail, true, suffix.is_empty())
+            .unwrap()
+            && (suffix.is_empty()
+                || k::ks_roles_native_chunk(suffix, head, tail, false, true).unwrap());
+        assert_eq!(segmented, ok, "split native {i} {native:?}");
         let result = std::str::from_utf8(&plat).ok().and_then(platform);
         assert_eq!(candidate(&plat), result, "platform {i} {plat:?}");
         let matched = capture::compare(&literal);
@@ -295,6 +304,21 @@ fn main() {
             "{row:?}"
         );
         assert_eq!(buf, property.as_bytes(), "{row:?}");
+        let split = row.name.floor_char_boundary(row.name.len().min(11 + i % 5));
+        let (a, b) = row.name.split_at(split);
+        let lead = row.name.as_bytes().first().copied().unwrap_or(0);
+        buf.fill(0);
+        let mut size = k::ks_roles_property_chunk(a.as_bytes(), lead, true, b.is_empty(), &mut buf)
+            .unwrap() as usize;
+        if !b.is_empty() {
+            size += k::ks_roles_property_chunk(b.as_bytes(), lead, false, true, &mut buf[size..])
+                .unwrap() as usize;
+        }
+        assert_eq!(
+            &buf[..size],
+            property.as_bytes(),
+            "split property {i} {row:?}"
+        );
         for (v, b) in good.iter_mut().zip([
             expected.is_some(),
             ok,

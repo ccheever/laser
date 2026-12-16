@@ -90,3 +90,15 @@ the incoming file and line, and lock and assertion flags. On bit zero,
 publish one additional site and the incoming number of bytes. On bit one,
 perform the debug assertion even for an already seen site. An unavailable
 lock suppresses insertion. A zero return refuses the supplied loans.
+
+### Name loans
+
+The adapter passes UTF-8 name windows up to 65,536 bytes to
+ks_roles_property_chunk. Split only after the length of AccentColor
+so an exact alias is always recognized as a single window. Lend the
+original first byte on every call and allow eight bytes plus twice
+the input length for output. A multi-window native name borrows its
+first six and last five bytes on every call to ks_roles_native_chunk.
+An ASCII suffix may cross windows. A non-ASCII byte anywhere rejects
+a native name. For flags the longest exact spelling is 11 bytes. The
+adapter can lend the first 16 bytes rounded down to a UTF-8 boundary.

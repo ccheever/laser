@@ -34,7 +34,7 @@ The resolver asks the owning registry for external color values.
 | is_known_reference | ks_style_roles_is_known_reference | Registry |
 | role_pair, role_fallback | ks_style_roles_role_pair and ks_role_pair | Schema and supplied column |
 | PlatformColor, platform | ks_style_roles_platform, source ranges and canonical bytes from ks_parse_platform | Host owns immutable Arc objects |
-| native_name_ok, intern_literals, parse_platform | ks_native_name_ok, ks_platform_literal, ks_parse_platform, ks_roles_intern, ks_platform_probe, ks_platform_slot | K probe and locked registry |
+| native_name_ok, intern_literals, parse_platform | ks_roles_native_chunk, ks_native_name_ok, ks_platform_literal, ks_parse_platform, ks_roles_intern, ks_platform_probe, ks_platform_slot | K probe and locked registry |
 | references | ks_roles_reference_next and ks_style_roles_references | Registry snapshot |
 | set_reported, reported, reported_generation | ks_roles_collect_report, ks_role_report_word, ks_style_roles_set_reported, ks_reports, ks_style_roles_reported and atomic completion | Report owner |
 | accent, tint | ks_style_roles_accent, ks_style_roles_tint | Schema |
@@ -42,7 +42,7 @@ The resolver asks the owning registry for external color values.
 | AccentScope, authored_accent, scoped_accent, drop | ks_style_roles_authored_accent with saved packed color and restore bit | Painting thread |
 | accented, painted_accent, painted_override | ks_style_roles_accented, ks_style_roles_painted_accent, ks_style_roles_painted_override | Session and painting thread |
 | ColorValue::themed, fallback, system_name | ks_color_value_themed, ks_color_value_fallback, ks_color_value_system_name | Resolver and child registry |
-| theme_css, theme_property | ks_role_theme_next, ks_style_roles_theme_css, ks_theme_property | CSS call |
+| theme_css, theme_property | ks_role_theme_next, ks_style_roles_theme_css, ks_roles_property_chunk, ks_theme_property | CSS call |
 | SCHEME_COLOR, scheme_classes, scheme_color | KS_STYLE_ROLES_SCHEME_COLOR, ks_style_roles_scheme_classes, ks_style_roles_scheme_color | CSS call |
 | overridden_canvas_text | ks_style_roles_overridden_canvas_text | Session |
 | LiveProperties, live_properties, drop | ks_style_roles_live_properties | Thread, saved bit |
@@ -72,7 +72,7 @@ switch. Packed lengths have the u32 ABI limit. See [research](research.md)
 for coverage gaps and malformed cycles.
 
 The Rust harness including its reference helpers and generated comparison
-has 1,235 lines, the benchmark 27 and the adapters 728. These counts
+has 1,259 lines, the benchmark 27 and the adapters 772. These counts
 exclude the Python drivers and generated bindings. None earns port credit.
 [Named faults](oracle/named.json) and [sweeps](oracle/sweeps.tsv)
 are bound to hashes of the K closure, compiler pin, tests and inputs.
@@ -84,4 +84,5 @@ parent directory, run `python3 -B roles/oracle/residual.py registry.lsrk`
 to check the registry sweep and its additional native controls.
 The 92-line registry ABI test checks loans beyond the size of a local
 K record array. The 33-line edits ABI test probes malformed loans and
-empty edits. Use the same command with `edits.lsrk` to run it. All test and binding code is excluded from coverage.
+empty edits. Use the same command with `edits.lsrk` to run it. The 30-line
+chunks ABI test checks split names, including a multibyte boundary. All test and binding code is excluded from coverage.

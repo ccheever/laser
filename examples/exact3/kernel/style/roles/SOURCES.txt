@@ -6,3 +6,4 @@ resolve.lsrk
 css.lsrk
 registry.lsrk
 edits.lsrk
+chunks.lsrk

@@ -173,7 +173,7 @@ in mutation-survivors.tsv. No timeouts remain. The ordinary check
 validates the recorded sweep against the inputs and reruns the six
 additional cases. The results are sampled evidence for the tested paths.
 
-The final nine paired 80,000-call samples in baseline.json gave medians
+The earlier nine paired 80,000-call samples before steering gave medians
 of 4,148,125 ns for Rust, 4,401,041 ns for the Rust control and 23,423,166
 ns for integrated K. Median process peak RSS was 1,654,784 bytes for
 both Rust runs and 1,785,856 for integrated K. This includes the ABI
@@ -242,3 +242,52 @@ reproduced the production K and Wasm bytes. The new sweep refused 38
 faults directly. The malformed-column and no-change tests refused both
 survivors. Across eight units the checks rejected 311 of 320 changes.
 Nine have recorded equivalence arguments. No row changed status.
+
+## Name boundaries
+
+The previous Rust allocation for a theme property was eight bytes plus
+twice the entire name. Its transfer could cross the binding's u32 limit
+before the input did. The new K entry writes consecutive UTF-8 windows
+and uses the first byte of the original name for all later case changes.
+The AccentColor alias requires the whole spelling. A split just after
+that prefix in AccentColorText still writes the longer property. Native
+names take their prefix and suffix across byte windows. Role flags use
+only the prefix needed to distinguish every exact spelling and tint.
+Reports, property names and native names can be supplied incrementally.
+No multi-GiB allocation was attempted. Platform CSS, role expressions,
+individual class names, large override batches and the site log still
+use whole loans. They remain gaps in R12.
+
+The two new generated comparisons split property and native names at
+short boundaries to exercise the same transitions in ordinary data.
+The ABI test splits a UTF-8 scalar at the nominal 64 KiB boundary and
+crosses the Color suffix at multiple offsets. All 40 targeted mutations
+failed the fast stage. No unchanged file was swept again.
+
+## Final results after steering
+
+All 78 tests passed on optimized native, ASan and UBSan, Pilot and
+Node Wasm. Native64 and Wasm32 each had 1,134 approved checks and
+398 residual checks. The full native style join passed Lean with
+8,641 approvals in 12,537 sites. A build with the Rust tree absent
+again reproduced the same joined K and Wasm. The two builds matched
+1,284 vectors and passed 153 style and 30 dependent tests each. The
+12 million generated comparisons include 87,632 successful platform
+parses checked through insertion and repeated lookup. All 43 skipped
+binding controls and 45 per-site post-call controls were detected.
+Post-call controls perturb the returned result while retaining the
+call and compare to the actual stock executable. They do not compile
+a separate stock Rust implementation inside each adapter entry.
+
+All 72 named faults and 351 of 360 swept changes were refused.
+Six equivalences are recorded in mutation-survivors.tsv and three
+in oracle/extra/equivalent.tsv. There were no timeouts. The original
+six units retained their results under the original pin. Each of
+the three new units ran 40 mutations with two jobs and a fast stage.
+
+The refreshed baseline.json records nine samples of 80,000 lookups.
+Median elapsed time was 2,092,625 ns for Rust, 2,105,667 ns for the
+Rust control and 13,819,667 ns for integrated K. Median peak RSS was
+1,654,784 bytes for both Rust runs and 1,785,856 for integrated K.
+The combined lookup and binding remained slower. The trial does not
+isolate binding overhead or measure the entire crate.

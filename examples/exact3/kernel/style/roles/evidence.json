@@ -50,16 +50,16 @@
     }
   },
   "rung1": {
-    "sha256": "30837918572f76089a2ba09cfcb1542fa436519aea72ec1f8238fd60aa63ee2a",
+    "sha256": "2acedfe0643f266790bcc7891471f8a3de8688a728c8c9ad9ae8034d714b3cc8",
     "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/roles/roles.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/roles/roles.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/roles/abi --static-lib $CARGO_TARGET_DIR/roles/abi/libroles.a --json"
     ],
     "native64": {
-      "approved": 1115,
-      "residual": 396,
-      "functions": 234,
+      "approved": 1134,
+      "residual": 398,
+      "functions": 236,
       "verified": 153
     }
   },
@@ -79,7 +79,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 76,
+    "passed": 78,
     "roles_generated": {
       "per_entry": 1000000,
       "seed": "46213",
@@ -93,6 +93,8 @@
         "scheme_classes": 380492
       },
       "theme_property": 1000000,
+      "split_native": 1000000,
+      "split_property": 1000000,
       "session_seed": "0x524f4c45",
       "session_create": 1000000,
       "session_set": 1000000,
@@ -344,6 +346,45 @@
           "--out",
           "$CARGO_TARGET_DIR/roles-faults/edits/results.tsv"
         ]
+      },
+      "chunks.lsrk": {
+        "counts": {
+          "seeded": 40,
+          "refused": 40,
+          "additional": 0,
+          "equivalent": 0
+        },
+        "tests": "roles/oracle/extra/chunks.rs",
+        "inputs": {
+          "roles/chunks.lsrk": "cab2f09ea1104a47c192939195522f426ddce7e610ec4e970242de176c3eec20",
+          "roles/oracle/extra/chunks.lsrk": "ba3e0ef9e46abc0cfaff0aafb15965c5c96d5119d6c99b578d5fc60eeb798150",
+          "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
+          "roles/oracle/run.py": "57fb0c89eb776c8701e21c8fc896ec130996268cc52ae0ed8e23a40ea7ecfa25",
+          "roles/oracle/provider.py": "7e11c4bec536c0318bd3bb5699d1109ad82378fb51458917a61f1a03e78579f2",
+          "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+          "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+          "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+          "before": "6c0d3930a7a8999186ccc8a80d891ed8f51e93c6e644bf3ef01871eff80edb81",
+          "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+        },
+        "sha256": "c807bcac0fc575bafd552b39546bf7800a20554b460c940aae4074a2ebee1781",
+        "command": [
+          "kmutate",
+          "roles/chunks.lsrk",
+          "--root",
+          "roles",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --fast",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --run",
+          "--out",
+          "$CARGO_TARGET_DIR/roles-faults/chunks/results.tsv"
+        ]
       }
     }
   },
@@ -373,10 +414,6 @@
         },
         "ks_color_value_themed": {
           "exit": -6,
-          "changed": true
-        },
-        "ks_native_name_ok": {
-          "exit": 0,
           "changed": true
         },
         "ks_parse_platform": {
@@ -423,11 +460,19 @@
           "exit": -6,
           "changed": true
         },
+        "ks_roles_native_chunk": {
+          "exit": 0,
+          "changed": true
+        },
         "ks_roles_new": {
           "exit": 0,
           "changed": true
         },
         "ks_roles_overrides": {
+          "exit": 0,
+          "changed": true
+        },
+        "ks_roles_property_chunk": {
           "exit": 0,
           "changed": true
         },
@@ -530,10 +575,6 @@
         "ks_style_roles_tint": {
           "exit": 0,
           "changed": true
-        },
-        "ks_theme_property": {
-          "exit": 0,
-          "changed": true
         }
       },
       "command": "KS_SKIP_K=<entry> $CARGO_TARGET_DIR/integrated/release/examples/roles"
@@ -549,7 +590,7 @@
           "exit": 0,
           "changed": true
         },
-        "ks_theme_property_2": {
+        "ks_roles_property_chunk_2": {
           "exit": 0,
           "changed": true
         },
@@ -557,7 +598,7 @@
           "exit": 0,
           "changed": true
         },
-        "ks_native_name_ok_4": {
+        "ks_roles_native_chunk_4": {
           "exit": 0,
           "changed": true
         },
@@ -778,9 +819,9 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/roles/replay.wasm"
     ],
     "wasm32": {
-      "approved": 1115,
-      "residual": 396,
-      "functions": 234,
+      "approved": 1134,
+      "residual": 398,
+      "functions": 236,
       "verified": 153
     },
     "tests": [
@@ -855,6 +896,8 @@
       "laser_test_ks_roles_site_order",
       "laser_test_ks_roles_full_loan",
       "laser_test_ks_roles_published_columns",
+      "laser_test_ks_roles_property_chunks",
+      "laser_test_ks_roles_native_chunks",
       "laser_test_ks_roles_apply",
       "laser_test_ks_roles_log",
       "laser_test_ks_roles_registry",
