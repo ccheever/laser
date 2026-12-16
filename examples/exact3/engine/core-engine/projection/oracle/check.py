@@ -156,6 +156,9 @@ def walk_tests():
     return text
 
 def suites():
+    yield 'media',providers.providers()+join(['vendor/base/007/text.lsrk','image_sizes.lsrk','media.lsrk']),P('oracle/media_test.lsrk').read_text(),{
+        'reader':('after!=before','after==before'),
+        'child':('as_u64(r.count)!=ranges','as_u64(r.count)==ranges')}
     import built_cases
     yield 'built',providers.providers()+join(['vendor/base/007/text.lsrk','structure.lsrk','candidate.lsrk','built.lsrk']),built_cases.cases(array,test),{
         'first':('if ce_projection_before(a:place,b:best):','if not ce_projection_before(a:place,b:best):'),

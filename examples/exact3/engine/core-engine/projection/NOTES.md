@@ -50,3 +50,14 @@ StagedNumbers to NodeNumbers. Please provide a typed install operation
 that consumes that handle with its new PublishedRows and moved Sides,
 or releases the staged owner on refusal. The current Rust caller moves
 those payloads, including dialog updates and menu storage.
+
+### Image sizes
+
+The reader now asks the session owner for the installed token before
+and after the batch and borrows child ranges by preorder ordinal.
+The active generation is the engine generation. A companion scene
+header keeps its own generation. Core-plan still needs a real
+ReaderProjection loan and a checked Session.set_intrinsic_sizes
+transaction on mounted slots with width and height bits or clear,
+preserving layout on refusal. The shared token alone cannot resolve
+an image source or apply the pending layout changes.

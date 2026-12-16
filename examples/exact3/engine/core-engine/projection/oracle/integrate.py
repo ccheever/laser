@@ -28,6 +28,9 @@ def bridge():
         .replace('(&pending,&mut output).unwrap();','(&pending,&mut output).unwrap()};'))
     path=src/'image_sizes.rs'
     text=path.read_text()
+    marker='let before=self.view.epoch.active(self.view.generation);'
+    assert text.count(marker)==1
+    text=text.replace(marker,'let before=if std::env::var("CE_PROJECTION_SKIP").as_deref()==Ok("reader"){0}else{self.view.epoch.active(self.view.generation)};')
     call='assert!(self.host.image_intrinsics.0.get_mut().commit(0,&loan,&update).unwrap());'
     assert text.count(call)==1
     path.write_text(text.replace(call,'if std::env::var("CE_PROJECTION_SKIP").as_deref()!=Ok("commit"){'+call+'}'))
@@ -57,6 +60,7 @@ def run(short=False):
                           ('publication',['--test','native_views']),
                           ('epoch',['--test','native_views']),
                           ('routing',['--lib','routing_tests::']),
+                          ('reader',['--test','wave2_image_sizes']),
                           ('commit',['--test','wave2_image_sizes']),
                           ('schedule',['--lib','kept_tests::generated::']),
                           ('stage',['--lib','a_moved_row_republishes_only']),
