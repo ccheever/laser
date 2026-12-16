@@ -30,7 +30,6 @@ def apply(dest):
     method("Rect","is_finite","k::ks_rect_is_finite(rectangle(self)).unwrap()")
     method("Env","segments_consistent","k::ks_env_segments_consistent(self.cols.into(),self.rows.into(),u32::try_from(self.segments.len()).unwrap_or(u32::MAX)).unwrap()")
     method("Env","segment","self.segments.get(k::ks_env_segment(self.cols.into(),self.rows.into(),u32::try_from(self.segments.len()).unwrap_or(u32::MAX),x.into(),y.into()).unwrap() as usize)")
-    p.write_text(c)
     c=c.replace('pub const fn new(', 'pub fn new(')
     method('Rect','new','let r=k::ks_rect_new(x.to_bits(),y.to_bits(),width.to_bits(),height.to_bits()).unwrap();rect_from(&[r.xBits,r.yBits,r.widthBits,r.heightBits])')
     for sig,action in {
@@ -51,9 +50,7 @@ def apply(dest):
         'with_viewport':'let (a,x)=axes(offer.width);let (b,y)=axes(offer.height);replace(self,7,a|b<<1,0,&[x,y])',
     }.items():
         method('Env',sig,action)
-    p.write_text(c+'\n'+(here/'snapshot.rs').read_text())
-    c=p.read_text()
-    c=c[:c.index("/// Whether a process stops")]+c[c.index("const HEAD:"):]
+    c=c[:c.index("/// Whether a process stops")]+'\n'+(here/'snapshot.rs').read_text()
     names=(here.parent/'names.lsrk').read_text()
     values=dict(re.findall(r'^const KS_EN_(\w+): [^=]+=b?(.+)$',names,re.M))
     limit=values.pop('LIMIT')
@@ -69,8 +66,5 @@ def apply(dest):
         method(ty,'from_index',f'Self::ALL.get(k::ks_env_ordinal({group},i.into()).unwrap() as usize).copied()')
         method(ty,'prefix' if group==1 else 'name',f'label({group},self as u32)')
     method('EnvRefusal','reason','label(4,self as u32)')
-    p.write_text(c)
-    c=c[:c.index("/// A calculation's CSS text")]+c[c.index('/// Whether a style reads'):]
-    p.write_text(c)
-    c=c[:c.index("/// Whether a style reads")]+c[c.index('impl Env {',c.index("/// Whether a style reads")):]
-    p.write_text(c)
+    c=c[:c.index("/// A calculation's CSS text")]+c[c.index('impl Env {',c.index("/// Whether a style reads")):]
+    p.write_text(c.replace('#[derive(Debug, Clone, PartialEq)]\npub struct Env {', '#[derive(Debug, PartialEq)]\npub struct Env {'))

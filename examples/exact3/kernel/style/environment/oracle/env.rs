@@ -60,28 +60,55 @@ pub(crate) fn decode(kind: u8, plus: f32, x: u8, y: u8) -> Option<Dimension> {
         .get(v as usize)
         .map(|v| Dimension::Segment(*v, x, y, plus))
 }
-pub(crate) fn resolve_wide(var: SegmentVar, x: u8, y: u8, env: &Env) -> Option<f64> {
-    if !linked() {
-        return None;
-    }
-    let r = rectangle(env.segment(x, y)?);
-    Some(f64::from_bits(
-        k::ks_env_resolve_wide(var as u32, r).unwrap(),
-    ))
+fn measure(env: &Env, d: k::KsDimension, wide: bool) -> (u32, u64) {
+    let (h, w) = snapshot(env);
+    let mut dst = [0];
+    let rc = k::ks_env_measure(&h, &w, &d, linked(), wide, &mut dst).unwrap();
+    (rc, dst[0])
 }
-fn points(base: f64, plus: f32) -> Dimension {
-    Dimension::Points(f32::from_bits(
-        k::ks_env_points(base.to_bits(), plus.to_bits()).unwrap(),
-    ))
+fn segment_term(v: SegmentVar, x: u8, y: u8, plus: f32) -> k::KsDimension {
+    k::KsDimension {
+        tag: 7,
+        kind: v as u32,
+        x: x.into(),
+        y: y.into(),
+        aBits: plus.to_bits(),
+        ..Default::default()
+    }
+}
+pub(crate) fn resolve_wide(var: SegmentVar, x: u8, y: u8, env: &Env) -> Option<f64> {
+    let (rc, bits) = measure(env, segment_term(var, x, y, 0.), true);
+    match rc {
+        0 => Some(f64::from_bits(bits)),
+        1 => None,
+        _ => unreachable!(),
+    }
 }
 pub(crate) fn resolve(var: SegmentVar, x: u8, y: u8, plus: f32, env: &Env) -> Dimension {
-    resolve_wide(var, x, y, env).map_or(Dimension::Auto, |base| points(base, plus))
+    match measure(env, segment_term(var, x, y, plus), false) {
+        (0, bits) => Dimension::Points(f32::from_bits(bits as u32)),
+        (1, _) => Dimension::Auto,
+        _ => unreachable!(),
+    }
 }
 pub(crate) fn resolve_inset(d: Dimension, env: &Env) -> Dimension {
-    match d {
-        Dimension::Env(edge, plus) => points(env.inset(edge) as f64, plus),
-        Dimension::Region(r, edge, plus) => points(env.region_inset(r, edge) as f64, plus),
-        other => other,
+    let mut raw = super::cells::projection(&d);
+    match &d {
+        Dimension::Env(edge, plus) => {
+            raw.edge = *edge as u32;
+            raw.aBits = plus.to_bits();
+        }
+        Dimension::Region(r, edge, plus) => {
+            raw.kind = *r as u32;
+            raw.edge = *edge as u32;
+            raw.aBits = plus.to_bits();
+        }
+        _ => raw.tag = 0,
+    }
+    match measure(env, raw, false) {
+        (0, bits) => Dimension::Points(f32::from_bits(bits as u32)),
+        (2, _) => d,
+        _ => unreachable!(),
     }
 }
 pub fn css(var: SegmentVar, x: u8, y: u8, plus: f32, out: &mut String) {

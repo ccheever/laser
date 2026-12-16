@@ -1,0 +1,55 @@
+from "types.lsrk" import KsEnv, KsDimension
+
+// Output one wide sample or one point word. Status 1 requests Auto,
+// 2 preserves an unrelated input and 3 rejects an invalid projection.
+@export_abi
+fn ks_env_measure(e: KsEnv,words: Slice[u32],d: KsDimension,linked,wide: bool,edit dst: Slice[u64]) -> u32:
+	if dst.len==0: return 3
+	var base: u64=0
+	if d.tag==7:
+		if not linked: return 1
+		if d.kind>=6 or e.segments>words.len: return 3
+		let count=(words.len-e.segments)/4
+		let selected=ks_env_segment(cols: e.cols,rows: e.rows,count:,x: d.x,y: d.y)
+		if selected==KS_ENV_MISSING: return 1
+		let i=e.segments+4*selected
+		let rect=ks_rect_new(x: words[i],y: words[i+1],w: words[i+2],h: words[i+3])
+		base=ks_env_resolve_wide(v: d.kind,r: rect)
+	else if d.tag==5 or d.tag==6:
+		var kind: u32=0
+		if d.tag==6:
+			if d.kind>=5: return 3
+			kind=3+d.kind
+		let bits=ks_env_read(e:,words:,kind:,edge: d.edge)
+		if bits>0xffffffff: return 3
+		base=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits))))
+	else: return 2
+	if wide: dst[0]=base
+	else: dst[0]=as_u64(ks_env_points(base:,plus: d.aBits))
+	return 0
+
+// Each font owns its family bytes. The remaining fields in the
+// output are family ID, weight, style ordinal and raw size bits.
+// The size and presence come from the same snapshot used for validity.
+// Zero is invalid, one is absent, success needs 2 + family.len.
+@export_abi
+fn ks_env_copy_font(e: KsEnv,words: Slice[u32],slot,id,weight,style: u32,family: Slice[u8],edit dst: Slice[u8],edit fields: Slice[u32]) -> u64:
+	if slot>=7 or words.len<KS_ENV_HEAD or fields.len<4: return 0
+	var at=e.controlTextStyles
+	var index=slot
+	if slot>=3:
+		at=e.buttonFonts
+		index=slot-3
+		if (words[42]&(1<<index))==0: return 1
+	if at==KS_ENV_MISSING: return 1
+	if at>words.len or index>=words.len-at: return 0
+	if id>65535 or weight>65535 or style>1 or not num_utf8(family): return 0
+	let required=as_u64(family.len)+2
+	if dst.len<family.len: return required
+	for i in 0..<family.len:
+		dst[i]=family[i]
+	fields[0]=id
+	fields[1]=weight
+	fields[2]=style
+	fields[3]=words[at+index]
+	return required

@@ -94,6 +94,7 @@ fn row(i: StyleId, s: &str, text: bool) {
 }
 fn main() {
     local_probe();
+    copied_fonts();
     readers();
     browser_cases();
     labels();
@@ -107,6 +108,7 @@ fn main() {
         if linked {
             env::link()
         }
+        measures(linked);
         for s in [
             "",
             "ENV(",
@@ -853,6 +855,90 @@ fn readers() {
                     flags.words[0] as u32,
                     (flags.words[0] >> 32) as u32,
                 ],
+                "",
+                "",
+            );
+        }
+    }
+}
+fn copied_fonts() {
+    use exact_kernel_style::{ButtonFonts, ControlFont, ControlTextStyles, FontStyle};
+    let font = |i: u16| ControlFont {
+        family: format!("字{i}"),
+        family_id: 65535 - i,
+        size: i as f32,
+        weight: 601 + i,
+        style: FontStyle::Italic,
+    };
+    for mask in 0..16u32 {
+        let mut e = Env::default();
+        e.control_text_styles = Some(ControlTextStyles {
+            field: font(1),
+            textarea: font(2),
+            button: font(3),
+        });
+        e.button_fonts = Some(ButtonFonts {
+            mini: (mask & 1 != 0).then(|| font(4)),
+            small: (mask & 2 != 0).then(|| font(5)),
+            medium: (mask & 4 != 0).then(|| font(6)),
+            large: (mask & 8 != 0).then(|| font(7)),
+        });
+        let f = e.clone().with_cell_spaces(true);
+        assert_eq!(e.control_text_styles, f.control_text_styles);
+        assert_eq!(e.button_fonts, f.button_fonts);
+        let c = f.control_text_styles.as_ref().unwrap();
+        let b = f.button_fonts.as_ref().unwrap();
+        for (i, font) in [
+            Some(&c.field),
+            Some(&c.textarea),
+            Some(&c.button),
+            b.mini.as_ref(),
+            b.small.as_ref(),
+            b.medium.as_ref(),
+            b.large.as_ref(),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut args = vec![mask, i as u32, font.is_some() as u32];
+            if let Some(v) = font {
+                args.extend([
+                    v.family_id as u32,
+                    v.weight as u32,
+                    v.style as u32,
+                    v.size.to_bits(),
+                ])
+            }
+            emit(21, &args, "", font.map_or("", |v| v.family.as_str()));
+        }
+    }
+}
+fn measures(link: bool) {
+    {
+        let e = Env::new(1., 2., 3., 4.)
+            .with_segments(2, 1, vec![Rect::new(5., 6., 7., 8.); 2])
+            .with_regions(Some([[1., 4., 9., 16.]; 5]));
+        for (tag, kind, edge, x, y) in [
+            (5, 0, 3, 0, 0),
+            (6, 2, 2, 0, 0),
+            (7, 4, 0, 1, 0),
+            (7, 5, 0, 1, 0),
+            (7, 0, 0, 2, 0),
+            (7, 0, 0, 0, 1),
+        ] {
+            let d = match tag {
+                5 => Dimension::Env(env::Edge::Left, 2.),
+                6 => Dimension::Region(env::Region::LayoutMarginsCorners, env::Edge::Bottom, 2.),
+                _ => Dimension::Segment(SegmentVar::ALL[kind as usize], x, y, 2.),
+            };
+            let answer = match d.resolve(&e) {
+                Dimension::Points(v) => v.to_bits(),
+                Dimension::Auto => u32::MAX,
+                _ => unreachable!(),
+            };
+            emit(
+                22,
+                &[tag, kind, edge, x.into(), y.into(), link as u32, answer],
                 "",
                 "",
             );

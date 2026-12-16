@@ -6,8 +6,15 @@ sys.path.insert(0,str(root/'oracle'))
 
 def tests(only=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+    resolution=[v for v in vectors if 21<=v[0]<=22]
+    resolved=(here/'resolve.lsrk').read_text()
+    for i in range(0,len(resolution),32):
+        word=''.join('\\x%02x'%c for c in b''.join(resolution[i:i+32]))
+        resolved+=f'\n@export_abi\nfn test_ks_resolve_{i}() -> bool:\n\tfacets fuel\n\treturn ks_env_resolve_replay(b"{word}")\n'
+    if only=='resolve':
+        return (here/'snapshot.lsrk').read_text().split('fn ks_snap_finite')[0]+resolved
     scans=[v for v in vectors if v[0]==20]
-    assert len(scans)==len([v for v in vectors if v[0]>=20])
+    assert len(scans)+len(resolution)==len([v for v in vectors if v[0]>=20])
     readers=(here/'readers.lsrk').read_text()
     for i in range(0,len(scans),8):
         word=''.join('\\x%02x'%c for c in b''.join(scans[i:i+8]))
@@ -31,7 +38,7 @@ def tests(only=None):
         word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
         text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
     if only=='snapshot': return text
-    text+='\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
+    text+='\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)

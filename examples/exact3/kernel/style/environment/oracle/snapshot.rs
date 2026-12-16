@@ -99,9 +99,23 @@ fn unpack_env(h: k::KsEnv, w: &[u32], old: Option<&Env>) -> Env {
         cell_borders: h.cellBorders != 0,
         cell_spaces: h.cellSpaces != 0,
         border_scale: some(h.borderScale).then(|| f(w[h.borderScale as usize])),
-        control_text_styles: some(h.controlTextStyles)
-            .then(|| old.unwrap().control_text_styles.clone().unwrap()),
-        button_fonts: some(h.buttonFonts).then(|| old.unwrap().button_fonts.clone().unwrap()),
+        control_text_styles: some(h.controlTextStyles).then(|| {
+            let c = old.unwrap().control_text_styles.as_ref().unwrap();
+            crate::ControlTextStyles {
+                field: copy_font(&h, w, 0, Some(&c.field)).unwrap(),
+                textarea: copy_font(&h, w, 1, Some(&c.textarea)).unwrap(),
+                button: copy_font(&h, w, 2, Some(&c.button)).unwrap(),
+            }
+        }),
+        button_fonts: some(h.buttonFonts).then(|| {
+            let b = old.unwrap().button_fonts.as_ref().unwrap();
+            crate::ButtonFonts {
+                mini: copy_font(&h, w, 3, b.mini.as_ref()),
+                small: copy_font(&h, w, 4, b.small.as_ref()),
+                medium: copy_font(&h, w, 5, b.medium.as_ref()),
+                large: copy_font(&h, w, 6, b.large.as_ref()),
+            }
+        }),
         screen: some(h.screen).then(|| (f(w[h.screen as usize]), f(w[h.screen as usize + 1]))),
         regions: some(h.regions).then(|| std::array::from_fn(|j| quad(h.regions + 4 * j as u32))),
         titlebar_area: some(h.titlebarArea).then(|| rect_from(&w[h.titlebarArea as usize..])),
@@ -136,4 +150,49 @@ fn axes(o: crate::AxisOffer) -> (u32, u32) {
         crate::AxisOffer::Definite(v) => (1, v.to_bits()),
         _ => (0, 0),
     }
+}
+impl Clone for Env {
+    fn clone(&self) -> Self {
+        replace(self, 8, 0, 0, &[])
+    }
+}
+fn copy_font(
+    h: &k::KsEnv,
+    words: &[u32],
+    slot: u32,
+    input: Option<&crate::ControlFont>,
+) -> Option<crate::ControlFont> {
+    let (family, id, weight, style) = input.map_or((&[][..], 0, 0, 0), |font| {
+        (
+            font.family.as_bytes(),
+            font.family_id.into(),
+            font.weight.into(),
+            font.style as u32,
+        )
+    });
+    let mut dst = vec![0; family.len()];
+    let mut fields = [0; 4];
+    let rc = k::ks_env_copy_font(
+        h,
+        words,
+        slot,
+        id,
+        weight,
+        style,
+        family,
+        &mut dst,
+        &mut fields,
+    )
+    .unwrap();
+    if rc == 1 {
+        return None;
+    }
+    assert_eq!(rc, 2 + family.len() as u64);
+    Some(crate::ControlFont {
+        family: String::from_utf8(dst).unwrap(),
+        family_id: fields[0].try_into().unwrap(),
+        weight: fields[1].try_into().unwrap(),
+        style: crate::FontStyle::ALL[fields[2] as usize],
+        size: f32::from_bits(fields[3]),
+    })
 }

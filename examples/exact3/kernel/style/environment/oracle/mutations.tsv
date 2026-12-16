@@ -100,3 +100,14 @@ reader_grid	id==37 or id==38	id==37 or id==39
 reader_rem	row.handle==9: return (row.bits&2)	row.handle==9: return (row.bits&1)
 reader_mask	if ((mask[id>>6]>>(id&63))&1)==0: continue	if ((mask[id>>6]>>(id&63))&1)!=0: continue
 reader_capacity	if mask.len!=4 or rows.len!=256	if mask.len!=4 or rows.len==256
+measure_link	if not linked: return 1	if linked: return 1
+measure_slot	let i=e.segments+4*selected	let i=e.segments+3*selected
+measure_missing	if selected==KS_ENV_MISSING: return 1	if selected==KS_ENV_MISSING: return 2
+measure_inset	kind=3+d.kind	kind=0
+measure_precision	if wide: dst[0]=base	if not wide: dst[0]=base
+measure_offset	base:,plus: d.aBits	base:,plus: 0
+font_limit	if slot>=7 or words.len	if slot>=6 or words.len
+font_presence	(words[42]&(1<<index))==0	(words[42]&(1<<index))!=0
+font_metadata	fields[1]=weight	fields[1]=id
+font_name	dst[i]=family[i]	dst[i]=family[0]
+font_capacity	if dst.len<family.len: return required	if dst.len<=family.len: return required

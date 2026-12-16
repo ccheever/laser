@@ -7,3 +7,4 @@ names.lsrk
 session.lsrk
 browser.lsrk
 readers.lsrk
+resolve.lsrk

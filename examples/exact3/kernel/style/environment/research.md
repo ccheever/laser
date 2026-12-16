@@ -105,3 +105,28 @@ percentage-only grid is present. The adapter matched 5,117 examples.
 All 37 observed bindings changed the result or stopped the example
 when skipped. GridTracks::reads_rem and comparison serialization
 are calls to the external owners of those methods.
+
+[observed] The 5,117-record run passed 97 three-arm and Wasm tests
+and rejected 98 independent faults. Both Cargo overlays passed 153
+style and 30 SVG tests. SVG did not invoke an environment binding.
+Forma's vocabulary setup calls Env::default, so the additional Cargo
+check requires a constructor trace and failing tests on bypass.
+
+[observed] The new resolution and copy cases exercise all seven
+font slots with absent entries, family bytes, registration IDs,
+weights, styles and size words. The adapter now projects mutable
+public fields on entry, including externally changed screen and
+segment data. K selects the backing offset, checks input and output,
+and publishes the complete copy. The offset is added before narrowing
+to points. The all-ones binary32 payload is valid on admission. A
+probe for that NaN exposed an untested equality boundary.
+
+[observed] The final sampled sweeps tried 383 changes in ten files.
+369 failed, 14 were equivalent and none timed out. The [raw
+records](oracle/sweep-results.tsv) preserve the last run per file.
+[Reasons](mutation-survivors.tsv) include the EOF cursor in browser
+comments and the second range check on font reads. Earlier browser
+runs exposed missing cases at token ends and a non-advancing cursor
+when a fault forced every delimiter to start an identifier. A progress
+guard and direct tests cover those paths. The randomized sweeps are
+samples, separate from the required deterministic negatives.

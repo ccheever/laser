@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path('oracle').resolve()))
 import check as c
 import snapshot, run as group, overlay
 
-work = c.work = c.target / 'environment'
+work = c.work = c.target / 'environment-run'
 abi = work / 'abi'
 report = c.report
 report['group'] = 'environment'
@@ -128,7 +128,7 @@ def skipped():
         return p,set(trace.read_text().splitlines())
     positive,seen=invoke('')
     assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()
-    source=''.join((here/f).read_text() for f in ("env.rs","cells.rs","snapshot.rs","overlay.py"))
+    source=''.join((work/'integrated/kernel/style/src/style'/f).read_text() for f in ('env.rs','cells.rs'))
     required=set(re.findall(r'k::(ks_\w+)\(',source))
     assert required<=seen,required-seen
     refused={}

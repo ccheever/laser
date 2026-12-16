@@ -12,4 +12,5 @@ if command -v llvm-ar >/dev/null; then
     ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
     export PATH="$TMPDIR/bin:$(dirname "$(command -v llvm-ar)"):$PATH"
 fi
-exec python3 -B environment/oracle/standalone.py "$@"
+if [[ ${1:-} != dependent ]]; then python3 -B environment/oracle/standalone.py "$@"; fi
+if [[ $# == 0 || ${1:-} == dependent ]]; then python3 -B environment/oracle/dependent.py; fi

@@ -9,3 +9,7 @@ comparison.lsrk	37	(ks_comparison_inputs(words)&1)!=0 becomes true	Without a per
 comparison.lsrk	37	& becomes |	Without a percentage leaf no operation reads the supplied basis. Repeating the same pure evaluation produces the same bits and workspace.
 comparison.lsrk	39	> becomes >=	Narrowing returns finite f32 bits, never 0xffffffff. Absence is 0x100000000, which passes both comparisons.
 comparison.lsrk	39	b>0xffffffff becomes false	With a valid first sample the second cannot be undefined. Both have a basis and identical environment leaves and structure. NaN and overflow are narrowed, not refusals.
+browser.lsrk	60	>= becomes >	A closing comment delimiter in the last two bytes advances to EOF. Falling out of the scan also returns EOF.
+browser.lsrk	70	j>at becomes true	The number scanner returns at or a later cursor. At equality the following return yields the same cursor.
+resolve.lsrk	21	>= becomes >	For kind 5 the later region lookup rejects region 5 and returns the invalid word. Both branches return status 3 without writing.
+resolve.lsrk	45	> becomes >=	When at equals words.len the remaining length is zero. Every unsigned index fails the next test.

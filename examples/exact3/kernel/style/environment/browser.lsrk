@@ -95,6 +95,7 @@ fn ks_style_env_browser_css(s: Slice[u8],edit stack: Slice[u8],edit dst: Slice[u
 		if ks_grid_starts(s:,at: i):
 			let token=ks_env_css_name(s:,start: i)
 			let j=as_u32(token>>32)
+			if j<=i: return 0xffffffffffffffff
 			let kind=as_u32(token)
 			if j<s.len and s[j]==40:
 				if kind==5:
