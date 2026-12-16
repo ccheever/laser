@@ -1,4 +1,7 @@
+mod configure;
+mod values;
 fn main() {
+    configure::polls();
     for side in 0..4 {
         let s = side * 4u32;
         for edits in [

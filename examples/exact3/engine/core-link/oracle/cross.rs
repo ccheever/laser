@@ -82,7 +82,7 @@ fn main() {
         );
     }
     pair!(
-        "grid_configure",
+        "grid_start",
         probes::configured(empty),
         k::configured(empty)
     );
@@ -91,7 +91,7 @@ fn main() {
             .unwrap();
     assert!(probes::installed(&grid).unwrap_err().contains("Fr("));
     pair!(
-        "template_append",
+        "grid_install",
         probes::installed(&grid),
         k::installed(&grid)
     );
@@ -369,6 +369,7 @@ fn reply(name: &str) -> &str {
         | "clip" => "queries",
         "plan_uses_native_tab_bar" | "plan_uses_standalone_translate" => "nodes",
         "plan_uses_colour_roles" => "border_roles",
+        "grid_start" | "grid_install" => "grid_step",
         "plan_uses_material" | "plan_uses_scroll_edge" => "surface",
         "plan_uses_android_transforms" => "android_transforms",
         "plan_uses_refresh" | "refresh_sites" => "refresh",

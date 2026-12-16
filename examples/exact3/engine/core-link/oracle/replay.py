@@ -371,13 +371,35 @@ def case(row):
         lines.append('\tfor z in 0..<5:')
         lines.append('\t\tif result[z]!=original[5*(ids[j]-1)+z]: return false')
         check('storage[0]',max(ids))
+    elif op=='grid_step':
+        ids,strings,answer=args
+        a=array(lines,'ids',ids)
+        lines+=['var words: FixedArray[u32, 20480]=fixed_new()']
+        for t in (0,1):
+            lines.extend([f'var s{t}: FixedArray[u32,4]=fixed_new()',f'var order{t}: FixedArray[u32,{max(1,len(ids))}]=fixed_new()',f'var ends{t}: FixedArray[u32,{len(ids)+1}]=fixed_new()'])
+            def step(css,expected):
+                check(f'cl_grid_step(ids: {a},terminal: {flag(bool(t))},parsed: {flag(css is not None)},css: {literal(css or "")},edit state: s{t}.as_mut_slice(),edit order: order{t}.as_mut_slice(),edit ends: ends{t}.as_mut_slice(),edit words: words.as_mut_slice())',expected)
+            step(None,int(bool(ids)))
+            at=0
+            for i,(css,tracks) in enumerate(strings):
+                check(f's{t}[0]',i)
+                step(css,4 if tracks is None else 1 if i+1<len(ids) else 2+t)
+                if tracks is None: break
+                for v in tracks:
+                    check(f'words[{at}]',v)
+                    at+=1
+                check(f'ends{t}[{i+1}]',at)
+            if answer is not None:
+                check(f's{t}[1]',len(answer))
+                for j,x in enumerate(answer):
+                    check(f'order{t}[{j}]',len(ids)-1-ids[::-1].index(x))
     else: raise ValueError(op)
     return lines+['return true']
 
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'dimension_store.lsrk':['table'],'border.lsrk':['border'],'easing.lsrk':['easing'],'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'grid_step.lsrk':['grid_step'],'dimension_store.lsrk':['table'],'border.lsrk':['border'],'easing.lsrk':['easing'],'padding.lsrk':['padding'],'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         row=json.loads(line)
