@@ -19,6 +19,14 @@ data={}
 def traces(body):
     return Path("../oracle/compare.in").read_text()+"\nmod controller {\n"+Path("oracle/trace.in").read_text()+body+"\n}\n"
 
+def prepare_submit(crate):
+    lib=(crate/"src/lib.rs").read_text()
+    enc=(crate/"src/encode.rs").read_text()
+    body=lib[lib.index("    fn submit_work("):lib.index("    /// Runs one frame")]
+    work=enc[enc.index("#[derive(Debug, PartialEq, Eq)]\npub(super) enum Work"):enc.index("/// Returns a valid 16-byte")]
+    work=work[:work.index("pub(super) fn classify")]+work[work.index("fn records_commands"):]
+    return traces(Path("oracle/submit.in").read_text().replace("// SUBMIT_BODY",body).replace("// WORK_BODY",work))
+
 def prepare_poll(crate):
     files=[(crate/"src"/(f+".rs")).read_text() for f in ("lib","generation","host")]
     lib,gen,host=files
@@ -194,6 +202,7 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
     data[unit]=result
     print(unit,replay,flush=True)
 
+owner("submit",Path("submit.lsrk"),Path("generation.lsrk").read_text().split("// Recover drains")[0],prepare_submit)
 owner("poll",Path("poll.lsrk"),"",prepare_poll)
 owner("generation",Path("generation.lsrk"),"",prepare_generation)
 owner("bundle",Path("bundle/host.lsrk"),bundle_prefix(),prepare_bundle)

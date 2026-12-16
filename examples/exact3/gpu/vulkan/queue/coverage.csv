@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/lib.rs,981,src,partial,2,queue.lsrk poll.lsrk,"K advances flight and retirement prefixes and publishes ordered reply spans. Rust retains driver effects, registration, submit and object lifetime."
+gpu/vulkan/src/lib.rs,981,src,partial,2,queue.lsrk poll.lsrk submit.lsrk,"K schedules submit_work and retains uncertain flights. K advances flight and retirement prefixes and publishes ordered reply spans. Rust retains driver effects, registration, live table commit and object lifetime."
 gpu/vulkan/src/generation.rs,357,src,partial,2,queue.lsrk generation.lsrk poll.lsrk,"Fault ordering, loss and closure evidence, retry and candidate recovery decisions. Rust retains native owners, wait execution, abandonment and diagnostics."
 gpu/vulkan/src/host.rs,132,src,partial,2,queue.lsrk poll.lsrk bundle/host.lsrk,"K owns sorted targets and pending lookup, decodes names and verifies manifests and provenance. Rust owns live registration, teardown and device-table attachment."
 gpu/vulkan/tests/support/qualification.rs,673,test,untouched,0,,Qualification needs a live supported device and real queue.

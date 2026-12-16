@@ -59,3 +59,26 @@ in the inspection projection. Supply a nonzero reason token. Use lose
 after settling for externally requested loss. The live driver binding
 must distinguish held from a raw timeout. No uncertain flight may be
 settled after loss. The host still owns the underlying reply bytes.
+
+## Submit after validation and staging
+
+Pass work and tail recording from gv_commands_classify. Preserve command
+and batch storage across all requests. Provide per-image acquisition
+from gv_present_acquire and keep gv_present_queued's ownership result
+when executing presentation. Operations 2830 and 2838 settle before
+and after waiting, returning the remaining depth, with nonzero raw
+status on logical loss. 2831 waits on the indicated oldest serial.
+2832 obtains the acquisition batch. Value bits 0 and 1 mean skipped
+and pictures respectively, or the failing command on error. 2833 begins
+an encoder, 2834 timestamps for the pass count, 2835 records, 2836 ends,
+and 2837 submits the indicated serial. At 2835 return the failing command
+in value. At 2837 value 1 means the queue call, 0 a prior failure.
+
+Keep the private pass delta, transfers, timestamp loan, held presentation
+views and encoder in 35–39 as their owners supply them. Word 40 names
+the oldest serial. Observe counters 18–20, hazard commit, belt acceptance,
+abort, present and uncertainty in 21–25. The result gives command and
+reason in 26–27, then submission, unaccepted passes, transfers, timing,
+held views, encoder and serial in 28–34. On queue loss keep this flight
+and staged objects through teardown. Only accepted work publishes live
+changes. Do not turn a post-submit present fault into refusal.

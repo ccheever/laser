@@ -57,3 +57,27 @@ completed work. The compare does not time native waits or allocator costs.
 for the name decoder also bounds a deliberately damaged progress step.
 The fixed record widths fit the existing K surface. No language change
 is proposed. The timing gap on the real subsystem remains open.
+
+## Submit and poll
+
+[observed] The Rust test doubles run the original submit_work body and
+the original work-tail predicate. The effect trace compares every
+attempt, its target and the final seven flight words. A 41-word
+submission row reserves 328 bytes. The polling fixture reserves 840
+bytes including three flight slots, three fault slots and eleven reply
+slots. No per-step allocations in these K controllers. The Rust oracle
+uses test-only collections, so its elapsed time is unsuitable for a
+claim about shipping queue speed. A live timing comparison is pending.
+
+[observed] Poll compares the original reap, complete_front, record_loss
+and publish_faults with synthetic transfers, timestamp results and reason
+tokens. The test does not establish diagnostic rewriting, native release
+or arbitrary readback byte streams. A second call on a full lost outbox
+caught an omitted early return. A maximum generation exposed a second
+boundary. The final sweep includes both cases.
+
+[inferred] A small tag and an opaque storage loan make the suspension
+points testable. A shared typed owner is still preferable to reusing
+integer slots for unrelated lifetimes. Test that as a library composition
+before any syntax changes. The completion benchmark remains the sole
+timed workload and does not license replacing native submission.
