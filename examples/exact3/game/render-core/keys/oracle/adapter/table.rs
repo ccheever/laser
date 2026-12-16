@@ -41,12 +41,12 @@ impl ShaderKeys {
         let key=row.map_or(&[][..],|r|&r.key.0[..]);
         let code=k::rc_key_check(row.is_some(),cfg!(exact_baked_shaders),cfg!(debug_assertions),cfg!(not(target_arch="wasm32")),
             row.map_or(0,|r|r.text),key,text.as_bytes()).unwrap();
-        match code {
-            0=>Ok(row.unwrap().key),
-            1=>Err(format!("{} is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle (gpu/census README, \"A game's shader bundle\")",named(selection))),
-            2=>Err(format!("{} was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it (gpu/census README, \"A game's shader bundle\")",selection.name)),
-            3=>Err(format!("{} is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it (gpu/census README, \"A game's shader bundle\")",named(selection))),
-            _=>unreachable!(),
-        }
+        if code == 0 { return Ok(row.unwrap().key); }
+        let query = single(selection, Row{key: ShaderKey([0;32]), text:0});
+        let n = k::rc_keys_diagnostic(code, &query, &mut []).unwrap();
+        assert_ne!(n, 0);
+        let mut bytes = vec![0; n as usize];
+        assert_eq!(k::rc_keys_diagnostic(code, &query, &mut bytes).unwrap(), n);
+        Err(String::from_utf8(bytes).unwrap())
     }
 }

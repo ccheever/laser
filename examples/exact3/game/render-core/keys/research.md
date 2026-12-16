@@ -114,3 +114,17 @@ game profile checks integer overflow, including the 33rd mask bit.
 The first builder sweep accepted eight faults including an unconditional
 publication and missing UTF-8 validation. Added short output sentinels,
 malformed provenance and a sweep of bounded diagnostic arenas.
+
+## Prepared transactions
+
+Each Rust slot lends one immutable result. K stages successful keys,
+joins failures in slot order, discovers the optional pixel entry and
+writes RcPreparedKeys only on success. Commit revalidates owner, slots,
+offsets and length before publishing any key. The host translates the
+result into the live renderer fields. Eight preparations using the
+original producer from key_refusals exercise no producers, successful
+installs, optional clear, missing and wrong keys. Thirteen additional
+diagnostics compare all bytes including stale text and non-ASCII names.
+The 22 native and Wasm tests matched. K prepares at most a u32 byte
+image. The public facade and the session outside this group still
+need the Rust map between calls.

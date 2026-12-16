@@ -4,7 +4,7 @@ here=Path(__file__).resolve().parent/'adapter'
 def install(src):
     path=src/'keys.rs'
     s=path.read_text()
-    s=s[:s.index('/// A table being built')]+(here/'builder.rs').read_text()+s[s.index("/// A game's table"):]
+    s=s[:s.index('/// A selection as a refusal')]+(here/'builder.rs').read_text()+s[s.index("/// A game's table"):]
     s=s[:s.index('impl ShaderKeys {')]+(here/'table.rs').read_text()+s[s.index('/// The refusal of shader text'):]
     s=s.replace('exact_game_core::data::fnv1a(text.as_bytes())','k::rc_text_digest(text.as_bytes()).unwrap()')
     s=s.replace('exact_gpu_manifest::shader_text_key(text)','''let mut key=[0;32];
@@ -28,11 +28,11 @@ def install(src):
             }
             None
 '''+s[s.index('        }\n        #[cfg(exact_baked_shaders)]'):]
-    s=s.replace('keys.0.get(&pixel_clear())','keys.find(&pixel_clear())')
+    s=s[:s.index('    keys: ShaderKeys,')]+"""    state: k::RcPreparedKeys,
+    image: Vec<u8>,
+"""+s[s.index('}',s.index('    keys: ShaderKeys,')):]
+    s=s[:s.index('    pub fn prepare_shader_keys')]+(here/'prepared.rs').read_text()+s[s.index('    /// Whether a producer attached'):]
     s=s.replace('if !self.slots.is_empty() {','if !k::rc_record_selections(self.slots.len() as u64).unwrap() {')
-    s=s.replace('if self.gpu.made_any() {','if !k::rc_prepare_keys(self.gpu.made_any()).unwrap() {')
-    s=s.replace('(prepared.renderer, prepared.slots) == (self.identity, self.slots.len())',
-                'k::rc_key_commit(self.identity,self.slots.len() as u64,prepared.renderer,prepared.slots as u64).unwrap()')
     s=s[:s.index('    let mut words = registered.selection')]+'''    let input=registered.selection.as_ref()?;
     let timed=registered.time.is_some();
     let mut words=vec![0;input.len()+2];

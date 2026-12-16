@@ -27,6 +27,7 @@ const FIELDS:&[SnippetField]=&[
 fn main(){
     lexical();
     builders();
+    preparations();
     std::panic::set_hook(Box::new(|_|{}));
     layouts();
     let plain=Shader::assemble("main","");
@@ -206,4 +207,73 @@ fn layouts() {
             }
         }
     }
+}
+
+// The producer and selection words in tests/key_refusals.rs.
+struct Own(&'static str, &'static [u32]);
+impl Producer for Own {
+    fn register(&mut self, r: &mut Registrar<'_>) {
+        r.name("own");
+        r.shader(format!(
+            "@vertex fn v() -> @builtin(position) vec4f {{ return vec4f(0.0); }}\n\
+             @fragment fn f() -> @location(0) vec4f {{ return vec4f(1.0); }} // {}",
+            self.0
+        ));
+        r.shader_part(1, self.1);
+        r.pipeline(Pipeline::new(Role::Color, "v", &[]).procedural().fragment("f"));
+    }
+    fn sync(&mut self, _: &Changes<'_>, _: &mut Records<'_>) {}
+    fn draw(&self, _: Role, _: &mut Pass<'_>) {}
+    fn report(&self, _: &ViewMath, _: &mut Reported<'_>) {}
+}
+
+fn preparations() {
+    for i in 0..8 {
+        let mut r=Renderer::new(Default::default(),1,1);
+        r.record_selections().unwrap();
+        if i!=0 {
+            r.add(Own("first",&[1]));
+            r.add(Own("second",&[2]));
+        }
+        let mut keys=r.shader_table(text_key).unwrap();
+        if i&1!=0 {
+            keys.0.insert(Selection{name:PIXEL_CLEAR.into(),words:vec![]}, Row::new(ShaderKey([121;32]),"clear"));
+        }
+        if i&2!=0 { keys.0.retain(|s,_|s.name==PIXEL_CLEAR); }
+        if i&4!=0 {
+            for (s,entry) in &mut keys.0 {
+                if s.name=="own" {entry.key=ShaderKey([9;32]);}
+            }
+        }
+        let mut results=Vec::new();
+        let selected=r.selections();
+        for (s,shader) in selected.iter().zip(r.shaders()) {
+            let selection=s.as_ref().unwrap();
+            let result=keys.key(selection,&shader.text);
+            let mut query=ShaderKeys::default();
+            query.0.insert(selection.clone(),Row::new(ShaderKey([0;32]),""));
+            match result {
+                Ok(k)=>{results.extend(0u32.to_le_bytes()); results.extend(k.0);}
+                Err(e)=>{
+                    row("diagnostic",&[if i&2!=0{1}else{3}],&[&query.encode(),e.as_bytes()]);
+                    results.extend((e.len() as u32).to_le_bytes());
+                    results.extend(e.as_bytes());
+                }
+            }
+        }
+        let mut expected=Vec::new();
+        let refused=match r.prepare_shader_keys(keys.clone()){
+            Ok(p)=>{
+                r.commit_shader_keys(p);
+                for key in r.shader_keys(){expected.extend(key.unwrap().0)}
+                false
+            }
+            Err(e)=>{expected.extend(e.as_bytes());true}
+        };
+        row("prepare",&[selected.len() as u32,refused as u32,i&1],&[&keys.encode(),&results,&expected]);
+    }
+    let mut keys=ShaderKeys::default();
+    let s=Selection{name:"λ".into(),words:vec![1,u32::MAX]};
+    keys.0.insert(s.clone(),Row::new(text_key("ok"),"stale"));
+    row("diagnostic",&[2],&[&keys.encode(),keys.key(&s,"ok").unwrap_err().as_bytes()]);
 }

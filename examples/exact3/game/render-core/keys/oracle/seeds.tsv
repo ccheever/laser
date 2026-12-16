@@ -30,3 +30,7 @@ shape	if shape==0: return 1	if shape==0: return 2
 field_order	shape==1 and base_compare	shape==2 and base_compare
 source_digest	info.digest=rc_text_digest(src)	info.digest=0
 shadow_span	shadow[0]=t[as_u32(result)]	shadow[0]=0
+prepare_pixel	pixel: rc_keys_pixel(table)	pixel: 0
+prepare_success	found: end,pixel:	found: 0,pixel:
+join_refusals	not errors.push(10)	not errors.push(32)
+diagnostic	 is keyed for another text	 is keyed for other text
