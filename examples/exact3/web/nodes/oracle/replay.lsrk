@@ -200,15 +200,23 @@ pub fn test_web_nodes_dialog() -> u32:
 	if web_nodes_command(name: b"id", source: 1, mapped: true, sites: sites.as_slice(), arms: arms.as_slice(), decls: decls.as_slice(), text: b"id", meta: meta.as_slice())!=(as_u64(11)<<32): return 3
 	if web_nodes_native_dialog(source: 0, target: 1, nearest: 2, sites: sites.as_slice(), arms: arms.as_slice(), stack: false, visit: true)!=8: return 4
 	if web_nodes_native_dialog(source: 0, target: 1, nearest: 2, sites: sites.as_slice(), arms: arms.as_slice(), stack: true, visit: true)!=0: return 5
-	var nodes: FixedArray[u32,4]=fixed_new()
-	var regions: FixedArray[u32,4]=fixed_new()
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
 	var dst: FixedArray[u32,2]=fixed_new()
+	let none=web_view_none()
+	nodes[1]=none
 	nodes[2]=1
-	nodes[1]=2
+	nodes[9]=0
+	nodes[10]=none
 	arms[1]=1
-	regions[3]=1
+	regions[1]=none
+	regions[2]=none
+	regions[11]=none
+	regions[12]=0
 	if web_nodes_arms(site: 1, nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0]!=0 or dst[1]!=1: return 6
-	nodes[0]=2
+	if web_nodes_arms(site: 1, nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), edit dst: dst.as_mut_slice().take_mut(1))!=-1: return 8
+	if web_nodes_parent(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), site: 0)!=none: return 9
+	nodes[1]=1
 	if web_nodes_arms(site: 1, nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), edit dst: dst.as_mut_slice())!=-3: return 7
 	return 0
 
@@ -450,23 +458,29 @@ pub fn test_web_nodes_scope_writers() -> u32:
 	return 0
 
 pub fn test_web_nodes_site_index() -> u32:
-	var nodes: FixedArray[u32,6]=fixed_new()
-	var regions: FixedArray[u32,2]=fixed_new()
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var regions: FixedArray[u32,10]=fixed_new()
 	var arms: FixedArray[u32,1]=fixed_new()
-	var loops: FixedArray[u32,1]=fixed_new()
 	var nav: FixedArray[u32,3]=fixed_new()
 	var origins: FixedArray[u32,3]=fixed_new()
 	var sites: FixedArray[u32,18]=fixed_new()
 	var paths: FixedArray[u32,2]=fixed_new()
-	nodes[3]=1
-	nodes[4]=2
-	regions[0]=1
-	loops[0]=1
+	let none=web_view_none()
+	nodes[1]=none
+	nodes[2]=none
+	nodes[9]=none
+	nodes[10]=0
+	nodes[17]=1
+	nodes[18]=none
+	regions[0]=2
+	regions[1]=0
+	regions[2]=none
+	if web_nodes_parent(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), site: 1)!=0: return 10
 	nav[0]=1
 	origins[2]=8
-	let n=web_nodes_sites_build(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), loops: loops.as_slice(), navigation: nav.as_slice(), origins: origins.as_slice(), edit sites: sites.as_mut_slice(), edit paths: paths.as_mut_slice())
+	let n=web_nodes_sites_build(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), navigation: nav.as_slice(), origins: origins.as_slice(), edit sites: sites.as_mut_slice(), edit paths: paths.as_mut_slice())
 	if n!=2 or sites[12]!=1 or sites[13]!=8 or sites[14]!=1 or sites[15]!=1 or sites[16]!=0 or sites[17]!=1: return 1
-	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 2
+	if web_nodes_scope(parent: 2, arm: none, nodes: nodes.as_slice(), arm_count: 1)!=1: return 2
 	var facts: FixedArray[u32,12]=fixed_new()
 	facts[0]=1
 	facts[3]=2
@@ -478,10 +492,10 @@ pub fn test_web_nodes_site_index() -> u32:
 	if web_nodes_reference(source: 2, id: 235, literal: true, binding: true, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 0, stack: false, visit: false)!=1: return 5
 	if web_nodes_reference(source: 2, id: 69, literal: false, binding: true, constant: true, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=((as_u64(9)<<32)|as_u64(1)): return 6
 	if web_nodes_reference(source: 2, id: 69, literal: false, binding: false, constant: false, name: b"id", sites: sites.as_slice(), arms: paths.as_slice(), decls: decls.as_slice(), text: b"id", nearest: 2, stack: false, visit: false)!=(as_u64(15)<<32): return 7
-	nodes[2]=3
-	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=1: return 8
-	nodes[3]=0
-	if web_nodes_scope(parent: 3, arm: 0, nodes: nodes.as_slice(), arm_count: 1)!=-3: return 9
+	nodes[9]=2
+	if web_nodes_scope(parent: 2, arm: none, nodes: nodes.as_slice(), arm_count: 1)!=1: return 8
+	nodes[10]=none
+	if web_nodes_scope(parent: 2, arm: none, nodes: nodes.as_slice(), arm_count: 1)!=-3: return 9
 	return 0
 
 pub fn test_web_nodes_binding_literal() -> u32:
@@ -603,4 +617,13 @@ pub fn test_web_nodes_type_view() -> u32:
 	if web_nodes_subtype(present: true, value: b"")!=3 or web_nodes_subtype(present: false, value: b"text")!=0: return 6
 	if web_nodes_subtype(present: true, value: b"password")!=2 or web_nodes_subtype(present: true, value: b"search")!=2: return 7
 	if web_nodes_subtype(present: true, value: b"url")!=2 or web_nodes_subtype(present: true, value: b"text")!=2: return 8
+	return 0
+
+pub fn test_web_nodes_escape_capacity() -> u32:
+	let text=b"a\x22'<>&z"
+	let expected=b"a&quot;&#39;&lt;&gt;&amp;z"
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=web_nodes_escape(text:, edit dst: dst.as_mut_slice().take_mut(expected.len), pos: 0)
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return 1
+	if web_nodes_escape(text:, edit dst: dst.as_mut_slice().take_mut(expected.len-1), pos: 0)!=-1: return 2
 	return 0

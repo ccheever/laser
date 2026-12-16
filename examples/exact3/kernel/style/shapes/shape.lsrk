@@ -1,3 +1,5 @@
+from "types.lsrk" import KsBasicShape
+
 // Header words are shape kind and explicit-position/evenodd bit.
 // Lengths are packed (tag,binary32). Radius tags 2 and 3 are keywords.
 const KS_SHAPE_BAD: u64=0xffffffffffffffff
@@ -111,10 +113,8 @@ fn ks_shape_box(body: Slice[u8],kind: u32, edit dst: Slice[u64]) -> u32:
 		dst[1]=1
 	return 6
 
-@export_abi
-fn ks_css_shape_parse(s: Slice[u8], edit dst: Slice[u64]) -> u32:
+fn ks_shape_stage(s: Slice[u8], edit dst: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if dst.len<130: return 0
 	let span=ks_shape_trim(s)
 	let t=s.tail(span.first).take(span.count)
 	dst[0]=0
@@ -147,12 +147,11 @@ fn ks_shape_write(v,pos: u64,edit dst: Slice[u8]) -> u64:
 @export_abi
 fn ks_css_shape_css(values: Slice[u64],outside: bool,edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if values.len<2: return -1
+	if ks_shape_outside_shape(values).tag==5: return -1
 	let kind=values[0]
 	var p: u64=0
 	if kind==0: return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: b"none"),cap: dst.len)
 	if kind==1 or kind==2:
-		if values.len<6: return -1
 		if kind==1: p=num_bytes(edit dst:,pos: p,s: b"circle(")
 		else: p=num_bytes(edit dst:,pos: p,s: b"ellipse(")
 		p=ks_shape_write(v: values[2],pos: p,edit dst:)
@@ -165,7 +164,6 @@ fn ks_css_shape_css(values: Slice[u64],outside: bool,edit dst: Slice[u8]) -> i64
 			p=num_byte(edit dst:,pos: p,c: 32)
 			p=ks_shape_write(v: values[5],pos: p,edit dst:)
 	else if kind==3:
-		if values.len<7: return -1
 		p=num_bytes(edit dst:,pos: p,s: b"inset(")
 		for i in 2..<6:
 			if i!=2: p=num_byte(edit dst:,pos: p,c: 32)
@@ -173,7 +171,6 @@ fn ks_css_shape_css(values: Slice[u64],outside: bool,edit dst: Slice[u8]) -> i64
 		p=num_bytes(edit dst:,pos: p,s: b" round ")
 		p=ks_shape_write(v: values[6],pos: p,edit dst:)
 	else if kind==4:
-		if values.len<4 or values.len%2!=0: return -1
 		p=num_bytes(edit dst:,pos: p,s: b"polygon(")
 		if values[1]!=0: p=num_bytes(edit dst:,pos: p,s: b"evenodd, ")
 		for i in 2..<values.len:
@@ -183,3 +180,76 @@ fn ks_css_shape_css(values: Slice[u64],outside: bool,edit dst: Slice[u8]) -> i64
 	else: return -1
 	p=num_byte(edit dst:,pos: p,c: 41)
 	return ks_shape_size(p:,cap: dst.len)
+
+// Publish the complete row in one pass. In particular a late bad vertex
+// leaves the previous immutable geometry intact.
+@export_abi
+fn ks_css_shape_parse(s: Slice[u8],edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len<130: return 0
+	var stage: FixedArray[u64,130]=fixed_new()
+	let n=ks_shape_stage(s:,edit dst: stage.as_mut_slice())
+	for i in 0..<n: dst[i]=stage[i]
+	return n
+
+@export_abi
+fn ks_shape_outside_parse(s: Slice[u8],edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=ks_css_shape_parse(s:,edit dst:)
+	// ShapeOutside retains only the geometry. Its position always prints.
+	if n!=0 and (dst[0]==1 or dst[0]==2): dst[1]=0
+	return n
+
+@export_abi
+fn ks_shape_outside_css(values: Slice[u64],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return ks_css_shape_css(values:,outside: true,edit dst:)
+
+@export_abi
+fn ks_shape_outside_is_none(values: Slice[u64]) -> bool:
+	return values.len==2 and values[0]==0 and values[1]==0
+
+// Indices refer to the packed row. A polygon count is in pairs.
+// The invalid tag 5 has no readable fields.
+@export_abi
+fn ks_shape_outside_shape(values: Slice[u64]) -> KsBasicShape:
+	var view=KsBasicShape(tag: 5,first: 0xffffffff,count: 0,radius: 0xffffffff,radiusY: 0xffffffff,x: 0xffffffff,y: 0xffffffff,evenodd: 0)
+	if values.len<2 or values.len>130 or values[1]>1: return view
+	let kind=values[0]
+	if kind==0:
+		if not ks_shape_outside_is_none(values): return view
+	else if kind==1 or kind==2:
+		if values.len!=6: return view
+		view.radius=2
+		if kind==2: view.radiusY=3
+		view.x=4
+		view.y=5
+	else if kind==3:
+		if values.len!=7 or values[1]!=0: return view
+		view.first=2
+		view.count=4
+		view.radius=6
+	else if kind==4:
+		if values.len<4 or values.len%2!=0: return view
+		view.first=2
+		view.count=(values.len-2)/2
+		view.evenodd=as_u32(values[1])
+	else: return view
+	for i in 2..<values.len:
+		let v=values[i]
+		let radius=i==view.radius or i==view.radiusY
+		if radius and kind!=3 and (v==KS_SHAPE_NEAR or v==KS_SHAPE_FAR): continue
+		if kind==1 and i==3 and v==KS_SHAPE_NEAR: continue
+		if (v>>32)>1 or (v&0x7fffffff)>=0x7f800000: return view
+		if radius and (v&0xffffffff)>0x80000000: return view
+	view.tag=as_u32(kind)
+	return view
+
+// Parsed lengths are finite. A signed zero compares equal within one unit.
+@export_abi
+fn ks_shape_equal(a,b: Slice[u64]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]==b[i]: continue
+		if i<2 or (a[i]>>32)!=(b[i]>>32) or ((a[i]|b[i])&0x7fffffff)!=0: return false
+	return true

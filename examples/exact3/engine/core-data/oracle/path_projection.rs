@@ -58,6 +58,36 @@ fn cd_path_page_storage() {
     let pages=super::Pages{ordinal:0,max:10,cursor_ty:exact_plan::TypesId(0),
         query:vec![],next:vec![],state:Default::default(),chunks:vec![Value::NONE],
         aggregate:Default::default(),previous:Default::default(),projection:cache};
+    let staged=pages.stage(Default::default(),super::Delta::Keep,true);
+    assert!(!staged.has_more && !staged.capped);
     assert_eq!(pages.count(&super::Delta::Keep),1);
     assert_eq!(pages.count(&super::Delta::Clear),0);
+}
+
+#[test]
+fn cd_path_page_install() {
+    let b=exact_plan::builder::PlanBuilder::default();
+    for index in [0,1,2] {
+        let cache=Cache::new(b.plan(),0);
+        let page=Value::Number(11.);
+        let costs=cache.project(&page,0,ValueSize::container()).unwrap();
+        assert_eq!(costs.lengths[0],Value::Number(1.));
+        let pages=super::Pages{ordinal:0,max:10,cursor_ty:exact_plan::TypesId(0),
+            query:vec![],next:vec![],state:Default::default(),chunks:vec![Value::NONE;index.max(1)],
+            aggregate:Default::default(),previous:Default::default(),projection:cache};
+        let old=Value::list(pages.chunks.clone());
+        assert!(pages.aggregate.set(old.clone()).is_ok());
+        let mut r=crate::Resource {
+            name:"feed".into(),source:"read".into(),ty:exact_plan::TypesId(0),context:0,
+            placeholder:Value::NONE,baked:None,args:vec![],gate:None,mount:None,
+            held:Default::default(),family:Some(Box::new(pages)),binding:0,fetch:None,
+        };
+        let change=super::Change{state:Default::default(),delta:super::Delta::Put{index,page,costs},
+            has_more:false,capped:false,answered:true,projections:Default::default(),
+            aggregate:Default::default(),request:None};
+        super::install(&mut r,Box::new(change));
+        let pages=r.pages().unwrap();
+        assert_eq!(pages.chunks.len(),index+1);
+        assert_eq!(*pages.previous.borrow(),(index!=0).then_some(old));
+    }
 }

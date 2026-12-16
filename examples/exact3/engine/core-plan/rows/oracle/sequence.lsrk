@@ -1,7 +1,7 @@
 pub fn test_cp_rows_sequence() -> u32:
 	facets fuel
-	var positions: FixedArray[u32,3]=fixed_new()
-	var visits: FixedArray[u32,9]=fixed_new()
+	var positions: FixedArray[u64,3]=fixed_new()
+	var visits: FixedArray[u64,9]=fixed_new()
 	positions[0]=4294967295
 	positions[1]=0
 	positions[2]=1

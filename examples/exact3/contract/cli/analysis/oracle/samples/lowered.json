@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "lowered_test.lsrk": "131a4d0d92c1f5202c35ffdb58844bc78181fbf3b349956cd318cb00b09bc186",
+    "lowered.lsrk": "90d6b5d94c37647657d2a1843ba4da28fbe7f7a4f7728b8adfd3311cc50543df",
+    "lowered/paging.tsv": "54e791634799d6c9953f857aa39bd0ced9f39063cfff8b3a2a12f664593ce8c7",
+    "lowered/orders.tsv": "16b7cb26aee575737739d839044105a49021b4f1211615f5f5416a847e1839d6",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "table": "3adda70f03f38a850ad37d04b8694e6638979fe822779de479a3307f46058d0f",
+  "fast": false,
+  "step": {
+    "name": "audit_lowered",
+    "cwd": "$WORK/audit",
+    "command": "kmutate lowered.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/lowered-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test lowered_test.lsrk'",
+    "exit": 0,
+    "reused": true,
+    "inputs_sha256": "33dc0e9c459a616b682edf6ebfdeaf02673660b3bfd781cbb7a7137114ef5e56",
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 266,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "timeouts": []
+  }
+}

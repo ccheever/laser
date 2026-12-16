@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-auth.lsrk	7	1	not present or claim.ticket!=held.ticket	true	refused	2	if not present or claim.ticket!=held.ticket: return 11
-auth.lsrk	7	1	not	(removed)	refused	2	if not present or claim.ticket!=held.ticket: return 11
-auth.lsrk	7	1	not present or claim.ticket!=held.ticket	false	refused	2	if not present or claim.ticket!=held.ticket: return 11
-auth.lsrk	7	1	or	and	refused	2	if not present or claim.ticket!=held.ticket: return 11
-auth.lsrk	7	1	!=	==	refused	1	if not present or claim.ticket!=held.ticket: return 11
-auth.lsrk	7	3	11	10	refused	1	if not present or claim.ticket!=held.ticket: return 11
-auth.lsrk	8	1	claim.session!=held.session	false	refused	1	if claim.session!=held.session: return 5
-auth.lsrk	8	1	claim.session!=held.session	true	refused	1	if claim.session!=held.session: return 5
-auth.lsrk	8	1	!=	==	refused	1	if claim.session!=held.session: return 5
-auth.lsrk	8	3	5	6	refused	1	if claim.session!=held.session: return 5
-auth.lsrk	9	1	claim.owner!=held.owner	false	refused	2	if claim.owner!=held.owner: return 8
-auth.lsrk	9	1	claim.owner!=held.owner	true	refused	1	if claim.owner!=held.owner: return 8
-auth.lsrk	9	1	!=	==	refused	1	if claim.owner!=held.owner: return 8
-auth.lsrk	10	1	!=	==	refused	2	if claim.kind!=held.kind: return 11
-auth.lsrk	10	1	claim.kind!=held.kind	false	refused	2	if claim.kind!=held.kind: return 11
-auth.lsrk	10	1	claim.kind!=held.kind	true	refused	1	if claim.kind!=held.kind: return 11
-auth.lsrk	10	3	11	12	refused	1	if claim.kind!=held.kind: return 11
-auth.lsrk	11	1	claim.generation!=held.generation	true	refused	2	if claim.generation!=held.generation: return 6
-auth.lsrk	11	1	!=	==	refused	2	if claim.generation!=held.generation: return 6
-auth.lsrk	11	1	claim.generation!=held.generation	false	refused	1	if claim.generation!=held.generation: return 6
-auth.lsrk	16	1	initial==0	false	refused	2	if initial==0: return 0
-auth.lsrk	16	1	initial==0	true	refused	2	if initial==0: return 0
-auth.lsrk	16	1	==	!=	refused	1	if initial==0: return 0
-auth.lsrk	16	3	0	1	refused	1	if initial==0: return 0
-auth.lsrk	17	1	evicted or ses_resident_holder(claim:, present:, held: retired)==0	true	refused	2	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
-auth.lsrk	17	1	or	and	refused	1	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
-auth.lsrk	17	1	==	!=	refused	2	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
-auth.lsrk	17	1	evicted or ses_resident_holder(claim:, present:, held: retired)==0	false	refused	1	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
+auth.lsrk	7	1	not present or claim.ticket!=held.ticket	true	refused	1	if not present or claim.ticket!=held.ticket: return 11
+auth.lsrk	7	1	not	(removed)	refused	1	if not present or claim.ticket!=held.ticket: return 11
+auth.lsrk	7	1	not present or claim.ticket!=held.ticket	false	refused	1	if not present or claim.ticket!=held.ticket: return 11
+auth.lsrk	7	1	or	and	refused	3	if not present or claim.ticket!=held.ticket: return 11
+auth.lsrk	7	1	!=	==	refused	0	if not present or claim.ticket!=held.ticket: return 11
+auth.lsrk	7	3	11	10	refused	0	if not present or claim.ticket!=held.ticket: return 11
+auth.lsrk	8	1	claim.session!=held.session	false	refused	0	if claim.session!=held.session: return 5
+auth.lsrk	8	1	claim.session!=held.session	true	refused	0	if claim.session!=held.session: return 5
+auth.lsrk	8	1	!=	==	refused	0	if claim.session!=held.session: return 5
+auth.lsrk	8	3	5	6	refused	0	if claim.session!=held.session: return 5
+auth.lsrk	9	1	claim.owner!=held.owner	false	refused	1	if claim.owner!=held.owner: return 8
+auth.lsrk	9	1	claim.owner!=held.owner	true	refused	0	if claim.owner!=held.owner: return 8
+auth.lsrk	9	1	!=	==	refused	0	if claim.owner!=held.owner: return 8
+auth.lsrk	10	1	!=	==	refused	1	if claim.kind!=held.kind: return 11
+auth.lsrk	10	1	claim.kind!=held.kind	false	refused	1	if claim.kind!=held.kind: return 11
+auth.lsrk	10	1	claim.kind!=held.kind	true	refused	0	if claim.kind!=held.kind: return 11
+auth.lsrk	10	3	11	12	refused	0	if claim.kind!=held.kind: return 11
+auth.lsrk	11	1	claim.generation!=held.generation	true	refused	1	if claim.generation!=held.generation: return 6
+auth.lsrk	11	1	!=	==	refused	1	if claim.generation!=held.generation: return 6
+auth.lsrk	11	1	claim.generation!=held.generation	false	refused	0	if claim.generation!=held.generation: return 6
+auth.lsrk	16	1	initial==0	false	refused	3	if initial==0: return 0
+auth.lsrk	16	1	initial==0	true	refused	1	if initial==0: return 0
+auth.lsrk	16	1	==	!=	refused	0	if initial==0: return 0
+auth.lsrk	16	3	0	1	refused	0	if initial==0: return 0
+auth.lsrk	17	1	evicted or ses_resident_holder(claim:, present:, held: retired)==0	true	refused	1	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
+auth.lsrk	17	1	or	and	refused	3	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
+auth.lsrk	17	1	==	!=	refused	1	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
+auth.lsrk	17	1	evicted or ses_resident_holder(claim:, present:, held: retired)==0	false	refused	3	if evicted or ses_resident_holder(claim:, present:, held: retired)==0: return 6
+auth.lsrk	22	1	==	!=	refused	4	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	22	1	and	or	refused	3	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	22	1	not	(removed)	refused	3	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	22	1	and	or	refused	3	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
 auth.lsrk	22	1	==	!=	refused	2	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	22	1	and	or	refused	3	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	22	1	not	(removed)	refused	2	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
 auth.lsrk	22	1	and	or	refused	2	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	not	(removed)	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	and	or	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	==	!=	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	and	or	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	not	(removed)	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	and	or	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	and	or	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	22	1	==	!=	refused	1	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
-auth.lsrk	26	1	==	!=	refused	1	return method.len==4 and method.eq_at(0,b"call")
-auth.lsrk	26	1	and	or	refused	1	return method.len==4 and method.eq_at(0,b"call")
+auth.lsrk	22	1	and	or	refused	2	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	22	1	==	!=	refused	2	return live and not call and not already and legacy.ticket==held.ticket and legacy.session==held.session and legacy.kind==held.kind
+auth.lsrk	26	1	==	!=	refused	3	return method.len==4 and method.eq_at(0,b"call")
+auth.lsrk	26	1	and	or	refused	2	return method.len==4 and method.eq_at(0,b"call")

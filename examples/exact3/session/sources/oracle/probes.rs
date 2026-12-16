@@ -5,7 +5,33 @@ use exact_session::{authored as stock, Provenance};
 use exact_session_host::{selection::Place, SourcePosition};
 use std::path::Path;
 
-fn verify(dir: &Path, engine: &CoreEngine) {
+fn verify(dir: &Path, engine: &mut CoreEngine) {
+    let design = tempfile::tempdir().unwrap();
+    let app = design.path();
+    std::fs::write(
+        app.join("app.contract"),
+        "component App\n  view\n    text \"Hello\"\n",
+    )
+    .unwrap();
+    std::fs::write(app.join("app.json"), r#"{"forma":"z.forma"}"#).unwrap();
+    std::fs::write(app.join("z.forma"), "forma theme\n").unwrap();
+    let mut original = stock::Sources::read(app).unwrap();
+    let mut linked = a::Sources::read(app).unwrap();
+    assert_eq!(original.root(), linked.root());
+    assert_eq!(original.app_design(), linked.app_design());
+    assert!(original.app_design().unwrap().is_some());
+    for name in ["a.contract", "zzz", "app.forma", "z.forma", "app.contract"] {
+        original.accept(name, name);
+        linked.accept(name, name);
+        assert_eq!(original.app_design(), linked.app_design());
+        assert_eq!(original.revision(), linked.revision());
+        assert_eq!(original.text(name), linked.text(name));
+    }
+    std::fs::write(app.join("z.forma"), [255]).unwrap();
+    let bad = stock::Sources::read(app).unwrap();
+    let projected = a::Sources::read(app).unwrap();
+    assert!(bad.app_design().is_err());
+    assert_eq!(bad.app_design(), projected.app_design());
     let before = "component Hello\n  view\n    text \"One\"\n";
     let after = before.replace("One", "Three");
     let file = "app.contract";
@@ -39,6 +65,8 @@ fn verify(dir: &Path, engine: &CoreEngine) {
         start: 35,
         end: 38,
     };
+    let compare = crate::private::Sources::read(dir).unwrap();
+    assert_eq!(compare.slice(&place), k.slice(&place));
     let mut id = r.identity(place, vec![], None).unwrap();
     assert_eq!(r.resolve(&id), k.resolve(&id));
     let mut s = Span::default();
@@ -50,6 +78,8 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     let shift = stock::Shift::new(file, before, &after, range);
     let moved =
         a::Shift::new(file, before, &after, range).with_graph(Some(("one".into(), "two".into())));
+    let moved = moved.with_held(Some((id.clone(), Some(String::from("held")))));
+    assert!(moved.held() == Some(&(id.clone(), Some(String::from("held")))));
     let reference = crate::private::Shift::new(file, before, &after, range)
         .with_graph(Some(("one".into(), "two".into())));
     for label in ["one", "other", ""] {
@@ -62,6 +92,19 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     shift.revert(&mut id).unwrap();
     moved.revert(&mut candidate).unwrap();
     assert!(id == candidate);
+    assert!(moved.held().unwrap().0 == id);
+    for graph in [
+        None,
+        Some(("".into(), "".into())),
+        Some(("one".into(), "one".into())),
+    ] {
+        let candidate = a::Shift::new(file, before, &after, range).with_graph(graph.clone());
+        let reference = crate::private::Shift::new(file, before, &after, range).with_graph(graph);
+        assert!(candidate.held().is_none());
+        for text in ["", "one", "two"] {
+            assert_eq!(candidate.advance_graph(text), reference.advance_graph(text));
+        }
+    }
     std::fs::write(&path, &after).unwrap();
     assert_eq!(r.check_files_except(None), k.check_files_except(None));
     assert_eq!(
@@ -129,6 +172,10 @@ fn verify(dir: &Path, engine: &CoreEngine) {
         contracts.accept(name, content);
         live.accept(name, content);
         assert_eq!(contracts.contract_revision(), live.contract_revision());
+        assert_eq!(
+            contracts.publication_contract_revision(),
+            live.publication_contract_revision()
+        );
     }
     let root = dir.canonicalize().unwrap();
     let update = vec![(
@@ -140,6 +187,68 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     let observed = a::Sources::read_contracts(&root, &update, |e| e.to_string()).unwrap();
     assert_eq!(expected.revision(), observed.revision());
     assert_eq!(expected.local_imports(), observed.local_imports());
+    use exact_core_engine::Declaration;
+    use p::Provenance as Linked;
+    for turn in [0, 1, u64::MAX] {
+        assert_eq!(
+            Provenance::detail(engine, turn),
+            Linked::detail(engine, turn)
+        );
+        for kind in [
+            Declaration::Slot,
+            Declaration::Action,
+            Declaration::Resource,
+        ] {
+            assert_eq!(
+                Provenance::declared(engine, kind, "missing"),
+                Linked::declared(engine, kind, "missing")
+            );
+        }
+    }
+    let source = exact_engine_api::Source {
+        file: 0,
+        start: 0,
+        end: 1,
+    };
+    assert_eq!(
+        Provenance::place(engine, source),
+        Linked::place(engine, source)
+    );
+    let one = Provenance::development_locations(engine).unwrap();
+    let two = Linked::development_locations(engine).unwrap();
+    assert!(std::ptr::eq(one.0, two.0));
+    assert_eq!(one.1.is_some(), two.1.is_some());
+    assert_eq!(
+        Provenance::plain_mounts(engine),
+        Linked::plain_mounts(engine)
+    );
+    assert_eq!(
+        Provenance::excluded(engine, "missing"),
+        Linked::excluded(engine, "missing")
+    );
+    let scene = Provenance::scene(engine);
+    let sites = scene.iter().map(|n| n.site).collect::<Vec<_>>();
+    assert_eq!(
+        serde_json::to_value(&scene).unwrap(),
+        serde_json::to_value(Linked::scene(engine)).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(Provenance::mounted(engine, &sites)).unwrap(),
+        serde_json::to_value(Linked::mounted(engine, &sites)).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(Provenance::selection_scene(engine)).unwrap(),
+        serde_json::to_value(Linked::selection_scene(engine)).unwrap()
+    );
+    let mut resolved = 0;
+    for site in sites.into_iter().chain(0..10) {
+        for kind in [0, 2, 255] {
+            let at = Provenance::located(engine, kind, site);
+            resolved += usize::from(at.is_some());
+            assert_eq!(at, Linked::located(engine, kind, site));
+        }
+    }
+    assert!(resolved > 0);
     let mut found = 0;
     for col in [None, Some(0), Some(5), Some(7), Some(10), Some(12)] {
         let q = SourcePosition {
@@ -165,28 +274,33 @@ fn verify(dir: &Path, engine: &CoreEngine) {
 }
 
 pub fn missing_calls() {
-    let (_app, engine) = crate::fixture::engine();
+    let (_app, mut engine) = crate::fixture::engine();
     let scratch = tempfile::tempdir().unwrap();
-    let probe = || verify(scratch.path(), &engine);
+    let mut probe = || verify(scratch.path(), &mut engine);
     probe();
     if SKIP.load(Ordering::SeqCst) != 0 {
         return;
     }
     for (i, name) in ENTRIES.iter().enumerate() {
         for (delta, action) in [(0, "omitted"), (1000, "replaced")] {
-            let out = std::process::Command::new(std::env::current_exe().unwrap())
-                .arg((i + 1 + delta).to_string())
-                .output()
-                .unwrap();
-            let err = String::from_utf8_lossy(&out.stderr);
-            assert!(
-                err.contains(&format!("{action} {name}"))
-                    && err.contains("panicked at")
-                    && !out.status.success(),
-                "missed {action} {name}: {err}"
-            );
+            challenge(i, name, delta, action, false);
         }
         println!("{name}");
     }
     probe();
+}
+
+pub fn challenge(i: usize, name: &str, delta: usize, action: &str, stock: bool) {
+    let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+    if stock {
+        command.env("SES_ORACLE_STOCK", name);
+    }
+    let out = command.arg((i + 1 + delta).to_string()).output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains(&format!("{action} {name}"))
+            && err.contains("panicked at")
+            && !out.status.success(),
+        "missed {action} {name}: {err}"
+    );
 }

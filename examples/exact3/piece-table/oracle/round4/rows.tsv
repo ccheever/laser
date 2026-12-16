@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	5	1	i<end	false	refused	8	while i<end:
+rows.lsrk	7	1	and	or	refused	9	if x==32 or (x>=9 and x<=13):
+rows.lsrk	7	1	>=	>	refused	7	if x==32 or (x>=9 and x<=13):
+rows.lsrk	11	1	width==2 and x==194 and (b[i+1]==133 or b[i+1]==160)	false	refused	7	if width==2 and x==194 and (b[i+1]==133 or b[i+1]==160):
+rows.lsrk	14	1	==	!=	refused	9	if width==3:
+rows.lsrk	17	1	and	or	refused	8	if x==225 and y==154 and z==128 or x==227 and y==128 and z==128:
+rows.lsrk	24	1	true	false	refused	7	return true
+rows.lsrk	36	1	code==1	true	refused	7	if code==1:
+rows.lsrk	36	1	==	!=	refused	7	if code==1:
+rows.lsrk	36	1	code==1	false	refused	9	if code==1:
+rows.lsrk	40	1	code==3	true	refused	9	else if code==3:
+rows.lsrk	61	1	or	and	refused	9	if i==z.len or a[i]>z[i]: return 2
+rows.lsrk	71	1	t[r]==1	true	refused	9	if t[r]==1:
+rows.lsrk	71	1	t[r]==1	false	refused	9	if t[r]==1:
+rows.lsrk	120	1	!=	==	refused	7	if before and right!=0 and z!=0:
+rows.lsrk	127	1	before	false	refused	9	if before:
+rows.lsrk	154	1	or	and	refused	8	if t[base]!=2 or (lo>>63)!=0: return 1
+rows.lsrk	155	1	g!=0 and t[g]!=3	true	refused	9	if g!=0 and t[g]!=3: return 1
+rows.lsrk	166	1	t[r]<10 or t[r]>13	true	refused	9	else if t[r]<10 or t[r]>13: return 1
+rows.lsrk	174	1	j!=0	false	refused	8	while j!=0:
+rows.lsrk	177	1	hi!=0	false	refused	7	if hi!=0: return 2
+rows.lsrk	184	1	==	!=	refused	8	if list==0: return true
+rows.lsrk	184	1	true	false	refused	9	if list==0: return true
+rows.lsrk	185	1	!=	==	refused	9	if t[list]!=3:
+rows.lsrk	201	1	false	true	refused	9	return false
+rows.lsrk	217	1	==	!=	refused	7	if order==0: break
+rows.lsrk	217	1	order==0	true	refused	9	if order==0: break
+rows.lsrk	229	1	!=	==	refused	8	while a!=0:
+rows.lsrk	232	1	==	!=	refused	8	if t[parent]==4:
+rows.lsrk	235	1	z!=0 and pt_cmp(b:, a: t[a+1], z: t[z+1])!=1	false	refused	9	while z!=0 and pt_cmp(b:, a: t[a+1], z: t[z+1])!=1:
+rows.lsrk	243	1	false	true	refused	14	if t[a]>=10 and t[a+14]!=t[z+14]: return false
+rows.lsrk	246	1	t[a+2]!=t[z+2]	false	refused	7	else if t[a+2]!=t[z+2]: return false
+rows.lsrk	250	1	t[parent]==4	true	refused	8	if t[parent]==4: z=as_u32(t[z+6])
+rows.lsrk	253	1	true	false	refused	6	if a==x: return true
+rows.lsrk	265	1	j!=0 and pt_pair_order(t:, b:, x: i, y: j)!=1	false	refused	9	while j!=0 and pt_pair_order(t:, b:, x: i, y: j)!=1:
+rows.lsrk	266	1	false	true	refused	9	if exact: return false
+rows.lsrk	266	1	exact	false	SURVIVED	16	if exact: return false
+rows.lsrk	268	1	j==0	false	refused	7	if j==0: return false
+rows.lsrk	277	1	t[a+8]==t[z+8] and pt_growth(t:, b:, a: x, z: y, exact: false)	true	refused	7	if t[a+8]==t[z+8] and pt_growth(t:, b:, a: x, z: y, exact: false): return true
+rows.lsrk	278	1	!=	==	refused	6	if y==0 or pt_first(t:, n: y)!=0 or t[z+8]!=t[a+10]: return false

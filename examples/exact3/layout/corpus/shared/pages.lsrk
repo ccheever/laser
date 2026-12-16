@@ -1,0 +1,46 @@
+from "shared.lsrk" import LcNode, LcProperty
+
+// Each page uses its own byte budget. Bases count previously published rows,
+// never bytes. Keep one node's child range and its property list contiguous.
+// Discard a draft page if a reservation fails. 0xffffffff is the missing ID.
+pub fn lc_page_node(edit rows: Arena[LcNode], edit edges: Arena[u32], node_base, edge_base: u32, value: LcNode, children: u32) -> u32:
+	facets fuel
+	if rows.len>=4294967295-node_base or edges.len>4294967295-edge_base: return 4294967295
+	let id=node_base+rows.len
+	var row=value
+	row.child_first=edge_base+edges.len
+	if children>4294967295-row.child_first: return 4294967295
+	row.child_count=children
+	if not rows.push(row): return 4294967295
+	for i in 0..<children:
+		if not edges.push(4294967295): return 4294967295
+	return id
+
+// Borrow only the parent's node and edge pages. The child can be on any
+// later page. published is the exclusive global bound after appending it.
+pub fn lc_page_link(edit rows: Arena[LcNode], edit edges: Arena[u32], node_base, edge_base, parent, slot, child, published: u32) -> bool:
+	if parent<node_base or parent-node_base>=rows.len: return false
+	if child<=parent or child>=published: return false
+	let row=rows.at(parent-node_base)
+	if slot>=row.child_count or row.child_first<edge_base: return false
+	let start=row.child_first-edge_base
+	if start>edges.len or row.child_count>edges.len-start: return false
+	edges[start+slot]=child
+	return true
+
+// Copy one sorted list from lc_prop_set into the current property page.
+// Keep its global span in the draft node even when later nodes use a new page.
+pub fn lc_page_properties(edit rows: Arena[LcProperty], edit node: LcNode, base: u32, edit values: Arena[LcProperty]) -> bool:
+	facets fuel
+	if rows.len>4294967295-base: return false
+	let start=base+rows.len
+	if values.len>4294967295-start: return false
+	for i in 0..<values.len:
+		let v=values.at(i)
+		if i>0:
+			let prev=values.at(i-1)
+			if prev.kind>=v.kind: return false
+		if not rows.push(v): return false
+	node.property_first=start
+	node.property_count=values.len
+	return true

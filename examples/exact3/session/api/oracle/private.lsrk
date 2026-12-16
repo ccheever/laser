@@ -246,7 +246,7 @@ pub fn test_sa_verdict_spelling() -> bool:
 pub fn test_owned_render() -> bool:
 	var empty: FixedArray[u8, 1]=fixed_new()
 	if sa_row_size(length: 1431655743)!=4294967293: return false
-	if sa_row_size(length: 1431655744)!=0: return false
+	if sa_row_size(length: 1431655744)!=4294967295: return false
 	var buf: FixedArray[u8, 256]=fixed_new()
 	let n=sa_render(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22\x5cu006eode 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit row: empty.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())
 	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
@@ -287,9 +287,11 @@ fn sa_format_example(schema: u32, src: Slice[u8], edit dst: Slice[u8]) -> i64:
 
 pub fn test_format_record() -> bool:
 	if sa_room(length: 4294967263, previous: 0)!=4294967295: return false
-	if sa_room(length: 4294967264, previous: 0)!=0: return false
+	if sa_room(length: 4294967264, previous: 0)!=4294967295: return false
 	if sa_room(length: 0, previous: 2147483647)!=4294967294: return false
-	if sa_room(length: 0, previous: 2147483648)!=0: return false
+	if sa_room(length: 0, previous: 2147483648)!=4294967295: return false
+	if sa_room(length: 0, previous: 4294967294)!=4294967295: return false
+	if sa_room(length: 0, previous: 4294967295)!=0: return false
 	var dst: FixedArray[u8, 32]=fixed_new()
 	if sa_format_kind(54)!=4 or sa_format_kind(55)!=0 or sa_format_kind(56)!=1: return false
 	if sa_format_kind(57)!=3 or sa_format_kind(59)!=2 or sa_format_kind(70)!=5 or sa_format_kind(74)!=6: return false
@@ -339,7 +341,8 @@ pub fn test_routing() -> bool:
 	var p=SaPlan(kind: 0, capacity: 0, scratch: 0)
 	let name=b"exact_session_api::Ended"
 	if sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
-	if sa_plan(name:, outbound: false, length: 4294967264, status: 0, edit plan: p): return false
+	if not sa_plan(name:, outbound: false, length: 4294967264, status: 0, edit plan: p): return false
+	if p.capacity!=4294967295: return false
 	if not sa_plan(name:, outbound: true, length: 4, status: 0, edit plan: p): return false
 	if p.kind!=2147483697 or p.capacity!=36 or p.scratch!=0: return false
 	if not sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
@@ -350,6 +353,9 @@ pub fn test_routing() -> bool:
 	if p.scratch!=1024: return false
 	p.scratch=2147483648
 	p.capacity=p.scratch
+	if not sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
+	if not sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
+	if p.scratch!=4294967295 or p.capacity!=4294967295: return false
 	if sa_plan(name:, outbound: false, length: 0, status: -3, edit plan: p): return false
 	if sa_plan(name:, outbound: false, length: 0, status: -1, edit plan: p): return false
 	if sa_plan(name:, outbound: false, length: 0, status: -2, edit plan: p): return false
@@ -414,3 +420,24 @@ pub fn test_scalar_progress() -> bool:
 	if sa_value_bytes(s: b"]", tape: tape.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
 	if sa_value_bytes(s: b"0", tape: tape.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
 	return dst.as_slice().eq_at(0, b"0")
+
+// A final separator puts the cursor exactly at row.len. Check the
+// helper contract even though the generated schemas omit that space.
+pub fn test_sa_member_end_cursor() -> bool:
+	var dst: FixedArray[u8, 24]=fixed_new()
+	var v=SaVisit(cursor: 0, child: 0, kind: 0, written: 0)
+	if sa_member(s: b"[1]", p: 0, row: b"x=02 ", edit v:, edit dst: dst.as_mut_slice())!=1: return false
+	if v.cursor!=5 or v.child!=1 or v.kind!=2: return false
+	v.cursor=0
+	return sa_member(s: b"[1,2]", p: 0, row: b"x=02 ", edit v:, edit dst: dst.as_mut_slice())==2
+
+pub fn test_sa_missing_handler() -> bool:
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let s=b"{\"handler\":\"ok\"}"
+	let pos=sa_field(s:, obj: 0, name: b"handler")
+	if sa_handler(s:, obj: pos, edit dst: dst.as_mut_slice(), at: 0)!=2: return false
+	let missing=sa_field(s:, obj: 0, name: b"absent")
+	if missing!=s.len: return false
+	if sa_handler(s:, obj: missing, edit dst: dst.as_mut_slice(), at: 0)!=SA_FAIL: return false
+	if sa_handler(s:, obj: SA_FAIL, edit dst: dst.as_mut_slice(), at: 0)!=SA_FAIL: return false
+	return dst.as_slice().eq_at(0, b"ok")

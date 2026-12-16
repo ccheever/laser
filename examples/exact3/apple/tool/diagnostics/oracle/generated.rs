@@ -115,6 +115,18 @@ fn stream_cases(next: &mut impl FnMut() -> u32) -> u64 {
             rust_run("/bin/tool", &args, &status, &padded, err, ok, mode),
             "run mode {mode} out {padded:?} err {err:?} piece {piece}"
         );
+        // lib.rs artifact: the digest of a file read in windows of 64 to
+        // 256 bytes against sha2 over the whole file.
+        let data: Vec<u8> = (0..next() % 300).map(|_| bytes[next() as usize % bytes.len()]).collect();
+        let window = 64 * (1 + (next() % 4) as usize);
+        let (mut state, tail) = pieces::digest_in(&mut &data[..], window).unwrap();
+        let (mut d, mut revision, mut size) = ([0u8; 8], [0u8; 71], [0u64]);
+        let n = diag_k::at_artifact(b"/x", b"/x/a", &tail, &mut state, &mut d, &mut revision, &mut size).unwrap();
+        assert_eq!(
+            (n, std::str::from_utf8(&revision).unwrap().to_owned(), size[0]),
+            (1, format!("sha256:{:x}", <sha2::Sha256 as sha2::Digest>::digest(&data)), data.len() as u64),
+            "digest {data:?} window {window}"
+        );
         cases += 1;
     }
     cases
@@ -316,5 +328,5 @@ fn main() {
         count += 1;
     }
     let streams = stream_cases(&mut next);
-    println!("{{\"pieces\":{streams},\"trim\":{streams},\"gone\":{streams},\"run\":{streams},\"artifact_path\":{paths},\"root\":{paths},\"cache\":{paths},\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
+    println!("{{\"pieces\":{streams},\"digest\":{streams},\"trim\":{streams},\"gone\":{streams},\"run\":{streams},\"artifact_path\":{paths},\"root\":{paths},\"cache\":{paths},\"decoder\":{decoder},\"wire\":{count},\"app\":{count},\"command\":{count},\"dispatch\":{count},\"terminal\":{count},\"lossy\":{count},\"compile_display\":{compiled},\"compile_debug\":{compiled}}}");
 }

@@ -1,12 +1,50 @@
 # Clips audit response
 
-The two reviews examined the same implementations. The identifiers
-below refer to both reviews. The [ledger](coverage.csv) still counts
+## Independent audit at aa4e82d684
+
+**F1, Jacobi sign.** The [rotation oracle](oracle/rotations.rs) now
+blends [1, 0, 0, 0] and [-1, 0, 0, 0] at equal unit weights. Rust returned
+`3f7fffff 80000000 80000000 80000000`. The `theta_sign` mutation replaces
+the sign-bit check with a comparison against zero. It fails the rotations
+group because the last three words become positive zero.
+
+**F2, packed search.** The [stock reader](oracle/packed.rs) supplies
+eight samples of a 300,000-key linear channel. Tick i times seven has
+value i. At position one the four words are `36124925 00000000 00000000
+00000000`. [Native](oracle/generated.rs) and [Wasm](oracle/packed.mjs)
+both pass the full buffer to gcx_curve_sample. A named word reader also
+runs the same loop in [K replay](oracle/replay.lsrk) without a large local
+array. The `request_cap` edit from 34 to 20 fails packed_large. Both audit
+mutations failed their own groups under optimized native, ASan/UBSan
+and Pilot, after both unmodified groups passed.
+
+**F3, internal calls.** [The source gate](oracle/adapter/dispatch.py)
+requires an empty interpolation module, no macro invocation in clip.rs
+and direct forwarding from value_at, value_from and blend. Restoring
+the Rust readers in a separate copy must fail. A second, independent
+[probe](oracle/adapter/probe.rs) samples a named channel through Cursor.
+The bypass check requires that exact test to pass, record the interpolation
+call and then fail on a skipped gcx_interpolate. A public curves test can
+no longer stand in for the internal reader. See `reader_control` and
+`bypass` in [evidence](evidence.json).
+
+**Stock failures and dependencies.** [The control](oracle/controls.py)
+compares each suite against an untouched reference, including the Bun
+diagnostic and both sides of Belfry's load report. Both required packages
+must pass outright for rung 3. The two additional dependency failures
+remain visible with their original Cargo codes. Data types and codec
+and the two shader sources were refreshed from the merged providers.
+The three base files match snapshot 007. Rust still owns the coordinate
+spill buffer, the Data derive for motion and typed diagnostics.
+
+## Earlier reviews
+
+The [ledger](coverage.csv) still counts
 only curves and interpolation as complete. Motion remains partial
 because the integrated build retains Rust Data reflection, field
 serialization and conversion of the selected error to a Fragment.
 
-## Rotation mean
+### Rotation mean
 
 - **F1 / A2** — The old rotations did not distinguish a cross-term cutoff
   of 1e-6 from 1e-12. The replay now tests the adjacent binary64 words
@@ -56,7 +94,7 @@ crate is outside this ledger. Both generated runs use one million inputs.
 The public sample table remains an independent digest over the complete
 Rust word stream.
 
-The updated base files match snapshot 006. The check records the compiler
+The updated base files match snapshot 007. The check records the compiler
 pin from the environment. The [evidence](evidence.json) separates original
 test results from the early-return experiments and the supplemental sweep
 test. The [survivor table](mutation-survivors.tsv) explains every accepted

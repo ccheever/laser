@@ -21,7 +21,7 @@ Four source rows are complete and three Rust test files are replayed.
 | date, date::MONTHS, date::WEEKDAYS | date.lsrk, num_month, num_weekday | K stores English names and writes a zero-based selection. |
 | date::civil | num_civil | K returns NumDate with year, month and day. |
 | Shortest(f64), Shortest32(f32), Exponent(f64), Fixed(f64, usize), ShortestDebug(f64) | num_format with modes 0, 1, 2, 3, 4 respectively | Caller passes float bits by value and u32 fractional places. K owns digits and layout. Use mode 4 for both debug forms of ShortestDebug. |
-| Derived Debug on the four Display wrappers | num_debug | K formats the named tuple, including alternate pretty printing. |
+| Derived Debug on the four Display wrappers | num_debug | K formats both fields with the caller’s flags, including pretty and hexadecimal Debug. Fixed carries its count as u64. |
 | js, push_js | num_js, num_push_js | K writes JavaScript text from binary64 bits, starting at zero or appending. |
 | Piece, Piece::push_to | num_piece | K dispatches built-in tags. num_plan selects argument slots for host dispatch. |
 | Piece for str, String, Rc<str>, shared references | tag 0, byte range in borrowed UTF-8 | Caller keeps storage alive. References use the same descriptor as the referent. |
@@ -35,8 +35,28 @@ Four source rows are complete and three Rust test files are replayed.
 Lengths and indices fit u32. Input grammar accepts only ASCII, which
 excludes invalid UTF-8. Templates and strings require UTF-8 validation.
 Use round-to-nearest even with gradual underflow. Pass NaNs as integer
-bits. Writers use an exclusive destination slice. Only consume a new
+bits. Compare NaN results by class and every other parse result by
+bits, including both signs of zero. Writers use an exclusive destination slice. Only consume a new
 prefix on success. Discard unpublished output on an unexpected trap.
+
+## Debug fields
+
+`num_debug` takes the destination, float bits, mode, u64 count,
+flags, width, precision, alignment and Unicode fill scalar. Modes
+0 through 3 use tuple Debug. Mode 4 is the handwritten ShortestDebug
+layout, which ignores these options. Use u32::MAX to omit precision.
+As in num_error, alignment 0 is left, 1 right and 2 center. Numeric
+fields default to right alignment.
+
+The pinned Rust toolchain exposes both hex bits through the deprecated
+public `Formatter::flags()`. The adapter forwards this word. K uses bit
+values 1 for plus, 4 for alternate, 8 for sign-aware zero padding,
+16 for lower hex and 32 for upper hex. Rust's minus flag has no numeric
+effect. The regression tests exercise this encoding through the actual
+formatter. A toolchain change should recheck it. Width applies separately
+to the float and count. Float precision selects exact half-even rounding.
+Hex applies to the count alone. Its value can be the full usize::MAX on
+a 64-bit host regardless of the length of the printed tuple.
 
 ## Buffer contract
 
@@ -119,9 +139,9 @@ when the compiler executable, K source and generated shard bytes match.
 
 ## Scaffolding outside coverage
 
-The harness under `oracle/` excluding `adapter/` is 3,259 lines, including
+The harness under `oracle/` excluding `adapter/` is 4,212 lines, including
 the benchmark, runner helpers, mutations and K vector decoder. The Rust
-adapter is 262 lines. The top-level check.sh adds 54 lines.
+adapter is 274 lines. The top-level check.sh adds 55 lines.
 
 * `stock.sh`, `fixtures.py` and `harvest.rs` collect Rust answers. Generators,
   seeds and iterations stay in Rust and run serially for deterministic order.
@@ -144,8 +164,12 @@ adapter is 262 lines. The top-level check.sh adds 54 lines.
   extra comparisons run on native builds with normal and forced checks.
 * `observe.py` instruments a test copy of the generated bindings after
   each native call. `calls.rs` compares the adapter with stock Rust and
-  requires the intended K call for each probe. A second build substitutes
-  stock Rust for the adapter and must trip every call check.
+  requires the intended K call for each probe. It changes the selected
+  return value or output bytes and requires the answer to change.
+  A stock-only control checks skipped calls. Separate builds substitute
+  stock answers after evaluation at each adapter entry. An additional
+  adapter calls K and uses Rust's debug_tuple for Fixed. The check
+  requires a discard report specifically for Fixed Debug.
 * `results.py` requires version 2 reports with one complete entry for
   the requested file and a pass for every test in its source. Reusable
   receipts require this validation plus a matching content digest.
@@ -160,29 +184,30 @@ hole counts. Debug-only Rust assertions are outside the comparison.
 
 ## Mutation sweep
 
-The second audit's exploratory run used compiler dc92ac9b and the ten
-implementation files in the production join at 763df512. The update
-on 3214567e repeats the sweep only for `records.lsrk` and `piece.lsrk`.
-Its sample is in `oracle/plan-sweep.tsv`. The live gate retains the
-original Piece regressions at the corresponding new source locations. Run this from the crate directory
-with the same tool environment and a writable temporary directory.
+`oracle/kmutate.tsv` (dc92ac9b) and `oracle/plan-sweep.tsv` (3214567e)
+are historical seed inventories. Their old refusal totals contribute
+nothing to the evidence. The check runs the non-equivalent survivors,
+the timeout and the named seeds with two workers, stopping at the first
+refusing stage for each fault. Every live refusal needs a failing test
+or a binary record. The Rust answers in `oracle/vectors.lsrk` must
+match a fresh harvest byte for byte.
+
+The formatter sweep is separate. `oracle/text-sweep.json` binds the
+results to the compiler pin, the joined sources, tests, vectors,
+vendor files and scripts. The check verifies these hashes. Run the
+following only when refreshing changed formatter inputs. Inspect the
+survivors before recording the new manifest.
 
 ```bash
-for file in records utf8 js lib piece writer date text digits decimal; do
-    kmutate "$file.lsrk" --root "$PWD" --run 'bash oracle/trial.sh' \
-        --jobs 3 --timeout 45 --out "$TMPDIR/$file.tsv"
-done
+kmutate text.lsrk --root . --fast 'bash oracle/trial.sh text' \
+  --run 'bash oracle/trial.sh' --max 40 --jobs 1 --timeout 120 \
+  --out "$TMPDIR/text.tsv"
+cut -f1,2,4,5,6 "$TMPDIR/text.tsv" > oracle/text-sweep.tsv
+python3 oracle/sweep.py --record
 ```
 
-Each invocation first tests an unchanged copy. The command joins each
-private copy and runs the K tests with the committed Rust answers in
-`oracle/vectors.lsrk`. The normal check regenerates and compares this
-file byte for byte. `oracle/kmutate.tsv` records the initial sample in
-file order, omitting elapsed time, priority and the source line text.
-The sweep uses the tool's default limit of 40 mutations per file.
-A nonzero exit in that exploratory tool can include an invalid program.
-
-The live gate replays every initial survivor and timeout apart from
-the equivalent changes explained in `mutation-survivors.tsv`. It also
-runs the hand-selected seeds. Each refusal must name a failing K test
-or binary record. The record-only K module has no mutable expressions.
+Both commands in the sweep run on the unchanged control first. The fast
+stage selects only fixed formatter cases, followed when needed by all
+direct tests and literal Rust vectors. The exploratory tool treats a
+nonzero exit as refusal. The live gate separately checks actual failing
+test names. See `mutation-survivors.tsv` for equivalences.

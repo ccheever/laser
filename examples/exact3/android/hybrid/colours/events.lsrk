@@ -1,0 +1,86 @@
+// The scene lends IDs and role words. Preserve the explicit distinction
+// between node replacement, scope removal and an unrelated removal.
+@export_abi
+pub fn ah_scope_remove(table,scope,node: u32,present: bool) -> u32:
+	if table==scope: return 1
+	if table==node and not present: return 2
+	return 0
+
+@export_abi
+pub fn ah_colour_removed(table: u32,tables: Slice[u32]) -> u32:
+	if tables.len!=5: return 7
+	for i in 0..<5:
+		if table==tables[i]: return i
+	return 7
+
+// Interest bits are inherited accent and contrast text respectively.
+// The image symbol is an independent slot even if roles are absent.
+@export_abi
+pub fn ah_colour_interest(roles: Slice[u32],ink: u32) -> u32:
+	facets fuel
+	var mask: u32=0
+	if ink==8: return 3
+	if ah_role_follows_accent(role:ink): mask=1
+	for i in 0..<roles.len:
+		if roles[i]==8: return 3
+		if ah_role_follows_accent(role:roles[i]): mask=1
+	return mask
+
+// The background starts at the parent. Borders and text include self.
+@export_abi
+pub fn ah_colour_backdrop(role,slot: u32) -> u32:
+	if role!=8: return 0
+	if slot==4: return 2
+	return 1
+
+// A changed ancestor can also be its own subscriber. Use separate
+// bits in the same temporary radix tree. Do not mark the subscriber
+// as visited in the ancestor stream or the reverse.
+fn ah_colour_first(edit seen: Slice[u32],id,mask: u32) -> u32:
+	facets fuel
+	var row: FixedArray[u32,4]=fixed_new()
+	let present=ah_scope_store(op:0,id:,edit bank:seen,edit data:row.as_mut_slice())
+	if present==1 and (row[0]&mask)!=0: return 0
+	row[0]=row[0]|mask
+	return ah_scope_store(op:1,id:,edit bank:seen,edit data:row.as_mut_slice())
+
+// High word asks for a larger scratch tree, low word for output
+// space. On success high is zero and low is the count. The caller
+// discards a short draft and lends unchanged input for the retry.
+fn ah_wave_grow(n: u32) -> u64:
+	var size=2*as_u64(n)+2
+	if n<4: size=10
+	if size>0xffffffff: size=0xffffffff
+	if size==as_u64(n): return 0xffffffffffffffff
+	return (size<<32)|((size+2)/12)
+
+@export_abi
+pub fn ah_colour_wave(reverse,changed: Slice[u32],edit seen: Slice[u32],edit ids: Slice[u32]) -> u64:
+	facets fuel
+	if reverse.len==0 or reverse[0]>(reverse.len-1)/2: return 0xffffffffffffffff
+	if changed.len==0 or reverse[0]==0: return 0
+	if seen.len<4: return ah_wave_grow(n:seen.len)
+	var row: FixedArray[u32,4]=fixed_new()
+	let _=ah_scope_store(op:3,id:0,edit bank:seen,edit data:row.as_mut_slice())
+	var count: u32=0
+	for i in 0..<changed.len:
+		let fresh=ah_colour_first(edit seen:,id:changed[i],mask:1)
+		if fresh==0: continue
+		if fresh!=1: return ah_wave_grow(n:seen.len)
+		let range=ah_accent_members(rev:reverse,ancestor:changed[i])
+		let start=as_u32(range>>32)
+		for j in 0..<as_u32(range):
+			let id=reverse[2+2*(start+j)]
+			let publish=ah_colour_first(edit seen:,id:,mask:2)
+			if publish==0: continue
+			if publish!=1: return ah_wave_grow(n:seen.len)
+			if count>=ids.len: return (as_u64(seen.len)<<32)|as_u64(count+1)
+			ids[count]=id
+			count+=1
+	return as_u64(count)
+
+// A whole snapshot records only overrides. An absent or inherited
+// scope never removes a previously supplied row in this operation.
+@export_abi
+pub fn ah_scope_capture(scheme,accent: u32) -> bool:
+	return scheme!=0 or accent!=0

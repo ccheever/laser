@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/measure.rs,246,src,partial,2,measure.lsrk cache.lsrk,K forms span keys and selects style and width. K owns measurement rollover and eviction. Inline-text tested. Host provides platform metrics and trait dispatch.
+android/hybrid/src/measure.rs,246,src,complete,2,measure.lsrk cache.lsrk boot.lsrk ../shared/paragraph_api.lsrk,K forms span keys and selects style and width. K owns rollover and eviction and the paragraph callback. K selects inline runs. Host provides platform metrics and trait dispatch.
 android/hybrid/src/measure/tests.rs,146,test,replayed,2,measure.lsrk cache.lsrk,Every request and outcome checked against native K. Initial keys per case also replayed on three builds and Wasm.
 android/hybrid/src/jni_measure.rs,426,src,complete,2,jni_measure.lsrk,Exception order local-ref release fallback and thread attachment requests are K decisions. Host performs the requested VM calls.
-android/hybrid/src/tier2_text.rs,380,src,partial,2,tier2_text.lsrk,K selects stack names updates revision and encodes glyph deltas. Engine shaper and JNI setup remain in Rust.
-android/hybrid/tests/custom_fonts.rs,355,test,untouched,0,,Compiler admission and shaping require the session and Android bridge.
-android/hybrid/tests/tier2_text.rs,576,test,untouched,0,,Kotlin source checks and window lifecycle have no complete replay.
+android/hybrid/src/tier2_text.rs,380,src,complete,2,tier2_text.lsrk boot.lsrk ../shared/shaper_api.lsrk ../shared/faces_api.lsrk,K selects stack names updates revision and encodes glyph deltas. K owns face cursor and session callback order. The Tier-2 adapter links the Android text owner's K. K requests engine and JNI setup. Host supplies platform handles and performs operations.
+android/hybrid/tests/custom_fonts.rs,355,test,partial,0,measure.lsrk tier2_text.lsrk,Text requests and Android shaper registration exercised. Hello plan admission and serialization test calls only the compiler and core-link.
+android/hybrid/tests/tier2_text.rs,576,test,partial,0,tier2_text.lsrk boot.lsrk,Face deltas and session boot run against K. The final Kotlin and JNI source contract has no executable K input.

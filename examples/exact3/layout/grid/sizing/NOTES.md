@@ -18,10 +18,20 @@ s.limit_steps to debug work and answers Collect with contributions.
 The frame must retain the owner across yields and discard it on reset.
 Contribution spans follow Rust: an empty span is filed in its own
 length-0 group, which Rust visits after the singles, and a baseline
-contribution reads only the start of its span. K refuses a reversed span,
-which Rust files and panics on later. Track range queries require
+contribution reads only the start of its span. A reversed span is filed
+as Rust files it, with length 0: in the length-0 group when nonflexible,
+in the flexible group otherwise. Track range queries require
 initialized endpoints. A missing positioned edge or simple allocation
 failure returns GD_SZ_MISSING outside i32.
+
+### Index panics (after the fourth audit)
+
+* The owner has a new method, `fault(edit dst: Slice[u64]) -> bool`. After
+  any call that answers false or GD_SZ_NIL where Rust indexes past a row
+  (`need`, `intrinsic`, `contribute`, `area`, or `step` result 5), it
+  gives that row's length and the index. The adapter performs that index,
+  so the panic carries Rust's own message. A poisoned session answers
+  false. No shared declaration changes.
 
 ### Fourth audit: owner protocol and checks to change
 

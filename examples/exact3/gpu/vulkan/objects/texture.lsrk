@@ -1,0 +1,88 @@
+// provider ../core/convert.lsrk
+// provider ../core/profile.lsrk#gv_clamp_anisotropy
+
+// Admitted TextureDesc, levels and presentation determine a 2D image.
+@export_abi
+pub fn gv_objects_texture(edit q: Slice[u64]) -> u32:
+	if q.len<21: return 3
+	let fmt=as_u32(q[2])
+	let usage=as_u32(q[3])
+	let samples=as_u32(q[4])
+	q[8]=1
+	q[9]=as_u64(gv_convert(kind: 0, value: fmt))
+	q[10]=q[0]
+	q[11]=q[1]
+	q[12]=1
+	q[13]=q[6]
+	q[14]=q[5]
+	if q[5]==0: q[14]=1
+	q[15]=as_u64(gv_convert(kind: 1, value: samples))
+	q[16]=0
+	q[17]=as_u64(gv_texture_usage(fmt:, samples:, usage:, presentation: as_u32(q[7])))
+	q[18]=0
+	q[19]=0
+	if (usage&16)!=0: q[19]=1
+	q[20]=0
+	return 0
+
+// Ordinary view or explicit mip range. Return sampled and attachment
+// ordinals (zero absent). Equal ordinals denote one owned handle.
+@export_abi
+pub fn gv_objects_view(edit q: Slice[u64]) -> u32:
+	if q.len<18: return 3
+	let usage=q[1]
+	q[7]=1
+	q[8]=q[2]
+	if q[2]==0: q[8]=1
+	else: q[7]=5
+	q[9]=1
+	if q[0]==4: q[9]=2
+	q[10]=0
+	q[11]=0
+	q[12]=q[3]
+	q[13]=0
+	q[14]=0
+	q[15]=0
+	q[16]=0
+	q[17]=as_u64(gv_convert(kind: 0, value: as_u32(q[0])))
+	if q[4]!=0:
+		q[11]=q[5]
+		q[12]=q[6]
+		q[13]=1
+		q[14]=1
+		q[15]=1
+		q[16]=q[6]
+		return 0
+	if (usage&36)!=0:
+		q[13]=1
+		q[14]=1
+		q[15]=1
+		q[16]=q[3]
+	if (usage&8)!=0 and (q[13]==0 or q[3]>1):
+		q[15]+=1
+		q[14]=q[15]
+		if q[13]==0: q[16]=1
+	return 0
+
+@export_abi
+pub fn gv_objects_sampler(edit q: Slice[u64]) -> u32:
+	if q.len<22: return 3
+	let address=as_u64(gv_convert(kind: 11, value: as_u32(q[0])))
+	let effective=gv_clamp_anisotropy(enabled: as_u32(q[6]), limit: as_u32(q[7]), requested: as_u32(q[8]))
+	q[9]=as_u64(gv_convert(kind: 12, value: as_u32(q[1])))
+	q[10]=as_u64(gv_convert(kind: 12, value: as_u32(q[2])))
+	q[11]=as_u64(gv_convert(kind: 13, value: as_u32(q[3])))
+	q[12]=1107296256
+	q[13]=address
+	q[14]=address
+	q[15]=address
+	q[16]=0
+	if effective>1: q[16]=1
+	q[17]=as_u64(f32_to_bits(f64_to_f32(u32_to_f64(effective))))
+	q[18]=q[4]
+	q[19]=0
+	if q[4]!=0: q[19]=as_u64(gv_convert(kind: 8, value: as_u32(q[5])))
+	q[20]=q[4]
+	q[21]=0
+	if q[1]==1 or q[2]==1 or q[3]==1: q[21]=1
+	return 0

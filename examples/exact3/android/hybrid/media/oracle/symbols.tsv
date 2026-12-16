@@ -1,21 +1,21 @@
 file	line	class	was	became	result	seconds	source
-media/symbols.lsrk	13	1	x==SVG_ZERO	false	refused	20	if x==SVG_ZERO: return sc_byte(edit dst:,pos:p,c:48)
-media/symbols.lsrk	16	1	<	<=	SURVIVED	17	if x-near<small and near-x<small:
-media/symbols.lsrk	17	1	near>=2147483648.0	false	refused	21	if near>=2147483648.0: return sc_copy(edit dst:,pos:p,s:b"2147483647")
-media/symbols.lsrk	25	1	and	or	refused	18	while end>0 and tmp[end-1]==48: end-=1
-media/symbols.lsrk	26	1	==	!=	refused	21	if end>0 and tmp[end-1]==46: end-=1
-media/symbols.lsrk	26	1	end>0 and tmp[end-1]==46	true	refused	19	if end>0 and tmp[end-1]==46: end-=1
-media/symbols.lsrk	33	1	a<s.len	false	refused	17	while a<s.len:
+media/symbols.lsrk	13	1	x==SVG_ZERO	false	refused	4	if x==SVG_ZERO: return sc_byte(edit dst:,pos:p,c:48)
+media/symbols.lsrk	16	1	<	<=	SURVIVED	6	if x-near<small and near-x<small:
+media/symbols.lsrk	17	1	near>=2147483648.0	false	refused	4	if near>=2147483648.0: return sc_copy(edit dst:,pos:p,s:b"2147483647")
+media/symbols.lsrk	25	1	and	or	refused	4	while end>0 and tmp[end-1]==48: end-=1
+media/symbols.lsrk	26	1	==	!=	refused	4	if end>0 and tmp[end-1]==46: end-=1
+media/symbols.lsrk	26	1	end>0 and tmp[end-1]==46	true	refused	4	if end>0 and tmp[end-1]==46: end-=1
+media/symbols.lsrk	33	1	a<s.len	false	refused	5	while a<s.len:
 media/symbols.lsrk	42	1	<	<=	refused	1	for i in 0..<path.segments:
-media/symbols.lsrk	45	1	==	!=	refused	18	if kind==4:
-media/symbols.lsrk	45	1	kind==4	true	refused	18	if kind==4:
-media/symbols.lsrk	56	1	j!=off	true	refused	18	if j!=off: p=sc_byte(edit dst:,pos:p,c:44)
-media/symbols.lsrk	59	1	p==start	false	refused	20	if p==start: return 0
-media/symbols.lsrk	59	1	==	!=	refused	20	if p==start: return 0
-media/symbols.lsrk	69	1	==	!=	refused	19	if n==SC_NONE or m==SC_NONE: return 0
-media/symbols.lsrk	70	1	n==SC_SHORT or m==SC_SHORT	false	refused	21	if n==SC_SHORT or m==SC_SHORT: return SC_SHORT
-media/symbols.lsrk	72	1	or	and	refused	21	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
-media/symbols.lsrk	72	1	<=	<	refused	19	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
-media/symbols.lsrk	72	1	not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO	false	refused	18	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
-media/symbols.lsrk	72	1	not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO	true	refused	19	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
-media/symbols.lsrk	84	1	p==SC_SHORT	false	refused	20	if p==SC_SHORT: return p
+media/symbols.lsrk	45	1	==	!=	refused	4	if kind==4:
+media/symbols.lsrk	45	1	kind==4	true	refused	4	if kind==4:
+media/symbols.lsrk	56	1	j!=off	true	refused	4	if j!=off: p=sc_byte(edit dst:,pos:p,c:44)
+media/symbols.lsrk	59	1	p==start	false	refused	4	if p==start: return 0
+media/symbols.lsrk	59	1	==	!=	refused	4	if p==start: return 0
+media/symbols.lsrk	69	1	==	!=	refused	4	if n==SC_NONE or m==SC_NONE: return 0
+media/symbols.lsrk	70	1	n==SC_SHORT or m==SC_SHORT	false	refused	4	if n==SC_SHORT or m==SC_SHORT: return SC_SHORT
+media/symbols.lsrk	72	1	or	and	refused	4	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
+media/symbols.lsrk	72	1	<=	<	refused	4	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
+media/symbols.lsrk	72	1	not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO	false	refused	4	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
+media/symbols.lsrk	72	1	not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO	true	refused	6	if not box.ok or box.width<=SVG_ZERO or box.height<=SVG_ZERO: return 0
+media/symbols.lsrk	84	1	p==SC_SHORT	false	refused	5	if p==SC_SHORT: return p

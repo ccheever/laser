@@ -52,10 +52,10 @@ recording programs. The real Cargo overlay replaces the three modules
 and links generated bindings, checks the three test files byte for byte,
 then runs unmodified assertions with the actual tools.
 
-The generated native probe compares eight results for each of one million
+The generated native probe compares eleven results for each of one million
 iterations at seed 0x5e1ec7. The inputs include duplicates, escapes, malformed
 JSON, comment boundaries, symbol-like byte sequences, excluded ranges and
-mixed whitespace. The iterations share a generator and are not independent
+mixed whitespace, Cargo artifacts, TOML assets and renderer policy. The iterations share a generator and are not independent
 samples of every API. The Wasm and three-arm replay uses the finite corpus
 and private state tests. The host builds themselves require Apple tooling.
 
@@ -68,8 +68,8 @@ those profile overrides before building the actual workspace.
 
 ## Faults and missed cases
 
-The deterministic sweep samples up to four mutations per implementation
-file. It does not exhaust the possible edits. Header and Unicode data
+The original deterministic sweep sampled up to four mutations per
+implementation file. The audit refresh samples 40 for each changed corpus. It does not exhaust the possible edits. Header and Unicode data
 contain no eligible expressions. Two early set mutations stopped making
 progress and were terminated by PID. These are process failures, not
 mismatched answers. Subsequent sweeps cap CPU time. The per-file reports
@@ -208,13 +208,13 @@ repeat then hit a separate Swift resting-offset precondition. The
 pre-edit records are in oracle/controls/update6.json. The launcher now
 uses the lane's scratch root for the Rust tests' temporary files.
 
-## Final linked checks on 3214567e
+## Pre-audit linked checks on 3214567e
 
 The unmodified world filters passed all 23 tests and both nested mounts.
 The simulator test passed again. Its stock comparison has the same
 matched outputs on both pins. The fresh Apple suite passed 645, failed
 seven and ignored 333 across 69 suites. All seven failures match the
-stock set. Rung 3 remains blocked and the checker exits nonzero.
+stock set. The pre-audit checker exited nonzero on that set.
 
 The first full macOS run and its repeat each passed 127 cases, failed
 one and ignored 77. The AppKit probe after a 0.2-second wait also
@@ -231,3 +231,40 @@ Without catalogue_inputs the normal join built 338 sources. A scratch
 experiment bypassed the rename after asserting byte equality and built
 all 353. This is not a passing full root check. See
 [join.json](oracle/controls/join.json) and the request in NOTES.md.
+
+## Independent audit follow-up
+
+See [the response](AUDIT-RESPONSE.md) for each reproduction and the
+guard tests. The Rust-only parser oracle in scratch extracts both world
+metadata functions and the Cargo filename selection from the pinned
+source. Only the file read and process output are supplied in memory.
+The fixed observations still call the original functions through a
+filesystem fixture. The generated grammar includes missing and wrong
+types, inline and array-of-table examples, either rendering dependency,
+invalid syntax, duplicate keys, Unicode escapes and raw CR. The
+archive probes vary reason, target, extension and final line ending.
+
+On the new adapter, a sparse 268,435,454-byte input needs a 4,096-word
+initial event loan. The text loan still has the input length. Dense
+inputs may require several passes. This trades repeat parsing on growth
+for smaller loans and a representable ABI length. The 100,000-admission
+benchmark rerun measured 1.054 ms median for K and 5.938 ms for Rust
+over nine pairs, with process peak RSS of 2,899,968 and 3,014,656 bytes
+respectively. The timing concerns asset admission alone.
+
+The native group build also passed with RUST_TREE, EXACT3_BASE and
+LANE_ROOT unset. The no-lane replay passed 412 cases per native arm.
+This machine ran macOS arm64. Linux execution remains unverified.
+The earlier TOML join issue is resolved. The current [shared build
+probe](oracle/controls/join-current.json) found a separate duplicate
+numeric implementation in canvas and the engine vendor. The same
+graph with only canvas omitted built 408 sources including world.
+
+The post-audit comparison exited 0. The linked world filter passed 23
+tests and two nested mounts. The macOS dependent passed 128 tests and
+ignored 77. The Apple suite passed 645, ignored 333 and reproduced the
+same seven failures as unmodified Rust. The earlier Bun 1.4.5 package
+is now a dangling cache link. The separate simulator rerun hit the same
+Bun 1.4.2 asset bake refusal as stock, before the binary assertions.
+[The audit response](AUDIT-RESPONSE.md) distinguishes the rerun from
+the earlier complete simulator comparison.

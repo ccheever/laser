@@ -22,3 +22,35 @@ fn slot_extent(view:&Derived,limit:u32)->usize {
         view.slots.len()
     }
 }
+
+fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
+    let mut output=vec![];
+    match mode{
+        0=>index.neighbors(id,|_|true,&mut output),
+        1=>index.neighbors(id,|j|j>id,&mut output),
+        _=>index.neighbors(id,|j|j>id||j%2!=0,&mut output),
+    }
+    output
+}
+
+type ProbeCold=ColdNeighbors;
+
+fn apply_probe(read:&JointRead<Joint3D>,list:&mut Vec<(Entity,Joint3D)>,known:bool,limit:u32,
+    mut event:impl FnMut(Entity,Joint3D,bool,ManifoldKey))->Result<(),StepError>{
+    if known{return read.apply(list,|_,_,_|Ok(()));}
+    // ORIGINAL JOINT CHECKS
+    read.apply(list,|e,j,add|{
+        let [a,b]=j.endpoints;
+        event(e,j,add,boundary::key(Pair::new(a,b)?,u32::MAX-1,e.index));
+        Ok(())
+    })
+}
+
+type SavedProbe=SavedPairs<ManifoldMeta3D>;
+
+fn observe_endpoint(mut proxy:Proxy)->bool{
+    let body=proxy.body;
+    let collider=proxy.collider;
+    // ORIGINAL ENDPOINT
+    proxy.body.endpoint_moves
+}

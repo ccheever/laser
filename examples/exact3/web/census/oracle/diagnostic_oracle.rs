@@ -131,3 +131,21 @@ fn admission_sample(site:u32,i:u32,word:&str,checks:&mut Comparisons) {
         assert_eq!(k::web_census_hatch_message(b"x",b"\xff",&mut dst).unwrap(),-2);
     }
 }
+
+// Every Unicode scalar in isolation, after a base letter and next to
+// a control. Rust's char and str Debug formats differ on apostrophes.
+fn generated_quoted() {
+    let mut checks=Comparisons::default();
+    let mut dst=[0;64];
+    for c in (0..=0x10ffff).filter_map(char::from_u32) {
+        let mut bytes=[0;4];
+        let word=c.encode_utf8(&mut bytes);
+        let other=format!("x{word}\n");
+        let expected=format!("{word:?}, {other:?}");
+        let data=format!("{word}{other}");
+        let spans=[0,word.len() as u32,word.len() as u32,other.len() as u32];
+        let n=k::web_census_quoted(data.as_bytes(),&spans,&mut dst).unwrap();
+        checked_eq!(checks.quoted,&dst[..usize::try_from(n).unwrap()],expected.as_bytes(),"{c:?}");
+    }
+    report_checks!(checks,quoted);
+}

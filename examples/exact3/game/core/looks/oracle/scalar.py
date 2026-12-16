@@ -18,9 +18,15 @@ def index():
     return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
                    for part in ('banks','meter'))
 
-def codec():
-    return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
-                   for part in ('records','shapes','values'))
+def codec(*,isolated=False):
+    records=internal(core/'shared/records.lsrk')
+    if isolated:
+        # The seeded codec workspace ends with the original diagnostic
+        # records. Sorting and field iteration are separate consumers.
+        at=records.index('record GdsFragment:')
+        records=records[:at]+records[at:].split('\n\n',1)[0]+'\n'
+    return records+'\n'+''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
+                                 for part in ('shapes','values'))
 
 def replay():
     lines = (here/'scalar.txt').read_text().splitlines()

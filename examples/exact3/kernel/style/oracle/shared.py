@@ -32,10 +32,13 @@ def imports(work,run,laser,arms,execute):
 def waiting():
     """Recompute waiting sizes from the group ledgers without counting a file twice."""
     import csv
+    from ledger import rows
+    with open('coverage.csv') as aggregate:
+        assert list(csv.DictReader(aggregate))==rows(), 'refresh coverage with python3 -B oracle/ledger.py'
     sizes={}
     with open("GROUPS.tsv") as stream:
         for group in csv.DictReader(stream,delimiter="\t"):
-            owner=Path('.') if group['group']=='storage' else Path(group['group'])
+            owner=Path(group['group'])
             with (owner/'coverage.csv').open() as table:
                 for row in csv.DictReader(table):
                     if row['status']=='partial':
@@ -101,13 +104,114 @@ def linked(work,run,laser,arms,body):
         faults={name:(case,a,b) for name,case,a,b in csv.reader(stream,delimiter='\t')}
     linker=runpy.run_path('shared/vendor.py')
     out={}
+    import sweep_inputs
+    checksum=Path('vendor/base/snapshot/007/checksum.lsrk').read_text()
+    fnv=checksum.split('@export_abi\n',1)[1].split('\n\n',1)[0]
+    assert fnv.startswith('pub fn base_fnv64(')
+    assert Path('shared/linked/byte_keys.lsrk').read_text().startswith(fnv+'\n\n')
+    enums=Path('vendor/kernel/schema/enums.lsrk').read_text()
+    physical='fn sc_physical('+enums.split('fn sc_physical(',1)[1].split('\n\n',1)[0]
+    assert physical+'\n\n' in Path('shared/linked/font_rows.lsrk').read_text()
+    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','entry_parsers'}
+    swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
+    grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
+    assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
+    for key,reader,count in [('grid_wire','ks_gw_check',64),('role_sheet','ks_rs_render',48),
+                             ('gradient_ramp','ks_rc_render',30),('variables','ks_tv_css',35),
+                             ('animation','ks_tc_parse',30),('byte_keys','ks_bk_sequence',12),
+                             ('borders','ks_br_stock',24),('box_controls','ks_cs_stock',18),
+                             ('effect_link','ks_el_stock',24),('font_rows','ks_fr_case',36),
+                             ('geometry','ks_geo_stock',17),
+                             ('arc_ranges','ks_ar_stock',40),
+                             ('family','ks_fa_stock',24),
+                             ('dispatch','ks_ds_stock',32),
+                             ('equivalence','ks_eq_stock',80),
+                             ('hold_rows','ks_hr_stock',12),
+                             ('block_pool','ks_bp_stock',8),
+                             ('entry_parsers','ks_ep_stock',48)]:
+        client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
+        expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
+        assert len(expected)==count
+        for i,raw in enumerate(expected):
+            data=bytes.fromhex(raw)
+            if key in ('grid_wire','gradient_ramp'):
+                assert data[0]==i
+                if key=='gradient_ramp':
+                    assert (len(data)-1)%8==0
+                    if i>=12: assert len(data)==225
+            elif key=='geometry':
+                assert data[0]==i and len(data)==2+data[1]+(4 if i<8 else 20 if i<12 else 24)
+            elif key=='arc_ranges':
+                assert data[:2]==bytes(divmod(i,4)) and len(data)==20+data[3] and data[2]<0x67
+            elif key=='family':
+                assert data[0]==i and data[1]<=6 and len(data)==4+data[2]+(0 if data[3]==255 else data[3])
+            elif key=='dispatch':
+                assert data[0]==i//8 and len(data)>=5+data[1] and data[-1]==10
+            elif key=='equivalence':
+                assert data[:2]==bytes(divmod(i,20)) and data[3] in (0,1)
+                j=4
+                for _ in range(2):
+                    assert data[j]<=36 and 0<data[j+1]<=32
+                    end=j+2+9*data[j+1]
+                    assert end<=len(data) and all(data[k]<=3 for k in range(j+2,end,9))
+                    j=end
+                assert j==len(data)
+            elif key=='hold_rows':
+                assert data[0]==i and len(data)==1+20*48
+                for j in range(1,len(data),20):
+                    assert all(x<limit for x,limit in zip(data[j:j+4],(4,6,6,5)))
+                    assert all(0<x<=27 for x in data[j+4:j+8])
+                    assert all(x<=6 for x in data[j+8:j+20:2])
+                    assert all(x<4 or x==255 for x in data[j+9:j+20:2])
+            elif key=='block_pool':
+                assert data[0]==i and len(data)==1+40*12
+                for j in range(1,len(data),12):
+                    assert all(x<limit for x,limit in zip(data[j:j+4],(3,5,5,4)))
+                    assert all(0<x<=16 for x in data[j+4:j+7])
+                    assert all(x<=5 for x in data[j+7:j+12])
+            elif key=='entry_parsers':
+                assert data[:2]==bytes(divmod(i,6)) and data[2] in (0,1) and len(data)>7
+            elif key=='font_rows':
+                assert len(data)==144 and data[0]==i
+                assert data[1]<=1 and data[2]<4 and data[3]<=1
+                for offset,count in [(16,12),(48,23)]:
+                    assert sum(bin(b).count('1') for b in data[offset:offset+32])==count
+            elif key=='box_controls':
+                assert len(data)==102 and data[:2]==bytes(divmod(i,3))
+            elif key=='effect_link':
+                assert len(data)>=3 and data[0]==i//12 and data[1] in (0,1,2,3,255)
+            elif key=='borders':
+                assert data[0]==i and 0<data[1]<len(data)-2
+                if i%2:
+                    last=bytes.fromhex(expected[i-1])
+                    assert data[1:2+data[1]]==last[1:2+last[1]]
+            elif key=='byte_keys':
+                assert data[0]==i and len(data)==241
+                for j in range(48):
+                    op,arg,serial,value,refs=data[1+5*j:6+5*j]
+                    assert op in (0,1,2) and arg<(6,12,j)[op]
+                    assert serial<=48 and value<=48 and refs<=48
+                    assert (serial!=0)==(value!=0)==(refs!=0)
+            elif key=='animation':
+                assert data[0]==i//5 and data[1] in (0,1) and data[2]<=len(data)-3
+                assert (len(data)>3+data[2])==bool(data[1])
+            elif key=='variables':
+                assert data[0]==i//7 and int.from_bytes(data[1:3],'little')<=len(data)-3
+            elif i==0:
+                assert data==b'\0'
+            elif i<=44:
+                assert data[:2]==bytes([1,i-1])
+            else:
+                assert 1<data[0]<=6
+            arg=''.join('\\x%02x'%b for b in data)
+            assert client.count(f'{reader}(b"{arg}")')==1,(key,i)
     for path in linker['files']():
         key=path.stem
         folder=work/('consumer_'+key)
         folder.mkdir(exist_ok=True)
         (folder/'api.lsrk').write_text(linker['module'](body,[key]))
         test=folder/'client.lsrk'
-        shutil.copy('shared/oracle/'+key+'_tests.lsrk',test)
+        test.write_text(runpy.run_path("shared/oracle/clients.py")["tests"](key))
         wasm=folder/'client.wasm'
         raw=json.loads(run(laser,'test',test,'--json'))
         assert raw['ok'] and raw['arms']==arms and raw['passed']>0
@@ -117,6 +221,11 @@ def linked(work,run,laser,arms,body):
         assert len(cases)==raw['passed']
         module=folder/'api.lsrk'
         original=module.read_text()
+        if key in swept:
+            plan=sweep_inputs.verify(key,original,test.read_text())
+            swept.remove(key)
+        else:
+            plan=None
         case,a,b=faults.pop(key)
         assert original.count(a)==1 and a!=b,(key,case)
         try:
@@ -128,13 +237,24 @@ def linked(work,run,laser,arms,body):
             module.write_text(original)
         out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,refused=[case],
                       approved=proof['checks_elided'],residual=proof['checks_emitted'])
-    assert not faults
+        if plan:
+            out[key]['fast_sweep']=plan
+    assert not faults and not swept
     return out
 
 
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
+    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","entry_parsers"):
+        example=stock/"kernel/style/examples"/(key+"_stock.rs")
+        shutil.copy(Path("shared/oracle")/(key+".rs"),example)
+        try:
+            raw=cargo("stock","run","-p","exact-kernel-style","--example",example.stem)
+        finally:
+            example.unlink(missing_ok=True)
+        assert raw==(Path("shared/oracle")/(key+".txt")).read_text()
+        stage[key+"_records"]=len(raw.splitlines())
     jobs = [
         ('client', 'linked', '517a30e5', ['columns', 'box', 'text', 'property']),
         ('retained', 'retained', '5e1ec7ed', ['nonempty', 'equal', 'changed', 'text_pixels']),

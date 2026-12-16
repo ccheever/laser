@@ -28,4 +28,12 @@ The host imports the same DbBinding rows and binary search as doubles. K selects
 
 Three source-only fixture tests also run in a separate module. The harvest step extracts the original bodies and redirects their searches through base_find on the original manifest, Swift and Kotlin text. Each result is compared with Rust. All three copies fail when that K search is skipped. The two ignored Swift cases still fail to compile against the stock source.
 
-The runner compares the 33 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+## Third audit
+
+The reviewer could not rerun this crate within the available budget. The fresh archive passed both targets, the generated comparison, enabled tests, dependent tests and bypass trials. K now renders channel and trigger diagnostics, including the reminder ID refusal. The adapter retains typed projections and external dispatch. The two ignored Swift tests were rerun separately on both stock and overlay. Both builds stop at ExactNotifications.swift line 72 because Some is undefined. The two source rows and tests.rs remain partial. swift_tests.rs remains untouched.
+
+The new buffer test checks growth from 2^31 to u32::MAX.
+
+For N2 I refreshed schema/validate, door/owner and door/storage and compared the vendored files to their upstream sources. These unused copies are outside oracle/order. The base refresh reported snapshot 007.
+
+The inventory checks 34 adapter call sites. In scratch, deleting each call separately failed the inventory. Keeping the call and substituting a default answer failed the input hash check before compilation. The live bypass trial separately forces an early default return at each K binding or dispatch code. Each directed K fault failed a named Wasm test. The full control still runs all three laser test arms, both Lean targets and Wasm.

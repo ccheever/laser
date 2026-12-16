@@ -105,6 +105,13 @@ fn public_entries() {
     println!("{:?}", export::package_short_name("@exact/media"));
     println!("{:?}", export::type_string(&TypeRef::Bool, &Default::default()));
     println!("{}", codegen::swift_type(&TypeRef::Bool, true));
+    // Cross loan boundaries within a word, on a separator and inside UTF-8.
+    for suffix in ["lower", "-lower", "🍎lower"] {
+        let text = "a".repeat(65535) + suffix + &"b".repeat(131072);
+        let result = codegen::pascal_slug(&text);
+        println!("{} {} {}",result.len(), &result[65532..65542],
+                 result[65542..].bytes().all(|c| c == b'b'));
+    }
     println!("{}", codegen::pascal_slug("scan-demo"));
     println!("{}", local::view_tag("local/scan", "camera-view"));
     println!("{} {}", valid_scheme("scan+demo"), valid_scheme("3bad"));

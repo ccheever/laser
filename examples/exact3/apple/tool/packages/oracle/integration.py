@@ -95,8 +95,7 @@ def collect():
 def launch(command,name):
     log=work/(name+'.log')
     env=os.environ.copy()
-    if os.environ.get('LANE_ROOT'):
-        env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
+    env['TMPDIR']=str(work.parent)
     home=work/'home'
     home.mkdir(exist_ok=True)
     env.setdefault('CARGO_HOME',str(Path.home()/'.cargo'))
@@ -214,7 +213,7 @@ def install():
     f=src/'local.rs'
     txt=f.read_text()
     a=txt.index('        let grants = access')
-    b=txt.index('        for view in plan.views',a)
+    b=txt.index('        super::calls::adapter(',a)
     c=txt.index('        for name in schema',b)
     d=txt.index('        result.graph.select',c)
     projected=txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:]
@@ -230,7 +229,8 @@ def install():
         ('            for provider in &self.providers {','            args.extend(libs)','jobs')]:
         start=projected.index(first)
         projected=projected[:start]+(adapter/(file+'.rs')).read_text()+projected[projected.index(last,start):]
-    f.write_text(projected)
+    import loans
+    f.write_text(loans.install(projected))
 
     f=src/'sdk.rs'
     txt=f.read_text()
@@ -258,7 +258,7 @@ def install():
     a=txt.index('        let dependencies = tool')
     b=txt.index('        let plist = path',a)
     txt=txt[:a]+"""        let output=tool(&["otool","-arch",arch,"-L",input])?;
-        let dependencies=super::bridge::write(|dst|
+        let dependencies=super::bridge::validated(|dst|
             super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst));
 """+txt[b:]
     a=txt.index('        let (base, rpath)')

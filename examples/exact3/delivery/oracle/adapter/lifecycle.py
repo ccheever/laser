@@ -1,7 +1,7 @@
 def install_lifecycle(body,here,read,write):
     b=read("boot")
     b=b[:b.index("    pub fn suspend(")]+(here/"lifecycle.rs").read_text()+b[b.index("    pub fn mark_healthy("):]
-    b=b[:b.index("    pub(crate) fn report_unhealthy_launch(")]+(here/"report.rs").read_text()+b[b.index("    fn change_boot("):]
+    b=b[:b.index("    pub(crate) fn report_unhealthy_launch(")]+(here/"report.rs").read_text()+b[b.index("    fn demote("):]
     b=body(b,"    fn owned_attempt<",'''
         if !self.owns(Some(id),boot.activation){return Err(Error::StaleBoot);}
         pending(boot,id)''')
@@ -38,8 +38,8 @@ def install_lifecycle(body,here,read,write):
         if fields[2]==0{self.pending=None;}
         if fields[3]==0{self.failed_recovery=None;}
         Ok(())'''))
-    r=body(read("record"),"    pub fn targets_floor(",'''
-        delivery_k::record::del_record_floor(self.targets_floor,self.active.map_or(0,|r|r.id.sequence)).unwrap()''')
+    r=read("record")
+    r=r[:r.index("    pub fn targets_floor(")]+r[r.index("    pub(crate) fn same_recovery("):]
     r=body(r,"    pub fn selection(",'''
         if delivery_k::record::del_record_selection(self.active.is_some(),false).unwrap(){
             ActiveRelease::Staged(self.active.unwrap().id)

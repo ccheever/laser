@@ -1,53 +1,58 @@
-"""Test four seeded variants of every fragment, and bind the result to its full graph."""
-import csv, os, hashlib, subprocess, json, tempfile
+"""Retain unchanged per-source results with the inputs and pin that produced them."""
+import hashlib,json,os,shutil,subprocess
 from pathlib import Path
-
-files=Path('order').read_text().split()
-report=Path('oracle/mutations.json')
-command=['kmutate','SOURCE','--root','.', '--max','4','--jobs','2','--seed','147',
-         '--run','bash check.sh fault','--out','RESULT.tsv']
+import selected,piece,boundaries,logprobe,log_retry
 
 def fingerprint():
-    sources=[Path(p) for p in files]
+    sources=[Path(p) for p in Path('order').read_text().split()]
     sources+=list(sorted(Path('vendor/base').glob('*.lsrk')))
-    sources += [Path(p) for p in ['order','../process/policy.lsrk','oracle/replay.lsrk','oracle/vectors.json',
-                                  'oracle/traces.py','oracle/fault.py','oracle/probe.cjs','oracle/vectors.py','check.sh']]
-    return {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources} | {
+    sources+=[Path(p) for p in ['order','../process/policy.lsrk','../types.lsrk','check.sh']]
+    sources+=[p for p in sorted(Path('oracle').rglob('*')) if p.is_file()
+              and p.suffix in ('.py','.lsrk','.cjs','.rs','.json') and not p.name.endswith('-faults.json')
+              and p.name!='retries.json']
+    return {str(p):selected.digest(p) for p in sources} | {
         'compiler':subprocess.check_output([os.environ['LASER'],'--version'],text=True).strip()}
 
-def audit():
+def source(folder):
+    from vectors import stage
+    stage(folder)
+    shutil.copyfile(os.environ.get('LO_STORAGE_TYPES','../types.lsrk'),folder/'types.lsrk')
+    lines='\n'.join(Path(p).read_text() for p in Path('order').read_text().split()).splitlines()
+    return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))
+
+def extra_tests():
+    return '\n'.join(p.read_text() for p in sorted(Path('oracle').glob('*_test.lsrk')))
+
+def prior():
+    report=Path('oracle/mutations.json')
+    data=json.loads(report.read_text())
+    # The original order and fast command remain reproducible in isolation.
+    frozen=Path('oracle/history')
+    names=(frozen/'order').read_text().split()
+    assert list(Path('order').read_text().split()[:len(names)])==names
+    assert set(data['results'])==set(names)
+    names.remove('retention.lsrk')
     before=fingerprint()
-    if report.exists():
-        data=json.loads(report.read_text())
-        if data['inputs']==before and data['command']==command and set(data['results'])==set(files):
-            return data['results']
-    results={}
-    env=dict(os.environ,LO_STORAGE_POLICY=str(Path('../process/policy.lsrk').resolve()))
-    with tempfile.TemporaryDirectory() as temp:
-        for source in reversed(files):
-            path=Path(temp)/(source+'.tsv')
-            cmd=command.copy()
-            cmd[1]=source
-            cmd[-1]=str(path)
-            print(' '.join(cmd),flush=True)
-            p=subprocess.run(cmd,env=env,text=True,capture_output=True)
-            print(p.returncode,p.stdout[-1000:],p.stderr[-500:],flush=True)
-            assert p.returncode in (0,1) and path.exists()
-            rows=list(csv.DictReader(path.open(),delimiter='\t'))
-            assert len(rows)==4 and all(r['result'] in ('refused','SURVIVED') for r in rows)
-            results[source]=rows
-    assert before==fingerprint()
-    report.write_text(json.dumps(dict(command=command,inputs=before,results=results),indent=2)+'\n')
-    return results
+    for file,sha in data['inputs'].items():
+        if file in ('order','oracle/fault.py','retention.lsrk'):
+            assert selected.digest(frozen/Path(file).name)==sha
+        else:
+            assert before[file]==sha,file
+    faults=[r for file in names for r in data['results'][file]]
+    survivors=[f for f in faults if f['result']!='refused']
+    checks=boundaries.verify(survivors,report)
+    return dict(files=names,compiler=data['inputs']['compiler'],refused=len(faults),
+                boundary_tests=checks,command=' '.join(data['command']))
 
 def verify():
-    results=audit()
-    faults=[r for p in files for r in results[p]]
-    assert len(faults)==len(files)*4
-    survivors=[f for f in faults if f['result']!='refused']
-    import boundaries
-    detected=boundaries.verify(survivors,report) if survivors else []
-    return dict(first_pass=len(faults)-len(survivors),boundary_tests=detected,command=' '.join(command),fragments=len(files),refused=len(faults))
-
-if __name__=='__main__':
-    print(verify())
+    original=prior()
+    results={}
+    for key in [*piece.parts,*logprobe.parts]:
+        data=selected.audit(key)
+        rows=data['rows']
+        survivors=[r for r in rows if r['result']=='SURVIVED']
+        import retry
+        checks=(log_retry if key in logprobe.parts else retry).verify(key,survivors)
+        results[key]=dict(refused=len(rows),additional_checks=checks,command=' '.join(data['command']),
+                          record=selected.digest(Path('oracle',key+'-faults.json')))
+    return dict(prior=original,changed=results)

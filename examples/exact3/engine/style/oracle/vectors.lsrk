@@ -171,50 +171,74 @@ pub fn test_es_number_16_1() -> bool:
 	var t: FixedArray[u32, 1280]=fixed_new()
 	return (es_parse(s: b"{\x22x\x22:{\x22\x5cud83d\x5cude00\x22:1}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
 pub fn test_es_number_17_0() -> bool:
-	var b: FixedArray[u8, 329]=fixed_new()
-	var t: FixedArray[u32, 1316]=fixed_new()
-	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:\x22\x5cu+041\x22}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
 pub fn test_es_number_17_1() -> bool:
 	var b: FixedArray[u8, 320]=fixed_new()
 	var t: FixedArray[u32, 1280]=fixed_new()
-	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+	return (es_parse(s: b"{\x22x\x22:\x22\x5cu+041\x22}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
 pub fn test_es_number_18_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22\x5cu+041\x22:1}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_18_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:{\x22\x5cu+041\x22:1}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_19_0() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:\x22\x5cud800\x5cu+c00\x22}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_19_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:\x22\x5cud800\x5cu+c00\x22}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
+pub fn test_es_number_20_0() -> bool:
+	var b: FixedArray[u8, 329]=fixed_new()
+	var t: FixedArray[u32, 1316]=fixed_new()
+	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_20_1() -> bool:
+	var b: FixedArray[u8, 320]=fixed_new()
+	var t: FixedArray[u32, 1280]=fixed_new()
+	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
+pub fn test_es_number_21_0() -> bool:
 	var b: FixedArray[u8, 331]=fixed_new()
 	var t: FixedArray[u32, 1324]=fixed_new()
 	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
-pub fn test_es_number_18_1() -> bool:
+pub fn test_es_number_21_1() -> bool:
 	var b: FixedArray[u8, 322]=fixed_new()
 	var t: FixedArray[u32, 1288]=fixed_new()
 	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
-pub fn test_es_number_19_0() -> bool:
+pub fn test_es_number_22_0() -> bool:
 	var b: FixedArray[u8, 333]=fixed_new()
 	var t: FixedArray[u32, 1332]=fixed_new()
 	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
-pub fn test_es_number_19_1() -> bool:
+pub fn test_es_number_22_1() -> bool:
 	var b: FixedArray[u8, 324]=fixed_new()
 	var t: FixedArray[u32, 1296]=fixed_new()
 	return (es_parse(s: b"{\x22x\x22:[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
-pub fn test_es_number_20_0() -> bool:
+pub fn test_es_number_23_0() -> bool:
 	var b: FixedArray[u8, 830]=fixed_new()
 	var t: FixedArray[u32, 3320]=fixed_new()
 	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
-pub fn test_es_number_20_1() -> bool:
+pub fn test_es_number_23_1() -> bool:
 	var b: FixedArray[u8, 821]=fixed_new()
 	var t: FixedArray[u32, 3284]=fixed_new()
 	return (es_parse(s: b"{\x22x\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
-pub fn test_es_number_21_0() -> bool:
+pub fn test_es_number_24_0() -> bool:
 	var b: FixedArray[u8, 836]=fixed_new()
 	var t: FixedArray[u32, 3344]=fixed_new()
 	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
-pub fn test_es_number_21_1() -> bool:
+pub fn test_es_number_24_1() -> bool:
 	var b: FixedArray[u8, 827]=fixed_new()
 	var t: FixedArray[u32, 3308]=fixed_new()
 	return (es_parse(s: b"{\x22x\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==true
-pub fn test_es_number_22_0() -> bool:
+pub fn test_es_number_25_0() -> bool:
 	var b: FixedArray[u8, 842]=fixed_new()
 	var t: FixedArray[u32, 3368]=fixed_new()
 	return (es_parse(s: b"{\x22rows\x22:{\x221\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false
-pub fn test_es_number_22_1() -> bool:
+pub fn test_es_number_25_1() -> bool:
 	var b: FixedArray[u8, 833]=fixed_new()
 	var t: FixedArray[u32, 3332]=fixed_new()
 	return (es_parse(s: b"{\x22x\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:{\x22a\x22:1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", edit buf: b.as_mut_slice(), edit t: t.as_mut_slice())!=0)==false

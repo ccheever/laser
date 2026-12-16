@@ -54,6 +54,9 @@ def run(name, args, options=()):
     summaries=[re.findall(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',chunk,re.M) for chunk in chunks]
     counts=[x[-1] for x in summaries if x]
     result=dict(command=' '.join(cmd),status=p.returncode,suites=len(counts),passed=sum(int(x[0]) for x in counts),failed=sum(int(x[1]) for x in counts),ignored=sum(int(x[2]) for x in counts),nested_reports=sum(len(x)-1 for x in summaries if x))
+    result['incomplete']=len(chunks)-len(counts)
+    result['infrastructure_errors']=[line for line in data.splitlines()
+        if line.startswith("error: ") and not re.match(r"error: (test failed, to rerun pass |\d+ targets? failed:)",line)]
     if p.returncode:
         excerpts=re.findall(r'^---- [^\n]* stdout ----.*?(?=\n---- |\nfailures:|\Z)',data,re.M|re.S)
         details=[line for line in data.splitlines() if line.startswith('error: Bun ')]
@@ -69,13 +72,20 @@ def check(full):
     results['world']=run('world-tests',['-p','exact-apple-tool','--lib','build::world::'])
     if os.uname().sysname=='Darwin':
         results['plant']=run('plant',['-p','exact-apple-tool','--test','plant_life_world'],['--ignored'])
-    else: results['plant']=dict(skipped='Requires Xcode and iOS Simulator SDK')
-    results['macos']=run('macos',['-p','exact-macos','--no-fail-fast'])
-    if full: results['apple']=run('apple',['-p','exact-apple-tool','--no-fail-fast'])
+        results['macos']=run('macos',['-p','exact-macos','--no-fail-fast'])
+        if full: results['apple']=run('apple',['-p','exact-apple-tool','--no-fail-fast'])
+    else:
+        results['plant']=dict(skipped='Requires Xcode and iOS Simulator SDK')
+        results['macos']=dict(skipped='Requires AppKit')
+        if full: results['apple']=dict(skipped='Full suite requires Swift and Apple SDKs')
+    for name, result in results.items(): result['name']=name
     report=dict(signature=signature(),tests=list(results.values()),claimed=False)
     (work/'integration.json').write_text(json.dumps(report,indent=2)+'\n')
     return results
 if __name__=='__main__':
     import sys
     result=check('full' in sys.argv)
-    if any(x.get('status',0) for x in result.values()): sys.exit(1)
+    if 'full' in sys.argv:
+        from controls import gate
+        print(gate.verify(list(result.values())))
+    elif any(x.get('status',0) for x in result.values()): sys.exit(1)

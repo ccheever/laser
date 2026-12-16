@@ -26,8 +26,11 @@ the named shared files beside a consumer in scratch. The compiler
 requires sibling basenames. Each publication has a result in
 [checks.tsv](shared/checks.tsv). The check verifies the catalog against
 the group assignments, waiting paths, exports and sibling tests.
-The paint end walk is the first integrated consumer. The other modules
-have import tests pending caller migration. Use the [caller contracts](EXPORTS.md#caller-contracts)
+For source pairs from different fragments, use the
+[mapped operations](EXPORTS.md#independent-source-endpoints).
+They preserve both coordinates while enforcing byte bounds.
+The paint end walk, bidi and CSS use seven shared modules in
+completed source files. Use the [caller contracts](EXPORTS.md#caller-contracts)
 for sibling dependencies, optional values and lifetime rules.
 
 ## Integrated scope
@@ -38,19 +41,84 @@ links the K modules and stages the integrated Rust callers. The
 per-group coverage tables name the behavior exercised at each rung.
 The planned interface below is wider than the current bindings.
 See each group's oracle/native.txt for the measured engine exports.
-Native owners are built separately.
+The joined source includes all six owners. The full check also
+builds each native owner binding separately for the Rust callers.
+
+The [record transport test](oracle/row_probe.py) writes and reads all
+380 fields of the 78 frozen records across a sibling import. Use the
+[explicit import recipe](PLAN.md#shared-data-and-linkage). The separate
+[inline stack](core/inline.lsrk) uses its own private backing row.
+The K function commits a live prefix by depth and accepts the next
+operation on a fresh loan. No borrowed pointer survives a call. The integrated
+item owner holds its own stack. [Query tests](queries.json) compare the
+borrowed operations and full-width edges with the Rust implementation.
 
 | Group | Work in K | Rust still needed |
 |---|---|---|
 | Core | Grapheme and line scans, pause, publication, work and page decisions | Module root, typed queues, future polling and projection to public vectors |
-| Flow | Run splitting, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
-| Bidi | Explicit embedding, sequence rules, level and visual operations, CSS break decisions | Run and isolate indexes, fast path and output vectors |
+| Flow | Run splitting, inline stack, borrowed edge search, decoration, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
+| Bidi | Direction, sequence and isolate storage, level and visual operations, CSS projection and break decisions | Polling, typed output and external segmentation metadata |
 | Itemize | Script and shaping decisions | Shaper calls, glyph responses and range storage |
 | Prepare | Paragraph splitting, intrinsic breaks and preparation decisions | Suspended preparation and typed caches |
 | Paint | Piece placement, extents, end scans and cluster sums | Emission, shape replies and line construction |
 | Selection | Widths, tab stops, hyphen and balance decisions | Selector, exclusion provider, prefix tables and pending measurements |
 | Walk | Candidate summaries, precision guard and tight-width search | Borrowed visitor, run lookup and measurement callbacks |
 | Edit | Styled splice, admission, offset shifts and convergence bounds | Restart state, rollback, suffix publication and release |
+
+## Reproducing the combined check
+
+Run `./check.sh build` to build just the joined K program. Supply
+`LASER`, `LASER_LEAN_CHECK` and `LASER_CACHE_DIR`. This works in a
+clean Laser checkout with no Rust sources. It uses the same
+[assembly and build](oracle/groups.py) as the combined check. It
+verifies the program with Lean and builds it in release mode for
+native64 and wasm32. It compiles the native C output with Clang.
+It runs no tests, invokes neither Cargo nor rustc and leaves the
+evidence files unchanged. The builder checks the production sources
+on disk against the files included by the core, shared and group
+assemblies. An omitted group, an unlisted production file or a missing
+owner declaration fails the build before compilation.
+
+The output directory is `exact-text-build` under the first available
+of `ENGINE_SCRATCH`, `CARGO_TARGET_DIR` and `TMPDIR`, falling back to
+`/tmp`. Use absolute paths. Inspect `joined.lsrk`, `joined.o` and
+`joined.wasm` there. The command prints the source digest and Lean
+counts after both builds succeed.
+
+Run `./check.sh` with the lane environment. Each group runs from a
+scratch copy in dependency order. The group scripts regenerate the
+Rust vectors and replay every positive suite. The check then builds
+the joined graph, the import probes and the staged Rust suites, and
+reruns the generated corpus and ABI fault controls.
+
+Only previously refused mutations are eligible for reuse. The
+[ledger](mutation-checks.json) binds the lead's results to the exact
+mutant, ordered positive suites, verifier, pins, host and vendored
+files. The flow check validates its own [directed tests](flow-directed.json)
+against joined code and recorded inputs in scratch. Bidi compiles
+each family of faults together with unchanged controls. The lead
+checks the resulting program and counts from that run. Every positive
+suite runs again. The [sample manifest](sample-inputs.json) keeps the
+original flow labels for the lead's inline and edge samples. The
+inline program dropped a prefix of unrelated flow declarations.
+Its retained test bytes and both sets of vectors are checked again.
+
+For a changed K file or changed vectors, set `TMPDIR` to the completed
+check directory. Use `python3 oracle/mutate.py 16 core/edges` for that
+file, or `python3 oracle/shared_mutate.py 5 flow` for the shared flow
+module. Both drivers require explicit file names, cap each sample at
+40 and use one worker. The fast stage compiles the fixed vectors with
+Lean and the native development backend. It stops at the first wrong
+answer. Only faults that get past this stage reach the full command.
+For owner-only modules the runner compiles the Rust observer once and
+links it with each changed K library. Neither path rerecords Rust.
+
+Inspect every survivor. Extend the cases or document equivalence
+before replacing the file's rows in its mutation-sample.tsv. Preserve
+the first seven columns of results.tsv and prefix the path with its
+group. Run `python3 oracle/sample_check.py --record core/edges` with
+the same file key to check the results against the current inputs and
+save their hashes. The next combined run verifies those hashes.
 
 ## Public Rust surface
 
@@ -135,7 +203,7 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `Items::items` | `te_items_items` | Item builder and flow |
 | `Items::utf16_offset` | `te_items_utf16_offset` | Item builder and flow |
 | `Items::push_text` | `te_items_push_text` | Item builder and flow |
-| `Items::push` | `te_items_push` | Item builder and flow |
+| `Items::push` | `TeItemsOwner.insert` | Item builder and flow |
 | `Items::push_bidi_edge` | `TeItemsOwner.append` with virtual_edge and bidi controls | Item builder and flow |
 | `AtomicCell` | `TeAtomicCell` | Item builder and flow |
 | `Cell` | `TeCell` | Item builder and flow |
@@ -286,7 +354,11 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 
 Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
 for paired timings and `./check.sh profile` for the separate whitespace
-allocation comparison. The default check also runs the seeded native
+allocation comparison. The benchmark links the generated owners
+twice. The timed executables use the ordinary allocators. The memory
+runs count Rust and C requests and check return to the initial live
+total. A separate scan checks the owned allocator outside the samples.
+The default check also runs the seeded native
 comparison in [generated.json](generated.json) and the forced early
 returns in [skips.json](skips.json). Run just the generator with
 `./check.sh generated`. The skip check builds its own copy of the
@@ -300,8 +372,10 @@ packages and tests. Generated bindings, compiled outputs and caches belong
 there. See [research.md](research.md) for study limits and local helpers.
 The short offer buffer test compares NaN by class. Numerical replay
 compares all other floating results by bits, including signed zero.
-Coverage uses the brief's split-on-newline counts, including the empty final
-segment in each file. The total is 12,687 source lines and 4,280 test lines.
+The lead counts newline bytes across all 37 paths, giving 12,663
+source lines and 4,267 test lines. The inventory also accepts an older
+group count with the final empty field. The [report](REPORT.md) gives
+the physical line totals for every path.
 
 The native [scanner](core/windows.lsrk) keeps its absolute byte cursor,
 token offsets and counts in u64. Rust holds one immutable str for the
@@ -331,7 +405,7 @@ by item index. K owns the shape indices and byte index contents. Whitespace mode
 and normal-collapse APIs also build using sibling imports. The normal
 collapse result borrows the input or requests space for an owned string.
 
-The standalone TeItemsOwner holds its UTF-8 bytes, TeItem rows, inline
+The integrated TeItemsOwner holds its UTF-8 bytes, TeItem rows, inline
 stack and UTF-16 offsets. The owner refuses an incorrect release queue,
 reserves before handoff and permits only matching retirement steps.
 A failed in-progress append invalidates the private session. The Rust
@@ -348,26 +422,23 @@ has independent tests. K uses layout's release queue to select immediate
 or deferred handoff. The live Rust queue services generic drops until
 the item, itemization and preparation groups supply typed K tables.
 
-For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
-LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR. Set LASER_PIN to the compiler
-revision when running outside the lane environment. Use the pinned compiler
-and the locked offline registry. For a standalone K build run
-`TMPDIR="$scratch" python3 oracle/assemble.py` with an existing absolute
-scratch directory and build engine.lsrk there. No Rust checkout is needed
-for that assembly. Use `TMPDIR="$scratch" python3 oracle/groups.py` for
-the complete landed native unit. In that scratch directory run
-`"$LASER" verify joined.lsrk --target=native64 --lean --json` followed by
-`"$LASER" build joined.lsrk --target=native64 --lean --release --emit-abi joined`.
-Each stateful owner builds in a separate closed unit. The full check records the exact commands, input
-digests, both pins and the tiny-arena regression probe in evidence.json.
+For a separate checkout running the full check, also export absolute
+`RUST_TREE` and `CARGO_TARGET_DIR`. Set `LASER_PIN` to the compiler
+revision outside the lane environment. Use the pinned compiler and
+the locked offline registry. The full check records the commands,
+input digests, both pins and the tiny-arena probe in [evidence.json](evidence.json).
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-Across the nine oracle directories there are 2,348 lines of Rust
-recording and test code, 696 of timing and memory measurement and
-991 of Rust adapters. The harness has 3,021 lines of Python including
-staging templates, 1,906 of K replay and probes, 104 of native export
-lists, 38 of C headers and 17 of JavaScript. The nine check scripts
-have 150 lines. Each run records fresh little-endian
+The oracle directories contain 1,622 lines of Rust under adapter/
+and 4,935 other Rust lines, including the timing harnesses. There
+are 5,393 Python lines including staging templates, 2,612 K replay
+and probe lines, 139 native export names, 38 C header lines, 11 C
+lines and 34 JavaScript lines. The nine check scripts total 176
+lines. Each full run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
-Set EXACT_UCD_DIR only with the complete pinned external data. The check
+The six local Unicode conformance tests run through the K window
+scanner and direction owner. [Case-specific faults](skips.json)
+exercise 15 calls across those tests. The four external tests remain
+ignored in a default run. Set EXACT_UCD_DIR only with the complete
+pinned external data. The check
 verifies its listed digests before running the additional four cases.

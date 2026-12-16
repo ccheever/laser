@@ -18,7 +18,7 @@ def tests():
 
     return base+'\n'+Path('oracle/round2_regressions.lsrk').read_text()
 
-def replay(work,files):
+def replay(work,files,repeat_faults=False):
     work.mkdir(parents=True,exist_ok=True)
     for p in [*Path('vendor/base').glob('*.lsrk'),*Path('vendor/contract').glob('*.lsrk'),
               Path('../types.lsrk'),Path('oracle/vendor/web/sanitize/sanitize.lsrk')]:
@@ -26,10 +26,10 @@ def replay(work,files):
     stage(work)
     units={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}
     from pressure import limited
-    from fingerprint import digest
+    from fingerprint import digest,verified
     base=Path('oracle/audit/round2')
     inputs=digest(work,tests())
-    assert inputs==(base/'inputs.sha256').read_text().strip(),inputs
+    record=verified(work)
     boundary=tests()+'\n'
     def extra_for(parts):
         return boundary+limited(parts['pointer.lsrk'])
@@ -58,6 +58,8 @@ def replay(work,files):
         return None
     report['wasm']=run(units)
     assert report['wasm']
+    if not repeat_faults:
+        report['retested']=record['retested']
     equivalent={key(r) for r in table(Path('mutation-survivors.tsv')) if r['reason'].strip()}
     for f in files or Path('round2.order').read_text().splitlines():
         faults=table(base/(f+'.tsv'))
@@ -71,6 +73,9 @@ def replay(work,files):
         for row in faults:
             if row['result']=='refused': continue
             assert row['result']=='SURVIVED' and row['file']==f
+            if not repeat_faults:
+                assert any(tuple(entry[:4])==key(row) for entry in report['retested'])
+                continue
             lines=units[f].splitlines(keepends=True)
             i=int(row['line'])-1
             before=lines[i]

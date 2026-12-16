@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess
 from basecheck import check_base
+from replay import joined
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).absolute()
 work = target / "session-pair"
@@ -46,8 +47,7 @@ def build(root, name):
     abi = work / name
     if abi.exists():
         shutil.rmtree(abi)
-    raw = "".join(re.sub(r"(?m)^from .*\n", "", (root / f).read_text()) + "\n"
-                  for f in (root / "order").read_text().splitlines())
+    raw = joined(root)
     src.write_text(raw)
     report["sources"][name] = hashlib.sha256(raw.encode()).hexdigest()
     run(root, laser, "build", src, "--symbol-prefix", name + "_", "--release", "--lean",

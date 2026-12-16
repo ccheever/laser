@@ -1,0 +1,30 @@
+@export_abi
+pub fn test_sc_directory_ranges() -> bool:
+	var row: FixedArray[ScAuthored,1]=fixed_new()
+	var bad: FixedArray[ScAuthored,2]=fixed_new()
+	var rows: FixedArray[ScStored,2]=fixed_new()
+	let args=ScOperands(a: 44,b: 6,c: 0,d: 0,e: 0,f: 0,g: 0,h: 0)
+	let cap: u64=18446744073709551615
+	row[0]=ScAuthored(tag: 18,key_end: 2,blob_end: 5,args:)
+	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: cap-5,key: 2,blob: 3,capacity: cap): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 2,src: row.as_slice(),begin: 0,key: 2,blob: 3,capacity: 5): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: bad.as_slice(),begin: 0,key: 0,blob: 0,capacity: 0): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 6,key: 0,blob: 0,capacity: 5): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 0,key: 6,blob: 0,capacity: 5): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 0,key: 2,blob: 2,capacity: 5): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 0,key: 2,blob: 4,capacity: 5): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 0,key: 3,blob: 2,capacity: 5): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 0,key: 2,blob: 4,capacity: 6): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 1,src: row.as_slice(),begin: 0,key: 2,blob: 4294967293,capacity: 4294967295): return false
+	let r=rows[1]
+	if r.begin!=cap-5 or r.key_end!=cap-3 or r.end!=cap or r.line.tag!=18 or r.line.args.a!=44: return false
+	row[0]=ScAuthored(tag: 19,key_end: 0,blob_end: 0,args:)
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 0,capacity: 0): return false
+	row[0]=ScAuthored(tag: 4,key_end: 0,blob_end: 1,args:)
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 4294967296,capacity: 4294967296): return false
+	row[0]=ScAuthored(tag: 4,key_end: 0,blob_end: 0,args:)
+	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 8,key: 0,blob: 0,capacity: 8): return false
+	if sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 4294967294,capacity: 4294967294): return false
+	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 0,key: 0,blob: 4294967295,capacity: 4294967295): return false
+	if not sc_store_line(edit rows: rows.as_mut_slice(),at: 0,src: row.as_slice(),begin: 7,key: 4294967296,blob: 3,capacity: 4294967306): return false
+	return rows[0].begin==7 and rows[0].key_end==4294967303 and rows[0].end==4294967306

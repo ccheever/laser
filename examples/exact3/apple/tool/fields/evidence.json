@@ -1,0 +1,322 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "inventory": {
+    "files": 9,
+    "lines": 5199,
+    "rungs": {
+      "1": 4,
+      "2": 5
+    },
+    "sha256": "3ab3056e21052a1bf189338cb19e50cbd43332fb295a2119e407b408b01046f6"
+  },
+  "sha256": "72d52ded3c6a3c9f82c12348928fd904ad368f35cff323f034d16dd3199cd156",
+  "rung1": {
+    "command": "laser build fields.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "approved": 766,
+    "residual": 428
+  },
+  "rung2": {
+    "vectors": 628,
+    "categories": {
+      "budget": 102,
+      "xctest": 28,
+      "operations": 1,
+      "sample": 1,
+      "product": 82,
+      "states": 1,
+      "names": 1,
+      "diagnostic": 33,
+      "notes": 52,
+      "launch": 44,
+      "plan": 25,
+      "queue": 16,
+      "slider": 2,
+      "swift": 22,
+      "exit": 56,
+      "keyboard": 51,
+      "walk": 30,
+      "traits": 81
+    },
+    "oracle": "./check.sh harvest",
+    "rust_build": "cargo test --offline --locked -p exact-apple-tool --test fields --no-run --message-format=json",
+    "vectors_sha256": "ddfb6611bc730e800d1ddd40f0d303804a003181d13013c0257ddcf3d697eed6",
+    "command": "laser test suite.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 887,
+    "wasm": {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o fields.wasm",
+      "approved": 3470,
+      "residual": 450,
+      "passed": 887
+    },
+    "generated": {
+      "command": "rustc --edition=2021 -Awarnings -O generated.rs -L native=. -l static=fields -o generated && ./generated",
+      "seed": "519900030a11",
+      "results": {
+        "xctest": {
+          "accepted": 563777,
+          "refused": 436223
+        },
+        "swift": {
+          "accepted": 242812,
+          "refused": 757188
+        },
+        "symbols": {
+          "accepted": 312452,
+          "refused": 687548
+        },
+        "link_map": {
+          "accepted": 202067,
+          "refused": 797933
+        }
+      }
+    },
+    "mutations": {
+      "command": "./check.sh audit",
+      "files": 9,
+      "equivalent": 1,
+      "refused": 71
+    },
+    "sdk": {
+      "command": "./check.sh sdk",
+      "compiled": [
+        "slider-0",
+        "slider-42",
+        "ios_keyboard_resize",
+        "ios_keyboard_no_observers",
+        "ios_keyboard_race_seed",
+        "ios_keyboard_stale_hide",
+        "keyboard_partial_width",
+        "keyboard_stale_end",
+        "keyboard_forced_blur",
+        "keyboard_refocus",
+        "keyboard_subtree",
+        "keyboard_retired",
+        "keyboard_local_focus",
+        "keyboard_forwarded",
+        "keyboard_tag",
+        "keyboard_inactive",
+        "keyboard_search_ancestry",
+        "keyboard_duplicate",
+        "keyboard_hidden",
+        "ios_keyboard_no_kb"
+      ],
+      "exit": 0,
+      "executed_on_simulator": false,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "host": "macOS-27.2.1-arm64-arm-64bit",
+      "sha256": "2eec20c7e2e3c17c190fc205b5a99bf6e35723e2bb234dc5094a064bf771af0f"
+    }
+  },
+  "rung3": {
+    "passed": false,
+    "reason": "Only selected providers linked. See integration.json for exclusions and failures.",
+    "evidence": {
+      "claimed": false,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "library": {
+        "command": "laser build adapter/fields.lsrk --release --lean --static-lib adapter/libfields.a --emit-abi adapter/abi",
+        "approved": 455,
+        "residual": 264
+      },
+      "stock": {
+        "targets": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields --test simulator --test slider --test ios_keyboard_resize -- --test-threads=1",
+          "exit": 0,
+          "suites": 4,
+          "failures": [],
+          "passed": 20,
+          "failed": 0,
+          "ignored": 40,
+          "filtered": 0
+        },
+        "lib": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+          "exit": 101,
+          "suites": 1,
+          "failures": [
+            "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+          ],
+          "passed": 423,
+          "failed": 1,
+          "ignored": 43,
+          "filtered": 1,
+          "output": "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+        },
+        "dependent": {
+          "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+          "exit": 101,
+          "suites": 14,
+          "failures": [
+            "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+          ],
+          "passed": 127,
+          "failed": 1,
+          "ignored": 77,
+          "filtered": 0,
+          "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due"
+        }
+      },
+      "linked": {
+        "targets": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields --test simulator --test slider --test ios_keyboard_resize -- --test-threads=1",
+          "exit": 0,
+          "suites": 4,
+          "failures": [],
+          "passed": 20,
+          "failed": 0,
+          "ignored": 40,
+          "filtered": 0,
+          "calls": {
+            "native": 2,
+            "native_hints": 9
+          }
+        },
+        "lib": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+          "exit": 101,
+          "suites": 1,
+          "failures": [
+            "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+          ],
+          "passed": 423,
+          "failed": 1,
+          "ignored": 43,
+          "filtered": 1,
+          "output": "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])",
+          "calls": {
+            "literal_string": 337,
+            "native": 908,
+            "native_hints": 144
+          }
+        },
+        "dependent": {
+          "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+          "exit": 0,
+          "suites": 14,
+          "failures": [],
+          "passed": 128,
+          "failed": 0,
+          "ignored": 77,
+          "filtered": 0,
+          "calls": {
+            "native": 2916,
+            "native_hints": 329,
+            "literal_string": 1492
+          }
+        }
+      },
+      "excluded": "terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "command": "./check.sh integrate",
+      "bypass": {
+        "positive": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 0,
+          "suites": 1,
+          "failures": [],
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 0,
+          "calls": {
+            "native_hints": 1,
+            "native": 1,
+            "literal_string": 2
+          },
+          "trace_accepted": true
+        },
+        "native_hints": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 0,
+          "suites": 1,
+          "failures": [],
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 0,
+          "calls": {
+            "native": 1,
+            "literal_string": 2
+          },
+          "trace_accepted": false
+        },
+        "native": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 0,
+          "suites": 1,
+          "failures": [],
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 0,
+          "calls": {
+            "native_hints": 1,
+            "literal_string": 2
+          },
+          "trace_accepted": false
+        },
+        "literal_string": {
+          "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+          "exit": 0,
+          "suites": 1,
+          "failures": [],
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 0,
+          "calls": {
+            "native_hints": 1,
+            "native": 1
+          },
+          "trace_accepted": false
+        }
+      },
+      "parity": false,
+      "identity": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit",
+        "library": "ba2800ce9aa619a810f319c649dd3c13c342a7ecbbc99d7c4becd6da31dc8dea",
+        "adapter": "7fb33a646f5e5d450b040b7227f8a49fe208423f58b81988d86d31f10f1b1c32"
+      },
+      "isolated": {
+        "stock": {
+          "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+          "exit": 0,
+          "suites": 1,
+          "failures": [],
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 5
+        },
+        "linked": {
+          "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+          "exit": 0,
+          "suites": 1,
+          "failures": [],
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 5
+        }
+      },
+      "bypasses_refused": 3,
+      "new_failures": {
+        "targets": [],
+        "lib": [],
+        "dependent": []
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+from "text.lsrk" import base_find, base_validate
+
+// Expected errors identify the missing marker. Never publish a short prefix.
+fn at_navigation_extract(src, begin, finish, header, footer: Slice[u8], skip: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(src)!=as_u64(src.len): return -3
+	let first=base_find(s: src, needle: begin, start: 0)
+	if first<0: return -1
+	var pos=as_u32(first)
+	if skip: pos+=begin.len
+	let last=base_find(s: src, needle: finish, start: pos)
+	if last<0: return -2
+	let n=as_u32(last)-pos
+	let need=as_u64(header.len)+as_u64(n)+as_u64(footer.len)
+	if need>as_u64(dst.len): return -4
+	for i in 0..<header.len: dst[i]=header[i]
+	for i in 0..<n: dst[header.len+i]=src[pos+i]
+	let end=header.len+n
+	for i in 0..<footer.len: dst[end+i]=footer[i]
+	return as_i64(need)
+
+@export_abi
+pub fn at_navigation_animation(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_navigation_extract(src:, begin: b"#if NAVIGATION || ALERTS\n", finish: b"\n#endif\nfinal class SessionView:", header: b"import UIKit\n\n", footer: b"\n", skip: true, edit dst:)
+
+@export_abi
+pub fn at_navigation_departing(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_navigation_extract(src:, begin: b"    func clearDepartingLayers() {", finish: b"\n  #else\n    @inline(__always) func clearDepartingLayers()", header: b"import UIKit\n\nextension SessionView {\n", footer: b"\n}\n", skip: false, edit dst:)
+
+@export_abi
+pub fn at_navigation_scene(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return at_navigation_extract(src:, begin: b"  final class SceneContent: UIView {", finish: b"\n#endif", header: b"import UIKit\nfunc bindLinkDestination(_: SessionView, _: UIView) {}\n", footer: b"\n", skip: false, edit dst:)

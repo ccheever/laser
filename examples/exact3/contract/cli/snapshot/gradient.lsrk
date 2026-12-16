@@ -1,0 +1,46 @@
+// A stop is the affine function fraction * box_length + pixels.
+// Store only anchors. An omitted run is consumed left to right using
+// the original left anchor and the exact f64 expression from the CLI.
+pub record CliSnapshotPosition:
+	fraction: f64
+	pixels: f64
+
+fn cli_snapshot_rises(a, b: CliSnapshotPosition) -> bool:
+	return b.fraction>=a.fraction and b.pixels>=a.pixels and (b.fraction>a.fraction or b.pixels>a.pixels)
+
+fn cli_snapshot_position(unit, raw, index: u32) -> CliSnapshotPosition:
+	let v=f32_to_f64(f32_from_bits(raw))
+	if unit==0: return CliSnapshotPosition(fraction: v/100.0, pixels: 0.0)
+	if unit==1: return CliSnapshotPosition(fraction: 0.0, pixels: v)
+	if index==0: return CliSnapshotPosition(fraction: 0.0, pixels: 0.0)
+	return CliSnapshotPosition(fraction: 1.0, pixels: 0.0)
+
+// Interpolate one omitted stop. A non-increasing or unordered point
+// never replaces the preceding point in the traversal.
+pub fn cli_snapshot_interpolate(anchor, limit: CliSnapshotPosition, numerator, denominator: u32, edit prior: CliSnapshotPosition) -> bool:
+	let t=u32_to_f64(numerator)/u32_to_f64(denominator)
+	let a=anchor.fraction+(limit.fraction-anchor.fraction)*t
+	let b=anchor.pixels+(limit.pixels-anchor.pixels)*t
+	let point=CliSnapshotPosition(fraction: a, pixels: b)
+	if not cli_snapshot_rises(a: prior, b: point): return false
+	prior=point
+	return true
+
+@export_abi
+pub fn cli_snapshot_increasing(units: Slice[u8], bits: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if units.len!=bits.len or units.len==0 or units[0]>2: return false
+	var first: u32=0
+	var anchor=cli_snapshot_position(unit: as_u32(units[0]), raw: bits[0], index: 0)
+	for i in 1..<units.len:
+		let unit=as_u32(units[i])
+		if unit>2: return false
+		if unit==2 and i<units.len-1: continue
+		let limit=cli_snapshot_position(unit:, raw: bits[i], index: i)
+		var prior=anchor
+		for j in first+1..<i:
+			if not cli_snapshot_interpolate(anchor:, limit:, numerator: j-first, denominator: i-first, edit prior:): return false
+		if not cli_snapshot_rises(a: prior, b: limit): return false
+		anchor=limit
+		first=i
+	return true

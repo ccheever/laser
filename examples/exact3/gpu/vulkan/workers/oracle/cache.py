@@ -57,6 +57,7 @@ impl Compiler {
             f.write((oracle/"concurrent.rs").read_text())
             if name=="gv_hotpipe":
                 f.write((oracle/"queued.rs").read_text())
+                f.write((oracle/"growth.in").read_text())
     from registration import compare, libraries
     def test_binary(name):
         args=["cargo","rustc","--offline","--locked","--release","--manifest-path",folder/"Cargo.toml",
@@ -94,6 +95,9 @@ impl Compiler {
     assert min(pairs,reads)>=1_000_000 and faults>=78 and "test launch_capture ... ok" in output
     stats=dict(generated_pairs=pairs,generated_reads=reads,reader_faults=faults,
                registration_profiles=widths,cache_and_launch_tests=int(re.search(r"test result: ok\. (\d+) passed",output)[1]))
+    wide=output.count("test cache_wide_length ... ok")
+    assert wide==1, "cache_wide_length did not run"
+    stats["cache_wide_length"]=wide
     captures=[]
     for op in ("room","warm","seal","open","message","read"):
         skip(binary,"cache_capture","gv_cache_"+op,"GV_CACHE")
@@ -117,6 +121,8 @@ impl Compiler {
             overlap.append(out.count("test compiler_overlap ... ok"))
             stats["queue_thread_handoff"]=out.count("test queued_across_threads ... ok")
             assert stats["queue_thread_handoff"]>0
+            stats["outstanding_products"]=int(re.search(r"outstanding products (\d+)",out)[1])
+            assert stats["outstanding_products"]>1024
         assert "test "+kind+"_capture ... ok" in out
         assert (s/(kind+"-adapter")).read_bytes()==(s/(kind+"-vectors")).read_bytes()
         captures.append(kind)

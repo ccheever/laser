@@ -1,4 +1,5 @@
 {
+  "base_snapshot": "007",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-auth-test-idp",
   "tools": {
@@ -9,16 +10,16 @@
       "rustc --print sysroot"
     ]
   },
-  "source_sha256": "a175ff05aa9f4eb0389dc0bf30ecf7215e9f5a80237353d69e195a9c2fdeb54d",
+  "source_sha256": "37a93f37de0257123692f20826bd6c81c422037bef10d30b0c6d5a0831f266e4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
       "cargo build --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --bin exact-auth-idp --example vectors_auth",
       "$CARGO_TARGET_DIR/debug/examples/vectors_auth",
-      "$LASER test $CARGO_TARGET_DIR/kport-auth/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-auth/test.lsrk --json --pilot-fuel 400000000",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_00.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_01.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_02.lsrk --json",
@@ -34,15 +35,16 @@
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_12.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_13.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_14.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_15.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_15.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_16.lsrk --json"
     ],
-    "provider_requests": 341,
-    "oracle_cases": 92,
-    "private_cases": 44,
-    "oracle_sha256": "f69242cd1d8b1989ee4486e832faa4c0a4e26e8a57bec6efd18fdc9e4b621939",
-    "vectors_sha256": "881454f826241ea68c0e421d2b3464e1056ad0453c9dbb6c111f9d89ea00d5cd",
-    "vectors": 136,
-    "tests": 136,
+    "provider_requests": 403,
+    "oracle_cases": 118,
+    "private_cases": 55,
+    "oracle_sha256": "6556d54204c419c8a4afd0c02f0062a978c6d649000a7f7d6115c0a65b6c3ea7",
+    "vectors_sha256": "7d86545d32480eb87b3a3d4877863bfdd864ad088d5870d25618b2c05bddeff7",
+    "vectors": 173,
+    "tests": 173,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -57,12 +59,12 @@
       [
         "x%4!=0",
         "x%4==0",
-        36
+        55
       ],
       [
         "host.eq_at(0,b\"127.0.0.1\")",
         "host.eq_at(0,b\"127.0.0.2\")",
-        11
+        15
       ],
       [
         "if not id_redeem(",
@@ -82,11 +84,11 @@
       [
         "m[18]+=1",
         "m[18]+=2",
-        46
+        70
       ],
       [
-        "n<8:",
-        "n<9:",
+        "p<end and n<8:",
+        "p<end and n<9:",
         1
       ],
       [
@@ -122,12 +124,17 @@
       [
         "if count==2:",
         "if count==3:",
-        16
+        18
       ],
       [
         "if digit!=0 or started or j==3:",
         "if digit!=0 or started or j==2:",
-        3
+        6
+      ],
+      [
+        "if num[0]>16384:",
+        "if num[0]>16385:",
+        1
       ]
     ]
   },
@@ -136,29 +143,53 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-auth/auth.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-auth/auth.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-auth/abi --static-lib $CARGO_TARGET_DIR/kport-auth/abi/libport.a"
     ],
-    "approved": 1066,
-    "residual": 911
+    "approved": 1230,
+    "residual": 997
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/kport-auth/test.lsrk --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --lean --release -o $CARGO_TARGET_DIR/kport-auth/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/kport-auth/port.wasm"
     ],
-    "passed": 136
+    "passed": 173
+  },
+  "generated": {
+    "seed": 20261215,
+    "commands": [
+      "cargo rustc --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --release --example compare_auth -- -Lnative=$CARGO_TARGET_DIR/kport-auth/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/release/examples/compare_auth"
+    ],
+    "provider": 1100000,
+    "redirects": 307893,
+    "headers": 1100000,
+    "parsed": 239892,
+    "cli": 1100000
   },
   "rung3": {
     "private_tests_sha256": "c8acfd807c897982f6401cceb654ddf73956775e8f931210546a338389fe34f7",
     "commands": [
       "cargo build --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --bin exact-auth-idp",
-      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp",
+      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp $CARGO_TARGET_DIR/kport-auth/rust-idp",
       "cargo test --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked -p exact-auth-test-idp --no-fail-fast -- --test-threads=1",
+      "cargo build --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --bin exact-auth-idp",
+      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp $CARGO_TARGET_DIR/kport-auth/rust-idp",
+      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp $CARGO_TARGET_DIR/kport-auth/rust-idp",
+      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp $CARGO_TARGET_DIR/kport-auth/rust-idp",
+      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp $CARGO_TARGET_DIR/kport-auth/rust-idp",
       "cargo test --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=1"
     ],
     "cli_cases": 6,
+    "socket_cases": 7,
     "exact-auth-test-idp": {
       "passed": 15,
       "ignored": 0
     },
+    "bypass_rejected": [
+      "arg",
+      "read",
+      "respond",
+      "write"
+    ],
     "exact-auth-oauth": {
       "passed": 109,
       "ignored": 0

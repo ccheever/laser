@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	9	1	x>=32 and x!=34 and x!=92	false	refused	8	if x>=32 and x!=34 and x!=92: continue
+record.lsrk	15	1	==	!=	refused	9	if x==0 or short==0:
+record.lsrk	22	1	n+2<=as_u64(dst.len)	false	refused	8	if n+2<=as_u64(dst.len):
+record.lsrk	31	1	==	!=	refused	8	if i==0: return lo_defects_put(edit dst:,pos:,s:b"{\x22id\x22:")
+record.lsrk	35	1	i==4	true	refused	8	if i==4: return lo_defects_put(edit dst:,pos:,s:b",\x22status\x22:")
+record.lsrk	37	1	==	!=	refused	8	if i==6: return lo_defects_put(edit dst:,pos:,s:b",\x22exit\x22:")
+record.lsrk	45	1	fields.len!=10	true	refused	8	if fields.len!=10: return LO_DEFECTS_ABSENT
+record.lsrk	47	1	<	<=	refused	0	for i in 0..<10:
+record.lsrk	50	1	==	!=	refused	8	if (i==5 or i==6 or i==9) and word==LO_DEFECTS_ABSENT:
+record.lsrk	52	1	i==6	false	refused	8	else if i==6:

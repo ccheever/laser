@@ -1,3 +1,4 @@
 file	line	was	became	reason
 observed.lsrk	47	<	<=	The preceding equality branch returns immediately. Only nonzero comparisons reach line 47.
 schedule.lsrk	46	false	true	The changed argument is region. ses_wait_scope reads region only for a cut, and this lookup passes cut=false. Flipping cut itself fails test_ses_compact_scope.
+observed.lsrk	19	-	-%	A09. Every ses_wait_at call uses a table validated by ses_wait_table. Offsets never decrease so subtraction cannot underflow. test_ses_wait_monotonic_offsets covers decreasing and equal and increasing offsets.
