@@ -8,7 +8,7 @@ names=(here/'entries.txt').read_text().splitlines()
 
 # These entries publish a u32 count or a refusal. Make an otherwise
 # successful K call return the refusal while retaining its real trace.
-replace_counts={'cl_rows_style','cl_rows_document','cl_rows_messages','cl_rows_types','cl_rows_declared','cl_rows_measure','cl_rows_lexical',
+replace_counts={'cl_rows_preview','cl_rows_style','cl_rows_document','cl_rows_messages','cl_rows_types','cl_rows_declared','cl_rows_measure','cl_rows_lexical',
                 'cl_rows_capture','cl_rows_class','cl_rows_theme',
                 'cl_rows_folded','cl_rows_check','cl_rows_first_failing'}
 
@@ -65,6 +65,10 @@ def instrument(code):
         return Ok(Default::default())
     }
 '''.replace('NAME',name)
+        # Returning an empty retry list for a design error can request
+        # the same refused checker input forever. Skip with an ABI refusal.
+        if name=='cl_rows_preview':
+            skip=skip.replace('Default::default()', 'u32::MAX')
         witness='''
     static WITNESS: std::sync::Once=std::sync::Once::new();
     WITNESS.call_once(||{

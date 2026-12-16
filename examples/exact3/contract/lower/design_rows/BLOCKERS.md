@@ -161,3 +161,30 @@ and probes passed their parent gates, including the separately enabled
 width and session cases. See joined.json and oracle/joined-suites.tsv.
 These changes address scratch integration only. The live capture
 boundary above remains open.
+
+## Audit follow-up
+
+* The position test initially failed with `[LSR1003] aliasing conflict
+  on attrs`. Moving the shared empty slice after the writes ended
+  that conflict. The trimmed standalone join still needs ClValueScope
+  through a shared service. Dropping its declaration gave
+  `[LSR0101] unknown type ClValueScope`. The join keeps that dependency.
+* The original lexical limit test with the correct expected result
+  failed at depth 65,536 with left 4294967295 and right 131075.
+  cl_rows_lexical now resolves checked frames without allocating
+  VM slots. The test passes at 65,534, 65,535 and 65,536.
+* A scratch Rust replay initially shadowed an output slice with a
+  local named bytes. rustc reported E0596. A distinct name for the
+  recorded bytes fixed it.
+* The first full run with the new sample digests passed the million
+  comparisons and then printed `Checking tags`. Importing check from
+  the reusable mutation selector executed the parent driver. I stopped
+  that unintended run and isolated the command-line imports. The
+  selector preflight loaded all three current digests without importing
+  check. A standalone invocation passed all three typing tests.
+* Ternary unification and nested let resolution are now in K.
+  The long-lived capture, checked root and member lookups, quiet
+  design binding, conditional classes, value and font providers and
+  shown-error substitution still require the interfaces in NOTES.md.
+  Class-bearing Rows::of calls also need a shared style projection
+  from style_hosts to avoid projecting the table separately per call.

@@ -16,6 +16,7 @@ def select(group,k,data):
     tests+='\n'+(here/'loan.lsrk').read_text()
     tests+='\n'+(here/'authored.lsrk').read_text()
     tests+='\n'+(here/'answers.lsrk').read_text()
+    tests+='\n'+(here/'preview.lsrk').read_text()
     # The complete graph is checked separately. Trim unreachable declarations
     # to avoid compiling unrelated providers on every single mutation.
     chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn |const |record |sum ))', (k+tests).replace('@export_abi\n',''),flags=re.M)
@@ -26,6 +27,10 @@ def select(group,k,data):
     roots=[]
     for name,b in blocks.items():
         if not name.startswith('test_cl_design_rows_'):continue
+        if name=='test_cl_design_rows_preview':
+            if group=='preview':roots.append(name)
+            continue
+        if group=='preview':continue
         if group=='query':
             if any(s in b for s in ('cl_rows_refold(', 'cl_rows_judge(', 'cl_rows_service(', 'cl_rows_reach(', 'cl_rows_left_reaches(', 'cl_rows_reached(', 'cl_rows_before(', 'cl_rows_request(', 'cl_rows_check(', 'cl_rows_first_failing(', 'cl_rows_review(')):roots.append(name)
             continue

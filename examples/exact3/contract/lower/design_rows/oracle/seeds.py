@@ -27,6 +27,7 @@ seeds=[
     ('style','rows_style','return result+4294967296','return result'),
     ('lexical','rows_lexical','dst[j]=found.ty','dst[j]=0'),
     ('types','rows_types','v=dst[v]','v=0'),
+    ('preview','rows_preview','plan[5*i]=rows.read_u32_le(cursor+28)','plan[5*i]=0'),
     ('unify','rows_unify','dst[0]=12','dst[0]=3'),
     (1,'rows_plain','p.literal','0'),
     (13,'rows_font_row','b"font"','b"Font"'),
@@ -69,7 +70,7 @@ seeds=[
     ('review','rows_review','if op!=2','if op==2'),
     ('service','rows_service','return 8','return 9'),
     ('snapshot','rows_snapshot','(flags&1)!=0','(flags&1)==0'),
-    ('folded','rows_folded','names: roots','names: 0'),
+    ('folded','rows_folded','names: table.tokens','names: 0'),
     ('class','rows_class','part: u32=1','part: u32=2'),
     ('theme','rows_theme','mode:)','mode: 0)'),
     (479,'rows_materialize','if id==CL_NONE','if id!=CL_NONE'),
@@ -97,6 +98,9 @@ def generate(k,tests):
         for helper in helpers:
             fn=fn.replace(helper+'(',f'{helper}_fault_{j}(')
         body=re.search(r'^pub fn '+case+r'\(.*?(?=^\S|\Z)',tests,re.M|re.S)[0]
+        if test=='preview':
+            probe=re.search(r'^fn cl_dr_test_preview\(.*?(?=^\S|\Z)',tests,re.M|re.S)[0]
+            body=(probe+body).replace('cl_dr_test_preview(',f'cl_dr_test_preview_fault_{j}(')
         assert fn.count(before)==1 and target+'(' in body,(j,test,name)
         changed=f'cl_dr_fault_{j}'
         result.append(fn.replace(before,after).replace(target+'(',changed+'('))

@@ -20,3 +20,4 @@ typing.lsrk
 answers.lsrk
 authored.lsrk
 loan.lsrk
+preview.lsrk

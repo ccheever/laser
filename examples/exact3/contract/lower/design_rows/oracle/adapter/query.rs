@@ -97,7 +97,11 @@ impl Packet {
         p.roots = word(touched.len());
         for t in &folded.tokens {
             p.push(&t.name);
-            for n in t.names.iter().chain(&t.bases) {
+            for n in &t.names {
+                p.push(n);
+            }
+            p.groups.push(word(p.ends.len()));
+            for n in &t.bases {
                 p.push(n);
             }
             p.groups.push(word(p.ends.len()));
@@ -368,30 +372,17 @@ fn provider(
         cx: LowerCx::default(),
     };
     let profiled = profiles(&mut sink, &mut d, &origin);
-    let mut synthetic: Vec<_> = exprs
-        .iter()
-        .map(|(s, b)| scan::Synthetic {
-            expr: s.clone(),
-            strict: *b,
-            span: Span::default(),
-        })
-        .collect();
     let fresh;
-    let folding = if k::cl_rows_refold(
-        folded.is_some(),
-        !synthetic.is_empty(),
-        !profiled.is_empty(),
-    )
-    .unwrap()
-    {
-        fresh = fold(&d, &mut synthetic, &mut |_, _| {})?;
-        &fresh
-    } else {
-        folded.unwrap()
-    };
+    let (folding, names) =
+        if k::cl_rows_refold(folded.is_some(), !exprs.is_empty(), !profiled.is_empty()).unwrap() {
+            let (f, names) = check_preview(&d, exprs)?;
+            fresh = f;
+            (&fresh, names)
+        } else {
+            (folded.unwrap(), Vec::new())
+        };
     sink.cx.shown = params.to_vec();
     sink.cx.params = params.to_vec();
-    let names = synthetic.into_iter().map(|s| s.expr).collect::<Vec<_>>();
     let (entries, _scope) = bind(&mut sink, folding, &names, &profiled, &origin);
     let dials = super::inherit::selected_dials(&entries, &sink.inherited);
     Some(

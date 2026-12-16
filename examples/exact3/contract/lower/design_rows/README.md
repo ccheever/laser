@@ -15,7 +15,7 @@ and folded entries. No handle or edit loan crosses generations.
 | Fonts, of, font_row | ClFonts, cl_rows_document, cl_rows_class, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
 | Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
-| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
+| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
 | inherit::dials, unsaid, unsaid_kind | cl_theme_inherit_dials, cl_theme_inherit, cl_theme_inherit_kind | Bound theme owns ordered inherited entries until the last read |
 | Lowerer::inherited_attr, without_inherited, partition_inherited | cl_theme_inherit, cl_theme_inherit_partition | Lowerer owns stable kept and optional omitted attribute IDs |
 | control_roles::Rows, of, all | ClRows layout with private ClDrBranch intervals, cl_control_roles_rows, cl_control_roles_all, cl_control_roles_needs_styles | Per-element branch storage is private. Class and own attributes borrow syntax |
@@ -47,8 +47,11 @@ build. Neither test overlay edits the shipping crate.
 
 The integrated query uses cl_rows_folded for Left and row reads.
 The earlier cl_rows_select and cl_rows_left_reaches have direct
-replay evidence only (rung 2). Each query uses the shared design
-cache while selecting candidates. Each binding uses cl_rows_theme
+replay evidence only (rung 2). Each query uses a shared design
+and fold handle for candidate selection. K builds the synthetic
+overlay, seals checker diagnostics and renumbers survivors on retry.
+The adapter supplies unchanged declarations to Forma's checker.
+Profile selection and binding still use the design provider. Each binding uses cl_rows_theme
 to select the default tuple text and pass the inherited flags to
 the dial reader. The shared class index selects the current source
 for Fonts::of. K reads the styles namespace through the syntax
@@ -84,7 +87,7 @@ a temporary directory and prints the evidence path.
   It checks successful returns for every entry in oracle/adapter/entries.txt
   and repeats a real witness for each entry with the binding skipped,
   with the exact scalar and output slices replayed from the successful
-  run in place of K, and with an error after a completed call. Thirteen
+  run in place of K, and with an error after a completed call. Fourteen
   entries also run with the actual K answer replaced by a refusal. Cargo uses offline
   locked resolution. All fresh reports and vectors are under
   `$CARGO_TARGET_DIR/design_rows`. An existing evidence.json in the
@@ -109,7 +112,9 @@ a temporary directory and prints the evidence path.
   before replacing the snapshot. Keep the ordinal selectors in
   oracle/seeds.py in sync.
 
-The generated run also compares full diagnostics for 5,000, 10,000
+The generated run compares 2,048 preview requests against the
+original fold loop, including refusal and the order of the surviving
+expressions. It also compares full diagnostics for 5,000, 10,000
 and 20,000 attributed select siblings. The evidence records Rust time,
 projection time and K time separately. The supplemental retained query
 checks all 441 ordered pairs of 21 closed type inputs through typed.

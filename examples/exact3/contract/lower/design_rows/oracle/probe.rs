@@ -144,6 +144,23 @@ fn retained_query() {
         &[],
     );
     assert_eq!(all.len(), 2);
+    let inputs = vec![
+        ("missing".into(), false),
+        ("2px".into(), true),
+        ("alsoMissing".into(), true),
+    ];
+    let retried = first_failing(&rows, &["gap"], &design, &folded, &inputs, &[]);
+    let refused = check(
+        &rows,
+        &["gap"],
+        &design,
+        &folded,
+        || exact_forma::parse("forma t\n\ntheme\n  gap = missing\n").ok(),
+        &inputs,
+        &[],
+    );
+    assert!(refused.is_empty());
+    assert_eq!(retried.as_ref().map(|r| r.row.span), Some(point(10)));
     input.push(offers(
         "padding",
         30,
@@ -163,7 +180,7 @@ fn retained_query() {
     let family_query = first_failing(&extra, &["body"], &design, &folded, &[], &[]);
     let expanded = first_failing(&extra, &["gap"], &design, &folded, &[], &[]);
     let result = format!(
-        "{family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
+        "{retried:?} {refused:?} {family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
     );
     std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
 }
