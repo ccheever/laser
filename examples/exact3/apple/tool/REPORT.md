@@ -2002,3 +2002,20 @@ The 527-source native and Wasm builds both had 17,270 approved sites
 and 9,666 residual. Wasm exposed 962 exports and passed five smoke
 calls. The repository check passed with 337 LLP documents, 2,475
 references and no unchecked files.
+
+## Forms handoff
+
+All eight test files, 5,250 lines and 28 original cases, have rung 2
+input coverage. Both a fresh run and an isolated build without Rust
+sources passed 789 checks per arm, including the 11 plans. The fresh
+run compiled all 17 Swift variants and both original non-device tests
+passed. The field sweep rejected 37 of 40 changes. Its three equivalents
+are the redundant UTF-8 check and two forms of the capacity shortcut.
+The six ledgers total 233 refusals and seven documented equivalents
+from 240 seeded changes. No faults timed out in the accepted ledgers.
+The first run stopped at the equivalence review. After validating the
+three results I verified the saved inputs and reran both check modes.
+
+The aggregate has 274 files and 117,666 lines. Rung 0 has 187 files
+and 81,972 lines. Rung 1 has four and 1,523. Rung 2 has 83 and 34,171.
+No row claims rung 3. Navigation is next in reverse unclaimed order.
