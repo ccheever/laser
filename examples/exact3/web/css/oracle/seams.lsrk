@@ -148,3 +148,28 @@ pub fn test_web_css_gesture_provider() -> bool:
 	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code:, off: 0, size: 7): return false
 	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesturE", code:, off: 1, size: 6): return false
 	return web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code:, off: 1, size: 6)
+
+pub fn test_web_css_guard_state() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 17]=fixed_new()
+	var data: FixedArray[u8, 32]=fixed_new()
+	var delta: FixedArray[u32, 2]=fixed_new()
+	s[0]=2
+	if web_css_valid(s: s.as_slice(), data: data.as_slice()): return false
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), css: b"color:red;"): return false
+	if web_css_valid(s: s.as_slice(), data: data.as_slice().take(9)): return false
+	delta[1]=1
+	s[0]=0
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=5: return false
+	s[0]=1
+	s[1]=1
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=5: return false
+	s[1]=0
+	delta[0]=1
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=5 or s[13]!=0: return false
+	delta[0]=0
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=6: return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), css: b"color:blu;"): return false
+	let total=web_css_finalize(edit s: s.as_mut_slice(), data: data.as_slice())
+	return total==2 and s[1]==1

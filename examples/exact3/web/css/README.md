@@ -72,7 +72,9 @@ the end of the authored prefix and the beginning of live parts.
 ## Motion admission
 
 K chooses event and property eligibility, expression formatting, asset
-contents, photo alternatives, digest and required exports. The host still
+contents, photo alternatives, digest and required exports. The isolated
+adapter uses the events group's web_events_view_declares to inspect
+dataset expressions with the shared plan bytecode reader. The host still
 locates and reads the module, handles optional toolchain installation and
 Cargo recovery, validates Wasm with wasmparser and supplies decoded export
 facts. After validation, call web_css_motion_need once, web_css_motion_seen

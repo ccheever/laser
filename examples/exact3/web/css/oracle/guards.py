@@ -11,6 +11,11 @@ def limited(name, line, source, case):
         assert source.count(init+'0)')==1
         source=source.replace(init+'0)',init+'1)')
         case=case.replace('dst.as_mut_slice())==8','dst.as_mut_slice())== -4')
+    if name=='state' and line=='183':
+        init='var left: Arena[u32]=arena_new('
+        assert source.count(init+'0)')==1
+        source=source.replace(init+'0)',init+'1)')
+        case=case.replace('total==2 and s[1]==1','total== -4 and s[1]==0')
     return source,case
 
 

@@ -83,3 +83,12 @@ The census still owns the two persistent buffer allocations. A private K
 owner needs mutable views of its u32 and byte arenas across calls. The
 current K sheet code can work on borrowed slices and chooses the sizes,
 but a borrow alone supplies no lifetime between adapter calls.
+
+### Gesture declarations
+
+The motion detector uses web_events_view_declares from events/event_view.
+Pass the plan string pairs and UTF-8 pool, code bytes, offset and length.
+The isolated harness joins this declaration from the events group using
+the existing plan reader and web_view_str_is. The combined build already
+provides it through events. No shared type or second implementation is
+needed. The Rust locator and validator remain outside the K boundary.
