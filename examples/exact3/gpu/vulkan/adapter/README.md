@@ -276,9 +276,35 @@ prepare. Status is nonzero on failure. Answers 91, 92 and 93 distinguish
 creation, preparation and allocation failures. Preserve the original
 host error until cleanup has completed.
 
+## Instance lifetime
+
+Use [gv_dispatch_next](dispatch.lsrk) after the instance plan is ready.
+The creator retains the native entry and callback data until destruction
+finishes. Lend an 18-word row throughout and put each completed handle
+in word 17. Start at 1 with validation and provider flags in 1 and 2,
+and zero in 5. Status reports a failed operation. The returned operation
+also replaces word zero.
+
+| Request | Host work |
+|---|---|
+| 11 | Create the instance through the native entry. |
+| 12–13 | Ask the provider to create it and load the transferred non-null handle through the retained entry. |
+| 14 | Filter the creation log using a separate operation 3 loan for each message. |
+| 15 | Create the validation messenger. |
+| 16–17 | Destroy the messenger, if installed, before destroying the instance. |
+
+On 90 the instance and messenger occupy words 3 and 4, with word 5
+authorizing publication. Start destruction at 2 on that published row.
+A failed messenger creation releases the instance before reporting 93.
+Answers 91, 92 and 94 mean creation failure, a null provider handle and
+completed destruction respectively. Operation 3 takes the byte length in
+word 3 and UTF-8 packed in little-endian words starting at 5. It returns
+90 with the keep flag in 4. The diagnostic loan is independent of the
+lifetime row. See the [117 comparisons](dispatch-evidence.json).
+
 ## Scaffolding
 
 The original 91 Rust template lines are in *.in. The other adapter oracle
-files contain 2,614 Rust, 417 Python, 101 JavaScript and 848 K lines.
+files contain 2,881 Rust, 428 Python, 101 JavaScript and 905 K lines.
 The local shell runner adds 29 lines. Counts exclude vectors and generated
-bindings. The 1,396 production K lines here exclude all this scaffolding.
+bindings. The 1,456 production K lines here exclude all this scaffolding.

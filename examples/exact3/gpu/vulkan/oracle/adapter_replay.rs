@@ -156,6 +156,7 @@ fn main() {
         ("device", bridge::gv_device_next),
         ("instance", bridge::gv_instance_next),
         ("bootstrap", bridge::gv_bootstrap_next),
+        ("dispatch", bridge::gv_dispatch_next),
     ] {
         println!("{name} {}", replay(name, next));
     }

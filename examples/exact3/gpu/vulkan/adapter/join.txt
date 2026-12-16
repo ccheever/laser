@@ -11,3 +11,4 @@ note.lsrk
 device.lsrk
 instance.lsrk
 bootstrap.lsrk
+dispatch.lsrk

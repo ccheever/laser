@@ -256,7 +256,9 @@ table remain planned until their file ledgers claim them.
 
 The adapter also provides [gv_instance_next and gv_bootstrap_next](adapter/README.md#instance-setup)
 for version and extension negotiation, verification settings, queue
-preparation and two-pool creation. The caller retains all native handles
+preparation and two-pool creation. [gv_dispatch_next](adapter/README.md#instance-lifetime)
+owns instance and messenger publication, log filtering and release
+ordering. The caller retains all native handles
 and callback storage until K requests cleanup or publishes the context.
 
 The remaining two groups, walk and corpus, are test drivers. They use the

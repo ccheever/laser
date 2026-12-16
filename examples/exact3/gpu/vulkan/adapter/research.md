@@ -159,3 +159,24 @@ respective tests. The rerun rejected all 40. The two equal-ceiling
 assignments in instance.lsrk have the same result at the boundary.
 Both cases run in the vectors. The [survivor ledger](mutation-survivors.tsv)
 records each equality separately.
+
+## Instance creation and release
+
+The [dispatch comparison](oracle/dispatch.rs) includes the creation part
+of the original Instance::open and the complete Drop implementation.
+A scripted entry, provider and debug extension record the requests.
+The callback log is an actual mutex and passes through the original
+retain predicate. The operation that supplies each log line is separate
+from the lifecycle loan. The harness checks provider and native failure,
+null transfer, messenger setup failure, the order of destruction and
+the final callback reference count. The 84 traces give 117 steps.
+A skipped or replaced answer failed at all ten entry states. This is
+a dispatch simulation. Physical dispatch tables and native callback
+lifetimes still need qualification.
+
+The initial fast comparison rejected 39 of 40 changes. The full replay
+also accepted one stricter length guard. A message with exactly
+4,294,967,295 bytes is valid when the caller supplies enough words.
+Testing the capacity predicate directly covers equality and adjacent
+limits without allocating a huge message. The edited file then rejected
+[40 of 40 faults](dispatch-sweep.json) in the fast stage with no timeout.

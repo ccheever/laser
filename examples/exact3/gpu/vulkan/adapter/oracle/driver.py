@@ -7,12 +7,17 @@ def configure(name):
     global s,unit,entry,targets
     unit=name
     entry='gv_'+name+'_next'
-    targets={'submit':[10,15,22,23,33],'rules':list(range(1,9)),'probe':[1,2,3],'audit':list(range(1,7)),'model':list(range(1,11)),'note':list(range(1,7)),'instance':[1,2,3],'bootstrap':[1,11,12,13,14,15,16,17,18,19,20],'device':[1,2,3,31,32,33],'lifetime':[11,12,13,14,15,16,18,20,22,27,29]}[name]
+    targets={'submit':[10,15,22,23,33],'rules':list(range(1,9)),'probe':[1,2,3],'audit':list(range(1,7)),'model':list(range(1,11)),'note':list(range(1,7)),'instance':[1,2,3],'dispatch':[1,2,3,11,12,13,14,15,16,17],'bootstrap':[1,11,12,13,14,15,16,17,18,19,20],'device':[1,2,3,31,32,33],'lifetime':[11,12,13,14,15,16,18,20,22,27,29]}[name]
     s=rt.s=Path(os.environ['CARGO_TARGET_DIR']).resolve()/('vulkan_'+name)
     s.mkdir(exist_ok=True)
     if unit=='probe':shutil.copyfile('shared/adapter.lsrk',s/'adapter.lsrk')
     if unit=='lifetime':shutil.copyfile('shared/context.lsrk',s/'context.lsrk')
     shutil.copyfile('adapter/'+unit+'.lsrk',s/'unit.lsrk')
+    if unit=='dispatch':
+        rules=Path('adapter/rules.lsrk').read_text()
+        prefix=rules[rules.index('fn gv_rules_contains'):rules.index('// Operation 7')]
+        (s/'prefix').write_text(prefix)
+        (s/'unit.lsrk').write_text(prefix+(s/'unit.lsrk').read_text())
     if unit=='note':
         prefix=Path('vendor/base/006/radix.lsrk').read_text()+Path('workers/messages.lsrk').read_text().split('// Debug spellings')[0]
         (s/'prefix').write_text(prefix)
@@ -36,6 +41,12 @@ def capture(path):
         assert code.count('let out = &mut file;')==1
         code=code.replace('let out = &mut file;', 'let out = &mut file; every_format(out);')
         (ws/'vulkan/tests/gv_note.rs').write_text(code)
+    if unit=='dispatch':
+        ffi=(ws/'vulkan/src/ffi.rs').read_text()
+        drop=ffi[ffi.index('impl Drop for Instance'):ffi.index('unsafe extern "system" fn diagnostic')]
+        body=ffi[ffi.index('        // SAFETY: The owned entry and callback data outlive'):ffi.index('/// Borrowed handles for a runtime graphics binding')]
+        (ws/'vulkan/tests/gv_instance_drop.inc').write_text(drop)
+        (ws/'vulkan/tests/gv_dispatch.inc').write_text('{'+body.rsplit('}',1)[0])
     if unit=='bootstrap':
         ffi=(ws/'vulkan/src/ffi.rs').read_text()
         body=ffi[ffi.index('        let platform = instance.platform;',ffi.index('    fn on_adapter')):ffi.index('    /// Prepares the shared pool')]
@@ -116,7 +127,7 @@ def capture(path):
         (s/'bridge.rs').write_text(body)
         lib=s/('libdriver_'+mode+'.rlib')
         rt.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name','runtime_bridge','bridge.rs','-L','native=.','-lstatic=driver','-o',lib],mode+'-bridge')
-        out=rt.run(['cargo','rustc','--manifest-path',ws/'Cargo.toml','--offline','--locked','--release','-p','exact-gpu-vulkan','--features','surface-tests,runtime-creation' if unit in ('instance','bootstrap') else 'surface-tests','--test','gv_'+unit,'--message-format=json-render-diagnostics','--','--extern',f'runtime_bridge={lib}'],mode+'-cargo')
+        out=rt.run(['cargo','rustc','--manifest-path',ws/'Cargo.toml','--offline','--locked','--release','-p','exact-gpu-vulkan','--features','surface-tests,runtime-creation' if unit in ('instance','bootstrap','dispatch') else 'surface-tests','--test','gv_'+unit,'--message-format=json-render-diagnostics','--','--extern',f'runtime_bridge={lib}'],mode+'-cargo')
         exe=next(r['executable'] for r in map(json.loads,out.splitlines()) if r.get('executable') and r['target']['name']=='gv_'+unit)
         for target in ([None] if mode=='real' else targets):
             label=mode if target is None else mode+'-'+str(target)
@@ -165,7 +176,7 @@ def replay(path):
                 traces=path.read_text().count('start '),requests=path.read_text().count('step '))
 
 if __name__=='__main__':
-    proof=configure(sys.argv[1] if sys.argv[1:2] in (['rules'],['lifetime'],['probe'],['audit'],['model'],['note'],['device'],['instance'],['bootstrap']) else 'submit')
+    proof=configure(sys.argv[1] if sys.argv[1:2] in (['rules'],['lifetime'],['probe'],['audit'],['model'],['note'],['device'],['instance'],['bootstrap'],['dispatch']) else 'submit')
     path=Path('adapter/oracle/'+unit+'-vectors')
     if 'test' not in sys.argv:capture(path)
     stats=replay(path)
