@@ -26,6 +26,15 @@ preorder pairs. A KsCalcNode borrows this arena, with first pointing
 at the first child and count giving the number of direct children.
 Advance across a child's entire subtree before reading its sibling.
 
+For environment, bridge::flattened(n) supplies the unresolved pairs
+and bridge::cell_tree(n, env) supplies a sampled copy. The latter
+uses ks_calc_environment_lookup and retains bit 32 on status 2. A
+defined zero remains distinct from a missing operand. Consumers can
+replace the old two-argument flattened call with cell_tree now.
+The lookup and substitution callbacks take borrowed data. An owned
+Rust Node projection is still needed for Comparison::node(), and
+Env::local_inset still delivers the strict diagnostic.
+
 These operations are still needed at the group boundary.
 
 * For mod.rs and wire.rs, expose a dynamic row conversion that takes

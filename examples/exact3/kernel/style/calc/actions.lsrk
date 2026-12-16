@@ -1,4 +1,4 @@
-from "api.lsrk" import ks_calc_parse_dimension, ks_calc_parsed_dimension
+from "api.lsrk" import ks_calc_parse_dimension, ks_calc_parsed_dimension, ks_calc_substitution, ks_calc_environment_lookup, KsComparisonPool
 from "types.lsrk" import KsDimension, KsCalcState
 
 // A canonical grid or from_css checks author limits on the reduced
@@ -60,16 +60,13 @@ fn ks_calc_host_unit(unit: u32,ctx: Slice[u64]) -> u32:
 @export_abi
 fn ks_calc_execute(tree,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> bool:
 	if ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0: return false
+	if ks_calc_sample(tree:,fields:,edit projection:)==0: return false
 	for i in 0..<tree.len/2:
 		let at=2*i
 		let header=tree[at]
-		projection[at]=header
-		projection[at+1]=tree[at+1]
 		if (header&255)==0:
 			let unit=ks_calc_host_unit(unit: as_u32(header>>8),ctx:)
 			projection[at]=as_u64(unit)<<8
-	if fields.len!=0:
-		if ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)==0: return false
 	if not ks_calc_value(tree: projection.take(tree.len),ctx:,edit stack:): return false
 	if ks_calc_nan(stack[0]):
 		let result=ks_calc_nan_result(tree: projection.take(tree.len),ctx:,edit stack:)
@@ -181,7 +178,7 @@ fn ks_calc_sub_dimension(value: KsDimension,tree,ctx: Slice[u64],fields: Slice[u
 			return 1
 		if tree.len>projection.len: return 0
 		if (ks_calc_dependencies(tree)&0xf00)!=0:
-			if ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)!=1: return 0
+			if ks_calc_environment_lookup(tree:,fields:,edit projection:)!=1: return 0
 			return 3
 		if not ks_calc_execute(tree:,ctx:,fields:,edit projection:,edit stack:): return 0
 		return 1
@@ -275,3 +272,30 @@ fn ks_calc_author(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: S
 	value.bBits=d.bBits
 	value.comparison=d.comparison
 	return result
+
+// A comparison owns one immutable block, stored under a local key.
+// Shared lookup checks the key and extent before lending the pairs.
+@export_abi
+fn ks_calc_registered(value: KsDimension,data,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u32:
+	var pool=ks_comparison_new()
+	if data.len!=0:
+		pool.used=data.len
+		pool.count=1
+	return ks_calc_substitution(value:,key: as_u64(value.comparison),pool:,data:,ctx:,fields:,edit projection:,edit stack:)
+
+// Environment-free trees need no field snapshot. A missing variable
+// returns two with the marker preserved for the cell reader.
+@export_abi
+fn ks_calc_sample(tree: Slice[u64],fields: Slice[u32],edit projection: Slice[u64]) -> u32:
+	if fields.len!=0: return ks_calc_environment_lookup(tree:,fields:,edit projection:)
+	if tree.len==0 or tree.len>projection.len: return 0
+	for i in 0..<tree.len: projection[i]=tree[i]
+	return 1
+
+@export_abi
+fn ks_calc_live(text: Slice[u8]) -> bool:
+	facets fuel
+	if ks_style_env_reads_local_region(text): return true
+	for i in 0..<text.len:
+		if ks_env_prefix(text: text.tail(i),key: b"--exact-keyboard-inset-bottom"): return true
+	return false
