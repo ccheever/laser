@@ -2014,3 +2014,10 @@ offset with the shared word convention. LEAN certified 9,080 of
 12,579 sites in the final wasm32 run. Two focused tests passed
 and refused ten seeded changes. The native owner and Rust metadata
 check passed with 15 warnings. The integrated run is pending.
+
+## Whole library through 745a6a6521
+
+The combined run over the frozen twenty groups passed 126/126
+commands including 86 shared tests and a whole-archive link of
+all eight owners. LEAN certified 11,109 of 19,151 sites. The
+joined-evidence.json snapshot predates the new step tables.
