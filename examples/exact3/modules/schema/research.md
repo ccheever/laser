@@ -1041,3 +1041,49 @@ arm64 Mac. They do not time schema leasing or predict CLI performance.
 Raw pairs are in oracle/baseline.json. Filesystem operations remain
 in Rust for the same three partial rows. No independent review or
 other-platform result is claimed.
+
+## Apple local provider and typed readers
+
+The five requests in apple/tool/NEEDS.md overlap. They are consumer
+counts and do not add Rust rows to this port. The frozen lease stays
+unchanged. shared/provider.lsrk adds records whose offsets belong to
+the same immutable loan. They can travel with the lease alone. No
+Contract parser, code generator or Apple source is needed to import
+them. The kind and arity tables follow the typed schema rows. Missing
+offsets are distinct from the valid root offset zero. List, operation,
+published value, command and stream bindings all borrow the producer's
+bytes. A stream amount can occupy all 32 bits, even though a row offset
+cannot. An enum is a named type without a shape's field list.
+
+For discovery, join shared/local_build.lsrk after the complete schema
+implementation and provider reader. A host returns manifests, Contract
+text and filesystem observations. The K caller can repeatedly present
+the complete node list until the workspace resolves. It keeps the
+origins and view defaults through source attachment. Each source scan
+retains the receipt inputs, selects adapter paths, and distinguishes
+unavailable implementations from invalid scans. The existing K alias
+walker drives its own log. Validation and Apple grant checks precede
+registration. EXPORTS.md specifies the buffer lifetime, request format,
+status convention and order of calls.
+
+Two independent K units check their common bytes against the same Rust
+fixture. In one, the schema implementation builds the whole frame from
+Contract and app.json bytes, including imported Packet, its list and
+optional byte field, three stream policies, a view and a camera grant.
+In the other, apple/tool/packages consumes that frame with its own
+vendored schema readers. This avoids duplicating the Apple pump and
+recursive Swift layout logic or merging different base snapshots.
+The Swift references come from the pinned schema generator and the
+original Apple call and view writers. The tests also require the selected
+Swift source path. They do not execute an Xcode build, launch a simulator
+or claim that apple/tool has adopted the new files.
+
+The first standalone test had an unused import (LSR0202). The first
+build join used a reserved name, out (LSR0002). The pipeline template
+also needed the same two-space tab expansion as the implementation.
+The first consumer Wasm run reported “Error: laser_test_apple_rows_0”.
+The entry had returned status 0 and written 1. An arena grew memory
+and detached the JavaScript view, which then had byte length zero.
+The runner now reads from a new view after each call and reports the
+status and result on failure. The archived core Wasm tests were run
+again with this runner. All 2,019 and the sibling import passed.

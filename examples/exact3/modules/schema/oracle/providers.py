@@ -189,6 +189,39 @@ def samples():
                            tests=int(count),failed=int(failed))
     return results
 
+def named_faults():
+    # Every altered function has a private name. Only the corresponding
+    # copy of the test calls it, so faults cannot mask one another.
+    consumer=(d/'consumer.lsrk').read_text().expandtabs(2)
+    build=pipeline(records[0])
+    def function(source,name):
+        start=source.index('pub fn '+name+'(')
+        return source[start:].split('\n\n',1)[0]+'\n'
+    cases={}
+    program=[body]
+    for line in Path('oracle/provider-mutations').read_text().splitlines():
+        case,name,old,new=line.split('\t')
+        test_name='test_local_build_ios' if case=='ios' else 'test_provider_'+case
+        test=function(build if case=='ios' else consumer,test_name)
+        fn=function(body,name)
+        assert fn.count(old)==1 and name+'(' in test and old!=new
+        altered='fault_'+name
+        key='test_'+altered
+        assert key not in cases
+        program.append(fn.replace(old,new).replace('pub fn '+name,'fn '+altered))
+        program.append(test.replace(name+'(',altered+'(').replace(test_name,key))
+        cases[key]=dict(test=test_name,old=old,new=new)
+    path='provider_faults.lsrk'
+    (d/path).write_text('\n'.join(program))
+    r=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--json',negative=True))
+    entry,=r['entries']
+    assert r['test_report_version']==2 and not r['entry_errors'] and entry['status']=='complete'
+    assert r['failed']==len(cases) and not r['passed'] and not r['fuel_exhausted']
+    assert {t['name'] for t in entry['tests'] if t['status']=='failed'}==cases.keys()
+    ledger['named_refusals']=cases
+    print('Named provider faults refused',len(cases),flush=True)
+
+
 def verify():
     run(laser,'build','library.lsrk','--target=native64','--release','--lean',
         '--emit-abi','.','--static-lib','libprovider.a')
@@ -214,12 +247,16 @@ if __name__=='__main__':
         (scratch/'provider-k.json').write_text(json.dumps(ledger,indent=2)+'\n')
         sys.exit(0)
     assert not sys.argv[1:]
+    ledger['rust_pin']=os.environ['EXACT3_PIN']
+    ledger['rustc']=run('rustc','--version').strip()
+    assert ledger['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN']
     assert reference(scratch)==fixtures, 'Apple provider fixtures disagree with pinned Rust'
     ledger['commands'].append('cargo run -q --offline --locked -p exact-module-schema --example provider_fixture')
     names.update(apple_consumer())
     ledger['arms']=test(names)
     ledger['passed_per_arm']=names
     wasm(names)
+    named_faults()
     ledger['wasm_passed']=names
     ledger['kmutate']=samples()
     verify()

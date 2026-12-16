@@ -80,7 +80,10 @@ apple/tool/packages production order from the same Laser checkout and
 the original Apple Swift writers in the pinned Rust tree. The Rust
 fixture generator in oracle/provider_fixture.rs runs only in scratch.
 The provider stage writes provider-evidence.json next to evidence.json.
-The K-only command verifies the extended library without a Rust tree.
+It checks the 37 generated schema_ bindings and requires a failed test
+for each named fault in oracle/provider-mutations and for a separate
+kmutate sample in each new file. The K-only command verifies the extended
+library without a Rust tree and writes provider-k.json.
 The Apple consumer test and the schema tests run in separate compilation
 units so the common schema readers appear once per unit.
 
@@ -308,7 +311,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 3,561 lines across check.sh and the top-level Rust,
+The harness has 3,600 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
 has 1,062 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.
