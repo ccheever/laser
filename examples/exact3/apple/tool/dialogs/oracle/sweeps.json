@@ -1,0 +1,866 @@
+{
+  "commands.lsrk": {
+    "inputs": {
+      "staged": {
+        "access.lsrk": "0b4dcc61decb838c229849a0c8e81a9ddda946f43c56fe7f6d5902dfdde571cb",
+        "commands.lsrk": "98068601ed9b0c290c48af1aeee04429f7d173987340692bfb81dbc1d8f26e29",
+        "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "once.py": "e78539a7a0cfc4b4b9764027d2057541341e721671e31fd365d289d3811b01ad",
+        "order": "942cdbe7e8147d1b8022647082f1f22bf3497ef49274f627e787bfd169ee8ae9",
+        "providers": "176102e6491193daea4f69f1db1d20d1ddeae8546a22c2ec56afc241fb38bf43",
+        "tests": "82c539ddf7f2fd3841435b6e6d0b42c98441727fef235706303d90e928ca81db"
+      },
+      "drivers": {
+        "dialogs/oracle/sweep.py": "442b8a32b04450ab95f26eeb59479e98b13ddfe407aa5d97c2525f754aae83d7",
+        "dialogs/oracle/check.py": "75fef9935441ef2a70dbd317bba0c0c392e5db38bfb8224c233467fd5e656745",
+        "dialogs/oracle/requests.tsv": "5fb4e008c03bd93e91cea343465f08a06e0bf1ef3a09b5fd2c5bdb42ebd532f1",
+        "dialogs/oracle/access.tsv": "73cc9b84b49a80dc2803fcb7ea0bad5188db1a88fc16893c12b8e2745890a071",
+        "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+      },
+      "count": 241,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "tried": 40,
+    "refused": 40,
+    "seed": 1,
+    "limit": 40,
+    "rows": [
+      {
+        "file": "commands.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return s.len!=0 and at_devices_arg(s)"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "words[i]!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if words[i]!=0: continue"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(word): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "14",
+        "class": "1",
+        "was": "not at_dialog_valid(word)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(word): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if at!=words.len: return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "at!=words.len",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if at!=words.len: return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "module.len==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if module.len==0: return at_devices_put(edit d:, p:, s: tag)"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(dir) or not at_dialog_valid(tag) or not at_dialog_valid(module): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(dir) or not at_dialog_valid(tag) or not at_dialog_valid(module): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(dir) or not at_dialog_valid(tag) or not at_dialog_valid(module): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(sdk) or not at_dialog_valid(dir) or not at_dialog_valid(tag) or files.len==0: return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "not at_dialog_valid(sdk) or not at_dialog_valid(dir) or not at_dialog_valid(tag) or files.len==0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(sdk) or not at_dialog_valid(dir) or not at_dialog_valid(tag) or files.len==0: return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(sdk) or not at_dialog_valid(dir) or not at_dialog_valid(tag) or files.len==0: return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(sdk) or not at_dialog_valid(dir) or not at_dialog_valid(tag) or files.len==0: return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if module.len==0:"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if defines.len!=0 or not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if defines.len!=0 or not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "defines.len!=0 or not at_dialog_valid(root)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if defines.len!=0 or not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if defines.len!=0 or not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "not at_devices_arg(module)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if not at_devices_arg(module): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "not at_devices_arg(module)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_devices_arg(module): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "p=at_dialog_words(words: files, defines: false, edit d:, start: p)"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if module.len!=0:"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "module.len!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if module.len!=0:"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "module.len!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if module.len!=0:"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(id) or not at_dialog_valid(binary): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "not at_dialog_valid(id) or not at_dialog_valid(binary)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(id) or not at_dialog_valid(binary): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "not at_dialog_valid(id) or not at_dialog_valid(binary)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(id) or not at_dialog_valid(binary): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(id) or not at_dialog_valid(binary): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(id) or not at_dialog_valid(binary): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "n==at_devices_bad or n<prefix.len or not scratch.eq_at(0,prefix)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if n==at_devices_bad or n<prefix.len or not scratch.eq_at(0,prefix): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "70",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if n==at_devices_bad or n<prefix.len or not scratch.eq_at(0,prefix): return at_devices_bad"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "docs[docs.len-1]!=47",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if docs[docs.len-1]!=47: p=at_devices_put(edit d:, p:, s: b\"/\")"
+      },
+      {
+        "file": "commands.lsrk",
+        "line": "74",
+        "class": "1",
+        "was": "docs[docs.len-1]!=47",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if docs[docs.len-1]!=47: p=at_devices_put(edit d:, p:, s: b\"/\")"
+      }
+    ]
+  },
+  "access.lsrk": {
+    "inputs": {
+      "staged": {
+        "access.lsrk": "0b4dcc61decb838c229849a0c8e81a9ddda946f43c56fe7f6d5902dfdde571cb",
+        "commands.lsrk": "98068601ed9b0c290c48af1aeee04429f7d173987340692bfb81dbc1d8f26e29",
+        "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+        "once.py": "e78539a7a0cfc4b4b9764027d2057541341e721671e31fd365d289d3811b01ad",
+        "order": "942cdbe7e8147d1b8022647082f1f22bf3497ef49274f627e787bfd169ee8ae9",
+        "providers": "176102e6491193daea4f69f1db1d20d1ddeae8546a22c2ec56afc241fb38bf43",
+        "tests": "82c539ddf7f2fd3841435b6e6d0b42c98441727fef235706303d90e928ca81db"
+      },
+      "drivers": {
+        "dialogs/oracle/sweep.py": "442b8a32b04450ab95f26eeb59479e98b13ddfe407aa5d97c2525f754aae83d7",
+        "dialogs/oracle/check.py": "75fef9935441ef2a70dbd317bba0c0c392e5db38bfb8224c233467fd5e656745",
+        "dialogs/oracle/requests.tsv": "5fb4e008c03bd93e91cea343465f08a06e0bf1ef3a09b5fd2c5bdb42ebd532f1",
+        "dialogs/oracle/access.tsv": "73cc9b84b49a80dc2803fcb7ea0bad5188db1a88fc16893c12b8e2745890a071",
+        "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+        "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+        "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+      },
+      "count": 241,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "tried": 40,
+    "refused": 40,
+    "seed": 1,
+    "limit": 40,
+    "rows": [
+      {
+        "file": "access.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not ok or step>=13: return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "not ok or step>=13",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not ok or step>=13: return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": "not ok or step>=13",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not ok or step>=13: return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "6",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not ok or step>=13: return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "step<6",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<6: return step"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<6: return step"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "step<6",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<6: return step"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step>=7 and step<=12: return step-7"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "step>=7 and step<=12",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step>=7 and step<=12: return step-7"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step>=7 and step<=12: return step-7"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "step<2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<2: p=at_devices_put(edit d:, p:, s: b\"dialog-access\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "step<2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<2: p=at_devices_put(edit d:, p:, s: b\"dialog-access\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "18",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if step<2: p=at_devices_put(edit d:, p:, s: b\"dialog-access\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": "step<4",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "else if step<4: p=at_devices_put(edit d:, p:, s: b\"sheet-access\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step%2==0: p=at_devices_put(edit d:, p:, s: b\"true\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "step<2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if step<2: return at_devices_put(edit d:, p:, s: b\"app.contract\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "step<2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<2: return at_devices_put(edit d:, p:, s: b\"app.contract\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<4: return at_devices_put(edit d:, p:, s: b\"sheet.contract\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "step<4",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<4: return at_devices_put(edit d:, p:, s: b\"sheet.contract\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "26",
+        "class": "1",
+        "was": "step<4",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<4: return at_devices_put(edit d:, p:, s: b\"sheet.contract\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "step>13",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step>13: return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if step>13: return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "step>6",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step>6:"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "33",
+        "class": "1",
+        "was": "step>6",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step>6:"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "not at_dialog_valid(id)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(id): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(id): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "step<13",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<13:"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<13:"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "step<13",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if step<13:"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "36",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(bundle): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "36",
+        "class": "1",
+        "was": "not at_dialog_valid(bundle)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(bundle): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "36",
+        "class": "1",
+        "was": "not at_dialog_valid(bundle)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(bundle): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "not at_dialog_valid(root)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "38",
+        "class": "1",
+        "was": "not at_dialog_valid(root)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not at_dialog_valid(root): return at_devices_bad"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "step<6",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<6: return at_dialog_product(step:, root:, edit d:)"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step<6: return at_dialog_product(step:, root:, edit d:)"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "step==6",
+        "became": "false",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step==6: return at_devices_put(edit d:, p:, s: b\"generic/platform=iOS Simulator\\x00-quiet\\x00build-for-testing\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "step==6",
+        "became": "true",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if step==6: return at_devices_put(edit d:, p:, s: b\"generic/platform=iOS Simulator\\x00-quiet\\x00build-for-testing\\x00\")"
+      },
+      {
+        "file": "access.lsrk",
+        "line": "41",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if step==6: return at_devices_put(edit d:, p:, s: b\"generic/platform=iOS Simulator\\x00-quiet\\x00build-for-testing\\x00\")"
+      }
+    ]
+  }
+}
