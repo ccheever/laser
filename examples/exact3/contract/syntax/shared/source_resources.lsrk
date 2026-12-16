@@ -95,6 +95,10 @@ fn cs_source_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
   if a.len<12: return cs_ex_full(edit x:)
   var state: FixedArray[u32,32]=fixed_new()
   let head=p.pos
+  // A multiline page result requests three successive expression
+  // children. Replaying a declaration restores token positions only.
+  var depth: u32=0
+  var previous: u32=0
   var count: u32=0
   while true:
     p.pos=head
@@ -122,7 +126,20 @@ fn cs_source_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
       let first=x.logs
       value=cs_p_call_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
       if not cs_source_expression_logs(edit side:, start: first, end: x.logs): return CS_NONE
+    else if op==7:
+      let page=a[5]
+      let condition=a[page+8]
+      let start=a[page+13]
+      let site=cs_ex_site(rows:, cells:, id: condition)
+      let below=cs_ex_max(a: depth, b: cs_ex_max(a: previous, b: p.last))
+      if not cs_p_built(edit p:, edit x:, edit msg:, below:, at: site): return CS_NONE
+      value=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 14, a: condition, b: a[page+11], c: a[page+12], d: 0, at: site)
+      if value==CS_NONE: return CS_NONE
+      if not cs_p_record_expression(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit side:, start:, id: value): return CS_NONE
+      if not cs_ex_finish(edit p:, tokens:, text:, edit x:, edit events:, mark: tokens[start*11+5], kind: 30): return CS_NONE
     else if op==1:
+      depth=previous
+      previous=p.last
       value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
     if value==CS_NONE: return CS_NONE
     q[count+2]=p.pos

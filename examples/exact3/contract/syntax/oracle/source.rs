@@ -706,6 +706,11 @@ fn main() {
         match contract_syntax::parse_source(src, 47) {
             Ok(f) if mode.is_some() => {
                 use contract_syntax::{Expr, Node, inline};
+                if mode.as_deref() == Some("pages") {
+                    let pages = f.components[0].resources[0].pages.as_ref().unwrap();
+                    println!("{} {} {}", expr_tag(&pages.next), operand_hash(&pages.next), pages.max_pages);
+                    continue;
+                }
                 if mode.as_deref() == Some("function") {
                     let function = &f.fns[0];
                     println!("{} {} {}", expr_tag(&function.body), operand_hash(&function.body), function.span.line);

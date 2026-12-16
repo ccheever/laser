@@ -3060,3 +3060,11 @@ grammar. The function reader keeps completed operands on the document
 stack. A let consumes two and an if consumes three. The site comes
 from the keyword supplied by the grammar. Thirty comparisons against
 the Rust result trees check nesting, name order and source sites.
+
+The pagination reader now answers declaration request 7 with the same
+ternary row used for single-line expressions. The preceding three
+expression requests supplied its operands. Two saved depths and the
+last child depth enforce the same 100-operation limit, even when the
+deepest operand precedes the final line. The enclosing occurrence
+covers all three expressions. The source suite checks 24 normalized
+trees using the page result, its arguments and its limit.

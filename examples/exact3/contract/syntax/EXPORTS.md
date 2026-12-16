@@ -461,7 +461,7 @@ adapter, fixture or host parsing callback enters the module.
   f64 bits in field zero. Selector and attribute order is preserved.
   Resource rows include source links, arguments, identity boundaries,
   placeholder calls, keyed requests, pagination and gates. Multiline
-  ternary page expressions still need a child reply.
+  ternary page expressions occupy field 5 of type 43, with the\n  condition site and full expression extent.
   Routes include nested parent indices, typed paths, query defaults,
   redirects, simple attribute lists and guards. Disabled rows within
   a route table are pending.

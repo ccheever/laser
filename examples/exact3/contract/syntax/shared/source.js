@@ -19,7 +19,18 @@ for (const head of ['fn grade(n: number) -> number:', 'fn grade(n: number) -> nu
     }
   }
 }
+const pageResults=[]
+for (const [params,ty] of [['page','string'], ['(page,prev)','number'], ['(\n      page,\n      prev\n    )','number']]) {
+  for(const [condition,yes,no] of [['page.hasMore','page.endCursor','none'],['page.more','some((prev ?? 0) + page.items.length)','none'],
+      ['page.count > 0', 'some(page.id)', 'page.more ? some(page.last) : none'],['ready and page.done','none','some(1)']]) {
+    const start='component App:\n  resource feed = fetch(cursor ?? 0, kind)\n    pages cursor: '+ty+'\n    next '+params+' => '+condition
+    for(const sep of [' ', '\n      ']) pageResults.push(start+sep+'? '+yes+sep+': '+no+'\n    limit 13\n    as shape Page\n')
+  }
+}
 const cases = [
+  ...pageResults,
+  ...['? 1\n      : 2\n      foo','? 1\n      2','? 1\n      :','? 1 : 2'].map(arms=>
+      'component App:\n  resource feed = fetch()\n    pages cursor: number\n    next p => p.ok\n      '+arms+'\n    limit 2\n    as shape Page\n'),
   ...fnResults,
   ...['if ready:', 'if ready:\n    1', 'if ready:\n    1\n  else:', 'if ready:\n    1\n  else if ok:\n    2',
       'let x 1\n  x', 'let x = 1\n  x\n  x', '1\n  2', 'if ready:\n    1\n  elif ok:\n    2',
@@ -916,6 +927,10 @@ assert.match(run("",29),/^2 /)
 assert.match(run("",30),/^0 /)
 console.log(cases.length,"Wasm source projections matched pinned Rust, 17 refusal and component checks passed")
 
+const pageTrees=execFileSync("./oracle",["pages"],{input:pageResults.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(pageTrees.length,pageResults.length)
+for(const [i,input] of pageResults.entries()) assert.equal(run(input,90),pageTrees[i],input)
+console.log(pageResults.length,"page result expression trees matched Rust")
 const fnTrees=execFileSync("./oracle",["function"],{input:fnResults.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(fnTrees.length,fnResults.length)
 for(const [i,input] of fnResults.entries()) assert.equal(run(input,89),fnTrees[i],input)

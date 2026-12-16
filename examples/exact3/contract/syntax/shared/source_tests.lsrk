@@ -85,6 +85,20 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if b.generation!=0: return 12
     return normalized.status
   if b.generation!=2 or b.errors!=0 or b.root>=b.rows: return 13
+  if mode==90:
+    let component=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 26, index: 0)
+    if component>=b.rows: return 11
+    let list=as_u32(payload[right.at(component).start+8])
+    if spans[list*2]==spans[list*2+1]: return 11
+    let res=right.at(items[spans[list*2]])
+    let page=as_u32(payload[res.start+7])
+    if page>=b.rows: return 11
+    let row=right.at(page)
+    let id=as_u32(payload[row.start+5])
+    summary[0]=right.at(id).tag
+    summary[1]=cs_probe_scopes(lease: b, edit entries: right, edit links: lb, cells: payload, ranges: spans, edges: items, text: bytes, root: id)
+    summary[2]=as_u32(payload[row.start+6])
+    return 52
   if mode==89:
     let function=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 20, index: 0)
     if function>=b.rows: return 11
@@ -2264,3 +2278,11 @@ fn test_cs_read_conditional_function() -> bool:
   let src=b"fn grade(n: number) -> number:\n  if n > 0:\n    1\n  else:\n    2\n"
   let status=cs_probe_small(src:, mode: 89, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==14 and s[1]==2724161987 and s[2]==1
+
+fn test_cs_read_indented_next_page() -> bool:
+  var scratch: FixedArray[u64,8192]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  resource feed = fetch()\n    pages cursor: number\n    next p => p.ok\n      ? p.end\n      : none\n    limit 4\n    as shape Page\n"
+  let status=cs_probe_small(src:, mode: 90, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==14 and s[1]==3842781306 and s[2]==4
