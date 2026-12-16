@@ -50,6 +50,9 @@ def tests(lines):
     for i,line in enumerate(P("oracle/traces.txt").read_text().split("\n")[:-1]):
         op,*data=json.loads(line)
         begin=[f"pub fn test_web_css_{op}_{i}() -> bool:","\tfacets fuel"]
+        if op=="rank":
+            css,last,want,attr=data
+            begin.append(f"\treturn web_css_test_rank(css: {b(css)}, last: {b(last)}, want: {b(want)}, attr: {b(attr)})")
         if op=="attr":
             tag,s,want=data
             begin.append(f"\treturn web_css_test_attr(tag: {tag}, css: {b(s)}, want: {b(want)})")

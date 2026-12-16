@@ -37,6 +37,13 @@ fn main() {
         "font-weight:600;box-shadow:0 0 #fff;clip-path:inset(50%);width:100px;"] {
         case("",body,0,true);
     }
+    for first in ["border-radius:9", "border-top-left-radius:/1",
+                  "border-top-left-radius:1/", "border-top-left-radius:1"] {
+        let body=format!("{first};border-top-right-radius:1;border-bottom-right-radius:1;border-bottom-left-radius:1");
+        case("",&body,0,true);
+    }
+    case("","margin:x;margin-right:y;margin-bottom:y;margin-left:y;gap:x;column-gap:x",0,true);
+    case("","padding:x;padding-right:y;padding-bottom:y;padding-left:y",0,true);
     let complete = "padding-top:a;padding-right:b;padding-bottom:a;padding-left:b;margin-top:c;margin-right:d;margin-bottom:e;margin-left:f;row-gap:g;column-gap:g;border-top-left-radius:1;border-top-right-radius:1;border-bottom-right-radius:1;border-bottom-left-radius:1;";
     for i in 0..14 {case("",complete,1<<i,true)}
     let mut all=String::new();
@@ -46,7 +53,8 @@ fn main() {
     case("",&all,0,true);
     let mut state=0x42f4a3c1u32;
     let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);state>>8};
-    let words=["x","x:","''","(",")","\\",":",";","\"","  ","a(b;c)","\r\n","gap:","row-gap:1;","column-gap:1;","padding-top:1;","\0","😀","’","'","height:1;","a:b;","/",";width:0","\\;","margin-right:;","margin-left:;","margin-bottom:;","margin-top:;"];
+    let words=["border-radius:9;","border-top-left-radius:/1;","border-top-right-radius:1;",
+        "border-bottom-right-radius:1;","border-bottom-left-radius:1;","border-top-left-radius:9;","/1","x","x:","''","(",")","\\",":",";","\"","  ","a(b;c)","\r\n","gap:","row-gap:1;","column-gap:1;","padding-top:1;","\0","😀","’","'","height:1;","a:b;","/",";width:0","\\;","margin-right:;","margin-left:;","margin-bottom:;","margin-top:;"];
     let mut compared=0u64;
     for i in 0..if cfg!(compare) {1_000_000} else {24} {
         let mut s=String::new();
