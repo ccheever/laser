@@ -14,12 +14,12 @@
       "modules": {
         "stdlib": {
           "native64": {
-            "approved": 1322,
-            "residual": 184
+            "approved": 1333,
+            "residual": 205
           },
           "wasm32": {
-            "approved": 1322,
-            "residual": 184
+            "approved": 1333,
+            "residual": 205
           },
           "tests": 28,
           "arms": [
@@ -44,7 +44,7 @@
       "mutations": 33,
       "native": [
         "1112064 scalar space checks and both full case maps matched",
-        "20000 seeded rows of 13 numeric, text and calendar comparisons matched"
+        "1000049 seeded and boundary rows of 13 numeric, text and calendar comparisons matched"
       ]
     },
     "3": {
@@ -70,5 +70,22 @@
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
-  }
+  },
+  "rejected_bypasses": [
+    "stdlib_round",
+    "stdlib_min",
+    "stdlib_max",
+    "stdlib_parse_number",
+    "stdlib_range_count",
+    "stdlib_at_index",
+    "stdlib_iso_date",
+    "stdlib_iso_day",
+    "stdlib_calendar_diff",
+    "stdlib_wall_ms",
+    "stdlib_format_time",
+    "stdlib_space",
+    "stdlib_length",
+    "stdlib_trim",
+    "stdlib_case"
+  ]
 }
