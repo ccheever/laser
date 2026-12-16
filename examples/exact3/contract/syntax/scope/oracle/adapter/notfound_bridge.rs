@@ -15,7 +15,7 @@ pub(crate) fn screens(routes:&RoutesDecl,view:&[Node])->Option<Vec<Node>>{
         let mut meta=d.reserve(0,extra);
         let mut log=vec![0;extra];
         let n=scope_ffi::cs_implicit_notfound_view(routes_id,id,&d.rows,&d.cells,&mut d.ranges,&d.edges,&mut d.bytes,&mut meta,&mut log).unwrap();
-        if n==NIL{extra*=2;continue;}
+        if n==NIL{extra=grow(extra);continue;}
         d.ranges.truncate(2*meta[0] as usize);
         d.bytes.truncate(meta[1] as usize);
         d.capture=true;

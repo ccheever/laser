@@ -9,7 +9,7 @@ pub(super) fn collect<T:Wire>(value:&T,summary:bool,mut command:impl FnMut(&str)
         }else{
             scope_ffi::cs_scope_collect(root,&d.rows,&d.cells,&d.ranges,&d.edges,&d.bytes,&mut log)
         }.unwrap();
-        if n==NIL{log.resize(log.len()*2,0);continue;}
+        if n==NIL{log.resize(grow(log.len()),0);continue;}
         for row in log[..4*n as usize].chunks_exact(4){
             if row[0]==5 {command(d.text(row[1]));}
             else {assert!(sets[row[0] as usize].insert(d.string(row[1])));}

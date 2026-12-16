@@ -166,6 +166,9 @@ fn large_units(){
     Arc::make_mut(&mut s.elsewhere).insert((Kind::Call,"Other".into()),Elsewhere{
         file:"large".into(),unit:top,declared:"Other".into(),declaring:vec![top,low]});
     Arc::make_mut(&mut s.foreign_shapes).insert("Other".into(),vec![(low,"low".into()),(top,"high".into())]);
+    let owners=Arc::make_mut(&mut s.foreign_shapes).get_mut("Other").unwrap();
+    owners.extend((0..2050).map(|_|(top,"newest".into())));
+    s.names.insert((Kind::Call,"unrelated".to_owned()),"x".repeat(1<<20));
     for unit in [low-1,low,low+1,top]{
         s.unit=unit;
         let mut f=parse("component App\n  view\n    text Other()\n").unwrap();
