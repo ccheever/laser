@@ -30,3 +30,19 @@ Rust calls. Separate skipped and replaced controls target membership,
 version and reopening. The reference counts also show that a retained
 instance survives the original context. The physical instance and device
 creation calls are scripted. No ignored driver case gets replay credit.
+
+The first idle call can time out after the worker has returned from its
+native call. The Rust test holds its sender behind a gate, checks the
+live receiver and releases it only for the later finish call. Losing a
+device while finishing a pending call is observable and returns false.
+A disconnected or late receiver stays retained. The native result
+tests distinguish these states. Saturating subtraction and thread
+allocation failure have separate K tests. No operating-system resource
+exhaustion was forced. Clock inputs in the scripted requests are fixed,
+so the check does not report actual scheduler latency.
+
+The first evidence writer expected native CheckIr wording in the Wasm
+build line. The build succeeded and the parser raised AttributeError.
+It now reads the LEAN pair from the Wasm line. The rerun passed all 30
+tests on each build and all ten negative controls. Each of the 40
+seeded changes was refused.

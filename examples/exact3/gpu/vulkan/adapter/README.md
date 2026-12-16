@@ -62,3 +62,43 @@ host operations. The script compares each requested argument, including
 the order of failure and cleanup, then replays the recorded responses
 in K. It exercises full-width handle membership and an injected error
 with a zero native code. It does not execute the ignored driver tests.
+
+## Submission and wait requests
+
+`gv_submit_next` consumes a borrowed row of 26 words followed by five
+words per picture in presentation order. A step returns the next request
+in word 0. A truncated row returns zero. Host completions use status 0
+for success, 1 for a native failure or a held completion, 2 for a receive
+timeout and 3 for a disconnected receiver. The raw error is a separate
+i32. The caller performs one requested action and lends the same row
+back. It retains the loader and device while the idle receiver is live.
+
+| Words | Meaning |
+|---|---|
+| 0–3 | operation, serial, timeline semaphore or zero, extension dispatch |
+| 4–8 | three fence handles, command buffer, queue |
+| 9–14 | idle receiver live, absolute deadline, current time, late return gate, forced truncation for the reference model, picture count |
+| 15–19 | reserved, error bits, idle operation, boundary recorder present, WSI present |
+| 20–25 | arguments for the current request. A submission carries queue, command, fence, signal count, timeline semaphore and value. A wait carries timeout, object and timeline value. |
+| 26 onward | acquired semaphore, signal semaphore, stage, wait value and signal value per picture |
+
+Start with 0 end, 1 submit, 2 poll, 3 bounded wait, 4 idle until,
+5 finish idle or 6 direct queue idle. Requests 10–15 order injection
+and native calls for end, reset and submit. Requests 16–17 publish a
+successful submission to the optional trace and WSI. Requests 20–24
+check injections and pending completion. Requests 25–30 wait on a
+fence, extension timeline or core timeline, in poll and blocking pairs.
+Requests 31–35 handle idle injection, worker creation, receiving a
+result, observing loss and recording idle. The latter recording hooks
+are inert outside the corresponding test build. Terminal answers 90–95
+mean success, false, true, native error, before-queue failure and queue
+failure. Keep a timed-out receiver for a later finish call. Refresh the
+current time at worker creation and before collecting a pending wait.
+
+The [submission oracle](submit-evidence.json) exercises the unchanged
+Rust module against a recording device. It uses real channels and a
+gated idle worker, with synthetic device replies. It compares the
+arguments of each native request and the distinction between a failed
+reset and possibly queued work. The 218 traces have 727 steps. The
+linked Wasm run uses exactly sized rows. The K-only tests include an
+allocation failure when spawning the worker and short output storage.

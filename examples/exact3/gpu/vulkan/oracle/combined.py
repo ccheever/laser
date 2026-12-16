@@ -113,7 +113,9 @@ def combine(rows):
     assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
     flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
     assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
-    return dict(wasm_lean=stats,wasm_results=actual,wasm_runtime=flow,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
+    submit=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm","adapter/oracle/submit-vectors","gv_submit_next"],"joined-submit"))
+    assert submit==Path("adapter/oracle/submit-vectors").read_text().count("step ")
+    return dict(wasm_lean=stats,wasm_results=actual,wasm_runtime=flow,wasm_submit=submit,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
                 approved=int(match[1]),sites=int(match[2]),sha256=hashlib.sha256(source.encode()).hexdigest())
 
 

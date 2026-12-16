@@ -22,3 +22,4 @@ fi
 python3 ../oracle/group.py "$@"
 if [[ ${1:-check} == check ]]; then python3 oracle/native.py; fi
 if [[ ${1:-check} == check ]]; then python3 oracle/runtime.py; fi
+if [[ ${1:-check} == check ]]; then python3 oracle/driver.py; fi
