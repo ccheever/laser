@@ -1,0 +1,217 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "seal.lsrk" import GcSealedSlot, GcSealedBlob, gc_seal_empty, gc_seal_read, gc_seal_release
+from "loadcontent_ops.lsrk" import GcContentSession, GcContentWork, GcContentValue, gc_content_empty_work, gc_content_initialise, gc_registration_supplied, gc_registration_computed, gc_content_make_blob, gc_content_add
+from "loadcontent.lsrk" import GcLoadContent, gc_loadcontent_empty
+from "initialised.lsrk" import GcInitialised, gc_initialised_empty, gc_initialised_check, gc_initialised_install, gc_initialised_step
+
+fn gc_initialised_observe(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], item: GcSealedSlot, id: u64, edit dst: Slice[u64]) -> bool:
+	let r=gc_seal_read(edit cells:, item:, schema: 91, slot: 2, id:)
+	if not r.ready or r.size==0 or dst.len<4: return false
+	dst[0]=item.value.kind
+	dst[1]=item.digest
+	dst[2]=as_u64(r.size)
+	dst[3]=as_u64(bytes.at(r.start))
+	return true
+
+fn gc_initialised_case(id: u64, src: Slice[u64], supplied: bool, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var rows: FixedArray[u64,12]=fixed_new()
+	var storage: FixedArray[u8,4104]=fixed_new()
+	var starts: FixedArray[u64,4]=fixed_new()
+	var table: FixedArray[u64,30]=fixed_new()
+	var plan: FixedArray[u64,6]=fixed_new()
+	var pending: FixedArray[u64,15]=fixed_new()
+	var computed: FixedArray[u8,2052]=fixed_new()
+	var temp: FixedArray[u8,2052]=fixed_new()
+	var seen: FixedArray[u8,2]=fixed_new()
+	var pool=gc_payload_pool(limit: 4104)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var slots: Arena[GcSealedSlot]=arena_new(0)
+	let n=as_u32(src[0])
+	var source: u64=0
+	var count: u32=0
+	if supplied:
+		if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id:, slot: 2, codec: 11, resolver: 0): return false
+		source=19
+		count=15
+		var work=gc_content_empty_work()
+		let a=gc_content_make_blob(edit bytes: temp.as_mut_slice(), count: n, value: 17, edit work:)
+		let x=gc_content_add(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: 0, used: 0, bytes: temp.as_slice().take(a.count))
+		let b=gc_content_make_blob(edit bytes: temp.as_mut_slice(), count: n, value: 29, edit work:)
+		let y=gc_content_add(edit rows: rows.as_mut_slice(), edit storage: storage.as_mut_slice(), count: x.count, used: x.first, bytes: temp.as_slice().take(b.count))
+		if x.digest!=src[1] or y.digest!=src[2] or y.count!=2: return false
+		for i in 0..<5:
+			pending[3*i]=src[3+2*i]
+			pending[3*i+1]=id
+			pending[3*i+2]=src[4+2*i]
+	else:
+		if not gc_registration_computed(edit plan: plan.as_mut_slice(), id:, slot: 2, codec: 11, args: 1, maker: 17): return false
+	starts[0]=id
+	starts[1]=src[1]
+	starts[2]=id
+	starts[3]=src[2]
+	var candidate=gc_loadcontent_empty()
+	var session=candidate.session
+	let value=gc_content_initialise(edit session:, edit table: table.as_mut_slice(), plan: plan.as_slice(), rows: rows.as_slice(), storage: storage.as_slice(), args_type: 1, arg_count: n, source: supplied, duplicate: false, starts: starts.as_slice(), restored: pending.as_slice().take(count), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice())
+	if value.code!=0: return false
+	candidate.code=value.code
+	candidate.session=session
+	candidate.source=source
+	if gc_initialised_install(edit candidate:, schema: 91, source: 8, table: table.as_slice(), plan: plan.as_slice(), storage: storage.as_slice(), computed: computed.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:).ready: return false
+	if candidate.code!=0 or cells.len!=0 or slots.len!=0: return false
+	var live=gc_initialised_install(edit candidate:, schema: 91, source:, table: table.as_slice(), plan: plan.as_slice(), storage: storage.as_slice(), computed: computed.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)
+	if candidate.code!=8 or not live.ready or live.source!=source: return false
+	if live.head!=1 or live.session.pending!=count/3 or slots.at(0).revision!=0: return false
+	for i in 0..<4104: storage[i]=0
+	for i in 0..<2052: computed[i]=0
+	if not gc_initialised_observe(edit cells:, edit bytes:, item: slots.at(0), id:, edit dst:): return false
+	if supplied:
+		if cells.len!=2 or pool.used!=2*(n+4) or live.session.work.resolutions!=2: return false
+		if cells.at(0).claims!=3 or cells.at(1).claims!=3: return false
+		let saved=slots.at(1)
+		for k in 0..<3:
+			var broken=saved
+			if k==0: broken.value.generation=0
+			if k==1: broken.value.kind=99
+			if k==2: broken.schema=90
+			slots[1]=broken
+			if gc_initialised_step(edit live:, tick: 0, revision: 1, table: table.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)!=0: return false
+			if live.head!=1 or live.session.pending!=5 or cells.at(0).claims!=3: return false
+		slots[1]=saved
+		for i in 0..<6:
+			let rev=as_u64(i)+10
+			var due: u32=0
+			for k in 0..<6:
+				let status=gc_initialised_step(edit live:, tick: as_u64(i), revision: rev, table: table.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)
+				if status==0: return false
+				if status==1: break
+				if slots.at(0).revision!=rev: return false
+				due+=1
+			if i==3 and due!=2: return false
+			if not gc_initialised_observe(edit cells:, edit bytes:, item: slots.at(0), id:, edit dst: dst.tail_mut(4+4*i)): return false
+		if live.head!=6 or live.session.pending!=0 or live.session.work.resolutions!=2: return false
+		for i in 1..<6:
+			if slots.at(i).value.generation!=0: return false
+	else:
+		if slots.len!=1 or live.session.work.makers!=1: return false
+	if pool.used!=n+4: return false
+	var item=slots.at(0)
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item:): return false
+	return pool.used==0
+
+fn gc_initialised_budget(limit: u64) -> bool:
+	var plan: FixedArray[u64,12]=fixed_new()
+	var rows: FixedArray[u64,12]=fixed_new()
+	var starts: FixedArray[u64,4]=fixed_new()
+	var events: FixedArray[u64,3]=fixed_new()
+	var seen: FixedArray[u8,2]=fixed_new()
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 5, slot: 1, codec: 11, resolver: 0): return false
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice().tail_mut(6), id: 6, slot: 2, codec: 11, resolver: 0): return false
+	rows[0]=1
+	rows[4]=limit
+	rows[6]=2
+	rows[10]=1
+	starts[0]=5
+	starts[1]=1
+	starts[2]=6
+	starts[3]=1
+	events[1]=6
+	events[2]=1
+	if gc_initialised_check(source: 1, rows: rows.as_slice(), plan: plan.as_slice(), starts: starts.as_slice(), pending: events.as_slice(), edit seen: seen.as_mut_slice())!=0: return false
+	events[2]=2
+	if gc_initialised_check(source: 1, rows: rows.as_slice(), plan: plan.as_slice(), starts: starts.as_slice(), pending: events.as_slice(), edit seen: seen.as_mut_slice())!=121: return false
+	if gc_initialised_check(source: 0, rows: rows.as_slice(), plan: plan.as_slice(), starts: starts.as_slice(), pending: events.as_slice(), edit seen: seen.as_mut_slice())!=0: return false
+	return gc_initialised_check(source: 1, rows: rows.as_slice().take(11), plan: plan.as_slice(), starts: starts.as_slice(), pending: events.as_slice(), edit seen: seen.as_mut_slice())==8
+
+@export_abi
+pub fn gc_initialised_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=54 or dst.len!=128: return false
+	if not gc_initialised_budget(src[1]): return false
+	for i in 0..<4:
+		if not gc_initialised_case(id: src[0], src: src.tail(2+13*i), supplied: true, edit dst: dst.tail_mut(32*i)): return false
+		if not gc_initialised_case(id: src[0], src: src.tail(2+13*i), supplied: false, edit dst: dst.tail_mut(32*i+28)): return false
+	return true
+
+@export_abi
+pub fn test_gc_initialised_absent() -> bool:
+	facets no_gc, fuel
+	var empty=gc_initialised_empty()
+	var candidate=gc_loadcontent_empty()
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var slots: Arena[GcSealedSlot]=arena_new(0)
+	var pool=gc_payload_pool(limit: 8)
+	var table: FixedArray[u64,6]=fixed_new()
+	if empty.ready or empty.head!=0 or empty.source!=0: return false
+	if gc_initialised_step(edit live: empty, tick: 0, revision: 1, table: table.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)!=0: return false
+	let bad=gc_initialised_install(edit candidate:, schema: 1, source: 0, table: table.as_slice(), plan: table.as_slice(), storage: b"", computed: b"", edit pool:, edit cells:, edit bytes:, edit slots:)
+	return not bad.ready and slots.len==0 and candidate.code==8
+fn gc_initialised_invalid(i: u32) -> bool:
+	facets no_gc, fuel
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var slots: Arena[GcSealedSlot]=arena_new(0)
+	var pool=gc_payload_pool(limit: 5)
+	var plan: FixedArray[u64,6]=fixed_new()
+	var table: FixedArray[u64,10]=fixed_new()
+	var data: FixedArray[u8,5]=fixed_new()
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id: 5, slot: 2, codec: 11, resolver: 0): return false
+	var candidate=gc_loadcontent_empty()
+	candidate.code=0
+	candidate.source=7
+	candidate.session.active=1
+	candidate.session.supplied=true
+	table[1]=5
+	table[2]=9
+	table[3]=2
+	table[6]=5
+	table[7]=9
+	table[8]=2
+	data[0]=1
+	data[4]=17
+	var width: u32=6
+	if i==0: candidate.session.active=3
+	if i==1: candidate.session.pending=2
+	if i==2: width=5
+	if i==3: candidate.session.sealed=1
+	if i==4: table[1]=6
+	if i==5: table[3]=4
+	if i==6: plan[3]=12
+	if i==7: candidate.source=0
+	if i==8: table[4]=6
+	if i==9: table[4]=4
+	if i==10: data[0]=2
+	if i==11: pool.limit=4
+	if i==12 or i==13:
+		pool.limit=10
+		table[7]=19
+	if i==12:
+		candidate.session.pending=1
+		table[6]=4
+	if i==13:
+		candidate.session.pending=1
+		table[8]=4
+	if i==14:
+		if not slots.push(gc_seal_empty(schema: 1, slot: 2, id: 5)): return false
+	if i==15:
+		if not cells.push(GcPayloadCell(kind: 5, claims: 0, generation: 1, start: 0, size: 0)): return false
+	if i==16:
+		if not bytes.push(0): return false
+		pool.used=1
+		pool.limit=6
+	let source=candidate.source
+	var length: u32=10
+	if i==17: length=5
+	var live=gc_initialised_install(edit candidate:, schema: 1, source:, table: table.as_slice().take(length), plan: plan.as_slice().take(width), storage: data.as_slice(), computed: b"", edit pool:, edit cells:, edit bytes:, edit slots:)
+	if i<17: return not live.ready and candidate.code==0 and live.head==0
+	if not live.ready or live.head!=1 or slots.len!=1: return false
+	return gc_initialised_step(edit live:, tick: 0, revision: 1, table: table.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)==1
+
+@export_abi
+pub fn test_gc_initialised_bindings() -> bool:
+	facets no_gc, fuel
+	for i in 0..<18:
+		if not gc_initialised_invalid(i): return false
+	return true

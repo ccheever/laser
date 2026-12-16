@@ -3511,3 +3511,26 @@ controls failed. Lean approved 919 of 1,578 sites on each target.
 Seven initial survivors prompted checks for the empty directory,
 invalid storage, undersized counts, failed source handoff and
 misaligned source rows. The rerun rejected all 40 faults.
+
+## Installing prepared Blob values
+
+The Rust observer starts Supplied with repeated ids, loads a queue
+of five edits, reads the starting content and checks six consecutive
+ticks. It also constructs Computed from the same size. The K driver
+uses the registered plans and detached Content session. It clears
+both input buffers after publication. The two payload roots begin
+with three claims each. The driver checks the revision of each
+transfer, both edits at one tick, the absence of new resolutions
+and the final release to zero bytes.
+
+Source preflight uses Content's original checker. A boundary control
+uses the real CONTENT_BYTES constant and synthetic directory sizes.
+It checks active and pending reuse at the ceiling and one distinct
+byte beyond it without allocating a scene of that size. The original
+Rust scene ceiling cases belong to Content's own suite.
+
+Two tests passed on three native arms and Wasm. All 128 Rust
+observations matched both targets. Both negative controls failed.
+Lean approved 962 of 1,699 sites on each target. Six initial
+survivors led to exact capacity, mismatched source slot, schema,
+kind and invalid generation controls. The rerun rejected all 40.

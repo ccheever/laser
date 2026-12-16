@@ -60,8 +60,8 @@ game/store::Marks / ChangedPages	storage	game/core/src/engine.rs,game/core/src/p
 sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	published
 content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	published
 staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	open
-content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	open
-content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	open
+content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
+content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
 game/data::Fragment / DecodeError	payload	game/core/src/content.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs,game/core/src/staged.rs	1526	published
 paged::PagedHash	callback	game/core/src/engine.rs,game/core/src/paged.rs,game/core/src/resources.rs	1369	published
 present::shared fold body	callback	game/core/src/present.rs,game/core/tests/present_fixes.rs	1283	open

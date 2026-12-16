@@ -100,6 +100,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     excluded = set()
     if not content or not saves:
         excluded.add("loadcontent.lsrk")
+        excluded.add("initialised.lsrk")
     if not pages or not world:
         excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:

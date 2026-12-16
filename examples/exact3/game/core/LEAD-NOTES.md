@@ -3773,3 +3773,21 @@ in an in-memory copy, fixtures and scan accepted 720 distinct names.
 History verified the current Game Data wire hash starting 41748ad3dda9.
 This is a source assembly check. Please rerun the full Schema check
 and refresh any affected fixed-vector receipts.
+
+## Initialised and SuppliedOps.check
+
+### Content, World, Saves and History
+
+Use shared/initialised.lsrk for the source check and the consuming
+Initialised operation. The same source check runs inside the existing
+Content initializer. An open initializer can run gc_initialised_check
+before calling its own makers. Use the complete starts stream for
+the check even if two starts name one id. Each digest counts once.
+
+For Blob, hold the successful detached result and pass its original
+table and buffers to gc_initialised_install. Swap in the new slots,
+session, payload pool and work counters only after ready. Process
+queued claims with gc_initialised_step. Keep the original table
+immutable through admission. See EXPORTS.md for release and retry.
+The transfer operates on private K images. Register a separate
+implementation for a different concrete payload layout.

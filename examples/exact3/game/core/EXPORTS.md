@@ -1307,3 +1307,32 @@ refusal. The caller applies each due edit to its versioned world and
 owns the mark. The table carries tick, id, digest, slot and position.
 An active computed position addresses the computed prefix. Supplied
 positions refer to the retained source.
+
+## Publishing prepared content
+
+Import shared/initialised.lsrk along with loadcontent, payload and
+seal. gc_initialised_check applies Content's source preflight to
+id and digest starts, pending triples and the six-word source
+directory. A zero source handle has no bytes to charge. The
+individual resolvers diagnose absent values. A source over the
+combined distinct-digest limit returns 121 before setup.
+
+gc_initialised_install takes the successful GcLoadContent result,
+its immutable table, registration plan, source id and backing
+bytes, and a fresh private slot arena, payload pool and cells.
+For the Blob codec it creates revision-zero slots and keeps one
+claim for every active or queued value. Repeated id and digest
+pairs share the same root. On refusal discard the whole private
+owner. On success the operation consumes the candidate. Publish
+the returned GcInitialised together with its slots and payload
+storage only when ready. The first session.active entries are
+the installed resources. Keep the table unchanged and retain the
+source owner for future edits.
+
+Call gc_initialised_step before each input tick until it returns
+1. Result 2 transferred one pending claim to its active resource
+and applied the supplied revision. Zero signals a bad binding.
+The active prefix now holds the new claims. The outstanding queue
+starts at head and has session.pending entries. Release each
+remaining claim when retiring the image. Use this transfer path
+in place of advancing the five-word table separately.
