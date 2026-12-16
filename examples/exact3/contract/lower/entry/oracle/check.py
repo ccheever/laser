@@ -10,7 +10,7 @@ from join import joined, import_records
 from tool_identity import identity, require_unchanged
 
 env = os.environ
-tree = Path(env['RUST_TREE']).resolve()
+tree = Path(env.get('RUST_TREE','.')).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 target.mkdir(parents=True, exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='entry.', dir=target))
@@ -46,7 +46,20 @@ def replay(raw):
     for line in dict.fromkeys(raw.splitlines()):
         kind, *v = line.split('\t')
         init=''
-        if kind=='cx':
+        if kind=='line':
+            expr=f'cl_package_line(line: {v[0]})=={v[1]}'
+        elif kind=='scale':
+            text=v[0].replace('|',r'\x00')+r'\x00'
+            expr=f'CL_BASE_SCALE.len=={len(v[0])+1} and CL_BASE_SCALE.eq_at(0,b"{text}")'
+        elif kind=='limit':
+            expr=f'CL_MAX_REFUSALS=={v[0]}'
+        elif kind=='gate':
+            holes,mapped,instances,n,message=v
+            if message=='-': message=''
+            text=message.replace('|',r'\x00')
+            init='var dst: FixedArray[u8,200]=fixed_new()'
+            expr=f'cl_entry_gate(holes: {holes}, mapped: {mapped}, instances: {instances}, edit text: dst.as_mut_slice())=={(int(n)<<32)+len(message)} and dst.as_slice().eq_at(0,b"{text}")'
+        elif kind=='cx':
             stop,keep,observe,scan,*expected,mask=v
             expr=f'cl_cx_open(views: 17, stop: {stop}, scan: {scan}, keep: {keep}, observe: {observe}, edit dst: dst.as_mut_slice())==0 and cl_cx_stops({stop})=={mask}'
             expr+=''.join(f' and dst[{i}]=={n}' for i,n in enumerate(expected))
@@ -71,24 +84,43 @@ def suite(source):
     names=re.findall(r'^pub fn (test_cl_\w+)\(',source,re.M)
     assert names and len(names)==len(set(names))
     (work/'test.lsrk').write_text(source)
-    result=json.loads(run(laser,'test','test.lsrk','--json'))
+    from parity_report import parity_report
+    output=run(laser,'test','test.lsrk','--json')
+    print(parity_report(output,'test.lsrk',names),flush=True)
+    result=json.loads(output)
     assert result['ok'] and result['passed']==len(names) and not result['failed'], result
     assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
     assert sorted(t['name'] for t in result['entries'][0]['tests'] if t['status']=='passed')==sorted(names)
     (work/'suite.lsrk').write_text(source.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_'))
-    flags=[a for name in names for a in ('--wasm-export','laser_'+name)]
+    flags=[a for name in names+['cl_component_tier_compiles_defs','cl_component_tier_compiles_frames'] for a in ('--wasm-export','laser_'+name)]
     run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32',*flags)
     run('node',here/'wasm.js',*names)
     return len(names)
 
 def build():
     shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
-    parts=[lower/'types.lsrk']
-    parts += [group/p for p in (group/'sources.txt').read_text().splitlines()]
-    source=import_records(joined(lower/'foundation/bytes.lsrk').split('fn cl_text')[0]+'\n'.join(map(joined,parts)))
+    from link import prefix
+    roots=['cl_put','CL_NONE','cl_theme_packages_band','cl_theme_packages_merge','cl_theme_packages_references','cl_merge_refusals']
+    roots+=['cl_cli_plan_begin','cl_cli_build_begin','cl_cli_build_reply','cl_checked_open','cl_checked_finish','cl_cli_plan_finish','cl_cli_result_find','ct_checked_create','ct_checked_seal']
+    roots+=['cl_bind_push','cl_bind_begin','cl_bind_read']
+    parts=[group/p for p in (group/'sources.txt').read_text().splitlines()]
+    source=import_records(prefix(roots)+'\n'+'\n'.join(map(joined,parts)))
     (work/'entry.lsrk').write_text(source)
     return source
 
+if sys.argv[1:] in (['fast'],['sweep']):
+    from sweep import sweep
+    source=build()
+    tests=replay((here/'vectors.tsv').read_text())+'\n'+(here/'private.lsrk').read_text()
+    suite(source+'\n'+tests)
+    if sys.argv[1:]==['sweep']: sweep(work,source,tests,initial,True)
+    sys.exit(0)
+if sys.argv[1:]==['constants-fast']:
+    from constants import library, replay
+    print(replay(work,laser,run,library(work)))
+    sys.exit(0)
+if sys.argv[1:] not in ([],['bench'],['constants']):
+    sys.exit('usage: ./check.sh [fast|sweep|bench|constants|constants-fast]')
 compiler=run(laser,'--version').strip()
 assert 'git='+initial['pins']['laser'] in compiler
 rust=run('rustc','--version',cwd=tree).strip()
@@ -104,16 +136,38 @@ for line in cargo.splitlines():
         if path.endswith('.rlib'):
             deps.add(str(Path(path).parent))
             key=artifact['target']['name']
+            if key=='exact_num' and sys.argv[1:]==['constants']: packages[key]=path
             if key in ['contract_lower','contract_types','contract_syntax','contract_analyze']:
                 packages[key]=path
+if sys.argv[1:]==['constants']:
+    from constants import library, capture, replay
+    source=library(work)
+    capture(work,tree,laser,run,driver,source)
+    report=replay(work,laser,run,source)
+    require_unchanged(initial,'entry constants')
+    (here/'constants.json').write_text(json.dumps(dict(**initial,compiler=compiler,rust=rust,
+            host=platform.platform(),rung2=report,commands=commands),indent=2)+'\n')
+    print(report)
+    sys.exit(0)
 test=(tree/'contract/lower/tests/llp1245_regressions.rs').read_text()
 tiers=re.search(r'for tier in (\[.*?\]) \{',test,re.S).group(1)
 (work/'tiers.rs').write_text(tiers)
+if sys.argv[1:]==['bench']:
+    build()
+    run(laser,'build','entry.lsrk','--release','--lean','--static-lib','libentry.a','--emit-abi','abi')
+    driver('bench','-L',work,'-l','static=entry')
+    with (work/'bench.csv').open('w') as stream:
+        p=subprocess.Popen(['./bench'],cwd=work,stdout=stream)
+        _,status,usage=os.wait4(p.pid,0)
+        p.returncode=os.waitstatus_to_exitcode(status)
+        assert p.returncode==0
+    print((work/'bench.csv').read_text()+'peak_rss_native_units='+str(usage.ru_maxrss))
+    sys.exit(0)
+shutil.copyfile(here/'inputs.rs',work/'inputs.rs')
 shutil.copyfile(here/'context.rs',work/'context.rs')
 shutil.copyfile(tree/'contract/lower/src/cx.rs',work/'cx.rs')
 driver('vectors')
 raw=run('./vectors')
-if "--record" in sys.argv: (here/"vectors.tsv").write_text(raw)
 if raw!=(here/'vectors.tsv').read_text():
     sys.exit('Rust reference drift, see '+str(work/'command5.log'))
 source=build()
@@ -122,17 +176,35 @@ approved,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).gro
 run(laser,'build','entry.lsrk','--release','--lean','--static-lib','libentry.a','--emit-abi','abi')
 tests=replay(raw)+'\n'+(here/'private.lsrk').read_text()
 count=suite(source+'\n'+tests)
-faults=[('tier!=0','tier==0'),('tier==2','tier!=2'),('tag: 1','tag: 2'),('stop==1 or stop==2','stop==1'),('cx.left=0','cx.left=1'),('paths=0\n  return ClLowerCx','paths=1\n  return ClLowerCx')]
+faults=[('tier!=0','tier==0'),('tier==2','tier!=2'),('ClComponentTier(tag: 1','ClComponentTier(tag: 2'),('cl_theme_packages_band(line)','cl_theme_packages_band(0)'),('mapped and not instances','mapped and instances'),('built and n==0','built or n==0'),('CL_MAX_REFUSALS: u32=20','CL_MAX_REFUSALS: u32=19'),('stop==1 or stop==2','stop==1'),('cx.left=0','cx.left=1'),('paths=0\n  return ClLowerCx','paths=1\n  return ClLowerCx')]
+faults.extend([('flags+=16','flags+=17'),('if carried: flags+=2','if carried: flags+=3'),
+               ('job.phase=16\n  job.refused','job.phase=15\n  job.refused'),('depth!=2 or column','depth!=2 and column'),
+               ('kind: 1, id:, offset: expr.offset','kind: 0, id:, offset: expr.offset')])
 for old,new in faults:
-    assert source.count(old)==1
+    assert source.count(old)==1,old
     (work/'fault.lsrk').write_text(source.replace(old,new)+'\n'+tests)
     error=json.loads(run(laser,'test','fault.lsrk','--json',fail=True))
     assert error['failed'] and not error['ok']
+print(len(faults),'explicit mutations refused',flush=True)
+from harvest import harvest
+shutil.copytree(tree,work/'reference',symlinks=True,ignore=shutil.ignore_patterns('target','.git'))
+reference=harvest(work,work/'reference',run,'stock')
+assert (work/'stock.tsv').read_bytes()==(here/'fixtures.tsv').read_bytes(), 'fixture drift'
+print('Rust harvest',reference,flush=True)
+sys.path.insert(0,str(here/'adapter'))
+from run import integrate
+integration=integrate(work,tree,run,laser)
+comparison=harvest(work,work/'rust',run,'adapted')
+assert comparison==reference and (work/'adapted.tsv').read_bytes()==(work/'stock.tsv').read_bytes()
+integration['fixtures']=comparison
+from sweep import sweep
+from verify_sweep import verify
+campaign=verify(sweep(work,source,tests,initial,False))
 require_unchanged(initial,'entry')
 ev=dict(**initial,host=platform.platform(),compiler=compiler,rust=rust,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         rung1=dict(approved=approved,residual=total-approved),
-        rung2=dict(tests=count,wasm=count,vectors=len(raw.splitlines()),refused=len(faults)),
+        rung2=dict(tests=count,wasm=count,vectors=len(raw.splitlines()),refused=len(faults),kmutate=campaign),rung3=integration,
         commands=commands)
 (group/'evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 print(ev['rung1'],ev['rung2'])

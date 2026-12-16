@@ -1,0 +1,6 @@
+file	line	was	became	reason
+packages.lsrk	27	16	17	Extra bit requires own. Own names already suppress the named branch. Exhaustive context and flag replay.
+packages.lsrk	27	4	5	Extra bit requires own. Own names already suppress the shared branch. Exhaustive context and flag replay.
+entry.lsrk	61	<	<=	cl_cli_plan_begin repeats the strict checked handle precondition before any state is committed.
+entry.lsrk	83	and	or	cl_checked_open requires all five handles before any job can be created.
+entry.lsrk	83	and	or	A second site in the same conjunction. cl_checked_open repeats all five preconditions.

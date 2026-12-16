@@ -50,3 +50,78 @@ was 81,120 KiB. That includes process startup and both implementations.
 The input vector contains 16,384 u32 values. Neither lookup allocates.
 The baseline covers package_line alone. It does not measure a full
 lowering or separate ABI overhead. This sample favors Rust.
+
+## Differential and integration boundaries
+
+On the frozen lead order, 106 rows from the pinned Rust public API
+and the context probe produce 79 distinct replay inputs. Private cases
+cover the job protocol, binding capacity, restore points and other
+misuse. The 94 cases passed optimized native code, sanitizer, Pilot and
+Wasm. The reachable entry module has 235 of 334 sites certified by Lean,
+leaving 99 runtime checks. The module includes shared work. The portable
+claims do not prove semantic agreement with the Rust reference.
+
+The [fixture capture](oracle/fixtures.tsv) is from a scratch copy of
+the original application tests. It retains 626 input records and 485
+lowering outcomes across 34 cases. Some cases never call lowering.
+The adapter passes arguments through the generated ABI at runtime.
+Plan digests, diagnostics and the other captured results are compared
+byte for byte. The original Rust tests run separately without trace
+edits to their bodies. Handwritten Rust still constructs the syntax
+and checked file, walks nodes, runs the builder and holds typed payloads.
+A returned site flag covers its presence only. Only the decisions in
+the [entry ABI](README.md) receive integrated credit.
+
+The first sweep left eight survivors. Of these, three exposed missing
+coverage of invalid publication. The additional test closes the lease
+before a merge and checks the caller's untouched order buffer. It then
+tries a short diagnostic, checks the live builder and retries with the
+complete row. The [survivor table](mutation-survivors.tsv) records two
+redundant flag masks and three redundant preconditions. The bound on
+the sample is 40 faults per production file. The [archive](oracle/sweep.json)
+binds the shared prefix, types, cases, production bodies, checker and
+compiler to the campaign. The explicit test mutations still run every
+time. These are sample results and leave untested mutants possible.
+
+## Failures and changes
+
+* The first direct rustc link produced E0463, `can't find crate for
+  contract_lower`. The driver now uses Cargo's dependency directories
+  including build outputs.
+* The two archives initially failed with `rust-lld: error: duplicate
+  symbol: laser_base_compare` and the same for base_scalar, base_validate,
+  base_reserve and base_append. Keep only the entry archive's base exports.
+* A missing shared function produced `[LSR0102] Error line 364:5
+  (13201..13377): unknown K function` for cl_put. It is now selected
+  from the same unaltered join as the other functions.
+* The binding test returned false on all three arms for a short budget.
+  Its refusal case and the successful round trip are separate assertions.
+  The private test also had an `expected binding name` error for the
+  reserved word out and an `unknown identifier` error for i. The fixed
+  loop uses an explicit binding.
+* The first integrated check stopped with `FileNotFoundError: [Errno 2]
+  No such file or directory` for mutation-survivors.tsv while the first
+  sweep was under review. The inventory now records the five equivalents.
+* The 642-file aggregate check failed with eight LSR0102 diagnostics.
+  [Full output](oracle/combined-failure.log) and the [lead request](NOTES.md)
+  identify the missing collections imports. The lead owns the aggregate
+  source assembly. The group's reachable entry library builds independently.
+
+## Constant compatibility
+
+The separate [constant capture](oracle/constants.tsv) holds the graph
+bytes, source expression and expected string from main_constant.rs for
+each of 1,963 generated inputs. A minus sign denotes None. A leading
+plus denotes a present value in hexadecimal, including the empty
+string. The styles adapter projects the syntax and links called
+functions through K. The test-local evaluator supplies the independent
+answers. The unmodified compatibility test exercises the same inputs
+again in the integrated library.
+
+The direct replay runs 31 batches in optimized native code, sanitizer,
+Pilot and Wasm. The first three arms passed before the initial Wasm build
+reported `stack frame size (262176) exceeds limit (65536) in
+'laser_test_cl_entry_constants_1920'`. The last batch includes the
+repeated string doubling cases. Its test buffer is 256 KiB. Passing
+`--wasm-ld-arg=-zstack-size=524288` to the test build preserved all
+inputs and all 31 batches passed. This is a test stack setting only.
