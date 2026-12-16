@@ -22,7 +22,6 @@ if sys.platform=='darwin':
     if s:os.environ['SDKROOT']=str(s)
     print('storage SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'storage'})
-assert (src/'vendor/xtc_complete.lsrk').read_bytes()==(root/'shared/complete/xtc_complete.lsrk').read_bytes()
 sha=lambda b:hashlib.sha256(b).hexdigest()
 report={'modules':{f:sha((work/f).read_bytes()) for f in sorted(set(re.findall(r'from "([^"]+)" import',source)))},
         'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],

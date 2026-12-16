@@ -33,7 +33,6 @@ with tempfile.TemporaryDirectory(dir=work/'tmp') as tmp:
     tmp = Path(tmp)
     code = assemble(root,tmp,{'storage'})
     assert hashlib.sha256(code.encode()).hexdigest() == report['source_sha256']
-    assert digest(src/'vendor/xtc_complete.lsrk') == digest(root/'shared/complete/xtc_complete.lsrk')
     for name, expected in report['modules'].items():
         assert digest(tmp/name) == expected,name
 assert digest(src/'oracle/vectors.jsonl') == report['rungs']['2']['sha256']

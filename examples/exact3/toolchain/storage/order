@@ -8,7 +8,6 @@ install
 resolution
 places
 marker
-vendor/xtc_complete
 marker_read
 walk
 windows

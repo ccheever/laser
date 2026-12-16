@@ -69,9 +69,6 @@ fn marker_decode(source: &[u8]) -> Option<Complete> {
     for &idx in &order[..meta[7] as usize] {
         let v = &rows[idx as usize * 10..][..10];
         let key = string(v[0], v[1]);
-        if let Some(last) = files.keys().next_back() {
-            assert!(last < &key)
-        }
         let stamp = Stamp {
             bytes: v[2],
             mode: u32::try_from(v[3]).unwrap(),

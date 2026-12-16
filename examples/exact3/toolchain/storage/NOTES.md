@@ -40,3 +40,14 @@ to assemble the full graph with the same order. Parent slot zero is
 CWD, slot one borrows the root, and two separate OS cells carry the
 open leases. The shared path row supplies Unix path bytes only. The
 native NT prefix, absolute and no-follow APIs are still missing.
+
+For cache.rs the previous vendored Complete workaround is gone.
+The three new siblings are shared/parent/xtc_parent.lsrk,
+shared/index/xtc_index.lsrk and shared/complete/xtc_complete.lsrk.
+The stamp index operates on compact key bytes with exclusive ends.
+For maps above 32 entries the existing K heapsort avoids quadratic
+insertion. The shared XtcStamp has no device and inode fields. The
+comparison assigns equal pairs one slot and distinct pairs two slots,
+and retains the raw identity with the serialized row. Operation 4 of
+xtc_admit_step still needs a decoder returning validated Manifest loans
+and the release reader needs to accept the selected spans.

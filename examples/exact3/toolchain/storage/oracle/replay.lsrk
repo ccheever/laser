@@ -85,7 +85,7 @@ pub fn test_xtc_storage_private() -> bool:
 		if not xtc_tree_case(stop: i): return false
 	for i in 0..<10:
 		if not xtc_winwrite_cancel(cut: i): return false
-	if not xtc_parent_cells() or not xtc_recheck_private() or not xtc_admit_private(): return false
+	if not xtc_stamp_loans() or not xtc_parent_cells() or not xtc_recheck_private() or not xtc_admit_private(): return false
 	if not xtc_marker_read_test(8388607) or not xtc_marker_read_test(8388608): return false
 	if not xtc_win_absent(0) or not xtc_win_absent(4) or not xtc_win_absent(5): return false
 	if not xtc_win_private() or not xtc_walk_errors() or not xtc_cache_walk_private(true) or not xtc_cache_walk_private(false): return false
@@ -475,9 +475,9 @@ fn xtc_cache_walk_private(cancel: bool) -> bool:
 	for i in 0..<13:
 		var op: u32=0
 		if i==2:
-			op=xtc_cache_walk(action:,sweep: false,relative: b".complete.json",edit j: j.as_mut_slice(),reply: r.as_slice())
+			op=xtc_walk_next(action:,sweep: false,relative: b".complete.json",edit j: j.as_mut_slice(),reply: r.as_slice())
 		else:
-			op=xtc_cache_walk(action:,sweep: false,relative: b"d/f",edit j: j.as_mut_slice(),reply: r.as_slice())
+			op=xtc_walk_next(action:,sweep: false,relative: b"d/f",edit j: j.as_mut_slice(),reply: r.as_slice())
 		if op==0:
 			if i!=12 or j[5]!=1 or j[2]!=0: return false
 			if cancel: return j[3]==99
@@ -499,10 +499,10 @@ fn xtc_walk_errors() -> bool:
 	facets no_gc, fuel
 	var j: FixedArray[u64, 16]=fixed_new()
 	var r: FixedArray[u64, 11]=fixed_new()
-	if xtc_cache_walk(action: 0,sweep: false,relative: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
+	if xtc_walk_next(action: 0,sweep: false,relative: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=1: return false
 	r[0]=1
 	r[1]=13
-	if xtc_cache_walk(action: 1,sweep: false,relative: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=0 or j[3]!=1: return false
+	if xtc_walk_next(action: 1,sweep: false,relative: b"",edit j: j.as_mut_slice(),reply: r.as_slice())!=0 or j[3]!=1: return false
 	j[0]=1
 	r[2]=0x4000
 	if xtc_marker_read(action: 1,edit j: j.as_mut_slice(),reply: r.as_slice().take(4))!=0 or j[2]!=1: return false
@@ -876,9 +876,9 @@ fn xtc_storage_index(meta: Slice[u64],buf: Slice[u8],rows: Slice[u64],order: Sli
 	for i in 0..<count:
 		let p=order[i]*10
 		let key=buf.tail(as_u32(rows[p])).take(as_u32(rows[p+1]))
-		let slot=xtc_complete_find(row: view,buf: buf,stamps: rows,order: order,name: key)
+		let slot=xtc_marker_slot(view:,buf:,rows:,order:,name: key)
 		if slot!=order[i]+1: return false
-	if xtc_complete_find(row: view,buf: buf,stamps: rows,order: order,name: b"missing")!=0: return false
+	if xtc_marker_slot(view:,buf:,rows:,order:,name: b"missing")!=0: return false
 	return true
 
 fn xtc_storage_reuse() -> bool:
@@ -1006,3 +1006,29 @@ fn xtc_parent_cells() -> bool:
 	if xtc_storage_req(edit j: j.as_mut_slice(),op: 2,handle: 33)!=255: return false
 	if xtc_storage_slot(j: j.as_slice(),token: 99)!=0xffffffff: return false
 	return xtc_storage_slot(j: j.as_slice(),token: 55)==2
+
+fn xtc_stamp_loans() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,16]=fixed_new()
+	var reply: FixedArray[u64,11]=fixed_new()
+	var keys: FixedArray[u8,33]=fixed_new()
+	var rows: FixedArray[u64,330]=fixed_new()
+	var order: FixedArray[u32,33]=fixed_new()
+	j[0]=4
+	j[1]=1
+	j[8]=123
+	j[15]=0x100000003
+	reply[0]=1
+	if xtc_cache_walk(action: 1,sweep: false,relative: b"a",edit j: j.as_mut_slice(),reply: reply.as_slice(),edit keys: keys.as_mut_slice().take_mut(0),edit rows: rows.as_mut_slice(),edit order: order.as_mut_slice())!=255: return false
+	if j[5]!=0 or j[6]!=0 or j[1]!=1: return false
+	if xtc_cache_walk(action: 1,sweep: false,relative: b"a",edit j: j.as_mut_slice(),reply: reply.as_slice(),edit keys: keys.as_mut_slice(),edit rows: rows.as_mut_slice(),edit order: order.as_mut_slice())!=2: return false
+	if j[5]!=1 or j[6]!=1 or keys[0]!=97 or rows[2]!=123 or rows[9]!=0x100000003: return false
+	for i in 1..<33:
+		keys[i]=97
+		rows[10*i]=as_u64(i)
+		rows[10*i+1]=1
+	keys[1]=98
+	for count in 32..<34:
+		let n=xtc_marker_order(buf: keys.as_slice(),rows: rows.as_slice(),edit order: order.as_mut_slice(),count:)
+		if n!=2 or order[0]!=count-1 or order[1]!=1: return false
+	return true
