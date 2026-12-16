@@ -49,12 +49,12 @@ This covers both the refusal and its conversion at the Rust boundary.
 | m2, m8 | Private href tests exercise a leading colon and the trailing ASCII space rule as well as real schemes, delimiters and tabs. The generated comparison also covers both. |
 | m4 | A changed FNV basis preserves output order but can change the work counter. The private collision test uses distinct names SZCaWYIc and QksxWtRI with equal FNV-1a hashes, plus a repeat. It requires two byte comparisons, distinct ordinals and one selected name. |
 | m5 | The two reversed inputs and generated panic/status checks above exercise the deleted guard. |
-| m9 | The generated adapter test still requires a mismatch on each forced early return. A separate skip check verifies all 54 binding completions. |
+| m9 | The generated adapter test still requires a mismatch on each forced early return. A separate skip check verifies all 58 binding completions. |
 
 ## Scope and remaining work
 
-* The K-only build reads the committed group sources, shared types,
-  history proof and six base files. All six match snapshot 007.
+* The K-only build reads the group sources, shared types and plan view,
+  the history proof, route module and six base files. All six match snapshot 007.
   `./check.sh build` passed with RUST_TREE set to a nonexistent path.
   The full comparison needs the pinned Rust tree.
 * K now keeps the admitted launch rows and ordered source set in local
@@ -64,7 +64,7 @@ This covers both the refusal and its conversion at the Rust boundary.
 * The [provider checks](repro/README.md) use the landed request and frame
   writers. The [joined trial](providers.json) also exercises history,
   expressions and routespec. Rust retains plan and bytecode projection,
-  JSON rows and keys, expression definitions, parent page and census
+  Value conversion for existing consumers, expression definitions, page and census
   updates, duplicate checks, static expansion and final publication.
   The ordinary full suite only joins the history live-store proof.
 * Slices still use u32 lengths. [Limit probes](oracle/limits.py) exercise
@@ -77,16 +77,16 @@ This covers both the refusal and its conversion at the Rust boundary.
 ## Follow-up sweep
 
 `./check.sh sweep` invokes kmutate with its default 40 edits for each of
-the 15 implementation files, seed 1. The copied K is compiled for Wasm
+the 17 implementation files, seed 1. The copied K is compiled for Wasm
 with Lean and compared with committed vectors and private checks. The
 [summary](mutation-summary.json) pins the compiler and source digest for
 each file. The [ledger](mutation-sweep.tsv) preserves the original edit,
 status, seconds and subsequent recheck results.
 
-The first pass refused 437 edits and timed out on none. I replayed all
-163 survivors after adding tests. If a token occurred more than once on
-a line, I checked every matching occurrence. In total 592 edits were
-refused and [eight equivalent edits](mutation-survivors.tsv) remained.
+The first pass refused 503 edits and timed out on none. I replayed all
+177 survivors after adding tests. If a token occurred more than once on
+a line, I checked every matching occurrence. In total 664 edits were
+refused and [16 equivalent edits](mutation-survivors.tsv) remained.
 This is a sample of possible edits. The independent m4 experiment also
 now fails on the collision counter (private test 22).
 
@@ -103,3 +103,22 @@ leaves unpublished metadata alone.
 The earlier reduced counted-loop [example](repro/counted.lsrk) also
 now builds on 3214567e (105 Lean approvals, 59 residual checks). This
 retires the earlier compiler blocker for the reduced case.
+
+
+## Shared interfaces after the audit
+
+The second pass retained all 15 file-level sweep results and ran 40
+edits each for url_rows.lsrk and route_view.lsrk. The summary above
+includes both. The new checks compare a million URL rows, a million
+record keys, a million manifest arrays and a million selections and
+parameter lists against Rust. The generated driver calls the real
+adapter helpers. The check requires mismatches both for empty early
+returns and for changing the first output byte or position after a
+successful K call. The focused original tests must also record a K
+completion for all four operations.
+
+The full run started with 493 tests per Laser arm. The last private
+case, covering no parameters and empty parameter names, was added while
+the package run was in progress. A separate replay passed all 494 per
+arm on the same K source. [Coverage](coverage.csv) and
+[provider requirements](NOTES.md) describe the two partial rows.

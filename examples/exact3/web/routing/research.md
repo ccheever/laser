@@ -321,3 +321,53 @@ template scans, UTF-8 validation and the cost of each provider. Recheck
 identical failure classes, peak memory and output on primary workloads
 against optimized equivalent and shipping Rust before adoption. The
 audit fixes did not require a new language feature or a sub-RFC.
+
+## Shared web types, 2026-12-15
+
+[observed] The published JSON and table operations now replace the Rust
+URL row, route key and parameter-position builders. The plan view lacks
+routes. We lend K four words per route beside the shared plan string
+pool. The five occurrences of str::matches in route_requests.rs are
+template counts. The route Table is used for two param_names queries
+over the complete and single-row tables. The K resolver makes those
+queries, then returns places in selected-route order. The callback in
+the original unit test receives an explicit table with an ordinal, so
+its test shim uses decimal ordinals for the projected names.
+
+[observed] The [refreshed baseline](baseline.json) includes the three
+additional projection costs. The previous audit figures above describe
+the earlier code at c2ebbb27af. Each new measurement alternates Rust/K
+order over 15 pairs after warmup and includes a second Rust sample.
+The new cases average 500 operations per measurement. Tabs uses 100.
+The intervals use the paired bootstrap procedure above.
+
+| Case | Rust ns | K ns | Repeat ns | Median K/Rust | 95% interval |
+|---|---:|---:|---:|---:|---:|
+| URL with space and repeated parameter | 1,126 | 1,411 | 1,097 | 1.284 | 1.240–1.294 |
+| Retention key with query, parent and version | 85 | 397 | 81 | 4.767 | 4.628–5.184 |
+| Initial selection and parameter places, two routes | 260 | 5,061 | 267 | 18.978 | 16.477–19.693 |
+| Tabs | 6,124 | 121,095 | 6,121 | 23.763 | 13.497–84.183 |
+
+[observed] The URL case lends 155 output bytes, three equal byte buffers,
+12 words per output byte for the route heap and three words per possible
+part. The key writer's first output reserve is 95 bytes. The resolver
+starts with a 448-byte request, two 448-byte answers, 448 result words
+and 5,376 heap words, 24,640 bytes total. These are requested sizes.
+They exclude allocator overhead, Rust Value allocations and the shared
+plan. The comparison of selection borrows prepared tables on both sides.
+It excludes the cost of building the complete shared view. Rust uses
+the pinned own_params body. K returns the same ordinals and repeats
+the names request on a one-row table. The URL and record cases include
+conversion back to Value. Neither is an optimized integrated comparison.
+
+[observed] At 80,000 parameters the work counters remain identical to
+the audit correction. The new median timing ratio was 2.915 (1.021–6.774)
+on one route and 0.771 (0.731–0.839) on many routes. The scheduler
+interrupted some Rust repeats and K trials. These data cannot establish
+parity.
+
+[inferred] Profile the plan conversion, JSON transport and duplicate
+route table construction separately before changing the owner interface.
+A borrowed name-index query would remove the two JSON round trips.
+This is an API question for the route owner. The shared plan lacks the
+settled launch, control and page state required to complete either row.

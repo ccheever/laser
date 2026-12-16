@@ -1222,3 +1222,23 @@ pub fn test_web_routing_owner_names() -> bool:
 	strs[7]=10
 	if web_routing_resolve(initial: 0, name: b"r", text: pool, strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=-2: return false
 	return true
+
+pub fn test_web_routing_zero_names() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,4]=fixed_new()
+	var strs: FixedArray[u32,4]=fixed_new()
+	var policies: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	var heap: FixedArray[u32,2048]=fixed_new()
+	var packet: FixedArray[u8,256]=fixed_new()
+	var all: FixedArray[u8,64]=fixed_new()
+	var own: FixedArray[u8,64]=fixed_new()
+	rows[1]=1
+	strs[1]=1
+	strs[2]=1
+	strs[3]=2
+	if web_routing_resolve(initial: 1, name: b"a", text: b"a/b", strs: strs.as_slice(), rows: rows.as_slice(), policies: policies.as_slice(), edit packet: packet.as_mut_slice(), edit heap: heap.as_mut_slice(), edit all: all.as_mut_slice(), edit own: own.as_mut_slice(), edit result: result.as_mut_slice())!=1: return false
+	if result[0]!=0: return false
+	// Empty names are real tokens. A missing place is skipped by filter_map.
+	let n=web_routing_places(all: b"[\"\",\"p\",\"x\"]", own: b"[\"x\",\"\",\"absent\",\"p\"]", edit scratch: packet.as_mut_slice(), edit places: result.as_mut_slice())
+	return n==3 and result[0]==2 and result[1]==0 and result[2]==1

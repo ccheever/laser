@@ -10,9 +10,10 @@ The two production modules export nothing outside exact-static-web.
 | admit, lowered_inputs, entry_frame | routing_admit, routing_inputs, routing_frame | Routing returns the first refusal and ordered handler selection to census. |
 | address, hint_routes | routing_address, routing_fields, routing_hints | Routing chooses lookup mode. Location owns resolution and routespec supplies declarations. |
 | is_path_href, href, href_helper | routing_path, routing_href, routing_href_helper | Routing splits fragments and chooses normalization. Sanitize and fragments supply runtime bytes. |
-| literal_documents, documents | routing_publication, routing_manifest | Routing builds ordered samples, paths, manifest and shell set. Pages expands static rows. |
+| literal_documents, documents | routing_publication, routing_manifest, routing_list | K builds samples, paths and the JSON array. Rust collects shell paths and expands static rows through pages. |
 | pane_attr, prelude, prelude_encodes, encoder | routing_pane, routing_prelude, routing_encodes, routing_encoder | Routing owns attribute and encoder decisions, output supplies covering script. |
-| path_parameter_names, url_row, emit_url_rows, url_prelude | routing_names, routing_fields, routing_url_row, routing_rows, routing_url | Routing owns first occurrence order and filtering. Codec owns JS and facts owns its cache. |
+| path_parameter_names, url_row, emit_url_rows, url_prelude | routing_names, routing_fields, routing_url | K owns first occurrence order, canonical spelling and URL row JSON. Rust filters CodecSpec and owns the cache. |
+| record_key | routing_record | K writes the ordered retention key. History appends eligible slots and hashes it. |
 | script, call | routes_emit, routing_call | Routing builds the script and returns stack and page deltas. Mutation, regions and expressions supply sibling results. |
 | select_template, session_template, session, development | routing_select, routing_template, routing_table, routing_ops, routing_live, routing_session, routing_dev | Routing owns alternatives, seam checks, pane and arrival code. History supplies scroll and retention. |
 | visit_state, commit_call, visit_runtime | routing_visit, routing_commit, routing_runtime | Routing returns scalar history defaults. |
@@ -22,6 +23,7 @@ The two production modules export nothing outside exact-static-web.
 | Rust in route_requests.rs | K | Owner |
 |---|---|---|
 | Launch {html, preconnect, sources}, initial_read, document | WebLaunch, routing_initial, routing_top, routing_guards, routing_document | Routing admits rows, folds gates and owns a private launch until publication. Caller retains the accepted bytes and source set. |
+| entry_matches, own_params | routing_resolve | K selects a route from the shared plan strings, calls route_run twice and returns parameter positions. |
 | Transport {startup, development, keyed, mutations, app_mutations, modules}, decode_from_row | WebTransport, routing_decode | Immutable transport options from the caller. |
 | attach_launch, startup_activation, wire_transport | routing_attach, routing_controls, routing_startup, route_requests_emit | Routing authors launch, adoption, carrier, cancellation and dispatch scripts. Control owns its hooks. |
 
@@ -49,6 +51,14 @@ No external handles survive a call. Shipping Rust stays in place.
   census updates, ordered outer document lists, duplicate detection, static
   pages and manifest assembly. The adapter and generated scratch replacements
   are too substantial for an integrated replacement claim.
+
+The shared plan adapter supplies one pool of UTF-8 and offset/length
+pairs. K reads name and pattern ids and uses the plan-view comparison
+for both initial and document selection. The supplement in
+[NOTES.md](NOTES.md) holds route fields absent from that view.
+[The route module](vendor/route/README.md) provides canonical and names
+operations. The plain names and marker count queries are distinct.
+Template matches are byte searches in the K writers.
 
 ## Linked providers
 
@@ -79,14 +89,14 @@ expensive. Do not share the same scratch target across concurrent runs.
 | Command | Scope |
 |---|---|
 | `./check.sh build` | Build native and Wasm K with Lean using the committed K sources alone |
-| `./check.sh sweep` | Run kmutate on all 15 implementation files with the default 40 seeds per file and write per-file reports in scratch |
+| `./check.sh sweep` | Run kmutate on all 17 implementation files with the default 40 seeds per file and write per-file reports in scratch |
 | `./check.sh generated` | Build the native paired generator and audit early returns for every binding |
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
 | `./check.sh mutations` | Seed two changes per file with kmutate and run Wasm comparisons |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
 | `./check.sh siblings` | Join the history, routespec, mutation and expression writers and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
-| `./check.sh bench` | Record 15 optimized pairs and Rust repeats on the tabs choice plus 40 paired name-table trials |
+| `./check.sh bench` | Record 15 optimized pairs and Rust repeats for each of tabs, URL rows, record keys and parameter resolution plus 40 name-table pairs |
 
 The longer sweep uses seed 1. It tests the copied implementation
 against committed Rust vectors and private K checks on Wasm. After
@@ -108,8 +118,8 @@ network access, including loopback. See [failure output](oracle/failures).
 The tabs benchmark includes call, allocation and UTF-8 costs. The name benchmark includes the output spans, HashSet or arena allocation and gathering the borrowed strings. Keep Rust
 until paired primary and integrated results establish parity.
 
-The implementation has 2,098 top-level K lines. The verification
-scaffolding includes 701 Rust adapter lines and 2,862 lines of oracle,
+The implementation has 2,299 top-level K lines. The verification
+scaffolding includes 773 Rust adapter lines and 3,133 lines of oracle,
 private tests and drivers directly under oracle. Those totals exclude
 input vectors and diagnostics.
 

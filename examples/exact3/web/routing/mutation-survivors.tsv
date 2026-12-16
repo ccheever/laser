@@ -7,3 +7,11 @@ session.lsrk	59	dst[i]==47	true	All three nested matches require a slash at i. R
 session.lsrk	65	>=	>	Exactly ten bytes can fit the else separator but no closing marker. Both scans finish in a nonzero phase and return -3. Output on refusal is discarded.
 document.lsrk	158	<	<=	The only successful zero-length launch returns at the earlier no-early branch. This branch has written the nonempty opening script and never shortens it. A failed write is negative.
 document.lsrk	162	<	<=	The script length entering preconnect emission is strictly positive. Each optional link grows it or fails with a negative status.
+url_rows.lsrk	19	start<0	false	The next operation web_routing_json_string returns a negative incoming cursor unchanged. The end guard propagates the same refusal before any indexing.
+url_rows.lsrk	19	<	<=	The request prefix has positive length. The only other result is negative.
+url_rows.lsrk	21	<	<=	The JSON string starts after the fixed prefix and adds at least two quotes or returns a negative status.
+url_rows.lsrk	29	result<0	true	The shorter path bypasses only a postcondition on the trusted canonical writer. Its nonzero result is one JSON string containing a slash-prefixed absolute path. Negative unquote results already propagate.
+url_rows.lsrk	30	result==0 or request[0]!=47 or next[0]!=n	false	The canonical operation always returns one complete quoted path beginning with a slash, including for empty parts. The decoded prefix, nonzero length and end cursor therefore follow from the route writer.
+url_rows.lsrk	63	<	<=	The helper rejects a zero-length decoded path. Success includes at least the initial slash.
+route_view.lsrk	80	<	<=	The owner returns a JSON array including its two brackets even when there are no names. The helper maps a zero owner return to the negative capacity status.
+route_view.lsrk	49	<	<=	The selected row belongs to the full table. Every selected name has an identical quoted token in the full list, so the search breaks before the final bracket. An empty full list implies no selected names.

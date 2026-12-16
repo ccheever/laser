@@ -60,6 +60,9 @@ def prepare(w,rust,run):
     return tree
 
 def integrate(w,rust,run,stage,clean,full):
+    from seam_faults import ENTRIES, replace_answers
+    if full:
+        replace_answers(w,run,stage)
     tree=prepare(w,rust,run)
     trace=w/'trace.tsv'
     trace.write_text('')
@@ -99,6 +102,9 @@ def integrate(w,rust,run,stage,clean,full):
             calls[line.split('\t')[-2]]+=1
         assert any(k.startswith('web_') for k in calls) or not counts, key
         stage[key]=dict(counts,exit=code,calls=dict(calls))
+        if key=='routing' and counts:
+            missing=[name for name in ENTRIES if not calls[name]]
+            if missing:raise RuntimeError('no linked completion for '+str(missing))
         if key=='web' and counts:
             from reach import library
             stage[key]['no_routing_call']=library(text,trace)
