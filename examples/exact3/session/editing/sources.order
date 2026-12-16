@@ -23,3 +23,10 @@ vendor/contract/syntax/lex/rows.lsrk
 vendor/contract/syntax/lex/cook.lsrk
 vendor/contract/syntax/lex/lexer.lsrk
 header.lsrk
+failure.lsrk
+vendor/num/writer.lsrk
+vendor/kernel/style/position_try.lsrk
+vendor/kernel/style/debug_data.lsrk
+vendor/kernel/style/debug.lsrk
+naming.lsrk
+choice.lsrk

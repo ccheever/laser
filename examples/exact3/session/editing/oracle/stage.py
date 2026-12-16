@@ -10,7 +10,7 @@ def stage(dest,mode,report):
             assert text.read_bytes()==(snapshot/text.name).read_bytes()
             report["base"]=snapshot.name
         shutil.copyfile(text,dest/text.name)
-    for name in ("source_path","staged","calls","visit"):
+    for name in ("source_path","staged","calls","visit","source_index","target_name","targets"):
         provider=Path("../shared",name+".lsrk")
         shutil.copyfile(provider,dest/provider.name)
     files=Path("sources.order").read_text().splitlines()
@@ -38,7 +38,25 @@ def stage(dest,mode,report):
     else:
         support=[Path(f) for f in files if f.startswith("vendor/base/")]+plan+syntax
         source="\n".join(l for l in source.splitlines() if not l.startswith(('from "text.lsrk"','from "number.lsrk"')))
-    body="\n".join(p.read_text() for p in support)
+    # The Debug writer relies on three private helpers. As in session/verify,
+    # use their original definitions without pulling in the CSS parser.
+    helpers={"writer":["num_byte","num_char"],"position_try":["ks_append"]}
+    pieces=[p.read_text() for p in support]
+    for name in files:
+        if not name.startswith(("vendor/kernel/style/","vendor/num/")):
+            continue
+        path=Path(name)
+        if mode!="replay":
+            assert path.read_bytes()==(Path("../..")/path.relative_to("vendor")).read_bytes(),path
+        if mode=="joined" and name=="vendor/num/writer.lsrk":
+            assert path.read_bytes()==(Path("../waits")/path).read_bytes()
+            continue
+        if path.stem in helpers:
+            for fn in helpers[path.stem]:
+                pieces.append(re.search(r"^fn "+fn+r"\(.*(?:\n\t.*)*",path.read_text(),re.M)[0])
+        else:
+            pieces.append(path.read_text())
+    body="\n".join(pieces)
     body=re.sub(r'^from .+$','',body,flags=re.M).replace("@export_abi\n","")
     body=re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),body,flags=re.M)
     source=body+"\n// Session edit implementation\n"+source

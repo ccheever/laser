@@ -55,12 +55,12 @@ a capture-local mapping in node order. The returned row identifies the
 node index. Drop the mapping with the capture. Plan instructions and
 the Contract source map must come from their existing owners.
 
-In edit.rs and edit_component.rs use SesAuthoredTarget and
-ses_targets_add, ses_targets_next and ses_targets_only from
-shared/targets.lsrk for the two Targets buckets. Append a candidate
-after ID matching and exclusion, preserving traversal order. Report
-all literal locations for ambiguity. A single literal plus a possible
-computed match is unresolved. The two span handles are distinct.
+Editing's choice.lsrk uses SesAuthoredTarget and the shared target
+arena to resolve the literal and computed buckets. K requests one
+public name per location in the selected diagnostic. It preserves
+the source order of that bucket. A single literal plus a possible
+computed match is unresolved. The original source borrows, span
+handles and component arguments remain with the projection.
 
 For IdSlots in edit.rs and edit_component.rs import SesSlotText,
 ses_slot_begin, ses_slot_value and ses_slot_excludes from
@@ -69,18 +69,13 @@ file. Supply the entire enum or the single string initializer before
 running excludes_id. Discard an unfinished domain on failed allocation.
 Use the Plan provider for writes and bytecode.
 
-For Calls in edit_component.rs and edit.rs import SesCallSite,
-ses_call_save, ses_call_key and ses_call_attribute from shared/calls.lsrk.
-Keep the row for every encountered use. Feed each key to ses_edit_calls
-in editing/calls.lsrk and use the ticket returned by ses_edit_get to
-address the winning span and arguments. Equal keys retain the last
-inserted use. Contract still owns the attribute objects.
-
-Replace the empty closure in edit.rs with ses_calls_visit and the
-counting closure in edit_component.rs with ses_calls_count from
-shared/visit.lsrk. Pass the original SesCallSite arena from
-shared/calls.lsrk before removing duplicate keys. Visit each suffix
-once during Calls construction. Lookups never call this visitor.
+Editing now uses shared/calls.lsrk and shared/visit.lsrk. The capture
+passes one row per walked node, then ses_call_save and ses_call_key
+preserve each use with its one-based node ordinal and argument count.
+ses_calls_count counts every use before deduplication. The bridge
+discharges exactly that many callbacks and supplies the source loans
+for the winning ordinal. The caller owns the borrow for the life of
+the graph. See editing/capture.lsrk and editing/oracle/adapter/calls.rs.
 
 For edit.rs and edit_component.rs use SesRefusal from types.lsrk and
 SesRefusalText, ses_refusal_empty, ses_refusal_write, ses_refusal_matches

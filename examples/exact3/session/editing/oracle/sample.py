@@ -15,6 +15,8 @@ prefixes={
     "binding": ("instruction","numeric"),
     "capture": ("index","calls","capture"),
     "header": ("header",),
+    "choice": ("choice",),
+    "naming": ("name",),
     "failure": ("compile","input"),
 }
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:

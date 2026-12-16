@@ -139,3 +139,30 @@ their owners. The joined build shares the identical reader and lexer
 definitions with waits and checks. The large-stack replay embeds the
 arena providers in its test module. The production library and shared
 tests keep their imports.
+
+## Compiler diagnostics
+
+The host supplies the original error fields. Each related location is
+an optional path encoded with a little-endian byte length. All ones
+means absent. K chooses the first related file, the embedded absolute
+path or the primary file as appropriate for the diagnostic. A request
+of -2 asks for canonicalization of the app path. A short loan returns
+-1 and a malformed field returns -3. K compares Unix path components,
+renders invalid bytes lossily and selects the public repair. An
+unrelated diagnostic keeps the entire compiler message.
+
+## Choosing a test ID
+
+The projection in oracle/adapter/expression.rs carries all three
+children of each ternary and every template part. A tag and a
+little-endian payload length precede each row. The resolver skips
+conditions, inspects template boundaries and classifies a match as
+literal or possible. K resolves both ordered buckets through the shared
+target arena. It requests names only for the sites in the refusal,
+then renders coordinates and the original escaped ID. The Debug
+writer comes from kernel/style with num's scalar and byte writers.
+
+The mutation runner takes a scratch copy of editing, shared and
+oracle/replay_result.py. From that root run
+`kmutate editing/binding.lsrk --root . --run "cd editing && python3 oracle/sample.py binding" --jobs 1 --max 16`.
+The same driver accepts capture, header, failure, naming and choice.

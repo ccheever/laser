@@ -41,6 +41,43 @@ pub fn test_ses_edit_index_{i}() -> bool:
 	return ses_edit_calls_case(n: {n},rows: {words(rows)},queries: {words(queries)},walk: {words(walk)},origins: {words(origins)})
 """
             continue
+        if row[0]=="input":
+            _,app,root,host,path,reason,note=row
+            s+=f"""
+pub fn test_ses_edit_input_{i}() -> bool:
+	return ses_edit_input_case(app: {lit(app)},root: {lit(root)},host: {lit(host)},path: {lit(path)},reason: {lit(reason)},captured: {b(host is not None)},note: {lit(note)})
+"""
+            continue
+        if row[0]=="compile":
+            _,app,root,host,id,message,file,related,note=row
+            rows=b"".join((0xffffffff if p is None else len(p)).to_bytes(4,"little")+bytes(p or []) for p in related)
+            s+=f"""
+pub fn test_ses_edit_compile_{i}() -> bool:
+	return ses_edit_compile_case(app: {lit(app)},root: {lit(root)},host: {lit(host)},id: {lit(id)},message: {lit(message)},file: {lit(file)},related: {lit(rows)},captured: {b(host is not None)},named: {b(file is not None)},note: {lit(note)})
+"""
+            continue
+        if row[0]=="name":
+            _,expr,id,kind=row
+            s+=f"""
+pub fn test_ses_edit_name_{i}() -> bool:
+	return ses_edit_may_name(expr: {lit(expr)},id: {lit(id)})=={kind}
+"""
+            continue
+        if row[0]=="choice":
+            _,id,kinds,sites,called,accepted,error=row
+            names=[site[0] for site in sites]
+            picks=[names.index(name)+1 for name in called]
+            def encode(site):
+                name,line,col=site
+                text=name.encode()
+                return b"".join(n.to_bytes(4,"little") for n in (line,col,len(text)))+text
+            data=b"".join(encode(sites[j-1]) for j in picks)
+            found=names.index(accepted)+1 if accepted is not None else 0
+            s+=f"""
+pub fn test_ses_edit_choice_{i}() -> bool:
+	return ses_edit_choice_case(id: {lit(id)},kinds: {lit(kinds)},requests: {lit(picks)},sites: {lit(data)},note: {lit(error)},accepted: {found})
+"""
+            continue
         if row[0]=="header":
             _,text,line,col,end,source,last,point=row
             s+=f"""

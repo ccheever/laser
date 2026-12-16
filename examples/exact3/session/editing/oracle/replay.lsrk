@@ -258,3 +258,68 @@ pub fn test_ses_edit_header_capacity() -> bool:
 	var text: FixedArray[u8,1]=fixed_new()
 	var stack: FixedArray[u32,1]=fixed_new()
 	return ses_edit_header(src: b"column\n",line: 1,col: 1,end_col: 7,source_id: 0,last_line: 1,edit raw: raw.as_mut_slice(),edit tokens: tokens.as_mut_slice(),edit errors: errors.as_mut_slice(),edit text: text.as_mut_slice(),edit stack: stack.as_mut_slice())==18446744073709551615
+
+fn ses_edit_input_case(app, root, host, path, reason: Slice[u8], captured: bool, note: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if note.len==0 or note.len>1024: return false
+	if ses_edit_input_refusal(app:,root:,host:,path:,reason:,captured:,resolved: false,edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_edit_input_refusal(app:,root:,host:,path:,reason:,captured:,resolved: true,edit dst: dst.as_mut_slice().take_mut(note.len-1))!= -1: return false
+	let n=ses_edit_input_refusal(app:,root:,host:,path:,reason:,captured:,resolved: true,edit dst: dst.as_mut_slice().take_mut(note.len))
+	return n==as_i64(note.len) and dst.as_slice().eq_at(0,note)
+
+fn ses_edit_compile_case(app, root, host, id, message, file, related: Slice[u8], captured, named: bool, note: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if note.len==0 or note.len>1024: return false
+	if ses_edit_compile_refusal(app:,root:,host:,id:,message:,file:,related:,captured:,resolved: true,named:,edit dst: dst.as_mut_slice().take_mut(note.len-1))!= -1: return false
+	let n=ses_edit_compile_refusal(app:,root:,host:,id:,message:,file:,related:,captured:,resolved: true,named:,edit dst: dst.as_mut_slice().take_mut(note.len))
+	return n==as_i64(note.len) and dst.as_slice().eq_at(0,note)
+
+fn ses_edit_invalid_input(message, related: Slice[u8]) -> i64:
+	var dst: FixedArray[u8,96]=fixed_new()
+	return ses_edit_compile_refusal(app: b"",root: b"",host: b"",id: b"contract-unreadable",message:,file: b"",related:,captured: false,resolved: false,named: false,edit dst: dst.as_mut_slice())
+
+pub fn test_ses_edit_compile_short() -> bool:
+	if ses_edit_invalid_input(message: b"\xff",related: b"")!= -3: return false
+	if ses_edit_invalid_input(message: b"",related: b"abc")!= -3: return false
+	if ses_edit_invalid_input(message: b"",related: b"\x01\x00\x00\x00")!= -3: return false
+	return ses_edit_invalid_input(message: b"",related: b"\x00\x00\x00\x00")== -2
+
+fn ses_edit_choice_case(id, kinds, requests, sites, note: Slice[u8], accepted: i64) -> bool:
+	var names: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	if kinds.len>8 or requests.len>kinds.len or note.len>1024: return false
+	for i in 0..<kinds.len: rows[i]=as_u32(kinds[i])
+	let result=ses_edit_pick(kinds: rows.as_slice().take(kinds.len),edit names: names.as_mut_slice().take_mut(kinds.len))
+	for i in 0..<kinds.len:
+		if i<requests.len:
+			if names[i]!=as_u32(requests[i]): return false
+		else if names[i]!=0:
+			return false
+	if accepted>0: return accepted==result and note.len==0
+	if note.len==0 or result>0: return false
+	if ses_edit_explain(result:,id:,sites:,edit dst: dst.as_mut_slice().take_mut(note.len-1))!= -1: return false
+	let n=ses_edit_explain(result:,id:,sites:,edit dst: dst.as_mut_slice().take_mut(note.len))
+	return n==as_i64(note.len) and dst.as_slice().eq_at(0,note)
+
+pub fn test_ses_edit_choice_short() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,1]=fixed_new()
+	var names: FixedArray[u32,1]=fixed_new()
+	if ses_edit_pick(kinds: rows.as_slice(),edit names: names.as_mut_slice().take_mut(0))!= -3: return false
+	rows[0]=2
+	if ses_edit_pick(kinds: rows.as_slice(),edit names: names.as_mut_slice())!= -3: return false
+	if ses_edit_explain(result: -1,id: b"a",sites: b"bad",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_edit_explain(result: -2,id: b"a",sites: b"123456789012",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_edit_explain(result: 1,id: b"a",sites: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_edit_explain(result: -3,id: b"a",sites: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_edit_explain(result: 0,id: b"\xff",sites: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_edit_explain(result: 0,id: b"a",sites: b"extra",edit dst: dst.as_mut_slice())== -2
+
+pub fn test_ses_edit_name_short() -> bool:
+	if ses_edit_may_name(expr: b"",id: b"")!= -1: return false
+	if ses_edit_may_name(expr: b"\x00\x01\x00\x00\x00",id: b"")!= -1: return false
+	if ses_edit_may_name(expr: b"\x04\x00\x00\x00\x00",id: b"")!= -1: return false
+	if ses_edit_may_name(expr: b"\x03\x00\x00\x00\x00",id: b"")!= -1: return false
+	if ses_edit_may_name(expr: b"\x02\x01\x00\x00\x00a",id: b"")!= -1: return false
+	return ses_edit_may_name(expr: b"\x02\x05\x00\x00\x00abcde",id: b"")== -1

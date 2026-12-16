@@ -18,7 +18,11 @@ def compare(run,tree,target,dest):
     body+=lines
     calls=Path("oracle/adapter/calls.rs").read_text()
     (examples/"call_projection.rs").write_text(calls)
-    body+=calls
+    failure=Path("oracle/adapter/failure.rs").read_text()
+    (examples/"failure_projection.rs").write_text(failure)
+    choice=Path("oracle/adapter/target.rs").read_text()
+    (examples/"choice_projection.rs").write_text(choice)
+    body+=calls+failure+choice
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

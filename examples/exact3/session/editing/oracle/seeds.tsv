@@ -46,3 +46,21 @@ origin[i*2+1]=site.count	origin[i*2+1]=site.count+1
 if end.line>=last_line	if end.line>last_line
 (c==58 or c==123)	(c==59 or c==123)
 (c==58 or c==123)	(c==58 or c==125)
+if captured and relative:	if captured or relative:
+if lo==hi and captured:	if lo==hi and not captured:
+if n==4294967295: continue	if n==0: continue
+at=as_u32(split)+2	at=as_u32(split)+1
+b"cannot read the design"	b"cannot read the file"
+b"is unreadable: "	b"is unreadable! "
+b"cannot read the font"	b"cannot read font"
+b"captured compiler input "	b"compiler input "
+b"..",at: n,edit dst:	b".",at: n,edit dst:
+if i==0: return 1	if i==0: return 2
+if tag==0: return 2	if tag==0: return 0
+not id.eq_at(0,text)	id.eq_at(0,text)
+not id.eq_at(id.len-size,text)	id.eq_at(id.len-size,text)
+i+=10+condition	i+=5
+if result== -1: kind=1	if result== -1: kind=0
+names[i]=cursor	names[i]=0
+b" is not literal"	b" is literal"
+b" is ambiguous at "	b" is ambiguous "

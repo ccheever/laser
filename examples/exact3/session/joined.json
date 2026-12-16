@@ -312,6 +312,7 @@
       "ses_handle_message"
     ],
     "editing": [
+      "cs_lex",
       "ses_edit_stage",
       "ses_edit_commit",
       "ses_edit_reply",
@@ -326,12 +327,22 @@
       "ses_edit_splice",
       "ses_edit_changed_lines",
       "ses_edit_calls",
-      "ses_edit_get"
+      "ses_edit_get",
+      "ses_edit_single",
+      "ses_edit_numeric",
+      "ses_edit_capture",
+      "ses_edit_header",
+      "ses_edit_input_refusal",
+      "ses_edit_compile_refusal",
+      "ses_edit_may_name",
+      "ses_edit_pick",
+      "ses_edit_explain"
     ]
   },
   "inputs": {
     "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
     "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
+    "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
     "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
@@ -341,24 +352,27 @@
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-    "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
+    "source_index.lsrk": "f844050e1685485305713fcc1d196264d9cd5419dcedac2c2ba81891a47da671",
     "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
     "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
+    "target_name.lsrk": "d4288f48661608579efbe5bfc6663476bb5a1e9a26bd7b2f60fb982507e9fe87",
+    "targets.lsrk": "7253b34f762dc1a3e592e1d2a189ed195606de0c145288d68abf4a83a47a6e80",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
+    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+    "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "69a00c63b05df38dd3a2dc63b001bc92d05da73a77a321937c93c81d22dc9b40",
+  "sha256": "6cc7b6102f8a235b604025be76eb72d9c703ff272ec67b5a2cc78acd3f1174e2",
   "native64": {
-    "approved": 3469,
-    "residual": 2324
+    "approved": 3854,
+    "residual": 2567
   },
   "wasm32": {
-    "approved": 3469,
-    "residual": 2324
+    "approved": 3854,
+    "residual": 2567
   },
   "artifacts": {
-    "libsession.a": 489466,
-    "session.wasm": 404830
+    "libsession.a": 557894,
+    "session.wasm": 453573
   }
 }
