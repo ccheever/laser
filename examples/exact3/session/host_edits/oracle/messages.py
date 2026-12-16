@@ -18,6 +18,7 @@ def messages():
         (7,"why","",None,"the style edit requires rollback through the accepted checkpoint: why"),
         (8,"error","",None,"error"),
         (8,"error","","reason","error; reopen the accepted checkpoint: reason"),
+        (8,"error","","","error; reopen the accepted checkpoint: "),
     ]):
         n=len(want.encode())
         call=(f"ses_host_refusal(kind:{kind},a:{lit(a)},b:{lit(b)},detail:{lit(detail or '')},"

@@ -1,0 +1,40 @@
+"""Add private probes beside the original source in a disposable copy."""
+from pathlib import Path
+import os
+from contextlib import contextmanager
+
+
+@contextmanager
+def with_probes(tree,dest):
+    source = tree/"session/src/hosts"
+    files = {}
+    env = os.environ.copy()
+    try:
+        for key in ["style","undo"]:
+            path=source/(key+".rs")
+            files[path]=path.read_bytes()
+            fixture=(source/(key+"_tests.rs")).read_text()
+            extra=Path("oracle",key+"_probe.rs").read_text()
+            if key=="undo":
+                extra+=Path("oracle/head.rs").read_text()
+            with path.open("a") as f:
+                f.write("\n#[cfg(test)] mod measured {\n"+fixture+"\n"+extra+"\n}\n")
+            env[f"SES_{key.upper()}_OUT"]=str(dest/(key+".json"))
+        yield env
+    finally:
+        for path,data in files.items():
+            path.write_bytes(data)
+
+
+def measure(tree,dest,run):
+    with with_probes(tree,dest) as env:
+        from relink import link
+        binary=link(tree,dest,run,env)
+        if binary:
+            output=run(binary,"measure_host_","--nocapture","--test-threads=1",cwd=tree/"session",env=env)
+        else:
+            output=run("cargo","test","--offline","--locked","-p","exact-session","--lib",
+                       "--","measure_host_","--nocapture","--test-threads=1",cwd=tree,env=env)
+        assert "2 passed; 0 failed" in output,output[-1000:]
+        for line in Path("oracle/lookup.txt").read_text().splitlines():
+            assert line+"\n" in output,line

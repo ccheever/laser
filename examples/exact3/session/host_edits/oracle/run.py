@@ -14,7 +14,7 @@ sys.path.append("../oracle")
 from replay_result import complete
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-dest = target/"host_k"
+dest = target/("host_portable" if "differential" in sys.argv else "host_k")
 dest.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "all"
@@ -25,6 +25,8 @@ phase = report["rung1"]
 
 def run(*cmd, cwd=None, reject=False, env=None):
     line = shlex.join(list(map(str,cmd))).replace(laser,"$LASER").replace(str(target),"$TARGET")
+    if "dependency=" in line:
+        line=line.split("src/lib.rs ")[0]+"src/lib.rs $CARGO_TEST_DEPS -o "+line.rsplit(" -o ",1)[1]
     phase.setdefault("commands",[]).append(line)
     p = subprocess.run(cmd,cwd=cwd,env=env,text=True,capture_output=True)
     if p.returncode != int(reject):
@@ -89,13 +91,29 @@ def main():
     if mode=="portable":
         Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    from scalar import generated
+    phase["generated"]=generated(dest,run)
     phase["rejected"]=[]
-    for old,new in (x.split("\t") for x in Path("oracle/seeds.tsv").read_text().splitlines()):
+    for i,row in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        old,new=row.split("\t")
         assert source.count(old)==1,old
-        path=dest/"mutation.lsrk"
+        path=dest/f"mutation_{i}.lsrk"
         path.write_text(source.replace(old,new)+"\n"+tests)
-        assert test(path,True)["failed"]
-        phase["rejected"].append([old,new])
+        result=test(path,True)
+        assert result["failed"]
+        phase["rejected"].append(dict(change=row,failures=result["failed"]))
+        print("rejected",old,flush=True)
+    save()
+    if mode=="differential":
+        return
+    from live import live
+    phase=report["rung3"]={}
+    live(target,dest,run,phase,save,["clean","stock","linked","probe","packages","faults"])
+    if not phase["passed"]:
+        raise SystemExit("Integrated failures. See rung3 in evidence.json.")
+
+
+def save():
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 

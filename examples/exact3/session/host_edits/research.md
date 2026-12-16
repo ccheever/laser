@@ -62,3 +62,13 @@ sharing a prefix or suffix. The first 1,000,000 inputs agreed for each
 operation. Of an additional 1,000,000 byte strings, 499,716 failed
 Rust UTF-8 validation. Both the host gate and the design splice refused
 each one. The fixed-width ABI cannot carry a single 4 GiB slice.
+
+## Faults
+
+The first linked run refused 31 of 32 binding changes. Replacing the K
+revision result with 99 exposed an unchecked fallthrough in the Rust
+projection. Require a valid verdict before using it. The unchanged
+fault set checks this repair. The original message sweep missed a
+zero-length append at the exact end of a full buffer. A present empty
+recovery now tests this boundary. The other two survivors cannot
+change the observable result of formatting an unsigned decimal.

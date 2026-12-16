@@ -2,6 +2,10 @@ from pathlib import Path
 
 
 def replay():
+    return lookup()+private()+vectors()
+
+
+def lookup():
     lines = Path("oracle/lookup.txt").read_text().splitlines()
     rows = [list(map(int, x.split()[1:])) for x in lines if x.startswith("row ")]
     tests = []
@@ -26,10 +30,15 @@ def replay():
         tests.append(f"pub fn test_ses_host_saved_{i}() -> bool:")
         want = str(i in (4,6,7)).lower()
         tests.append(f"\treturn ses_host_saved(has_splice:{a},argument:{b},replay:{c})=={want}\n")
-    return "\n".join(tests)+"\n"+private()
+    return "\n".join(tests)+"\n"
 
 
 def private():
     import runpy
     f=runpy.run_path("oracle/flow.py")
     return f["flow"]()+f["undo"]()+runpy.run_path("oracle/messages.py")["messages"]()+Path("oracle/private.lsrk").read_text()
+
+
+def vectors():
+    import runpy
+    return runpy.run_path("oracle/vectors.py")["vectors"]()
