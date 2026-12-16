@@ -47,6 +47,13 @@ fn ah_generated() {
         std::fs::write(path, out).unwrap();
         return;
     }
+    for line in include_str!(concat!(env!("AH_ADAPTER"), "/maximum.txt")).lines() {
+        let fields: Vec<u64> = line
+            .split_whitespace()
+            .map(|t| t.parse().unwrap())
+            .collect();
+        assert_eq!(convert::select(4, fields[0], fields[1]), fields[2]);
+    }
     let long = "a".repeat(65535) + "🧭\0\u{10ffff}" + &"z".repeat(65536);
     assert_eq!(convert::units(&long), vm::original_units(&long));
     assert_eq!(convert::safe(&long), vm::original_safe(&long));
@@ -144,6 +151,30 @@ fn ah_generated() {
         let n = k::ah_jni_aborted(&ids, ids.len() as u64, true, &mut dst).unwrap();
         assert_eq!(&dst[..n as usize], want, "{i} {ids:?}");
         let v = random();
+        {
+            let values = [
+                0.0f64.to_bits(),
+                (-0.0f64).to_bits(),
+                f64::INFINITY.to_bits(),
+                f64::NEG_INFINITY.to_bits(),
+                f64::NAN.to_bits(),
+                1u64,
+                0x7ff0000000000001,
+                0xfff8000000000001,
+            ];
+            let a = if i < 64 { values[i % 8] } else { v };
+            let b = if i < 64 {
+                values[i / 8]
+            } else {
+                v.rotate_left(23)
+            };
+            assert_eq!(
+                convert::select(4, a, b),
+                vm::original_select(4, a, b),
+                "max {a:x} {b:x}"
+            );
+        }
+
         let tag = 1 + (i % 5) as u32;
         let label = "dynamic-palette";
         assert_eq!(
@@ -238,7 +269,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\nmaximum {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )

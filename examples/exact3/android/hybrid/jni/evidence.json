@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 194,
+    "passed": 195,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -18,6 +18,7 @@
       "ah_jni_notice",
       "ah_jni_copy",
       "ah_jni_throw",
+      "ah_jni_sample",
       "ah_jni_columns",
       "ah_jni_hits",
       "motion_gesture_commit_format_payload",
@@ -58,6 +59,7 @@
       "jni::calls::ah_vm_clipboard",
       "jni::calls::ah_vm_handles",
       "jni::calls::ah_vm_launch",
+      "jni::calls::ah_vm_layout",
       "jni::calls::ah_vm_lease",
       "jni::calls::ah_vm_lookup",
       "jni::calls::ah_vm_numbers",
@@ -85,7 +87,7 @@
       "native_view_tests::jvm_native_view_host_suite_runs",
       "jvm::android_predictive_back_jvm_compile_and_regressions"
     ],
-    "exports": 37,
+    "exports": 38,
     "stock_controls": {
       "ah_vm_query": [
         "jni::calls::ah_vm_lease"
@@ -128,6 +130,9 @@
       ],
       "ah_jni_throw": [
         "jni::calls::ah_vm_strings"
+      ],
+      "ah_jni_sample": [
+        "jni::calls::ah_vm_layout"
       ],
       "ah_jni_columns": [
         "jni::calls::ah_vm_projection"
@@ -451,7 +456,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 195,
+    "passed": 196,
     "failed": 0,
     "ignored": 12,
     "detail": {
@@ -467,6 +472,7 @@
       "jni::calls::ah_vm_clipboard",
       "jni::calls::ah_vm_handles",
       "jni::calls::ah_vm_launch",
+      "jni::calls::ah_vm_layout",
       "jni::calls::ah_vm_lease",
       "jni::calls::ah_vm_lookup",
       "jni::calls::ah_vm_numbers",
@@ -518,6 +524,9 @@
     "gestures": [
       1000000
     ],
+    "maximum": [
+      1000000
+    ],
     "decode": [
       1000000
     ],
@@ -563,11 +572,11 @@
   ],
   "rung1": {
     "native": {
-      "approved": 557,
+      "approved": 558,
       "residual": 253
     },
     "wasm32": {
-      "approved": 557,
+      "approved": 558,
       "residual": 253
     }
   },
@@ -629,6 +638,7 @@
     "AH_SKIP=ah_jni_notice exact_android ah_vm_palette",
     "AH_SKIP=ah_jni_copy exact_android ah_vm_bytes",
     "AH_SKIP=ah_jni_throw exact_android ah_vm_strings",
+    "AH_SKIP=ah_jni_sample exact_android ah_vm_layout",
     "AH_SKIP=ah_jni_columns exact_android ah_vm_projection",
     "AH_SKIP=ah_jni_hits exact_android ah_vm_projection",
     "AH_SKIP=motion_gesture_commit_format_payload exact_android ah_vm_projection",
@@ -676,5 +686,11 @@
       "count": 1000000,
       "bytes": 16248334
     }
-  }
+  },
+  "maximum_probe": [
+    "0 0 0",
+    "0 9223372036854775808 0",
+    "9223372036854775808 0 0",
+    "9223372036854775808 9223372036854775808 9223372036854775808"
+  ]
 }

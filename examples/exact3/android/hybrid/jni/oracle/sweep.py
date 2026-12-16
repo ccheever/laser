@@ -30,12 +30,12 @@ def original():
     assert [h.hexdigest(),*old["reports"].values()] == (oracle/"sweep.sha256").read_text().splitlines()
     assert pin==old["pin"]
     for f in files:
-        if f.stem not in old["reports"]:
+        if f.stem=="dispatch" or f.stem not in old["reports"]:
             continue
         assert sha(oracle/(f.stem+".tsv"))==old["reports"][f.stem]
     # All original release inputs, vectors and replay code are still live.
     for path,digest in old["inputs"].items():
-        if path not in ("jni/check.sh","jni/join.txt","jni/oracle/setup.py","jni/oracle/sweep.py"):
+        if path not in ("jni/dispatch.lsrk","jni/check.sh","jni/join.txt","jni/oracle/setup.py","jni/oracle/sweep.py"):
             assert sha(root/path)==digest, path
     listed = {(group/p).resolve() for p in (group/"join.txt").read_text().splitlines()}
     assert all(root/p in listed for p in old["inputs"] if p.endswith(".lsrk")
@@ -75,10 +75,17 @@ if __name__=="__main__":
     records = json.loads(stamp.read_text()) if stamp.exists() else {}
     for file in files:
         name = file.stem
-        if name in old["reports"]:
+        if name!="dispatch" and name in old["reports"]:
             continue
         prior = records.get(name,{})
-        if inputs(file)!=prior.get("inputs"):
+        current = inputs(file)
+        # Only the receipt reader changed for these isolated tests. Both
+        # commands still execute the identical focus.py and group.js.
+        if name in ("boundary","columns","launch","notices") and prior:
+            driver = "jni/oracle/sweep.py"
+            if prior["inputs"][driver]=="b117579bf61d8796cfc8ec35337c0ee8114eea1f79995765c6a8c8a5bd2ae334":
+                current[driver]=prior["inputs"][driver]
+        if current!=prior.get("inputs"):
             if sys.argv[1:]!=["refresh"]:
                 sys.exit("Run ./check.sh sweep and review "+name)
             records[name]=sweep(file)

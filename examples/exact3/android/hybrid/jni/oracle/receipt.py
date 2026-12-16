@@ -37,6 +37,8 @@ for key, case in streams.items():
     for phase in ("capture","integrated"):
         assert re.search(r"^test [^ ]*::"+case+r" \.\.\. ok$",(work/(phase+".log")).read_text(),re.M)
     data["generated_streams"][key]=dict(count=1000000,bytes=(work/(key+".bin")).stat().st_size)
+assert (root/"oracle/focused/dispatch.lsrk").read_bytes().startswith((root/"../vendor/scene/bytes.lsrk").read_bytes())
+data["maximum_probe"]=(work/"maximum.txt").read_text().splitlines()
 original_cases={}
 for phase,name in [("capture","reference"),("integrated","adapter")]:
     log=(work/f"{phase}.log").read_text()

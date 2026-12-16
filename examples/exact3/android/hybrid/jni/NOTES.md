@@ -90,3 +90,14 @@ The guard tests cover missing classes and pending exceptions, byte and
 integer lengths, failed element access, null allocation, and failed
 region operations. Only the VM table invocation and temporary ABI loans
 remain in the raw adapter. This is the basis for complete at rung 2.
+
+Full check after layout.rs on 3214567e passed 196 reference and 195 adapter
+tests with 12 ignored. Both targets recorded 558 approved and 253 residual.
+The harness checked 10 million-case comparisons, 368 vectors, 10 joined
+and 5 focused tests, 47 bypass and stock controls and 39 directed edits.
+The mutation reports have 397 refusals and 3 documented equivalents.
+The dispatch file has two focused tests. The targeted sweep supersedes
+its first report. A rustc -O host probe covers both orders of signed
+zero. AArch64 also quiets the first signaling NaN when both arguments
+are NaNs. The fixed selector preserved payloads across one million
+maximum comparisons. The generated VM stream still checks byte regions.

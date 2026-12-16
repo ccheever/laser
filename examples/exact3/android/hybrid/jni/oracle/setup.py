@@ -23,6 +23,7 @@ def extra(pkg,oracle):
     fixture=cut((pkg/"tests/deadlines.rs").read_text(),"const STATIC_APP","const PARTIAL_FAIL")
     lookup+=(oracle/"projection.rs").read_text()
     lookup+=(oracle/"launch.rs").read_text()
+    lookup+=(oracle/"layout.rs").read_text()
     lookup+=(oracle/"lease.rs").read_text()
     with (pkg/"src/jni/window.rs").open("a") as w:
         w.write("""
@@ -73,7 +74,7 @@ def reference(j,g,w,l,t):
     struct Move{can_move_up:bool,can_move_down:bool}
     struct Clock(u64);
     impl Clock{ fn now(&self)->f64{ f64::from_bits(self.0) } }
-    fn original_select(op:u32,a:u64,b:u64)->u64{
+    pub fn original_select(op:u32,a:u64,b:u64)->u64{
         match op{
             1=>{let now_ms=a as i64; """+clamp+"""},
             2=>{let hinge_x_dp=a as i32; u64::from("""+hinge+""")},
@@ -150,10 +151,10 @@ def patch(pkg,oracle,capture):
     j=replace(j,"loader_now_ms.max(0) as u64","vm::select(1,loader_now_ms as u64,0)")
     j=replace(j,"now_ms.max(0) as u64","vm::select(1,now_ms as u64,0)")
     w=replace(w,"now_ms.max(0) as u64","super::vm::select(1,now_ms as u64,0)")
-    l=replace(l,"now.max(engine.now())","f64::from_bits(super::vm::select(4,now.to_bits(),engine.now().to_bits()))")
-    l=replace(l,"curve < 0","super::vm::select(5,curve as u32 as u64,0)==0")
-    l=replace(l,"if !engine.is_active(id as u64, Property::Layout) || out.is_null() {","let active=engine.is_active(id as u64,Property::Layout); if super::vm::select(7,active as u64,4)==0 || out.is_null() {")
-    l=replace(l,"length(env, out) != 4","super::vm::select(7,active as u64,length(env,out) as u32 as u64)==0")
+    if not capture:
+        l=replace(l,"now.max(engine.now())","f64::from_bits(super::vm::select(4,now.to_bits(),engine.now().to_bits()))")
+        l=replace(l,"curve < 0","super::vm::select(5,curve as u32 as u64,0)==0")
+        l=replace(l,cut(l,"    if !engine.is_active", "\n}"),(oracle/"adapter/sample.rs").read_text())
     t=replace(t,cut(t,"if failed || sdk <= 0","\n}"),"super::vm::select(6,sdk as u32 as u64,failed as u64) as i32")
     if not capture:
         t=replace(t,cut(t,"/// Read the session-owned", "#[cfg(all(feature"),(oracle/"adapter/lookup.rs").read_text())
@@ -164,6 +165,12 @@ def patch(pkg,oracle,capture):
 def prepare(pkg,oracle):
     from pathlib import Path
     import os
+    import subprocess
+    work=Path(os.environ["TMPDIR"])
+    subprocess.run(["rustc","-O",oracle/"maximum.rs","-o",work/"maximum"],check=True)
+    zeros=subprocess.check_output([work/"maximum"])
+    assert len(zeros.splitlines())==4
+    (work/"maximum.txt").write_bytes(zeros)
     copy=(oracle/"adapter/convert.rs").read_text().replace("use crate::ah_k as k;","")
     Path(os.environ["TMPDIR"],"convert.rs").write_text(copy)
     enable(pkg)
@@ -210,6 +217,7 @@ def install(pkg,oracle):
         "ah_jni_notice":("0","exact_android","ah_vm_palette"),
         "ah_jni_copy":("false","exact_android","ah_vm_bytes"),
         "ah_jni_throw":("0","exact_android","ah_vm_strings"),
+        "ah_jni_sample":("0","exact_android","ah_vm_layout"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),
         "motion_gesture_commit_format_payload":("NumWrite{end:0,left:0,needed:0,status:0}","exact_android","ah_vm_projection"),
