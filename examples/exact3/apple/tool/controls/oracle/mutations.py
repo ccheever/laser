@@ -3,6 +3,7 @@ import csv
 from hashlib import sha256
 import json
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -16,9 +17,9 @@ def survey():
     group = Path("controls")
     inputs = [group / f for f in (group / "order").read_text().splitlines()]
     inputs += [Path(f) for f in replay.DEPS]
-    inputs += [Path("oracle") / f for f in ("vectors.jsonl", "replay.py", "plan.py", "native_report.py")]
-    inputs += [group / "oracle" / f for f in ("limits.lsrk", "sweep.py")]
-    inputs += [group / "mutation-survivors.tsv"]
+    inputs += [Path("oracle") / f for f in ("vectors.jsonl", "replay.py", "plan.py", "native_report.py", "wasm.js")]
+    inputs += [group / "oracle" / f for f in ("limits.lsrk", "fixtures.jsonl", "hook_vectors.py", "mutations.py", "sweep.py")]
+    inputs += [group / "order", group / "mutation-survivors.tsv"]
     digest = sha256()
     for path in inputs:
         digest.update(str(path).encode() + b"\0" + sha256(path.read_bytes()).digest())
@@ -26,10 +27,12 @@ def survey():
     cache = group / "mutations.json"
     if cache.exists():
         saved = json.loads(cache.read_text())
-        if saved["identity"] == identity:
+        if (saved["identity"] == identity and set(saved["results"]) == {*replay.SOURCES, "plan"}
+                and all(0 < r["attempted"] <= 40 and r["attempted"] == r["refused"] + r["equivalent"]
+                        for r in saved["results"].values())):
             print("Reusing matching mutation survey", saved["results"], flush=True)
             return saved
-    results = {}
+    results, commands = {}, {}
     with tempfile.TemporaryDirectory(dir=check.work) as tmp:
         root = Path(tmp) / "graph"
         for path in inputs:
@@ -49,7 +52,9 @@ def survey():
             run = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
             run += "python3 -B controls/oracle/sweep.py " + unit
             args = ["kmutate", f"controls/{unit}.lsrk", "--root", ".", "--jobs", "1",
-                    "--max", "40", "--seed", "1", "--out", str(out), "--run", run]
+                    "--max", "40", "--seed", "1", "--out", str(out),
+                    "--fast", run + " fast", "--run", run + " native"]
+            commands[unit] = shlex.join(args).replace(str(check.work), "$AT_WORK")
             result = subprocess.run(args, cwd=root)
             if result.returncode not in (0, 1):
                 raise RuntimeError(f"kmutate failed for {unit}")
@@ -70,9 +75,7 @@ def survey():
         if seen != expected:
             raise ValueError("unexpected survivor set")
     compiler_guard.verify({k: identity[k] for k in compiler_guard.identity()})
-    report = dict(identity=identity, results=results,
-                  command="kmutate controls/UNIT.lsrk --root . --jobs 1 --max 40 --seed 1 "
-                          "--out $AT_WORK/UNIT.tsv --run 'python3 -B controls/oracle/sweep.py UNIT'")
+    report = dict(identity=identity, results=results, commands=commands)
     cache.write_text(json.dumps(report, indent=2) + "\n")
     return report
 
