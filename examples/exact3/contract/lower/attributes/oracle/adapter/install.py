@@ -2,6 +2,7 @@ from pathlib import Path
 import shutil, runpy
 here=Path(__file__).resolve().parent
 def project(lower):
+    runpy.run_path(str(here/'document.py'))['install_document'](lower.parents[1]/'syntax/src')
     shutil.copyfile(here/'attribute_path.rs',lower/'attribute_path.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_path;\n')
     stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
@@ -174,6 +175,18 @@ impl PlanBuilder {
         code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
     path.write_text(code)
 def probes(lower):
+    if 'cl_routes_guard_names(' not in (lower/'routes.rs').read_text():
+        with (lower/'routes.rs').open('a') as f:
+            f.write("""
+#[cfg(test)]
+pub(crate) fn attribute_guard_names(file:&File, cond:&Expr)->Vec<u8>{
+    let mut result=crate::attribute_projection::Stream::new();
+    for name in contract_syntax::inline::routes::guard_root_resources(file,cond){
+        result.push(&name,&Expr::Ident(String::new(),contract_syntax::Span::default()));
+    }
+    result.data
+}
+""")
     with (lower/'attrs.rs').open('a') as f:
         f.write("\n#[cfg(test)] pub(crate) fn attribute_drag(l:&mut Lowerer<'_>,s:contract_syntax::Span,ty:&Ty,asm:&mut Asm,d:&mut u16)->Result<(),LowerError>{l.encode_drag_list(\"files\",s,ty,asm,d)}\n")
         f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')

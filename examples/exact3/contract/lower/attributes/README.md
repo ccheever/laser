@@ -19,7 +19,7 @@ storage. No pointers survive return.
 | scroll_bounds::check, stacks, insets_bound, shrinking_scroll, bounded_column | scroll_bounds, scroll_bounds_stacks, scroll_bounds_insets_bound, scroll_bounds_shrinking_scroll, scroll_bounds_bounded_column | Per-element fold and parent flags, values supplies numeric and flex semantics |
 | routes::DeclaredRoutesMeta {slot, back, scrolls}, from_file, scroll_expr | ClDeclaredRoutesMeta, routes_from_file, routes_scroll_expr | Job owns slot, back and ordered scroll expression handles |
 | routes::top_id_expr, entry_id_expr, is_stack_list, route_arm_match | top_id_expr, entry_id_expr, is_stack_list, route_arm_match | Synthetic syntax and route arm recognition |
-| Lowerer::declare_routes, compile_route_guards, compile_path | declare_routes, routes_guards, routes_expand, routes_fragment | Checked path pieces and guard requests use the current typed file and builder |
+| Lowerer::declare_routes, compile_route_guards, compile_path | declare_routes, routes_guard_names, routes_guards, routes_expand, routes_fragment | Checked path pieces and guard requests use the current typed file and builder |
 | routes::NavPlace {Outside, RootChild, TabbedRootChild, PanelChild, InRoot, InRoute} | ClNavPlace | Element stack owns path, tab links and primary id |
 | routes::split_placeholder, matches_id | split_placeholder, matches_id | First index and closed choice fold |
 | NavPlace::unnamed, grouped_page, sheet_page, primary_scroll, is_route, enter | routes_unnamed, routes_grouped_page, routes_sheet_page, routes_primary_scroll, routes_is_route, routes_enter | Implied rows, navigation transitions and refusal, elements restores ancestor state |

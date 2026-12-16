@@ -1352,3 +1352,34 @@ pub fn test_cl_attributes_handler_fact_ranges() -> bool:
   var dst: FixedArray[u8,4]=fixed_new()
   if cl_handlers_param_name(i:0,edit dst:dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
   return cl_handlers_param_name(i:0,edit dst:dst.as_mut_slice())==4 and dst.as_slice().eq_at(0,b"arg0")
+
+fn cl_attributes_names_case(r,c,s,k,e,t,ids,a,b,both,missing: Slice[u8]) -> bool:
+  facets fuel
+  var rows: FixedArray[u32,512]=fixed_new()
+  var cells: FixedArray[u64,576]=fixed_new()
+  var ranges: FixedArray[u32,256]=fixed_new()
+  var edges: FixedArray[u32,64]=fixed_new()
+  for i in 0..<r.len/4: rows[i]=r.read_u32_le(i*4)
+  for i in 0..<c.len/8: cells[i]=c.read_u64_le(i*8)
+  for i in 0..<s.len/4: ranges[i]=s.read_u32_le(i*4)
+  for i in 0..<e.len/4: edges[i]=e.read_u32_le(i*4)
+  var work: FixedArray[u64,4096]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  for i in 0..<7:
+    var id=ids.read_u32_le((i%4)*4)
+    if i==4: id=CL_NONE
+    var g: u32=1
+    if i==5: g=0
+    var cap=work.len
+    if i==6: cap=1
+    dst[0]=77
+    let n=cl_routes_guard_names(generation:g,cond:id,rows:rows.as_slice().take(r.len/4),cells:cells.as_slice().take(c.len/8),ranges:ranges.as_slice().take(s.len/4),kinds:k,edges:edges.as_slice().take(e.len/4),text:t,edit work:work.as_mut_slice().take_mut(cap),edit dst:dst.as_mut_slice())
+    if i>=4:
+      if dst[0]!=77: return false
+      if i<6 and n!=CL_NONE: return false
+      if i==6 and n!=CL_NONE-1: return false
+    if i==0 and (n!=a.len or not dst.as_slice().eq_at(0,a)): return false
+    if i==1 and (n!=b.len or not dst.as_slice().eq_at(0,b)): return false
+    if i==2 and (n!=both.len or not dst.as_slice().eq_at(0,both)): return false
+    if i==3 and (n!=missing.len or not dst.as_slice().eq_at(0,missing)): return false
+  return true

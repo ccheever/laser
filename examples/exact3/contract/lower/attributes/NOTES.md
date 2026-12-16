@@ -55,23 +55,20 @@ A live K caller should retain the ClRoutePiece arena across calls.
 
 cl_routes_guards drives ClRouteGuards over the entire file. The adapter
 acknowledges each route_guard_full only after the builder returns. The
-open Route guard root resources service must expose cs_guard_root_resources
-on the original file and condition in the same generation. Return all
-root names reached through derives for the current phase 2 request.
-The function in contract/syntax/inline is private and the 636-file
-join lacks it. Native File and Expr references provide no CsAstLease
-handles. Supply the original and expanded visits, CtFileLease, scope,
-inference and compilation replies for that same job. The current join
-also lacks plan_builder_route_guard_full and the navigation frame's
-declaration, parameter and policy writers. Select them and lend the live
-builder, including resource and string indices. Keep ClLowerer.b and
+guard name seam is in use. The syntax owner's normalization adapter
+encodes the borrowed File, retaining the condition's postorder ID by
+identity. cl_routes_guard_names opens and publishes the original
+document and sends cl_guard_names bytes directly into phase 2.
+The parent now selects the Plan route writers. What is missing here
+is the live job's Plan storage, resource and string indices, typed
+predicate and path expression compiler, and entry's navigation
+frames. Keep ClLowerer.b and
 ClLowerer.types tied to that generation. See repro/route_path.lsrk.
 
 The tab projection supplies raw
 node and list widths. ClViewRow now owns all parents and limits.
 K walks the sealed tree, builds tab links and selects panels. For each scheduled
-guard, return the actual interned predicate range and the resource names
-from guard_root_resources. K collects unique resource IDs in Plan order
+guard, return the actual interned predicate range and the authored condition ID. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.
 
 The match visitor iterates K's ordered region schedule. For each
@@ -83,7 +80,7 @@ lowerer discards the failed private Plan. No later arm is requested.
 The adapter appends branch-free K leaf bytes through the active Asm.
 Keep labels, patches and callbacks in one body. The parent flat join
 selects plan_builder_code and plan_builder_bindings plus the CLI
-finalization helpers. Please include plan_builder_region and lend its
+finalization helpers. The parent now selects plan_builder_region. Lend its
 tables, cells, capacity, site store and index mapping for the live job.
 SVG and thunk schedules belong to components, outside match_view. The let
 scan now uses ClValueScope to hold the queried capture, ClScopeWalk
