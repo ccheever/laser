@@ -1,6 +1,9 @@
 """Keep Rust's element and observer declarations, replace order logic only."""
 from pathlib import Path
 
+def key_loans(adapter):
+    return 'mod key_loans {\n'+(adapter/'key_loans.rs').read_text()+'}\n'
+
 def order_module(original):
     adapter=Path(__file__).resolve().parent/'adapter'
     entry=original[:original.index('impl PartialEq for Entry')].replace('use exact_game_core::data::KeySet;','')
@@ -8,7 +11,7 @@ def order_module(original):
     observer=original[original.index('pub(crate) trait Observer {'):original.index('/// Writes a chunk')]
     tests=original[original.index('#[cfg(test)]\n#[path ='): ]
     observer=observer.replace('    chunks: Vec<Chunk>,','    chunks: Vec<Chunk>,\n    loans: RowLoans,')
-    return (entry+chunk+observer+(adapter/'rows.rs').read_text()+(adapter/'order.rs').read_text()+
+    return (entry+chunk+observer+key_loans(adapter)+(adapter/'rows.rs').read_text()+(adapter/'order.rs').read_text()+
             '\nimpl List {\n'+(adapter/'query.rs').read_text()+'}\n\n'+tests)
 
 def poses_module(original):
@@ -17,7 +20,7 @@ def poses_module(original):
     original=original.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Owners')
     original=original.replace('{KeyMap, KeySet, OrderedMap, PackKey}', 'PackKey')
     original=original.replace('    taken: Vec<(Scope, Owner)>,\n','')
-    original+=(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()
+    original+=key_loans(adapter)+(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()
     original=(original[:original.index('impl Generations {')]+
               (adapter/'generations.rs').read_text().rstrip()[:-1]+original[original.index('    #[cfg(debug_assertions)]\n    fn counters(&self)'):])
     original=(original[:original.index('impl Instances {')]+(adapter/'instances.rs').read_text()+

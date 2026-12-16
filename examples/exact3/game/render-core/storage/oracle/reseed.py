@@ -10,6 +10,18 @@ from per_seed import cases,here
 import seeds
 
 edits=seeds.edits+[
+    ('wide_size','bytes: size,dirty: 0','bytes: 0,dirty: 0'),
+    ('wide_count','(size/m.stride)&0xffffffff','(size/m.stride)&0'),
+    ('wide_start','bounds[0]=lo','bounds[0]=0'),
+    ('wide_end','bounds[1]=hi','bounds[1]=0'),
+    ('wide_frontier','bounds[2]=fill','bounds[2]=old'),
+    ('wide_next','part[0]=cursor+n','part[0]=cursor'),
+    ('wide_offset','part[3]=offset','part[3]=0'),
+    ('wide_cycle','dst[i]=src[j]','dst[i]=src[0]'),
+    ('wide_charge','return width*%m.stride','return width'),
+    ('wide_read','bounds[1]=stop*%m.stride','bounds[1]=stop'),
+    ('wide_cut','m.bytes=as_u64(len)*%m.stride','m.bytes=as_u64(len)'),
+
     ('order_width','sizes[i]=as_u32(result>>32)','sizes[i]=n'),
     ('order_drop','retired=left[at].owner','retired=left[at].slot'),
     ('order_join','if verb==9: first=n','if verb==9: first=0'),

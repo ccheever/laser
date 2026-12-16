@@ -22,7 +22,7 @@ fn owner_columns(key: &ScopedOwner) -> (u64, u32, u32, u32, &[u8]) {
 impl Owners {
     fn locate(&self, key: &ScopedOwner) -> (u32, u32, u32) {
         let (view, kind, a, b, bytes) = owner_columns(key);
-        let digest = k::rc_owner_bucket(view, kind, a, b, bytes).unwrap();
+        let digest = k::rc_owner_bucket(view, kind, a, b, key_loans::head(bytes)).unwrap();
         let mut at = k::rc_storage_find(&self.directory, digest).unwrap();
         loop {
             let id = k::rc_storage_candidate(&self.directory, digest, at).unwrap();
@@ -31,19 +31,7 @@ impl Owners {
             }
             let index = id as usize - 1;
             let name = &self.names[index];
-            let cmp = k::rc_storage_compare(
-                name,
-                &self.bytes[index],
-                name.view,
-                view,
-                0,
-                kind,
-                a,
-                b,
-                bytes,
-                0,
-            )
-            .unwrap();
+            let cmp = key_loans::candidate(name, &self.bytes[index], view, kind, a, b, bytes);
             assert_ne!(cmp, 2);
             if cmp == 0 {
                 return (digest, at, id);
@@ -72,7 +60,7 @@ impl Owners {
         let (v, t, a, b, s) = owner_columns(key);
         let dst = &mut self.bytes[id as usize - 1];
         dst.resize(s.len(), 0);
-        assert!(k::rc_storage_keep(&mut self.names, id - 1, dst, v, t, a, b, s).unwrap());
+        key_loans::retain(&mut self.names, id - 1, dst, v, t, a, b, s);
     }
     fn forget(&mut self, id: u32) {
         assert!(k::rc_storage_drop(&mut self.names, id - 1).unwrap());

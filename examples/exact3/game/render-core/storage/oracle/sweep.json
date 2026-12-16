@@ -119,7 +119,13 @@
       "tried": 40,
       "refused": 40,
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+    },
+    "window.lsrk": {
+      "inputs": "2dd09bbe8d62c132d1b3121091dc5244c01fdc2ec912c62130eb3ad85d9cfa62",
+      "tried": 40,
+      "refused": 38,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     }
   },
-  "sha256": "078dc411a7220ae2a1723544b43688ebca8250168e1a9c7199b4ca8942dc571d"
+  "sha256": "7f15a3c1608baad5e376dec2386e238b63155af9b9e177bc2d79d0ec60d6aeda"
 }

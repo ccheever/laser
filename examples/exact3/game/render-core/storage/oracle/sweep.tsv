@@ -666,6 +666,46 @@ rows.lsrk	79	1	n+m>512 or n+m>left.len	true	refused	1	if n+m>512 or n+m>left.len
 rows.lsrk	79	1	>	>=	refused	1	if n+m>512 or n+m>left.len: return 0xffffffffffffffff
 rows.lsrk	79	1	n+m>512 or n+m>left.len	false	refused	1	if n+m>512 or n+m>left.len: return 0xffffffffffffffff
 rows.lsrk	79	1	>	>=	refused	1	if n+m>512 or n+m>left.len: return 0xffffffffffffffff
+window.lsrk	11	1	or	and	refused	1	if not fixed and (stride==0 or stride % 4!=0 or size!=0): m.root=0
+window.lsrk	12	1	stride!=0	true	refused	1	if stride!=0: m.elements=as_u32((size/stride)&0xffffffff)
+window.lsrk	18	1	!=	==	refused	1	if m.stride==0 or (single and size!=m.stride): return 0xffffffffffffffff
+window.lsrk	18	1	m.stride==0 or (single and size!=m.stride)	true	refused	1	if m.stride==0 or (single and size!=m.stride): return 0xffffffffffffffff
+window.lsrk	18	1	or	and	refused	1	if m.stride==0 or (single and size!=m.stride): return 0xffffffffffffffff
+window.lsrk	29	1	<	<=	refused	1	if bounds.len<3 or count>0xffffffff-start: return bad
+window.lsrk	29	1	or	and	refused	1	if bounds.len<3 or count>0xffffffff-start: return bad
+window.lsrk	32	1	stride==0 and write	false	refused	1	if stride==0 and write: return bad
+window.lsrk	33	1	and	or	refused	1	if end!=0 and stride>0xffffffffffffffff/as_u64(end): return bad
+window.lsrk	33	1	end!=0 and stride>0xffffffffffffffff/as_u64(end)	true	refused	1	if end!=0 and stride>0xffffffffffffffff/as_u64(end): return bad
+window.lsrk	44	1	>	>=	SURVIVED	1	if lo>old: fill=lo
+window.lsrk	46	1	stride==0	true	refused	1	if stride==0: return bad
+window.lsrk	46	1	stride==0	false	SURVIVED	1	if stride==0: return bad
+window.lsrk	49	1	(stride-rest)>0xffffffffffffffff-hi	true	refused	1	if (stride-rest)>0xffffffffffffffff-hi: return bad
+window.lsrk	65	1	==	!=	refused	1	if cap==0 or part.len<4 or cursor>=total: return false
+window.lsrk	65	1	>=	>	refused	1	if cap==0 or part.len<4 or cursor>=total: return false
+window.lsrk	67	1	n>as_u64(cap)	false	refused	1	if n>as_u64(cap): n=as_u64(cap)
+window.lsrk	71	1	>	>=	refused	1	if source>0:
+window.lsrk	73	1	source>as_u64(cap)	false	refused	1	if source>as_u64(cap):
+window.lsrk	75	1	n>source-lo	true	refused	1	if n>source-lo: n=source-lo
+window.lsrk	75	1	n>source-lo	false	refused	1	if n>source-lo: n=source-lo
+window.lsrk	82	1	true	false	refused	1	return true
+window.lsrk	87	1	src.len==0	false	refused	1	if src.len==0:
+window.lsrk	88	1	!=	==	refused	1	if offset!=0: return false
+window.lsrk	88	1	offset!=0	true	refused	1	if offset!=0: return false
+window.lsrk	92	1	offset>=src.len	false	refused	1	if offset>=src.len: return false
+window.lsrk	92	1	>=	>	refused	1	if offset>=src.len: return false
+window.lsrk	98	1	j==src.len	false	refused	1	if j==src.len: j=0
+window.lsrk	98	1	j==src.len	true	refused	1	if j==src.len: j=0
+window.lsrk	98	1	==	!=	refused	1	if j==src.len: j=0
+window.lsrk	104	1	==	!=	refused	1	if ticket.first>ticket.end or m.stride==0 or as_u64(ticket.end)>m.bytes/m.stride: return 0xffffffffffffffff
+window.lsrk	104	1	>	>=	refused	1	if ticket.first>ticket.end or m.stride==0 or as_u64(ticket.end)>m.bytes/m.stride: return 0xffffffffffffffff
+window.lsrk	107	1	==	!=	refused	1	if next==0xffffffff: return 0xffffffffffffffff
+window.lsrk	107	1	next==0xffffffff	true	refused	1	if next==0xffffffff: return 0xffffffffffffffff
+window.lsrk	117	1	==	!=	refused	1	if m.stride==0: stop=as_u64(start)
+window.lsrk	118	1	>	>=	refused	1	if stop<as_u64(start) or (m.stride!=0 and stop>m.bytes/m.stride): return false
+window.lsrk	126	1	m.stride!=0 and as_u64(len)>m.bytes/m.stride	false	refused	1	if m.stride!=0 and as_u64(len)>m.bytes/m.stride: return true
+window.lsrk	126	1	!=	==	refused	1	if m.stride!=0 and as_u64(len)>m.bytes/m.stride: return true
+window.lsrk	129	1	m.stride==0	true	refused	1	if m.stride==0: m.elements=0
+window.lsrk	129	1	==	!=	refused	1	if m.stride==0: m.elements=0
 publication.lsrk	11	1	i>=sizes.len	true	refused	1	if i>=sizes.len: return 0xffffffffffffffff
 publication.lsrk	11	1	i>=sizes.len	false	refused	1	if i>=sizes.len: return 0xffffffffffffffff
 publication.lsrk	11	1	>=	>	refused	1	if i>=sizes.len: return 0xffffffffffffffff

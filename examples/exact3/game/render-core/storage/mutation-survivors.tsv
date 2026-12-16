@@ -59,4 +59,6 @@ sparse.lsrk	133	>=	>	If base equals data.len the second guard still rejects the 
 routing.lsrk	34	>	>=	Equal mirror lengths give the same maximum.
 leases.lsrk	9	>=	>	At index 0x7fffffff every positive length exceeds the remaining extent of zero. The zero-length guard rejects the rest.
 leases.lsrk	9	0x7fffffff	0x80000000	At index 0x7fffffff every positive length exceeds the remaining extent of zero. The zero-length guard rejects the rest.
+window.lsrk	44	>	>=	When lo equals old the fill frontier already holds old. Assigning lo preserves both the descriptor and the published bounds.
+window.lsrk	46	stride==0	false	This branch requires hi greater than old. A zero stride gives hi zero, which cannot exceed an unsigned length.
 catalog.lsrk	93	action==0	false	The checked id, nonzero count and rc_pose_use result satisfy every rc_owner_retire check. It returns the nonzero id with an optional release bit.

@@ -1,7 +1,7 @@
 # Render-core storage report
 
 2026-12-16 · branch `lane/game-render-core-g-storage` · last integration
-`31a620780c4b0c06eb3d764921f419b799b909e1`. Changes in the Laser
+`6af607bf61be4bbfdfd014c4a646cadb917ebcd5`. Changes in the Laser
 checkout are confined to `examples/exact3/game/render-core/storage/`.
 The Rust reference and shared sources remain unchanged.
 
@@ -17,13 +17,15 @@ The Rust reference and shared sources remain unchanged.
 
 All nine rows retain the lead's integration rung for the behavior claimed.
 The inventory includes one terminal empty row per file. One source is
-complete within the renderer's byte loan domain, two are partial, and all
-six test files are replayed. A matching stock failure is still a failure.
+complete, two are partial, and all six test files are replayed. A matching stock failure is still a failure.
 The latest run has four such failures outside the assignment.
+No row changed status. The expanded behavior is recorded in each
+source row and verified separately in its commit.
 
 * **mirror.rs** covers dirty interval packing, consolidation, checked
-  backing requests, gap fill, writes, replay and upload commit. Maximum
-  backing is u32::MAX bytes. No claim is made for larger native vectors.
+  backing requests, gap fill, writes, replay and upload commit. K now
+  plans byte windows with u64 offsets. The host supplies backing and
+  calls one contiguous writer. K publishes the dirty run on success.
 * **order.rs** stores typed rows, owner key bytes and live prefix
   lengths in K. K also selects probes, moves rows, retires payloads
   and emits the mirror suffix. Rust projects the original Entry type
@@ -45,32 +47,35 @@ the Rust reference.
 
 | Check | Result |
 |---|---|
-| Storage release, native and Wasm | Built both. Lean approved 847/954, 108 residual diagnostics |
-| Generated | 1,000,000 each against unmodified decode, encode, admit, mix and order comparison, including special float words |
-| Differential | 876 rows and five native trace summaries. 64 storage tests and 36 retained-key tests passed on each of O3, ASan/UBSan, Pilot and Wasm |
-| Selected changes | 186/186 refused with 52 distinct control subsets |
-| kmutate | 20 files, 787 attempted, 726 refused and 61 individual equivalence arguments in mutation-survivors.tsv |
+| Storage release, native and Wasm | Built both. Lean approved 870/992, 124 residual diagnostics |
+| Generated | 1,000,000 cases each for 14 operations across pose, order, owner keys and mirror against original Rust using the same seeded stream |
+| Boundary | Real 4294967304-byte backing, cut at 4294967300, one writer and one merged upload. Split keys tested with seven-byte loans |
+| Differential | 876 rows and five native trace summaries. 67 storage tests and 36 retained-key tests passed on each of O3, ASan/UBSan, Pilot and Wasm |
+| Selected changes | 197/197 refused with 55 distinct control subsets |
+| kmutate | 21 files, 827 attempted, 764 refused and 63 individual equivalence arguments in mutation-survivors.tsv |
 | Assigned Rust tests | 33/33 passed including both pose device readbacks on SwiftShader |
-| Adapter calls | 75/75 referenced K bindings observed, suppressed and perturbed independently. Cover perturbation caught by generation trace |
+| Adapter calls | 87 call sites in the inventory. 72/72 bindings observed, suppressed and perturbed independently. Generation trace caught the cover change |
 | exact-game-render-core | Stock and overlay each had 496 passed, 4 failed and 8 ignored |
 | exact-game-2d | Stock and overlay each had 236 passed, 0 failed and 2 ignored |
 | Repository | npm run check passed, including 22 caps tests |
-| Combined renderer source | Direct production join built native and Wasm, Lean 2302/3075 on each |
+| Combined renderer source | Direct production join built native and Wasm, Lean 2390/3196 on each |
 
 The group directory contains coverage.csv, evidence.json, the mutation
-records, raw benchmark CSVs and research.md. Run `./check.sh` there
+records, raw benchmark CSVs and research.md. Run `STORAGE_LARGE_PROBE=1 ./check.sh` there
 with the environment sourced. The two suite logs are in the scratch
-work directory identified by `scratch/steer-order.log` on this lane.
+work directory identified by `scratch/steer-windows.log` on this lane.
 
 ## Measurements
 
-The catalog series contains 21 paired rounds for each of five workloads.
-Integrated K elapsed changes versus shipping Rust were +417.58% for
-mirror, +60.84% for order, −61.18% for fragmentation, +210.18% for
-settlement and +3.69% for owners. Only owners beat matched Rust,
-by 2.67%. Settlement's duplicate control differed by +62.03%.
-Integrated process peaks ranged from 2,281,472 to 2,662,400 bytes
-in separate instrumented runs. Keep shipping Rust.
+The windows series contains 21 paired rounds for each of five workloads.
+Integrated K elapsed changes versus shipping Rust were +830.81% for
+mirror, +74.83% for order, −66.95% for fragmentation, +259.62% for
+settlement and +4.63% for owners. Only owners beat matched Rust,
+by 7.82%. The owners interval against stock includes zero. Settlement's
+duplicate control differed by +60.85%. Integrated process peaks ranged
+from 2,285,568 to 2,662,400 bytes in separate instrumented runs.
+The mirror profile shows 642006 calls for 128000 small writes.
+Keep shipping Rust.
 
 ## Blockers and handoff
 
@@ -83,15 +88,19 @@ in separate instrumented runs. Keep shipping Rust.
 2. **Pose handoff** needs the records Users loan and a nonescaping
    encoder interface. Public function parameters cannot accept the
    Rust FnOnce. The host calls it between K preparation and publication.
-3. **Large buffers** need a chunked protocol beyond u32 byte offsets
-   with a single contiguous writer and dirty commit.
-4. **Full Rust suite** has two GPU and two mesh pixel-count failures
+3. **Full Rust suite** has two GPU and two mesh pixel-count failures
    on SwiftShader. The four names and diagnostics match stock. The
    10 ignored tests remain ignored.
-5. **Parent gates** stop on undefined Wasm memmove in the shared loans
+4. **Parent gates** stop on undefined Wasm memmove in the shared loans
    probe and an independent 237 vs 238 line mismatch for values/faults.rs.
    Both are outside the group fence. The production join was checked
    separately.
+
+The generated float comparisons cover every parameter with both zeros,
+infinities, subnormals and NaNs by bits on x86-64. The run makes no
+claim for arm64 or conflicting simultaneous NaN payloads. The large
+backing probe relies on lazy zero allocation. It does not characterize
+physical memory use of a fully populated 4 GiB buffer.
 
 See BLOCKERS.md for reproductions and diagnostics, and storage/NOTES.md
 for the exact requests to the lead. Resume the two partial sources when
