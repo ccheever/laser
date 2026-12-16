@@ -1,9 +1,7 @@
 ## Coverage accounting
 
-The flow coverage rows count lines with
-the parent inventory's split on newline. The brief and wc -l count
-787 + 343 + 65 = 1,195 physical lines. The inventory includes the
-terminal empty field in each file.
+The lead inventory now accepts physical line counts. The three flow
+paths total 787 + 343 + 65 = 1,195 lines.
 
 ## Baseline plan
 
@@ -37,16 +35,14 @@ inside the native owner and no longer uses the four separate FFI calls.
 
 ## For the lead
 
-The dense source columns need one relaxation if they are to accept all
-Flow rows. In shared/columns.lsrk, remove `or source_end<source_start`
-from te_column_push and `if start>end: return false` from
-te_column_change for independently mapped source endpoints. Keep the
-strict byte constraints. A space at source 100..101 followed by one
-at 2..3 collapses to 100..3. The local seal helper appends that exact
-TeCellColumn directly for reversed endpoints. The shared file is
-unchanged. The same issue can occur for authored, reversed source
-ranges in shared/item_rows.lsrk. The local collector checks the tag and
-atomic ID before retaining those endpoints.
+The published mapped_sources.lsrk resolves the independent endpoint
+requirement for the collector. te_mapped_item_add checks the byte span,
+kind and payload for every item, including a backwards source pair.
+TeFlowWide still carries usize values outside the shared u32 fields.
+The Rust adapter only materializes one typed Item projection. Removing
+that last projection needs an owner loan that remains valid for the
+lifetime of the caller's &[Item] or &str, including typed box payloads
+and the opaque AuthoredPercentage.
 
 ## Typed release
 
