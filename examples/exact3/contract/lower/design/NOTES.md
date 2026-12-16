@@ -8,6 +8,23 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### bind.rs on aa4e82d684
+
+The admitted entry ordinal lends the already remapped span. Each binding
+opens fresh ClRoleOverride and byte arenas and returns cl_roles_read rows
+in order, including duplicates. The adapter associates spans by ordinal
+and installs the result in cx.roles. overridden_roles can only clone this
+list because no K owner spans the later request.
+
+The separate provider suite imports the published Plan builder and passes
+two ordered CSS tuples from a sealed FormaFolding through plan_builder_axis
+and plan_builder_theme_token. This verifies deferred writes. The actual
+Lowerer still needs access to its existing PlanBuilder, table, cell and
+capacity arenas, string pool, pending offsets and saved bytes. The parent
+join currently selects code and bindings only. A separate empty builder
+cannot continue that plan. Also needed are the checked per-probe Forma
+callback, retention query, scale refusal, stack IDs and kernel scope.
+
 ### packages.rs on aa4e82d684
 
 All kept name, value and conditional lines pass through cl_source_map_line.

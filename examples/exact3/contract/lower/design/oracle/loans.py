@@ -24,6 +24,8 @@ def main():
     params=provider/"params.lsrk"
     params.write_text(shared.reachable(params.read_text(),["cl_motion_tokens_and_var_tokens"]))
     shared.stage_forma(src,provider)
+    for name in ('records.lsrk','builder.lsrk'):
+        shutil.copyfile(src/'vendor/plan/shared'/name,provider/name)
     suite=(root/'oracle/providers.lsrk').read_text()
     checked['providers']=exercise(provider,suite,pin)
     checked['providers']['imports']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(provider.glob('*.lsrk')) if p.name!='suite.lsrk'}
