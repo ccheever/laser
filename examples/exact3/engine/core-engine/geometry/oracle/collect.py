@@ -9,6 +9,20 @@ import shutil
 import subprocess
 
 
+# These tests never instantiate an engine or issue a viewport call.
+# Keep them in the stock and adapted Cargo rosters. Their source files
+# cannot be marked replayed until the named dependencies are exercised.
+DEPENDENCIES = {
+    'env_math_preserves_f64_cancellation_and_2_to_25_clamping': 'exact_core_layout::math::eval_ops',
+    'keyboard_geometry_only_on_root_main': 'contract::compile',
+    'grouped::grouped_class_padding_keeps_one_class_origin_and_refuses_computed_lists':
+        'contract::compile_path_source_mapped',
+    'inspector::keyed_info_requires_a_keyed_sheet_and_unique_valid_routes': 'contract::compile and Plan::decode',
+    'inspector::keyed_modal_without_an_inspector_is_an_ordinary_sheet': 'contract::compile',
+    'owners::route_clearance_does_not_silently_accept_unsupported_requests': 'contract::compile',
+}
+
+
 def cases(test_dir):
     result = {}
     paths = next(row['paths'].split(',') for row in csv.DictReader(open('../GROUPS.tsv'), delimiter='\t')
@@ -73,8 +87,10 @@ def capture(tree, out, env, flags):
     assert expected == passed, sorted(expected ^ passed)
     trace = out.read_text().splitlines()
     recorded = {line.split('\t', 1)[0] for line in trace}
-    assert expected == recorded, sorted(expected ^ recorded)
-    return dict(command=' '.join(command), cases=sorted(passed), rows=len(trace),
+    assert expected - recorded == set(DEPENDENCIES), sorted(expected ^ recorded)
+    assert recorded <= expected and not recorded.intersection(DEPENDENCIES)
+    assert len(recorded) + len(DEPENDENCIES) == len(expected)
+    return dict(command=' '.join(command), cases=sorted(passed), engine_cases=sorted(recorded), rows=len(trace),
                 sha256=hashlib.sha256(out.read_bytes()).hexdigest())
 
 

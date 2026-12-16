@@ -77,7 +77,10 @@ def main():
         traces.append(trace)
     c.build('viewport', replay.kernel())
     replayed = replay.run(work, traces)
-    assert set(replayed['cases']) == set(roster)
+    assert set(replayed['cases']) == set(roster) - set(collect.DEPENDENCIES)
+    c.report['pending_dependencies'] = collect.DEPENDENCIES
+    c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -
+                                        {roster[name][0] for name in collect.DEPENDENCIES})
     c.report['rungs'][2] = replayed
     install(stock)
     for config, flags in configs.items():
