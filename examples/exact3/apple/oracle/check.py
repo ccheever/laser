@@ -128,7 +128,7 @@ def main():
         return subprocess.run([sys.executable,'-B','oracle/mutate.py',*sys.argv[2:]],check=True)
     assert mode in ('check','differential','build','bench','refresh')
     providers()
-    build.build(root,work,laser,run,record)
+    build.build(root,work,laser,run,record,owner_abi=mode!='build')
     if mode=='build':
         print(record)
         return

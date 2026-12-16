@@ -92,6 +92,7 @@ def run_group(name):
     state=report['groups'][name]={}
     if name!='lead' and not (root/name).is_dir():
         state['status']='not landed'
+        if group_build: failed.append(name)
         return
     manifest=work/(name+'.libs')
     manifest.unlink(missing_ok=True)
@@ -135,12 +136,15 @@ def run_group(name):
         env['TMPDIR']=str(work/name)
         (work/name).mkdir(exist_ok=True)
         args=['bash','./check.sh',*(['build'] if group_build else [])]
+        if group_build and name=='gestures':
+            args=[sys.executable,'-B',root/'oracle/fleet.py','gestures']
         before=archives()
     receipt=cwd/'evidence.json'
     previous=receipt.stat().st_mtime_ns if receipt.exists() else None
     print('Checking',name,flush=True)
     result=subprocess.run(args,cwd=cwd,env=env)
-    state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
+    state.update(command=' '.join(map(str,args)).replace(str(root),'$APPLE').replace(sys.executable,'python3'),
+                 exit=result.returncode)
     if not mode:
         if not receipt.is_file() or previous==receipt.stat().st_mtime_ns:
             raise RuntimeError(f'{name} did not publish a fresh report')
@@ -218,8 +222,9 @@ int main(void) {
     args+=['-o',str(work/'joined')]
     report['link']={'command':' '.join(args).replace(str(target),'$CARGO_TARGET_DIR'),'archives':len(libraries)}
     subprocess.run(args,check=True,cwd=work)
-    subprocess.run([work/'joined'],check=True,cwd=work)
-    report['link']['smoke']='passed'
+    if not group_build:
+        subprocess.run([work/'joined'],check=True,cwd=work)
+        report['link']['smoke']='passed'
 
 def compiler_identity():
     # A coordinated rollout can replace the installed executable during a
@@ -240,22 +245,21 @@ def main():
             report['groups'][name]['status']='check error'
             report['groups'][name]['error']=str(error).replace(str(target),'$CARGO_TARGET_DIR')
             failed.append(name)
-    try:
-        report['imports']=records.check(root,work/'records',os.environ['LASER'])
-    except Exception as error:
-        failed.append('imports')
-        print(error,file=sys.stderr)
-    try:
-        report['shared']=seams.check()
-        if group_build:
-            clients=work/'shared-clients'
-            clients.mkdir(exist_ok=True)
-            shutil.copyfile(root/'types.lsrk',clients/'types.lsrk')
-            report['joined_clients']=storage.together(root,clients)
-            report['provider_clients']=session_providers.check(work/'provider-clients','build')
-    except Exception as error:
-        print('Shared Apple interfaces:',repr(error),file=sys.stderr)
-        failed.append('shared')
+    if group_build:
+        import fleet
+        if not failed:
+            try:
+                report['fleet']=fleet.build(root,work,libraries)
+            except Exception as error:
+                print('Joined K build:',error,file=sys.stderr)
+                failed.append('fleet')
+    else:
+        for key,check in [('imports',lambda: records.check(root,work/'records',os.environ['LASER'])),
+                          ('shared',seams.check)]:
+            try: report[key]=check()
+            except Exception as error:
+                print(key,repr(error),file=sys.stderr)
+                failed.append(key)
     try: link()
     except Exception as error:
         failed.append('link')
