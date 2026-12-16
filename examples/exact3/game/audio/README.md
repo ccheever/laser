@@ -41,6 +41,10 @@ the published snapshot directory to compare an export byte for byte.
   three-arm results in the build directory's full.json.
 * `./check.sh bench` prints nine alternating pairs for the reverse stereo
   window. The workload checks output equality between timed samples.
+* `bash oracle/codec_bench.sh`, after a check, prints five alternating
+  stock and overlay runs of four codec workloads (batch and bank encode
+  and decode). Each run reports medians of nine repetitions and an
+  output hash. research.md records one run.
 
 ## Repeating the fault sweep
 
@@ -203,20 +207,24 @@ calls still require a single compilation unit.
 
 ## Size and evidence
 
-By newline count there are 3,284 lines of audio K, including the math
-expansion. The examples, replay and fixture literals add 47 lines. The
-differential harness contains 3,672 K, 1,893 Rust, 631 Python, 187 shell
-and 22 JavaScript lines. The adapter contains 1,699 Rust, 134 Python and
-21 shell lines. The top-level check adds 66 lines and the Clang wrapper
-six. Generated ABI files, vendor copies, tests and scaffolding are
-excluded from ported source totals.
+By newline count the 15 local K modules listed in `modules` hold
+3,678 lines, and sampling.lsrk adds 55 (vendor copies excluded). The
+examples, replay and fixture literals add 47 lines. The differential harness contains 4,314 K,
+2,188 Rust, 732 Python, 224 shell and 22 JavaScript lines. The adapter
+contains 1,765 Rust, 139 Python and 21 shell lines. The top-level check
+adds 67 lines and the Clang wrapper six. Generated ABI files, vendor
+copies, tests and scaffolding are excluded from ported source totals.
 
-All 12 sources and both examples are complete under the caller-lent
-storage convention. Ten test files are replayed. All 24 rows have
-rung 3 evidence across 10,199 Rust lines by wc -l. The unchanged Cargo
-tests and the detailed traces run natively. Three-arm and Wasm checks use
-bounded vectors. The 96,000-frame streams run on native and Wasm.
-The regular Pilot suite uses the shorter replays. Both complete
-streams also pass the supplementary three-arm run. The verifier reports one precondition
+Twelve sources and both examples are complete under the caller-lent
+storage convention. `mixer.rs` and `sound.rs` are partial: some
+buffers are still lent as one slice with a u32 length, and the rows
+name the sizes where Rust answers and the binding panics. Ten test
+files are replayed. The four files of the nested `web` package are
+untouched at rung 0. 24 of the 28 rows have rung 3 evidence, across
+10,262 Rust lines by wc -l. The unchanged Cargo tests and the detailed
+traces run natively. Three-arm and Wasm checks use bounded vectors.
+The 96,000-frame streams run on native and Wasm. The regular Pilot
+suite uses the shorter replays. Both complete streams also pass the
+supplementary three-arm run. The verifier reports one precondition
 violation on a direct call to a private core helper. See research.md
 for the input and the production-path regression.

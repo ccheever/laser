@@ -328,3 +328,13 @@ pub fn test_ga_sound_sweep_edges() -> bool:
 	for room in 25..<90:
 		if not ga_test_bank_tight(buses: b.as_slice().take(72), a: s.as_slice().take(72), data: bytes.as_slice().take(size), whole: whole.as_slice().take(n), room:): return false
 	return true
+
+// The edge the update 7 sweep of lib.lsrk found untested: a name hashed in
+// parts equals the whole name, and a part that is not UTF-8 is refused.
+@export_abi
+pub fn test_ga_lib_sweep_edges() -> bool:
+	let empty=ga_named(b"")
+	if ga_named_part(hash: ga_named_part(hash: empty, part: b"mu"), part: b"sic")!=ga_named(b"music"): return false
+	if ga_named_part(hash: empty, part: b"\xc3\xa9")!=ga_named(b"\xc3\xa9"): return false
+	if ga_named_part(hash: empty, part: b"\xc3")!=0: return false
+	return ga_named_part(hash: empty, part: b"\xff")==0

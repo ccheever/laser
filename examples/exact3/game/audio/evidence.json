@@ -56,7 +56,7 @@
         "bash oracle/harvest.sh",
         "bash oracle/generated.sh"
       ],
-      "vectors_sha256": "89e3eeb454a3420ef9840c381f5bcfaa13124118f630b74397b2ed235590851c",
+      "vectors_sha256": "8056f4e4cddfc639a33712f58aadea0fdee6d00c9e264bb0623a8f51d4814943",
       "tests": [
         "test_ga_domains",
         "test_ga_math",
@@ -205,7 +205,8 @@
         "test_ga_bank_window_rows",
         "test_ga_bank_window_skip",
         "test_ga_bank_window_writes",
-        "test_ga_sound_sweep_edges"
+        "test_ga_sound_sweep_edges",
+        "test_ga_lib_sweep_edges"
       ],
       "cases_by_file": {
         "reference.lsrk": 25,
@@ -216,15 +217,15 @@
         "audit.lsrk": 26,
         "schedules.lsrk": 8,
         "windows.lsrk": 5,
-        "banks.lsrk": 6
+        "banks.lsrk": 7
       },
       "arms": {
-        "Native -O3": 148,
-        "ASan/UBSan": 148,
-        "Pilot": 148
+        "Native -O3": 149,
+        "ASan/UBSan": 149,
+        "Pilot": 149
       },
       "wasm": [
-        "wasm32 148 passed",
+        "wasm32 149 passed",
         "laser_ga_audio_digest 747643874a81c314",
         "laser_ga_audio_heard_digest 686a4f375328f7fb"
       ],

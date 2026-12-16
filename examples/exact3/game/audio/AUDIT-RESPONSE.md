@@ -340,8 +340,12 @@ element of each `&mut` slice. The check requires the Rust tests or
 the comparison clients to fail for every entry under each fault.
 B7 calls `ga_ratio` and returns Rust's ratio. Under that adapter the
 perturbed ratio reaches no caller, so the answer fault for `ga_ratio`
-passes the tests and `bypass.py` raises `Adapter answers that ignore
-K`. I reasoned this from the code and did not reseed B7.
+passes the tests. I reseeded B7 in a copy of the crate
+(`overlay.py`: `{ let _ = k::ga_ratio(self.0).unwrap(); self.0 as f32
+/ 65536.0 }`) and ran `oracle/adapter/run.sh` and `oracle/bypass.sh`.
+The early-return probe still rejected 98 of 98 entries, as in the
+audit. The answer fault then failed with `RuntimeError: Adapter
+answers that ignore K ['ga_ratio']` (exit 1).
 `oracle/round3.rs` adds `gain_answer` and `pitch_answer`, which check
 `to_f32` bit for bit, so a perturbed ratio fails a test.
 
@@ -383,9 +387,85 @@ lane does not have. `check.py` counts every `.rs` file under
 
 ### Mutation sweep on update 7
 
-I edited `wire.lsrk`, `sound.lsrk`, `lib.lsrk`, `command.lsrk`,
-`ledger.lsrk` (its test vectors) and `facts.lsrk` (its test vectors).
-Each was swept again with `kmutate` under pin `3214567e`, running
-`oracle/seed.sh` in its copy. The other K files keep their recorded
-rows in `oracle/sweep.tsv` with the pin they ran under. Survivors are
-listed in `mutation-survivors.tsv`, or a vector was added for them.
+I edited four implementation files: `wire.lsrk`, `sound.lsrk`,
+`lib.lsrk` and `command.lsrk`. The tests of `ledger.lsrk` and
+`facts.lsrk` changed for K1 and K6. I swept those six again with
+`kmutate FILE --root . --run 'bash oracle/seed.sh'` (default seed, 40
+faults) under pin `3214567e`. The other 13 rows of
+[oracle/sweep.tsv](oracle/sweep.tsv) keep their update 5 results and
+are marked `91ed8193`.
+
+| File | First sweep | After new vectors | Survivors now |
+|---|---|---|---|
+| wire.lsrk | 34 of 40 refused | 39 of 40 | line 105, equivalent |
+| sound.lsrk | 31 of 40 | 38 of 40 | lines 57 and 600, equivalent |
+| lib.lsrk | 31 of 40 | 32 of 40 | the 8 recorded equivalences |
+| ledger.lsrk | 40 of 40 | | |
+| facts.lsrk | 40 of 40 | | |
+| command.lsrk | 40 of 40 | | |
+
+The repeat sweep chose the same 40 faults in each file. The new
+vectors are `test_ga_wire_sweep_edges` (`oracle/windows.lsrk`), and
+`test_ga_sound_sweep_edges` and `test_ga_lib_sweep_edges`
+(`oracle/banks.lsrk`). Before each sweep was repeated, I reapplied
+every survivor by hand in a copy and saw it refused. The three new
+equivalences are in [mutation-survivors.tsv](mutation-survivors.tsv),
+each with its reason. The survivors of the six tables match the
+`kmutate` rows of that file exactly. One stale lib row (line 28,
+`x>=2^64` to `false`, from the update 5 sample) was removed, because
+the update 7 sample does not draw it.
+
+The targeted suite in `oracle/mutate.py` had to change too.
+`pcm_loan` and `version` named code that moved: the samples check is
+now in `ga_register` against `samples`, and the version check in
+`ga_wire_head`. Test helpers outside the library are now shared with
+the mutant program, unrenamed.
+
+### Merge, check from any checkout, and coverage
+
+* I merged `origin/port/exact3`, which brought the update 7 compiler
+  crates (`K_PIN` 3214567e). The paragraph of `examples/exact3/PORTING.md`
+  that begins "An independent audit reruns every claim" binds this
+  response. Every count and hash here comes from a run on that
+  compiler.
+* `check.sh` takes its tools and trees from the environment (`LASER`,
+  `CARGO_TARGET_DIR`, `RUST_TREE`, `K_PIN` and the toolchain
+  variables). `git grep` finds no lane or home path in any tracked
+  file of the crate apart from Markdown. No K source is generated
+  from Rust at build time. `./check.sh build` with `RUST_TREE` unset
+  built the K library for native64 and wasm32 with Lean.
+* `coverage.csv` has one row for each of the 28 Rust files under
+  `rust/game/audio`. 24 are at rung 3: 12 complete, 2 partial
+  (`mixer.rs`, `sound.rs`, each naming its remainder) and 10 replayed.
+  The 4 web files are untouched at rung 0. `check.py` requires every
+  partial row to say `Remaining:`.
+* R9 to R13: the check fails when an entry is skipped or its answer
+  is ignored (F3). The adapter has no serde derive. Seven parsers are
+  compared on a million generated inputs each. Limits are compared as
+  results (`large.sh`, F1). The base copies are byte-identical to
+  snapshot 007 (F4).
+
+### Final reproduction on update 7
+
+The final clean `./check.sh` of 2026-12-15 ran on Linux x86-64 and
+passed (exit 0, 886 s, 8.4 GB peak resident):
+
+* 149 of 149 K cases on optimized native, ASan/UBSan and Pilot, and
+  149 in Wasm. Both 96,000-frame example digests matched
+  (`0x747643874a81c314`, `0x686a4f375328f7fb`).
+* Lean approved 2,529 of 4,204 sites and verified 323 of 522
+  functions, with 2,161 diagnostics and one counterexample (the
+  private core helper called directly, as before).
+* Stock and overlay each passed 134 tests. The dependent music crate
+  passed 4 tests on each side.
+* 36 large-input lines were equal, with no panic.
+* Seven parsers matched on 1,000,000 generated inputs each.
+* 98 of 98 adapter entries were rejected when they return early, and
+  98 of 98 when their answer is perturbed.
+* 109 of 109 targeted mutants were refused on all three arms.
+
+The run's record is [evidence.json](evidence.json). `npm run check`
+in the Laser root exceeded its 60-second gate on the shared host (ref-check:
+`spawnSync python3 ETIMEDOUT`). Its four commands passed one by one:
+budgets, caps tests 22/22, issue format, and ref-check with 0 errors
+in 337 LLP documents. No macOS arm64 machine was available.
