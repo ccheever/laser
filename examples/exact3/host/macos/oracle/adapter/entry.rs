@@ -76,11 +76,7 @@ pub(crate) fn entitlement(purposes:&std::collections::BTreeMap<String,String>) -
     render(|dst| k::mac_entitlements(&keys,dst))
 }
 
-pub(crate) fn bundle_id(slug:&str) -> String {
-    let result=render(|dst| k::mac_bundle_id(slug.as_bytes(),dst));
-    note("mac_bundle_id");
-    result
-}
+include!("defaults.rs");
 
 pub(crate) fn workspace(panes:usize,dividers:usize,ids:Vec<String>) -> Result<(),String> {
     match k::mac_workspace(panes.try_into().unwrap(),dividers.try_into().unwrap(),&pack(&ids)).unwrap(){

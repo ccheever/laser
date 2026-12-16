@@ -825,3 +825,15 @@ pub fn test_mac_resources_ancestors() -> bool:
 	if mac_reserve_tree(key:b"a",path:b"x/y",used:0,edit records:records.as_mut_slice())!= -2: return false
 	var small: FixedArray[u8,22]=fixed_new()
 	return mac_reserve_tree(key:folded,path:name,used:0,edit records:small.as_mut_slice())==40
+
+pub fn test_mac_options_defaults() -> bool:
+	facets fuel
+	var nums: FixedArray[u64,9]=fixed_new()
+	var short: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if mac_defaults(edit nums:short.as_mut_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	let text=b"1.0.0\x001\x0014.0\x00/"
+	if mac_defaults(edit nums:nums.as_mut_slice(),edit dst:dst.as_mut_slice())!=as_u64(text.len): return false
+	if not dst.as_slice().eq_at(0,text): return false
+	if nums[0]!=f64_to_bits(900.0) or nums[1]!=f64_to_bits(640.0) or nums[2]!=f64_to_bits(320.0) or nums[3]!=f64_to_bits(240.0): return false
+	return nums[4]==0 and nums[5]==1 and nums[6]==0 and nums[7]==0 and nums[8]==1

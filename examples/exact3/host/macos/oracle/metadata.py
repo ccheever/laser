@@ -3,9 +3,9 @@ import shutil
 
 def metadata(src, replace):
     shutil.copyfile('oracle/adapter/meta.rs', src/'meta.rs')
-    replace(src/'lib.rs','        let clean: String = slug','        Self {','')
     p=src/'lib.rs'
-    p.write_text(p.read_text().replace('format!("com.exact.{clean}")','crate::adapter::bundle_id(slug)'))
+    replace(p,'        let clean: String = slug','\n    }','        crate::adapter::defaults(slug)')
+    (src/'defaults.rs').write_text(open('oracle/adapter/defaults.rs').read().replace('exact_macos::WindowConfig','crate::WindowConfig'))
     replace(p,'        for (name, value) in [','\n    }','        crate::adapter::window(self)')
     replace(p,'        if self.name.trim().is_empty()', '\n    }','        crate::adapter::config(self)')
     replace(src/'workspace.rs', '        if self.panes.len()', '\n    }',

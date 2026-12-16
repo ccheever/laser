@@ -4,6 +4,7 @@ mac_accepted
 mac_archive_names
 mac_bundle_id
 mac_component
+mac_defaults
 mac_digest_step
 mac_executable
 mac_field
