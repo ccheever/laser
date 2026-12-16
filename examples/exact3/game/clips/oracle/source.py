@@ -8,6 +8,9 @@ def joined(here, manifest):
         if name in ("named.lsrk","directory.lsrk"):
             text=re.sub(r'^from "[^"]+" import .*\n', "", text, flags=re.M)
             text=re.sub(r"^pub record ", "record ", text, flags=re.M)
+        if name in ("draft_rows.lsrk","draft.lsrk"):
+            text=re.sub(r'^from "[^"]+" import .*\n', "", text, flags=re.M)
+            text=re.sub(r"^pub record ", "record ", text, flags=re.M)
         if name.startswith("vendor/base/"):
             text=re.sub(r'^from "[^"]+" import .*\n', '', text, flags=re.M)
             text=re.sub(r'^pub record ', 'record ', text, flags=re.M)

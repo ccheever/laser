@@ -219,6 +219,7 @@ fn gcx_replay_flip(data: Slice[u8]) -> bool:
 fn gcx_replay_keys(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_key_limits(): return false
+	if not gcx_draft_cases(): return false
 	var at: u32=0
 	var lanes: FixedArray[f32, 12]=fixed_new()
 	while at<data.len:
@@ -846,3 +847,71 @@ fn gcx_directory_cases() -> bool:
 	rows[0]=GcxNamed(id: 0, start: 16, size: 1, ordinal: 1)
 	if gcx_named(rows: rows.as_slice(), pool:, id: 0, name: b"a", id_only: false): return false
 	return gcx_directory(edit rows: rows.as_mut_slice(), pool:)==0
+
+fn gcx_draft_cases() -> bool:
+	facets fuel
+	var channels: FixedArray[GcxChannel, 2]=fixed_new()
+	var keys: FixedArray[GcxKey, 2]=fixed_new()
+	var ticks: FixedArray[u32, 4]=fixed_new()
+	var order: FixedArray[GcxNamed, 4]=fixed_new()
+	ticks[0]=3
+	ticks[1]=0
+	ticks[2]=3
+	ticks[3]=1
+	if gcx_markers(ticks: ticks.as_slice(), edit order: order.as_mut_slice()): return false
+	if order.at(0).ordinal!=1 or order.at(1).ordinal!=3 or order.at(2).ordinal!=0 or order.at(3).ordinal!=2: return false
+	ticks[0]=0
+	ticks[3]=3
+	if not gcx_markers(ticks: ticks.as_slice(), edit order: order.as_mut_slice()): return false
+	for i in 0..<20:
+		var a=GcxChannel(start: 0, size: 1, kind: 2, first: 0, count: 2)
+		var b=GcxChannel(start: 1, size: 1, kind: 0, first: 1, count: 1)
+		var key=GcxKey(tick: 0, tag: 2, x: 1.0, y: 0.0, z: 0.0, w: 0.0, ox: 0.0, oy: 0.0, oz: 0.0, ow: 0.0, ix: 0.0, iy: 0.0, iz: 0.0, iw: 0.0)
+		var last=key
+		last.tick=3
+		last.tag=0
+		var length: u32=3
+		var root: u32=0
+		var expected: u32=0
+		if i==1: length=0
+		if i==2: length=65536
+		if i==3: b.start=0
+		if i==4: b.count=0
+		if i==5: last.tick=0
+		if i==6: last.tick=4
+		if i==7: key.oz=f32_from_bits(0x7f800000)
+		if i==8: key.ox=f32_from_bits(0x7f7fffff)
+		if i==8: key.ix=key.ox
+		if i==8: last.tick=12
+		if i==8: length=12
+		if i==9: root=2
+		if i==10: root=1
+		if i==11: ticks[3]=4
+		if i==12: b.first=3
+		if i==13: a.size=3
+		if i==14: b.start=3
+		if i==15: b.count=2
+		if i==16: b.size=0
+		if i==17: length=65535
+		if i==18: last.tag=2
+		if i==19: key.tag=1
+		if i==1 or i==2: expected=802
+		if i==3: expected=803
+		if i==4: expected=804
+		if i==5 or i==6: expected=806
+		if i==7: expected=807
+		if i==8: expected=812
+		if i==9 or i==10: expected=815
+		if i==11: expected=814
+		if i>=12 and i<=15: expected=1
+		channels[0]=a
+		channels[1]=b
+		keys[0]=key
+		keys[1]=last
+		let r=gcx_draft(length:, channels: channels.as_slice(), names: b"xy", keys: keys.as_slice(), ticks: ticks.as_slice(), rooted: i!=18, root:)
+		ticks[3]=3
+		if r.status!=expected: return false
+		if (i==5 or i==6) and r.key!=1: return false
+		if (i==3 or i==4) and r.channel!=1: return false
+		if i==11 and r.key!=3: return false
+	return true

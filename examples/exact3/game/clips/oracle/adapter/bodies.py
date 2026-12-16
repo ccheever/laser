@@ -35,43 +35,22 @@ replace_body("clip","pub(crate) fn value_at(", "crate::curves::read(c.kind,c.key
 replace_body("clip","pub(crate) fn value_from(", "crate::curves::read(kind,len,key,pos,seeded).unwrap()")
 replace_body("clip","pub(crate) fn blend(", "crate::curves::weighted(kind,values,seeded).unwrap()")
 replace_body("clip","fn frame(","crate::laser_lane::gcx_frame(f).unwrap()")
-replace_body("clip","fn check_cubic(","""
-let mut lanes=[0.;16];
-for (i,v) in [a.value,b.value,tangents.0,tangents.1].iter().enumerate(){
-    lanes[4*i..4*i+4].copy_from_slice(v);
-}
-let r=crate::laser_lane::gcx_cubic_bound(kind as u32,b.tick-a.tick,&lanes).unwrap();
-match r.status {
-    0=>Ok(()),
-    812=>Err(no::cubic_bound(no::Scientific(r.value))),
-    813=>Err(no::cubic_rotation(no::Fixed3(r.value),no::Fixed3(r.mid),SHORTEST)),
-    _=>unreachable!()
-}""")
 p=src/"clip.rs"
-s=p.read_text()
-a=s.index("            if key.tick >")
-b=s.index("            // A next key",a)
-p.write_text(s[:a]+"""
-            let mut lanes=[0.;12];
-            lanes[..4].copy_from_slice(&key.value);
-            let tag=match key.interp {
-                Interp::Step=>0, Interp::Linear=>1,
-                Interp::Cubic{out,into}=>{
-                    lanes[4..8].copy_from_slice(&out);
-                    lanes[8..].copy_from_slice(&into);
-                    2
-                }
-            };
-            let prev=if k==0 {0}else{c.keys[k-1].tick};
-            match crate::laser_lane::gcx_check_key(c.kind as u32,key.tick,p.length,prev,k==0,tag,&lanes).unwrap(){
-                0=>{},
-                806=>return refuse(no::key_tick(key.tick)),
-                807=>return refuse(no::finite(c.kind.name())),
-                808=>return refuse(no::rotation()),
-                809=>return refuse(no::frame()),
-                _=>unreachable!()
-            }
-"""+s[b:])
+s=p.read_text().replace("shared_sort_by, DecodeError","DecodeError")
+a=s.index("/// Whether a clip's parts")
+b=s.index("impl Data for Clip",a)
+s=s[:a]+(here/"oracle/adapter/draft.rs").read_text()+"\n"+s[b:]
+a=s.index("/// Whether the cubic")
+b=s.index("const SHORTEST",a)
+s=s[:a]+s[b:]
+s=s.replace("parts.markers.windows(2).all(|m| m[0].tick <= m[1].tick)","marker_order(&parts).0")
+p.write_text(s)
+replace_body("clip","pub fn finish(mut self)", """
+let (_, order)=marker_order(&self.0);
+let mut markers: Vec<_>=self.0.markers.drain(..).map(Some).collect();
+self.0.markers.extend(order.iter().map(|r|markers[r.ordinal as usize].take().unwrap()));
+check(&self.0)?;
+Ok(Clip::of(self.0))""")
 replace_body("library","pub(crate) fn weights(","""
 let mut local=[0.;64];
 let mut spill;

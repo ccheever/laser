@@ -1,4 +1,5 @@
 lookup	if v==id: return i	if v==id: return rows.len
+draft	if c.count==0: return gcx_fault(code: 804	if c.count==0: return gcx_fault(code: 803
 length	gd_hash_str(v: gd_hasher()	gd_hash_raw(v: gd_hasher()
 seam	if x==0: x=period	if x==0: x=0
 high	((a.hi%period)<<16)	((a.hi%period)<<15)
