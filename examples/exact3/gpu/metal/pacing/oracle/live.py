@@ -47,7 +47,15 @@ def integrate(work,root,run):
         print("Running the window suite",flush=True)
         code,out=run(cargo(tree,"--test","pacing","--","--ignored"),"window.log",window=True)
         result["window"]=window_result(code,out)
-        print("Window",result["window"]["status"],flush=True)
+        stock=(own/"oracle/window-stock.txt").read_text().splitlines()
+        def failures(lines):
+            return sorted({line[5:].split(" cycle ")[0] if line.startswith("FAIL events: ") else line[5:].split(":")[0]
+                           for line in lines if line.startswith("FAIL ")})
+        current=failures(result["window"]["output"])
+        previous=failures(stock)
+        result["window"]["comparison"]=dict(stock=previous,joined=current,
+                                             new=sorted(set(current)-set(previous)))
+        print("Window",result["window"]["status"],result["window"]["comparison"],flush=True)
         return result
     finally:
         os.chdir(own)

@@ -78,7 +78,7 @@ fn lifecycle() {
         let p = pacer();
         {
             let mut s = p.shared.slot();
-            s.pending = held.then(|| loan(0));
+            s.pending = held.then(|| loan(0)).into();
             s.paused = paused;
             s.awaiting_resize = resize;
             s.idle = 3;
@@ -116,7 +116,7 @@ fn lifecycle() {
         let link = mask & 4 != 0;
         let p = pacer();
         if pending {
-            p.shared.slot().pending = Some(loan(0));
+            p.shared.slot().pending = Some(loan(0)).into();
         }
         let probe = PacingProbe {
             shared: Arc::downgrade(&p.shared),

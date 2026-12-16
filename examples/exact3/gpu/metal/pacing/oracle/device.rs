@@ -66,7 +66,7 @@ fn device_paths() {
         let fault = mask & 4 != 0;
         let p = pacer();
         if pending {
-            p.shared.slot().pending = Some(loan(5));
+            p.shared.slot().pending = Some(loan(5)).into();
         }
         if fault {
             p.shared.fault("native".into());

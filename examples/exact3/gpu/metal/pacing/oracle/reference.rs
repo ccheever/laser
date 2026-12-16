@@ -8,10 +8,7 @@ mod oracle {
     include!("generated.rs");
     include!("lifecycle.rs");
     type Claim = ();
-    #[derive(Clone, Copy)]
-    struct DisplayUpdate {
-        serial: u64,
-    }
+    include!("cell.rs");
     struct CAFrameRateRange {
         minimum: f32,
         maximum: f32,
@@ -42,7 +39,7 @@ mod oracle {
     fn loan(n: u64) -> Pending {
         Pending {
             drawable: None,
-            update: DisplayUpdate { serial: n },
+            update: DisplayUpdate { serial: n, arrived: 0.0, target: 0.0, target_presentation: 0.0, drawable_id: 0 },
         }
     }
     pub fn run() {
@@ -50,6 +47,7 @@ mod oracle {
         if std::env::args().nth(1).as_deref() == Some("generated") {
             return generated();
         }
+        cell_paths();
         lifecycle();
         dispatch::run();
         device_paths();
@@ -132,7 +130,7 @@ mod oracle {
                     let arg = if op == 2 { 7 } else { 9 } + u64::from(stale);
                     {
                         let mut s = shared.slot();
-                        s.pending = held.then(|| loan(3));
+                        s.pending = held.then(|| loan(3)).into();
                         s.paused = paused;
                         s.stopping = stopping;
                         s.awaiting_resize = true;
@@ -149,7 +147,7 @@ mod oracle {
                             0
                         }
                         1 => {
-                            let pause = shared.deliver(None, DisplayUpdate { serial: 0 }, arg);
+                            let pause = shared.deliver(None, loan(0).update, arg);
                             let published = shared.slot().delivered != 7;
                             u32::from(pause) + 2 * u32::from(published)
                         }

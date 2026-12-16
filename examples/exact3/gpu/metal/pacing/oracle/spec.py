@@ -12,7 +12,7 @@ def source(root):
     return "\n".join([
         "pub(crate) mod pacing_tests {"+seed+"#[derive(Default)] pub struct Hold;}",
         part("pub(super) const LINK_ABSENT", "/// One display-link update"),
-        part("pub(super) const INSTRUMENT_FRAMES", "/// How a layer's presentation"),
+        part("/// One display-link update", "/// How a layer's presentation"),
         part("/// How a layer's presentation", "pub(super) use ffi::Claim"),
         part("#[derive(Default)]\npub(super) struct Slot", "    #[cfg(debug_assertions)]\n    fn probe"),
         "}",part("pub(super) enum Paced", "    pub fn metal_pacing"),"}",
@@ -25,6 +25,9 @@ def source(root):
     ])
 
 faults = [
+    ("if op==2: loan.serial=serial","if op==1: loan.serial=serial"),
+    ("if old.run==0: return 0","if old.run==0: return 1"),
+    ("if retained: next.drawable=1","if retained: next.drawable=0"),
     ("reason.len<marker.len", "reason.len<=marker.len"),
     ("kind==2 and probe","kind==2 or probe"),
     ("if fault: return 4","if fault: return 3"),

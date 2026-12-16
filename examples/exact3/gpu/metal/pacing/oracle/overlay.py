@@ -6,7 +6,8 @@ def overlay(tree):
     p=tree/"metal/src/pacing.rs"
     def read(name):
         return Path(f"pacing/oracle/adapter/{name}.rs").read_text()
-    replace(p,"impl Shared {",binding("pacing")+binding("pacing_owner")+binding("pacing_device")+read("slot")+"\nimpl Shared {")
+    replace(p,"impl Shared {",binding("pacing")+binding("pacing_owner")+binding("pacing_device")+binding("pacing_store")+read("quarantine")+read("cell")+read("slot")+"\nimpl Shared {")
+    replace(p,"pub pending: Option<Pending>,","pub pending: PendingLoan,")
     replace(p,"    pub idle: u32,", "    state: owner::GmPacingSlot,")
     replace(p,"    pub delivered: u64,", "")
     section(p,"    /// Monotonic host timestamp (ns) of the latest", "    /// Frame thread parked", "")
@@ -18,7 +19,7 @@ def overlay(tree):
     section(p,"        if slot.paused && drops_paused", "        let frame_thread = stored",read("deliver"))
     section(p,"        if !slot.stopping && !slot.paused && slot.delivered", "    /// The executor disables",
             """        if slot.step(2,pending.update.serial,0,awaiting_resize)==4 {
-            slot.pending = Some(pending);
+            slot.pending.replace(pending);
         }
     }""")
     replace(p,"slot.paused = true;\n        slot.generation += 1;","slot.step(3,0,0,true);")
@@ -68,7 +69,7 @@ def overlay(tree):
     replace(p,"usize::from(shared.is_some()) + usize::from(pending) + usize::from(link_alive)",
             "owner::gm_pacing_alive(shared.is_some(), pending, link_alive).unwrap() as usize")
     replace(p,'reason.contains("replace the layer")',
-            "gm_pacing_device::gm_pacing_quarantine(reason.as_bytes()).unwrap()")
+            "quarantine(reason.as_bytes(),u32::MAX as usize)")
     section(p,"    pub(super) fn pacer(&self, surface:", "    /// Waits on the GPU thread",read("access"))
     section(p,"        if !s.visible() {","    /// Updates the paced link",read("handoff"))
     section(p,"    pub fn pacing_probe(&self, surface:", "/// Weak references", """

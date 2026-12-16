@@ -142,3 +142,52 @@ directory. A second nine-pair run (oracle/bench-final.csv) measured
 2,113,536 bytes. K took longer on this run. Both accepted 600,000 of
 1.2 million inputs per sample. The reversal from the initial baseline
 makes a speed claim unwarranted.
+
+## Shared rows, first pass
+
+After merging aa4e82d684 the old code still matched 503 observations
+and refused all 30 faults. A user interruption during the Cargo stage
+required resuming that stage with ./check.sh integrate. The default suites
+passed 247 and 60. The separate window instrument exited 1 with rate-change
+failures in cycles 9, 17 and 31. See oracle/window-baseline.txt. This is
+the same named check as the earlier stock failures.
+
+The new GmPacingCell nests the published GmPending and GmUpdate. A single
+K call exchanges the payload, chooses the outgoing retain class and
+assigns the callback serial. The host converts clocks to binary64 words
+at input and back at output. The mutex stores only one K row and the
+native retain. There is no per-frame Rust collection. The worker's
+take operation now uses the same K exchange as the callback. The queue
+of presentation history belongs to the surface callback, separate from
+this cell. See NOTES.md for the producer changes still required.
+
+The first 36-edit sweep found one survivor, changing the operation
+precondition from 2 to 3. A new explicit status 3 refuses invalid
+operations and the regression test checks that neither row changes.
+The new sweep refused 40 of 40. All sweeps in this directory use
+3214567e49a7c269f30b969994aa3e2fde1541a2. Unchanged implementations
+retain their original sample data and inputs. Sweeps are supplementary
+measurements, never reused to satisfy the live seeded-fault check.
+
+The new million-input comparison passes raw f32 rate and latency words
+and all three binary64 update clocks through the Rust oracle and K.
+It includes negative zero, both infinities, NaNs and subnormal values.
+The diagnostic comparison now uses overlapping byte loans of 17 through
+80 bytes to exercise the same boundary that splits a native string too
+large for one u32-length binding. No multi-gigabyte allocation is needed.
+
+With the new slot the independent library approved 195 of 239 sites.
+All 527 observations passed in 57 tests including four private checks.
+The Wasm replay passed 57 with 355 of 399 sites approved. The binding
+audit refused 18 substitutions and replay rejected 33 explicit faults.
+
+One unmodified Metal boundary test returned an early PresentSkipped
+after Committed. The first ./check.sh exited 1 at that point. Its output
+is in oracle/boundaries-failure.txt. This test supplies a drawable
+directly and never starts a pacer. The identical joined build and a
+separate stock run then passed all seven boundaries. Repeating the
+integration stage passed 247 Metal and 60 painter tests. The cause of
+the early reply remains open. The pending-row checkpoint combines the
+differential logs with the resumed integration log.
+
+The pending-row window instrument passed. Its output is in oracle/window-pending.txt.

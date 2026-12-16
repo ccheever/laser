@@ -10,7 +10,7 @@ claim under the lock before publishing detach.
 
 | Rust interface | K counterpart or host operation | State owner |
 |---|---|---|
-| DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Pending (drawable, update), matches | GmUpdate, GmPending, gm_pacing_matches | K assigns the serial and compares measured dimensions. The host reads the texture and retains its drawable. |
+| DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Pending (drawable, update), matches | GmPacingCell, GmUpdate, GmPending, gm_pacing_exchange, gm_pacing_matches | K stores the pending clocks and id by bits, assigns the serial, exchanges the row and compares dimensions. The host reads the texture and retains its drawable. |
 | Presented (submission, shown), INSTRUMENT_FRAMES, MetalDevice::record_presentations, presentations | gm_pacing_capacity and the surface log | K sets capacity. The surface group owns callback insertion. Rust stores and clones ordered results and SDK errors. |
 | Pacing (DisplayLink, NextDrawable, Stopping, Undetached), Paced::pacing, layer_free, pacer, MetalDevice::metal_pacing | GmPacing, GmPaced, gm_pacing_state | K selects public state and claim availability under the lock. Rust borrows the pacer and retains reasons. |
 | LINK_ABSENT, link_class_available, pace_metal_layer, pace_metal_layer_inner, pace_metal_layer_with_latency | gm_pacing_start, gm_pacing_quarantine, gm_pacing_latency | Host reads weak classes and resolves the surface. K chooses the source and recovery after startup. |
@@ -41,11 +41,11 @@ console session. The lead's build reads join.txt and link.lsrk. See
 * `./check.sh differential` writes a separate scratch result without Cargo.
 * `./check.sh integrate` runs the live overlay against the joined archive.
 * `./check.sh bench` times alternating optimized latency-validation pairs.
-* `./oracle/sweep.sh gm_pacing gm_pacing_owner gm_pacing_jobs gm_pacing_device`
+* `./oracle/sweep.sh gm_pacing gm_pacing_owner gm_pacing_jobs gm_pacing_device gm_pacing_store`
   runs the extra kmutate sweep. The raw samples are in oracle/sweeps.
 
-The differential harness includes 820 Rust lines and 174 K replay
-lines. The Rust adapter fragments total 254 lines. The 130-line Python
+The differential harness includes 938 Rust lines and 200 K replay
+lines. The Rust adapter fragments total 312 lines. The 131-line Python
 overlay also inserts binding calls in the scratch copy. The benchmark adds
 29 Rust lines. These files and all generated bindings are scaffolding.
 

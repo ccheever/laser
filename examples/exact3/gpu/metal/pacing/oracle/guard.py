@@ -17,6 +17,7 @@ import spec
 # Binding name -> Rust methods replaced by that entry. Each key is
 # checked against the list of calls in both production files.
 methods = {
+    "gm_pacing_exchange":[],
     "gm_pacing_rate":["frame_rate"],
     "gm_pacing_quarantine":["pace_metal_layer_inner"],
     "gm_pacing_access":["pacer(&self, surface:", "pacing_probe"],
@@ -36,7 +37,7 @@ methods = {
     "gm_link_done":["pacing_thread"],
     "gm_pacing_control":["pause","resume","retarget","set_latency","stop"],
 }
-calls = re.compile(r"\b(?:gm_pacing(?:_owner|_jobs|_device)?|owner)::(gm_\w+)\(")
+calls = re.compile(r"\b(?:gm_pacing(?:_owner|_jobs|_device|_store)?|owner)::(gm_\w+)\(")
 
 def body(text,method):
     anchor="fn "+method+("" if "(" in method else "(")
@@ -101,7 +102,17 @@ fn skip(n:&str)->bool {std::env::var("GM_SKIP").as_deref()==Ok(n)}
     env=dict(os.environ,GM_WORK=str(work),GM_SKIP="",GM_FAULT="")
     for bypass in (False,True):
         for name,extract in [("original.rs",spec.source),("thread.rs",spec.thread)]:
-            code=perturb(extract(tree/"metal"))
+            source=extract(tree/"metal")
+            if name=="original.rs":
+                if bypass:
+                    # Remove K storage entirely for this build. The unmodified
+                    # methods now read and replace the original Option<Pending>.
+                    source=source.replace(Path("oracle/adapter/cell.rs").read_text(),
+                                          Path("oracle/guard-cell.rs").read_text())
+                    source=source.replace("pub pending: PendingLoan,", "pub pending: Option<Pending>,")
+                else:
+                    source+=Path("oracle/cell-fixture.rs").read_text()
+            code=perturb(source)
             if bypass: code=control(code,extract(root),name=="thread.rs")
             (target/name).write_text(code)
         exe=target/("control" if bypass else "live")

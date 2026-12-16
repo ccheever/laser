@@ -3,31 +3,57 @@
 Use join.txt in order and import gm_pacing_link from the group's link
 module. The shared visitor imports gm_pacing. gm_pacing_owner imports
 both of them. Propagate the generated bindings for gm_pacing,
-gm_pacing_jobs, gm_pacing_owner and gm_pacing_device. The driver stages
+gm_pacing_jobs, gm_pacing_owner, gm_pacing_store and gm_pacing_device. The driver stages
 the actual rows, shared and gm_visitors modules. Production uses no
 test doubles or text join.
 
 ## For the lead
 
-No change to the shared declarations is required. GmPacingSlot.pending
-uses zero for empty and one for the one occupied retain slot, following
-rows.lsrk and gm_visitors. Never derive presence from a serial or an
-Objective-C drawable ID. GmPending.update in the frozen schema still
-uses the separate row-index convention.
+The store now holds one GmPending and its GmUpdate under the slot lock.
+GmPacingSlot.pending follows gm_visitors, with 0 empty and 1 occupied.
+An occupied GmPending.update is index 0 of the singleton update table.
+The run-local row uses run 1 while occupied and 0 while empty. Drawable
+token 1 means a native retain. A tick with no drawable is still an
+update. Never infer occupancy from the serial, id or timestamp bits.
 
-The K row lives inside the mutex. Its numeric counters and timestamps
-are available to the executor through the original field names. The
-executor writes idle and takes pending and fault directly. Keep a single
-writer under this mutex. To remove those projections, coordinate a change
-to frame_executor.rs to take FFI payloads only after gm_link_take, and
-to surface.rs to replace Presentations with GmPresentationLog backed by
-GmPresented and error rows. Do not drop the live Rust deque while the
-surface handler still writes it.
+The joined overlay uses the lead's layer directory via gm_layers_find.
+The surface owner's GmSurfaceState uses gm_surface_visible, timeout,
+fits, drawable and missing. The native owner calls gm_layer_open, raw and
+drop. Repeating any of these edits here would create two owners. The
+pacing thread's begin, deliver and detached operations use gm_visitors.
+GmPaced already supplies the public projection. The group hook checks
+gm_pending_append, get and exchange, with a real transfer to the cell.
+The live one-row cell has no per-callback arena allocation.
 
-The group's live check uses the lead's joined graph. It therefore also
-exercises the native claim comparison, surface visibility, timeout and
-ordered layer index in their owning overlays. No changes to those
-providers are included here.
+The following interfaces still need changes from their owners.
+
+* The published arena_ops accessors do not give callbacks a persistent
+  owner. Give GmPacingShared.slot a run-scoped handle that can upgrade
+  a weak reference, acquire its lock and lend its GmPacingSlot for a
+  single call. Add a release operation after the loan. The current
+  shared slot still exposes paused, awaiting_resize, frame_thread and
+  fault directly to frame_executor.rs. Keep the slot mutex across the
+  callback decision and release retains after it unlocks.
+* Route the executor's GmPacedSource and GmExecutorSlot through a
+  shared pending exchange with the same retain token and raw clock bits.
+  The executor takes through PendingLoan.take today, then consumes a
+  Rust Pending. It still installs a separate Arc and Mutex at handoff.
+  The operation must accept an empty drawable while retaining the update.
+* surface.rs defines Presentations as a concrete VecDeque and calls
+  pop_front and push_back in the presented handler. Change the alias and
+  those two calls together. Expose a GmPresentationLog write operation
+  over GmPresented rows and owned error bytes, plus an ordered snapshot
+  operation, preserving 600 entries. Use gm_signal_open and finish where
+  the handler is registered. The current accessors only exchange the log
+  header. Neither the registration nor the deque producer is in this group.
+* The native overlay still checks the Objective-C associated object with
+  gm_native_claim. Provide one gm_layer_claim operation under that same
+  monitor with ownership of the retained claim, including deferred orphan
+  release. A second claim table at detach could release the wrong owner.
+* Supply one stable owner for GmPaced.pacer and reason across the direct
+  enum matches in surface.rs and the executor. Its close operation must
+  wait for join before returning the claim and preserve failed detach.
+  A short-lived arena cannot keep this reference between callbacks.
 
 ## Link jobs
 

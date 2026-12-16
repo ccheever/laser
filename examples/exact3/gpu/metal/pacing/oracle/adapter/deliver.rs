@@ -4,8 +4,8 @@
         released = match action {
             0 | 1 => [Some(fresh), None],
             2 => {
-                update.serial = slot.delivered;
-                [slot.pending.replace(Pending { update, ..fresh }), None]
+                let serial = slot.delivered;
+                [slot.pending.publish(fresh, serial), None]
             }
             3 => [slot.pending.take(), Some(fresh)],
             _ => unreachable!(),

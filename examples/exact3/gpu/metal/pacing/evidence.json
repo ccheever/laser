@@ -8,379 +8,28 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
+      "command": "./check.sh",
+      "exit": 1,
+      "through": "Completed differential checks. Metal boundaries failed, see oracle/boundaries-failure.txt."
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-gpu-metal --test boundaries",
+      "exit": 0,
+      "passed": 7,
+      "build": "joined"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-gpu-metal --test boundaries",
+      "exit": 0,
+      "passed": 7,
+      "build": "stock"
+    },
+    {
+      "command": "./check.sh integrate",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $TMPDIR/link.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
-      "exit": 0
-    },
-    {
-      "command": "rustc --edition=2024 -O --cfg test -C debug-assertions=yes $TMPDIR/reference.rs -o $TMPDIR/reference",
-      "exit": 0
-    },
-    {
-      "command": "$TMPDIR/reference",
-      "exit": 0
-    },
-    {
-      "command": "rustc --edition=2024 -O --cfg test -C debug-assertions=yes --cfg generated $TMPDIR/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/generated",
-      "exit": 0
-    },
-    {
-      "command": "$TMPDIR/generated generated",
-      "exit": 0
-    },
-    {
-      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/live",
-      "exit": 0
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_link_done",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_link_retire",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_link_slot",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_link_step",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_link_take",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_pacing_access",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_alive",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_capacity",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_pacing_control",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_pacing_handoff",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_latency",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_matches",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_quarantine",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_rate",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 101,
-      "perturb": "gm_pacing_start",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_state",
-      "restore": ""
-    },
-    {
-      "command": "$TMPDIR/audit/live",
-      "exit": 0,
-      "perturb": "gm_pacing_wait",
-      "restore": ""
-    },
-    {
-      "command": "rustc --edition=2024 --cfg test -C debug-assertions=yes $TMPDIR/audit/reference.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/audit/control",
-      "exit": 0
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_link_done",
-      "restore": "gm_link_done"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_link_retire",
-      "restore": "gm_link_retire"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_link_slot",
-      "restore": "gm_link_slot"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_link_step",
-      "restore": "gm_link_step"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_link_take",
-      "restore": "gm_link_take"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_access",
-      "restore": "gm_pacing_access"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_alive",
-      "restore": "gm_pacing_alive"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_capacity",
-      "restore": "gm_pacing_capacity"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_control",
-      "restore": "gm_pacing_control"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_handoff",
-      "restore": "gm_pacing_handoff"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_latency",
-      "restore": "gm_pacing_latency"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_matches",
-      "restore": "gm_pacing_matches"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_quarantine",
-      "restore": "gm_pacing_quarantine"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_rate",
-      "restore": "gm_pacing_rate"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_start",
-      "restore": "gm_pacing_start"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_state",
-      "restore": "gm_pacing_state"
-    },
-    {
-      "command": "$TMPDIR/audit/control",
-      "exit": 0,
-      "perturb": "gm_pacing_wait",
-      "restore": "gm_pacing_wait"
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER build $TMPDIR/cases.lsrk --target=wasm32 --release --lean -o $TMPDIR/cases.wasm",
-      "exit": 0
-    },
-    {
-      "command": "node oracle/replay.mjs $TMPDIR/cases.wasm 54",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "rustc --version",
       "exit": 0
     },
     {
@@ -421,19 +70,20 @@
     }
   ],
   "rung1": {
-    "approved": 48,
-    "residual": 43
+    "approved": 195,
+    "residual": 44
   },
   "rung2": {
     "generated": {
+      "payloads": 1000000,
       "cases": 1000000,
       "quarantined": 509932
     },
     "wasm32": {
-      "passed": 54,
-      "approved": 331,
+      "passed": 57,
+      "approved": 355,
       "residual": 44,
-      "bytes": 41739
+      "bytes": 44963
     },
     "bypass_rejected": [
       "gm_link_done",
@@ -445,6 +95,7 @@
       "gm_pacing_alive",
       "gm_pacing_capacity",
       "gm_pacing_control",
+      "gm_pacing_exchange",
       "gm_pacing_handoff",
       "gm_pacing_latency",
       "gm_pacing_matches",
@@ -455,46 +106,15 @@
       "gm_pacing_wait"
     ],
     "vectors": {
-      "pacing": 503
+      "pacing": 527
     },
-    "refused": {
-      "reason.len<marker.len -> reason.len<=marker.len": 1,
-      "kind==2 and probe -> kind==2 or probe": 2,
-      "if fault: return 4 -> if fault: return 3": 1,
-      "job.kind>5 -> job.kind>=5": 1,
-      "request.ticket+1 -> request.ticket+2": 5,
-      "if updated or left_ns==0 -> if updated and left_ns==0": 4,
-      "op==1282 or op==1283 -> op==1282 or op==1284": 5,
-      "answer.generation!=request.generation -> answer.generation==request.generation": 5,
-      "request.start=2 -> request.start=1": 4,
-      "return 1000000000 -> return 1000000001": 2,
-      "if not drawable: -> if drawable:": 10,
-      "height==as_u64(h) -> height!=as_u64(h)": 7,
-      "bits>=0x3f800000 -> bits>0x3f800000": 1,
-      "range[2]=rate -> range[2]=0": 5,
-      "s[2]>=4 -> s[2]>4": 1,
-      "s[7]!=argument -> s[7]==argument": 4,
-      "s[4]!=argument -> s[4]==argument": 2,
-      "s[6]=now -> s[6]=0": 2,
-      "s[8]=s[8]+1 -> s[8]=s[8]+2": 3,
-      "if slot.fault!=0: return 0 -> if slot.fault==0: return 0": 2,
-      "if slot.detached==0: -> if slot.detached!=0:": 3,
-      "slot.stopping=1 -> slot.stopping=0": 3,
-      "if slot.fault!=0: return 3 -> if slot.fault!=0: return 0": 2,
-      "if slot.awaiting_resize==0 -> if slot.awaiting_resize!=0": 2,
-      "if report!=0: return 1 -> if report==0: return 1": 3,
-      "if left_ns>5000000 -> if left_ns>5000001": 2,
-      "if report==1: return GmPacing -> if report==2: return GmPacing": 2,
-      "if metal: return 0 -> if ca: return 0": 2,
-      "if pending: count=2 -> if pending: count=1": 2,
-      "return 600 -> return 599": 1
-    },
+    "seeded_rejections": 33,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 54,
+    "passed": 57,
     "failed": 0
   },
   "rung3": {
@@ -531,6 +151,7 @@
         "sampling",
         "counter",
         "probe",
+        "requests",
         "gm_archive",
         "gm_validation",
         "native_limits",
@@ -543,6 +164,7 @@
         "gm_pacing_owner",
         "gm_pacing_jobs",
         "gm_pacing_device",
+        "gm_pacing_store",
         "gm_surfaces",
         "gm_resources",
         "gm_passes",
@@ -550,18 +172,18 @@
         "gm_queue",
         "gm_executor"
       ],
-      "exports": 187,
-      "approved": 601,
-      "residual": 481,
+      "exports": 191,
+      "approved": 629,
+      "residual": 482,
       "schema": {
         "records": 50,
         "fields": 261,
         "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
       },
       "wasm32": {
-        "approved": 601,
-        "residual": 481,
-        "size": 51112,
+        "approved": 629,
+        "residual": 482,
+        "size": 53847,
         "execution": {
           "joined": true,
           "thread_products": 17
@@ -618,29 +240,36 @@
         "host layer lifecycle: passed",
         "window on a screen of Some(120) frames a second",
         "live resize: 1/61 pictures skipped",
-        "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.306 s, period 8.33 ms: missed 0, doubled 16, late 599",
-        "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 6.433 s, period 8.33 ms: missed 5, doubled 43, late 5",
-        "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1272; its update handed 1271\", \"frame 11 presented drawable 1271; its update handed 1272\"]",
+        "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.047 s, period 8.33 ms: missed 0, doubled 1, late 481",
+        "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 7.033 s, period 8.33 ms: missed 7, doubled 24, late 4",
+        "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1274; its update handed 1273\", \"frame 11 presented drawable 1273; its update handed 1274\"]",
         "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
-        "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 6, late 0",
+        "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 5, late 0",
         "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 0, late 0",
-        "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2477; its update handed 2476\", \"frame 11 presented drawable 2476; its update handed 2477\"]",
+        "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2479; its update handed 2478\", \"frame 11 presented drawable 2478; its update handed 2479\"]",
         "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
-        "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.38 -> 0:03.38",
-        "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+        "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.67 -> 0:03.67",
+        "cycles resize away and back: 200; threads 8 after the first, 8 at the end; device bytes 2768896, 2768896",
         "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
-        "cycles occlusion: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 3031040",
-        "cycles suspension and return: 200; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
-        "cycles lost device: 200; threads 8 after the first, 10 at the end; device bytes 2768896, 2768896",
-        "cycles seeded rate setter that sets nothing: 4; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896",
-        "cycles seeded resize that skips every present: 4; threads 11 after the first, 8 at the end; device bytes 2211840, 1982464",
+        "cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040",
+        "cycles suspension and return: 200; threads 11 after the first, 9 at the end; device bytes 3031040, 2768896",
+        "cycles lost device: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 2768896",
+        "cycles seeded rate setter that sets nothing: 4; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
+        "cycles seeded resize that skips every present: 4; threads 10 after the first, 8 at the end; device bytes 2211840, 1982464",
         "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
         "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
-        "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 5.7985ms",
-        "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 5.222382667s",
-        "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 4.9857595s",
+        "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 10.153375ms",
+        "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.038232791s",
+        "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.804011709s",
         "pacing: 0 failures"
-      ]
+      ],
+      "comparison": {
+        "stock": [
+          "events: rate change"
+        ],
+        "joined": [],
+        "new": []
+      }
     }
   }
 }

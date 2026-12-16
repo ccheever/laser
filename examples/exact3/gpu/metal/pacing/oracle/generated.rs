@@ -1,6 +1,8 @@
 // Exercise the diagnostic supplied by LinkThread::start as an owned
 // UTF-8 String. This boundary never receives malformed byte strings.
-mod candidate {
+include!("payloads.rs");
+include!("quarantine.rs");
+mod gm_pacing_device {
     include!("abi/gm_pacing_device.rs");
 }
 fn generated() {
@@ -14,7 +16,8 @@ fn generated() {
     let mut d = device(Paced::Off("old"), true);
     let mut cases = 0;
     let mut refused = 0;
-    for i in 0..1_000_000 {
+    let limit: usize = std::env::args().nth(2).unwrap().parse().unwrap();
+    for i in 0..limit {
         let mut text = String::new();
         for _ in 0..(next() % 67) {
             text.push(char::from_u32((next() % 0x110000) as u32).unwrap_or('\u{fffd}'));
@@ -33,7 +36,7 @@ fn generated() {
         assert_eq!(error, text);
         let quarantined = matches!(d.layers[&5].pacing, Paced::Undetached(_));
         assert_eq!(
-            candidate::gm_pacing_quarantine(text.as_bytes()).unwrap(),
+            quarantine(text.as_bytes(), 17+i%64),
             quarantined,
             "case {i} with {text:?}"
         );
@@ -41,5 +44,6 @@ fn generated() {
         cases += 1;
         d.layers.get_mut(&5).unwrap().pacing = Paced::Off("old");
     }
-    println!("{{\"cases\":{cases},\"quarantined\":{refused}}}");
+    let payloads=payloads(limit);
+    println!("{{\"payloads\":{payloads},\"cases\":{cases},\"quarantined\":{refused}}}");
 }

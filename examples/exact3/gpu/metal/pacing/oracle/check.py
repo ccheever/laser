@@ -16,7 +16,7 @@ laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
 mac = platform.system()=="Darwin"
 commands = []
-providers = [Path("../shared.lsrk"),Path("../shared/rows.lsrk"),Path("../shared/gm_visitors.lsrk")]
+providers = [Path("../shared.lsrk"),Path("../shared/rows.lsrk"),Path("../shared/gm_visitors.lsrk"),Path("../shared/arena_ops.lsrk")]
 modules = list(map(Path,Path("join.txt").read_text().splitlines()))
 files = [*providers,*modules,Path("link.lsrk")]
 
@@ -53,6 +53,7 @@ def test(negative=False):
     data=json.loads(run([laser,"test",work/"cases.lsrk","--json"],"fault.log" if negative else "replay.log",expected_failure=negative))
     assert set(data["arms"])=={"pilot","native-o3","native-asan-ubsan"}
     assert len(data["entries"])==1 and data["entries"][0]["status"]=="complete",data
+    assert Path(data["entries"][0]["path"]).resolve()==work/"cases.lsrk"
     assert data["ok"]!=negative and not data["fuel_exhausted"]
     if negative:
         assert data["failed"]>0
@@ -116,10 +117,12 @@ def main():
     assert observed==expected,"Rust output differs from committed vectors"
     if mode=="harvest": return
     from guard import audit
+    shutil.copyfile("oracle/adapter/quarantine.rs",work/"quarantine.rs")
     run(["rustc","--edition=2024","-O",*spec.flags,"--cfg","generated",work/"reference.rs",
          "-L",work,"-lstatic=candidate","-o",work/"generated"],"generated-build.log")
-    generated=json.loads(run([work/"generated","generated"],"generated.log"))
-    assert generated["cases"]>=1000000 and 0<generated["quarantined"]<generated["cases"]
+    generated=json.loads(run([work/"generated","generated",("1024" if mode=="audit" else "1000000")],"generated.log"))
+    assert generated["cases"]>=(1024 if mode=="audit" else 1000000) and 0<generated["quarantined"]<generated["cases"]
+    assert generated["payloads"]==generated["cases"]
     print("Startup diagnostics",generated,flush=True)
     entries=audit(work,root,run,observed)
     print("Verified binding results and refused correct-answer bypass:",len(entries),flush=True)
