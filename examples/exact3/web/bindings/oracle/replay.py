@@ -61,6 +61,7 @@ def query_cases():
             names=['roots','derives','args','pages'] if op==29 else ['roots','handlers','actions','derives','args','pages','init']
             terms={name:loan(name,items) for name,items in zip(names,b)}
             terms['resources']=array('resources',rest[0])
+            if op==30: terms['init']=terms.pop('init')
             lines.extend(['var ranges: FixedArray[u64,256]=fixed_new()','var ends: FixedArray[u32,64]=fixed_new()','var stack: FixedArray[u64,256]=fixed_new()','var dst: FixedArray[u64,256]=fixed_new()'])
             if op==29:
                 call=f'web_bindings_member_policy(flags: {arg[0]}, common: {arg[1]}, arms: {arg[2]}, data: {data(a)}, owners: {data(rest[1])}, '
