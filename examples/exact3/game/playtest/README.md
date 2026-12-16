@@ -7,7 +7,7 @@ ordered join in `modules` includes every local definition and the
 vendored definitions it uses, selected by `oracle/library.py`. K builds
 without Rust source.
 The check records `K_PIN` and `rustc --version` in `evidence.json`. The lane uses unchanged files from
-base snapshot 007 and the game dependencies at coordinator e8e8008207.
+base snapshot 007 and the game dependencies at coordinator aa4e82d684.
 Remaining Rust dependencies prevent a standalone replacement of
 `PlaytestSession<G, A>`. Shipping Rust is unchanged.
 
@@ -65,13 +65,16 @@ parsing and decoding entries. Each session has a single publisher.
   view size and scale. The three float fields cross as u32 bit patterns.
   Rust lends the sort workspace and destination array. K chooses the
   order, reads the stored rows and encodes changes after admission.
-- pt_enqueue retains the last 512 events in one byte buffer. Each row
-  holds a name length, tick and UTF-8 bytes. K advances the head on
-  eviction and compacts when the discarded prefix covers half the data.
-  pt_drain decodes tick and name spans on request. The host then
-  releases the buffer contents. The combined loan, including slack,
-  must fit a u32 slice. pt_observe borrows the previous fact bytes
-  until the caller has materialized the changes.
+- pt_enqueue retains 512 rows. K stores tick and name bytes inline
+  through 65,536 bytes. For longer names K stores a non-UTF-8 marker
+  and chooses a slot for the original Rust String. K controls eviction,
+  compaction and drain. A row is at most 65,548 bytes. Compaction
+  keeps the unused prefix smaller than the live data, so the byte
+  buffer stays below 65 MiB even when the names together exceed 4 GiB.
+  Matching uses one copy of each requested key that occurred this tick.
+  The encoded predicates and fact tables still need to fit u32 loans.
+  pt_observe borrows the previous fact bytes until the caller has
+  materialized the changes.
 - The host allocates backing buffers, releases them on drop and owns
   callbacks, opaque handles and IO. K chooses sizes, offsets and
   logical lifetimes for its state. Discard unpublished output on
@@ -98,14 +101,14 @@ coordinator's `kmutate` on PATH for the per-file audit. The offline
 index must cover the game workspace, including target-specific entries
 such as x11rb. Release LTO is disabled for direct rustc linking. On
 Darwin, native test links use Clang's SDK default linker. The first
-output line names a fresh working directory. All generated files including `evidence.json` and
-`independent.tsv` stay there. The committed results are copies from
+output line names a fresh working directory. All generated files including
+`evidence.json` stay there. The committed results are copies from
 successful runs. No step updates the checkout.
 
 The check links the original crate for golden values, checks
 the committed vectors, verifies both targets, runs three-arm replay,
-executes the Wasm tests in Node and requires a named test failure for
-each mutation. The fresh scratch overlay checks the unmodified
+executes the Wasm tests in Node and verifies recorded mutation inputs
+and results. The fresh scratch overlay checks the unmodified
 playtest and Drift fixtures with diff. Drift uses playtest through
 a dev-dependency. A separate pair of scratch builds records per-case
 arguments and results. The traces remain in the printed work directory.
@@ -119,14 +122,20 @@ A separate build replaces the adapter quote function with stock Rust,
 requires identical trace bytes and requires the runtime gate to catch
 the missing pt_quote call.
 
-A separate control changes a successful output once per binding, after
-the K call has returned. Each probe must reach the change and fail a
-calling test or differ from the stock trace. For quote it changes only
-the first output byte. The check also builds an adapter that unwraps
-the K call and returns the Rust string. This control must keep all call
-sites and trace bytes while failing the output check. Each run selects
-one observable result per entry. It does not cover every call site or
-every output field.
+For every required binding, [the driver](oracle/consumer.rs) runs
+the same public operation against Rust and the mixed implementation.
+Each stock result must agree with [the first answer](oracle/effects.json).
+The check changes a payload or decision after the real K call. The
+mixed operation must then give the exact second answer and exit
+normally. A control discards that reply after checking the K call
+and supplies the stock result. The comparison must reject it.
+[The instrumentation](oracle/outputs.py) has no default change.
+It covers 81 bindings and 82 replies, including resolve and group
+for pt_owners. A second owner build also runs the two original Rust
+bodies after unpacking the K rows. Both replies must fail the same
+comparison. A separate quote control calls K then returns the Rust
+string. The controls sample results per binding. They do not prove
+every field is used at every call site.
 
 The generated differential uses the same Rust game fixture on both
 sides. It records counts and refusals
@@ -142,7 +151,9 @@ a target flag for signed-zero ties in Rust min and max. Every replay
 tests both x86-64 and AArch64 expectations. The host Rust output must
 match the complete committed profile for that target byte for byte.
 The public JSONL limit applies at dispatch. The direct parser uses
-caller storage sized to its actual input.
+caller storage sized to its actual input. Its private scratch tape
+requires two u64 words per byte and a header word in a single u32
+loan. The public JSONL cap is well within that bound.
 
 The check compares each vendored base file with the published snapshots
 and requires the newest one. Matching bytes can occur in multiple
@@ -161,22 +172,29 @@ Native tests require a complete Update 7 JSON entry for the requested
 file and a result for each test. A native timeout invalidates the run.
 The check retries once and requires complete results on retry.
 
-The main check samples four independent mutations per local module
-with seed 1. Run `./check.sh audit` for the default kmutate sample of
-up to 40 per file. It writes `review.tsv` in its work directory.
-The probe follows calls and constant references from the replay tests
-and runs the affected cases in the copied tree. Separate guard tests
-check the private error slot after a failed argument read and the
-vendored description marker. The tool can generate invalid programs,
-so these refusals are separate from the named test failures required
-for the selected mutations. Timeouts fail either run. The larger run
-permits only the exact equivalents in [mutation-survivors.tsv](mutation-survivors.tsv).
+The main check verifies [the mutation records](oracle/sweeps.json).
+It checks the current compiler pin, file hashes, vector and test
+sources, probe scripts, vendor manifest, sampled source lines,
+[per-file pins](oracle/review-pins.tsv), [results](oracle/review.tsv)
+and [named failures](oracle/named.json). It runs two independent
+guard tests on native and Wasm for the private argument error slot
+and the vendored description marker. It does not rerun frozen sweeps.
 
-[The review pins](oracle/review-pins.tsv) record which compiler ran
-each file in [the larger sample](oracle/review.tsv). The ownership
-pass swept contacts, reports, request, decisions and queue on 3214567e.
-Four other files retain samples from that compiler and thirteen retain
-their samples from 91ed8193.
+When a module or its vectors change, pass only those files to the
+audit command, for example `./check.sh audit queue.lsrk`. It writes
+`review.tsv` and `named.json` for the selection in scratch. Review
+and merge the new rows and update the provenance and digests before
+running the main check. The seed is 1, with at most 40 faults and
+two jobs per file. The fast probe replays affected fixed cases.
+Survivors run the corresponding native suite. Timeouts fail the
+sweep. Invalid programs may be refused by the compiler. A named
+fault must fail a test in its own family. Each surviving change needs
+a test or a [reason for equivalence](mutation-survivors.tsv).
+
+Only parse and queue were swept for this audit. Seven files keep
+earlier results on 3214567e and thirteen keep results on 91ed8193.
+The source revisions and input hashes distinguish those records
+from fresh measurements.
 
 Run `./check.sh bench` for ten alternating pairs of 5,000 base64
 encodes of the same 4,096-byte ramp. It writes `bench.csv` and
@@ -185,9 +203,9 @@ fresh processes and normalizes peak RSS to KiB.
 
 ## Scaffolding
 
-The 22 local K modules total 2,674 lines. The adapter has 2,078 Rust
-lines and 305 Python lines in `oracle/adapter`. The harness outside
-that directory has 2,894 Rust, 931 Python, 1,468 K and 11 JavaScript
+The 22 local K modules total 2,723 lines. The adapter has 2,086 Rust
+lines and 309 Python lines in `oracle/adapter`. The harness outside
+that directory has 3,185 Rust, 1,197 Python, 1,500 K and 11 JavaScript
 lines. These figures exclude generated bindings, the shell launcher,
 vendored libraries, vectors and mutation data. Scaffolding and retained
 Rust bodies earn no port credit.
