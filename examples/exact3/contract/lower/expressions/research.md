@@ -69,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 3.92 and 49.43
-ms, and 2,228,224 and 2,506,752 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 6.28 and 128.90
+ms, and 2,228,224 and 2,457,600 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -287,3 +287,56 @@ incomplete cleanup. The mutation workspace now injects these replies
 only for generations 990 through 993, with 994 as a positive control.
 The production checks still import the unchanged lead modules. The
 occurrence snapshot is private and the caller discards it on refusal.
+
+## Using the three published services
+
+The seven-module build uses the lead's occurrences, typed and functions
+files directly. The assembler imports the same base byte map as the
+function service. Joining a second copy failed with LSR0203. The lead's
+services stay outside the private source count. The function lookup now
+uses the returned pair for both the parameters and the expression. A
+duplicate name replaces the last paired declaration. An unpaired tail
+cannot replace it. A miss reaches cl_fn_select, preserving builtin order.
+
+The entry lends declaration and rewritten-body arrays. K fills the index
+and serializes its rows into caller-provided buffers. Each lookup restores
+the row arena, so the current native adapter pays linear conversion work
+per lookup. The closed-body path also emits twice. The first invocation
+lends bytes to the builder. The second reconstructs the private range,
+checks every admitted byte and commits the builder's offset. A fragment
+never gets a code handle. A single resident K job could retain the arenas.
+
+The reference FnBudget map used expression addresses. The scratch driver
+instruments the pinned type checker's recursion to emit ordered parent
+and child events and typed results. It leaves condition checking,
+unification, short circuits and errors in contract-types. K assigns the
+occurrences, splits new lexical scopes, stores missing and failed results
+separately and links the children. Each invocation has its own handle
+space. No identity passes between independent invocations. The producer
+trace is dropped before lowering the arms. On success or either refusal
+the adapter passes just the K snapshot to cl_expr_clear_visits. K checks
+the generation, restores and drains the chain, and invalidates the snapshot.
+Typed references outside that trace borrow one scope and one checked type
+per fragment. A job-wide checked visitor is still needed.
+
+The first adapter smoke test used a library that predated the new clear
+entry and stopped at the expected-entry assertion for cl_expr_clear_visits.
+The original TSV also lacked an open ternary in the mixed executable.
+Both programs now run the live fixtures, including malformed left, right
+and nested arms and two calls to the same function with a nested ternary.
+The mixed comparison checks these fixtures followed by every TSV row.
+The public executable has no example-side FFI controls. Its name map and
+type trace are independently required by the per-entry bypass checks.
+
+An exploratory mutation run crossed the compiler switch and was stopped
+after the snapshot layout changed. It is excluded from the counts. The
+fresh run used the committed consumer. The separate Update 7 JSON batch
+reported complete entries for both parity.lsrk and visit_tests.lsrk and
+zero entry errors. The driver also runs each file separately, requiring
+an exit code of zero and a complete passing count.
+
+The first two repository checks reached the LLP step and reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The standalone reference check
+passed. After the clean run, the unchanged `npm run check` command
+passed in 28.77 seconds with zero errors and zero unchecked references.
