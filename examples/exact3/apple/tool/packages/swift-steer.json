@@ -1,0 +1,36 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "suite": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views:: --ignored --test-threads=1",
+    "exit": 0,
+    "passed": 5,
+    "failed": 0,
+    "ignored": 0
+  },
+  "observed": [
+    "at_host_object",
+    "at_macos",
+    "at_packages_adapter",
+    "at_packages_artifact",
+    "at_packages_attach",
+    "at_packages_can_reuse",
+    "at_packages_compile",
+    "at_packages_driver",
+    "at_packages_entries",
+    "at_packages_framework_name",
+    "at_packages_has_local",
+    "at_packages_interfaces",
+    "at_packages_link",
+    "at_packages_providers",
+    "at_packages_registry",
+    "at_packages_reuse",
+    "at_packages_route_source",
+    "at_packages_sdk_build",
+    "at_packages_sdk_directory",
+    "at_packages_sdk_select",
+    "at_packages_selected",
+    "at_packages_tool_args",
+    "at_packages_views"
+  ]
+}

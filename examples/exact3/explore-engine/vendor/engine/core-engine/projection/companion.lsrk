@@ -1,0 +1,59 @@
+// Resolve companion tint at the same reader epoch as the scene row.
+// Tags are absent, explicit pair, semantic role and current text ink.
+// A role on a symbol has no fallback pair. Role zero is a valid role.
+@export_abi
+pub fn ce_projection_tint(kind,tag,a,b: u32, layout,paired,colour: bool, edit result: Slice[u32]) -> bool:
+	if result.len!=4 or tag>3: return false
+	if tag==2 and a>255: return false
+	result[0]=0
+	result[1]=0
+	result[2]=0
+	result[3]=0
+	if tag==0: return true
+	if tag==2:
+		result[3]=a+1
+		if kind==2: return true
+	else:
+		if tag==3 and not layout: return true
+		if tag==1 or paired:
+			result[1]=a
+			result[2]=b
+		else if colour:
+			result[1]=a
+			result[2]=a
+	result[0]=1
+	return true
+
+// Submitted edits borrow the paint owner's input records. They can omit
+// comparison when the site has no retained input. A missing site cannot
+// replace a retained one.
+@export_abi
+pub fn ce_projection_keeps(active,retained,site,equal: bool) -> bool:
+	return not active or not retained or (site and equal)
+
+// Removed rows carry effect and paint-order presence bits. New rows
+// carry effect and dynamic-site bits. Return the selected indices only
+// when all contributions are neutral. Failure invalidates the prefix.
+@export_abi
+pub fn ce_projection_structure_keeps(updated: bool, removed,created: Slice[u8], edit keep: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not updated: return 4294967295
+	for i in 0..<removed.len:
+		if removed[i]!=0: return 4294967295
+	var n: u32=0
+	for i in 0..<created.len:
+		let flags=created[i]
+		if flags==0: continue
+		if flags!=2 or n>=keep.len: return 4294967295
+		keep[n]=i
+		n+=1
+	return n
+
+// Zero leaves the existing Rc alone, one edits the shared map through
+// copy-on-write and two starts a new retained input table.
+@export_abi
+pub fn ce_projection_update_inputs(held: bool, removed,created: u32) -> u32:
+	if held:
+		if removed!=0 or created!=0: return 1
+	else if created!=0: return 2
+	return 0

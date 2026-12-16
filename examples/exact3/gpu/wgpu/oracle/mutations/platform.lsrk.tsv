@@ -1,41 +1,41 @@
 file	line	class	was	became	result	source
+platform.lsrk	6	1	base_validate(detail)!=as_u64(detail.len)	true	refused	if base_validate(detail)!=as_u64(detail.len): return 0
 platform.lsrk	6	1	!=	==	refused	if base_validate(detail)!=as_u64(detail.len): return 0
-platform.lsrk	6	1	base_validate(detail)!=as_u64(detail.len)	false	refused	if base_validate(detail)!=as_u64(detail.len): return 0
-platform.lsrk	8	1	code==0	true	refused	if code==0:
-platform.lsrk	8	1	==	!=	refused	if code==0:
-platform.lsrk	8	1	code==0	false	refused	if code==0:
-platform.lsrk	11	1	code==1	true	refused	if code==1:
 platform.lsrk	11	1	code==1	false	refused	if code==1:
-platform.lsrk	11	1	==	!=	refused	if code==1:
+platform.lsrk	11	1	code==1	true	refused	if code==1:
 platform.lsrk	14	1	==	!=	refused	if code==2:
-platform.lsrk	14	1	code==2	false	refused	if code==2:
-platform.lsrk	14	1	code==2	true	refused	if code==2:
-platform.lsrk	18	1	code==3	false	refused	if code==3:
 platform.lsrk	18	1	==	!=	refused	if code==3:
 platform.lsrk	18	1	code==3	true	refused	if code==3:
 platform.lsrk	24	1	code==4	true	refused	if code==4: return wg_append(edit dst:, at:, s: b"resource exceeds device limit; fix: reduce dimensions or readback buffer size")
+platform.lsrk	24	1	==	!=	refused	if code==4: return wg_append(edit dst:, at:, s: b"resource exceeds device limit; fix: reduce dimensions or readback buffer size")
 platform.lsrk	24	1	code==4	false	refused	if code==4: return wg_append(edit dst:, at:, s: b"resource exceeds device limit; fix: reduce dimensions or readback buffer size")
 platform.lsrk	25	1	==	!=	refused	if code==5: return wg_append(edit dst:, at:, s: b"resource exceeds device limit or canvas copy contract; fix: reduce dimensions or use canvas-sized RGBA8 COPY_SRC")
-platform.lsrk	25	1	code==5	false	refused	if code==5: return wg_append(edit dst:, at:, s: b"resource exceeds device limit or canvas copy contract; fix: reduce dimensions or use canvas-sized RGBA8 COPY_SRC")
-platform.lsrk	25	1	code==5	true	refused	if code==5: return wg_append(edit dst:, at:, s: b"resource exceeds device limit or canvas copy contract; fix: reduce dimensions or use canvas-sized RGBA8 COPY_SRC")
 platform.lsrk	26	1	or	and	refused	if code==6 or code==7 or code==8:
+platform.lsrk	26	1	code==6 or code==7 or code==8	true	refused	if code==6 or code==7 or code==8:
+platform.lsrk	26	1	code==6 or code==7 or code==8	false	refused	if code==6 or code==7 or code==8:
 platform.lsrk	26	1	or	and	refused	if code==6 or code==7 or code==8:
 platform.lsrk	26	1	==	!=	refused	if code==6 or code==7 or code==8:
-platform.lsrk	26	1	code==6 or code==7 or code==8	true	refused	if code==6 or code==7 or code==8:
 platform.lsrk	27	1	==	!=	refused	if code==6: at=wg_append(edit dst:, at:, s: b"timestamp ")
 platform.lsrk	27	1	code==6	false	refused	if code==6: at=wg_append(edit dst:, at:, s: b"timestamp ")
-platform.lsrk	27	1	code==6	true	refused	if code==6: at=wg_append(edit dst:, at:, s: b"timestamp ")
-platform.lsrk	28	1	code==7	false	refused	if code==7: at=wg_append(edit dst:, at:, s: b"buffer ")
-platform.lsrk	28	1	code==7	true	refused	if code==7: at=wg_append(edit dst:, at:, s: b"buffer ")
 platform.lsrk	28	1	==	!=	refused	if code==7: at=wg_append(edit dst:, at:, s: b"buffer ")
+platform.lsrk	32	1	code==9	true	refused	if code==9:
 platform.lsrk	32	1	==	!=	refused	if code==9:
-platform.lsrk	32	1	code==9	false	refused	if code==9:
-platform.lsrk	41	1	available<default_limit	false	refused	if available<default_limit: return available
 platform.lsrk	41	1	available<default_limit	true	refused	if available<default_limit: return available
-platform.lsrk	41	1	<	<=	SURVIVED	if available<default_limit: return available
 platform.lsrk	49	1	first	false	refused	if first:
-platform.lsrk	49	1	first	true	refused	if first:
-platform.lsrk	50	1	present	false	refused	if present: return 1
 platform.lsrk	50	1	present	true	refused	if present: return 1
-platform.lsrk	52	1	present	true	refused	if present: return 2
 platform.lsrk	52	1	present	false	refused	if present: return 2
+platform.lsrk	60	1	after==0	false	refused	if after==0: return 1
+platform.lsrk	60	1	after==0	true	refused	if after==0: return 1
+platform.lsrk	61	1	==	!=	refused	if after==1:
+platform.lsrk	61	1	after==1	false	refused	if after==1:
+platform.lsrk	62	1	present	true	refused	if present: return 2
+platform.lsrk	64	1	after==2	false	refused	if after==2:
+platform.lsrk	65	1	wg_fixture(first: true, present:)==1	false	refused	if wg_fixture(first: true, present:)==1: return 3
+platform.lsrk	65	1	true	false	refused	if wg_fixture(first: true, present:)==1: return 3
+platform.lsrk	68	1	==	!=	refused	if after==3:
+platform.lsrk	68	1	after==3	false	refused	if after==3:
+platform.lsrk	69	1	wg_fixture(first: false, present:)==2	false	refused	if wg_fixture(first: false, present:)==2:
+platform.lsrk	74	1	after==4	true	refused	if after==4:
+platform.lsrk	74	1	after==4	false	refused	if after==4:
+platform.lsrk	74	1	==	!=	refused	if after==4:
+platform.lsrk	75	1	present	true	refused	if present: return 5

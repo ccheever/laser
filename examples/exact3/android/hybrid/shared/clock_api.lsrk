@@ -1,0 +1,21 @@
+from "clock.lsrk" import AhClockSample, ah_clock_create, ah_clock_observe, ah_clock_find, ah_clock_ms
+
+@export_abi
+pub fn ah_clock_sample(seconds: u64,nanos: u32,edit dst: Slice[u64]) -> bool:
+	if dst.len<2 or nanos>=1000000000: return false
+	var sample: AhClockSample=ah_clock_create()
+	ah_clock_observe(edit sample:,seconds:,nanos:)
+	dst[0]=f64_to_bits(ah_clock_ms(sample:))
+	dst[1]=ah_clock_find(sample:)
+	return true
+
+// Incoming numbers are the exact-model verdict ordinals. The
+// scheduler consumes a smaller set of response categories.
+@export_abi
+pub fn ah_clock_verdict(code: u32) -> u64:
+	if code==2: return 0
+	if code==0: return 1
+	if code==4: return 2
+	if code==5 or code==6 or code==8: return 3
+	if code==1: return 4
+	return 5

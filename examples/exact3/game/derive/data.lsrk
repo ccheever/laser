@@ -1,0 +1,102 @@
+// Rows form one preorder tree. Parent indices replace recursive type pointers.
+// Only direct children of a record, variant or enum get a tag.
+const GDR_NONE: u32=4294967295
+
+@export_abi
+pub fn gdr_id(name: Slice[u8]) -> u64:
+	if not gd_utf8(name): return 0
+	return gd_fnv1a(name)
+
+@export_abi
+pub fn gdr_print(name, variant: Slice[u8]) -> u64:
+	return gd_variant_fingerprint(name:, variant:)
+
+@export_abi
+pub fn gdr_variant(id: u64, tag: u32) -> u64:
+	return gd_variant_id(id:, tag:)
+
+fn gdr_error(code, at, tag: u32) -> GdrLayout:
+	return GdrLayout(code:, at:, tag:, size: 0, inline_value: 0)
+
+fn gdr_put(edit wire: Slice[u8], pos, width: u32, bits: u64) -> u32:
+	for j in 0..<width:
+		wire[pos+j]=as_u8(bits>>(8*j))
+	return pos+width
+
+// tag and marks are unpublished scratch until validation succeeds.
+// The type table is immutable, so callers can retry with more space.
+@export_abi
+pub fn gdr_layout(rows: Slice[GdrField], retired: Slice[u32], copyable: bool, edit tags, edit marks: Slice[u32], edit wire: Slice[u8]) -> GdrLayout:
+	if rows.len==0 or retired.len%2!=0: return gdr_error(code: 1, at: 0, tag: 0)
+	if rows[0].kind!=15 and rows[0].kind!=16: return gdr_error(code: 1, at: 0, tag: 0)
+	if rows.len>tags.len or rows.len>marks.len: return gdr_error(code: 8, at: rows.len, tag: 0)
+	for j in 0..<retired.len/2:
+		let owner=retired[2*j]
+		let t=retired[2*j+1]
+		if owner>=rows.len: return gdr_error(code: 2, at: owner, tag: t)
+		if rows[owner].kind!=15 and rows[owner].kind!=17: return gdr_error(code: 2, at: owner, tag: t)
+		for k in 0..<j:
+			if retired[2*k]==owner and retired[2*k+1]==t: return gdr_error(code: 3, at: owner, tag: t)
+	var pos: u32=0
+	var inline_value: u32=1
+	for i in 0..<rows.len:
+		let row=rows[i]
+		let p=row.parent
+		let kind=row.kind
+		if kind>17: return gdr_error(code: 1, at: i, tag: 0)
+		marks[i]=GDR_NONE
+		tags[i]=0
+		if kind==11 or kind==12: marks[i]=row.param
+		if kind==17:
+			marks[i]=0
+			for k in 0..<retired.len/2:
+				if retired[2*k]==i: marks[i]=1
+		if i==0:
+			if p!=0: return gdr_error(code: 1, at: i, tag: 0)
+		else:
+			if p>=i: return gdr_error(code: 1, at: i, tag: 0)
+			var ancestor=i-1
+			for depth in 0..<i:
+				if ancestor<=p: break
+				ancestor=rows[ancestor].parent
+			let parent=rows[p].kind
+			if ancestor!=p or parent<12 or (parent==16)!=(kind==17): return gdr_error(code: 1, at: i, tag: 0)
+			if parent>=15:
+				var tag: u32=0
+				for j in 1..<i:
+					if rows[j].parent==p:
+						if tags[j]==GDR_NONE: return gdr_error(code: 4, at: i, tag: GDR_NONE)
+						tag=tags[j]+1
+				if (row.flags&1)!=0: tag=row.tag
+				for j in 1..<i:
+					if rows[j].parent==p and tags[j]==tag: return gdr_error(code: 5, at: i, tag:)
+				for j in 0..<retired.len/2:
+					if retired[2*j]==p and retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+				if parent==17 and (row.flags&3)!=0: marks[p]=1
+				if parent!=16:
+					let growing=(kind==11 or kind==12) and row.param==GDR_NONE
+					let owned=(row.flags&4)!=0
+					if growing and not owned: return gdr_error(code: 7, at: i, tag:)
+					if owned and not growing: return gdr_error(code: 9, at: i, tag:)
+					if owned or (row.flags&8)!=0: inline_value=0
+				tags[i]=tag
+				if wire.len-pos<4: return gdr_error(code: 8, at: i, tag:)
+				pos=gdr_put(edit wire:, pos:, width: 4, bits: as_u64(tag))
+		var children: u32=0
+		if kind>=12:
+			for j in i+1..<rows.len:
+				if rows[j].parent==i: children+=1
+			if kind<15 and children!=1: return gdr_error(code: 1, at: i, tag: 0)
+		var need: u32=1
+		if kind==13: need=5
+		if kind==15 or kind==16: need=13
+		if kind==17: need=4
+		if wire.len-pos<need: return gdr_error(code: 8, at: i, tag: 0)
+		if kind!=17:
+			wire[pos]=as_u8(kind)
+			pos+=1
+		if kind==13: pos=gdr_put(edit wire:, pos:, width: 4, bits: as_u64(row.param))
+		if kind==15 or kind==16: pos=gdr_put(edit wire:, pos:, width: 8, bits: row.id)
+		if kind>=15: pos=gdr_put(edit wire:, pos:, width: 4, bits: as_u64(children))
+	if inline_value!=0 and not copyable: return gdr_error(code: 10, at: 0, tag: 0)
+	return GdrLayout(code: 0, at: 0, tag: 0, size: pos, inline_value:)

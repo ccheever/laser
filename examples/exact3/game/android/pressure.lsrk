@@ -1,0 +1,29 @@
+// Nominal, Fair, Serious and Critical use codes 0 through 3.
+@export_abi
+pub fn ga_thermal(status: i32) -> u32:
+	if status<=0: return 0
+	if status==1: return 1
+	if status==2: return 2
+	return 3
+
+@export_abi
+pub fn ga_trim(level: i32, api: u32) -> u32:
+	if api>=34: return 0
+	if level==15: return 3
+	if level==10: return 2
+	if level==5: return 1
+	return 0
+
+@export_abi
+pub fn ga_pressure(state: GaPressure, op: u32, value: i32) -> GaPressure:
+	var next=state
+	if op==0:
+		next.memory=0
+		next.thermal=0
+	else if op==1:
+		next.memory=ga_trim(level: value, api: state.api)
+	else if op==2:
+		next.thermal=ga_thermal(value)
+	else:
+		next.memory=0
+	return next

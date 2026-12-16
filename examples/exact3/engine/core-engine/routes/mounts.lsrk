@@ -1,3 +1,4 @@
+from "../shared/shown.lsrk" import CeCoverStore, ce_cover_save, ce_cover_load
 from "cache.lsrk" import ce_routes_hold, ce_routes_read, ce_routes_contains, ce_routes_seat, ce_routes_published
 
 // Keep the first occurrence of each generation-qualified slot. The result
@@ -25,10 +26,12 @@ pub fn ce_routes_mounts(edit slots: Slice[u64]) -> u32:
 // 0 asks the session for the selected interval. 1 publishes it. 2
 // refuses a short result loan.
 @export_abi
-pub fn ce_routes_interval(fresh: bool, start, end: u32, edit held: Slice[u64], edit pair: Slice[u32]) -> u32:
+pub fn ce_routes_interval(fresh: bool, start, end: u32, edit cache: CeCoverStore, edit held: Slice[u64], edit pair: Slice[u32]) -> u32:
 	if pair.len<2: return 2
 	if held.len<2: return 0
+	if not fresh and cache.count<2: return 0
 	if fresh:
+		cache.count=2
 		held[0]=as_u64(start)
 		held[1]=as_u64(end)
 	let value=ce_routes_seat(held:, start:, end:)
@@ -40,15 +43,26 @@ pub fn ce_routes_interval(fresh: bool, start, end: u32, edit held: Slice[u64], e
 // A failed projection covers the node without publishing a cache entry.
 // 3 refuses an undersized loan before any write.
 @export_abi
-pub fn ce_routes_cover(path, moved, nodes: Slice[u64], fresh, available: bool, edit held: Slice[u64]) -> u32:
+pub fn ce_routes_cover(path, moved, nodes: Slice[u64], fresh, available: bool, edit cache: CeCoverStore, edit held: Slice[u64], edit loaded: Slice[u64]) -> u32:
+	facets fuel
+	var count=cache.count
 	if fresh:
 		if not available: return 1
+		count=held.len
+	if count>held.len or count>loaded.len: return 3
+	if fresh:
 		if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
 		if not ce_routes_hold(moved:, nodes:, edit held:): return 3
-	let offset=ce_routes_read(held:, moved:)
+	// Arenas last for one ABI call. Restore only the live prefix of the
+	// retained loan, then query the loaded words, never the stale tail.
+	var store: Arena[u64]=arena_new(0)
+	if not ce_cover_save(edit cache:,edit held:store,words:held.take(count)): return 3
+	let n=ce_cover_load(cache:,edit held:store,edit words:loaded)
+	let words=loaded.take(n)
+	let offset=ce_routes_read(held:words, moved:)
 	if offset==0: return 2
 	for i in 0..<path.len:
-		if ce_routes_contains(nodes: held.tail(offset), key: path[i]): return 1
+		if ce_routes_contains(nodes: words.tail(offset), key: path[i]): return 1
 	return 0
 
 // Each pair carries the published number and whether it is mounted.

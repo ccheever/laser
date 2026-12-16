@@ -1,0 +1,46 @@
+from "types.lsrk" import CeRequest, CeCompletion
+from "clock_reads.lsrk" import ce_state_read_begin, ce_state_read_complete
+
+// A live FnMut belongs to its host. Keep one serial stream for the
+// engine and one outstanding request. No function pointer crosses K.
+pub record CeClockReader:
+	last: u64
+	pending: CeRequest
+	floor: u64
+	reading: u64
+
+fn ce_clock_idle() -> CeRequest:
+	return CeRequest(serial:0,epoch:0,operation:0,handle:0,payload:0,capacity:0)
+
+@export_abi
+pub fn ce_reader_new() -> CeClockReader:
+	return CeClockReader(last:0,pending:ce_clock_idle(),floor:0,reading:0)
+
+// The state module selects now, raw and settlement. A return of three
+// lends the pending request for a single host call.
+@export_abi
+pub fn ce_reader_begin(edit reader: CeClockReader, epoch: u64, source, purpose: u32, stamped: bool, order: u32, floor: f64) -> u32:
+	var row: FixedArray[u64,5]=fixed_new()
+	row[0]=reader.last
+	row[1]=reader.pending.serial
+	let status=ce_state_read_begin(edit row:row.as_mut_slice(),epoch:,source:,purpose:,stamped:,order:)
+	if status!=3: return status
+	reader.last=row[0]
+	reader.pending=CeRequest(serial:row[1],epoch:row[2],operation:as_u32(row[4]),handle:as_u32(row[3]),payload:0,capacity:1)
+	reader.floor=f64_to_bits(floor)
+	return status
+
+@export_abi
+pub fn ce_reader_complete(edit reader: CeClockReader, answer: CeCompletion) -> u32:
+	let request=reader.pending
+	var row: FixedArray[u64,5]=fixed_new()
+	row[0]=reader.last
+	row[1]=request.serial
+	row[2]=request.epoch
+	row[3]=as_u64(request.handle)
+	row[4]=as_u64(request.operation)
+	var result=reader.reading
+	let status=ce_state_read_complete(edit row:row.as_mut_slice(),serial:answer.serial,epoch:answer.epoch,source:answer.handle,status:answer.status,count:answer.count,sample:answer.bytes,floor:f64_from_bits(reader.floor),edit result:)
+	if row[1]==0: reader.pending=ce_clock_idle()
+	if status==0: reader.reading=result
+	return status

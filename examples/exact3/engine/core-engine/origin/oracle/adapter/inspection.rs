@@ -84,11 +84,11 @@
     }
 
     pub fn scrollable(&self) -> Vec<u32> {
-        self.origin_nodes(k::ce_scrollable)
+        self.origin_nodes(false)
     }
 
     pub fn image_nodes(&self) -> Vec<u32> {
-        self.origin_nodes(k::ce_image_nodes)
+        self.origin_nodes(true)
     }
 
     pub fn test_identifiers(
@@ -112,43 +112,46 @@
     }
 
     pub fn field_edit_queued(&self, target: Target) -> bool {
-        self.queue.iter().any(|entry| {
-            let (tag, node, generation, kind, resolved) = match &entry.event {
+        let live = self
+            .session
+            .as_ref()
+            .and_then(|s| self.view.numbers.resolve(&s.reader(), target.node));
+        let mut rows = [k::CeOriginEvent::default(); QUEUE_BOUND];
+        for (row, item) in rows.iter_mut().zip(self.queue.iter()) {
+            *row = match &item.event {
                 Event::Shown {
                     generation, input, ..
                 } => match input.as_ref() {
-                    Event::Text { node, .. } => (1, *node, *generation, 0, true),
-                    _ => return false,
+                    Event::Text { node, .. } => k::CeOriginEvent {
+                        tag: 1,
+                        node: *node,
+                        generation: *generation,
+                        kind: 0,
+                    },
+                    _ => continue,
                 },
-                Event::Text { node, .. } => {
-                    let live = self
-                        .session
-                        .as_ref()
-                        .and_then(|s| self.view.numbers.resolve(&s.reader(), target.node));
-                    (
-                        2,
-                        *node,
-                        live.map(|s| s.generation).unwrap_or_default(),
-                        0,
-                        live.is_some(),
-                    )
-                }
-                Event::Observed { record, .. } => {
-                    (3, record.node, record.node_generation, record.kind, true)
-                }
-                _ => return false,
-            };
-            k::ce_field_edit_queued(
-                tag,
-                node,
-                generation,
-                kind,
-                target.node,
-                target.generation,
-                resolved,
-            )
-            .unwrap()
-        })
+                Event::Text { node, .. } => k::CeOriginEvent {
+                    tag: 2,
+                    node: *node,
+                    ..Default::default()
+                },
+                Event::Observed { record, .. } => k::CeOriginEvent {
+                    tag: 3,
+                    node: record.node,
+                    generation: record.node_generation,
+                    kind: record.kind,
+                },
+                _ => continue,
+            }
+        }
+        k::ce_origin_pending(
+            &rows[..self.queue.len()],
+            target.node,
+            target.generation,
+            live.is_some(),
+            live.map_or(0, |id| id.generation),
+        )
+        .unwrap()
     }
 
     pub fn post_observation(&mut self, input: ShownInput) -> Verdict {

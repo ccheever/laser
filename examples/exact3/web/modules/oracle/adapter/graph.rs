@@ -6,7 +6,7 @@
     let mut meta=[0;3];
     let count=loop {
         match crate::kw::k::web_modules_graph(&raw,&mut tape,&mut normalized,&mut names,&mut ends,&mut meta).unwrap(){
-            -1=>normalized.resize(normalized.len().checked_mul(2).unwrap(),0),
+            -1=>normalized.resize(crate::kw::grow(normalized.len()),0),
             -5=>return Err("missing provider inputs".into()),
             n if n<0=>return Err("invalid provider metadata".into()),
             n=>break n as usize

@@ -1,0 +1,134 @@
+// The tokenizer supplies a decoded name and its CSS token kind.
+// Distinguish a function token from a bare identifier of the same
+// spelling. A rem dimension requests the calculation reader.
+@export_abi
+fn ks_grid_token(kind: u32,s: Slice[u8]) -> u32:
+	if not num_utf8(s): return 0
+	if kind==1:
+		if ks_grid_eq(s:,word: b"repeat"): return 9
+		if ks_grid_eq(s:,word: b"minmax"): return 10
+		if ks_grid_eq(s:,word: b"fit-content"): return 11
+		if ks_grid_eq(s:,word: b"calc") or ks_grid_eq(s:,word: b"clamp"): return 12
+		if ks_grid_eq(s:,word: b"min") or ks_grid_eq(s:,word: b"max"): return 12
+		return 0
+	if kind==2:
+		if ks_grid_eq(s:,word: b"px"): return 13
+		if ks_grid_eq(s:,word: b"fr"): return 14
+		if ks_grid_eq(s:,word: b"rem"): return 15
+		return 0
+	if ks_grid_eq(s:,word: b"auto"): return 2
+	if ks_grid_eq(s:,word: b"min-content"): return 3
+	if ks_grid_eq(s:,word: b"max-content"): return 4
+	if ks_grid_eq(s:,word: b"none"): return 5
+	if ks_grid_eq(s:,word: b"auto-fit"): return 6
+	if ks_grid_eq(s:,word: b"auto-fill"): return 7
+	if not ks_grid_ident(s): return 8
+	return 1
+
+fn ks_grid_tag(t: u64) -> u32:
+	return as_u32(t)&255
+
+fn ks_grid_event(kind,value: u32) -> u64:
+	return as_u64(kind)|(as_u64(value)<<32)
+
+// The parser emits a breadth tag and payload. Context 1 is a
+// minimum, 2 is fit-content, 0 is a standalone or maximum breadth.
+fn ks_grid_breadth(t: u64,at,context: u32) -> u64:
+	let tag=ks_grid_tag(t)
+	let bits=as_u32(t>>32)
+	if tag==16 or tag==17:
+		if (bits&0x7fffffff)==0: return 1
+		return 0
+	if tag==13: return ks_grid_event(kind: 1,value: bits)
+	if tag==18:
+		let v=f32_from_bits(bits)*100.0
+		return ks_grid_event(kind: 2,value: f32_to_bits(v))
+	if context==2: return 0
+	if tag==14 and context==0 and (bits>>31)==0: return ks_grid_event(kind: 3,value: bits)
+	if tag>=2 and tag<=4: return as_u64(tag+2)
+	if tag==12 or tag==15: return ks_grid_event(kind: 7,value: at)
+	return 0
+
+fn ks_grid_repeat(t: u64) -> u32:
+	let tag=ks_grid_tag(t)
+	if tag==6: return 65537
+	if tag==7: return 65536
+	if tag!=17: return 0
+	let n=as_u32(t)>>8
+	if n>65535: return 65535
+	return n
+
+fn ks_grid_track(tokens: Slice[u64],i,n: u32,edit events: Slice[u64]) -> u64:
+	let tag=ks_grid_tag(tokens[i])
+	if tag==10:
+		if tokens.len-i<5 or ks_grid_tag(tokens[i+2])!=21 or ks_grid_tag(tokens[i+4])!=20: return 0
+		let lo=ks_grid_breadth(t: tokens[i+1],at: i+1,context: 1)
+		let hi=ks_grid_breadth(t: tokens[i+3],at: i+3,context: 0)
+		if lo==0 or hi==0: return 0
+		events[n]=10
+		events[n+1]=lo
+		events[n+2]=hi
+		return 0x300000005
+	if tag==11:
+		if tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=20: return 0
+		let size=ks_grid_breadth(t: tokens[i+1],at: i+1,context: 2)
+		if size==0: return 0
+		events[n]=size+7
+		return 0x100000003
+	let size=ks_grid_breadth(t: tokens[i],at: i,context: 0)
+	if size==0: return 0
+	events[n]=size
+	return 0x100000001
+
+// There is one possible repeat level. Line name events attach
+// to the next track boundary in the current list.
+@export_abi
+fn ks_grid_template(tokens: Slice[u64],edit events: Slice[u64]) -> u32:
+	facets fuel
+	if events.len<tokens.len: return 0xffffffff
+	var i: u32=0
+	var n: u32=0
+	var inside=false
+	var seen=false
+	var named=false
+	var bracket=false
+	while i<tokens.len:
+		let tag=ks_grid_tag(tokens[i])
+		if bracket:
+			if tag==20: bracket=false
+			else:
+				if tag<1 or tag>7 or tag==2: return 0
+				events[n]=ks_grid_event(kind: 13,value: i)
+				n+=1
+			i+=1
+		else if tag==19:
+			if named: return 0
+			bracket=true
+			named=true
+			i+=1
+		else if tag==9:
+			if inside or tokens.len-i<3 or ks_grid_tag(tokens[i+2])!=21: return 0
+			let count=ks_grid_repeat(tokens[i+1])
+			if count==0: return 0
+			events[n]=ks_grid_event(kind: 11,value: count)
+			n+=1
+			i+=3
+			inside=true
+			seen=false
+			named=false
+		else if tag==20:
+			if not inside or not seen: return 0
+			events[n]=12
+			n+=1
+			i+=1
+			inside=false
+			named=false
+		else:
+			let step=ks_grid_track(tokens:,i:,n:,edit events:)
+			if step==0: return 0
+			i+=as_u32(step)
+			n+=as_u32(step>>32)
+			seen=true
+			named=false
+	if inside or bracket or not seen: return 0
+	return n

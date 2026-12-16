@@ -1,0 +1,14 @@
+pub fn test_at_staging_bounds() -> bool:
+	facets fuel
+	var b: FixedArray[u8,8]=fixed_new()
+	b[0]=177
+	let complete=b"\x04\x00\x00\x00\x72\x6f\x6f\x74\x0c\x00\x00\x00\x2f\x78\x2e\x66\x72\x61\x6d\x65\x77\x6f\x72\x6b\x01\x00\x00\x00\x78\x01\x00\x00\x00\x41\x05\x00\x00\x00\x61\x72\x6d\x36\x34\x00\x02\x00\x00\x00\x69\x64\x06\x00\x00\x00\x02\x00\x00\x00\x69\x64"
+	for i in 0..<complete.len:
+		if i==8: continue
+		if at_packages_stage(mode: 0, s: complete.take(i), edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_stage(mode: 0, s: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_stage(mode: 0, s: b"\x04\x00\x00\x00\x72\x6f\x6f\x74\x0c\x00\x00\x00\x2f\x78\x2e\x66\x72\x61\x6d\x65\x77\x6f\x72\x6b\x01\x00\x00\x00\x78\x01\x00\x00\x00\x41\x05\x00\x00\x00\x61\x72\x6d\x36\x34\x00\x02\x00\x00\x00\x69\x64\x01\x00\x00\x00\x78", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_stage(mode: 3, s: b"", edit dst: b.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_stage(mode: 1, s: b"x", edit dst: b.as_mut_slice())!= -39: return false
+	if at_packages_stage(mode: 2, s: b"x", edit dst: b.as_mut_slice())!= -26: return false
+	return b[0]==177

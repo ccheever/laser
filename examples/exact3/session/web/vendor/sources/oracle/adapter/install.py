@@ -31,7 +31,7 @@ def authored(src):
     }
 
     pub fn name_at(&self,path:&Path)->Option<&str>{
-        self.index.paths.iter().position(|p|p==path).map(|rank|self.index.name(rank))
+        self.index.path_rank(path).map(|rank|self.index.name(rank))
     }
 
 """)

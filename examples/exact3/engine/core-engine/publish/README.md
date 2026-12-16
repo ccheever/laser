@@ -12,10 +12,10 @@ six files. Publisher and its public methods are crate-internal.
 | mark_input_stamp, forget_input_stamp, canonical_stamp | ce_publish_mark, ce_publish_forget, ce_publish_stamp | Development stamp belongs to the publisher. |
 | Change (items, rows, removals, replaces) | ce_publish_encode | Projection lends preorder items and transfers keyed side rows, removals and pair hints. The revision owns copied children and UTF-8. |
 | make, compared, change, empty_delta | ce_publish_make, ce_publish_compare, ce_publish_change, ce_publish_empty | Publisher chooses whole, diff, staged or forced empty. A failed encode cannot advance sequence. |
-| fold_behind, snapshot | CePublishQueue, ce_publish_drain | The K owner retains up to 64 unapplied deltas. A read drains them into the scene snapshot. |
-| CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_set_row_pairs, ce_publish_parents, ce_publish_attach, ce_publish_pair_source | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
-| settle | ce_settle, ce_publish_finish | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
-| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze, ce_publish_headers, ce_publish_work | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
+| fold_behind, snapshot | CePublishQueue, CeShown, ce_shown_action, ce_shown_take | The K owner retains up to 64 unapplied deltas. A read drains them into the scene snapshot. |
+| CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_register_pairs, ce_request_pairs, ce_publish_parents, ce_publish_attach, ce_publish_pair_source | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
+| settle | ce_settle, ce_publish_finish, CeReceiver, ce_command_ack | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
+| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze, ce_publish_headers, ce_publish_work, CePublishView, ce_projection_offer, ce_projection_finish | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
 | Seed, compare_publication | Rust oracle | Seeds instrument production code only in tests. The oracle compares revisions, tables and installed numbers. |
 | kept_tests::{normal, seen, shown_agrees, settle, booted, first_difference, run, schedules, panic_text, Schedule} and generated, row_pairs | Rust oracle | Test schedules, fixtures and expected answers stay Rust. |
 
@@ -79,6 +79,21 @@ keys and returns the merged packet. The bridge converts the packet
 and applies it to Snapshot. The unfused path reads individual parts.
 The original Rust debug comparison checks both results.
 
+CeShown records the snapshot slot and orders the pending parts. K
+detaches the batch before the adapter borrows a payload. Settlement
+decides between deferring, applying parts in order, folding them or
+applying directly. The host supplies typed scene reads and writes.
+K computes child ranges and compares roots. The side table comparison
+still borrows Rust values.
+
+CePublishView owns the publication state and candidate descriptors.
+A projection becomes active on encoder success, including a successful
+empty update. A later presentation refusal updates receiver history,
+leaving that base active. Each independent cache, receiver, command
+store and dialog flight gets its own owner session. The bridge borrows
+typed values only for the slot or span granted by K. Shared providers
+are read from the checkout. No generated projection data is committed.
+
 K selects the pair source and runs the engine's default collector.
 It sorts and deduplicates projected header ids, merges the ordered
 sets, computes work charges and returns the settlement effects with
@@ -117,14 +132,15 @@ on the fixture error. See [blockers](BLOCKERS.md).
 * `./check.sh projection` links the sibling projection provider into
   a separate scratch bridge. It runs 17 scoped cases, checks the
   publication traces and records the projection calls in projection.json.
+* After projection, `./check.sh answers` substitutes an incorrect
+  queue settlement and projection result in the scratch binding.
+  It requires the original Rust test to pass with the real result and
+  fail with the substituted answer. The K call runs in both cases.
 * Run `kmutate publisher.lsrk --root . --run '/bin/bash check.sh k'`
   and repeat for publish.lsrk. The recorded trials use the default
   sample of 40 edits per file.
 
-The two implementations and the shared local declarations use 720
-K lines. Vendor sources are unchanged snapshots. Outside that count
-the harness and benchmarks use 312 Rust lines, 619 Python lines,
-604 K test lines, 15 shell lines and 14 JavaScript lines. The adapter
-uses 494 Rust and 142 Python lines. Counts use wc -l. The two small
-reproductions, generated bindings, retained Rust bodies and all test
-support are excluded from implementation totals.
+Count local production code with `wc -l rows.lsrk publisher.lsrk
+publish.lsrk`. The sibling providers and unchanged vendor files are
+dependencies. All oracle files, private test methods in inspect.lsrk,
+generated bindings and reproductions are test or integration support.

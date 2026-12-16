@@ -117,6 +117,17 @@ fn columns() {
             (258, Str, V::from(hi)),
         ]);
     }
+    for special in ["0", "-0", "inf", "-inf", "NaN", "1e-45"] {
+        for i in 0..3 {
+            let mut fields = ["0.5", "0", "1"];
+            fields[i] = special;
+            cases.push(vec![
+                (256, Str, V::from(fields[0])),
+                (257, Str, V::from(fields[1])),
+                (258, Str, V::from(fields[2])),
+            ]);
+        }
+    }
     cases.push(vec![(256, Str, V::from("12.34"))]);
     cases.push(vec![
         (5, Float, V::Number(-1.0)),
@@ -185,6 +196,7 @@ fn integral() {
         4503599627370496.0,
         f64::MAX,
         f64::INFINITY,
+        f64::NEG_INFINITY,
         f64::from_bits(0x7ff8000000000042),
         f64::from_bits(0xfff8000000000042),
     ];

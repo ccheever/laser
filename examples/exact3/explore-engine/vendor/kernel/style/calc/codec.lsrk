@@ -1,0 +1,160 @@
+// The low word is bytes consumed, even for a refused prefix. The
+// high word is the node count, zero on failure. 0xffffffff asks
+// the caller for a larger node array. Node pairs are in preorder.
+fn ks_calc_payload(s: Slice[u8],start,tag: u32,edit nodes: Slice[u64],at: u32) -> u64:
+	var p=start
+	var field: u32=0
+	var bits: u64=0
+	if tag==0:
+		if s.len-p<8: return as_u64(p)
+		for j in 0..<8:
+			bits=bits|(as_u64(s[p+j])<<(j*8))
+		p+=8
+	if tag==0 or tag==1 or tag==2 or tag==3 or tag==6 or tag==7:
+		if p==s.len: return as_u64(p)
+		field=as_u32(s[p])
+		p+=1
+	if tag==0:
+		if field>18 and field!=128: return as_u64(p)
+	else if tag==1:
+		if field>=40 or field==14 or field==15: return as_u64(p)
+		if field>=8 and field<=13:
+			if p==s.len: return as_u64(p)
+			field=field|(as_u32(s[p])<<8)
+			p+=1
+			if p==s.len: return as_u64(p)
+			field=field|(as_u32(s[p])<<16)
+			p+=1
+	nodes[at]=as_u64(tag|(field<<8))
+	nodes[at+1]=bits
+	return 0x100000000|as_u64(p)
+
+// Frame low byte counts unvisited slots. A clamp uses one
+// presence byte immediately before each child, including none.
+@export_abi
+fn ks_calc_read(s: Slice[u8],edit nodes: Slice[u64]) -> u64:
+	facets fuel
+	var frames: FixedArray[u32,68]=fixed_new()
+	frames[0]=1
+	var depth: u32=0
+	var p: u32=0
+	var n: u32=0
+	while true:
+		let frame=frames[depth]
+		let left=frame&255
+		if left==0:
+			if depth==0: return (as_u64(n)<<32)|as_u64(p)
+			depth-=1
+			continue
+		frames[depth]=frame-1
+		if (frame&256)!=0:
+			if p==s.len: return as_u64(p)
+			let present=s[p]
+			p+=1
+			if present==0: continue
+			if present!=1: return as_u64(p)
+			let at=frame>>9
+			nodes[at]=nodes[at]|(as_u64(256)<<as_u64(3-left))
+		if depth>66 or n>=2112 or p==s.len: return as_u64(p)
+		if n>=nodes.len/2: return 0xffffffff00000000|as_u64(p)
+		let tag=as_u32(s[p])
+		p+=1
+		if tag>8: return as_u64(p)
+		let result=ks_calc_payload(s:,start: p,tag:,edit nodes:,at: n*2)
+		if (result>>32)==0: return result
+		p=as_u32(result)
+		let field=as_u32(nodes[n*2]>>8)&255
+		var count=ks_calc_arity(tag:,field:)
+		if tag==8: count=259|(n<<10)
+		if count!=0:
+			depth+=1
+			frames[depth]=count
+		n+=1
+	return 0
+
+// Serialization adds parentheses around a sum within a product.
+// Each nested function consumes one level, including the root.
+@export_abi
+fn ks_calc_limits(nodes: Slice[u64],edit levels: Slice[u32]) -> bool:
+	let n=nodes.len/2
+	if n==0 or (nodes.len&1)!=0 or levels.len<n: return false
+	var values: u32=0
+	var size: u32=0
+	for j in 0..<n:
+		let code=as_u32(nodes[(n-j-1)*2])
+		let tag=code&255
+		let count=ks_calc_arity(tag:,field: code>>8)
+		if count>size: return false
+		if tag<=1:
+			values+=1
+			if values>32: return false
+		var deepest: u32=0
+		for k in 0..<count:
+			let child=levels[size-k-1]
+			var height=child>>8
+			if tag==3 and (child&255)==2: height+=1
+			if height>deepest: deepest=height
+		if tag>=6 or j==n-1: deepest+=1
+		if deepest>32: return false
+		size-=count
+		levels[size]=(deepest<<8)|tag
+		size+=1
+	return size==1
+
+fn ks_calc_put(tag,field: u32,bits,at: u64,edit dst: Slice[u8]) -> u64:
+	var p=num_byte(edit dst:,pos: at,c: tag)
+	if tag==0:
+		for j in 0..<8:
+			p=num_byte(edit dst:,pos: p,c: as_u32(bits>>(j*8))&255)
+	if tag!=4 and tag!=5 and tag!=8:
+		p=num_byte(edit dst:,pos: p,c: field&255)
+	if tag==1 and (field&255)>=8 and (field&255)<=13:
+		p=num_byte(edit dst:,pos: p,c: (field>>8)&255)
+		p=num_byte(edit dst:,pos: p,c: field>>16)
+	return p
+
+// Each frame has a remaining slot count in its low word. Only
+// clamp frames carry presence flags and a sentinel in the high word.
+@export_abi
+fn ks_calc_write(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if (tree.len&1)!=0 or frames.len==0: return 0
+	var depth: u32=0
+	frames[0]=1
+	var p: u64=0
+	var i: u32=0
+	while true:
+		let frame=frames[depth]
+		let count=as_u32(frame)
+		if count==0:
+			if depth==0:
+				if i!=tree.len: return 0
+				return p
+			depth-=1
+			continue
+		frames[depth]=frame-1
+		if (frame>>32)!=0:
+			let present=as_u32(frame>>32)>>(3-count)&1
+			p=num_byte(edit dst:,pos: p,c: present)
+			if present==0: continue
+		if i==tree.len: return 0
+		let header=tree[i]
+		let tag=as_u32(header)&255
+		let field=as_u32(header)>>8
+		if tag>8: return 0
+		p=ks_calc_put(tag:,field:,bits: tree[i+1],at: p,edit dst:)
+		var next=as_u64(ks_calc_arity(tag:,field:))
+		if tag==8: next=(as_u64(field|8)<<32)|3
+		if next!=0:
+			depth+=1
+			if depth>=frames.len: return 0
+			frames[depth]=next
+		i+=2
+	return 0
+
+@export_abi
+fn ks_calc_write_text(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var p=num_byte(edit dst:,pos: 0,c: 9)
+	for i in 0..<4:
+		p=num_byte(edit dst:,pos: p,c: (s.len>>(i*8))&255)
+	return num_bytes(edit dst:,pos: p,s:)

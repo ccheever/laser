@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+fixture.lsrk	6	1	p>d.len or d.len-p<width	false	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	6	1	<	<=	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	6	1	or	and	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	6	1	>	>=	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	6	1	p>d.len or d.len-p<width	true	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	6	2	-	+	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	7	1	<	<=	refused	0	for i in 0..<width: d[p+i]=as_u8(x>>(i*8))
+fixture.lsrk	8	2	+	-	refused	1	return p+width
+fixture.lsrk	23	1	<	<=	refused	0	for i in 0..<fields.len:
+fixture.lsrk	25	1	or	and	refused	1	if b==32 or b==47:
+fixture.lsrk	25	1	==	!=	refused	1	if b==32 or b==47:
+fixture.lsrk	25	1	==	!=	refused	1	if b==32 or b==47:
+fixture.lsrk	25	1	b==32 or b==47	true	refused	1	if b==32 or b==47:
+fixture.lsrk	25	1	b==32 or b==47	false	refused	1	if b==32 or b==47:
+fixture.lsrk	26	2	-	+	refused	1	pos=ec_word(edit d:, p: pos, x: value, width: as_u32(widths[index])-48)
+fixture.lsrk	27	1	pos==EC_SHORT	false	refused	1	if pos==EC_SHORT: return EC_SHORT
+fixture.lsrk	27	1	pos==EC_SHORT	true	refused	1	if pos==EC_SHORT: return EC_SHORT
+fixture.lsrk	27	1	==	!=	refused	1	if pos==EC_SHORT: return EC_SHORT
+fixture.lsrk	30	1	b==47	false	refused	1	if b==47:
+fixture.lsrk	30	1	==	!=	refused	1	if b==47:
+fixture.lsrk	30	1	b==47	true	refused	1	if b==47:
+fixture.lsrk	31	1	index!=widths.len	true	refused	1	if index!=widths.len: return EC_SHORT
+fixture.lsrk	31	1	index!=widths.len	false	refused	1	if index!=widths.len: return EC_SHORT
+fixture.lsrk	31	1	!=	==	refused	1	if index!=widths.len: return EC_SHORT
+fixture.lsrk	35	2	+	-	refused	1	value=value*%10+as_u64(b-48)
+fixture.lsrk	36	2	|	&	refused	1	let _=ec_word(edit d:, p: header, x: (as_u64(id)<<24)|count, width: 4)
+fixture.lsrk	42	1	d.len<1581	false	refused	1	if d.len<1581: return EC_SHORT
+fixture.lsrk	42	1	d.len<1581	true	refused	1	if d.len<1581: return EC_SHORT
+fixture.lsrk	42	1	<	<=	refused	1	if d.len<1581: return EC_SHORT
+fixture.lsrk	87	2	+	-	SURVIVED	1	p=ec_table(edit d:, p:, header: directory+0, id: 0, widths: b"14444", fields: b"0 4294967295 0 0 0/2 4294967295 0 0 1/6 4294967295 0 2 4/5 2 0 0 6/4 2 0 0 15/")
+fixture.lsrk	89	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+4, id: 1, widths: b"44", fields: b"2 0/3 1/")
+fixture.lsrk	91	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+8, id: 4, widths: b"44", fields: b"0 1/1 1/2 1/3 1/4 1/5 1/6 1/7 1/")
+fixture.lsrk	95	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+16, id: 6, widths: b"4444411", fields: b"5 0 132 10 0 0 0/16 4 2 2 4294967295 0 0/")
+fixture.lsrk	97	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+20, id: 8, widths: b"44442444441444441144", fields: b"6 7 0 0 0 3 0 0 0 0 0 4294967295 0 5 0 0 0 0 0 0/")
+fixture.lsrk	99	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+24, id: 9, widths: b"4444441", fields: b"16 1 2 0 1 4294967295 0/")
+fixture.lsrk	103	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+32, id: 11, widths: b"44", fields: b"80 4/")
+fixture.lsrk	109	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+44, id: 19, widths: b"4444444", fields: b"17 0 0 0 1 4 12/19 0 1 1 1 16 21/")
+fixture.lsrk	111	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+48, id: 20, widths: b"44", fields: b"18 2/")
+fixture.lsrk	117	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+60, id: 25, widths: b"4", fields: b"0/")
+fixture.lsrk	119	2	+	-	refused	1	p=ec_table(edit d:, p:, header: directory+64, id: 28, widths: b"144444444", fields: b"0 4294967295 4294967295 0 0 2 0 0 4294967295/8 4294967295 0 0 2 6 0 1 4294967295/1 1 0 0 8 1 1 0 4294967295/8 0 4294967295 1 9 6 1 1 4294967295/1 3 4294967295 0 15 1 2 0 4294967295/")

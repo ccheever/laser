@@ -22,6 +22,7 @@ def identity(root):
     parts+=[root/'oracle'/name for name in ['mutate.py','capacity.py','refusals.py','validate.py',
             'vectors.gz','outputs.json','digest_test.lsrk','descriptor_limits.lsrk',
             'arena_probe.lsrk','rows_test.lsrk','small.lsrk']]
+    parts.extend(root/'oracle'/name for name in ('build_mutate.py','handoff_test.lsrk','driver_test.lsrk'))
     return {str(p.relative_to(root.parent)):hashlib.sha256(p.read_bytes()).hexdigest() for p in parts}
 
 def sweep(root,work,selected=()):
@@ -31,7 +32,8 @@ def sweep(root,work,selected=()):
              TMPDIR=str(work),PYTHONDONTWRITEBYTECODE='1')
     def run(file):
         target=path/(file.stem+'.tsv')
-        cmd='python3 -B oracle/mutate.py '+file.name
+        runner='build_mutate' if file.stem in ('driver','handoff') else 'mutate'
+        cmd=f'python3 -B oracle/{runner}.py '+file.name
         if env.get('SCHEMA_SHELL_ENV'):
             cmd='. "$SCHEMA_SHELL_ENV" && '+cmd
         args=['kmutate',file.name,'--root','.','--run',cmd,'--out',str(target)]

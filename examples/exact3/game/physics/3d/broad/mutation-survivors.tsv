@@ -1,0 +1,7 @@
+file	line	was	became	edit	reason
+broad/proxy.lsrk	10	and	or	both presence guards	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
+broad/proxy.lsrk	10	1	2	first presence guard	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
+broad/proxy.lsrk	10	1	2	second presence guard	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
+broad/proxy.lsrk	15	and	or	both presence guards	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
+broad/proxy.lsrk	15	1	2	first presence guard	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
+broad/proxy.lsrk	15	1	2	second presence guard	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.

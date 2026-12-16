@@ -6,6 +6,7 @@
 
 #ifdef OBSERVE
 #include "field.h"
+#include "presentation.h"
 static uint64_t calls, allocated, samples[120];
 static uint32_t turns;
 
@@ -23,6 +24,27 @@ static uint64_t now(void) {
     struct timespec t;
     if (clock_gettime(CLOCK_MONOTONIC, &t)) abort();
     return (uint64_t)t.tv_sec * 1000000000 + t.tv_nsec;
+}
+
+extern __typeof__(laser_gc_calls_present) fixed_call;
+uint32_t laser_gc_calls_present(const GcGameCalls *game, LaserArena *rows, GcFieldFrame *frame,
+        LaserArena *seen, uint32_t *result) {
+    uint64_t before = calls;
+    uint64_t start = now();
+    uint32_t status = fixed_call(game, rows, frame, seen, result);
+    if (turns >= 120) abort();
+    samples[turns++] = now() - start;
+    allocated = calls - before;
+    return status;
+}
+
+static void report(uint32_t count) {
+    if (turns != count) abort();
+    printf(" %" PRIu64, allocated);
+    if (count == 120) {
+        for (uint32_t i = 20; i < count; ++i) printf(" %" PRIu64, samples[i]);
+    }
+    turns = 0;
 }
 
 extern __typeof__(laser_gc_frames_cost_turn) measured;
@@ -44,18 +66,18 @@ int main(void) {
         for (uint32_t seed = 0; seed <= (n == 64000 ? 4u : 3u); ++seed) {
             uint32_t count = seed == 4 ? 120 : 9;
             uint64_t answer;
-#ifdef OBSERVE
-            turns = 0;
-#endif
             if (laser_gc_frames_field(n, count, seed == 4 ? 0 : seed, &answer)) return 1;
             printf("%u %u %" PRIu64, n, seed, answer);
 #ifdef OBSERVE
-            if (turns != count) return 2;
-            printf(" %" PRIu64, allocated);
-            if (seed == 4) {
-                for (uint32_t i = 20; i < count; ++i) printf(" %" PRIu64, samples[i]);
-            }
+            report(count);
 #endif
+            if (seed == 0 || seed == 4) {
+                uint64_t fixed;
+                if (laser_gc_frames_fixed(n, count, &fixed) || fixed != answer) return 2;
+#ifdef OBSERVE
+                report(count);
+#endif
+            }
             puts("");
         }
     }
