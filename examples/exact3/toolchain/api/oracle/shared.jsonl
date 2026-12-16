@@ -1,3 +1,29 @@
+["display","[\"e\",\"a\\u0000\\t\\r\\n\\\\\\\"' café́ 𞛀\",null]","e: a\u0000\t\r\n\\\"' café́ 𞛀; repair the input or refetch the pinned archive"]
+["debug","[\"e\",\"a\\u0000\\t\\r\\n\\\\\\\"' café́ 𞛀\",null]","Refusal { code: \"e\", reason: \"a\\0\\t\\r\\n\\\\\\\"' café\\u{301}\\u{2028}𞛀\", remedy: None }"]
+["display","[\"e\",\"a\\u0000\\t\\r\\n\\\\\\\"' café́ 𞛀\",\"\"]","e: a\u0000\t\r\n\\\"' café́ 𞛀; "]
+["debug","[\"e\",\"a\\u0000\\t\\r\\n\\\\\\\"' café́ 𞛀\",\"\"]","Refusal { code: \"e\", reason: \"a\\0\\t\\r\\n\\\\\\\"' café\\u{301}\\u{2028}𞛀\", remedy: Some(\"\") }"]
+["display","[\"e\",\"a\\u0000\\t\\r\\n\\\\\\\"' café́ 𞛀\",\"fix \\\"it\\\"\\n\"]","e: a\u0000\t\r\n\\\"' café́ 𞛀; fix \"it\"\n"]
+["debug","[\"e\",\"a\\u0000\\t\\r\\n\\\\\\\"' café́ 𞛀\",\"fix \\\"it\\\"\\n\"]","Refusal { code: \"e\", reason: \"a\\0\\t\\r\\n\\\\\\\"' café\\u{301}\\u{2028}𞛀\", remedy: Some(\"fix \\\"it\\\"\\n\") }"]
+["tag","x86_64-unknown-linux-gnu","x86_64-unknown-linux-gnu"]
+["tag","aarch64-unknown-linux-gnu","aarch64-unknown-linux-gnu"]
+["tag","aarch64-apple-darwin","aarch64-apple-darwin"]
+["tag","x86_64-pc-windows-msvc","x86_64-pc-windows-msvc"]
+["tag","aarch64-apple-ios","aarch64-apple-ios"]
+["tag","aarch64-apple-ios-sim","aarch64-apple-ios-sim"]
+["tag","aarch64-linux-android","aarch64-linux-android"]
+["tag","any","any"]
+["component","core","Core1100010100100101000100000000000000000000"]
+["component","javascript","Javascript1100010100100101000100000000000000000000"]
+["component","browser","Browser1100010100100101000100000000000000011111"]
+["component","web-motion","WebMotion0000000000000000000000000000000000011111"]
+["component","web-bake","WebBake1100010100100101000100000000000000000000"]
+["component","ios-host","IosHost0000000000000000000011111000000000000000"]
+["component","ios-dev-host","IosDevHost0000000000000000000011111000000000000000"]
+["component","ios-sim-host","IosSimHost0000000000000000000000000111110000000000"]
+["component","android-host","AndroidHost0000000000000000000000000000001111100000"]
+["component","game-engine","GameEngine0000000000000000000000000000000000011111"]
+["component","managed-rust","ManagedRust1100010100100101000100000000000000000000"]
+["component","debug-symbols","DebugSymbols0000000000000000000000000000000000011111"]
 ["head","{\"sequence\":18446744073709551615,\"signed_at\":17,\"target\":\"x86_64-unknown-linux-gnu\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"record_sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"core_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"signature\":\"a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9\"}","{\"sequence\":18446744073709551615,\"signed_at\":17,\"target\":\"x86_64-unknown-linux-gnu\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"record_sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"core_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"signature\":\"a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9\"}"]
 ["head","[18446744073709551615,17,\"x86_64-unknown-linux-gnu\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"1111111111111111111111111111111111111111111111111111111111111111\",\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9\"]","{\"sequence\":18446744073709551615,\"signed_at\":17,\"target\":\"x86_64-unknown-linux-gnu\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"record_sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"core_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"signature\":\"a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9\"}"]
 ["message","{\"sequence\":18446744073709551615,\"signed_at\":17,\"target\":\"x86_64-unknown-linux-gnu\",\"commit\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"record_sha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"core_sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"signature\":\"a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9\"}","exact-toolchain-head-v2\n18446744073709551615\n17\nx86_64-unknown-linux-gnu\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n1111111111111111111111111111111111111111111111111111111111111111\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n"]

@@ -16,6 +16,9 @@ def suite(root):
     for i,line in enumerate((root/'oracle/shared.jsonl').read_bytes().splitlines()):
         op,t,expected=json.loads(line)
         args=f't: {literal(t)}, expected: {literal(expected)}'
+        if op in ('display','debug'):
+            args+=', debug: '+str(op=='debug').lower()
+            op='refusal'
         if op in ('head','message'):
             args+=', message: '+str(op=='message').lower()
             op='head'

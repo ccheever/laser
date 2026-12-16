@@ -45,3 +45,63 @@ pub fn test_tc_head_refusals() -> bool:
 	if tc_read_head(t: b"[1,0,\"\",\"\",\"\",\"\",\"\"]", edit s: s.as_mut_slice(), edit head:)!=2: return false
 	if tc_check_head(head:, s: s.as_slice())!=0: return false
 	return tc_read_head(t: b"[1,0,\"\",\"\",\"\",\"\",0]", edit s: s.as_mut_slice(), edit head:)==0
+
+fn tc_sample_refusal(t, expected: Slice[u8], debug: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 96]=fixed_new()
+	var d: FixedArray[u8, 200]=fixed_new()
+	let a=tc_parse(t:, edit s: s.as_mut_slice())
+	let reason=s.at(a+6)
+	var remedy=s.at(reason+1)
+	if s.at(remedy)==1: remedy=0
+	let e=tc_refusal(code: a+5, reason:, remedy:)
+	if debug:
+		let n=tc_debug_refusal(e:, s: s.as_slice(), edit d: d.as_mut_slice())
+		return tc_matches(d: d.as_slice(), n:, expected:)
+	let n=tc_display(e:, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+fn tc_sample_tag(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 25]=fixed_new()
+	let a=tc_parse_artifact(t)
+	let h=tc_parse_target(t)
+	let n=tc_format_artifact(target: a, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n:, expected:): return false
+	let m=tc_format_target(target: h, edit d: d.as_mut_slice())
+	if a.id>=4: return h.id==4 and m==0
+	return h.id==a.id and tc_matches(d: d.as_slice(), n: m, expected:)
+
+fn tc_sample_component(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 64]=fixed_new()
+	let c=tc_parse_component(t)
+	let n=tc_format_component(component: c, debug: false, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n:, expected: t): return false
+	let m=tc_format_component(component: c, debug: true, edit d: d.as_mut_slice())
+	var j=as_u32(m-1)
+	for i in 0..<8:
+		let target=tc_ArtifactTarget(id: i)
+		var b: u8=48
+		if tc_validate_pack(component: c, target:): b=49
+		d[j]=b
+		j+=1
+		for h in 0..<4:
+			b=48
+			if tc_accepts_host(component: c, target:, host: tc_Target(id: h)): b=49
+			d[j]=b
+			j+=1
+	return tc_matches(d: d.as_slice(), n: as_u64(j)+1, expected:)
+
+pub fn test_tc_shared_tags() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	let c=tc_parse_component(b"debug-Symbols")
+	let a=tc_parse_artifact(b"abcdefghijklmnopqrstuvwxyz")
+	let h=tc_parse_target(b"any")
+	if tc_format_artifact(target: a, edit d: d.as_mut_slice())!=0: return false
+	if tc_format_component(component: c, debug: false, edit d: d.as_mut_slice())!=0: return false
+	if tc_format_component(component: c, debug: true, edit d: d.as_mut_slice())!=0: return false
+	let any=tc_parse_artifact(b"any")
+	if tc_validate_pack(component: c, target: any): return false
+	return not tc_accepts_host(component: tc_parse_component(b"browser"), target: any, host: h)

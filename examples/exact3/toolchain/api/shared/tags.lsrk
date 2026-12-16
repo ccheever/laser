@@ -1,0 +1,53 @@
+// The longest valid tag is aarch64-unknown-linux-gnu (25 bytes).
+// Reuse the same tables as the wire operations.
+fn tc_parse_tag(t: Slice[u8], component: bool) -> u32:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 35]=fixed_new()
+	let a=tc_store_text(edit s: s.as_mut_slice(), start: 5, t:)
+	if a!=5:
+		if component: return 12
+		return 8
+	if component: return tc_Component_id(s: s.as_slice(), a:)
+	return tc_tag_id(s: s.as_slice(), a:)
+
+pub fn tc_parse_target(t: Slice[u8]) -> tc_Target:
+	facets no_gc, fuel
+	let id=tc_parse_tag(t:, component: false)
+	if id>=4: return tc_Target(id: 4)
+	return tc_Target(id:)
+
+pub fn tc_parse_artifact(t: Slice[u8]) -> tc_ArtifactTarget:
+	facets no_gc, fuel
+	return tc_ArtifactTarget(id: tc_parse_tag(t:, component: false))
+
+pub fn tc_parse_component(t: Slice[u8]) -> tc_ComponentTag:
+	facets no_gc, fuel
+	return tc_ComponentTag(id: tc_parse_tag(t:, component: true))
+
+pub fn tc_format_target(target: tc_Target, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if target.id>=4: return 0
+	return tc_format_artifact(target: tc_ArtifactTarget(id: target.id), edit d:)
+
+pub fn tc_format_artifact(target: tc_ArtifactTarget, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	if not tc_tag(edit d:, edit w:, i: target.id): return 0
+	return w.n+1
+
+pub fn tc_format_component(component: tc_ComponentTag, debug: bool, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	if debug:
+		if not tc_component(edit d:, edit w:, i: component.id): return 0
+	else:
+		if not tc_Component(edit d:, edit w:, i: component.id): return 0
+	return w.n+1
+
+pub fn tc_validate_pack(component: tc_ComponentTag, target: tc_ArtifactTarget) -> bool:
+	facets no_gc, fuel
+	return component.id<12 and target.id<8 and tc_pack(c: component.id, t: target.id)
+
+pub fn tc_accepts_host(component: tc_ComponentTag, target: tc_ArtifactTarget, host: tc_Target) -> bool:
+	facets no_gc, fuel
+	return host.id<4 and tc_validate_pack(component:, target:) and (target.id>=4 or target.id==host.id)

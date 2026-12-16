@@ -11,3 +11,11 @@ Readers copy their input. A read returns 2 on success, 1 for insufficient worksp
 ## ReleaseHead
 
 [head.lsrk](shared/head.lsrk) implements `tc_read_head` and `tc_write_head` on `tc_ReleaseHead`, including both object and positional input. Decode checks the API shape. `tc_check_head` then returns 0 for an invalid head, 1 for an invalid signature encoding or 2 to request Ed25519 verification. Pass the exact bytes from `tc_signed_message` and `tc_signature_bytes` to the toolchain verifier with its trusted key. Call `tc_finish_head` on the same row with the verifier result. It additionally returns 3 for an unsupported signed target and 4 for acceptance. Only 4 publishes a verified head. The API does no key selection or cryptography. The commit, record digest, core digest and signature stay in the caller's store throughout.
+
+## Refusal
+
+[refusal.lsrk](shared/refusal.lsrk) exposes `tc_refusal(code, reason, remedy)`, `tc_display` and `tc_debug_refusal`. Use stable text handles for all three fields. Only a zero remedy invokes the general remedy. Debug preserves the distinction between None and Some of an empty string. [unicode.lsrk](shared/unicode.lsrk) contains the transition table checked against pinned Rust.
+
+## Target, ArtifactTarget and Component
+
+[tags.lsrk](shared/tags.lsrk) exposes `tc_parse_target`, `tc_parse_artifact`, `tc_parse_component` on raw bytes and matching `tc_format_target`, `tc_format_artifact`, `tc_format_component`. The latter selects the Debug name with `debug: true`. The typed records are `tc_Target`, `tc_ArtifactTarget` and `tc_ComponentTag`. IDs follow declaration order from zero. Artifact IDs 0–3 are host IDs, then iOS, simulator, Android and any. The first invalid IDs are 4, 8 and 12 respectively. `tc_validate_pack` and `tc_accepts_host` return false on invalid IDs. [names.lsrk](shared/names.lsrk) and [core.lsrk](shared/core.lsrk) contain the tables and pack relation used by both interfaces.
