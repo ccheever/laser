@@ -9,7 +9,7 @@ def benchmark(tree, work, run):
     run("rustc","--edition=2021","-O","bench.rs","-L",".","-lstatic=swiftk")
     samples=run('./bench')
     print(samples)
-    Path('oracle/pairs.csv').write_text(samples)
+    (work/'pairs.csv').write_text(samples)
     rng=random.Random(10)
     for i in (1,2):
         ratios=[float(row[i])/float(row[0]) for row in [s.split(',') for s in samples.splitlines()[1:]]]

@@ -7,18 +7,18 @@ tree = Path(os.environ["RUST_TREE"]).resolve()
 copy = work/"exact3"
 tool = copy/"apple/tool"
 laser = os.environ["LASER"]
-sdk = Path("/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk")
+sdk = Path(os.environ["AT_SDKROOT"]) if os.environ.get("AT_SDKROOT") else None
 mode = sys.argv[1:]
 commands = []
 
 def run(*args, cwd=work, env=None):
     commands.append(" ".join(map(str, args)))
     print(commands[-1], flush=True)
-    p = subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.run(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if p.returncode:
-        print(p.stdout[-4000:])
+        print(p.stdout[-2000:],p.stderr[-3000:])
         raise SystemExit(p.returncode)
-    return p.stdout
+    return p.stdout+p.stderr if args[0]==laser and args[1]=='build' else p.stdout
 
 def prepare():
     if not copy.exists():
@@ -26,11 +26,6 @@ def prepare():
     examples = tool/"examples"
     examples.mkdir(exist_ok=True)
     shutil.copyfile('oracle/reference.rs', examples/'at_swift.rs')
-
-def compare(path, data):
-    if mode in (["record"],["slice"]):
-        Path(path).write_text(data)
-    assert data == Path(path).read_text(), path
 
 def source():
     from join import join
@@ -51,36 +46,85 @@ pub fn test_name_{mask}() -> bool:
 ''')
     return '\n'.join(tests)
 
+def faults(src):
+    import mutate
+    cases=mutate.tests()
+    sweep=mutate.sweep(src,cases)
+    assert sweep['sha256']==mutate.identity(src,cases)
+    expected={name for name in Path('order').read_text().splitlines() if not name.startswith('vendor/')}
+    assert set(sweep['files'])==expected
+    accepted=[r.split('\t')[:4] for r in Path('mutation-survivors.tsv').read_text().splitlines()[1:]]
+    refused=0
+    survivors=[]
+    for name,entry in sweep['files'].items():
+        rows=[r.split('\t') for r in entry['report'][1:]]
+        assert len(rows)==10 and any(row[5]=='refused' for row in rows)
+        for row in rows:
+            if row[5]=='refused':
+                refused+=1
+            else:
+                assert row[5]=='SURVIVED',row
+                survivors.append([row[i] for i in (0,1,3,4)])
+    Path('oracle/mutations.json').write_text(json.dumps(sweep,indent=2)+'\n')
+    return dict(files=len(expected),refused=refused,survivors=survivors,explained=survivors==accepted,
+                report='oracle/mutations.json',sha256=sweep['sha256'])
+
+def write(evidence):
+    evidence['commands']=[x.replace(laser,'laser').replace(str(here.parent),'apple/tool') for x in commands]
+    (work/'progress.json').write_text(json.dumps(evidence,indent=2)+'\n')
+
 def main():
+    from verify import approvals,differential
+    from adapter.install import remove
+    from harvest import harvest
+    import edges,integrate
+    if mode not in ([],['build'],['bench'],['mutations']):
+        raise SystemExit('usage: ./check.sh [build|bench|mutations]')
+    src=source()
+    if mode==['mutations']:
+        (work/'mutations.json').unlink(missing_ok=True)
+        result=faults(src)
+        print(result)
+        return int(not result['explained'])
     version=run(laser,'--version').strip()
-    evidence=dict(compiler_pin=re.search(r'git=(\w+)',version)[1], compiler=version,
-                  host=platform.platform(), commands=commands)
-    (work/'swift.lsrk').write_text(source())
+    evidence=dict(compiler_pin=re.search(r'git=(\w+)',version)[1], compiler=version,host=platform.platform())
+    (work/'swift.lsrk').write_text(src)
     build=run(laser,'build','swift.lsrk','--release','--lean','--static-lib','libswiftk.a','--emit-abi','abi')
-    print(build[-500:])
-    a,t=map(int,(re.search(r"LEAN (\d+)/(\d+)",build) or re.search(r"(\d+)/(\d+) CheckIr",build)).groups())
-    evidence["rung1"]=dict(approved=a,residual=t-a)
-    if mode==["build"]: return
+    evidence['rung1']=approvals(build)
+    evidence['rung1']['bytes']=(work/'libswiftk.a').stat().st_size
+    print(evidence['rung1'],flush=True)
+    if mode==['build']: return
     if mode==['bench']:
         from baseline import benchmark
         return benchmark(tree,work,run)
-    if mode==['slice']:
-        src=(tree/'apple/tool/src/build/swift_hooks.rs').read_text()
-        a=src.index("pub fn scene_catalogue(")
-        ref=Path("oracle/reference.rs").read_text().split('\n',1)[1]
-        (work/'slice.rs').write_text(src[a:src.index('\n}',a)+2]+'\n'+ref)
-        run("rustc","--edition=2021","slice.rs")
-        rust=run("./slice")
-    else:
-        prepare()
-        rust=run("cargo","run","--offline","--locked","--quiet","-p","exact-apple-tool","--example","at_swift",cwd=copy)
-    compare("oracle/catalogue.txt",rust)
-    evidence.update(exact3_pin=os.environ['EXACT3_PIN'],rustc=run("rustc","--version").strip())
-    (work/'survey.lsrk').write_text(source()+'\n'+test_source())
-    env=dict(os.environ,SDKROOT=str(sdk)) if sdk.exists() else os.environ
-    result=json.loads(run(laser,"test","survey.lsrk","--json",env=env))
-    assert result['ok'] and result['passed']==32 and [e['status'] for e in result['entries']]==['complete']
-    evidence['differential']=result['passed']
-    evidence["commands"]=[x.replace(laser,"laser") for x in commands]
-    Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
-if __name__=='__main__': main()
+    evidence.update(exact3_pin=os.environ['EXACT3_PIN'],rustc=run('rustc','--version').strip())
+    assert evidence['rustc'].startswith('rustc 1.100.1 ')
+    assert tree!=copy.resolve() and (tree/'apple/tool/Cargo.toml').is_file()
+    if copy.exists(): remove(tree,tool)
+    prepare()
+    rust=run('cargo','run','--offline','--locked','--quiet','-p','exact-apple-tool','--example','at_swift',cwd=copy)
+    assert rust==Path('oracle/catalogue.txt').read_text()
+    edge_count=edges.collect(tool,copy,run,False)
+    hooks=harvest(tree,work,copy,tool,commands,False)
+    evidence['reference']=dict(catalogue=len(rust.splitlines()),edges=edge_count,hooks=hooks,
+        harvested=int(re.search(r'test result: ok\. (\d+) passed',(work/'capture.log').read_text())[1]))
+    write(evidence)
+    evidence['rung2']=differential(work,laser,run,src,sdk)
+    print(evidence['rung2'],flush=True)
+    write(evidence)
+    checks=evidence['checks']=integrate.stock(copy,work)
+    write(evidence)
+    try:
+        checks.append(integrate.linked(tree,copy,tool,work,run))
+        write(evidence)
+        checks.extend(integrate.wider(copy,work))
+    finally:
+        remove(tree,tool)
+    evidence['rung3']=dict(claimed=False,live_simulator=False,pid_one=False)
+    write(evidence)
+    evidence['rung2']['mutations']=faults(src)
+    write(evidence)
+    shutil.copyfile(work/'progress.json','evidence.json')
+    return int(any(c['exit'] or not c['passed'] for c in checks) or not evidence['rung2']['mutations']['explained'])
+
+if __name__=='__main__': sys.exit(main())
