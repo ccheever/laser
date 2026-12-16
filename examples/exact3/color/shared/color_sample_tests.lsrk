@@ -1,0 +1,40 @@
+from "color_sample.lsrk" import ColorWide, ColorTriple, color_new, color_components, color_linear_srgb, ColorInterpolation, ColorMixedColor, color_mix, color_oklab, color_mix_tag, color_mix_index
+
+pub fn test_wide_fields() -> bool:
+	let v=ColorTriple(x: 1.25,y: -0.25,z: 0.5)
+	let w=color_new(space: 1,c: v,alpha: 0.75)
+	let raw=color_components(w)
+	let linear=color_linear_srgb(w)
+	if w.space!=1 or w.alpha!=0.75 or w.missing!=0: return false
+	if raw.x!=v.x or raw.y!=v.y or raw.z!=v.z: return false
+	return linear.x==v.x and linear.y==v.y and linear.z==v.z
+
+// One authored stop has two different repaired values at the same position.
+fn stop_pair(stops: Slice[ColorWide],i: u32,t: f64,how: ColorInterpolation) -> ColorMixedColor:
+	requires stops.len==3 and i<2
+	return color_mix(a: stops[i],b: stops[i+1],t:,how:)
+
+pub fn test_adjacent_segments() -> bool:
+	var stops: FixedArray[ColorWide,3]=fixed_new()
+	stops[0]=ColorWide(x: 0.25,y: 0.5,z: 0.0,alpha: 0.5,space: 1,missing: 0)
+	stops[1]=ColorWide(x: 0.0,y: 1.0,z: 0.5,alpha: 0.0,space: 1,missing: 9)
+	stops[2]=ColorWide(x: 0.75,y: 0.0,z: 1.0,alpha: 0.25,space: 1,missing: 0)
+	let how=ColorInterpolation(space: 1,hue: 0)
+	let left=stop_pair(stops: stops.as_slice(),i: 0,t: 1.0,how:)
+	let right=stop_pair(stops: stops.as_slice(),i: 1,t: 0.0,how:)
+	if left.x!=0.25 or left.y!=1.0 or left.z!=0.5 or left.alpha!=0.5: return false
+	if right.x!=0.75 or right.y!=1.0 or right.z!=0.5 or right.alpha!=0.25: return false
+	return stops[1].missing==9 and stops[1].alpha==0.0 and stops[1].x==0.0
+
+pub fn test_shared_missing_and_alpha() -> bool:
+	let a=ColorWide(x: 1.0,y: 0.25,z: 0.5,alpha: 0.25,space: 1,missing: 2)
+	let b=ColorWide(x: 0.0,y: 0.75,z: 0.5,alpha: 0.75,space: 1,missing: 2)
+	let c=color_mix(a:,b:,t: 0.5,how: ColorInterpolation(space: 1,hue: 0))
+	return c.x==0.25 and c.y==0.0 and c.z==0.5 and c.alpha==0.5
+
+pub fn test_interpolation_tags() -> bool:
+	let how=color_oklab()
+	if how.space!=11 or how.hue!=0: return false
+	if color_mix_tag(9)!=7 or color_mix_tag(10)!=8: return false
+	if color_mix_tag(15)!=19 or color_mix_index(13)!=19: return false
+	return color_mix_index(16)==11 and color_mix_tag(14)==12
