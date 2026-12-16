@@ -9,6 +9,10 @@ fn ses_edit_binding_excludes(p, derives: Slice[u32], bytes: Slice[u8], node: u32
 	let at=p[6]+4*binding
 	let start=p[at+2]
 	let size=p[at+3]
+	return ses_edit_code_excludes(p:,derives:,bytes:,start:,size:,id:,text:,rows:)
+
+fn ses_edit_code_excludes(p, derives: Slice[u32], bytes: Slice[u8], start, size: u32, id, text: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
 	if start>bytes.len or size>bytes.len-start: return false
 	var op: FixedArray[u64,6]=fixed_new()
 	if not ses_edit_value(rows: derives,pool: bytes,body: bytes.tail(start).take(size),edit instruction: op.as_mut_slice()): return false

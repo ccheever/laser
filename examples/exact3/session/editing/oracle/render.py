@@ -103,6 +103,25 @@ pub fn test_ses_edit_bound_{i}() -> bool:
 	return ses_edit_bound_case(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},theme: {lit(theme)},selected: {lit(words(sites))},attrs: {lit(words(fields))},spans: {lit(words(origins))},names: {lit(names)},property: {lit(key)},written: {lit(written)},accepted: {b(got)},moved: {b(moved)},absent: {b(absent)})
 """
             continue
+        if row[0]=="targets":
+            _,p,raw,derives,nodes,authored,expr,replies,cases=row
+            def words(items):
+                return b"".join(int(x).to_bytes(4,"little") for x in items)
+            answers=bytearray()
+            for node,call,static,keys,data in replies:
+                name=(static or "").encode()
+                answers+=words([node,call])+bytes([static is not None])+words([len(name),len(keys)*4,len(data)])+name+words(keys)+bytes(data)
+            for j,(key,expected) in enumerate(cases):
+                buckets=[bytearray(),bytearray()]
+                for kind,node,call,arg,alias in expected:
+                    encoded=(alias or "").encode()
+                    buckets[kind-1]+=words([node,call,arg])+bytes([alias is not None])+words([len(encoded)])+encoded
+                want=words([len(buckets[0])+4])+buckets[0]+buckets[1]
+                s+=f"""
+pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
+	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
+"""
+            continue
         if row[0]=="domain":
             _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
             def words(items):

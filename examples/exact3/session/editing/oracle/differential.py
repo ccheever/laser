@@ -23,6 +23,7 @@ def compare(run,tree,target,dest):
     calls+=Path("oracle/adapter/exclusion.rs").read_text()
     calls+=Path("oracle/adapter/style.rs").read_text()
     calls+=Path("oracle/adapter/literal.rs").read_text()
+    calls+=Path("oracle/adapter/component_targets.rs").read_text()
     (examples/"call_projection.rs").write_text(calls)
     failure=Path("oracle/adapter/failure.rs").read_text()
     (examples/"failure_projection.rs").write_text(failure)

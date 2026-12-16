@@ -565,6 +565,11 @@ pub fn test_ses_edit_overlay_short() -> bool:
 	if ses_edit_compile(path: b"a",names: b"",paths: paths.as_slice().take(1),mapped: true,edit held: held.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit request: request.as_mut_slice()): return false
 	if ses_edit_compile(path: b"a",names: b"",paths: paths.as_slice(),mapped: true,edit held: held.as_mut_slice().take_mut(1),edit pairs: pairs.as_mut_slice(),edit request: request.as_mut_slice()): return false
 	if ses_edit_compile(path: b"a",names: b"",paths: paths.as_slice(),mapped: true,edit held: held.as_mut_slice(),edit pairs: pairs.as_mut_slice().take_mut(3),edit request: request.as_mut_slice()): return false
+	paths[0]=1
+	if not ses_edit_compile(path: b"a",names: b"x",paths: paths.as_slice(),mapped: false,edit held: held.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit request: request.as_mut_slice()): return false
+	paths[1]=1
+	if ses_edit_compile(path: b"a",names: b"x",paths: paths.as_slice(),mapped: false,edit held: held.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit request: request.as_mut_slice()): return false
+	paths[0]=0
 	paths[1]=1
 	return not ses_edit_compile(path: b"a",names: b"",paths: paths.as_slice(),mapped: false,edit held: held.as_mut_slice(),edit pairs: pairs.as_mut_slice(),edit request: request.as_mut_slice())
 
@@ -621,6 +626,9 @@ pub fn test_ses_edit_exclusion_bounds() -> bool:
 	if ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 1,known: false,value: b"",edit view: view.as_mut_slice())!= -1: return false
 	sites[1]=1
 	if ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice())!=1: return false
+	sites[0]=1
+	if ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice())!= -1: return false
+	sites[0]=0
 	sites[1]=2
 	return ses_edit_excludes(p: p.as_slice(),derives: empty,sites: sites.as_slice(),bytes: b"",id: b"",text: b"",rows: empty,cursor: 0,known: false,value: b"",edit view: view.as_mut_slice())== -1
 
@@ -672,3 +680,142 @@ fn ses_edit_bound_case(plan, bytes, aliases, theme, selected, attrs, spans, name
 		if i==3: return status== -2
 		if status<0 or (status==1)!=expected: return false
 	return false
+
+fn ses_edit_test_reply(p, derives, row: Slice[u32], bytes, replies, id, expected: Slice[u8], edit seen: Slice[u32]) -> bool:
+	var pos: u32=0
+	while pos<replies.len:
+		let node=replies.read_u32_le(pos)
+		let call=replies.read_u32_le(pos+4)
+		let known=replies[pos+8]!=0
+		let name=replies.read_u32_le(pos+9)
+		let count=replies.read_u32_le(pos+13)
+		let size=replies.read_u32_le(pos+17)
+		pos+=21
+		let value=replies.tail(pos).take(name)
+		pos+=name
+		let fields=replies.tail(pos).take(count)
+		pos+=count
+		let data=replies.tail(pos).take(size)
+		pos+=size
+		if node!=row[0] or call!=row[1]: continue
+		var args: FixedArray[u32,64]=fixed_new()
+		if not ses_edit_unpack(src: fields,edit dst: args.as_mut_slice()): return false
+		let status=ses_edit_component_target(p:,derives: derives,slots: p.take(0),request: row,args: args.as_slice().take(count/4),bytes:,text: b"",data:,id:,value:,known:)
+		if status<0: return false
+		if status==0: return true
+		let bucket=as_u32(status)
+		if bucket<1 or bucket>2: return false
+		let at=seen[bucket]
+		if at>expected.len or expected.len-at<17: return false
+		if expected.read_u32_le(at)!=node or expected.read_u32_le(at+4)!=call: return false
+		if expected.read_u32_le(at+8)!=as_u32(as_u64(status)>>32): return false
+		if (expected[at+12]==1)!=(row[2]!=4294967295): return false
+		let len=expected.read_u32_le(at+13)
+		if len!=row[3]: return false
+		if len>0 and not bytes.eq_at(row[2],expected.tail(at+17).take(len)): return false
+		seen[bucket]=at+17+len
+		return true
+	return false
+
+fn ses_edit_test_buckets(p, derives, hits: Slice[u32], bytes, replies, id, expected: Slice[u8]) -> bool:
+	var seen: FixedArray[u32,3]=fixed_new()
+	seen[1]=4
+	seen[2]=expected.read_u32_le(0)
+	var pos: u32=0
+	while pos<hits.len:
+		let row=hits.tail(pos).take(6)
+		if not ses_edit_test_reply(p:,derives:,row:,bytes:,replies:,id:,expected:,edit seen: seen.as_mut_slice()): return false
+		pos+=6
+	return seen[1]==expected.read_u32_le(0) and seen[2]==expected.len
+
+fn ses_edit_test_candidates(plan, bytes, aliases, sites, authored, expr, replies, id, expected: Slice[u8]) -> bool:
+	var words: FixedArray[u32,1024]=fixed_new()
+	var raw: FixedArray[u32,256]=fixed_new()
+	var nodes: FixedArray[u32,128]=fixed_new()
+	var test_ids: FixedArray[u32,128]=fixed_new()
+	var view: FixedArray[u32,256]=fixed_new()
+	var hits: FixedArray[u32,128]=fixed_new()
+	if not ses_edit_unpack(src: plan,edit dst: words.as_mut_slice()): return false
+	if not ses_edit_unpack(src: aliases,edit dst: raw.as_mut_slice()): return false
+	if not ses_edit_unpack(src: sites,edit dst: nodes.as_mut_slice()): return false
+	if not ses_edit_unpack(src: authored,edit dst: test_ids.as_mut_slice()): return false
+	let p=words.as_slice().take(plan.len/4)
+	let n=ses_edit_candidates(p:,nodes: nodes.as_slice().take(sites.len/4),authored: test_ids.as_slice().take(authored.len/4),bytes:,expr:,id:,edit views: view.as_mut_slice(),edit dst: hits.as_mut_slice())
+	if n<0 or n%6!=0: return false
+	return ses_edit_test_buckets(p:,derives: raw.as_slice().take(aliases.len/4),hits: hits.as_slice().take(as_u32(n)),bytes:,replies:,id:,expected:)
+
+pub fn test_ses_edit_exclusion_string() -> bool:
+	var p: FixedArray[u32,14]=fixed_new()
+	for i in 0..<10: p[i]=12
+	p[10]=14
+	p[11]=14
+	p[12]=6
+	var blank: FixedArray[u32,1]=fixed_new()
+	let empty=blank.as_slice().take(0)
+	let bytes=b"\x02\x00\x00\x00\x00\x28"
+	if not ses_edit_code_excludes(p: p.as_slice(),derives: empty,bytes:,start: 0,size: 6,id: b"x",text: b"",rows: empty): return false
+	if ses_edit_code_excludes(p: p.as_slice(),derives: empty,bytes:,start: 0,size: 6,id: b"",text: b"",rows: empty): return false
+	p[13]=1
+	if ses_edit_code_excludes(p: p.as_slice(),derives: empty,bytes:,start: 0,size: 6,id: b"x",text: b"",rows: empty): return false
+	p[12]=7
+	if ses_edit_code_excludes(p: p.as_slice(),derives: empty,bytes:,start: 0,size: 6,id: b"x",text: b"",rows: empty): return false
+	p[10]=12
+	p[11]=12
+	return not ses_edit_code_excludes(p: p.as_slice().take(12),derives: empty,bytes:,start: 0,size: 6,id: b"x",text: b"",rows: empty)
+
+pub fn test_ses_edit_style_token_boundaries() -> bool:
+	if ses_edit_mention(text: b"#!!!",name: b"!!"): return false
+	if not ses_edit_mention(text: b"#!!!!",name: b"!!"): return false
+	let theme=b"\x02\x02\x00\x00\x00\x03\x00\x00\x00abcde"
+	if ses_edit_reads_style(text: b"abcde",theme:,bit: 48): return false
+	return ses_edit_reads_style(text: b"(cde)",theme:,bit: 48)
+
+pub fn test_ses_edit_bound_lengths() -> bool:
+	var p: FixedArray[u32,12]=fixed_new()
+	for i in 0..<12: p[i]=12
+	var fields: FixedArray[u32,4]=fixed_new()
+	var view: FixedArray[u32,3]=fixed_new()
+	let empty=p.as_slice().take(0)
+	if ses_edit_literal(p: p.as_slice(),derives: empty,sites: empty,fields: fields.as_slice(),origins: empty,bytes: b"",theme: b"",names: b"",property: b"",written: b"",edit views: view.as_mut_slice())!=0: return false
+	if ses_edit_literal(p: p.as_slice(),derives: empty,sites: empty,fields: fields.as_slice().take(3),origins: empty,bytes: b"",theme: b"",names: b"",property: b"",written: b"",edit views: view.as_mut_slice())!= -1: return false
+	if ses_edit_literal(p: p.as_slice(),derives: empty,sites: fields.as_slice().take(1),fields: fields.as_slice(),origins: empty,bytes: b"",theme: b"",names: b"",property: b"",written: b"",edit views: view.as_mut_slice())!= -1: return false
+	if ses_edit_literal(p: p.as_slice(),derives: empty,sites: empty,fields: fields.as_slice(),origins: empty,bytes: b"",theme: b"",names: b"",property: b"",written: b"x",edit views: view.as_mut_slice())!= -1: return false
+	if ses_edit_origin_matches(origins: fields.as_slice(),names: b"width",property: b"width",line: 0,col: 0,site: 0,count: 1,ordinal: 0): return false
+	fields[3]=5
+	return ses_edit_origin_matches(origins: fields.as_slice(),names: b"width",property: b"width",line: 0,col: 0,site: 0,count: 1,ordinal: 0)
+
+pub fn test_ses_edit_bound_bytes() -> bool:
+	var p: FixedArray[u32,18]=fixed_new()
+	for i in 0..<7: p[i]=12
+	for i in 7..<10: p[i]=16
+	p[10]=18
+	p[11]=18
+	p[15]=6
+	p[16]=6
+	p[17]=1
+	let bytes=b"\x02\x00\x00\x00\x00\x28"
+	var blank: FixedArray[u32,1]=fixed_new()
+	let empty=blank.as_slice().take(0)
+	if ses_edit_style_value(p: p.as_slice(),derives: empty,bytes:,theme: b"",at: 12,bit: 48): return false
+	p[17]=0
+	if not ses_edit_style_value(p: p.as_slice(),derives: empty,bytes:,theme: b"",at: 12,bit: 48): return false
+	p[15]=7
+	return not ses_edit_style_value(p: p.as_slice(),derives: empty,bytes:,theme: b"",at: 12,bit: 48)
+
+pub fn test_ses_edit_candidates_disjoint() -> bool:
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var authored: FixedArray[u32,5]=fixed_new()
+	nodes[0]=1
+	nodes[1]=7
+	nodes[2]=3
+	authored[0]=1
+	authored[1]=7
+	authored[2]=3
+	authored[4]=6
+	let name=b"\x01\x01\x00\x00\x00a"
+	if ses_edit_disjoint(nodes: nodes.as_slice(),authored: authored.as_slice(),expr: name,id: b"a",node: 0)!=0: return false
+	if ses_edit_disjoint(nodes: nodes.as_slice(),authored: authored.as_slice(),expr: name,id: b"b",node: 0)!=1: return false
+	authored[4]=7
+	if ses_edit_disjoint(nodes: nodes.as_slice(),authored: authored.as_slice(),expr: name,id: b"b",node: 0)!= -1: return false
+	authored[1]=6
+	return ses_edit_disjoint(nodes: nodes.as_slice(),authored: authored.as_slice(),expr: name,id: b"b",node: 0)==0

@@ -1,5 +1,4 @@
 """Run stock and K writers on isolated paths with private machine registries."""
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -108,24 +107,10 @@ def main():
                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     if mode=="k-only":
         return
-    rejected=[]
-    mutants=[]
-    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
-        old,new=seed.split("\t")
-        support,marker,owned=source.partition("// Session edit implementation")
-        assert marker and old in owned,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(support+marker+owned.replace(old,new,1)+"\n"+tests)
-        mutants.append((path,seed))
-    def reject(item):
-        path,seed=item
-        return run(laser,"test",path,"--json",reject=True),seed
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        for i,(command,seed) in enumerate(pool.map(reject,mutants)):
-            report[phase]["commands"].append(command)
-            rejected.append(seed)
-            print("refused",i+1,seed.split("\t")[0],flush=True)
-    report[phase]["rejected"]=rejected
+    from samples import verify
+    report[phase]["samples"]=verify()
+    from seeded import check as mutations
+    mutations(dest,source,tests,report[phase])
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 

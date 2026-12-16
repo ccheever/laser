@@ -21,6 +21,7 @@ prefixes={
     "exclusion": ("exclusion",),
     "style": ("style",),
     "literal": ("bound",),
+    "component": ("candidates",),
     "domain": ("domain",),
     "resolved": ("mapped","value"),
     "choice": ("choice",),
@@ -38,7 +39,11 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as d:
     tests="".join(cases)
     assert tests.count("pub fn test_")>1
     entry="sample.lsrk"
-    (dest/entry).write_text(src+"\n"+tests)
+    check=src+"\n"+tests
+    if "--fast" in sys.argv:
+        from subset import subset
+        check=subset(src,tests)
+    (dest/entry).write_text(check)
     result=subprocess.run([os.environ["LASER"],"test",entry,"--json"],cwd=d,
                           text=True,capture_output=True,env={**os.environ,"TMPDIR":d})
     try:

@@ -12,6 +12,12 @@ use exact_plan::NodesId;
 include!("views.rs");
 include!("theme.rs");
 include!("style.rs");
+#[cfg(adapted)]
+use exact_plan::ComponentUsesId;
+include!("choice_types.rs");
+include!("expression.rs");
+include!("candidate_input.rs");
+include!("target_cases.rs");
 #[cfg(not(adapted))]
 include!("derives.rs");
 include!("literal_input.rs");
@@ -107,6 +113,7 @@ pub fn cases() {
     domain_cases();
     style_cases();
     literal_cases();
+    component_target_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {

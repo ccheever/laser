@@ -281,3 +281,38 @@ output buffers. The runner compares the exact successful test names
 and records any test with no observed call. These filtered runs measure
 the adapter's reach. The unfiltered crate and dependent checks remain
 part of the session runner.
+
+## Component targets
+
+The compiler lends the eleven Contract plan tables, their code and
+string bytes, and source-map coordinates. Each authored ID carries
+its file rank, line, column and encoded expression. ses_edit_candidates
+walks the mounted nodes in resolver order, skips string declarations,
+rejects disjoint authored IDs and records the alias name and code span
+when available. Every six-word row requests details for one component
+use. The resolver can need a larger view loan even when no candidates
+survive. The adapter retries view and result shortages separately.
+
+ses_edit_component_target reads the argument rows and the optional
+static ID. The low word selects the literal or computed bucket, or
+zero for an exclusion. The upper word selects a one-based argument
+ordinal, or zero to keep the use head. Both alias spans and ordered
+buckets are checked by the target replay. The eleven Rust fixtures
+include four versions of the addressed Badge, an unrelated literal,
+a mutable argument, a declaration literal and computed expressions.
+The capture checks the plan and authored source in the same compile.
+
+## Targeted mutation checks
+
+The replay still runs all tests against the complete group before any
+targeted sweep. For each changed function, oracle/seeded.py first
+checks a smaller graph of the unchanged tests reaching that function.
+The command must pass before any refusal on that graph counts. A
+missing fast graph, rejected entry or surviving change falls through
+to the complete group replay. Each refusal records the failing tests.
+The cache key includes the compiler pin, all input K, vendor, recorded
+vectors, test scripts and the exact generated program and test source.
+Run python3 oracle/test_seeded.py for a small refusal and invalidation
+check. The same definition selection is available to kmutate with
+`--fast 'python3 oracle/sample.py SUBJECT --fast'`, alongside the
+ordinary full replay for the file.

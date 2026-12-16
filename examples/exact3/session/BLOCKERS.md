@@ -426,3 +426,13 @@ The first combined diagnostic build reported duplicate functions
 num_byte and num_char. The waits group already stages the same num
 writer. Editing now checks equality before using those definitions
 and retains both helpers in the standalone build.
+
+The component target replay hit the Lean cutpoint check in
+ses_edit_test_candidates on wasm32. Its counted loop read the
+six-word candidates, then a while loop walked the variable-width
+component replies. Moving the reply search to ses_edit_test_reply
+still left the counted scan in the fixture loader. I isolated that
+scan in ses_edit_test_buckets and advanced the cursor six words at a
+time. Both the 562-test and 745-test wasm32 replays then passed.
+I would prefer to keep the two loops beside the fixed scratch they
+read while retaining all span and bucket checks.

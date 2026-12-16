@@ -53,3 +53,7 @@ vendor/kernel/style/roles/role.lsrk
 vendor/kernel/style/types.lsrk
 style.lsrk
 literal.lsrk
+vendor/contract/cli/projection/alias.lsrk
+vendor/engine/core-eval/strings.lsrk
+vendor/engine/core-eval/wire.lsrk
+component.lsrk

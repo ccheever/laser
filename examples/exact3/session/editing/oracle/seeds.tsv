@@ -95,3 +95,7 @@ if op[1]==0: return true	if op[1]==0: return false
 if p[at]!=1 or written[index]==0: continue	if p[at]==1 or written[index]==0: continue
 if styles[j]!=bit: continue	if styles[j]==bit: continue
 if found and (fields[2]==4	if not found and (fields[2]==4
+and instruction[1]==2: continue	and instruction[1]!=2: continue
+if known and base_compare(a: value,b: id)!=0: return 0	if known and base_compare(a: value,b: id)==0: return 0
+if known and data[start]==1: return site+1	if known and data[start]==1: return site+2
+if which==0: return 1	if which==0: return 0

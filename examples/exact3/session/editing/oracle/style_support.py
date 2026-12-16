@@ -6,6 +6,8 @@ import shutil
 # Keep the owner declarations byte for byte. Select the needed definitions
 # at stage time just like the Debug writer and the CLI enclosing arm type.
 definitions={
+    "engine/core-eval/strings": ("CE_BAD","CE_SPACE"),
+    "engine/core-eval/wire": ("CE_WIDTH","ce_instruction"),
     "kernel/schema/rom": ("SC_ROM",),
     "kernel/schema/common": ("SC_NONE","sc_eq","sc_lower","sc_digit"),
     "kernel/schema/build/rows": ("sc_kind","sc_len","sc_child","sc_is","sc_field","sc_group","sc_row","sc_locate"),

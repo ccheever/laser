@@ -19,9 +19,10 @@ def install(tree):
     path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
+    src=src[:src.index("    pub(super) fn component_targets(")]+src[src.index("    pub(super) fn argument_edit("):]
     src=(src[:src.index("    fn nodes_at<")]+Path("oracle/adapter/nodes.rs").read_text()
          +Path("oracle/adapter/code.rs").read_text()+"}\n"+src[src.index("/// The compiler identifies which state"):])
-    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","exclusion","theme","style","literal_input","literal"))
+    projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","exclusion","theme","style","literal_input","literal","candidate_input","component_targets"))
     path.write_text(src[:src.index("/// The compiler identifies which state")]+projection+src[src.index("#[cfg(test)]"):])
 
 
@@ -81,6 +82,18 @@ def prepare_calls(tree):
     reference="impl Compiled<'_> {\n"+source[source.index("    fn reads_style_name("):source.index("/// The compiler identifies which state")]
     (examples/"stock_style.rs").write_text(reference)
     original+=reference
+    original+=parent[parent.index("fn may_name("):parent.index("type SourceFiles")]
+    original+="impl Compiled<'_> {\n"+source[source.index("    pub(super) fn component_targets("):source.index("    pub(super) fn argument_edit(")]+"}\n"
+    (examples/"candidate_input.rs").write_text(Path("oracle/adapter/candidate_input.rs").read_text())
+    trial=tests[tests.index("fn compiled_prop_edits_only_rewrite_the_addressed_use()"):]
+    body=trial[trial.index("    for body in ["):trial.index("        std::fs::write(&path, &src)")]
+    targets=Path("oracle/target_cases.rs").read_text()
+    targets=targets.replace("    for (source, ids) in programs {",body+'        programs.push((src,vec!["a","b","absent"]));\n    }\n    for (source, ids) in programs {')
+    for name in ("derived_component_ids_do_not_shadow_an_unrelated_literal", "a_computed_component_id_names_its_argument_and_the_whole_call"):
+        program=tests[tests.index("fn "+name+"()"):]
+        code=program[program.index("    let source = r#"):program.index("    std::fs::write(")]
+        targets=targets.replace("    for (source, ids) in programs {",code+'    programs.push((source.to_owned(),vec!["save","a","b","badge-b"]));\n    for (source, ids) in programs {')
+    (examples/"target_cases.rs").write_text(targets)
     original+="impl Compiled<'_> {\n"+source[source.index("    pub(super) fn literal("):source.index("    fn reads_style_name(")]+"}\n"
     section=tests[tests.index("fn seeded_compiler_readers_cannot_be_replaced_as_literals()"):]
     design=section[section.index("    fs::write("):section.index("    let mut failures =")]
