@@ -1,11 +1,20 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
+support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
-bypassed=["Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Balance admission, forced prefixes and choice validation","Soft hyphen following class, visibility and displacement"]
+bypassed=["Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Balance admission, forced prefixes and choice validation","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
 mutations=[]
+def slots(engine):
+    path=engine/"items.rs"
+    path.write_text(path.read_text()+"""
+impl Cell {
+    pub(crate) fn selection_bits(self) -> u32 { self.ch_and_tag }
+}
+""")
+
 def observe(engine):
+    slots(engine)
     p=engine/"lines.rs"
     manifest=engine.parent/"Cargo.toml"
     manifest.write_text(manifest.read_text()+'\n[dev-dependencies]\nlibm = "=0.2.16"\n')
@@ -56,6 +65,7 @@ def platform_error(base):
     assert pos==len(data) and count>0
     return dict(operation="tab rem_euclid",libm="0.2.16",inputs=count,different=changed,max_output_ulp=maximum)
 def stage(engine):
+    slots(engine)
     adapter=folder/"adapter"
     def edit(name,a,b,source,anchor=""):
         p=engine/(name+".rs")
@@ -79,10 +89,13 @@ def stage(engine):
 """)
     edit("lines/balance","                chosen.len() ==", '                "invalid balanced', """                engine_k::te_balanced(&chosen.iter().map(|&i|i as u64).collect::<Vec<_>>(),self.greedy.len()as u64,candidates.len()as u64).unwrap(),
 """)
-    edit("lines/hyphen","    let following = if same_text","    Some((end, following))","""    let following=match engine_k::te_following(same_text,trailing_item,same_start,hanging).unwrap(){
-        0=>Following::WithinText,1=>Following::HangingItem,2=>Following::TrailingItem,3=>Following::Hidden,_=>unreachable!()
-    };
-""")
+    edit("lines/hyphen","    let style = flow.style(cell);","\n}",(adapter/"following.rs").read_text())
+    edit("lines/hyphen","    p.spaced_hyphen(start, end)", "\n}", """    let target=p.spaced_hyphen(start,end).map(|h|h.cell as u32);
+    engine_k::te_hidden_piece(cell as u32, target.unwrap_or(u32::MAX),
+        p.styles[p.flow.style(cell)].white_space as u32,
+        p.bidi.level(cell.wrapping_sub(1)).unwrap_or(255) as u32,
+        p.bidi.level(cell+1).unwrap_or(255) as u32).unwrap()""")
+    edit("lines/hyphen","        let space = self.cell + 1;", "\n    }",(adapter/"extension.rs").read_text())
     edit("lines/hyphen","        match self {","    }\n}", "        engine_k::te_shows(self as u32,through_spaces,available).unwrap()\n","impl Following")
     edit("lines/hyphen","    cell + 1 < end", "\n}", """    let more=cell+1<end;
     let extra=if more{p.prefix[end]-p.prefix[cell+1]}else{0.};
@@ -105,5 +118,11 @@ mutations=[
  ("trailing","if trailing: return 2","if trailing: return 3"),
  ("hanging","not start and hanging","start and hanging"),
  ("visibility","kind==1 and not lu_fits","kind==1 and lu_fits"),
+ ("kept","blank and mode==5","blank and mode==4"),
+ ("joined","s.level==level","s.level!=level"),
+ ("outside","if te_slot_outside(row):","if not te_slot_outside(row):"),
+ ("piece","before==after","before!=after"),
+ ("gap","level!=255 and (level&1)!=0","level!=255 and (level&1)==0"),
+ ("advance","if base==1: advance","if base==0: advance"),
  ("displace","word+extra","word-extra"),
 ]

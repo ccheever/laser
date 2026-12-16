@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 text/engine/src/lines.rs,1211,src,partial,3,selection/lines.lsrk,"K base direction, tab advances, candidate action, edge contributions and settled offers. Rust owns jobs, exclusions and style admission."
-text/engine/src/lines/hyphen.rs,157,src,partial,3,selection/hyphen.lsrk,"K classifies following text, visibility and displaced decorations. Rust supplies item and bidi context."
+text/engine/src/lines/hyphen.rs,157,src,complete,3,selection/hyphen.lsrk shared/flow.lsrk flow/whitespace.lsrk,"K scans flow and decides following, visibility, hidden piece, signed extension and displacement. Prepared and shape providers retain glyph handles."
 text/engine/src/lines/balance.rs,215,src,partial,3,selection/balance.lsrk,"K filters candidates, accumulates force increments and validates the chosen ends. Rust schedules the host selector."
 text/engine/src/lines/tests.rs,267,test,partial,3,selection/lines.lsrk,Fitting and overflow cases reach K. Direction runs in K. Direct paint progress also uses Rust state.
 text/engine/tests/place_rule.rs,212,test,partial,3,selection/lines.lsrk selection/hyphen.lsrk,The place-rule layouts run through the K candidate and offer decisions. Some assertions target Rust context queries.

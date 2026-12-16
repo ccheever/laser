@@ -9,15 +9,15 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 103,
-          "residual": 5
+          "approved": 214,
+          "residual": 55
         },
         "wasm32": {
-          "approved": 103,
-          "residual": 5
+          "approved": 214,
+          "residual": 55
         }
       },
-      "wasm": 37,
+      "wasm": 43,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -49,9 +49,15 @@
         "$LASER test trailing.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test hanging.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test visibility.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test kept.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test joined.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test outside.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test piece.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test gap.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test advance.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test displace.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 37,
+      "passed_per_arm": 43,
       "mutations_refused": {
         "direction": 1,
         "tab": 3,
@@ -66,20 +72,26 @@
         "final": 3,
         "greedy": 1,
         "prefix": 1,
-        "trailing": 1,
-        "hanging": 1,
+        "trailing": 3,
+        "hanging": 5,
         "visibility": 1,
+        "kept": 2,
+        "joined": 3,
+        "outside": 5,
+        "piece": 2,
+        "gap": 2,
+        "advance": 2,
         "displace": 1
       },
       "vectors": {
         "offers": 460,
         "choices": 6836,
-        "hyphens": 100
+        "hyphens": 616
       },
       "sha256": {
         "offers": "bf4e0a81a05e848d04a95d26edba1c99897090808f4af259d3e4a0babe66bd42",
         "choices": "de1e4f8ca6a405629cd33a69244c7483acc6481c76d9fc7191d694dbe75301a6",
-        "hyphens": "b3c5547fd117b74e062af8b98fded02ef1a002c057a56c9b810d5efbde7676b6"
+        "hyphens": "7ef0b95e51195d70984458743b17483f73030ef568f48981d0f98ad588516399"
       },
       "platform": {
         "operation": "tab rem_euclid",
@@ -90,14 +102,21 @@
       }
     },
     "3": {
-      "extra": {},
+      "extra": {
+        "faults": {
+          "private_sha256": "c9677a2c155c90f1c5e405017a1ae53b9bda82fc857918ffce61def9337e76a8"
+        }
+      },
       "native": {
         "successful": [
           "te_balance_kind",
           "te_balanced",
           "te_candidate",
           "te_displace",
-          "te_following",
+          "te_extension",
+          "te_hidden_piece",
+          "te_hyphen_open",
+          "te_hyphen_step",
           "te_line_direction",
           "te_offer",
           "te_shows",
@@ -108,7 +127,9 @@
           "te_balanced",
           "te_candidate",
           "te_displace",
-          "te_following",
+          "te_extension",
+          "te_hyphen_open",
+          "te_hyphen_step",
           "te_line_direction",
           "te_offer",
           "te_shows",
@@ -122,7 +143,9 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --offline --locked -p exact-text --lib selection_private)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --offline --locked -p exact-text --lib selection_private)"
       ],
       "tests": {
         "exact-text": {
@@ -137,7 +160,7 @@
       "bypassed": [
         "Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions",
         "Balance admission, forced prefixes and choice validation",
-        "Soft hyphen following class, visibility and displacement"
+        "Soft hyphen scan, visibility, hidden piece, selection extension and displacement"
       ]
     }
   }

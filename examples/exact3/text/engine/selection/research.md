@@ -18,3 +18,15 @@ including the native call on every offer. The Rust control varied from
 5.52 to 6.88 ms. Both paths had 1,654,784 bytes peak process RSS.
 The measurement includes startup memory and does not isolate allocation.
 No speed or memory advantage is established.
+
+The discretionary cursor needs one positioned cell at a time and no
+allocation. The same-item query includes style equality and an edge
+search. Once the first space belongs to the original item, comparing
+later cells to the original also covers the first space. A later
+mismatch must preserve the original start decision. Passing a compact
+slot let this reuse flow's outside predicate and phase two unchanged.
+The private probe compares hidden-piece and extension results with
+stock Rust after running the unmodified suites. The original witness
+manifest failed with `missing native K return: te_following` because
+the new K scan now calls it directly. The manifest tracks the scan
+open and step instead. The same classifier vectors remain.

@@ -2,7 +2,9 @@ te_balance_kind
 te_balanced
 te_candidate
 te_displace
-te_following
+te_hyphen_open
+te_hyphen_step
+te_extension
 te_offer
 te_shows
 te_tab_advance

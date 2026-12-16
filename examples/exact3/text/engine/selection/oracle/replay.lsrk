@@ -29,9 +29,40 @@ fn te_check_choices(row: Slice[u8]) -> bool:
 	return te_balanced(chosen: data.as_slice().take(n), count: as_u64(count), limit: as_u64(limit))==(row.read_u32_le(8)!=0)
 
 fn te_check_hyphens(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
 	let op=row.read_u32_le(0)
 	let a=row.read_u32_le(4)
 	let expected=row.read_u32_le(8)
+	if op==3:
+		var s=te_hyphen_open(1)
+		var pos: u32=12
+		while pos<=row.len:
+			let terminal=pos==row.len
+			var packed: u32=0
+			var mode: u32=0
+			var same=false
+			var opens=false
+			var level: u32=255
+			if not terminal:
+				packed=row.read_u32_le(pos)
+				mode=row.read_u32_le(pos+4)
+				same=row.read_u32_le(pos+8)!=0
+				opens=row.read_u32_le(pos+12)!=0
+				level=row.read_u32_le(pos+16)
+			let slot=TeFlowSlot(index: s.end, byte: 0, packed:)
+			let k=te_hyphen_step(edit s:, row: slot, terminal:, mode:, same:, opens:, level:)
+			if k!=5: return k==expected and (k==4 or s.end==a)
+			pos+=20
+		return false
+	if op==4:
+		return te_hidden_piece(cell: a, target: row.read_u32_le(12), mode: row.read_u32_le(16), before: row.read_u32_le(20), after: row.read_u32_le(24))==(expected!=0)
+	if op==5:
+		let available=f64_from_bits(row.read_u64_le(36))
+		let start=f64_from_bits(row.read_u64_le(44))
+		let stop=f64_from_bits(row.read_u64_le(52))
+		let ext=te_extension(kind: a, before: 1.0, available:, start:, stop:, width: 1.0078125, base: row.read_u32_le(12), level: row.read_u32_le(16), first: as_u64(row.read_u32_le(60)), last: as_u64(row.read_u32_le(64)))
+		if ext.present!=expected or ext.first!=as_u64(row.read_u32_le(20)) or ext.last!=as_u64(row.read_u32_le(24)): return false
+		return as_u32(ext.advance)==row.read_u32_le(28) and as_u32(ext.gap)==row.read_u32_le(32)
 	if op==0: return te_shows(kind: a, through: f64_from_bits(row.read_u64_le(12)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
 	if op==1: return te_following(same: (a&1)!=0, trailing: (a&2)!=0, start: (a&4)!=0, hanging: (a&8)!=0)==expected
 	return te_displace(more: a>1, opens: false, word: f64_from_bits(row.read_u64_le(12)), extra: f64_from_bits(row.read_u64_le(28)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
@@ -42,3 +73,17 @@ fn test_te_offer_capacity() -> bool:
 	let invalid=te_offer(row: data.as_slice(),soft: true,hyphen: false)
 	if invalid==invalid: return false
 	return not te_displace(more: true, opens: true, word: 2.0, extra: 1.0, available: 2.0)
+
+@export_abi
+fn test_te_selection_hyphen_protocol() -> bool:
+	var s=te_hyphen_open(0)
+	var row=TeFlowSlot(index: 0, byte: 1, packed: 32)
+	if te_hyphen_step(edit s:, row:, terminal: false, mode: 0, same: true, opens: false, level: 0)!=6: return false
+	row.index=1
+	if te_hyphen_step(edit s:, row:, terminal: false, mode: 6, same: true, opens: false, level: 0)!=6: return false
+	if te_hyphen_step(edit s:, row:, terminal: false, mode: 0, same: true, opens: false, level: 256)!=6: return false
+	if te_hyphen_step(edit s:, row:, terminal: true, mode: 0, same: true, opens: false, level: 0)!=3: return false
+	if te_hyphen_step(edit s:, row:, terminal: true, mode: 0, same: true, opens: false, level: 0)!=6: return false
+	var last=te_hyphen_open(0xfffffffe)
+	row.index=0xffffffff
+	return te_hyphen_step(edit s: last, row:, terminal: false, mode: 0, same: true, opens: false, level: 0)==6
