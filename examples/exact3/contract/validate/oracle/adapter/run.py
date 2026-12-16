@@ -44,16 +44,6 @@ def add_lock_dependency(lock,package,dependency):
 dev={'validate':('contract','contract = { path = "../cli" }'),'certify':('serde_json','serde_json = "1"')}[p]
 (base/'Cargo.toml').write_text((original/'Cargo.toml').read_text()+'\n[dev-dependencies]\n'+dev[1]+'\n')
 (work/'Cargo.lock').write_text(add_lock_dependency((tree/'Cargo.lock').read_text(),'contract-'+p,dev[0]))
-if p=='validate':
-    shell=lib[lib.index('#[derive'):lib.index('impl PlanValidationReport')]
-    if (here/'dag.rs').exists():
-        shell='pub mod dag;\n'+shell
-        dag=(original/'src/dag.rs').read_text()
-        body=(here/'dag.rs').read_text()
-        if sys.argv[1:]==['poison']:body=instrument(body)
-        (src/'dag.rs').write_text(dag[dag.index('use std'):dag.index('pub struct DagArena')]+body)
-else:
-    shell=lib[lib.index('#[derive'):lib.index('#[derive(Default)]')]
 # R9 per entry: in the poison build every public fn of the adapter names
 # itself on entry, and the binding skips K for calls made under the entry
 # named by PORT_R9_ENTRY (none when unset). PORT_R9_IMMUNE leaves one entry
@@ -72,6 +62,16 @@ def instrument(text):
     for name,at in reversed(entries(text)):
         text=text[:at+1]+f' let _r9 = bindings::r9_enter("{name}");'+text[at+1:]
     return text
+if p=='validate':
+    shell=lib[lib.index('#[derive'):lib.index('impl PlanValidationReport')]
+    if (here/'dag.rs').exists():
+        shell='pub mod dag;\n'+shell
+        dag=(original/'src/dag.rs').read_text()
+        body=(here/'dag.rs').read_text()
+        if sys.argv[1:]==['poison']:body=instrument(body)
+        (src/'dag.rs').write_text(dag[dag.index('use std'):dag.index('pub struct DagArena')]+body)
+else:
+    shell=lib[lib.index('#[derive'):lib.index('#[derive(Default)]')]
 poison=sys.argv[1:]==['poison']
 adapter_files=[f for f in ('lib.rs','dag.rs') if (here/f).exists()]
 names=[n for f in adapter_files for n,_ in entries((here/f).read_text())]
@@ -88,7 +88,7 @@ if poison:
     answer='[1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]' if p=='certify' else '[]'
     for head in [h for h in (f'pub fn {prefix}_run(',f'pub fn {prefix}_resume(') if h in bindings]:
         at=bindings.index('{',bindings.index(head))+1
-        bindings=bindings[:at]+f'\n    if r9_poisoned() {{ let skip: &[u8] = &{answer}; d[..skip.len()].copy_from_slice(skip); return Ok(skip.len() as u32); }}'+bindings[at:]
+        bindings=bindings[:at]+f'\n    if super::r9_poisoned() {{ let skip: &[u8] = &{answer}; d[..skip.len()].copy_from_slice(skip); return Ok(skip.len() as u32); }}'+bindings[at:]
     bindings+='''
 thread_local! {
     static R9_STACK: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -142,6 +142,11 @@ def compare_public(strict=True,env=env):
         shutil.copy(here.parent/'arb.rs',examples/'arb.inc')
     source=(here.parent/'main.rs').read_text()
     expected=(d/'vectors.txt').read_text().splitlines()
+    # The example runs in the dev profile, with overflow checks: compare
+    # the harvest made there, not the one made without them (`wrap`).
+    wrapped=d/'vectors-wrap.txt'
+    if wrapped.exists():
+        expected=expected[:len(expected)-len(wrapped.read_text().splitlines())]
     if p=='certify':
         # The private solver and the standalone dependency have no public
         # entry in this crate. Their full vectors run through cc_run.
