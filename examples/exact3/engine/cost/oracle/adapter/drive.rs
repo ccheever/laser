@@ -63,62 +63,81 @@ fn argument(op: u8) -> String {
     let n = ffi::ec_argument(op, &mut buf).unwrap();
     String::from_utf8(buf[..n as usize].to_vec()).unwrap()
 }
-fn changed(r: &Revision) -> u32 {
-    let mut rows: Vec<_> = r.nodes.iter().map(|n| n.node as u64).collect();
-    struct Visit<'a>(&'a Revision, &'a mut Vec<u64>);
+fn changes(r: &Revision) -> Vec<ffi::EcChange> {
+    let mut rows: Vec<_> = r
+        .nodes
+        .iter()
+        .map(|n| ffi::EcChange {
+            key: n.node as u64,
+            ..Default::default()
+        })
+        .collect();
+    struct Visit<'a>(&'a Revision, &'a mut Vec<ffi::EcChange>);
     impl exact_scene::Visit for Visit<'_> {
         fn side<R: exact_scene::Side>(&mut self) {
-            let tag = if R::BY_NODE { 1u64 } else { 2 };
-            self.1.extend(
-                R::rows(self.0)
-                    .iter()
-                    .map(|row| (tag << 32) | row.key() as u32 as u64),
-            );
+            self.1
+                .extend(R::rows(self.0).iter().map(|row| ffi::EcChange {
+                    source: 1,
+                    by_node: R::BY_NODE as u32,
+                    key: row.key() as u64,
+                    ..Default::default()
+                }));
         }
     }
     exact_scene::each_side(&mut Visit(r, &mut rows));
-    rows.extend(
-        r.removals
-            .iter()
-            .map(|r| ((3 + r.table as u64) << 32) | r.key as u32 as u64),
-    );
-    ffi::ec_changed(&rows, &mut vec![0; 2 * rows.len()]).unwrap()
+    rows.extend(r.removals.iter().map(|r| ffi::EcChange {
+        source: 2,
+        table: r.table,
+        key: r.key as u64,
+        ..Default::default()
+    }));
+    rows
 }
 
 pub(crate) fn present<E: Engine>(e: &mut E, s: &mut Snapshot, sample: &mut Sample) {
-    let mut completed = 0;
-    while ffi::ec_present(completed).unwrap() {
+    let mut state = [ffi::EcDrain {
+        bytes: sample.bytes as u64,
+        changed: sample.changed as u64,
+        revisions: sample.revisions as u64,
+        ..Default::default()
+    }];
+    let mut pubs = [0; 128];
+    let mut ops = [0; 4];
+    while ffi::ec_present(state[0].completed).unwrap() {
         let result = sample.phase(&label(b'V'), || e.take_revision().unwrap());
-        let (bytes, k) = result
+        let (bytes, rows) = result
             .as_ref()
-            .map(|r| (r.size() as u64, changed(r)))
+            .map(|r| (r.size() as u64, changes(r)))
             .unwrap_or_default();
-        let mut totals = [
-            sample.bytes as u64,
-            sample.changed as u64,
-            sample.revisions as u64,
-        ];
-        let op = ffi::ec_batch(
+        let n = ffi::ec_drain(
             result.is_some(),
             sample.blocked,
-            false,
             bytes,
-            k,
-            &mut totals,
+            &rows,
+            &mut vec![0; rows.len()],
+            &mut vec![0; rows.len() * 2],
+            &mut state,
+            &mut pubs,
+            &mut ops,
         )
         .unwrap();
-        [sample.bytes, sample.changed, sample.revisions] = totals.map(|x| x as usize);
-        let mut ops = [0; 6];
-        let n = ffi::ec_publication(op, &mut ops).unwrap();
+        if n == 0 {
+            let [v] = state;
+            sample.bytes = v.bytes as usize;
+            sample.changed = v.changed as usize;
+            sample.revisions = v.revisions as usize;
+            sample
+                .publications
+                .extend(pubs[..v.count as usize].iter().map(|&x| x as usize));
+            return;
+        }
         for step in &ops[..n as usize] {
             match step {
-                b'0' => sample.publications.push(0),
                 b'a' => s.apply(result.as_ref().unwrap()).unwrap(),
-                b'p' => sample.publications.push(k as usize),
                 b'k' => {
                     let again = sample.phase(&label(b'K'), || e.take_revision().unwrap());
                     assert_eq!(
-                        ffi::ec_batch(again.is_some(), true, true, 0, 0, &mut totals).unwrap(),
+                        ffi::ec_batch(again.is_some(), true, true, 0, 0, &mut [0; 3]).unwrap(),
                         0,
                         "a take before its acknowledgement"
                     );
@@ -137,10 +156,6 @@ pub(crate) fn present<E: Engine>(e: &mut E, s: &mut Snapshot, sample: &mut Sampl
                 _ => unreachable!(),
             }
         }
-        if op == 0 {
-            return;
-        }
-        completed += 1;
     }
     panic!("publication never settles; bound the fill");
 }

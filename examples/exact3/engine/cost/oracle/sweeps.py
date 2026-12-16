@@ -29,7 +29,10 @@ def inputs(name, prior):
         uses.update(extra)
     tests = {n for n in uses if n.startswith('test_ec_')}
     if prior:
-        tests = set(prior['tests']) | {n for n in tests if deps[n] & module}
+        # A new test mentioning a shared sentinel (e.g. EC_SHORT) does
+        # not exercise its defining module's functions.
+        direct = {n for n in module if not defs[n].startswith(('const ', 'pub const '))}
+        tests = set(prior['tests']) | {n for n in tests if deps[n] & direct}
     assert tests
     selected = {n:defs.get(n) for n in sorted(tests)}
     return dict(source_sha256=sha(k),tests=sorted(tests),

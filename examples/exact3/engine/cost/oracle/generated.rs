@@ -37,6 +37,19 @@ fn number(x: u64) -> f32 {
     }
 }
 
+fn double(x: u64, index: u32) -> f64 {
+    match index & 15 {
+        0 => 0.,
+        1 => -0.,
+        2 => f64::INFINITY,
+        3 => f64::NEG_INFINITY,
+        4 => f64::NAN,
+        5 => f64::from_bits(1),
+        6 => 1.,
+        _ => f64::from_bits(x),
+    }
+}
+
 fn phase(bytes: &[u8]) -> (u32, [u32; 4]) {
     let bad = (2, [0; 4]);
     match bytes.first() {
@@ -103,6 +116,64 @@ fn reports(text: &str, r: u64, i: u32) {
         stock::same(&a, &c),
         port::same(&b, &d),
         "same i={i} text={text:?}"
+    );
+}
+
+// The same node union as batch(), with full-width Scene keys, both
+// values of Side::BY_NODE, non-Node removals and repeated low words.
+fn drain(r: u64, i: u32) {
+    let mut rows = [ffi::EcChange::default(); 6];
+    let mut ids = std::collections::BTreeSet::new();
+    for (j, row) in rows.iter_mut().enumerate() {
+        let x = r.rotate_left(7 * j as u32);
+        row.source = j as u32 % 3;
+        row.table = (x & 3) as u32;
+        row.by_node = ((x >> 4) & 1) as u32;
+        row.key = (x & 0xffff_ffff_0000_0007) | (r & 0xffff_fff8);
+        if row.source == 0
+            || (row.source == 1 && row.by_node != 0)
+            || (row.source == 2 && row.table == 0)
+        {
+            ids.insert(row.key as u32);
+        }
+    }
+    let mut state = [ffi::EcDrain::default()];
+    let mut pubs = [42; 128];
+    let mut ops = [0; 4];
+    let found = i % 7 != 0;
+    let blocked = i % 2 == 0;
+    let n = ffi::ec_drain(
+        found,
+        blocked,
+        r,
+        &rows,
+        &mut [0; 6],
+        &mut [0; 12],
+        &mut state,
+        &mut pubs,
+        &mut ops,
+    )
+    .unwrap();
+    let want: &[u8] = if !found {
+        b""
+    } else if blocked {
+        b"akcf"
+    } else {
+        b"acf"
+    };
+    assert_eq!(&ops[..n as usize], want);
+    let k = if found { ids.len() as u32 } else { 0 };
+    assert_eq!(pubs[0], k);
+    assert_eq!(pubs[1], if found && blocked { 0 } else { 42 });
+    assert_eq!(
+        state[0],
+        ffi::EcDrain {
+            bytes: if found { r } else { 0 },
+            changed: k as u64,
+            revisions: found as u64,
+            completed: 1,
+            count: 1 + (found && blocked) as u32,
+        }
     );
 }
 
@@ -173,6 +244,21 @@ pub fn compare() {
             "styled i={i} {text:?} {size:?} {offer:?}"
         );
         reports(&text, r, i);
+        drain(r, i);
+        let ratio = double(r, i);
+        let bound = double(r.rotate_right(13), i >> 4);
+        let old = (i & 4096 != 0).then(|| double(r.rotate_right(31), i >> 8));
+        assert_eq!(
+            stock::law(ratio, bound, old),
+            port::law(ratio, bound, old),
+            "law {i} {ratio:?} {bound:?} {old:?}"
+        );
+        let empty = r % 30000;
+        let b = if i % 2 == 0 { r } else { r.rotate_right(17) };
+        assert_eq!(
+            stock::calibration(empty, r, b),
+            port::calibration(empty, r, b)
+        );
 
         let bytes = text.as_bytes();
         let raw = r.to_le_bytes();
@@ -272,6 +358,6 @@ pub fn compare() {
     println!(
         "{}",
         json!({"plain":done,"styled":done,"summary_report":done,"same_frame":done,
-        "name":done,"raw_utf8":done,"work":done,"row_text":done,"phase_cursor":done})
+        "name":done,"raw_utf8":done,"work":done,"row_text":done,"phase_cursor":done,"law":done,"calibration":done,"drain":done})
     );
 }

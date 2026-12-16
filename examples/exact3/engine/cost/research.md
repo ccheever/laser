@@ -128,8 +128,20 @@ record holds a size, a byte count and the run's text. K validates each
 run independently, selects the first style, interprets width offers
 and counts scalars or bytes as the original does. Even a split UTF-8
 sequence that would become valid on concatenation is refused.
-The adapter converts K output to the required serde_json Value.
+The adapter converts K constructors to the required serde_json Value.
+ec_values_report runs aggregation, serialization and decoding in K.
+The second pass costs a scan but keeps a single schema and checks the
+same JSON that the byte vectors cover. ec_values uses base_pull for
+structure and numbers and base_unquote for strings. Report nesting is
+bounded by the schema, with one object, an array and a phase object.
+The caller lends one EcValue slot per field name and per value.
 The manifest lists toml. No source in this crate calls it.
+
+The Rust visitor only transports node, side and removal facts. ec_project
+selects the node sides and truncates keys. ec_drain owns the deduplication
+step, counters, termination and publication slots. At most 64 iterations
+can publish two counts apiece. The last empty take is included. Scratch
+is discarded if apply, the blocked probe or acknowledgement fails.
 
 K emits the request order for setup, actions, publication and cleanup.
 A blocked publication probes once before acknowledgement. The frame is
@@ -173,7 +185,7 @@ The host reads the process and clock and retains the opaque result.
 
 ## Shared dependencies and build
 
-The 513a16a27 merge supplied snapshot 006. The unchanged base files under
+The e8e8008207 merge supplied snapshot 007. The unchanged base files under
 vendor provide UTF-8, integer and float output, JSON quoting and map64.
 The new map replaced local probing. A scratch bucket now takes two u64
 words. Median needs only the input vector, so the stable permutation
@@ -182,9 +194,9 @@ Local helpers write into bounded slices, pack fixed-width fields,
 convert unsigned charges to f64 and compute the font's positive ceil.
 The unchanged Engine API model supplies verdict tags. The vendored
 Scene snapshot covers Node, Text and Refresh. Rust still applies
-revisions for the full catalogue, projects tagged rows for K and
+revisions for the full catalogue, lends raw Scene facts and
 compares concrete Tables. The missing snapshot operations affect ten
-of 404 lines in lib.rs. The 55 vendored K files match their owners.
+of 404 lines in lib.rs. The 56 vendored K files match their owners.
 
 Contract CLI has a shared schema and rendering functions. Its lib.rs
 driver is untouched. The stand-in in fixture.lsrk specializes the one

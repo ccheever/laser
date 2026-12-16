@@ -10,13 +10,13 @@ file. [Evidence](evidence.json) includes the failure output on both paths.
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
 | Font, Platform::measure, StyledPlatform::measure | ec_plain, ec_font, ec_styled, ec_metrics | Stateless. Borrow UTF-8 runs synchronously and publish three f32 results. The first run supplies size. |
-| counter::Cost, instructions, ns, Default, Clone | EcCost | Two u64 values copied by value. |
+| counter::Cost, instructions, ns, Default, Clone | EcCost | Shared K record. The Rust public type aliases its generated binding. |
 | counter::marked, measured, reexported Cost | ec_bracket, ec_measure, ec_counter, ec_marked | K checks readings and bills one closure. The host supplies process readings, clock and closure. |
 | BLOCKED | EC_BLOCKED | Immutable phase text. |
 | Sample, Default, Clone | EcSample | K totals the scalar counters. Rust constructs and clones the boundary object and owns its vectors and scene objects. |
-| Sample.blocked, publications, frames, phases, bytes, body_bytes, changed, revisions | ec_batch, ec_publication, ec_present, ec_phase | Publish counts after applying a revision, take again when blocked, capture a frame after acknowledgement. Setup samples expire at settle. body_bytes stays at its default. |
+| Sample.blocked, publications, frames, phases, bytes, body_bytes, changed, revisions | ec_drain, ec_project, ec_batch, ec_publication, ec_present, ec_phase | Publish counts after applying a revision, take again when blocked, capture a frame after acknowledgement. Setup samples expire at settle. body_bytes stays at its default. |
 | Sample.reads, writes, read_names, write_names, texts, url | ec_finish, ec_name | The host transfers ordered turn names and final snapshot text and URL to the result. |
-| Sample::cost, median, summary | ec_cost, ec_median, ec_summary, ec_report | K owns accumulators and order statistics. The caller lends phase rows and receives the summary. |
+| Sample::cost, median, summary | ec_cost, ec_median, ec_summary, ec_report, ec_values_report | K owns accumulators and order statistics. The caller lends phase rows and receives the summary. |
 | run, run_with | ec_run, ec_next, ec_event, ec_argument, ec_method, ec_work, ec_verdict, ec_reply_kind | K selects setup, turn, phase boundaries, replies, draining and final collection. Engine owns tickets and revisions, Snapshot owns applied state. |
 | same | ec_frame, ec_same | K checks frame counts and URLs and terminates on the first mismatch. Scene supplies each opaque table equality. K compares length-prefixed final texts and URL. |
 | ceiling, law, RATIO_NOISE, calibration | ec_ceiling, ec_law, EC_NOISE, ec_calibration, ec_error | K returns an ordered refusal or success. |
@@ -34,10 +34,14 @@ reallocation keeps the old block. A refusal ends a drive at the rejecting
 operation. Discard unpublished output on a trap and treat its charge as
 unknown. The test-only core_engine constructor opens the pinned Rust plan.
 
-The K report writer borrows validated strings and returns UTF-8 JSON.
-The Rust adapter converts that result to the public serde_json::Value.
+K computes summary statistics, writes the report, then uses base_pull
+and base_unquote to decode it to EcValue records. The adapter constructs
+the public serde_json::Value from those records. Only K knows the fields,
+string escapes, numeric rules and child counts.
 K also selects and emits list bodies, deduplicates revision keys and
-checks row witnesses. The host still projects generic side tables,
+checks row witnesses. The Scene visitor lends raw EcChange records to
+ec_drain. K filters sides, projects IDs, updates EcDrain and publishes
+counts. Rust still calls Engine and Snapshot, compares Scene Tables,
 gathers text and journal entries, materializes replies and holds the
 positioned press measurement callbacks. The Rows fixture is specialized
 to this one input. See [research](research.md) for the open gaps.

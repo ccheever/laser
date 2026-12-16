@@ -132,7 +132,7 @@ fn main() {
     let a = port::Sample::default();
     challenge("same", "ec_same", || port::same(&a, &a)).unwrap();
     challenge("cost", "ec_cost", || a.cost());
-    challenge("summary", "ec_report", || {
+    challenge("summary", "ec_values_report", || {
         port::summary(std::slice::from_ref(&a))
     });
     let plan = challenge("rows_plan", "ec_rows_plan", port::rows_plan);
@@ -197,7 +197,7 @@ fn main() {
         challenge("run", "ec_run", || {
             port::run(port::core_engine(&notes), 10, 1)
         });
-        challenge("run_with", "ec_run", || {
+        challenge("run_with", "ec_drain", || {
             port::run_with(port::core_engine(&notes), 10, 1, true)
         });
         challenge("rows_run", "ec_rows_run", || {
