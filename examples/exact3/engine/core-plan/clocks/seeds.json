@@ -1,0 +1,336 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "inputs_sha256": {
+    "../types.lsrk": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+    "check.sh": "e5c920880e10739cdc9306d69cd817efaa7b39dd8e9844e40c0e7954f7cd8ea6",
+    "format.lsrk": "e142eeff32c8b0cadabb89540d24d0497e9e0eea5d1a2eb421a5d277ff152168",
+    "live_time.lsrk": "73c08641afacae7260174cd1e2c60d852c64ac7e7095517c4687e67b234fb467",
+    "oracle/audit.lsrk": "dbdd273e598280ecb0f564fcfed8f47dab27ccb6fd27e6f48291fa40424b4d23",
+    "oracle/expect.lsrk": "552fac138ad72559b8f062bf7845b73b070262b730b3265d130d13771b32a34c",
+    "oracle/guards.lsrk": "c452bdd23feccdfad124d3c28d7ca3abdba0e416d5ffed2e0d90d179c491a1e9",
+    "oracle/loans.lsrk": "b10d488a9c39b1d7ecac1354a56904217051891cd9a97fda75464bdbd58ee84e",
+    "oracle/loans.py": "9794e18acdafa3b0af0060b3ede23dbc6bee0e359df1bf9a68d8192b98d1f87d",
+    "oracle/mutant.py": "5562654b5956f908e14aa778e4b0a1750216e40e61b2cf358161f9e509ff2261",
+    "oracle/mutate.sh": "4fe9ec01aca82cd07227f893f188beaf5da70fcd315fa61cbf5c99c6c605fcb9",
+    "oracle/pins.py": "07e493080131528a25a5c5b8fdb8d25a726e4cd7094c38be8a2e128a1eccd883",
+    "oracle/private.lsrk": "c74bc8399276d727c6c3fe420ff4e753860bbafbf3cd95be236c2378dd1f0aaf",
+    "oracle/regressions/live_time.lsrk": "73c08641afacae7260174cd1e2c60d852c64ac7e7095517c4687e67b234fb467",
+    "oracle/regressions/timers.lsrk": "de1f3cd15830d7ef42d3301e9350ef9c72c538a8495bc02b37f641046a3d1e82",
+    "oracle/replay.py": "fa49a41ba482af73612382571cfd229b8edbdd1bdb409b9e9a25fcbabf439bd2",
+    "oracle/schema.lsrk": "322166a6cc4cacddea1b5445b99200878edb28b974ed4c9b23b66441ca7a9c9d",
+    "oracle/survivors.py": "13f7370dddc66916de9e42b993fe9dd547841c7950b52d97d649a866f40a08d9",
+    "oracle/vectors.tsv": "081d9dd5c19f292e72cb5407cbfa55d8a66168722fff14f3a99910e96d994891",
+    "oracle/vendor.py": "72c1fe1daedce17f4c7be1434cc0f555671f3d6da42507f4d7ab84db0682a037",
+    "timers.lsrk": "de1f3cd15830d7ef42d3301e9350ef9c72c538a8495bc02b37f641046a3d1e82",
+    "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/006/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+    "vendor/base/006/libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+    "vendor/base/006/libm/remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+    "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/num/date.lsrk": "9537b86f6a9a5775c4dad9df4e6b779867e6f4e33c58aa359c1f5980a1e26c20",
+    "vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+    "vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85",
+    "compiler_pin": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+    "seeds.py": "6c2a81b5a8381e08d13c420531e6271fa8600772c61cce477934cfe84dbc235b"
+  },
+  "controls": [
+    "timers",
+    "live_time",
+    "format",
+    "all"
+  ],
+  "faults": {
+    "audit M1 countdown": {
+      "module": "live_time",
+      "sha256": "b4501e5094293803acfc361bed6cad6deea02d8dfee47aa7dea57da17beabed7",
+      "stage": "live_time",
+      "exit": 20,
+      "failed_test": "test_cp_clocks_stage54"
+    },
+    "audit M4 datetime": {
+      "module": "live_time",
+      "sha256": "163fe84eae6f4a633c70d4d427b017c96e2d76b9732d79e4e57fc984b1a732e3",
+      "stage": "live_time",
+      "exit": 14,
+      "failed_test": "test_cp_clocks_stage45"
+    },
+    "audit M6 NaN": {
+      "module": "live_time",
+      "sha256": "a9de84b2ee2a91564e31c4ce0496d26bbb97f828299140e8a0baeaba55c487f8",
+      "stage": "live_time",
+      "exit": 15,
+      "failed_test": "test_cp_clocks_stage48"
+    },
+    "audit M12 interval": {
+      "module": "timers",
+      "sha256": "bccd62a16e6709b42f3bb172b3d4a686c9e5be75b4fe4539c0f42543e592f7ea",
+      "stage": "timers",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_init0"
+    },
+    "audit M20 width": {
+      "module": "live_time",
+      "sha256": "9c74c2f05bc8ae44a35c10e9c509596764650fca4f137e79c1e77fd9a8789046",
+      "stage": "live_time",
+      "exit": 18,
+      "failed_test": "test_cp_clocks_stage51"
+    },
+    "checked candidate": {
+      "module": "live_time",
+      "sha256": "2436e8bbe22d3f7f825bfb269f3c9abd43cb9a5d7630ae6d1d52bc69a1952e25",
+      "stage": "all",
+      "exit": 92,
+      "failed_test": "test_cp_clocks_fault_order"
+    },
+    "key kind": {
+      "module": "timers",
+      "sha256": "6ee97f5112bce8972ad2f96f920096332e2de81e8236bbe72da3f6cd97dac43e",
+      "stage": "all",
+      "exit": 93,
+      "failed_test": "test_cp_clocks_key_kind"
+    },
+    "step mask": {
+      "module": "timers",
+      "sha256": "3625e94c9453f998816c1159dbe9ca93340e39d5fd88d604bb7e673595c42a28",
+      "stage": "all",
+      "exit": 94,
+      "failed_test": "test_cp_clocks_step_mask"
+    },
+    "gate selection": {
+      "module": "timers",
+      "sha256": "0c2e133a7084cc42161ec4325276599196571d395a5541f1647e6ac3280dd2fd",
+      "stage": "all",
+      "exit": 20,
+      "failed_test": "test_cp_clocks_timer_boundaries"
+    },
+    "invoke restore": {
+      "module": "timers",
+      "sha256": "31e6e824d0ac0d4fbfa502ded380152c2ae70260ec24e993e073b341e0c2a614",
+      "stage": "all",
+      "exit": 31,
+      "failed_test": "test_cp_clocks_restore"
+    },
+    "prune": {
+      "module": "live_time",
+      "sha256": "57a99901c21335ee592a16f9cf587de11938916b3d082e33db1c2c3697ebe00a",
+      "stage": "all",
+      "exit": 33,
+      "failed_test": "test_cp_clocks_publish"
+    },
+    "retired generation": {
+      "module": "live_time",
+      "sha256": "0b5d8b7c75f7f4880a48cdfda184c28a8f5ac2ca3344307cf7e68741951d2997",
+      "stage": "all",
+      "exit": 37,
+      "failed_test": "test_cp_clocks_repeated_write"
+    },
+    "publish": {
+      "module": "live_time",
+      "sha256": "d91812beb3c0d91612e7b3a1c5d30b1bfc72198b404e3441b67ad7433f8d64ff",
+      "stage": "all",
+      "exit": 12,
+      "failed_test": "test_cp_clocks_tag_clear"
+    },
+    "frame order": {
+      "module": "timers",
+      "sha256": "068cad1603298c7eade449e1ef11af169d01e247eeda7da3226eb1e8c593c1b4",
+      "stage": "timers",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_step0"
+    },
+    "key zero": {
+      "module": "timers",
+      "sha256": "94ff6cd6af56c230d2152919ac05e8aa74b15501576ee2eddc2722198253272e",
+      "stage": "timers",
+      "exit": 18,
+      "failed_test": "test_cp_clocks_key0"
+    },
+    "rearm phase": {
+      "module": "timers",
+      "sha256": "bc50601d91938da8b702004e4a0d8c8c63d7ce00ec5b75ed92c8c87ae1edf62b",
+      "stage": "timers",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_step0"
+    },
+    "wait priority": {
+      "module": "timers",
+      "sha256": "9b9f9e9e57f23f2231253ca823a15691656c99c6ad0df76b52355ffb2e02fc5a",
+      "stage": "timers",
+      "exit": 16,
+      "failed_test": "test_cp_clocks_due0"
+    },
+    "gate change": {
+      "module": "timers",
+      "sha256": "2c2d23a8ee7b6380ccbc31b48ed7ced848ed6010229fd160538503fa9099ceed",
+      "stage": "all",
+      "exit": 26,
+      "failed_test": "test_cp_clocks_phase"
+    },
+    "instant bound": {
+      "module": "format",
+      "sha256": "1966765b1473a8476867bc23d4b36e71378d8c75e6d07595efb71b48c52589df",
+      "stage": "format",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_format12"
+    },
+    "midnight": {
+      "module": "format",
+      "sha256": "c0d9ea26ff6699cb346519ff0698edf1e634f7cbdf5660a74c85fec66d8d75d4",
+      "stage": "format",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_format0"
+    },
+    "width": {
+      "module": "format",
+      "sha256": "977e83c0639804ec2126eadf068f759e65fae6c00c20bf8c79ec3b560c8ddd77",
+      "stage": "format",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_format0"
+    },
+    "relative deadline": {
+      "module": "format",
+      "sha256": "1dddb1df1357b4b6240d2db7cb07c002df3fcb423d6c6002c8b16ab771490d83",
+      "stage": "format",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_format0"
+    },
+    "due equality": {
+      "module": "live_time",
+      "sha256": "f8468b11e7a7c912ac69c95af456de8e1a5deca6bd372367909813c5f06061c3",
+      "stage": "live_time",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_stage17"
+    },
+    "unordered deadline": {
+      "module": "live_time",
+      "sha256": "82d1c08a59ffc6a4eda5d97df66aaaa639f43823cd46b73a407e94609bdb8a12",
+      "stage": "live_time",
+      "exit": 3,
+      "failed_test": "test_cp_clocks_stage19"
+    },
+    "epoch": {
+      "module": "live_time",
+      "sha256": "dc65e44b6c0489238327a02747e0b2a49d2da7e9524af13da1681305365cc0d3",
+      "stage": "live_time",
+      "exit": 8,
+      "failed_test": "test_cp_clocks_stage29"
+    },
+    "offset": {
+      "module": "live_time",
+      "sha256": "fc6aae23bc7c64c70d6b5465bc2a9d334f1acbfa3f7f32eaebd12c3b41c66c5a",
+      "stage": "live_time",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_stage17"
+    },
+    "NaN payload": {
+      "module": "live_time",
+      "sha256": "247770593f0aefca000493add5b3adbfd67f065856e662342b6017170665ee66",
+      "stage": "live_time",
+      "exit": 5,
+      "failed_test": "test_cp_clocks_stage23"
+    },
+    "NaN minimum": {
+      "module": "live_time",
+      "sha256": "f46fd9b6bb7cf01d7a9c692bb98e954e118883ffe5433dfd744d82122b7803d2",
+      "stage": "all",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_minimum"
+    },
+    "signed minimum": {
+      "module": "live_time",
+      "sha256": "b6c24d08ac82e752f1519609823e82bde5ef7fe79cd75befaf6d8d53e2e91390",
+      "stage": "all",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_minimum"
+    },
+    "sticky bit": {
+      "module": "timers",
+      "sha256": "ff85d58ca07217333e9486eafa23a7bd87394e4da30716e6ad1287dba1ba221d",
+      "stage": "timers",
+      "exit": 20,
+      "failed_test": "test_cp_clocks_frame12"
+    },
+    "overflow weekday": {
+      "module": "format",
+      "sha256": "3e6009e4b8dff62d6b7de2fdf6630cb22b762c07ccefbcfc4cfd078b1c913f4d",
+      "stage": "all",
+      "exit": 3,
+      "failed_test": "test_cp_clocks_wrapping"
+    },
+    "prefix": {
+      "module": "live_time",
+      "sha256": "a7c52953c6aec4390ca5d2d854b3263c2388b10398c0875696785a9c0b82fa9e",
+      "stage": "live_time",
+      "exit": 11,
+      "failed_test": "test_cp_clocks_stage36"
+    },
+    "shape growth": {
+      "module": "live_time",
+      "sha256": "216f370e010e09977aa57b1e4e88ffaee0753878a6a4ead398bc89a63eb46cf0",
+      "stage": "all",
+      "exit": 8,
+      "failed_test": "test_cp_clocks_retained_width"
+    },
+    "unreserved tag clear": {
+      "module": "live_time",
+      "sha256": "a2b7c38aef8cf763ea9a33fa614da7a35818031e7b8ab4fe16903cbad22de981",
+      "stage": "live_time",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_stage1"
+    },
+    "lost reservation": {
+      "module": "live_time",
+      "sha256": "b054261e84d2e27ec8caf5315812d2007b147c44b397d16ea001a1c09accee11",
+      "stage": "live_time",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_stage17"
+    },
+    "exact context buffer": {
+      "module": "live_time",
+      "sha256": "d04539f2ea229761223329082c05e6c8e08ceb4d24fd07fbcf24ed8ce4f0ed64",
+      "stage": "all",
+      "exit": 13,
+      "failed_test": "test_cp_clocks_exact_context"
+    },
+    "tag loss": {
+      "module": "live_time",
+      "sha256": "0cbd5b9f623d5ded9f88c994a593dac97dd71fdd123a7dc52ad1d7b98a95dc8a",
+      "stage": "live_time",
+      "exit": 1,
+      "failed_test": "test_cp_clocks_stage1"
+    },
+    "context chunk": {
+      "module": "live_time",
+      "sha256": "01ec03b9278e538d5e4afc0ce5aed591fb502bf296bcfb995fae9a772debb968",
+      "stage": "all",
+      "exit": 14,
+      "failed_test": "test_cp_clocks_context_stream"
+    },
+    "boot diagnostic": {
+      "module": "timers",
+      "sha256": "4c1c3675f9ba04c85bdd28eac53c4596b20d09251172d31ba2d4feda10014d46",
+      "stage": "all",
+      "exit": 18,
+      "failed_test": "test_cp_clocks_boot_error"
+    },
+    "direct subscription": {
+      "module": "timers",
+      "sha256": "47fca8f57ed2076b6feff3c3f5e7d296c951549b70451bc8b8fb3e9a43221d4b",
+      "stage": "all",
+      "exit": 19,
+      "failed_test": "test_cp_clocks_direct"
+    },
+    "presence": {
+      "module": "live_time",
+      "sha256": "2c6a5624541127a0c4117ef4c357a36ad9fe0b8b5b589bc4f0f413dd05a05f65",
+      "stage": "live_time",
+      "exit": 2,
+      "failed_test": "test_cp_clocks_stage17"
+    }
+  }
+}
