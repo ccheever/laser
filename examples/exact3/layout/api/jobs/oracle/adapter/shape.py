@@ -3,6 +3,10 @@ from workspace import method
 from scheduler import span
 
 def install(src):
+    path=src/"shaper.rs"
+    shaper=path.read_text()
+    path.write_text(method(shaper,"shape",start=shaper.index("impl Shaper for DeterministicShaper"),
+                           body=Path(__file__).with_name("deterministic.rs").read_text()))
     path=src/"job/shaping.rs"
     s=path.read_text()
     s=span(s,"const GLYPHS_PER_CHECK","pub(crate) trait ShapeStore","")

@@ -7,6 +7,8 @@ from pathlib import Path
 def load(api, out, files):
     if "view.lsrk" in files and "storage.lsrk" not in files:
         files=["storage.lsrk"]+files
+    if "deterministic.lsrk" in files and "services.lsrk" not in files:
+        files=["services.lsrk"]+files
     imports = {}
     body = []
     for file in files:
@@ -25,6 +27,11 @@ def load(api, out, files):
     if "sink.lsrk" in files:
         body.append((api/"shared/cold_context.lsrk").read_text())
     selected=[]
+    if "deterministic.lsrk" in files:
+        # Include the actual posting and polling implementation through
+        # the end of the single-run service. This client owns no batch.
+        dispatch=(api/"shared/shape_dispatch.lsrk").read_text()
+        body.append(dispatch.split("fn la_shape_deterministic(")[0])
     if "view.lsrk" in files:
         body.append((api/"observe/index.lsrk").read_text().split("const LA_OBS_MAX")[0])
     if "storage.lsrk" in files:

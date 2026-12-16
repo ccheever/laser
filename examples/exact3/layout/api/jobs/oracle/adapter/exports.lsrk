@@ -379,3 +379,9 @@ pub fn la_jobs_stage(v: Slice[u64], edit row: Slice[u64]) -> bool:
 
 pub fn la_jobs_stage_mark(index,generation,fragment: u32, serial: u64, edit row: Slice[u64]) -> u32:
 	return la_job_stage_mark(index:, generation:, fragment:, serial:, edit row:)
+
+pub fn la_jobs_deterministic(em: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32:
+	facets fuel
+	var state: FixedArray[u64, 1]=fixed_new()
+	state[0]=as_u64(em)
+	return la_job_shape_provider(edit state: state.as_mut_slice(), id: 0, inputs:, store:, edit words:, edit flags:, edit replies:)

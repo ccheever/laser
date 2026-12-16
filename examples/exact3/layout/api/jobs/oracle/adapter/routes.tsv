@@ -25,6 +25,7 @@ la_jobs_complete	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	tr
 la_jobs_credit	adapter	job::cold::jobs_audit::credit_and_exhaustion	1	0	3
 la_jobs_current	adapter	job::cold::jobs_audit::bounded_directories	1	0	true
 la_jobs_default	adapter	job::cold::jobs_audit::bounded_directories	1	0	true
+la_jobs_deterministic	fixtures	deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order	1	0	2
 la_jobs_diff	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	8589934594
 la_jobs_diff_effect	fixtures	a_write_at_each_checkpoint_restarts_to_the_same_final_tree	1	0	21474836482
 la_jobs_dirty	adapter	job::cold::jobs_audit::seed_and_drain	1	0	3

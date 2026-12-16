@@ -1,4 +1,12 @@
 {
+  "deterministic.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": 0,
+    "inputs_sha256": "b8ad47797b29c0c0fa3ba43d0a53c817dea80c04eb17ac8037af111d4b2feec2",
+    "refused": 30,
+    "seeded": 30,
+    "sha256": "c707c01d6f5947a54cd3ee1d89474fc2ec46419c9cbebf52788de391d55cc4a9"
+  },
   "driver.lsrk": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "equivalent": 1,

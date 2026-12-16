@@ -38,7 +38,8 @@ def provenance(root, name, pin):
 def inspect(name):
     path = Path(os.environ["CARGO_TARGET_DIR"]) / "layout-jobs" / (name + ".tsv")
     rows = read(path)
-    assert len(rows) == 40 and all(r["file"] == name for r in rows)
+    expected_count = 30 if name == "deterministic.lsrk" else 40
+    assert len(rows) == expected_count and all(r["file"] == name for r in rows)
     source = Path(name).read_text().splitlines()
     for record in rows:
         assert source[int(record["line"])-1].strip().startswith(record["source"].strip()), record

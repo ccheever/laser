@@ -21,7 +21,7 @@ if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
            "scheduler.lsrk":["scheduler.lsrk","cold.lsrk"],"cold.lsrk":["scheduler.lsrk","cold.lsrk"]}.get(focus,files)
     if focus in consumers: files=["checkpoint.lsrk","scheduler.lsrk","cold.lsrk","retirement.lsrk"]
-    if focus not in ("shaping.lsrk","native.lsrk","services.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
+    if focus not in ("shaping.lsrk","native.lsrk","services.lsrk","deterministic.lsrk"): inputs=[p for p in inputs if p.parent!=api/"text"]
 source = "\n".join(p.read_text() for p in inputs + list(map(Path,files)))
 if focus in ("dispatch.lsrk","handoff.lsrk") or mode=="linked":
     from linked import joined
