@@ -1,0 +1,19 @@
+from "api.lsrk" import KsInheritedStyle, KsRowValue, KsRows, ks_inherited_typed_delta, ks_style_props_typed_equality, ks_style_props_set_resolved
+
+// The two retained owners lend independent views. The shared comparator
+// indexes both slices from the same compact origin.
+@export_abi
+pub fn ks_storage_typed(view,other: KsInheritedStyle,left,right: Slice[KsRowValue],a,b: Slice[KsRows],lhs,rhs: Slice[u64]) -> u64:
+	facets fuel
+	if view.first!=other.first or view.count!=other.count: return 0xffffffffffffffff
+	return ks_inherited_typed_delta(view:,left:,right:,a:,b:,lhs:,rhs:)
+
+// Continue the pixel setter for conversions with composite payloads.
+// Invalid field streams must leave the caller's selection untouched.
+@export_abi
+pub fn ks_storage_set_fields(id: u32,mask: Slice[u64],live,patch: KsRowValue,a,b: Slice[u64],edit selected: Slice[u64]) -> u32:
+	facets fuel
+	if id!=live.payload or id!=patch.payload: return 0
+	let equal=ks_style_props_typed_equality(left: live,right: patch,a:,b:)
+	if equal==2: return 0
+	return ks_style_props_set_resolved(id:,mask:,result: 3-equal,edit selected:)

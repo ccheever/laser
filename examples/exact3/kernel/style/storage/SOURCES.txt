@@ -8,3 +8,4 @@ relative.lsrk
 resolved.lsrk
 file.lsrk
 diagnostic.lsrk
+typed.lsrk

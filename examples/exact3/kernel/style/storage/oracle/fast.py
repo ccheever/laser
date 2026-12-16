@@ -9,6 +9,7 @@ from focus import focus
 name, = sys.argv[1:]
 projects=['project_'+str(i) for i in range(0,291,20)]
 wanted={
+    'typed': ['typed'],
     'diagnostic': ['diagnostic'],
     'file': ['file'],
     'basis': ['basis'],

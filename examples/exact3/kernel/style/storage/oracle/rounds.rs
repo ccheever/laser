@@ -106,6 +106,13 @@ fn main() {
         };
         groups[group].push(u32::try_from(row["bit"].as_u64().unwrap()).unwrap());
     }
+    let mut spans = [k::KsRows {
+        first: 0,
+        count: 2,
+        refs: 1,
+    }; 63];
+    spans[7].first = 2;
+    spans[7].count = 4;
     for i in 0..count {
         let x = edges.get(i).copied().unwrap_or_else(|| next(&mut seed));
         let y = edges.get(i).copied().unwrap_or_else(|| next(&mut seed));
@@ -171,11 +178,28 @@ fn main() {
                 .count,
             63
         );
+        before.line_height = LineHeight::Length(f32::from_bits(x));
+        source.line_height = LineHeight::Length(f32::from_bits(y));
         let original = InheritedStyle::new(&before);
         let mut copy = InheritedStyle::new(&before);
         copy.copy_rows(&source, selection);
         let expected = copy.changed_mask(&original);
-        let diff = k::ks_storage_delta(view, &old, &saved, 0).unwrap();
+        let rhs = if selection.has(StyleId::LineHeight) {
+            y
+        } else {
+            x
+        };
+        let diff = k::ks_storage_typed(
+            view,
+            view,
+            &old,
+            &saved,
+            &spans,
+            &spans,
+            &[0, 0, 0, 2, 1, x.into()],
+            &[0, 0, 0, 2, 1, rhs.into()],
+        )
+        .unwrap();
         let mut got = [0; 4];
         assert!(k::ks_inherited_style_changed_mask(diff, &mut got).unwrap());
         assert_eq!(expected.words, got, "inherited {i}");

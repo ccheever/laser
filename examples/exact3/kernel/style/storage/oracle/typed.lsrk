@@ -1,0 +1,55 @@
+@export_abi
+fn test_ks_storage_typed() -> bool:
+	facets fuel
+	var rows: FixedArray[KsRowValue,63]=fixed_new()
+	var spans: FixedArray[KsRows,63]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	let view=KsInheritedStyle(first: 0,count: 63)
+	for i in 0..<63:
+		rows[i]=KsRowValue(tag: 32,payload: ks_storage_inherited_id(i:),bits: 0)
+	let child=KsRowValue(tag: 0,payload: ks_storage_inherited_id(i: 7),bits: 0)
+	rows[7]=child
+	spans[7]=KsRows(first: 0,count: 2,refs: 1)
+	a[0]=1
+	b[0]=1
+	for i in 0..<6:
+		var other=view
+		var want: u64=0xffffffffffffffff
+		if i==0: other.first=1
+		if i==1: other.count=62
+		if i==2:
+			a[1]=0x80000000
+			want=0
+		if i==3:
+			b[1]=0x3f800000
+			want=128
+		if i==4:
+			a[1]=0x7fc00000
+			b[1]=0x7fc00000
+			want=128
+		if i==5: spans[7].refs=0
+		if ks_storage_typed(view:,other:,left: rows.as_slice(),right: rows.as_slice(),a: spans.as_slice(),b: spans.as_slice(),lhs: a.as_slice(),rhs: b.as_slice())!=want: return false
+	var mask: FixedArray[u64,4]=fixed_new()
+	var chosen: FixedArray[u64,4]=fixed_new()
+	mask[0]=1
+	let item=KsRowValue(tag: 28,payload: 0,bits: 0)
+	for i in 0..<6:
+		var live=item
+		var patch=item
+		chosen[0]=99
+		a[1]=0
+		b[1]=1
+		if i==0: live.payload=1
+		if i==1: patch.payload=1
+		if i==2: a[0]=4
+		if i==3:
+			a[0]=1
+			b[1]=0x80000000
+		if i==5:
+			mask[0]=0
+			b[1]=0x80000000
+		let status=ks_storage_set_fields(id: 0,mask: mask.as_slice(),live:,patch:,a: a.as_slice(),b: b.as_slice(),edit selected: chosen.as_mut_slice())
+		if i<4 and (status!=0 or chosen[0]!=99): return false
+		if i>=4 and (status!=2 or chosen[0]!=1): return false
+	return true

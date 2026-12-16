@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from driver import cargo_bindings, c, start, here
 import regressions
+import grammar
 import writers
 import bypass
 import answers
@@ -110,6 +111,18 @@ def checks(env):
     compare('stock',None)
     compare('integrated',env)
     assert c.stage['stock_storage']==c.stage['integrated_storage']
+    expected=Path('shared/oracle/dispatch.txt').read_bytes()
+    c.stage['dispatch']=dict(cases=len(expected.splitlines()),sha256=hashlib.sha256(expected).hexdigest())
+    expected=Path('shared/oracle/equivalence.txt').read_bytes()
+    assert len(expected.splitlines())==4*20
+    for folder,args in [(stock,None),(integrated,env)]:
+        path=folder/'kernel/style/examples/storage_children.rs'
+        probe=Path('shared/oracle/equivalence.rs').read_text()
+        assert probe.count('fn main() {')==1
+        path.write_text(probe.replace('fn main() {','fn main() {\n    storage_compare_all();')
+                        +(here/'oracle/all_fields.inc').read_text())
+        assert example(path.stem,folder.name,args).encode()==expected
+    c.stage['typed_children']=dict(cases=80,all_fields=5*256,sha256=hashlib.sha256(expected).hexdigest())
     trace,rows={},{}
     c.stage['stock']=c.stock_suites()
     c.stage['overlay']=c.suites(c.cargo,'integrated',env,trace,rows)
@@ -117,7 +130,7 @@ def checks(env):
     assert all(trace['exact-kernel-style'].values()) and any(trace['exact-svg-file'].values())
     c.stage.update(parse_calls=trace,row_calls=rows)
     print(c.stage['overlay'],flush=True)
-    c.stage['regressions']=regressions.audit(c.cargo,c.run,c.work,env)
+    c.stage['regressions']=grammar.audit(c.cargo,c.run,c.work,env)
     c.stage['dependent']=regressions.dependent(c.cargo,c.run,c.work,env)
     from collections import Counter
     c.report['setup']['vectors']=Counter(line.split()[0] for line in

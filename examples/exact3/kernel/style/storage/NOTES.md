@@ -36,60 +36,47 @@ streaming interface. Preserve the lock across those callbacks.
 
 ### src/generated.rs
 
-The group now calls the published pixel and setter operations from
-shared/linked/relative.lsrk and imports KsRowValue from shared/types.lsrk.
-The shared setter owns admission, early exit and the single-bit selection.
-When it asks for equality, ks_storage_resolve compares the actual typed
-Number, Dimension::Points or LineHeight::Length and resumes the shared
-setter. It leaves equality for other converted types with their owners.
-Numeric inputs can produce e.g. a grid placement, fixed color or dash
-array. Those need the open typed_equality provider as well.
+The snapshot now calls ks_style_props_row_projection for each inherited
+ID. Each projection keeps the source borrowed. ks_storage_typed calls
+ks_inherited_typed_delta with complete field streams for all 20 composite
+children. A comparison identity comes from the live Comparison handle.
+The two Rust values retain the actual owners throughout the call.
 
-The root oracle writes its relative adapter after every group overlay.
-To run this continuation in the root, add the following at the end of
-the integrated branch in oracle/writers.py, after writing k_relative.rs.
-The group check already runs it there in its disposable workspace.
+The pixel setter still uses the shared relative selector. Its scalar
+continuation handles converted numbers, point dimensions and explicit
+line heights. ks_storage_set_fields uses ks_style_props_typed_equality
+for the remaining conversions and for pending changed_mask rows.
+ClipPath and ShapeOutside already use ks_clip_equal and ks_shape_equal
+on their private buffers. The other 35 variants use the field loans,
+including grid tracks, gradients, filters, transitions and animations.
+
+Please call the following once at the end of the integrated branch of
+oracle/writers.py after writing k_relative.rs and installing roles and
+colors. The group check performs this call in its scratch workspace.
+The aggregate changed-answer test requires these runtime bindings.
 
 ```py
 runpy.run_path("storage/oracle/overlay.py")["bind_resolved"](dest)
 ```
 
-At 9103dc16d5 two environment callers pass an obsolete second argument
-to calc::bridge::flattened. Update environment/oracle/env.rs to pass n
-alone and environment/oracle/cells.rs to pass only the resolved comparison
-node. The group runner adapts exactly those two calls in the scratch
-overlay when the one-argument signature is present. It records the
-affected files in setup.flattened_callers.
+The remaining gap is lifetime and mutation of public Rust values.
 
-The following operations are still needed to retire the Rust owners.
-
-* OrdinaryRows, ColdRows, RareRows and AnimationDeclaration each need
-  a stable typed owner behind KsRows, including initial versus allocated
-  state. Supply acquire, share, detach on write, release and rollback for
-  the child handles of each block. Keep rare and cold holds across an
-  ordinary detach. The public rows() returns an actual borrowed Arc.
-  Specify how the host pins that identity and synchronizes DerefMut edits
-  before the next projection. A first/count/refs triple cannot observe
-  direct writes through a retained Rust reference.
-* StyleProps and RowValue need the open row_projection operation.
-  Resolve a source and row handle to a typed immutable loan,
-  return the correct borrowed or cloned variant, and stage typed writes
-  with the relative and kept-color owners before publishing either mask.
-  Specify the mutable borrow and commit scope for the with_rows FnOnce callback.
-  The shared snapshot has no callback or lifetime protocol.
-  Update 6 permits a named, module-local K operation. It cannot
-  capture a Rust closure or its borrowed environment.
-* InheritedStyle needs typed_equality and retain/release for the 20
-  inherited child values. A row ID can refer to different values in
-  two source styles. Copying that ID does not keep either value alive.
-  K stores and compares the other 43 fields inline.
-* Relative needs an owner for the sorted allocation and a way to acquire
-  and release FontMath comparison handles across copies and replacements.
-  The merge consumes borrowed KsRelativeEntry arrays today. The adapter
-  keeps each comparison alive until the output acquires its own copy.
-* The StyleId, StyleMask and exact_schema vocabulary provider entries
-  remain open in SEAMS.tsv. Bind the typed reexports and ordinal-to-name
-  conversions before removing the Rust schema facade.
+* The hold_rows and block_pool operations can retain, detach and
+  retire a K field stream. They cannot pin the borrowed Arc returned by
+  Ordinary::rows, Rare::rows, Cold::rows or AnimationDeclaration::rows.
+  Those references can outlive a K call. Direct DerefMut edits bypass
+  the block tables. To transfer ownership we need an accessor contract
+  that binds each live Arc to a block and synchronizes every such edit
+  before projection, including edits made through a captured with_rows
+  callback. A stand-alone table would leave the Rust payload authoritative.
+* The borrowed comparison IDs are in the host intern table. byte_keys
+  needs a mapping from those live IDs to retained K identities and the
+  last-release hook for their real payloads. Stage kept colors, FontMath
+  references and relative allocations together with all replacement
+  child holds before either mask changes. Preserve unaffected rare and
+  cold holds and unwind the staged holds if a child refuses.
+* StyleId and StyleMask remain open in SEAMS.tsv. Keep the schema
+  reexports and ordinal conversions until their owner publishes them.
 
 ## Joining
 
@@ -120,7 +107,7 @@ the common adapter result. The host should format the supplied error
 rather than parse the bytes again.
 
 For typed row retirement we still need each child owner's acquire,
-detach, compare and release operations and a view tied to the source
+detach and release operations and a view tied to the source
 snapshot. A row ID alone cannot own an Arc, callback or borrowed Rust
 enum. Keep those carriers in the original host until all child owners
 provide that contract. No temporary declaration was added to types.lsrk.
@@ -128,9 +115,18 @@ provide that contract. No temporary declaration was added to types.lsrk.
 ### Replays and limits
 
 Keep the generator fixture named storage when adding the group fixture.
-The group includes it in tests() and restricts focused() to the eight
+The group includes it in tests() and restricts focused() to the eleven
 production modules. The group runner separately probes the schema exports
 from the actual production join. Its integrated Cargo pass uses
 release optimizations with link-time optimization disabled to bound
 resource use. Rerun the group's check after changing compiler, target
 policy, snapshot, group sources, or adapter.
+
+## Regression trace for the lead
+
+In oracle/regressions.py check ks_clip_path_parse for the repeated
+URL case. shapes/clip.lsrk calls ks_clip_path_grammar inside that
+function. Only the outer binding appears in the Rust trace. Skipping
+either ks_svg_paint or ks_clip_path_parse separately fails the actual
+unmodified regression. storage/oracle/grammar.py checks both skips,
+the other five regressions and the joined grammar call.

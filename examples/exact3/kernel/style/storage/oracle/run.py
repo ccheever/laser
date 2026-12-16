@@ -9,7 +9,7 @@ root = here.parents[1]
 sys.path.insert(0,str(root/'oracle'))
 
 
-providers = "build_host build_input build_defaults position_try shared/linked/build_files".split()
+providers = "shared/linked/projection shared/linked/equivalence build_host build_input build_defaults position_try shared/linked/build_files".split()
 providers+="lib vendor/base/snapshot/007/text vendor/num/writer vendor/num/text vendor/num/utf8 colors/reclaim wire/row_json shared/linked/role_sheet shared/linked/dispatch".split()
 
 
@@ -59,6 +59,7 @@ def focused():
     text+=(here/'resolved.lsrk').read_text()
     text+='\n'+(here/'file.lsrk').read_text()
     text+='\n'+(here/'diagnostic.lsrk').read_text()
+    text+='\n'+(here/'typed.lsrk').read_text()
     return text
 
 

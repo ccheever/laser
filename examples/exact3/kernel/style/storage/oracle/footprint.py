@@ -29,7 +29,7 @@ def footprint():
     from run import providers
     sources.extend(Path(name+'.lsrk') for name in providers)
     sources.extend(directory/name for name in (
-        'run.py','fast.py','driver.py','contract.lsrk','file.lsrk','diagnostic.lsrk','resolved.lsrk','replay.lsrk','retained.lsrk',
+        'run.py','fast.py','driver.py','contract.lsrk','file.lsrk','diagnostic.lsrk','typed.lsrk','resolved.lsrk','replay.lsrk','retained.lsrk',
         'sweeps.tsv','vectors.txt','mutations.tsv','second.txt','audit.tsv'))
     sources.extend(Path('oracle')/name for name in ('check.py','test_report.py','shared.py'))
     files={str(path):digest(path) for path in sources}

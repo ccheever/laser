@@ -29,13 +29,16 @@ def check():
         c.run(sys.executable,'-B','shared/vendor.py',api,'relative')
         marker='\n// storage setter import\n'
         api.write_text(focus(api.read_text()+marker,marker,'ks_style_props_set_resolved'))
+        (folder/'projection.lsrk').write_text(
+            'from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_find\n'
+            'from "types.lsrk" import KsRowValue\n'+Path('shared/linked/projection.lsrk').read_text())
         shutil.copy(here/'resolved.lsrk',folder)
         for name in ('snapshot','relative','resolved'):
             c.run(c.laser,'check',folder/(name+'.lsrk'))
-        for entry,provider in [('file','build_files'),('diagnostic','dispatch')]:
+        for entry,provider in [('file','build_files'),('diagnostic','dispatch'),('typed','equivalence relative')]:
             client=folder/entry
             client.mkdir(exist_ok=True)
-            c.run(sys.executable,'-B','shared/vendor.py',client/'api.lsrk',provider)
+            c.run(sys.executable,'-B','shared/vendor.py',client/'api.lsrk',*provider.split())
             shutil.copy(here/(entry+'.lsrk'),client)
             c.run(c.laser,'check',client/(entry+'.lsrk'))
         from contract import check_index

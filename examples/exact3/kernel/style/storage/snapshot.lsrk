@@ -1,7 +1,8 @@
 from "fields.lsrk" import ks_style_props_get
 from "inherit.lsrk" import ks_storage_inherited_id, ks_storage_has
 from "types.lsrk" import KsStyleProps, KsRows, KsRowValue, KsInheritedStyle
-from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set, ks_props_find
+from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set
+from "projection.lsrk" import ks_style_props_row_projection
 
 // A slot is a schema bit's position within its block. The four blocks
 // are ordinary, cold, rare and animation. They may be lent separately.
@@ -88,17 +89,16 @@ pub fn ks_storage_inherit(table: KsPropertySnapshot,data,selection: Slice[u64],e
 	var staged: FixedArray[KsRowValue,63]=fixed_new()
 	for i in 0..<63:
 		let id=ks_storage_inherited_id(i:)
-		let item=ks_props_find(table:,data:,id:)
-		if item.tag>36 or item.handle!=id: return bad
-		staged[i]=KsRowValue(tag: item.tag,payload: item.handle,bits: item.bits)
+		let item=ks_style_props_row_projection(table:,data:,id:)
+		if item.tag>36 or item.payload!=id: return bad
+		staged[i]=item
 	for i in 0..<63:
 		let id=ks_storage_inherited_id(i:)
 		if ks_storage_has(words: selection,id:): saved[i]=staged[i]
 	return KsInheritedStyle(first: 0,count: 63)
 
-// A child compares its own composite. Inline numbers and vocabulary
-// ordinals never round trip through a Rust field comparison.
-@export_abi
+// The shared typed comparator supplies composite changes. Keep this
+// internal to the K join so a caller cannot substitute its own mask.
 pub fn ks_storage_delta(view: KsInheritedStyle,a,b: Slice[KsRowValue],children: u64) -> u64:
 	if view.count!=63 or view.first>a.len or view.first>b.len: return 0xffffffffffffffff
 	if a.len-view.first<63 or b.len-view.first<63 or (children>>63)!=0: return 0xffffffffffffffff
