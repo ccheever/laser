@@ -524,3 +524,18 @@ pub fn test_wg_platform_limits() -> bool:
 	if wg_platform_reason(code: 10, value: 0, detail: b"", edit dst: dst.as_mut_slice())!=0: return false
 	if wg_platform_reason(code: 0, value: 0, detail: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
 	return wg_platform_reason(code: 6, value: 0, detail: b"x", edit dst: dst.as_mut_slice())==66
+
+pub fn test_wg_transfer_rows() -> bool:
+	var cursor: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[WgWindowRow,2]=fixed_new()
+	let a=WgWindowRow(format: 2, space: 1, mode: 1, usage: 16, latency: 3, color: 1)
+	let b=wg_candidate(current: a, read: true, latency: 1)
+	if b.usage!=17 or b.latency!=3 or b.format!=2 or b.mode!=1 or b.space!=1 or b.color!=1: return false
+	let c=wg_candidate(current: b, read: false, latency: 2)
+	if c.usage!=17 or c.latency!=2: return false
+	if wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 0, candidate: a)!=1 or rows[0].usage!=0: return false
+	if wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 1, candidate: b)!=1 or rows[0].latency!=3: return false
+	if wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 2, candidate: c)!=3 or rows[1].usage!=0: return false
+	if wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 1, candidate: c)!=2 or rows[1].latency!=2: return false
+	cursor[2]=2
+	return wg_transfer(edit cursor: cursor.as_mut_slice(), edit rows: rows.as_mut_slice(), done: 1, candidate: a)==3

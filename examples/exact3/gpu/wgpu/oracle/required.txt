@@ -11,6 +11,7 @@ wg_bias
 wg_binding
 wg_buffer_usage
 wg_cancel
+wg_candidate
 wg_canvas
 wg_change
 wg_chunk_size
