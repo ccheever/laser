@@ -55,6 +55,14 @@ from la_tree_before on the complete K image. It cannot replace that live
 cursor. The job needs a producer callback to release displaced cache and
 graph holds before any slot is reused.
 
+Both rows also need a growth protocol beyond a single u32-length
+Slice. The directory uses 24 header words and 56 words per slot, so
+the current shared loan addresses at most 76,695,844 slots. A heap
+allocation must hold the 56 + 4*n removed row and the n child keys in
+the same address space as the style holds. A paged directory and heap
+with stable references across growth would remove this limit. The
+stress checks below that bound do not establish full R12 parity.
+
 ### src/incremental/revalidate.rs
 
 The review adapter borrows the 74 observation words from observe, the
@@ -76,11 +84,12 @@ indices into those objects. LayoutCheckpoints still polls in Rust.
 
 Please disambiguate lists/child_list.lsrk's private la_child_empty
 from shared/frames.lsrk’s public la_child_empty. The three-arm test
-link exports both symbols. We take the empty answer initialized by
-la_frame_owner and test frames in a separate entry. Release native
-and Wasm builds use one production join.
+link exports both symbols. The transaction harness now qualifies the
+private lists constructor in its scratch join so jobs/driver.lsrk can
+call the shared frame constructor. The two frame tests also keep their
+own entry. The producer sources and shared modules stay unchanged.
 
-### Earlier session work (historical)
+## Earlier session work (historical)
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
 shape table and release owner from the integration at 513a16a27. It also uses
@@ -125,21 +134,8 @@ first, then tests the combined style and job bindings and the private
 transaction fixtures. The adapter call list lives in
 oracle/adapter/entries.txt. Each listed binding must fail its bypass test.
 
-### Shared inputs at 513a16a27
+## Integration at 03cc742837
 
-The transaction group has no vendored base files. The lead table and
-lengths math sources now match 006. The text group's vendor/base/text.lsrk
-and tree's vendor/base/002/text.lsrk still match 001 and 002. Please
-refresh both in their owner groups. Only the text group's copy appears
-in the production manifest. The transaction code uses base_map64 from
-the lead's table. The transaction join now uses oracle/run.py's unit
-product and the shared base check, with a digest catalog for detached
-API copies. The parent pin now matches compiler update 5.
-The root-key loan is one u64 per key in caller order. The new eviction
-command takes a patched flag. Only the transaction bridge calls it.
-The session journal and shared root directory formats are unchanged.
-
-The rollback row is partial. Integrating the five replay-only restore
-helpers needs a producer loan for tree rows, slot identities, child
-vectors, field snapshots and the same pending ancestor walk used by
-the live job. The Rust job still owns these objects.
+The current text, tree, math and table inputs match base snapshot 007.
+The lead's compiler pin and the lane both use 3214567e. The joined
+API check passed, including the shared tests and peer replay.

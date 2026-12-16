@@ -761,3 +761,42 @@ successful calls, 85 failed an invocation, 23 changed a private
 observation and five changed example output. The group snapshot
 matched in the worktree and in a detached API copy without a Rust
 tree. The detached build also verified and linked both release targets.
+
+## Field and removal tickets at 03cc742837
+
+[observed] Compiler 3214567e emitted Rust bindings for mutable slices
+of both nested records. The group joins tree/session.lsrk in place of
+its portable slot implementation and links tree/provider.lsrk with the
+same measured leaf source journal. The job uses one directory and heap.
+Immutable views are preserved on write. The removal journal stores
+the four words needed to restore each child's epoch and ordinal. The
+first call binds the row and subsequent calls lend up to 64 child keys.
+A stale child leaves the cursor at the first unprocessed entry. A wrong
+parent reservation, generation or free head cannot consume the ticket.
+
+[observed] An earlier scratch version copied text into a private heap
+for every snapshot. The persistent producer removes that repeated copy.
+A typed LayoutRefusal and the typed node remain on the Rust side of the
+ABI. K stores the refusal token and adjusts the count. The job still
+lends the parent vector for reattachment and owns the ancestor walks.
+No general transaction stack or calculation tree is claimed here.
+
+[observed] The release measurement in oracle/journal_bench.csv uses
+one warmup and 32 recorded turns per process. Each turn edits the 2,048
+children's limits, removes their parent, reuses the slot and rolls back
+with two units per poll. The timed portion checks every restored parent,
+child order and limit. All nine alternating pairs had 3,104 polls and
+spent 4,160 units. The stock median was 28.38 ms and 5,275,648 bytes
+peak RSS. The adapted median was 49.92 ms and 12,681,216 bytes. This
+is whole-process RSS from macOS time -l. The timing covers the full
+adapted job including typed conversions and assertions. It does not
+isolate the cost of K. Runs shared the machine with other work.
+
+[observed] The group sample changed capture, nodes and unwind only.
+Of 18 mutations, 16 failed. Two boundary changes are equivalent and
+have proofs in mutation-survivors.tsv. A stale-generation case, a
+zero-length rewind on the wrong tree, a mismatched child, a header
+without a slot, and an absent ticket at maximal depth rejected earlier
+survivors. The other 17 files retain their prior samples with source,
+fixture and compiler provenance. The native diagnostic entered all 175
+group functions across 292 cases. The same cases passed on Wasm.

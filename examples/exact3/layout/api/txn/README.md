@@ -112,6 +112,10 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   the original turn and root vectors. A second complete suite run includes
   K lengths and style admission in the same transaction workspace. The
   Rust compiler checks the original Send and Sync constraints.
+  oracle/adapter/mixed.rs repeats the same seeded edits in the reference
+  and the adapted job. Each round reuses a removed slot, compares every
+  rollback poll and requires the complete tree dump to match its initial
+  value, including epochs and child order.
 * `./check.sh audit` runs the deterministic kmutate sample separately.
   Optionally append a production filename to inspect that file only.
   For the shared module update, the unchanged fifteen-file sample is
@@ -136,6 +140,17 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   previous compiler, oracle/bench-audit.csv for the first audit response
   oracle/bench-update4.csv for the rollback audit and oracle/bench-update5.csv
   for the third audit. The shared-module run is in oracle/bench-update7.csv.
+
+The optional release benchmark in oracle/journal_bench.rs measures
+field snapshots, child batches, slot reuse and rollback. After the gate,
+copy it as examples/txn_journal_bench.rs into each disposable
+layout/api under $CARGO_TARGET_DIR/layout-api/{txn_original,txn_styles}.
+Build each with cargo build --offline --locked --release -p exact-layout
+--example txn_journal_bench and separate Cargo targets. Use the same
+untraced txn_k library and RUSTFLAGS as the first overlay for txn_styles.
+On macOS, run each executable with /usr/bin/time -l, alternating order
+for nine pairs. The three output columns are elapsed nanoseconds, polls
+and budget spent. oracle/journal_bench.csv includes peak RSS in bytes.
 
 The optional root and patch differential uses the generated library
 from the full check. Run it in the group directory.
@@ -208,10 +223,10 @@ The calculation harness compares 1,048,576 insertions against the
 pinned CalcTable, retaining the input bits of authored NaNs. The
 infinite-fraction case is the only one that generates a NaN.
 
-The fifteen entries in SOURCES contain 2,035 K lines. The four files in
-owners/SOURCES add 362 K lines. Local scaffolding has 1,708 K test
-lines, 14 K reproducer lines, 253 Rust harness and benchmark lines,
-931 Rust adapter lines, 1,003 Python adapter lines, 771 other Python
+The fifteen entries in SOURCES contain 2,035 K lines. The five files in
+owners/SOURCES add 530 K lines. Local scaffolding has 1,888 K test
+lines, 14 K reproducer lines, 304 Rust harness and benchmark lines,
+1,189 Rust adapter lines, 1,164 Python adapter lines, 786 other Python
 lines, 17 C lines, 14 JavaScript lines and 19 shell lines. Counts
 include blanks and comments. Generated bindings, committed data and
 the other groups' producer bridges are excluded.
