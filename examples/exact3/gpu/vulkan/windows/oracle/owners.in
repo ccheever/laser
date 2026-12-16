@@ -69,15 +69,14 @@ mod owners {
                                 Ok((s,i,_))=>{e[p+10]=s as u64;e[p+11]=i as u64;e[p+13]=1;0},
                                 Err(_)=>{super::wsi::observe(&mut e);2}
                             };
-                            compare!(gv_windows_owners,q,e,status);
-                            q=e;if result.is_err(){break}
+                            q=compare!(gv_windows_owners,q,e,status).1;if result.is_err(){break}
                         }
                         if prior==2 && chain.pending.is_some(){
                             q[32]=1;q[14]=0;
                             let serial=q[36];
                             // SUBMIT ACQUISITION
                             let mut e=q;e[p+12]=chain.last;e[p+13]=chain.pending.is_some() as u64;
-                            compare!(gv_windows_owners,q,e,0);q=e;
+                            q=compare!(gv_windows_owners,q,e,0).1;
                         }
                     }
                     q[12]=27;q[14]=code as u32 as u64;q[32]=2;q[33]=77;q[35]=6;
@@ -87,9 +86,9 @@ mod owners {
                     e[p+6]=s.retired.as_ref().map_or(none,|c|c.chain.0 as u64);
                     e[p+8]=s.status as u64;e[p+9..p+14].fill(0);
                     let status=if answer.is_ok(){e[p+9]=6;0}else{super::wsi::observe(&mut e);2};
-                    compare!(gv_windows_owners,q,e,status);
+                    q=compare!(gv_windows_owners,q,e,status).1;
                     if let Some(retired)=s.retired.take(){
-                        q=e;q[32]=3;q[33]=retired.chain.0 as u64;
+                        q[32]=3;q[33]=retired.chain.0 as u64;
                         e=q;e[p+6]=none;compare!(gv_windows_owners,q,e,0);
                     }
                 }
@@ -155,6 +154,39 @@ mod owners {
                         }
                         compare!(gv_windows_probe,q,e,status);
                     }
+                }
+            }
+        }
+    }
+    #[test]
+    fn receipts(){
+        let cx=Rc::new(ffi::Context);
+        for fault in 0..4{
+            for code in [-1,-4,2,-1000000000]{
+                let mut chain=Swapchain::new(&cx,&Rc::new(ffi::NativeSurface),&ffi::Configuration(33,0),None).unwrap();
+                let mut q=[0u64;41];q[0]=1;q[13]=2;q[31]=1<<60;q[32]=5;q[40]=u64::MAX;
+                chain.slots[0].last=2;
+                for (i,action) in [0,1,0,2].into_iter().enumerate(){
+                    q[12]=[29,30,29,31][i];q[14]=if i==fault{code as u32 as u64}else{0};
+                    q[37]=action;q[38]=1;q[39]=4-i as u64;
+                    let mut e=q;
+                    let status=if action==0{
+                        chain.chain.1=q[39] as u32;chain.chain.2=q[14] as i32;
+                        match chain.acquire(&cx,0){
+                            Ok((slot,index,_))=>{e[33]=slot as u64;e[34]=index as u64;0}
+                            Err(_)=>2
+                        }
+                    }else{
+                        if action==2{
+                            let serial=q[40];
+                            // SUBMIT ACQUISITION
+                        }
+                        if vk::Result::from_raw(q[14] as i32).result().is_err(){2}else{0}
+                    };
+                    if status==2{super::wsi::observe(&mut e)}
+                    e[35]=chain.last;e[36]=chain.pending.is_some() as u64;
+                    q=compare!(gv_windows_chain_event,q,e,status).1;
+                    if chain.pending.is_none(){break}
                 }
             }
         }

@@ -47,6 +47,14 @@ def stage(crate):
         timing=(support/"timing_script.rs").read_text()
         boundary="mod timing {"+timing[:timing.index("#[test]")]+"} use timing::TimingScript;\n"+boundary
         present=(src.parent/"present.rs").read_text()
+        pacing=(src.parent/"pacing.rs").read_text()
+        state=pacing[pacing.index("const SECOND:"):pacing.index("const POLL_INTERVAL:")]
+        state+=pacing[pacing.index("#[derive(Clone, Copy, Debug)]"):pacing.index("impl UpdateSink {")]
+        start=pacing.index("    fn observe(&self, request:")
+        state+="impl UpdateSink {\n"+pacing[start:pacing.index("    /// Reports an asynchronous",start)]+"}\n"
+        body=body.replace("// PACING STATE",state)
+        start=pacing.index("                    let resume = state.rearm(now);",pacing.index("if let Some(update) = state.pending.take()"))
+        body=body.replace("// TAKE UPDATE",pacing[start:pacing.index("                    drop(state);",start)])
         limits=(src.parent/"preflight/limits.rs").read_text()
         body=body.replace("// FORMAT SNAPSHOTS",limits[limits.index("#[derive(Default)]"):limits.index("const VERTEX_FORMATS")])
         body=body.replace("// SURFACE ROWS",present[present.index("struct Slot {"):present.index("#[derive(Clone, Copy)]\npub(super) struct Picture")])

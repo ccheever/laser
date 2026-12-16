@@ -108,7 +108,7 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-sources = ['config','wsi','extra','chain','sync','drawer','draw','xlib','fixtures','parts','owners']
+sources = ['config','wsi','extra','chain','sync','drawer','draw','xlib','fixtures','parts','owners','delivery']
 adapter,controls=challenges.instrument((root/'oracle/adapter/rotation.in').read_text())
 adapter=adapter.replace('// FIXTURE CONSTANTS',(root/'oracle/challenges.in').read_text())
 (oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources).replace(b'// HISTORY',Path('oracle/history.in').read_bytes())+adapter.encode())

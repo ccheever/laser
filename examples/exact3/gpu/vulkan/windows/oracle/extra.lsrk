@@ -1023,3 +1023,83 @@ pub fn test_gv_windows_probe_maximum() -> bool:
 		q[i]=4294967295
 	q[75]=1
 	return gv_windows_probe(edit q: q.as_mut_slice())==0 and q[57]==4294967295
+pub fn test_gv_windows_delivery_bounds() -> bool:
+	facets fuel
+	var cut: FixedArray[u64,22]=fixed_new()
+	if gv_windows_delivery(edit q: cut.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,23]=fixed_new()
+	for i in 0..<16:
+		if i!=0 and i!=3 and i!=7 and i!=8 and i!=10 and i!=11 and i!=13 and i!=14 and i!=15: continue
+		q[i]=4294967296
+		if i==11: q[i]=1000000000
+		if i==8: q[i]=5
+		if i==3 or i==7 or i==13 or i==14: q[i]=2
+		if i==15: q[i]=3
+		if gv_windows_delivery(edit q: q.as_mut_slice())!=4: return false
+		q[i]=0
+	q[11]=999999999
+	q[13]=1
+	q[15]=2
+	q[7]=1
+	q[8]=4
+	q[1]=18446744073709551615
+	return gv_windows_delivery(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_chain_event_bounds() -> bool:
+	facets fuel
+	var q: FixedArray[u64,41]=fixed_new()
+	for i in 32..<40:
+		if i==35: continue
+		q[i]=4294967296
+		if gv_windows_chain_event(edit q: q.as_mut_slice())!=4: return false
+		q[i]=4294967295
+		if i==36 or i==37: q[i]=1
+	q[33]=3
+	if gv_windows_chain_event(edit q: q.as_mut_slice())!=4: return false
+	q[33]=2
+	if gv_windows_chain_event(edit q: q.as_mut_slice())!=4: return false
+	q[34]=4294967294
+	return gv_windows_chain_event(edit q: q.as_mut_slice())==0
+pub fn test_gv_windows_delivery_phase() -> bool:
+	facets fuel
+	var q: FixedArray[u64,23]=fixed_new()
+	q[2]=10
+	q[3]=1
+	q[5]=12
+	q[10]=60
+	q[13]=1
+	q[17]=11
+	q[18]=12
+	if gv_windows_delivery(edit q: q.as_mut_slice())!=0 or q[8]!=0 or q[7]!=0: return false
+	q[7]=1
+	q[15]=2
+	if gv_windows_delivery(edit q: q.as_mut_slice())!=4: return false
+	q[17]=12
+	if gv_windows_delivery(edit q: q.as_mut_slice())!=0 or q[22]!=0 or q[7]!=0: return false
+	q[7]=1
+	q[17]=14
+	return gv_windows_delivery(edit q: q.as_mut_slice())==0 and q[22]==0 and q[2]==10
+pub fn test_gv_windows_chain_event_bad() -> bool:
+	facets fuel
+	var q: FixedArray[u64,41]=fixed_new()
+	q[37]=1
+	q[38]=4294967296
+	if gv_windows_chain_event(edit q: q.as_mut_slice())!=4: return false
+	q[38]=0
+	q[39]=4294967296
+	if gv_windows_chain_event(edit q: q.as_mut_slice())!=4: return false
+	q[39]=0
+	q[14]=1
+	q[12]=40
+	return gv_windows_chain_event(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_delivery_rounding() -> bool:
+	facets fuel
+	var q: FixedArray[u64,23]=fixed_new()
+	q[3]=1
+	q[10]=500000000
+	q[13]=1
+	q[18]=1
+	if gv_windows_delivery(edit q: q.as_mut_slice())!=0 or q[7]!=0 or q[8]!=0: return false
+	q[18]=3
+	if gv_windows_delivery(edit q: q.as_mut_slice())!=0 or q[7]!=1: return false
+	q[15]=2
+	return gv_windows_delivery(edit q: q.as_mut_slice())==0 and q[11]==500000000

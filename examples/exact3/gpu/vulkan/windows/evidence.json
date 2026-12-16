@@ -73,15 +73,17 @@
   ],
   "extended": {
     "lean": {
-      "approved": 1032,
-      "total": 1560,
-      "residual": 528,
-      "sha256": "41a55f62a0a4d51177fa4f5b2c73f025c8c5c4271753a574340da2e1e4d6de25"
+      "approved": 1121,
+      "total": 1663,
+      "residual": 542,
+      "sha256": "a754a0f0abb229423ea9962090208e73826053de0163abcf0ef61e90ceecdd1b"
     },
     "native": {
       "cases": [
         "windows::configurations",
         "windows::creation::payload",
+        "windows::delivery::callbacks",
+        "windows::delivery::exhausted",
         "windows::drawer::descriptors",
         "windows::drawer::shader_words",
         "windows::fixtures::angles::quadrant_extents",
@@ -106,6 +108,7 @@
         "windows::operations::enqueue",
         "windows::operations::past",
         "windows::operations::timing_records",
+        "windows::owners::receipts",
         "windows::owners::transitions",
         "windows::owners::usage_snapshots",
         "windows::rendering::picture_batch",
@@ -147,9 +150,11 @@
         "gv_windows_host",
         "gv_windows_outcome",
         "gv_windows_pictures",
-        "gv_windows_probe"
+        "gv_windows_probe",
+        "gv_windows_delivery",
+        "gv_windows_chain_event"
       ],
-      "sha256": "fd89ac5de058029ffd49fb4221036ac0afc7b9f8d1661ac6faaaaf96c55e4fc1",
+      "sha256": "b3cdc91122f3f2468e388af8526e8eafa9218e35a17ff0c2bed4f71038791049",
       "export_substitutions_refused": [
         "gv_windows_config",
         "gv_windows_answer",
@@ -178,7 +183,9 @@
         "gv_windows_host",
         "gv_windows_outcome",
         "gv_windows_pictures",
-        "gv_windows_probe"
+        "gv_windows_probe",
+        "gv_windows_delivery",
+        "gv_windows_chain_event"
       ],
       "boundary_cases": {
         "invalidation_persists_per_chain": [
@@ -237,8 +244,8 @@
       ]
     },
     "replay": {
-      "vectors": 1758,
-      "tests": 222,
+      "vectors": 2042,
+      "tests": 252,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -246,10 +253,10 @@
       ]
     },
     "wasm": {
-      "tests": 222,
-      "approved": 2676,
-      "total": 3308,
-      "residual": 632
+      "tests": 252,
+      "approved": 2884,
+      "total": 3534,
+      "residual": 650
     },
     "integration": {
       "rung": 3,
@@ -1136,6 +1143,46 @@
         "fast_refused": 40,
         "full_runs": 0,
         "equivalent": []
+      },
+      "delivery.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+          "delivery.lsrk": "76ca00606748bb94898fd5bb380b322ef8d3332dcc6bdf6e753748c1241e6d14",
+          "display_update.lsrk": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
+          "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+          "route.lsrk": "63720270014d4e32d67f45d4e032d4f66fcc7c5a3803f41b06c51b4eb575ab92",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "swapchain.lsrk": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f",
+          "tests": "3a3af756e602f08c28b5e32abe2b9e525eb2160b68233692c106f19e83bd5eca",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "delivery.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; (grep -h '^from ' delivery.lsrk route.lsrk | sort -u && grep -hv '^from ' delivery.lsrk route.lsrk && cat tests) > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; (grep -h '^from ' delivery.lsrk route.lsrk | sort -u && grep -hv '^from ' delivery.lsrk route.lsrk && cat tests) > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "950b9223d80526fcad5534f0377fcf144f7bc878b25d7bb4d3f13db06ebbe5c7",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
       }
     },
     "commands": [
@@ -1265,6 +1312,14 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_probe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_delivery $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_chain_event $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {
@@ -1489,6 +1544,22 @@
       },
       {
         "command": "GV_PROBE=gv_windows_probe GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --exact windows::owners::usage_snapshots",
+        "exit": 101
+      },
+      {
+        "command": "GV_PROBE=gv_windows_delivery $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --exact windows::delivery::callbacks",
+        "exit": 86
+      },
+      {
+        "command": "GV_PROBE=gv_windows_delivery GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --exact windows::delivery::callbacks",
+        "exit": 101
+      },
+      {
+        "command": "GV_PROBE=gv_windows_chain_event $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --exact windows::owners::receipts",
+        "exit": 86
+      },
+      {
+        "command": "GV_PROBE=gv_windows_chain_event GV_REFERENCE=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --exact windows::owners::receipts",
         "exit": 101
       },
       {

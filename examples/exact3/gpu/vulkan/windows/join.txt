@@ -19,3 +19,4 @@ host.lsrk
 route.lsrk
 pictures.lsrk
 queries.lsrk
+delivery.lsrk
