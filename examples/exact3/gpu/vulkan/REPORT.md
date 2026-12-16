@@ -452,3 +452,67 @@ adapter tests and 140 shared, row and device tests. The audit checked
 all 120 assignments, 295 local links, the 32 provider sources, the
 successful group evidence hashes and the cold and warm artifacts.
 The repository gate passed again in 33.32 seconds with the new evidence.
+
+## Worker files in the fleet build
+
+The fleet report named 9103dc16d5. A fresh checkout reproduced the
+failure before the first compiler invocation. The integration tip
+31a620780c still has the same input list and fails with the same message.
+
+    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+
+The production fix is in f109b6ffd8 and 450c658d90. The lead reads the
+six portable worker units and adds the four private session sources in
+their dependency order. Both targets use one K root. The separate
+session binding stays in the full run because emitting it invokes rustc.
+
+Commit b56e2d513f checks each group's staged bodies against the original
+files, independently of the manifest list. The check covers the same
+root passed to both compilers and verifies its digest before replay. In
+scratch, each private worker source was removed, duplicated and truncated.
+Its manifest entry was also removed and duplicated independently. The
+checker rejected all 20 variants and a separate stale digest. These are
+assembly controls, outside the K mutation campaigns.
+
+The Vulkan-only diff through b56e2d513f applied cleanly to both integration
+bases and produced the same subtree on each. The following runs used
+empty output and compiler cache directories with the lane and Rust source
+paths unset. A command guard refused Rust builds and tests. Each successful
+run made exactly two production compiler calls with release and Lean.
+
+| Clean checkout | Local change applied | Wall time |
+|---|---|---:|
+| 9103dc16d5 | Lead through 313effd8db | 13.84 s |
+| 9103dc16d5 | Vulkan-only patch through b56e2d513f | 17.70 s |
+| 31a620780c | Lead through b56e2d513f | 30.83 s |
+
+The latter two checks produced byte-identical K roots, native archives,
+Wasm images and build reports. All 60 production units and 32 shared
+modules were accounted for. Lean approved 3,121 of 4,758 sites on both
+targets. The shared integration branch still needs the coordinator's
+merge. The lane did not push or change the shared branch.
+
+Four repository gate attempts reached the reference checker after
+22 of 22 budget cases and issue validation passed. Each reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` at the
+60-second limit (60.01, 60.02, 60.01 and 60.01 seconds). Running `python3 ref-check`
+separately passed in 74.93 seconds, checking 2,475 references in 337
+LLP documents and 74,413 files, with no errors or unchecked references.
+
+The complete check took 810.58 seconds. The new source checks passed.
+Thirteen groups passed. The two failing groups reproduced the errors
+under [expanded owners](#expanded-owners).
+
+    access: 1
+    admission: 101
+
+The access overlay had 59 passes, no access tests and an empty linked
+symbol list. Admission stopped at viewport 3900. Both failures are
+recorded in [the lead notes](LEAD-NOTES.md). The 2,221 fixed tests per
+build, 15,790 linked native calls and 10,471 additional comparisons on
+each target reproduced the previous evidence without a change. No K
+file or vector changed, so no new mutation campaign was required.
+
+After the other lane work finished, the unchanged repository gate
+passed in 32.44 seconds. All 22 budget cases, issue formatting and
+reference validation passed. No timeout was extended.
