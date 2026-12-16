@@ -154,8 +154,7 @@ try:
 finally:
     if not sys.argv[1:]:
         report = json.dumps(evidence, indent=2)+"\n"
+        # The check never writes into the source tree. Compare this scratch
+        # report with the committed evidence.json by hand.
         (out / "evidence.json").write_text(report)
-        # The lead removes the report only in its scratch copy.
-        if not Path("evidence.json").exists():
-            Path("evidence.json").write_text(report)
         print("Evidence written to", out / "evidence.json")

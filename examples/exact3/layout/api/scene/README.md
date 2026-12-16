@@ -146,8 +146,8 @@ allocates scratch space. It makes LLVM's ar available in its own PATH.
   the independent Wasm replay and the three K test builds, checks seeded
   faults and runs both unchanged test suites in a scratch Rust workspace.
   Cargo uses the locked workspace and offline mode. Compare the printed
-  scratch evidence.json with the committed report. The check creates a
-  local report only if absent, as in the lead's disposable group copy.
+  scratch evidence.json with the committed report. The check never
+  writes into the source tree.
 * `./check.sh mutate` runs kmutate on each production file. The report
   for each file goes under the scene build directory. The command checks
   survivors against [the ledger](mutation-survivors.tsv).
