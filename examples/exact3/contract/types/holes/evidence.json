@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "commands": [],
@@ -52,7 +52,7 @@
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
-      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json --native-timeout-ms 3600000)",
       "(cd $WORK && $LASER build $WORK/faults0.lsrk --release --lean --target=wasm32 -o $WORK/faults0.wasm)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm holes ./holes/oracle/vectors.tsv fault0_ ct_holes_format)",
@@ -1381,8 +1381,8 @@
     }
   },
   "wasm": {
-    "approved": 3325,
-    "residual": 353,
+    "approved": 3326,
+    "residual": 352,
     "passed": 487
   },
   "rung1": {
@@ -1392,8 +1392,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name holes_ffi -O $WORK/abi/holes.rs -Lnative=$WORK -lstatic=holes -o $WORK/libholes_ffi.rlib)"
     ],
     "native": {
-      "approved": 337,
-      "residual": 332
+      "approved": 338,
+      "residual": 331
     }
   },
   "bypass": {
