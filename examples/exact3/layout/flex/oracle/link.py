@@ -153,9 +153,12 @@ def check_groups(groups):
 
 
 def link(checks):
+    from shared_samples import verify
+    verify()
     groups = assignments()
     data = dict(assignments=groups, base=base_files(), targets={}, imports=probe())
     data["shared"] = {p.stem: seams.check(p.stem) for p in seams.paths()}
+    data["shared"]["provider"] = seams.check("provider")
     if checks:
         data["checks"] = check_groups(groups)
         data["projections"] = projections()

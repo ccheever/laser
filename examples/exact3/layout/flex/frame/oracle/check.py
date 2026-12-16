@@ -82,7 +82,10 @@ def library(dest="frameabi"):
 def integration():
     work,env=prepare("geoframeint","frameabi")
     install(work/"layout/flex/src",True)
-    return [suite(work,env=env),suite(work,release=False,env=env),suite(work,"exact-layout-block",env=env)]
+    suites=[suite(work,env=env),suite(work,release=False,env=env),suite(work,"exact-layout-block",env=env)]
+    from corpus import compare
+    suites[1]["corpus"]=compare(work,env)
+    return suites
 
 def grammar():
     import json

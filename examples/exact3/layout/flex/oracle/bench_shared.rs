@@ -150,7 +150,11 @@ fn children(arm: usize, tree: &SimpleTree, node: NodeKey) -> (u64, usize) {
                     _ => unreachable!(),
                 }
             }
-            _ => f_children(&frames[mode], key).unwrap(),
+            _ => {
+                let cursor = f_children(&frames[mode], key).unwrap();
+                raw += black_box(cursor).has_raw_text(tree, key) as u64;
+                continue;
+            }
         };
         raw += black_box(walk).has_raw_text(tree, key) as u64;
     }

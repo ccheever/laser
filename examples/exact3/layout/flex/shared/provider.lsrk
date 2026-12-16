@@ -1,0 +1,52 @@
+from "shared.lsrk" import FxFrame
+from "solver.lsrk" import FxSolver, fx_register_flex, fx_flex_factory, fx_solver_matches, fx_solver_step, fx_solver_pool, fx_solver_recycle
+from "frames.lsrk" import LaFrameOwner, LaFrameCall, LaFramePayload, LaChildResult, la_frame_current
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_binding, la_factory_answer
+from "solvers.lsrk" import LaSolverTurn
+
+// A registry supplies its own service index. Zero is a valid index.
+pub fn fx_provider_binding(service: u32) -> LaFactoryBinding:
+	return la_factory_binding(operation: fx_register_flex(), service:)
+
+fn fx_provider_input(frame: LaFramePayload) -> u32:
+	if frame.kind==2: return frame.intrinsic
+	return frame.space
+
+// The job owns the slot. Never consume the measured-leaf override.
+// Reuse only a pooled continuation with the same dispatch flags.
+pub fn fx_provider_create(edit slots: Arena[FxSolver], slot, service: u32, edit call: LaFactoryCall) -> bool:
+	if slot>slots.len or (call.stage!=1 and call.stage!=2): return false
+	let f=call.frame
+	let target=call.target
+	if f.solver!=1 or f.kind>2 or target.present!=1 or target.service!=service or target.operation>=5: return false
+	let input=fx_provider_input(f)
+	let next=fx_flex_factory(which: target.operation, node: f.node, kind: f.kind, input:)
+	if slot==slots.len:
+		if not slots.push(next): return false
+	else:
+		var s=slots.at(slot)
+		let old=s.frame
+		if old.state!=0 or old.measured!=next.frame.measured or old.whole!=next.frame.whole or old.enable_fast!=next.frame.enable_fast: return false
+		let _=fx_solver_recycle(edit s:, node: f.node, kind: f.kind, input:)
+		slots[slot]=s
+	return la_factory_answer(edit call:, tag: 1, value: slot)
+
+// The frame owner issues one loan per poll. The question selects either
+// a space or an intrinsic handle, including handle zero. No write on refusal.
+pub fn fx_provider_step(slots: Arena[FxSolver], owner: LaFrameOwner, turn: LaSolverTurn, started: bool, edit q: Slice[u32]) -> bool:
+	requires q.len>=6
+	if turn.mode!=0 or turn.done!=0 or turn.left>turn.call.remaining: return false
+	if not la_frame_current(owner:, call: turn.call): return false
+	let f=turn.call.frame
+	if f.solver!=1 or f.continuation>=slots.len: return false
+	return fx_solver_step(s: slots.at(f.continuation), node: f.node, kind: f.kind, input: fx_provider_input(f), remaining: turn.left, started:, edit q:)
+
+// Only the owner of a popped payload may retire it. Return 3 on a
+// mismatch, otherwise return the scratch transfer from fx_solver_pool.
+pub fn fx_provider_pool(edit slots: Arena[FxSolver], popped: LaFramePayload) -> u32:
+	if popped.solver!=1 or popped.continuation>=slots.len: return 3
+	var s=slots.at(popped.continuation)
+	if not fx_solver_matches(s:, node: popped.node, kind: popped.kind, input: fx_provider_input(popped)): return 3
+	let transfer=fx_solver_pool(edit s:)
+	slots[popped.continuation]=s
+	return transfer

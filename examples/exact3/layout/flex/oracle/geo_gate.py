@@ -56,6 +56,8 @@ def library(extra="", dest="geoabi"):
     if "fn fx_layout_line(" in body:
         import seams
         for path in seams.paths():
+            if path.stem=="solver" and "fn fx_f_open(" not in body:
+                continue
             body += "\n".join(line for line in path.read_text().splitlines()
                                if not line.startswith('from "')) + "\n"
     if "pub record FxPending:" in body:

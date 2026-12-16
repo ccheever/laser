@@ -1,2 +1,4 @@
 file	line	was	became	equivalence
 shared/targets.lsrk	20	<	<=	At need == capacity * 2 the two return values are equal. The same upper bound guards the multiplication. The test includes used 2, capacity 4, extra 6.
+shared/solver.lsrk	20	q[4]==0	false	Registration always asks for selector 5. fx_f_factory sets q[4] to 1 unconditionally for that selector. Both branches return operation zero.
+shared/solver.lsrk	26	<	<=	The only newly admitted selector is 5. fx_f_open still rejects it with the same contract trap before any write. Both native and Wasm callers check this boundary.

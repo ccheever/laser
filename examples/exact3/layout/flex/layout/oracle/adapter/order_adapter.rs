@@ -112,42 +112,52 @@ fn pending_entry(row: &[u64; 17]) -> OutOfFlow {
         SafeSpaceEnd,
         SafeSpaceStart,
     ];
-    let writing = |i: usize| Writing {
+    let value = flex_k::fx_flow_read(row).unwrap();
+    let writing = |w: flex_k::LaWriting| Writing {
         mode: [
             WritingMode::HorizontalTb,
             WritingMode::VerticalRl,
             WritingMode::VerticalLr,
             WritingMode::SidewaysRl,
             WritingMode::SidewaysLr,
-        ][row[i] as usize],
-        direction: [Direction::Ltr, Direction::Rtl][row[i + 1] as usize],
+        ][w.mode as usize],
+        direction: [Direction::Ltr, Direction::Rtl][w.direction as usize],
     };
-    let unit = |i: usize| U::from_raw(row[i] as i32);
     OutOfFlow {
         node: NodeKey {
-            index: row[0] as u32,
-            generation: (row[0] >> 32) as u32,
+            index: value.node.index,
+            generation: value.node.generation,
         },
         static_position: LayoutPoint {
-            x: unit(1),
-            y: unit(2),
+            x: U::from_raw(value.static_position.x),
+            y: U::from_raw(value.static_position.y),
         },
-        static_writing: writing(3),
-        static_rect: (row[5] != 0).then(|| StaticPositionRect {
-            size: LayoutSize {
-                width: unit(6),
-                height: unit(7),
-            },
-            align: [align[row[8] as usize], align[row[9] as usize]],
+        static_writing: writing(value.static_writing),
+        static_rect: value.has_static_rect.then(|| {
+            let r = value.static_rect;
+            StaticPositionRect {
+                size: LayoutSize {
+                    width: U::from_raw(r.size.width),
+                    height: U::from_raw(r.size.height),
+                },
+                align: [
+                    align[r.align.first as usize],
+                    align[r.align.second as usize],
+                ],
+            }
         }),
-        containing_block: (row[10] != 0).then(|| PositioningContainer {
-            padding_box: LayoutRect {
-                x: unit(11),
-                y: unit(12),
-                width: unit(13),
-                height: unit(14),
-            },
-            writing: writing(15),
+        containing_block: value.has_containing_block.then(|| {
+            let c = value.containing_block;
+            let b = c.padding_box;
+            PositioningContainer {
+                padding_box: LayoutRect {
+                    x: U::from_raw(b.x),
+                    y: U::from_raw(b.y),
+                    width: U::from_raw(b.width),
+                    height: U::from_raw(b.height),
+                },
+                writing: writing(c.writing),
+            }
         }),
     }
 }
