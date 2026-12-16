@@ -33,6 +33,8 @@ fn gc_history_prove_present(edit pool: GcLookPool, edit cells: Arena[GcLookBuffe
 	var dep: FixedArray[u64, 4]=fixed_new()
 	dep[0]=serial
 	if not gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: dep.as_slice(), pending: dep.as_slice().take(0)): return 3
-	let status=gc_history_present(edit pool:, edit rows: cells, edit batch:, edit previous: live, edit trace:, edit serial:, anchors:, stop:)
+	var candidate=bank.at(0)
+	let status=gc_history_present(edit pool:, edit rows: cells, edit batch:, edit previous: live, edit trace:, edit serial: candidate, anchors:, stop:)
 	if not gc_proof_retire(edit root:, edit pool:, edit cells:, edit rows:): return 3
+	if status==1: serial=candidate
 	return status

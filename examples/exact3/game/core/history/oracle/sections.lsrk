@@ -45,7 +45,8 @@ fn gc_history_sections_check() -> bool:
 	if gc_history_cap_make(edit rows: staged, bodies: b"\x06\x04\x05\x01\x03\x02")!=6: return false
 	let last=index.at(3)
 	index[3]=index.at(0)
-	if gc_history_cap_load(edit rows: staged, src:, edit index:).status!=3: return false
+	let repeated=gc_history_cap_load(edit rows: staged, src:, edit index:)
+	if repeated.status!=3 or repeated.pos!=0 or repeated.at!=0: return false
 	index[3]=GcHistorySection(body: 9, start: 0, end: 0)
 	if gc_history_cap_load(edit rows: staged, src:, edit index:).status!=3: return false
 	index[3]=GcHistorySection(body: 6, start: 1, end: 0)
@@ -57,9 +58,10 @@ fn gc_history_sections_check() -> bool:
 	let result=gc_history_cap_load(edit rows: staged, src:, edit index:)
 	if result.status!=0 or result.pos!=32 or staged.at(0).value!=9 or staged.at(2).value!=7: return false
 	var absent: Arena[GcHistorySection]=arena_new(0)
-	if gc_history_cap_load(edit rows: staged, src:, edit index: absent).status!=1: return false
+	if gc_history_cap_load(edit rows: staged, src: b"", edit index: absent).status!=1: return false
 	var short: FixedArray[u8, 7]=fixed_new()
 	if gc_history_cap_save(edit rows: staged, edit dst: short.as_mut_slice(), edit index: absent)!=GD_NONE: return false
+	if absent.len!=0: return false
 	var tiny: Arena[GcHistorySection]=arena_new(1)
 	var spare: FixedArray[u8, 32]=fixed_new()
 	if gc_history_cap_save(edit rows: live, edit dst: spare.as_mut_slice(), edit index: tiny)!=GD_NONE: return false

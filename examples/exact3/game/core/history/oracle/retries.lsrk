@@ -50,7 +50,7 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 	let read=view.serial
 	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
 	for i in 0..<2: anchors[i]+=1
-	if gc_history_present(edit pool:, edit rows:, edit batch:, edit previous: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=1: return false
+	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: GD_NONE)!=1: return false
 	if serial-before!=delta or as_u64(batch.len)!=rerun: return false
 	var hash: u64=0
 	for i in 0..<batch.len:
@@ -166,7 +166,7 @@ pub fn test_gc_history_call_retry() -> bool:
 
 pub fn test_gc_history_proof_limits() -> bool:
 	facets fuel
-	var pool=gc_buffer_new(2)
+	var pool=gc_buffer_new(1)
 	var cells: Arena[GcLookBuffer]=arena_new(0)
 	var live: Arena[GcLookBox]=arena_new(0)
 	var rows: Arena[u64]=arena_new(0)
@@ -190,6 +190,7 @@ pub fn test_gc_history_proof_limits() -> bool:
 	for i in 0..<4:
 		if not live.push(gc_box_empty(1)): return false
 	live[1]=gc_box_empty(1)
+	if gc_history_begin_proof(edit root:, edit pool:, edit cells:, edit live:, edit rows:, edit bank:, edit breaks:, scopes: none, pending: none): return false
 	var batch: Arena[GcLookBox]=arena_new(0)
 	var trace: Arena[u64]=arena_new(0)
 	var serial: u64=0

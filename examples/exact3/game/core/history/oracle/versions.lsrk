@@ -78,7 +78,14 @@ pub fn test_gc_history_makers() -> bool:
 	if gc_capability_find(edit rows:, kind: 1)!=0: return false
 	if gc_history_take_caps(edit rows:, edit saved:, budget: 16).value!=16: return false
 	if saved.at(0).word!=2 or saved.at(1).word!=1: return false
-	if gc_history_take_caps(edit rows:, edit saved:, budget: 16).status!=3: return false
+	let busy=gc_history_take_caps(edit rows:, edit saved:, budget: 16)
+	if busy.status!=3 or busy.value!=0: return false
+	var occupied: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows: occupied, body: 3)!=0: return false
+	if gc_history_open_caps(edit rows: occupied, edit saved:) or occupied.len!=1: return false
+	var tiny: Arena[GcCapabilityState]=arena_new(1)
+	let full=gc_history_take_caps(edit rows:, edit saved: tiny, budget: 16)
+	if full.status!=6 or full.value!=16 or tiny.len!=0: return false
 	if gc_history_open_caps(edit rows:, edit saved:): return false
 	var fresh: Arena[GcCapability]=arena_new(0)
 	saved[1]=saved.at(0)
