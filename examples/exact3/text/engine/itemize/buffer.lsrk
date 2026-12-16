@@ -29,3 +29,19 @@ owner TeItemizeBuffer:
 		dst[3]=g.y
 		dst[4]=g.source
 		return true
+
+	// Safety input can have a shorter break or concat table than the
+	// logical cluster stream. Allocate only the words that can be read.
+	fn flag_plan(breaks, concats, clusters: u32) -> u64:
+		var n=clusters
+		if breaks<n: n=breaks
+		if concats<n: n=concats
+		let words=(as_u64(n)+63)/64
+		return as_u64(n)|(words<<32)
+
+	// A uniform safe run accepts even a native index above 2^32. The
+	// other tags issue a bounded word lookup (2) or refuse the bit (0).
+	fn probe(tag: u32, index: u64) -> u32:
+		if tag==1: return 1
+		if tag==0 or index>0xffffffff or (tag==2 and index>=64): return 0
+		return 2

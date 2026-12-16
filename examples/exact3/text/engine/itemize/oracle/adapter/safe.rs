@@ -1,13 +1,39 @@
-        let flags:Vec<u8>=utb.unwrap_or_default().iter().zip(utc.unwrap_or_default()).take(cluster_count).map(|(&a,&b)|a as u8|((b as u8)<<1)).collect();
-        let mut words=vec![0u64;flags.len().div_ceil(64)];
-        match engine_k::te_pack_safe(&flags,flags.len().try_into().unwrap(),cluster_count.try_into().unwrap(),&mut words).unwrap(){
-            0=>Self::AllUnsafe,1=>Self::AllSafe,2=>Self::Inline(words[0]),3=>Self::Heap(words.into_boxed_slice()),_=>panic!("safe capacity")
+        let breaks = utb.unwrap_or_default();
+        let concat = utc.unwrap_or_default();
+        let clusters = cluster_count.try_into().unwrap();
+        let plan = Self::session().flag_plan(0, breaks.len().try_into().unwrap(),
+            concat.len().try_into().unwrap(), clusters).unwrap();
+        let count = plan as u32;
+        let flags: Vec<u8> = (0..count as usize)
+            .map(|i| breaks[i] as u8 | ((concat[i] as u8) << 1)).collect();
+        let mut words = vec![0u64; (plan >> 32) as usize];
+        match engine_k::te_pack_safe(&flags, count, clusters, &mut words).unwrap() {
+            0 => Self::AllUnsafe,
+            1 => Self::AllSafe,
+            2 => Self::Inline(words[0]),
+            3 => Self::Heap(words.into_boxed_slice()),
+            _ => panic!("safe capacity"),
         }
     }
-    pub fn is_safe(&self,idx:usize)->bool{
-        let words=match self {
-            Self::AllSafe=>return true,Self::AllUnsafe=>return false,Self::Inline(w)=>core::slice::from_ref(w),Self::Heap(w)=>w.as_ref()
+
+    fn session() -> itemize_owner::host::Session {
+        let mut session = itemize_owner::host::Session::new(1).unwrap();
+        session.create(0).unwrap();
+        session
+    }
+
+    pub fn is_safe(&self, idx: usize) -> bool {
+        let (tag, words): (u32, &[u64]) = match self {
+            Self::AllUnsafe => (0, &[]),
+            Self::AllSafe => (1, &[]),
+            Self::Inline(w) => (2, core::slice::from_ref(w)),
+            Self::Heap(w) => (3, w),
         };
-        u32::try_from(idx).is_ok_and(|i|engine_k::te_bit_safe(words,i).unwrap())
+        match Self::session().probe(0, tag, idx as u64).unwrap() {
+            0 => false,
+            1 => true,
+            2 => engine_k::te_bit_safe(words, idx as u32).unwrap(),
+            _ => unreachable!(),
+        }
     }
 }

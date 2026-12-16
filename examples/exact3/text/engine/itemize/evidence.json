@@ -9,22 +9,49 @@
     "1": {
       "lean": {
         "native64": {
-          "approved": 104,
-          "residual": 178
+          "approved": 468,
+          "residual": 351
         },
         "wasm32": {
-          "approved": 104,
-          "residual": 178
+          "approved": 468,
+          "residual": 351
         }
       },
-      "wasm": 15,
+      "wasm": 33,
+      "storage": {
+        "passed_per_arm": 4,
+        "wasm": 4,
+        "lean": {
+          "native64": {
+            "approved": 588,
+            "residual": 339
+          },
+          "wasm32": {
+            "approved": 588,
+            "residual": 339
+          }
+        },
+        "owner": {
+          "approved": 8,
+          "residual": 0
+        }
+      },
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
         "$LASER verify engine.lsrk --target=wasm32 --lean --json",
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs"
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER test arenas.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER verify arenas.lsrk --target=native64 --lean --json",
+        "$LASER build arenas.lsrk --target=native64 --release --lean --emit-abi storage",
+        "$LASER verify arenas.lsrk --target=wasm32 --lean --json",
+        "$LASER build arenas.lsrk --target=wasm32 --release --lean -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build buffer.lsrk --owner TeItemizeBuffer --release --lean --emit-abi glyph_owner --static-lib libitemize_buffer.a --json",
+        "rustc --edition=2021 -O -L native=. -l static=itemize_buffer owner.rs -o owner_test",
+        "./owner_test"
       ]
     },
     "2": {
@@ -32,6 +59,33 @@
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
         "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test box_parent.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test edge_split.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test box_boundary.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test context.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test metric.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test special.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test bidi_carry.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test fallback_order.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test fallback_splits.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test stitch.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test fallback_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test checkpoint.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test range.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test substitute.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test glyph_order.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test glyph_finite.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test soft_hyphen.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test project.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test ticket.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test ellipsis.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test equal.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test strict.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test reverse.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test normalize.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cut.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test predecessor.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test capability.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test advance.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test commit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test bracket.lsrk --target=native64 --native-timeout-ms 3600000 --json",
@@ -50,67 +104,205 @@
         "$LASER test cache.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test whole.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 15,
+      "passed_per_arm": 33,
+      "vectors": {
+        "paragraph": 72,
+        "shape": 136,
+        "clusters": 120,
+        "advance": 25,
+        "scripts": 153,
+        "safe": 258
+      },
+      "sha256": {
+        "paragraph": "296548e549dff5d61373c97700d7c227e95f18d17d106f5a076f0f0f196a8285",
+        "shape": "07d54df85e3d0cd41114a0cb7b1cca9de4f1c50300219b02ae12bbd8e9ae0d21",
+        "clusters": "4cb4aa2eb8c1338bf39677e51d700961a2a6d2e5f6fa50fbba41c200a6c79cae",
+        "advance": "a71a2975fe0106cd222be03c368d9255d4c159146b8ff964fb148671b109a966",
+        "scripts": "c7a65a6bf121b4e418631160b19aa97c1db81a089b957ec1c91079afce3aa43c",
+        "safe": "670aa1f11edb32f35e6a88d5c9b1f0a9be5626953c56b641daff8e2cbbe7f084"
+      },
       "mutations_refused": {
-        "advance": 1,
+        "box_parent": 9,
+        "edge_split": 3,
+        "box_boundary": 9,
+        "context": 9,
+        "metric": 9,
+        "special": 1,
+        "bidi_carry": 2,
+        "fallback_order": 10,
+        "fallback_splits": 7,
+        "stitch": 4,
+        "fallback_limit": 1,
+        "checkpoint": 9,
+        "range": 1,
+        "substitute": 4,
+        "glyph_order": 4,
+        "glyph_finite": 3,
+        "soft_hyphen": 1,
+        "project": 2,
+        "ticket": 5,
+        "ellipsis": 1,
+        "equal": 1,
+        "strict": 1,
+        "reverse": 2,
+        "normalize": 2,
+        "cut": 1,
+        "predecessor": 2,
+        "capability": 1,
+        "advance": 9,
         "commit": 7,
         "bracket": 7,
         "joint": 7,
         "unwind": 6,
         "page": 1,
         "cell_limit": 1,
-        "scalar_limit": 2,
-        "bound": 2,
-        "next": 1,
+        "scalar_limit": 6,
+        "bound": 6,
+        "next": 2,
         "join": 1,
         "hidden": 1,
         "safe": 5,
         "inline": 1,
         "capacity": 1,
-        "cache": 1,
-        "whole": 1
+        "cache": 2,
+        "whole": 2
       },
-      "vectors": {
-        "advance": 25,
-        "scripts": 153,
-        "safe": 248
+      "mutation_sha256": {
+        "box_parent": "5baa7b4dfceca7e5d670c8d25ea940387342864d018ac42f369424742fe67bc3",
+        "edge_split": "9887a83114b2f575a5fef8969062a7d96af1065552e711f174cc11392f13ceb7",
+        "box_boundary": "e2e5c2d98c1c33ae60bbf9687d38c28049c04042cf826496d5cdbe0f774f9c29",
+        "context": "4fde9b3e4030ba5bf34d85f05d87d59b032a0233eb4c6d35277747c99c90786c",
+        "metric": "60ae8d5a1ea66371f0c8a42d950fac0b4446385877e0a367ba43c500a90b2c87",
+        "special": "6ed8360b9d801faae7419add0def80b98b39248ce4b68ac5e196b895418c9278",
+        "bidi_carry": "ab2ba7e65b4326b93c5eeeb8a91fff97d82e7148ac9347b2b227df9f7ef7a12f",
+        "fallback_order": "20ac03964736eff3a4308edaf1cb10197f969a9db0a84c19ca14a2abf2d0cafc",
+        "fallback_splits": "c58b66405475e83eea226d6b7223a454f041cb6e44d3c3d2652a43c8bb3c1333",
+        "stitch": "cf3d1517836a93accbba1881ce757e82da8be1fca3235adbabf8b4b0dc9e101b",
+        "fallback_limit": "4932e0e5a693e94af6fe7480c9a731f816301f7a95a3d79e971fe76480edbcaf",
+        "checkpoint": "b727758b84a544f9c809d16e7a7c70af96711fe4c6778b401bb23af66bdab58f",
+        "range": "b11199bcb7eebb0aa8f6f06b4c7cdef23f0ba3d6596fe982b932df620d4a876e",
+        "substitute": "dd20729627327b31a79da5f01fcb894078f77c9edcc32f71aadcf812bca4839d",
+        "glyph_order": "a0601a4a92dd3a7b7ca6bb766b6d6de1a666a64159b65946e36ff19fa9c83a36",
+        "glyph_finite": "fef627b13aa3643b11167601425f222a1a9bfd3bfdc0d20cab35efc693e16f75",
+        "soft_hyphen": "763edd3d8beb56feb5a5f8fac0479eaa2456a96523b530a3262ea8ab821957c2",
+        "project": "0eca6deb93a88c56fdfdac572cad5365937f27cccc27013f83ed947da02ff538",
+        "ticket": "a1e5caf509d8e5c7291fcb586709bd571bd3d0485c4cfbdacc78942e74b977d3",
+        "ellipsis": "32ef5187c7027aa1134e6861030acbe70a379c4e3950b56105df3edeffb11ecb",
+        "equal": "ceed3884530bb7f9420bd28593e4520651bcdda78fdcef8a45e500bf7e2f5ab5",
+        "strict": "05bd3d124d734631f2ef6aa1ff2976bd2139a64337463ca73a5a5c9e521486c1",
+        "reverse": "9174cea202d595301ce2a91aac8a2609663b57ffb41de2e04c362cb41a5384a9",
+        "normalize": "bc2f9daa48f76865c69b69b3f5e39e54dc00565978061f32702ef76de068cfdd",
+        "cut": "05c370b6b19fe0f2e5e88876efc63e294233860183480c2a3c31276d51a1e3c4",
+        "predecessor": "f505705a974c443b553a72d3d09af73d47a624c01ba703b01af78698cbe158cf",
+        "capability": "ded9bf736ae953a3563d92ce43e0d6d386eba87214fee01a1b74231eeb9221df",
+        "advance": "d397f2e23ed9561c87390d87175028548b9de0d58fee641824c6fc1c23f8bd1a",
+        "commit": "67ce9c24a5e305a28fea6340d93d1f42247661d70c1b4f244a58f7624afe95e5",
+        "bracket": "577869ddcc0c1210df7b3d6e49af8f795bbf3d68226017aeafca4aafefad7535",
+        "joint": "6c594a5356ee0465af60a26299e418a14d69b90c3aadff70c6e8dbf2bd6b1baf",
+        "unwind": "8aa106e78b5e4a265d6e16403de7c4b081bfa108f7dbb2f3ffc2c3082ef4b147",
+        "page": "440bb32c817e893b7bb5b211ef0aa5b3cfaf2947b95ed1c0c428eecfcd39034c",
+        "cell_limit": "28f8fc974a48adc9842512aaae8f128bbbc3bc986ef919c864e25e08d4fc8c15",
+        "scalar_limit": "5eab5a9e023e499465463c5c62e299fcf3e542377b8bdfc7c4aa3dd921b78876",
+        "bound": "b1f6087af1132064959bfd52d1a410ae95c0bec46641c99bf761402f42c6c132",
+        "next": "262dbafecc76ff199a918b18032ab6eb23297ab03268e3e6aa2b630278a2cbc9",
+        "join": "bc7090ca4743a1947c5a687c562730ce74871d3335b709e68d0e581066ed7310",
+        "hidden": "ddfdc06a0e41f8760136af27628ab782e98377ff50f9b0191a9d53fd57fad976",
+        "safe": "e69f51c58961b1b27da634e7fa85f8095338f4d4e0c8b87de069fbe63560d7dd",
+        "inline": "9742129a92a5e895913805adfd2b84a1648dad8aa5741a7defb2482cb0ab7d04",
+        "capacity": "29a4e9616aa18bc137eeb92f9f87601751e58ba3e7171b1b72344f7b707b8305",
+        "cache": "5d72e34414d79aa51cdd613da68475f83de378fafd0ce69050215903d15410d6",
+        "whole": "9d5bd068d585a41deae4604ceacd9b5c6149dc2a33b2359c9dcc190e22e05dea"
       },
-      "sha256": {
-        "advance": "a71a2975fe0106cd222be03c368d9255d4c159146b8ff964fb148671b109a966",
-        "scripts": "c7a65a6bf121b4e418631160b19aa97c1db81a089b957ec1c91079afce3aa43c",
-        "safe": "4b2ddd4f4ba05a4d40288df52df6d8842408cd10806d4b2e1e180ed0c7707743"
+      "kmutate": {
+        "refused": 48,
+        "hashes": {
+          "arena": "d3a327dc768e09e1fb6a0e8c2af6a0d33aea4708a94f39b2bed2e6c51783c327",
+          "replay": "d40369f223dcc7906e7754f94106b37c211a26b86779afc2f0320e9492fecea1",
+          "owner": "3d9f64907257e70cd805b958c6a0e634f49f2f477429eddcc2f30276fbd2be77"
+        },
+        "command": "./check.sh sweep"
       }
     },
     "3": {
       "extra": {
         "values": 292,
-        "sha256": "85dc38e6b97e59b4bc8ef4e26ee3ca658d1e3cf4250c78a555691881c770f5c1"
+        "sha256": "85dc38e6b97e59b4bc8ef4e26ee3ca658d1e3cf4250c78a555691881c770f5c1",
+        "supplement": {
+          "public": "\"\u2026\" 0..3 0..3 FontInstance(17, 1095237632) FeatureSetId(8) Lang(9) Script(177) BidiLevel(0) 18446744073709551615 [false, false, true, true, false]",
+          "required": [
+            "te_block_ellipsis",
+            "te_hidden"
+          ]
+        }
       },
       "native": {
         "successful": [
           "te_bit_safe",
+          "te_block_ellipsis",
+          "te_cached_run_new",
+          "te_cached_run_on_line",
+          "te_clear_safety",
+          "te_cluster_start",
+          "te_empty_run",
           "te_hidden",
           "te_inline_advance",
+          "te_isolated_steps",
+          "te_itemize_boxes",
+          "te_itemize_boxes_new",
+          "te_itemize_cache_finish",
+          "te_itemize_cache_step",
+          "te_itemize_cancel",
+          "te_itemize_cancel_shape",
+          "te_itemize_context",
+          "te_itemize_deliver",
+          "te_itemize_faces",
+          "te_itemize_limit",
+          "te_itemize_new",
+          "te_itemize_probe",
+          "te_itemize_search",
+          "te_itemize_shape_new",
+          "te_itemize_steps",
           "te_joining",
-          "te_line_source",
           "te_pack_safe",
+          "te_runs_glyph_equal",
+          "te_safe_at",
           "te_script_finish",
-          "te_script_step",
-          "te_window"
+          "te_script_step"
         ],
         "missing_return_refused": [
           "te_bit_safe",
-          "te_hidden",
+          "te_cached_run_new",
+          "te_cached_run_on_line",
+          "te_clear_safety",
+          "te_cluster_start",
+          "te_empty_run",
           "te_inline_advance",
+          "te_isolated_steps",
+          "te_itemize_boxes",
+          "te_itemize_boxes_new",
+          "te_itemize_cache_finish",
+          "te_itemize_cache_step",
+          "te_itemize_cancel",
+          "te_itemize_cancel_shape",
+          "te_itemize_context",
+          "te_itemize_deliver",
+          "te_itemize_faces",
+          "te_itemize_limit",
+          "te_itemize_new",
+          "te_itemize_probe",
+          "te_itemize_search",
+          "te_itemize_shape_new",
+          "te_itemize_steps",
           "te_joining",
-          "te_line_source",
           "te_pack_safe",
+          "te_runs_glyph_equal",
+          "te_safe_at",
           "te_script_finish",
-          "te_script_step",
-          "te_window"
+          "te_script_step"
         ]
       },
       "commands": [
+        "$LASER build buffer.lsrk --owner TeItemizeBuffer --release --lean --emit-abi glyph_owner --static-lib libitemize_buffer.a --json",
         "clang -std=c11 -O3 -ffp-contract=off -c native/engine.c -o engine.o",
         "ar rcs libengine.a engine.o",
         "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=engine native/engine.rs -o libengine_k.rlib",
@@ -118,8 +310,12 @@
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --release --test streaming_edits --test walk_and_tight -- --ignored)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_witness_native -- --nocapture)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_itemize_public -- --nocapture)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_itemize_public -- --nocapture)"
       ],
       "tests": {
         "exact-text": {
@@ -129,9 +325,16 @@
         "exact-text-balance": {
           "passed": 3,
           "ignored": 0
+        },
+        "hourly": {
+          "passed": 3,
+          "ignored": 0
         }
       },
       "bypassed": [
+        "Edge pairing, box contexts, bidi carry, metric splitting and fallback reply publication",
+        "Ellipsis, raw glyph equality, isolated requests, retry, validation and projection",
+        "Cluster indexing, normalization, queries and glyph intervals",
         "Inline edge advance",
         "Script set intersection, bracket stack, commitment and unwind",
         "Fallback window selection and oversized grapheme refusal",
