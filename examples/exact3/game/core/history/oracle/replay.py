@@ -47,7 +47,8 @@ def case(op, *v):
         n = len(expect) // 2
         return [f'var buf: FixedArray[u8, {n}]=fixed_new()',
                 f'let n=gc_history_display(edit dst: buf.as_mut_slice(), tag: {tag}, a: {a}, b: {b}, text: {literal(text[1:])})',
-                f'return n=={n} and buf.as_slice().eq_at(0, {literal(expect)})']
+                f'if n!={n} or not buf.as_slice().eq_at(0, {literal(expect)}): return false',
+                f'return gc_history_parts(tag: {tag}, a: {a}, b: {b}, text: {literal(text[1:])}, expected: {literal(expect)})']
     if op == 'frames':
         total, *shown = map(int, v)
         body = []
@@ -71,7 +72,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk', 'games.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('chunks.lsrk', 'private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk', 'games.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

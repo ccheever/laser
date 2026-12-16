@@ -4,6 +4,8 @@ import hashlib
 from adapter.entries import ENTRIES, EXAMPLE
 import native
 import wire
+import bindings
+import sdk
 from graph import check_graph
 import edges
 import json
@@ -60,6 +62,23 @@ def record():
         print(run('./bench'), end='')
         sys.exit()
     if mode != 'record':
+        shutil.copy(here / 'large.rs', work)
+        shutil.copy(here / 'adapter/render.rs', work)
+        run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'large.rs')
+        large = run('./large').strip()
+        (work / 'large-count').write_text(large)
+        print('4 GiB action formatted bytes', large, flush=True)
+        sim = (game / 'core/src/sim.rs').read_text()
+        body = sim[sim.index('    fn unpaused_steps('):sim.index('    /// Runs `n` ticks.')]
+        (work / 'overflow.rs').write_text((here / 'overflow.rs').read_text().replace('    // ORIGINAL', body))
+        modes = {}
+        for checked in ('yes', 'no'):
+            for debug in ('yes', 'no'):
+                run('rustc', '--edition=2021', '-O', '-Cdebug-assertions=' + debug,
+                    '-Coverflow-checks=' + checked, '-Lnative=.', '-lstatic=history', 'overflow.rs')
+                modes[f'overflow={checked},debug={debug}'] = int(run('./overflow', checked))
+        (work / 'modes.json').write_text(json.dumps(modes))
+        print('Overflow comparisons', modes, flush=True)
         shutil.copy(here / 'generated.rs', work)
         run('rustc', *flags, '-Lnative=.', '-lstatic=history', 'generated.rs')
         generated = int(run('./generated'))
@@ -127,6 +146,7 @@ def pin(name):
     return os.environ[name.upper() + '_PIN']
 
 
+selected_sdk = sdk.select(work, laser)
 wire_hash = wire.verify()
 print("Game Data wire SHA-256", wire_hash, flush=True)
 src = production(core, group)
@@ -151,6 +171,7 @@ for arch in ('native64', 'wasm32'):
     lean[arch] = dict(approved=approved, residual=data['lean_total_sites'] - approved)
     output = ['--emit-abi', 'abi', '--static-lib', 'libhistory.a'] if arch == 'native64' else ['-o', 'history.wasm']
     run(laser, 'build', *args, '--release', *output)
+bindings.install(work / 'abi/history.rs')
 print(lean)
 if mode == 'build':
     sys.exit()
@@ -212,8 +233,8 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('prior: u64) -> u64:\n\tvar serial=prior', 'prior: u64) -> u64:\n\tvar serial: u64=0'),
              ('if src.len>16: return GcHistoryIdentityRead', 'if src.len>=16: return GcHistoryIdentityRead'),
              ('if code>=3 and code<=5:', 'if code>3 and code<=5:'),
-             ('if backlog>GC_HISTORY_NONE-n', 'if backlog>=GC_HISTORY_NONE-n'),
-             ('if tick==GC_HISTORY_NONE: return GcHistoryClock', 'if tick!=GC_HISTORY_NONE: return GcHistoryClock')]
+             ('checked and backlog>GC_HISTORY_NONE-n', 'checked and backlog>=GC_HISTORY_NONE-n'),
+             ('if checked and tick==GC_HISTORY_NONE: return GcHistoryClock', 'if checked and tick!=GC_HISTORY_NONE: return GcHistoryClock')]
 # A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
 # cannot detect the change, so use the unequal Rust observations too.
 start = src.index('var p=gd_copy(edit dst:, at: 0, src: b"a checkpoint at tick ")')
@@ -232,12 +253,14 @@ for old, new in mutations:
     (work / ('fault' + str(mutations.index((old, new))) + '.log')).write_text(p.stdout)
     assert p.returncode and 'FAIL test_gc_' in p.stdout, p.stdout[-500:]
 evidence = dict(exact3=pin('exact3'), compiler=pin('compiler'), rustc=run('rustc', '--version').strip(),
-                host=platform.platform(), wire_sha256=wire_hash, laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
+                host=platform.platform(), sdk=Path(selected_sdk).name if selected_sdk else None, wire_sha256=wire_hash, laser_sha256=compiler_hash, source=hashlib.sha256(src.encode()).hexdigest(),
                 rung1=dict(command='laser verify --lean and laser build --lean --release', targets=lean),
                 rung2=dict(command='./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)',
                            tests=count, vectors=len(vectors.splitlines()), wasm=wasm_replay,
                            wasm_physics=wasm, mutants=len(mutations),
                            edges=json.loads((work / 'edges.json').read_text()),
+                           large_action_bytes=(work / 'large-count').read_text(),
+                           overflow_modes=json.loads((work / 'modes.json').read_text()),
                            generated_entries=['identity_read', 'identity_write', 'signed_arg', 'display',
                                               *[op + '_' + kind for kind in ('unit', 'bool', 'u32', 'u64', 'f32', 'f64')
                                                 for op in ('decode', 'encode')]],
@@ -257,12 +280,7 @@ if mode == 'check':
     rejected = re.findall(r'^Rejected native bypass (\w+)$', integration_log, re.M)
     assert sorted(entries) == sorted(rejected)
     integration['bypasses_rejected'] = rejected
-    for package in ('exact-game-core', 'exact-game-drift'):
-        log = (work / (package + '.log')).read_text()
-        totals = re.findall(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored;', log)
-        assert totals
-        integration[package] = dict(passed=sum(int(a) for a, _ in totals),
-                                    ignored=sum(int(b) for _, b in totals))
+    integration.update(json.loads((work / 'suites.json').read_text()))
     log = (work / 'exact-game-core.log').read_text()
     integration['edges'] = len(re.findall(r'^test edges::.* \.\.\. ok$', log, re.M))
     poison = log.split('Running tests/poison.rs', 1)[1].split('test result: ok.', 1)[1]

@@ -115,7 +115,7 @@ section('if checkpoint.lifetime != self.lifetime', '        let watched', '''let
             origin, prior, r.value, self.tick().0, self.view_edits, checkpoint.view_edits).unwrap();
 ''')
 replace('bytes += cost;\n                if bytes > budget.bytes {', '''let r = k::gc_history_charge(bytes, cost, budget.bytes).unwrap();
-                assert_ne!(r.status, 6, "checkpoint byte count overflow");
+                assert!(r.status != 6, "attempt to add with overflow");
                 bytes = r.value;
                 if r.status != 0 {''')
 p.write_text(s)
@@ -170,14 +170,7 @@ section('Self::PressLimit { player, action } =>', '\n        }\n    }', '''Self:
                 DecodeError::TooLong { capacity, len } => render(f, 16, capacity as u64, len as u64, ""),
                 DecodeError::Reshaped { ty } => render(f, 17, ty, 0, ""),
             },''')
-p.write_text(s + '''
-fn render(f: &mut fmt::Formatter<'_>, tag: u32, a: u64, b: u64, text: &str) -> fmt::Result {
-    let mut dst = vec![0; text.len() + 384];
-    let len = crate::history::gc_history_display(&mut dst, tag, a, b, text.as_bytes()).unwrap();
-    let bytes = dst.get(..len as usize).ok_or(fmt::Error)?;
-    f.write_str(std::str::from_utf8(bytes).map_err(|_| fmt::Error)?)
-}
-''')
+p.write_text(s + '\n' + Path(__file__).with_name('render.rs').read_text())
 
 from track import instrument
 instrument(work, src)

@@ -2,6 +2,12 @@
 // Included in the same private fixture module for both builds.
 pub fn adapter_scenario() {
     std::panic::set_hook(Box::new(|_| {}));
+    for n in [16383, 16384, 16385, 65536, 1048576] {
+        let action = "x".repeat(n - 1) + "🚀";
+        let result = Refused::PressLimit { player: Player(255), action: action.clone() }.to_string();
+        assert!(result.contains(&action));
+        println!("{} {:?} {:?}", result.len(), &result[..17], &result[result.len()-12..]);
+    }
     let mut scalar = Sim::new::<Scalar>(false, 0, Identity::default()).unwrap();
     scalar.set_args(true);
     let mut loaded = Sim::load::<Scalar>(&scalar.save()).unwrap();
