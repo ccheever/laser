@@ -131,8 +131,9 @@ if __name__=="__main__":
         # The test-only unmatched seed lives outside the product module.
         overlay=build/"adapter"
         overlay.mkdir(exist_ok=True)
-        for f in ("types.lsrk","text.lsrk","carrying.lsrk","starts.lsrk"):
-            shutil.copy(build/f,overlay)
+        from assembly import stage_imports
+        stage_imports(Path(".."),overlay)
+        shutil.copy(build/"text.lsrk",overlay)
         (overlay/"channel.lsrk").write_text(sources()+"\n"+Path("oracle/seed_hook.lsrk").read_text())
         run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
         if sys.argv[1:]:

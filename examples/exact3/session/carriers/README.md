@@ -10,9 +10,12 @@ The adapter is experimental. See coverage.csv for the evidence level.
 |---|---|---|
 | Carrying, built (built_carrier) | SesCarrying, ses_carrier_builder, ses_carrier_build, ses_built_carrier, ses_carrier_built | K selects one engine or registered operation and retains its factory or refusal handle. The host supplies the executable or callback. |
 | Starts and Carried::started | SesLaunch, ses_carrier_supplied, ses_carrier_factory, ses_carrier_dispatch, ses_carrier_command, ses_carrier_spawned | K authorizes one command per epoch. A failed spawn consumes its epoch. The host invokes the factory and reports the result. |
-| AppCarriers, From<Carrying>, From<Arc<F>>, with_module, with_collection_module | SesCarriers, ses_carriers_from, ses_carriers_with_module, ses_carriers_with_collection_module, ses_carrier_links | K selects registered links. The host owns the actual closures and consumes the one-shot module factory. |
-| AppStartup, ModuleFactory, ModuleAsk, ModuleNotice, COLLECTION_LINK, select_startup, start_module | ses_carrier_select, ses_carrier_start, ses_carrier_message, ses_carrier_begin, ses_carrier_finish | K chooses the next effect. The host owns file and engine calls, callback objects, and the Rust constant for sibling modules. |
-| CarrierStarts, Default, Clone, counting, count | ses_carrier_started increments the private channel count | The shared debug observer, including its atomic counter across channels, remains Rust. |
+| AppCarriers, From<Carrying>, From<Arc<F>>, with_module, with_collection_module | SesCarriers, ses_carriers_from, ses_carriers_with_module, ses_carriers_with_collection_module, ses_carrier_links | K selects registered links. K consumes the one-shot factory before the host invokes the closure. |
+| AppStartup, COLLECTION_LINK, select_startup, start_module | SesStartupChoice, ses_carrier_select, ses_carrier_choice, ses_carrier_start, ses_carrier_message, ses_carrier_begin, ses_carrier_finish | K consumes the selected operation and verifier once and orders readiness. The host executes calls and supplies the constant to Rust siblings. |
+| ModuleFactory | SesModuleFactory, ses_carrier_module, ses_carrier_open, ses_carrier_opened | K selects the plan and binds either a worker or diagnostic to the notice link. |
+| ModuleAsk, post | SesPost, SesAsked, ses_carrier_sender, ses_carrier_post, ses_carrier_posted | One exclusive submission after saving the capability. The host calls the registered worker outside the lock. |
+| ModuleNotice | SesNotice, ses_carrier_bind, ses_carrier_unbind | K retains epoch, ticket, tag and payload handle until dequeue, cancellation or reset. The host stores the opaque Heard value. |
+| CarrierStarts, Default, Clone, counting, count | SesStartCounter, ses_carrier_counter, ses_carrier_observe, ses_carrier_count | One K cell per counting observer. Rust clones its Arc and serializes access with a mutex. Disabled observers have no shared allocation. |
 | Delivery, Carried, Hostless, new, ask, receive, failed | ses_carrier_new, ses_carrier_ask, ses_carrier_receive, ses_carrier_heard, ses_carrier_loss, ses_carrier_message | Each live leaf reserves one capability and source. ses_carrier_save and ses_carrier_take store and transfer all five fields and source bytes. Loss drains in unsigned ticket order. |
 | CarrierChannel, new, with_starts, waking | ses_carrier_new | Each constructor initializes an idle channel with its own mailbox. |
 | set_wake, session_owned, begin_pump, arm | ses_carrier_wake, ses_carrier_owned | The channel holds one callback reference and at most one posted signal. Replacing it even with None transfers ownership. |
@@ -61,9 +64,9 @@ downloads are attempted. Only unfiltered parent test binaries receive
 
 ## Size
 
-The four implementation files total 540 lines, excluding the unchanged
-base text provider. Scaffolding includes 527 lines of Rust oracle code,
-640 of Rust adapter code, 207 of Python harness code, 484 of Python
-adapter and probe code, 363 of K test helpers and 15 of JavaScript.
+The four implementation files total 607 lines, excluding the unchanged
+base text provider. Scaffolding includes 570 lines of Rust oracle code,
+770 of Rust adapter code, 210 of Python harness code, 499 of Python
+adapter and probe code, 448 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

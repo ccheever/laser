@@ -236,3 +236,28 @@ ses_launch_finish. Update 7 reported LSR0202, unused import, with zero
 executed tests. The check rejected that evidence. The replacement
 skips completion on a failed spawn only. It compiled and both the
 original Rust trace 1 and the epoch case rejected it in every arm.
+
+## Shared startup, module and observer operations
+
+The five shared providers import unchanged. The Rust selection API
+returns a function pointer before a plan or verifier exists. Two host
+entry points forward the selected tag at invocation, when K can consume
+the operation with the verifier. The ordinary and collection paths use
+the same selection. The inline worker launches with the original plan
+and its subsequent factory receives an empty plan.
+
+A callback may enqueue a reply before returning. Submission borrows
+the saved leaf under the lock and carries a SesAsked through the host
+call after unlocking. Queue admission still rejects repeated answers.
+A separate SesNotice binds an opaque Heard to each admitted cell.
+Cancellation and dequeue take it before reuse. Retire invalidates the
+whole loan. Each counting observer shares one mutex-protected K cell.
+The host supplies the target width. The portable replay tests both
+widths and the private channel count remains independent.
+
+The stock module trace exercises synchronous answers, duplicates,
+factory refusal, module closure and shared counts across three channels.
+All 43 generated calls failed the omission check. The first replacement
+sweep accepted a zero cancel result because the pending count was
+already decremented. A queued reply now exposes the lost release.
+All 43 answer replacements then failed. See oracle/adapter/probe.py.
