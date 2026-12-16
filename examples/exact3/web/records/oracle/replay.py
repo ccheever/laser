@@ -210,7 +210,11 @@ def record_bounds():
     for i,changes in enumerate([{},dict(enumerated_urls={}),dict(directory=[-1,1,-1,2]),dict(directory=[0,-1,-1,2]),dict(directory=[0,1,-1,2**63])]):
         data=compact(dict(valid,**changes))
         expect=compact(build) if i==0 else 'The build record is truncated or invalid'
-        lines.append('\tif web_build_record_why(s: '+literal(data)+',toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 9223372036854775807,edit status: st.as_mut_slice(),edit dst: buf.as_mut_slice())!='+str(len(expect))+': return false')
+        call='\tif web_build_record_why(s: '+literal(data)+',toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 9223372036854775807,edit status: st.as_mut_slice(),edit dst: '
+        if i==0:
+            lines.append(call+f'buf.as_mut_slice().take_mut({len(expect)-1}))!=-1 or st[0]!=5: return false')
+            lines.append(call+f'buf.as_mut_slice().take_mut({len(expect)}))!={len(expect)} or st[0]!=0: return false')
+        lines.append(call+f'buf.as_mut_slice())!={len(expect)}: return false')
         lines.append('\tif not buf.as_slice().eq_at(0,'+literal(expect)+'): return false')
     lines.append('\treturn web_records_io(op: 1,detail: b"\\xff",edit dst: buf.as_mut_slice())==-2')
     return '\n'.join(lines)
