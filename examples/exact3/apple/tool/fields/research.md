@@ -36,16 +36,23 @@ five final table lengths and the timing tag for each of 62 comparison programs.
 The field state projection covers text, kind, flags, paint, font, colour, row
 removals and dynamic type. Rust supplies the full original revisions.
 
-Ten quiet Notes comparisons run through the devices JSON reader and K member
-comparisons. This only establishes the tested no-navigation, no-press subset.
-K consumes canonical serde_json pairs, so raw member equality assumes the
-same key ordering on each side. The engine and TOML stay with the oracle.
+The original Notes prepare and oracle functions ran in scratch. Only the
+temporary directory changed. All 11 engine records were paired with
+scripted UIKit observations. Each had a correct control, a changed URL
+and a changed Back count. The ten original quiet observations plus nine
+missing-field controls exercise additional refusals. K compares canonical
+JSON values, so raw member equality assumes identical key ordering.
+Press receipts, trace timing, alternate object ID policy, TOML and engine
+execution stay with Rust. The live Notes launches remain unobserved.
 
 The launch oracle includes the original start and launch functions. Only
 the device, documents, tree and process responses are scripted. File removal
 runs in scratch. K uses at_simulator_tree and at_simulator_launch from the
 devices group. The standalone join selects whole declarations in the provider
-order. No copied base files or changes to shared records are needed.
+order. Eight byte-identical base 007 files supply string and numeric
+helpers and JSON decoding. The checker compares each file with the newest
+snapshot. The provider groups share the crate, so their declarations come
+from sibling directories. No shared types changed.
 
 ## Compilation and probe inputs
 
@@ -62,8 +69,12 @@ K creates 16 seeded keyboard translation units, the slider fault and both
 controls. The harness retains the original keyboard Rust assertion block.
 For each binary, scripted observations toggle process status and remove the
 required diagnostic independently. Swift compilation and runtime observations
-are separate. The pinned device is never booted. Rust assembles the common
-keyboard prelude, Swift and SDK file lists.
+are separate. The pinned device is never booted. K edits App.swift and the no-keyboard harness. Rust assembles
+the common keyboard inputs and SDK file lists. Real swiftc compiled both
+slider configurations and 18 keyboard configurations. K and the original
+assertion both checked the no-keyboard nm output. The other link and
+process responses are scripted. All 16 symbol masks exercise each of
+the three selectors.
 
 ## Walks and diagnostic checks
 
@@ -79,3 +90,80 @@ matching messages. These use the actual failure predicates extracted from
 the Rust tests. The same input after removing the last matching finding
 guards against acceptance of the wrong failure. See sdk.json for the
 separate Swift compilation run.
+
+## Final differential and measurement
+
+The standalone joined library has 766 approved and 428 residual sites.
+The portable test build has 3,470 approved and 450 residual sites. The
+residuals still have runtime checks. The 628 harvested rows expand to 887
+tests, including K-only refusal cases. All ran on optimized native, the
+sanitizer build, Pilot and Wasm. Native generated comparisons exercise
+one million inputs each for the log filter, Swift writer, symbol checks
+and link-map scan. The Swift generator covers identity, replace-all and
+first replacement. The committed corpus covers every seed. These tests
+do not establish general JSON, TOML, linker or Swift parser equivalence.
+
+Additional product inputs include the button, hit-slop and numeric-ID
+fixtures. Rust constructs the original scenes. K checks their selected
+rows and the scripted identity findings. No failure entries exist in the
+pinned awaited table. Added existing, unknown, Notes and clip-reader
+names to exercise the lookup. Device fixture qualification runs the
+devices K reader against the actual five-revision field case, control,
+disabled-state, unrelated and missing observations. The checker compares
+the full ordered diagnostic bytes.
+
+Benchmark medians for 500,000 calls on 64 numeric rows were 17,563,041 ns
+for Rust, 25,583,542 ns for K and 19,061,500 ns for the repeated Rust
+control. Median child peak RSS was 1,966,080 bytes in each arm. Half the
+calls fit the budget. These seven pairs include the generated binding
+overhead and exclude JSON projection and UI work. The K median was about
+46 percent higher than the first Rust median. Per-process peak RSS does
+not measure temporary bytes allocated by one call.
+
+## Misses and corrections
+
+Earlier seeds exposed insufficient evidence for a match at offset zero,
+repeated Swift anchors, an absent Notes reference, malformed trait reports,
+a missing individual inset finding, unknown symbol tags, qualification
+output mismatches and short schema destinations. Added those observations,
+also checking the exact required capacity. Fixed the large Swift fixture
+after the Wasm build reported a 69,808-byte frame against its 65,536-byte
+limit. The oracle now uses an arena. A loop with a freshly edited local
+arena gave LSR1005. Emit the short-capacity cases as separate functions.
+An earlier scratch wrapper failed E0308 on the original trailing Ok(()),
+so the wrapper now returns Result. Cargo artifact discovery uses the JSON
+stream because the pinned layout separates each crate’s dependencies.
+
+The final per-file sweep ran eight faults on each of nine K implementation
+files. It rejected 71. The other change has the same result on every input,
+as explained in mutation-survivors.tsv. This is a sample of available
+mutations. An unchanged sweep is accepted only for the recorded compiler,
+K, joined dependencies, vectors, generated cases and runner hashes.
+
+## Integration and open work
+
+The four unmodified test targets passed 20 cases and ignored 40 in both
+builds. Only 11 selector calls occurred in the linked run. The linked
+library made 1,389 calls and the dependent made 4,737. The positive probe
+called all three entries. Restoring each Rust body individually preserved
+its answer but failed the required call trace. See integration.json for
+commands, counts, traces, exclusions and the original failure messages.
+
+Both library runs passed 423, failed one and ignored 43. One unrelated
+test that attempts to signal PID 1 was excluded under the lead’s rule.
+The Swift ceiling failure at ratchets_tests.rs line 119 reads
+“Swift has 23066 lines, ceiling 23000; reduce its source”. The unmodified
+exact-macos control passed 127, failed one and ignored 77. The failure
+at navigation_insets.rs line 60 reads “Precondition failed: only the
+resting offset is due”. The linked run passed 128 and ignored 77.
+The first exact failure-set comparison stopped with “Linked failures
+differ from stock”. Isolated stock and linked reruns each passed one.
+The report retains the difference and requires both reruns to pass for
+that specific stock-only discrepancy. Its cause is unresolved.
+
+The products, prebuilt and publication groups have no implementation in
+this checkout. Scripted answers cannot show cache reuse across stamps,
+the complete acknowledgement and capture reports, UIKit presentation
+or scroll and paint receipts. Rust still generates and applies the schema
+revisions for all ordered pairs. The standalone selector adapter does
+not replace those providers or the full crate. No rung 3 claim.

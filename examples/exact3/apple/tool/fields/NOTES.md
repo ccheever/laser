@@ -1,12 +1,16 @@
 # Fields
 
-The production order contains the publication budget. Test drivers under
-oracle use the existing control, selection and device declarations. The
-standalone checker projects reachable bodies in the declared provider order.
-All products and host responses are loans. No simulator is acquired.
+The lead order contains budget.lsrk. The fixture programs and oracle
+remain under oracle. The standalone checker uses the landed controls,
+selection and devices in provider order and checks its eight base files
+against the latest snapshot. Stock and linked results are in
+integration.json. No device, signing or live XCTest run was attempted.
 
 ## For the lead
 
-No shared layout changes. The products group has not landed. Live product
-and simulator evidence stays open. Keep the original Swift ceiling refusal
-and the exclusion of the test that signals PID 1 in the aggregate.
+No shared layout change is needed. Five replay rows reached rung 2.
+The other four have working slices at rung 1. Products, prebuilt and
+publication are absent. Keep the device exclusion and the PID 1 exclusion.
+The library failed the 23,000-line Swift ceiling in both builds. The
+stock-only macOS navigation failure passed both isolated reruns.
+The three-entry selection adapter does not qualify the full tool.
