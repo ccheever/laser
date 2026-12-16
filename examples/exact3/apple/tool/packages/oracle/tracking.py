@@ -71,4 +71,6 @@ def verify(i):
     assert not missed,sorted(missed)
     challenged=(i.work/'challenged').read_text().splitlines()
     assert len(set(challenged))==6 and set(challenged)<=seen
-    return dict(challenged=challenged,observed=sorted(seen),required=sorted(names),skipped_calls_rejected=skipped,rust_bodies_rejected=checked)
+    import returns
+    controls=returns.verify(i.work,names)
+    return dict(binding_controls=controls,challenged=challenged,observed=sorted(seen),required=sorted(names),skipped_calls_rejected=skipped,rust_bodies_rejected=checked)

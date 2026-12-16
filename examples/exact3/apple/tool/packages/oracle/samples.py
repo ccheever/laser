@@ -3,6 +3,7 @@ from pathlib import Path
 import csv,hashlib,json,os
 
 kinds={
+    "requested":"requested",
     "reuse":"driver flags host sdk_directory",
     "directory":"walk directory",
     "layout":"views adapter resolve",
@@ -18,6 +19,7 @@ def fast(source,tests,names,work,laser,run):
     subset=[t for t,k in zip(tests,names) if k in selected]
     assert subset
     for name in {
+        "requested":["requested_bounds"],
         "directory":["loans","live_bounds"],"interfaces":["loans","live_bounds"],
         "schema":["loans","live_bounds"],"sdk":["loans","live_bounds","sdk_bounds"],
         "provider":["live_bounds","provider_bounds"],"reuse":["loans"],"routes":["refusals"],
@@ -46,11 +48,16 @@ def record():
         assert 0<len(sample)<=40 and all(r['file']==name+'.lsrk' for r in sample)
         rows[name]=dict(sample_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                         refused=sum(r['result']=='refused' for r in sample),count=len(sample))
-    return dict(compiler=os.environ['K_PIN'],inputs=hashes(),files=rows)
+    return dict(compiler=os.environ['K_PIN'],inputs=hashes(),files=rows,
+                provenance=hashlib.sha256((out/'inputs.json').read_bytes()).hexdigest())
 
 def verify():
     prior=json.loads(Path("oracle/audit-samples.json").read_text())
     assert prior==record(),'Sweep inputs or results changed. Run oracle/sweep.sh on the affected files.'
+    old=json.loads(Path('oracle/steer-mutations.json').read_text())
+    for p in Path('order').read_text().splitlines():
+        if p.startswith('vendor/') or Path(p).stem in kinds: continue
+        assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==old[p]['sha256'],p
     return prior['files']
 
 if __name__=='__main__':

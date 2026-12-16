@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+schema.lsrk	16	1	ms_at(s:, p: 5, i: 13)==MS_NONE	true	refused	10	if ms_at(s:, p: 5, i: 13)==MS_NONE: return AT_PACKAGES_INVALID
+schema.lsrk	21	1	not	(removed)	refused	9	if not stage.push(0): return AT_PACKAGES_INVALID
+schema.lsrk	22	1	!=	==	refused	10	if stage.len!=cap: return AT_PACKAGES_INVALID
+schema.lsrk	22	1	stage.len!=cap	false	SURVIVED	28	if stage.len!=cap: return AT_PACKAGES_INVALID
+schema.lsrk	24	1	false	true	SURVIVED	29	var ok=false

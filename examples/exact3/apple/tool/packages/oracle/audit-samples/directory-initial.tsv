@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+directory.lsrk	257	1	==	!=	refused	7	if e==13:
+directory.lsrk	279	1	==	!=	refused	7	if w.error==0 and not at_packages_sorted(s:, edit paths:): return AT_PACKAGES_INVALID
+directory.lsrk	368	1	not at_packages_under(s:, path: canon, root: 0)	false	SURVIVED	23	if not at_packages_under(s:, path: canon, root: 0): return 110
+directory.lsrk	396	1	generation==0 or req[0]!=generation or req[1]!=req[8] or req[2]>14 or req[3]>2 or req[4]>1 or req[5]>2	true	refused	8	if generation==0 or req[0]!=generation or req[1]!=req[8] or req[2]>14 or req[3]>2 or req[4]>1 or req[5]>2: return AT_PACKAGES_INVALID
+directory.lsrk	407	1	op==1	true	SURVIVED	25	else if op==1: next=101

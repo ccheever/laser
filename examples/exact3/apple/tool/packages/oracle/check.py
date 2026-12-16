@@ -42,7 +42,7 @@ def run(args, refused=False):
             assert any(x.startswith("test_at_") for x in failures),command
             evidence.setdefault("fault_tests",[]).append(failures)
         else:
-            assert report['ok'] and not failures and not report['failed']
+            assert report['ok'] and not failures and not report['failed'],failures
         log=result.stdout
         break
     if (result.returncode != 0) != refused:
@@ -216,10 +216,12 @@ def main():
     names.append("private")
     tests.append(Path("oracle/live_bounds.lsrk").read_text())
     names.append("private")
+    tests.append(Path("oracle/requested_bounds.lsrk").read_text())
+    names.append("private")
     evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
     import samples
     if mode==['fast']: return samples.fast(source,tests,names,work,laser,run)
-    if not mode and Path('oracle/audit-samples.json').exists():
+    if not mode:
         evidence['mutation_samples']=samples.verify()
     replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
@@ -248,8 +250,11 @@ def main():
         assert old in source,name
         subset="\n".join(t for t,k in zip(tests,names) if k==kind)
         assert subset,name
-        (work/'bad.lsrk').write_text(source.replace(old,new,1)+'\n'+subset)
-        run([laser,'test','bad.lsrk','--json','--native-timeout-ms','3600000'],True)
+        import hand
+        mutant=source.replace(old,new,1)
+        if not hand.fast(work,laser,run,evidence,mutant,subset):
+            (work/'bad.lsrk').write_text(mutant+'\n'+subset)
+            run([laser,'test','bad.lsrk','--json','--native-timeout-ms','3600000'],True)
         evidence['refused'].append(name)
         print("refused",name,flush=True)
     if not mode and apple:

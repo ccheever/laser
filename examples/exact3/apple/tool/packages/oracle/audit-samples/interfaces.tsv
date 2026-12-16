@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+interfaces.lsrk	68	1	not at_packages_copy_effect(log:, op: 13, handle: 1, flags: 0, count: n, offset:, arg: body.as_slice().tail(offset), edit job:, edit req:, edit dst:)	true	refused	11	if not at_packages_copy_effect(log:, op: 13, handle: 1, flags: 0, count: n, offset:, arg: body.as_slice().tail(offset), edit job:, edit req:, edit dst:): return false
+interfaces.lsrk	132	1	job.module==1	false	refused	9	if job.module==1: return at_packages_parts(a: b"read ExactAppModules.swiftinterface: ", b: text, c: b"", edit dst:)
+interfaces.lsrk	179	1	data.len<n	true	refused	11	if data.len<n: return AT_PACKAGES_INVALID
+interfaces.lsrk	180	1	pass==0	true	refused	11	if pass==0:
+interfaces.lsrk	230	1	r[6]>16384	true	refused	12	if r[6]>16384: r[6]=16384
