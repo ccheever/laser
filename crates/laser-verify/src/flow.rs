@@ -109,9 +109,13 @@ impl Flow {
         let right = &other.facts;
         left.bounds.retain(|k, v| right.bounds.get(k) == Some(v));
         // Only the very same dominating binding survives both paths.
-        let changed = left.defs.iter().filter_map(|(&k, v)| {
-            (!right.defs.get(&k).is_some_and(|r| Rc::ptr_eq(v, r))).then_some(k)
-        }).collect::<Vec<_>>();
+        let changed = left
+            .defs
+            .iter()
+            .filter_map(|(&k, v)| {
+                (!right.defs.get(&k).is_some_and(|r| Rc::ptr_eq(v, r))).then_some(k)
+            })
+            .collect::<Vec<_>>();
         for id in changed {
             left.invalidate_binding(id);
         }
@@ -158,7 +162,11 @@ mod tests {
         for (dst, src) in [(1, 0), (2, 1), (3, 2), (5, 4)] {
             let lit = PureExpr::RecordLit {
                 record: laser_ir::RecordId(dst),
-                fields: vec![PureExpr::Local(LocalId(src), laser_ir::Ty::Hole, Default::default())],
+                fields: vec![PureExpr::Local(
+                    LocalId(src),
+                    laser_ir::Ty::Hole,
+                    Default::default(),
+                )],
                 span: Default::default(),
             };
             f.bind(LocalId(dst), &lit);
@@ -175,16 +183,41 @@ mod tests {
 
     #[test]
     fn padded_counted_loop_really_runs_out_of_slots() {
-        let padding: String = (0..38).map(|i| format!("  let local{i}=a\n")).collect();
-        let m = laser_ir::elaborate_source("pad", &format!(
-            "pub fn read(in a:u32) -> u32 {{\n{padding}  for i in 0..a {{ break }}\n  return a\n}}"
-        ));
-        assert!(!m.has_errors(), "{:?}", m.diagnostics);
-        let f = &m.functions[0];
-        let iv = f.locals.iter().find(|l| l.name == "i").unwrap();
-        let map = VarMap::build(f);
-        assert_eq!(map.n(), crate::domain_ops::MAX_PACK);
-        assert!(!map.local_var.contains_key(&iv.id));
+        // Lengths and index operands have priority over ordinary scalar
+        // names. Leave two slots for the start and end, none for i.
+        let padding: String = (0..30).map(|i| format!(", in s{i}:Slice[u8]")).collect();
+        for exit in ["", "break", "continue"] {
+            let mut m = laser_ir::elaborate_source(
+                "pad",
+                &format!(
+                    "pub fn read(in a:u32{padding}) -> u32
+  ensures: result==1
+{{
+  var x:u32=0
+  for i in x..a {{
+    x=1
+    {exit}
+  }}
+  return x
+}}"
+                ),
+            );
+            assert!(!m.has_errors(), "{:?}", m.diagnostics);
+            let f = &m.functions[0];
+            let id = |name| f.locals.iter().find(|l| l.name == name).unwrap().id;
+            let map = VarMap::build(f);
+            assert_eq!(map.n(), crate::domain_ops::MAX_PACK);
+            assert!(map.local_var.contains_key(&id("x")));
+            assert!(!map.local_var.contains_key(&id("i")));
+            let report = crate::verify_module(&mut m);
+            assert!(
+                report
+                    .repair_queue
+                    .iter()
+                    .any(|r| r.kind == "postcondition"),
+                "{exit}: {report:?}"
+            );
+        }
     }
 
     #[test]
