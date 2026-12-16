@@ -54,7 +54,12 @@ fn ea_origin(f:&mut std::fmt::Formatter<'_>, why:&OriginRefusal)->std::fmt::Resu
     let mut bytes=vec![0u8;160+app.len()+name.len()];
     loop {
         let n=ea_k::ea_origin_detail(tag,index as u64,detail,app.as_bytes(),name.as_bytes(),&mut bytes).unwrap();
-        if n == -1 {bytes.resize(bytes.len()*2,0);continue}
+        if n == -1 {
+            let next=bytes.len().saturating_mul(2).min(u32::MAX as usize);
+            if next==bytes.len(){return Err(std::fmt::Error)}
+            bytes.resize(next,0);
+            continue
+        }
         return f.write_str(std::str::from_utf8(&bytes[..n as usize]).unwrap())
     }
 }

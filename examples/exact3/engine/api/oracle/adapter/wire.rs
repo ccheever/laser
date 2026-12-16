@@ -18,7 +18,7 @@ impl ImageObservations for Images {
         }
         let [scope,requested,session,revision]=self.header;
         let mut local=self.live;
-        let result=ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut [0;4]).unwrap();
+        let result=ea_k::ea_image_request(scope,requested,session,revision,&reports,&mut self.live,&bytes,&mut []).unwrap();
         // Matching scopes have the same stock fixture answer at the local door.
         if requested==scope {
             let direct=ea_k::ea_image_sizes(session,revision,false,&reports,&mut local,&bytes,&[],&mut [0;4]).unwrap();

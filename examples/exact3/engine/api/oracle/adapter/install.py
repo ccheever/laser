@@ -9,7 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 from harvest import prepare, splice, api, root, stock, scratch, reference
 
 prepare()
-from guard import install_guard
+import challenge\nfrom guard import install_guard
 install_guard(scratch,api)
 # Keep generated unsafe FFI in its own package. The API retains forbid(unsafe_code).
 bridge = root / 'engine/api/ea-k'
@@ -26,6 +26,14 @@ name = 'engine_k_' + digest.hexdigest()[:24]
 def instrument(match):
     signature,name,call=match.groups()
     assert 'laser_'+name+'(' in call
+    # All six differential probes also test each binding independently.
+    # Keep the status successful and replace only the returned value.
+    ty=re.search(r'Result<(\w+),',signature)[1]
+    poison={'bool':'!out_ret','u32':'u32::MAX-1','u64':'0','i64':'-2'}.get(ty,'Default::default()')
+    if name=='ea_field_count': poison='0'
+    if name=='ea_default_value': poison='41'
+    after=challenge.changes.get(name)
+    change=f'    if alter("{name}") {{{after}}}\n' if after else ''
     return signature+"""
     static SKIP:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
     if *SKIP.get_or_init(|| std::env::var("EA_SKIP_K").as_deref()==Ok("NAME")) {
@@ -36,12 +44,19 @@ def instrument(match):
 """.replace("NAME",name)+call+"""
     static TRACE:std::sync::Once=std::sync::Once::new();
     TRACE.call_once(||if std::env::var_os("EA_TRACE").is_some(){eprintln!("returned from K NAME")});
-""".replace("NAME",name)
+    static POISON:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    if *POISON.get_or_init(|| std::env::var("EA_POISON_K").as_deref()==Ok("NAME")) {
+        static MARK:std::sync::Once=std::sync::Once::new();
+        MARK.call_once(||eprintln!("replaced answer from K NAME"));
+        return Ok(WRONG);
+    }
+""".replace("NAME",name).replace("WRONG",poison)+change
 bridge_src=re.sub(r'(?ms)^(pub fn (ea_\w+)\([^\n]*\{\n)(.*?LaserError::from_status\(st\)\?;)',instrument,bindings.read_text())
 bridge_src+="""
 extern "C" { fn ea_entry_bits()->u32; }
 pub fn entry_bits()->u32 {unsafe {ea_entry_bits()}}
 """
+bridge_src+=Path('oracle/adapter/challenge.rs').read_text()
 digest.update(bridge_src.encode())
 digest.update(bytes(bridge.resolve()))
 version = '0.1.0-k' + digest.hexdigest()[:24]
@@ -229,7 +244,7 @@ view=splice(view,'pub fn edges_or(', """
 view=splice(view,'pub fn is_valid(', 'ea_k::ea_valid_segment(self.x.to_bits(),self.y.to_bits(),self.width.to_bits(),self.height.to_bits()).unwrap()')
 for ty,expr in [('ViewportFold','ea_default_sample(true).fold'),('LayoutEnv','ea_default_sample(true).layout_env()'),('ViewportSample','ea_default_sample(false)')]:
     view=splice(view,'fn default()',expr,view.index('impl Default for '+ty+' {'))
-(api/'viewport.rs').write_text(view)
+(api/'viewport.rs').write_text(challenge.viewport(view,(stock/'viewport.rs').read_text()))
 
 import authority
 (api/'reply_authority.rs').write_text(authority.adapt((stock/'reply_authority.rs').read_text()))
@@ -284,7 +299,7 @@ door=splice(door,'pub fn kind(', '''
     ea_kind(match self {Self::Opened(_)=>0,Self::Edited(_)=>1,Self::Read(_)=>2,
         Self::Replaced(_)=>3,Self::Paged(_)=>4},true)
 ''',door.index('impl CollectionReply'))
-(api/'collections.rs').write_text(door+Path('oracle/adapter/collections.rs').read_text())
+(api/'collections.rs').write_text(challenge.collections(door+Path('oracle/adapter/collections.rs').read_text(),(stock/'collections.rs').read_text()))
 example=api.parent/'collections/examples/ea_calls.rs'
 example.parent.mkdir(exist_ok=True)
 example.write_text('''
