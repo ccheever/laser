@@ -1,0 +1,23 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "78f06bfc5d9db10292e392bc527024abbb2d667fcee0c77df1e2dc2a0117a193",
+    "vectors": "b7ac72e8b18cdfa84c85c6316acc1e0236b115f3a92353f0be889e48f729c539",
+    "source": "c13432ca69a8be35028a8bd230f7669962dc00e578e78a6bc0401e828a656111",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "262fdcc9c1cdccc5022e2236aad78d54eddf53ae8ebe32a059c6ba730a32b496",
+    "client": "330f523fae1c66651bb2f4ad75e5d3295e1856f28bc112fcc076ebb73bc4efe9"
+  },
+  "trials": "aa86619c730606db7b0fec677649786e3146ef1225f5e36ae7064f2627aa3ea1",
+  "result": {
+    "file": "linked/projection.lsrk",
+    "seeded": "16",
+    "refused": "16",
+    "timeout": "0",
+    "survived": "0",
+    "refused_after_new_tests": "0",
+    "equivalent": "0"
+  }
+}

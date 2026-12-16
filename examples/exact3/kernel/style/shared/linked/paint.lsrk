@@ -1,0 +1,239 @@
+// This operation handles the non-legacy part of the style parser.
+// A theme replacement can itself be a plain sRGB color. An unbound
+// plain spelling must still fall through to the caller's legacy parser.
+// Set inside during replacement reads to disable recursive substitution.
+pub fn ks_color_parse_light_dark(table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],inside: bool,edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	if not num_utf8(query): return ks_theme_failure(status: 3,entry: SC_NONE,size: query.len)
+	let span=ks_shape_trim(query)
+	if span.count==0 or query[span.first]==35: return ks_theme_failure(status: 4,entry: SC_NONE,size: query.len)
+	var active=table
+	if inside: active.count=0
+	let answer=ks_theme_selected(table: active,rows:,pool:,query:,profiles:,edit scratch:)
+	if answer.tag==0 and answer.entry==SC_NONE: return ks_theme_failure(status: 4,entry: SC_NONE,size: query.len)
+	return answer
+
+// String payloads on the wire are tagged before parsing. Match exactly
+// that registry and return a span to intern with its owning table.
+pub fn ks_wire_parse_color(tag: u32,text,profiles: Slice[u8],edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	if tag!=3 and tag!=4 and tag!=6: return ks_theme_failure(status: 4,entry: SC_NONE,size: text.len)
+	var empty: FixedArray[u32,1]=fixed_new()
+	let result=ks_color_parse_light_dark(table: ks_theme_table(0),rows: empty.as_slice(),pool: text,query: text,profiles:,inside: true,edit scratch:)
+	if result.status==0 and result.tag!=tag: return ks_theme_failure(status: 4,entry: SC_NONE,size: text.len)
+	return result
+
+// A role entry supplies its override, a platform or wide entry supplies
+// its sRGB fallback. Tag 7 denotes absence. Flags hold light report,
+// dark report and explicit web text in the three low bits. Missing rows
+// have no reports. The immutable pool holds canonical and web strings.
+pub record KsPaintRow:
+	tag: u32
+	id: u32
+	value: KsPackedColor
+	flags: u32
+	light: u32
+	dark: u32
+	first: u32
+	count: u32
+	web: u32
+	size: u32
+
+pub fn ks_paint_row(tag,id: u32,value: KsPackedColor) -> KsPaintRow:
+	return KsPaintRow(tag:,id:,value:,flags: 0,light: 0,dark: 0,first: 0,count: 0,web: 0,size: 0)
+
+pub fn ks_paint_lookup(rows: Slice[KsPaintRow],tag,id: u32) -> u32:
+	for i in 0..<rows.len:
+		if rows[i].tag==tag and rows[i].id==id: return i
+	return rows.len
+
+fn ks_paint_override(rows: Slice[KsPaintRow],id: u32) -> KsPackedColor:
+	let pos=ks_paint_lookup(rows:,tag: 2,id:)
+	if pos==rows.len: return KsPackedColor(tag: 7,bits: 0)
+	let v=rows[pos].value
+	if v.tag==2:
+		let next=ks_paint_lookup(rows:,tag: 2,id: as_u32(v.bits))
+		if next<rows.len and rows[next].value.tag!=7: return rows[next].value
+	return v
+
+fn ks_paint_role(id: u32) -> u32:
+	return sc_child(p: sc_group(b"colors"),i: id)
+
+fn ks_paint_tint(id: u32) -> bool:
+	let role=ks_paint_role(id)
+	if role==0: return false
+	return sc_is(p: sc_child(p: role,i: 2),s: b"@tint") or sc_is(p: sc_child(p: role,i: 3),s: b"@tint")
+
+fn ks_paint_component(bits: u64,i: u32) -> f64:
+	let lane=as_u32(bits>>(16*i))&65535
+	if lane>=32768: return (i32_to_f64(as_i32(lane))-65536.0)/2048.0
+	return i32_to_f64(as_i32(lane))/2048.0
+
+fn ks_paint_alpha(bits: u64) -> f64:
+	return i32_to_f64(as_i32(as_u32(bits>>48)&255))/255.0
+
+fn ks_paint_pair(id: u32,neutral: bool) -> KsPackedColor:
+	if ks_paint_role(id)==0: return KsPackedColor(tag: 0,bits: 0)
+	return KsPackedColor(tag: 1,bits: ks_role_pair(id:,neutral:))
+
+pub fn ks_color_fallback(v: KsPackedColor,rows: Slice[KsPaintRow],neutral: bool) -> KsPackedColor:
+	let zero=KsPackedColor(tag: 0,bits: 0)
+	var c=v
+	if c.tag==2:
+		let replacement=ks_paint_override(rows:,id: as_u32(c.bits))
+		if replacement.tag!=7: c=replacement
+	if c.tag==2: return ks_paint_pair(id: as_u32(c.bits),neutral:)
+	if c.tag==3 or c.tag==4:
+		let i=ks_paint_lookup(rows:,tag: c.tag,id: as_u32(c.bits))
+		if i==rows.len or rows[i].value.tag>1: return zero
+		return rows[i].value
+	if c.tag==5:
+		let r=ks_paint_component(bits: c.bits,i: 0)
+		let g=ks_paint_component(bits: c.bits,i: 1)
+		let b=ks_paint_component(bits: c.bits,i: 2)
+		let pixel=ks_color_from_linear_srgb(r: f64_to_bits(r),g: f64_to_bits(g),b: f64_to_bits(b),a: f64_to_bits(ks_paint_alpha(c.bits)))
+		return KsPackedColor(tag: 0,bits: as_u64(pixel))
+	if c.tag>1: return zero
+	return c
+
+fn ks_paint_replacement(rows: Slice[KsPaintRow],id: u32) -> KsPackedColor:
+	let none=KsPackedColor(tag: 7,bits: 0)
+	let accent=ks_role(b"AccentColor")
+	let theme=ks_paint_override(rows:,id: accent)
+	var key=id
+	if id!=accent and ks_paint_tint(id) and theme.tag!=7: key=accent
+	let o=ks_paint_override(rows:,id: key)
+	if o.tag==2:
+		if as_u32(o.bits)==key: return none
+		if ks_paint_tint(as_u32(o.bits)):
+			if key==accent: return none
+			if theme.tag!=7 and (theme.tag!=2 or not ks_paint_tint(as_u32(theme.bits))): return theme
+	return o
+
+// Read the authored accent once, then the session's overrides, then
+// the host report for this appearance, then the clipped fallback.
+// The role key space bounds walks even on a malformed cycle.
+pub fn ks_color_resolve(v,accent: KsPackedColor,rows: Slice[KsPaintRow],dark,neutral: bool) -> u32:
+	facets fuel
+	var c=v
+	var scoped=accent.tag!=7
+	for step in 0..<258:
+		let id=as_u32(c.bits)
+		if c.tag==2:
+			let row=ks_paint_role(id)
+			if scoped and row!=0 and ks_role_web(row):
+				c=accent
+				scoped=false
+				continue
+			let next=ks_paint_replacement(rows:,id:)
+			if next.tag!=7:
+				c=next
+				continue
+		if c.tag==2 or c.tag==3:
+			let i=ks_paint_lookup(rows:,tag: c.tag,id:)
+			if i<rows.len:
+				if dark and (rows[i].flags&2)!=0: return rows[i].dark
+				if not dark and (rows[i].flags&1)!=0: return rows[i].light
+		let fallback=ks_color_fallback(v: c,rows:,neutral:)
+		if dark and fallback.tag==1: return as_u32(fallback.bits>>32)
+		return as_u32(fallback.bits)
+	return 0
+
+// When a registry entry is absent the binary encoder sends fixed
+// transparent. Text output has its own "transparent" spelling.
+pub fn ks_wire_color_form(v: KsPackedColor,rows: Slice[KsPaintRow]) -> KsPackedColor:
+	if v.tag==3 or v.tag==4 or v.tag==6:
+		if ks_paint_lookup(rows:,tag: v.tag,id: as_u32(v.bits))==rows.len: return KsPackedColor(tag: 0,bits: 0)
+	return v
+
+fn ks_paint_literal(v: KsPackedColor,pos: u64,edit dst: Slice[u8]) -> u64:
+	if v.tag==0: return ks_role_hex(v: as_u32(v.bits),pos:,edit dst:)
+	if v.tag==1:
+		var p=num_bytes(edit dst:,pos:,s: b"light-dark(")
+		p=ks_role_hex(v: as_u32(v.bits),pos: p,edit dst:)
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=ks_role_hex(v: as_u32(v.bits>>32),pos: p,edit dst:)
+		return num_byte(edit dst:,pos: p,c: 41)
+	if v.tag==5:
+		var p=num_bytes(edit dst:,pos:,s: b"color(srgb-linear")
+		for i in 0..<3:
+			p=num_byte(edit dst:,pos: p,c: 32)
+			p=num_float(edit dst:,pos: p,bits: f64_to_bits(ks_paint_component(bits: v.bits,i:)),mode: 5,frac: 0)
+		let a=ks_paint_alpha(v.bits)
+		if a<1.0:
+			p=num_bytes(edit dst:,pos: p,s: b" / ")
+			p=num_float(edit dst:,pos: p,bits: f64_to_bits(a),mode: 5,frac: 0)
+		return num_byte(edit dst:,pos: p,c: 41)
+	return num_bytes(edit dst:,pos:,s: b"transparent")
+
+fn ks_paint_resource(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],wire: bool,pos: u64,edit dst: Slice[u8]) -> u64:
+	if v.tag==0 or v.tag==1 or v.tag==5: return ks_paint_literal(v:,pos:,edit dst:)
+	let at=ks_paint_lookup(rows:,tag: v.tag,id: as_u32(v.bits))
+	if at==rows.len: return num_bytes(edit dst:,pos:,s: b"transparent")
+	let r=rows[at]
+	var start=r.first
+	var length=r.count
+	if v.tag==3 and not wire:
+		if (r.flags&4)==0: return ks_paint_literal(v: r.value,pos:,edit dst:)
+		start=r.web
+		length=r.size
+	if not ks_theme_span(pool:,at: start,n: length): return num_bytes(edit dst:,pos:,s: b"transparent")
+	return num_bytes(edit dst:,pos:,s: pool.tail(start).take(length))
+
+fn ks_paint_property(key: Slice[u8],pos: u64,edit dst: Slice[u8]) -> u64:
+	// The input is a name in the pinned role vocabulary.
+	var name: FixedArray[u8,128]=fixed_new()
+	let n=ks_theme_property(name: key,edit dst: name.as_mut_slice())
+	return num_bytes(edit dst:,pos:,s: name.as_slice().take(as_u32(n)))
+
+fn ks_paint_print(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live,wire: bool,pos: u64,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var c=v
+	var p=pos
+	for step in 0..<256:
+		if c.tag!=2: return ks_paint_resource(v: c,rows:,pool:,wire:,pos: p,edit dst:)
+		let id=as_u32(c.bits)
+		let row=ks_paint_role(id)
+		if row==0: break
+		let name=sc_child(p: row,i: 0)
+		let key=SC_ROM.tail(name+5).take(sc_len(name))
+		let accent=not wire and ks_role_web(row)
+		if not accent and not ks_paint_tint(id):
+			let replacement=ks_paint_override(rows:,id:)
+			if replacement.tag==2:
+				if replacement.bits!=c.bits:
+					c=replacement
+					continue
+			else if replacement.tag!=7:
+				if not wire and live:
+					p=num_bytes(edit dst:,pos: p,s: b"var(")
+					p=ks_paint_property(key:,pos: p,edit dst:)
+					p=num_bytes(edit dst:,pos: p,s: b", ")
+					p=ks_paint_resource(v: replacement,rows:,pool:,wire:,pos: p,edit dst:)
+					return num_byte(edit dst:,pos: p,c: 41)
+				return ks_paint_resource(v: replacement,rows:,pool:,wire:,pos: p,edit dst:)
+		if accent:
+			let named=not sc_is(p: name,s: b"AccentColor")
+			if named:
+				p=num_bytes(edit dst:,pos: p,s: b"var(--exact-")
+				for i in 0..<key.len: p=num_byte(edit dst:,pos: p,c: color_lower(as_u32(key[i])))
+				p=num_bytes(edit dst:,pos: p,s: b", ")
+			p=num_bytes(edit dst:,pos: p,s: b"var(--exact-accent, AccentColor)")
+			if named: p=num_byte(edit dst:,pos: p,c: 41)
+			return p
+		if not wire and sc_is(p: name,s: b"AccentColorText"): return num_bytes(edit dst:,pos: p,s: b"var(--exact-accent-text, AccentColorText)")
+		if ks_role_css(key): return num_bytes(edit dst:,pos: p,s: key)
+		p=num_bytes(edit dst:,pos: p,s: b"var(--exact-")
+		p=num_bytes(edit dst:,pos: p,s: key)
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=ks_paint_literal(v: ks_paint_pair(id:,neutral:),pos: p,edit dst:)
+		return num_byte(edit dst:,pos: p,c: 41)
+	return num_bytes(edit dst:,pos: p,s: b"transparent")
+
+pub fn ks_color_reference_css(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_paint_print(v:,rows:,pool:,neutral:,live:,wire: false,pos: 0,edit dst:)
+
+pub fn ks_color_wire_text(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_paint_print(v:,rows:,pool:,neutral:,live: false,wire: true,pos: 0,edit dst:)

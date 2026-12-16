@@ -1,0 +1,23 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "78f06bfc5d9db10292e392bc527024abbb2d667fcee0c77df1e2dc2a0117a193",
+    "vectors": "84ff90ca081299f407d3e9f7d9a70dd6829ea9d39c7f7ce03c40d4d1129f66be",
+    "source": "d381005d513b7103007362d2d09b3da736d590d74d14080baed72f8f6a70e51f",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "feabbd41198e6515e1b17c87545987deb3d5ab73aba56b5242fe75443761df3c",
+    "client": "e531e016ec11c87b292feeba70a3b45541af8d01190aa2dc80ae799ce9d2e635"
+  },
+  "trials": "3ea20876be526db9960f34ff1f9d56a3893d7b374012a7ff3521aed4747508d8",
+  "result": {
+    "file": "linked/paint.lsrk",
+    "seeded": "40",
+    "refused": "40",
+    "timeout": "0",
+    "survived": "0",
+    "refused_after_new_tests": "0",
+    "equivalent": "0"
+  }
+}

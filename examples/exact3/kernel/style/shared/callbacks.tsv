@@ -1,0 +1,7 @@
+ColorValue::parse_light_dark	paint	ks_color_parse_light_dark
+StyleProps::row_projection	projection	ks_style_props_row_projection
+ColorValue::reference_css	paint	ks_color_reference_css
+ColorValue::wire_text	paint	ks_color_wire_text
+ColorValue::resolve	paint	ks_color_resolve
+ColorValue::fallback	paint	ks_color_fallback
+wire::parse_color	paint	ks_wire_parse_color

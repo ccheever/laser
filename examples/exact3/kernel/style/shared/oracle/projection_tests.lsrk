@@ -1,0 +1,24 @@
+from "api.lsrk" import ks_props_new, ks_props_set, ks_props_remove, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_style_props_row_projection
+
+@export_abi
+pub fn test_projection() -> bool:
+	var data: FixedArray[u64,522]=fixed_new()
+	var table=KsPropertySnapshot(width: 256,count: 256)
+	for i in 0..<256:
+		data[8+i*2]=(as_u64(255-i)<<32)|as_u64(i)
+		data[9+i*2]=0x8000000000000000|as_u64(i)
+	for i in 0..<256:
+		let v=ks_style_props_row_projection(table:,data: data.as_slice().take(520),id: i)
+		if v.tag!=i or v.payload!=255-i or v.bits!=(0x8000000000000000|as_u64(i)): return false
+	if ks_style_props_row_projection(table:,data: data.as_slice(),id: 256).tag!=0xffffffff: return false
+	if ks_style_props_row_projection(table:,data: data.as_slice().take(519),id: 0).tag!=0xffffffff: return false
+	table.width=257
+	let bad=ks_style_props_row_projection(table:,data: data.as_slice(),id: 0)
+	if bad.tag!=0xffffffff or bad.payload!=0 or bad.bits!=0: return false
+	table=ks_props_new(width: 256,edit data: data.as_mut_slice())
+	let value=KsStoredProperty(tag: 34,handle: 29,bits: 981,flags: 2)
+	if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 255,value:): return false
+	let unset=ks_style_props_row_projection(table:,data: data.as_slice(),id: 255)
+	if unset.payload!=29 or unset.tag!=34 or unset.bits!=981: return false
+	if not ks_props_remove(edit table:,edit data: data.as_mut_slice(),id: 255): return false
+	return ks_style_props_row_projection(table:,data: data.as_slice(),id: 255).tag==0xffffffff

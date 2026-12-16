@@ -664,3 +664,36 @@ for types that belong to other providers.
 | `profiled::DeclarationScope` | [KsDeclarationScope](shared/types.lsrk) | Restore the previous declarations on the owner thread. | 129 |
 | `profiled::PROFILED` | [KsSpan](shared/types.lsrk), [KsProfiledValue](shared/types.lsrk) | Store up to 1,024 interned rows in ID order. | 129 |
 | `profiled::Source` | [KsSource](shared/types.lsrk) | Select a named color space or an ICC source with its rendering intent. | 129 |
+
+## Shared paint and property callbacks
+
+Generate both sets together with `python3 -B shared/vendor.py out/api.lsrk paint projection`
+from the style root. Either selector works on its own. The caller owns all
+tables, pools and output buffers. Use `shared/callbacks.tsv` to map a seam
+to its selector and public operation.
+
+- `projection` includes `KsPropertySnapshot`, `KsStoredProperty` and
+  `ks_props_new`, `ks_props_set`, `ks_props_find`, `ks_props_remove`,
+  `ks_props_next` and `ks_props_clone`. Give `ks_style_props_row_projection`
+  the table, its eight mask words and two words per row in one u64 slice,
+  and the schema bit. A default still projects when both flags are clear.
+  Tag 0xffffffff signals absence, an invalid width or a short slice.
+  The returned KsRowValue borrows a payload handle for the snapshot lifetime.
+- `paint` includes `ks_color_pack`, `ks_theme_table` and `ks_theme_put`.
+  Pass a table and six words per entry to `ks_color_parse_light_dark`.
+  Set inside during replacement parsing. An unbound plain legacy spelling
+  falls through with status 4. `ks_wire_parse_color` requires the declared
+  registry tag 3, 4 or 6. Intern the returned span in its registry before
+  storing a reference. The caller retains the pool for that read.
+- Use `ks_paint_row` to fill a slice of KsPaintRow indexed by
+  `ks_paint_lookup` on tag and id. A role stores its override and registry
+  entries carry their fallback. Tag 7 means no value. Flags 1 and 2 select
+  reports for light and dark. Flag 4 selects an explicit web span.
+  Offsets first/count and web/size address the same immutable byte pool.
+  `ks_color_fallback` returns a packed value. `ks_color_resolve` takes
+  an additional authored accent, or tag 7, and returns one RGBA word.
+- `ks_color_reference_css` and `ks_color_wire_text` return the byte count
+  needed, including on a short destination. The live setting applies to
+  CSS. `ks_wire_color_form` maps missing registry IDs to fixed transparent
+  before binary encoding. The registry and profile hosts keep ownership
+  of their entries.

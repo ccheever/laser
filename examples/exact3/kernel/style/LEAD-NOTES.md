@@ -414,3 +414,67 @@ These decisions apply to the combined build and to sibling imports.
 The [relative protocol](EXPORTS.md#relative-rows-and-stylepropsset_resolved)
 applies to storage, lengths and tree. Use the original unit ordinals in
 KsRelativeEntry. The length parser's compact wire order is separate.
+
+## Named callback imports
+
+From the style directory run `python3 -B shared/vendor.py out/api.lsrk MODULE ...`
+once with your module names. Import the listed functions from that single file.
+Use the same arena and payload owners as the group type index in EXPORTS.md.
+Published means a group can replace the indicated callback in its K path.
+The group's coverage ledger records which Rust calls still need an adapter.
+
+### colors
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `paint` import `ks_color_fallback` for `ColorValue::fallback`, `ks_wire_parse_color` for `wire::parse_color`.
+
+### effects
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+
+### environment
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### gradients
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`.
+
+### grid
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### lengths
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`.
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### properties_text
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### roles
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`, `ks_wire_parse_color` for `wire::parse_color`.
+
+### rows
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### storage
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### svg
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+
+### tree
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+
+### wire
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `paint` import `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_wire_parse_color` for `wire::parse_color`.

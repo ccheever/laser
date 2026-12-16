@@ -101,13 +101,15 @@ def linked(work,run,laser,arms,body):
         faults={name:(case,a,b) for name,case,a,b in csv.reader(stream,delimiter='\t')}
     linker=runpy.run_path('shared/vendor.py')
     out={}
+    import sweep_inputs
+    swept={'paint','projection'}
     for path in linker['files']():
         key=path.stem
         folder=work/('consumer_'+key)
         folder.mkdir(exist_ok=True)
         (folder/'api.lsrk').write_text(linker['module'](body,[key]))
         test=folder/'client.lsrk'
-        shutil.copy('shared/oracle/'+key+'_tests.lsrk',test)
+        test.write_text(runpy.run_path("shared/oracle/clients.py")["tests"](key))
         wasm=folder/'client.wasm'
         raw=json.loads(run(laser,'test',test,'--json'))
         assert raw['ok'] and raw['arms']==arms and raw['passed']>0
@@ -117,6 +119,11 @@ def linked(work,run,laser,arms,body):
         assert len(cases)==raw['passed']
         module=folder/'api.lsrk'
         original=module.read_text()
+        if key in swept:
+            plan=sweep_inputs.verify(key,original,test.read_text())
+            swept.remove(key)
+        else:
+            plan=None
         case,a,b=faults.pop(key)
         assert original.count(a)==1 and a!=b,(key,case)
         try:
@@ -128,13 +135,24 @@ def linked(work,run,laser,arms,body):
             module.write_text(original)
         out[key]=dict(arms=arms,passed=raw['passed'],wasm=cases,refused=[case],
                       approved=proof['checks_elided'],residual=proof['checks_emitted'])
-    assert not faults
+        if plan:
+            out[key]['fast_sweep']=plan
+    assert not faults and not swept
     return out
 
 
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
+    for key in ("paint",):
+        example=stock/"kernel/style/examples"/(key+"_stock.rs")
+        shutil.copy(Path("shared/oracle")/(key+".rs"),example)
+        try:
+            raw=cargo("stock","run","-p","exact-kernel-style","--example",example.stem)
+        finally:
+            example.unlink(missing_ok=True)
+        assert raw==(Path("shared/oracle")/(key+".txt")).read_text()
+        stage[key+"_records"]=len(raw.splitlines())
     jobs = [
         ('client', 'linked', '517a30e5', ['columns', 'box', 'text', 'property']),
         ('retained', 'retained', '5e1ec7ed', ['nonempty', 'equal', 'changed', 'text_pixels']),
