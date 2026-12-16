@@ -31,3 +31,24 @@ def apply(dest):
     method("Env","segments_consistent","k::ks_env_segments_consistent(self.cols.into(),self.rows.into(),u32::try_from(self.segments.len()).unwrap_or(u32::MAX)).unwrap()")
     method("Env","segment","self.segments.get(k::ks_env_segment(self.cols.into(),self.rows.into(),u32::try_from(self.segments.len()).unwrap_or(u32::MAX),x.into(),y.into()).unwrap() as usize)")
     p.write_text(c)
+    c=c.replace('pub const fn new(', 'pub fn new(')
+    method('Rect','new','let r=k::ks_rect_new(x.to_bits(),y.to_bits(),width.to_bits(),height.to_bits()).unwrap();rect_from(&[r.xBits,r.yBits,r.widthBits,r.heightBits])')
+    for sig,action in {
+        'new':'unpack_env(k::ks_env_new(top.to_bits(),right.to_bits(),bottom.to_bits(),left.to_bits()).unwrap(),&[0;HEAD],None)',
+        'inset':'read(self,0,edge)',
+        'root_inset':'read(self,1,edge)',
+        'local_inset':'read(self,2,edge)',
+        'region_inset':'read(self,3+region as u32,edge)',
+        'titlebar':'let (h,w)=snapshot(self);let v=k::ks_env_titlebar(&h,&w,var as u32).unwrap();(v>>32==0).then(||f32::from_bits(v as u32))',
+        'is_finite':'let (h,w)=snapshot(self);k::ks_env_is_finite(&h,&w).unwrap()',
+        'with_segments':'replace(self,0,cols.into(),rows.into(),&segments.into_iter().flat_map(rect_words).collect::<Vec<_>>())',
+        'with_cell_borders':'replace(self,1,on.into(),0,&[])',
+        'with_cell_spaces':'replace(self,2,on.into(),0,&[])',
+        'with_screen':'replace(self,3,0,0,&screen.into_iter().flat_map(|(x,y)|[x.to_bits(),y.to_bits()]).collect::<Vec<_>>())',
+        'with_regions':'replace(self,4,0,0,&regions.into_iter().flatten().flatten().map(f32::to_bits).collect::<Vec<_>>())',
+        'with_titlebar_area':'replace(self,5,0,0,&area.into_iter().flat_map(rect_words).collect::<Vec<_>>())',
+        'with_insets':'replace(self,6,0,0,&[top,right,bottom,left].map(f32::to_bits))',
+        'with_viewport':'let (a,x)=axes(offer.width);let (b,y)=axes(offer.height);replace(self,7,a|b<<1,0,&[x,y])',
+    }.items():
+        method('Env',sig,action)
+    p.write_text(c+'\n'+(here/'snapshot.rs').read_text())

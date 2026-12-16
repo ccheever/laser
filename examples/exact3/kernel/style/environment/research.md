@@ -67,3 +67,17 @@ stock example reproduced all 3,881 records and the focused laser test
 ran 53 tests on native O3, ASan/UBSan and Pilot. The standalone driver
 uses the parent join and Cargo workspace, isolates the environment
 overlay, and records the group workload on Linux as well as macOS.
+
+[observed] The [initial nine pairs](oracle/initial-baseline.json)
+matched on all seven answers and the checksum. The paired median
+was +44.30% with a 3 MiB maximum process RSS for each binary. The
+Rust control ranged from 41 to 99 ms, so the shared host does not
+establish a performance ranking. This run predates snapshot copying.
+
+[observed] On 4,732 examples the snapshot overlay matched Rust and
+skipping any of 30 observed bindings changed the result or stopped the
+example. The 851 new vectors include one nonfinite or signed boundary
+in each position. The smaller replay ran 16 tests on all three builds.
+K preflights the destination and copies values on replacement. Font
+sizes are projected for validation. Rust still carries the family names,
+external registration metadata and the public Vec across calls.

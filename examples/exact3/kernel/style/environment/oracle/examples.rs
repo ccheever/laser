@@ -93,6 +93,7 @@ fn row(i: StyleId, s: &str, text: bool) {
     );
 }
 fn main() {
+    snapshots();
     emit(12, &[cells::COLUMN.to_bits(), cells::ROW.to_bits()], "", "");
     spaces();
     comparison_spaces();
@@ -536,5 +537,135 @@ fn comparison_spaces() {
                 );
             }
         }
+    }
+}
+
+fn snapshots() {
+    use exact_kernel_style::{AxisOffer, ButtonFonts, ControlFont, ControlTextStyles, Offer};
+    let font = |size| ControlFont {
+        family: "Test".into(),
+        family_id: 3,
+        size,
+        weight: 400,
+        style: Default::default(),
+    };
+    for i in 0..55u32 {
+        for v in [0., -0., f32::INFINITY, f32::NEG_INFINITY, f32::NAN, -1., 1.] {
+            let at = |j| if i == j { v } else { j as f32 + 1. };
+            let quad = |j: u32| std::array::from_fn(|k| at(j + k as u32));
+            let rect = |j| {
+                let [a, b, c, d] = quad(j);
+                Rect::new(a, b, c, d)
+            };
+            let mut e = Env::new(at(51), at(52), at(53), at(54))
+                .with_segments(2, 1, vec![rect(43), rect(47)])
+                .with_screen(Some((at(20), at(21))))
+                .with_regions(Some(std::array::from_fn(|j| quad(j as u32 * 4))))
+                .with_titlebar_area(Some(rect(22)));
+            e.root_local = Some(quad(26));
+            e.local = Some(quad(30));
+            e.border_scale = Some(at(34));
+            e.control_text_styles = Some(ControlTextStyles {
+                field: font(at(35)),
+                textarea: font(at(36)),
+                button: font(at(37)),
+            });
+            e.button_fonts = Some(ButtonFonts {
+                mini: Some(font(at(38))),
+                small: Some(font(at(39))),
+                medium: Some(font(at(40))),
+                large: Some(font(at(41))),
+            });
+            emit(13, &[i, v.to_bits(), e.is_finite() as u32], "", "");
+        }
+    }
+    let base = Env::new(1., 2., 3., 4.);
+    for mask in 0..16u32 {
+        let mut e =
+            base.with_regions((mask & 1 != 0).then(|| {
+                std::array::from_fn(|j| std::array::from_fn(|i| (10 + j * 4 + i) as f32))
+            }))
+            .with_titlebar_area((mask & 2 != 0).then(|| Rect::new(30., 31., 32., 33.)));
+        if mask & 4 != 0 {
+            e.local = Some([34., 35., 36., 37.])
+        }
+        if mask & 8 != 0 {
+            e.root_local = Some([38., 39., 40., 41.])
+        }
+        for edge in env::Edge::ALL {
+            for r in env::Region::ALL {
+                let v = env::TitleBarVar::ALL[edge as usize];
+                emit(
+                    14,
+                    &[
+                        mask,
+                        edge as u32,
+                        r as u32,
+                        e.inset(edge).to_bits(),
+                        e.root_inset(edge).to_bits(),
+                        e.local.map_or(u32::MAX, |_| e.local_inset(edge).to_bits()),
+                        e.region_inset(r, edge).to_bits(),
+                        e.titlebar(v).map_or(u32::MAX, f32::to_bits),
+                    ],
+                    "",
+                    "",
+                );
+            }
+        }
+    }
+    for mask in 0..4 {
+        for w in [0., -0., 1., -1., f32::NAN, f32::INFINITY] {
+            for h in [0., -0., 2., -1., f32::NAN, f32::INFINITY] {
+                let axis = |ok, v| {
+                    if ok {
+                        AxisOffer::Definite(v)
+                    } else {
+                        AxisOffer::MinContent
+                    }
+                };
+                let old = base.with_viewport(Offer::definite(7., 8.));
+                let e = old.with_viewport(Offer {
+                    width: axis(mask & 1 != 0, w),
+                    height: axis(mask & 2 != 0, h),
+                });
+                emit(
+                    15,
+                    &[
+                        mask,
+                        w.to_bits(),
+                        h.to_bits(),
+                        e.viewport_width.to_bits(),
+                        e.viewport_height.to_bits(),
+                    ],
+                    "",
+                    "",
+                );
+            }
+        }
+    }
+    for on in [false, true] {
+        let e = base
+            .with_cell_spaces(on)
+            .with_cell_borders(!on)
+            .with_insets(9., 10., 11., 12.)
+            .with_screen(Some((5., 6.)))
+            .with_segments(1, 2, vec![Rect::new(3., 4., 5., 6.); 2]);
+        emit(
+            16,
+            &[
+                on as u32,
+                e.cell_borders.into(),
+                e.cell_spaces.into(),
+                e.top.to_bits(),
+                e.left.to_bits(),
+                e.root_font_size.to_bits(),
+                e.screen.unwrap().1.to_bits(),
+                e.segments[1].height.to_bits(),
+                e.cols.into(),
+                e.rows.into(),
+            ],
+            "",
+            "",
+        );
     }
 }

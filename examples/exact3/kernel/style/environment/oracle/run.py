@@ -4,9 +4,16 @@ root=Path(__file__).resolve().parents[2]
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(root/'oracle'))
 
-def tests():
+def tests(only=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
-    text=(here/'replay.lsrk').read_text()
+    snap=[v for v in vectors if 13<=v[0]<=16]
+    vectors=[v for v in vectors if v[0]<=12]
+    text=(here/'snapshot.lsrk').read_text()
+    for i in range(0,len(snap),60):
+        word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
+        text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
+    if only=='snapshot': return text
+    text+='\n'+(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)
@@ -21,8 +28,8 @@ def code():
     files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec'))
     import re
     body='\n'.join(re.sub('^from .* import .*$', '', p.read_text(), flags=re.M) for p in files)
-    main=(here.parent/'env.lsrk').read_text()+'\n'+(here.parent/'cells.lsrk').read_text()
-    main+='\n'+(here.parent/'comparison.lsrk').read_text()+'\n'+(here.parent/'units.lsrk').read_text()
+    main='\n'.join(re.sub('^from .* import .*$', '', (here.parent/name).read_text(),flags=re.M)
+                   for name in (here.parent/'SOURCES.txt').read_text().splitlines())
     return focus(body+'\n'+main,main,tests())
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
@@ -35,5 +42,11 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'environment_replay.lsrk'
-    path.write_text(code()+'\n'+tests())
+    if sys.argv[1:]==['snapshot']:
+        from focus import focus
+        unit=(here.parent/'snapshot.lsrk').read_text().split('\n',1)[1]
+        cases=tests('snapshot')
+        path.write_text(focus(code(),unit,cases)+'\n'+cases)
+    else:
+        path.write_text(code()+'\n'+tests())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])
