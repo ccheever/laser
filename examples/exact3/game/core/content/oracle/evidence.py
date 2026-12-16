@@ -62,6 +62,12 @@ listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_
 root_entries=["gc_content_setup_word","gc_content_owned_digest","gc_content_argument_words"]
 scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
 assert {"*","gc_content_registered","gc_content_ordinary",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=29
+entries=Path("adapter.entries").read_text().splitlines()
+replaced=Path("replaced").read_text().splitlines()
+assert entries==replaced==skips[1:] and entries==sorted(set(entries))
+edges=[s for s in Path('vectors').read_text().splitlines() if s.startswith('edge_command ')]
+assert len(edges)==36
+receipt['rung2']['command_edges']=len(edges)
 imports=json.loads(Path("imports.json").read_text())
 assert imports["ok"] and imports["passed"]==5
 receipt['rung2']['import_checks']=imports["passed"]
@@ -177,6 +183,7 @@ receipt["rung3"]={
                           "results":targeted, "runtime_calls":witnesses},
     "command":"cargo test --offline --locked -p <package> -- --test-threads=2",
     "negative_control":"python3 oracle/adapter/skip.py", "detected_skips":skips,
+    "adapter_entries":len(entries), "detected_replacements":replaced,
     "cargo_bindings":sorted({entry for case,entries in calls.items() if case!="main" for entry in entries}),
     "harness_bindings":sorted(set(calls.get("main",[]))),
     "packages":totals,"assigned_tests":tests,"runtime_trace":trace,
