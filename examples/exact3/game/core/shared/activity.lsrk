@@ -1,0 +1,95 @@
+// One cursor per physics capability. Revision numbers belong to a
+// single store lifetime. Reopen replaces the baseline, retry keeps it.
+pub record GcPhysicsMarks:
+	owner: u64
+	since: u64
+	through: u64
+	issued: u64
+	width: u32
+	open: bool
+	rebuild: bool
+
+pub record GcPhysicsEdit:
+	generation: u32
+	alive: bool
+	kind: u32
+
+pub record GcPhysicsCursor:
+	ticket: u64
+	next: u32
+
+pub fn gc_activity_new(owner, revision: u64) -> GcPhysicsMarks:
+	return GcPhysicsMarks(owner:, since: revision, through: revision, issued: 0, width: 0, open: false, rebuild: false)
+
+fn gc_activity_empty() -> GcPhysicsEdit:
+	return GcPhysicsEdit(generation: 0, alive: false, kind: 0)
+
+// Restore repairs are not game edits. Supply the saved Owed indices
+// through carry after reopening, separately from newer store marks.
+pub fn gc_activity_reopen(edit marks: GcPhysicsMarks, owner, revision: u64, repaired: bool) -> bool:
+	if marks.open or owner==0: return false
+	let issued=marks.issued
+	marks=gc_activity_new(owner:, revision:)
+	marks.issued=issued
+	marks.rebuild=not repaired
+	return true
+
+pub fn gc_activity_begin(edit marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], owner, through: u64, width: u32) -> u64:
+	facets fuel
+	if marks.open or owner==0 or owner!=marks.owner or through<marks.through: return 0
+	if marks.issued==18446744073709551615 or marks.width>rows.len: return 0
+	for i in marks.width..<width:
+		if i<rows.len: rows[i]=gc_activity_empty()
+		else if not rows.push(gc_activity_empty()): return 0
+	if width>marks.width: marks.width=width
+	marks.through=through
+	marks.issued+=1
+	marks.open=true
+	return marks.issued
+
+// kind 1 edited, 2 left the column or died, 3 targeted only.
+// Supply the current identity (including after a slot is reused).
+// An edit or deletion always takes precedence over a target.
+pub fn gc_activity_carry(marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], ticket: u64, index, generation: u32, alive: bool, kind: u32) -> bool:
+	if not marks.open or ticket!=marks.issued or index>=marks.width or index>=rows.len: return false
+	if kind==0 or kind>3 or (kind==1 and not alive): return false
+	let old=rows.at(index)
+	if kind==3 and (old.kind==1 or old.kind==2): return true
+	rows[index]=GcPhysicsEdit(generation:, alive:, kind:)
+	return true
+
+// Feed a marked slot after type-specific equality and hierarchy
+// expansion. Both changed and removed components set edited.
+pub fn gc_activity_mark(marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], ticket, revision: u64, index, generation: u32, alive, present, edited, targeted: bool) -> bool:
+	if not marks.open or marks.issued!=ticket or revision>marks.through: return false
+	if revision<=marks.since or (not edited and not targeted): return true
+	var kind: u32=3
+	if edited:
+		kind=2
+		if alive and present: kind=1
+	return gc_activity_carry(marks:, edit rows:, ticket:, index:, generation:, alive:, kind:)
+
+pub fn gc_activity_next(marks: GcPhysicsMarks, rows: Arena[GcPhysicsEdit], edit cursor: GcPhysicsCursor, edit result: GcPhysicsEdit) -> u32:
+	facets fuel
+	if not marks.open or marks.issued!=cursor.ticket or marks.width>rows.len: return 4294967295
+	for i in cursor.next..<marks.width:
+		let row=rows.at(i)
+		if row.kind!=0:
+			result=row
+			cursor.next=i+1
+			return i
+	cursor.next=marks.width
+	return 4294967295
+
+// Acceptance consumes the staged set. Failed attempts retain all
+// candidates, including keys with no live row in the next World.
+pub fn gc_activity_finish(edit marks: GcPhysicsMarks, ticket, revision: u64, accepted: bool) -> bool:
+	if not marks.open or marks.issued!=ticket: return false
+	if accepted:
+		if revision<marks.through: return false
+		marks.since=revision
+		marks.through=revision
+		marks.width=0
+	marks.rebuild=not accepted
+	marks.open=false
+	return true

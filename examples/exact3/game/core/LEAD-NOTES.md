@@ -4410,3 +4410,11 @@ shared/stepbind.lsrk resolves typed migration bodies 3 through 7
 and the derived default writers exercised by save_evolution_017.
 The operation keys in gc_paths_add stay stable. Check the returned
 code before committing bytes or advancing to the next step.
+
+### Physics 3D and World
+
+Use shared/activity.lsrk for the revision window, deleted slots
+and targeted rows. Reopening takes the repaired store baseline.
+Reapply saved edits separately. A failed attempt retains them for
+the next ticket. [Marks](EXPORTS.md#revision-and-enginemarks-for-gamephysics3d)
+lists the cursor, identity and release rules.

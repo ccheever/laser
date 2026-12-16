@@ -35,6 +35,7 @@ group ledger for actual use in the runtime and remaining Rust work.
 | `game_core::Camera` | render-core | [`gc_camera_make`](shared/camera.lsrk) |
 | `game_core::LookChange` | render-core | [`gc_change_begin`](shared/change.lsrk) |
 | `game_core::Owner` | render-core | [`gc_owner_empty`](shared/owner.lsrk) |
+| `game_core::Revision, engine::Marks` | physics/3d | [`gc_activity_reopen`](shared/activity.lsrk) [`gc_activity_begin`](shared/activity.lsrk) [`gc_activity_mark`](shared/activity.lsrk) [`gc_activity_next`](shared/activity.lsrk) [`gc_activity_finish`](shared/activity.lsrk) |
 | `game_core::Sim` | render-core | [`gc_simread_new`](shared/simread.lsrk) |
 | `game_core::World, Entity, Transform` | physics/3d | [`gc_spatial_begin`](shared/spatial.lsrk) [`gc_spatial_node`](shared/spatial.lsrk) [`gc_spatial_borrow`](shared/spatial.lsrk) [`gc_spatial_write`](shared/spatial.lsrk) [`gc_spatial_propagate`](shared/spatial.lsrk) [`gc_spatial_finish`](shared/spatial.lsrk) |
 | `input::Input held and edge vectors` | events, history | [`gc_actions_register`](shared/actions.lsrk) |

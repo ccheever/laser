@@ -1413,3 +1413,21 @@ if (name === 'stepbind') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 575)], values)
   console.log('Wasm matched', values.length, 'Rust stepbind observations')
 }
+
+if (name === 'activity') {
+  const input = readFileSync(new URL('../oracle/base/activity-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/activity.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 410)
+  assert.equal(values.length, 240)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 410, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 240, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 410).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 240 * 8).fill(0xff)
+  assert.equal(k.laser_gc_activity_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 240)], values)
+  console.log('Wasm matched', values.length, 'Rust activity observations')
+}

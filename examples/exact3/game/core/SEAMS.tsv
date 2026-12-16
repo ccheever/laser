@@ -60,7 +60,7 @@ present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,
 input::borrowed actions	storage	game/core/src/input.rs,game/core/src/save.rs	2170	open
 input::borrowed anchors	storage	game/core/src/input.rs,game/core/src/save.rs	2170	open
 input::contacts::Anchors	storage	game/core/src/input.rs,game/core/src/save.rs	2170	published
-game_core::Revision, engine::Marks	object	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	open
+game_core::Revision, engine::Marks	object	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	published
 view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/src/warn.rs,game/core/tests/poison.rs	2149	published
 present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs	2085	published
 present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	published

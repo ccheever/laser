@@ -75,3 +75,4 @@ worldbatch.lsrk	36	>=	>	When start equals pages.len, part is unsigned and at lea
 resourceedit.lsrk	88	or	and	The entry contract bounds pool.used by pool.limit and bytes.len. A successful payload write either keeps both bounds or allocates its whole cell within them. Both comparisons stay false at every iteration.
 gamecatalog.lsrk	72	v==9	true	The enclosing guard admits only versions 6 through 9. The preceding branches already took 6, 7 and 8. This condition is always true when evaluated.
 pubvalue.lsrk	92	false	true	The preceding borrow verifies a live root claim. Its optional refusal path is a separate allocation. Releasing the path can compact the byte buffer but cannot retire the value cell or change its generation. Releasing the checked root therefore cannot fail here.
+activity.lsrk	44	>	>=	The only changed case is equal widths. Assigning the existing width to itself leaves the cursor and extent unchanged.

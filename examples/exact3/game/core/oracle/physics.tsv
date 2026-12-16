@@ -26,3 +26,13 @@ spatial_ops.lsrk	record GcPoseFrame pose: GcPose, has_matrix: bool, matrix: GcPo
 spatial_ops.lsrk	fn gc_pose_frame_identity() -> GcPoseFrame
 spatial_ops.lsrk	fn gc_pose_frame_child(parent: GcPoseFrame, local: GcPose, present, root: bool, faults: u32) -> GcPoseFrame
 spatial_ops.lsrk	fn gc_resource_digest(bytes: Slice[u8]) -> u64
+activity.lsrk	record GcPhysicsMarks owner: u64, since: u64, through: u64, issued: u64, width: u32, open: bool, rebuild: bool
+activity.lsrk	record GcPhysicsEdit generation: u32, alive: bool, kind: u32
+activity.lsrk	record GcPhysicsCursor ticket: u64, next: u32
+activity.lsrk	fn gc_activity_new(owner, revision: u64) -> GcPhysicsMarks
+activity.lsrk	fn gc_activity_reopen(edit marks: GcPhysicsMarks, owner, revision: u64, repaired: bool) -> bool
+activity.lsrk	fn gc_activity_begin(edit marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], owner, through: u64, width: u32) -> u64
+activity.lsrk	fn gc_activity_carry(marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], ticket: u64, index, generation: u32, alive: bool, kind: u32) -> bool
+activity.lsrk	fn gc_activity_mark(marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], ticket, revision: u64, index, generation: u32, alive, present, edited, targeted: bool) -> bool
+activity.lsrk	fn gc_activity_next(marks: GcPhysicsMarks, rows: Arena[GcPhysicsEdit], edit cursor: GcPhysicsCursor, edit result: GcPhysicsEdit) -> u32
+activity.lsrk	fn gc_activity_finish(edit marks: GcPhysicsMarks, ticket, revision: u64, accepted: bool) -> bool

@@ -214,6 +214,8 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('activity', 2, 'words', 240, 'activity observations')
+    assert digest(g/'oracle/base/activity-input.txt') == digest('activity-input.txt')
     verify_trace('stepbind', 2, 'words', 575, 'stepbind observations')
     assert digest(g/'oracle/base/stepbind-input.txt') == digest('stepbind-input.txt')
     verify_trace('pubvalue', 3, 'words', 108, 'pubvalue observations')

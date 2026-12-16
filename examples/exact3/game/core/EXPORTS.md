@@ -2076,3 +2076,29 @@ prefix and failure position. The caller checks trailing bytes.
 gc_stepbind_default selects an admitted derived field writer by
 shape, variant and field tag. Keep additional game codecs and steps
 with their registration.
+
+## Revision and engine::Marks for game/physics/3d
+
+Vendor [activity.lsrk](shared/activity.lsrk) alone. Keep a
+GcPhysicsMarks and one GcPhysicsEdit arena per index. Use a
+nonzero store lifetime with gc_activity_new. gc_activity_begin
+bounds the scan by owner, revision and slot extent. Zero means
+refusal. Supply revisions strictly after since and no later than
+through. gc_activity_mark ignores earlier marks. Give it the
+slot's current generation, liveness and component presence even
+for a removed row. Feed hierarchy and joint expansions with
+gc_activity_carry after the game's equality checks.
+
+Initialize GcPhysicsCursor with the issued ticket and next zero.
+gc_activity_next visits ascending slot indices, ending at u32::MAX.
+Kind 1 is an edit, 2 a removal or death and 3 a target without
+an edit. Use alive to distinguish a removed component from a dead
+entity. A targeted row cannot overwrite an outstanding edit.
+
+Call gc_activity_finish with the final store revision on success.
+Refusal keeps the candidates and original baseline for a retry.
+gc_activity_reopen replaces the baseline after repair, including
+a changed store lifetime on fork or load. Supply the saved Owed
+set with gc_activity_carry during the next scan. A failed repair
+sets rebuild. The game owns type-specific unchanged tests, joint
+expansion and the initial full index build.

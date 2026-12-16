@@ -4168,3 +4168,22 @@ migration into its own sibling. Core vendors it with the updated
 shape, field, value and sort sources and each supplied test.
 The provider comparison passes. Nine downstream sweep receipts
 need fresh runs against these inputs.
+
+## Revision windows for spatial repairs
+
+A live Rust World runs ten rounds over eight slots through the
+fixture's EngineKey. The harness observes marks.marked, changed
+and entity for a weight and a target column. It includes a removal
+from a live entity, despawns, generation reuse and attempts which
+keep the older revision. The K directory consumes the marks and
+component presence, resolves superseded targets and iterates in
+index order. The expected edits use the engine's changed iterator
+and the actual marked set. Direct controls cover stale cursors,
+reopening over a new store and retained repair input.
+
+Two tests passed on all three native arms and Wasm. Each target
+matched 240 Rust observations and Lean approved 23 of 39 sites.
+The skip and replace controls failed as intended. The first
+sweep rejected 36 of 40 faults. Additional invalid carry, stale
+ticket and retry checks raised this to 39 of 40. Assigning the
+current extent to itself at equality has no effect.
