@@ -50,6 +50,8 @@ def skips(run,dest):
     calls=set(re.findall(r'k::(ses_\w+)',Path("oracle/adapter/driver.rs").read_text()))
     answers=dict(line.split("\t") for line in Path("oracle/adapter/answers.tsv").read_text().splitlines())
     assert set(answers)==calls, sorted(set(answers)^calls)
+    flow=dict(line.split("\t") for line in Path("oracle/adapter/flow.tsv").read_text().splitlines())
+    assert set(flow)==calls
     entries=[]
     def inject(m):
         name=m[1]
@@ -62,6 +64,10 @@ def skips(run,dest):
     let observed=(|| -> Result<{m[2]},LaserError> {{
         {m[3]}
     }})();
+    if crate::FLOW.compare_exchange({slot},0,SeqCst,SeqCst).is_ok() {{
+        crate::REACHED.store({slot},SeqCst);
+        return observed.map(|value| {{let _=&value; {flow[name]}}});
+    }}
     let actual=if crate::CHALLENGE.load(SeqCst)=={slot} {{
         assert!(observed.is_ok());
         crate::REACHED.store({slot},SeqCst);
@@ -83,4 +89,10 @@ def skips(run,dest):
         names=result.stdout.splitlines()
         assert entries==names,(mode,sorted(set(entries)-set(names)))
         controls[mode]=names
+    shutil.copyfile("oracle/adapter/host.rs",dest/"host.rs")
+    (dest/"driver.rs").write_text(Path("oracle/adapter/driver.rs").read_text()+"\n"+Path("oracle/adapter/flow.rs").read_text())
+    run("rustc","--edition=2021","host.rs","-Lnative=.","-lstatic=session",cwd=dest)
+    effects=run(dest/"host",cwd=dest).stdout.splitlines()
+    assert effects==entries
+    controls["effects"]=effects
     return controls

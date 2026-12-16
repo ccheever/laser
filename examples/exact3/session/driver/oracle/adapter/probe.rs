@@ -3,6 +3,7 @@
 #[path = "probes.rs"]
 mod k;
 use std::sync::atomic::{AtomicUsize, Ordering};
+static FLOW: AtomicUsize = AtomicUsize::new(0);
 static SKIP: AtomicUsize = AtomicUsize::new(0);
 static REPLACE: AtomicUsize = AtomicUsize::new(0);
 static CHALLENGE: AtomicUsize = AtomicUsize::new(0);

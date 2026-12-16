@@ -160,9 +160,10 @@ def main():
     link=runpy.run_path("oracle/adapter/link.py")
     dest=link["link"](run,laser,work)
     controls=link["skips"](run,dest)
+    report[phase]["adapter_effects"]=controls["effects"]
     report[phase]["skips"]=controls["skipped"]
     report[phase]["substitutions"]=controls["substituted"]
-    print(len(report[phase]["skips"]),"skips and Rust substitutions refused per control",flush=True)
+    print(len(report[phase]["skips"]),"skips, substitutions and adapter effects per control",flush=True)
     report["source_hashes"]={f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
         for f in Path("sources.order").read_text().split()+["oracle/adapter/driver.rs","oracle/harvest.rs"]}
     if mode=="portable":
