@@ -34,3 +34,16 @@ style and marker identity. Extra tests cover malformed loans, arena
 refusal and payload fields. The earlier helper's tag 3 means a generic
 marker in the fixture. The test decoder maps it to Tab. In production
 3 always denotes derived EmptyInline.
+
+## Restart profile
+
+The native profile retains per-core flow columns, scalars, levels,
+run ranges, source clusters, break rows and checkpoint indices. K
+searches the columns and expands the selected side to a joining run
+and then a grapheme boundary. The accepted restart returns IDs into
+the immutable provider, including a common box ancestor. The provider
+answers CachedRun::safe_at. Nine stock paragraphs check both edges of
+each input character boundary and the restart at each flattened
+character. They include collapsed spaces, RTL, combining sequences,
+ZWJ, regional indicators and plaintext. Profile projection is extra
+work until the providers can lend their own columns.

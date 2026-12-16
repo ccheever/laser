@@ -183,3 +183,74 @@ fn test_te_edit_payloads() -> bool:
 		for j in 0..<m:
 			if dst[j+5]!=fields[j]: return false
 	return boxes.len==2 and cells.len==1 and rows.len==5
+
+fn te_check_profile(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var columns: Arena[TeCellColumn]=arena_new(0)
+	var slots: Arena[TeFlowSlot]=arena_new(0)
+	var levels: Arena[TeLevelRow]=arena_new(0)
+	var runs: Arena[TeRunRange]=arena_new(0)
+	var clusters: Arena[TeEditIndex]=arena_new(0)
+	var cps: Arena[TeEditIndex]=arena_new(0)
+	var contexts: Arena[TeEditIndex]=arena_new(0)
+	var parents: Arena[TeEditIndex]=arena_new(0)
+	var breaks: Arena[TeBreakEntry]=arena_new(0)
+	var text: FixedArray[u8,128]=fixed_new()
+	let n=row.read_u32_le(0)
+	let nr=row.read_u32_le(4)
+	let nc=row.read_u32_le(8)
+	let nb=row.read_u32_le(12)
+	let np=row.read_u32_le(16)
+	let size=row.read_u32_le(20)
+	var at: u32=32
+	for i in 0..<n:
+		let byte=row.read_u32_le(at)
+		if not te_column_push(edit rows: columns, byte:, limit: row.read_u32_le(at+4), source_start: row.read_u32_le(at+8), source_end: row.read_u32_le(at+12), style: 0): return false
+		if not te_slots_append(edit rows: slots, byte:, packed: row.read_u32_le(at+16)): return false
+		if not te_level_add(edit rows: levels, original: 0, resolved: 0, level: row.read_u32_le(at+20)): return false
+		if not contexts.push(TeEditIndex(value: 0xffffffff)): return false
+		at+=24
+	for i in 0..<nr:
+		if not te_run_add(edit rows: runs, start: row.read_u32_le(at), end: row.read_u32_le(at+4), run: row.read_u32_le(at+8)): return false
+		at+=12
+	for i in 0..<nc:
+		if not clusters.push(TeEditIndex(value: row.read_u32_le(at))): return false
+		at+=4
+	for i in 0..<nb:
+		if not cps.push(TeEditIndex(value: row.read_u32_le(at))): return false
+		at+=4
+	for i in 0..<np:
+		if not te_break_store(edit rows: breaks, byte: as_u64(row.read_u32_le(at)), kind: 0, lookahead: i, restart: i): return false
+		at+=4
+	for i in 0..<size:
+		text[i]=as_u8(row.read_u32_le(at))
+		at+=4
+	let count=row.read_u32_le(at)
+	at+=4
+	for i in 0..<count:
+		for side in 0..<2:
+			let edge=te_edit_expand(columns:, slots:, runs:, clusters:, origin: row.read_u32_le(at), local: row.read_u32_le(at+4), byte: row.read_u32_le(at+8), left: side==0)
+			if edge!=as_i64(row.read_u32_le(at+12+side*4)): return false
+		at+=20
+	var dst: FixedArray[u32,6]=fixed_new()
+	while at<row.len:
+		let j=te_edit_restart(columns:, slots:, levels:, runs:, cps:, breaks:, contexts:, parents:, text: text.as_slice().take(size), byte: row.read_u32_le(at), committed: row.read_u32_le(24), normal: row.read_u32_le(28)==1, edit dst: dst.as_mut_slice())
+		let valid=j>=0 and row.read_u32_le(at+4)==1
+		if valid!=(row.read_u32_le(at+8)==1): return false
+		at+=12
+		if valid:
+			for i in 0..<6:
+				if dst[i]!=row.read_u32_le(at): return false
+				at+=4
+	return at==row.len
+
+@export_abi
+fn test_te_edit_box_prefix() -> bool:
+	var parents: Arena[TeEditIndex]=arena_new(0)
+	if not parents.push(TeEditIndex(value: 0xffffffff)): return false
+	if not parents.push(TeEditIndex(value: 0)): return false
+	if not parents.push(TeEditIndex(value: 0)): return false
+	if te_edit_parent(parents:, a: 2, b: 1)!=0: return false
+	if te_edit_parent(parents:, a: 0, b: 2)!=0: return false
+	if te_edit_parent(parents:, a: 1, b: 1)!=1: return false
+	return te_edit_parent(parents:, a: 1, b: 0xffffffff)==0xffffffff

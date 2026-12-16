@@ -7,3 +7,7 @@ te_edit_source_collect
 te_edit_source_stage
 te_edit_source_window
 te_edit_source_finish
+te_edit_profile_cells
+te_edit_profile_tables
+te_edit_profile_expand
+te_edit_profile_checkpoint

@@ -66,7 +66,7 @@ def stage(engine):
         let mut bytes=vec![0;self.text.len()-edit.range.len()+edit.new_text.len()];
         assert!(engine_k::te_edit_replace(self.text.as_bytes(),edit.new_text.as_bytes(),edit.range.start.try_into().unwrap(),edit.range.end.try_into().unwrap(),&mut bytes).unwrap());
         *text=String::from_utf8(bytes).unwrap();""")
-    p.write_text(s)
+    p.write_text(profile_adapter(s))
 
 mutations=[
  ("replace","dst[start+i]=insert[i]","dst[start+i]=0"),
@@ -93,13 +93,32 @@ def owners():
     from run import run, scratch, here
     from groups import fragment, members
     build = runpy.run_path(str(here/"bidi/oracle/build.py"))["build"]
-    paths = [here/p for p in support] + members("edit")
+    paths = [here/p for p in support if p not in profile_support] + members("edit")
     source = "\n".join(fragment(p) for p in paths)
     counts = build(run,scratch,source,"te_edit_source","TeEditSource",folder.parent/"source_owner.lsrk")
-    (scratch/"edit_owner.json").write_text(json.dumps(counts))
+    unit="\n".join(fragment(here/p) for p in ["shared.lsrk",*profile_support])
+    profile=build(run,scratch,unit,"te_edit_profile","TeEditProfile",folder.parent/"profile_owner.lsrk")
+    (scratch/"edit_owner.json").write_text(json.dumps(dict(source=counts,profile=profile)))
 mutations += [
     ("empty","if kind==3: return 0","if kind==3: return 1"),
     ("equal","and text.eq_at(start,flat)","and not text.eq_at(start,flat)"),
     ("atom","dst[7]=as_u32(atom.width)","dst[7]=as_u32(atom.height)"),
     ("order","dst[4]=p.payload","dst[4]=0"),
 ]
+
+profile_support = (["vendor/tables/"+n+".lsrk" for n in ("gen_bidi","gen_lb","gen_grapheme","gen_script","trie","bidi","script")]
+    + ["shared/"+n+".lsrk" for n in ("flow","columns","levels","runs","breaks")]
+    + ["itemize/shaping.lsrk","edit/profile.lsrk"])
+support += profile_support
+probes["profile"]="edit.rs"
+
+def profile_adapter(s):
+    s=s[:s.index("/// A strong successor")]+(folder/"adapter/profile.rs").read_text()+s[s.index("#[derive(Clone)]\nstruct CachedLine"):]
+    s=s.replace("next_script: UcdScript,","next_script: u32,").replace("artifacts: Rc<Prepared>","artifacts: Rc<Artifact>")
+    s=s.replace("let p = Rc::new(","let p = Artifact::new(")
+    s=s[:s.index("        let base = p.flow.source_start")]+"""
+        p.profile.borrow_mut().expand(0, l.source.start.try_into().unwrap(),
+            c.local.start.try_into().unwrap(), byte.try_into().unwrap(),left).unwrap().try_into().unwrap()
+    }
+"""+s[s.index("    pub fn apply("):]
+    return s

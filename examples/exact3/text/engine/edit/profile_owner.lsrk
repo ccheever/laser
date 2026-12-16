@@ -1,0 +1,48 @@
+owner TeEditProfile:
+	columns: Arena[TeCellColumn]=arena_new(0)
+	slots: Arena[TeFlowSlot]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+	contexts: Arena[TeEditIndex]=arena_new(0)
+	parents: Arena[TeEditIndex]=arena_new(0)
+	runs: Arena[TeRunRange]=arena_new(0)
+	clusters: Arena[TeEditIndex]=arena_new(0)
+	cps: Arena[TeEditIndex]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+
+	fn cells(data: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if data.len%7!=0: return false
+		let n=data.len/7
+		for i in 0..<n:
+			let p=7*i
+			if not te_column_push(edit rows: columns, byte: data[p], limit: data[p+1], source_start: data[p+2], source_end: data[p+3], style: 0): return false
+			if not te_slots_append(edit rows: slots, byte: data[p], packed: data[p+4]): return false
+			let cls=tt_bidi_class(data[p+4])
+			if not te_level_add(edit rows: levels, original: cls, resolved: cls, level: data[p+5]): return false
+			if not contexts.push(TeEditIndex(value: data[p+6])): return false
+		return true
+
+	fn tables(ranges,starts,checkpoints,points,boxes: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if ranges.len%3!=0: return false
+		let n=ranges.len/3
+		for i in 0..<n:
+			if not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2]): return false
+		for i in 0..<starts.len:
+			if not clusters.push(TeEditIndex(value: starts[i])): return false
+		for i in 0..<checkpoints.len:
+			if not cps.push(TeEditIndex(value: checkpoints[i])): return false
+		for i in 0..<points.len:
+			if not te_break_store(edit rows: breaks, byte: as_u64(points[i]), kind: 0, lookahead: i, restart: i): return false
+		for i in 0..<boxes.len:
+			if boxes[i]!=0xffffffff and boxes[i]>=i: return false
+			if not parents.push(TeEditIndex(value: boxes[i])): return false
+		return true
+
+	fn expand(origin,local,byte: u32, left: bool) -> i64:
+		facets no_gc, fuel
+		return te_edit_expand(columns:, slots:, runs:, clusters:, origin:, local:, byte:, left:)
+
+	fn checkpoint(text: Slice[u8], byte,committed: u32, normal: bool, edit dst: Slice[u32]) -> i64:
+		facets no_gc, fuel
+		return te_edit_restart(columns:, slots:, levels:, runs:, cps:, breaks:, contexts:, parents:, text:, byte:, committed:, normal:, edit dst:)
