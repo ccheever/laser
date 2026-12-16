@@ -61,7 +61,7 @@ columns still require both releases.
 Local oracle, owner test and benchmark Rust total 262 lines. The adapter
 adds 136 Rust lines. The overlay generator uses 94 Python lines and the
 integration runner and trace collector use 295. Other local Python
-drivers total 424 lines and K replay helpers total 161. Shared harness
+drivers total 426 lines and K replay helpers total 161. Shared harness
 sources used directly include 135 lines of hold and advice overlay
 generators, 412 Rust lines for hold, advice, session and byte comparisons,
 and 207 K replay lines in [the lead's oracle](../oracle). Generated ABI

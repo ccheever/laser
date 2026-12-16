@@ -3,3 +3,5 @@ holds/stack.lsrk	51	or	and	An empty stack also satisfies start>=stack.len. For a
 holds/refusal.lsrk	49	n==GS_NONE	false	Every remaining gd_copy called with the failure offset returns that same offset without storing a byte.
 holds/refusal.lsrk	77	code==485	true	The invalid door returned earlier. Every other code rewrites the same zero tag and five code bytes at offset zero. With insufficient capacity only the common tag can fit.
 holds/guard.lsrk	48	false	true	Drop uses operation 2. Both covered and private exits return before reading written.
+holds/location.lsrk	10	10	11	A u32 line has at most ten decimal digits. Only the returned digit prefix is copied. The eleventh byte is unobservable.
+holds/location.lsrk	11	10	11	A u32 column has at most ten decimal digits. Only the returned digit prefix is copied. The eleventh byte is unobservable.

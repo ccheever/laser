@@ -9,6 +9,8 @@ import subprocess
 
 def inputs():
     paths = [Path('types.lsrk'),Path('shared/loan.lsrk'),Path('holds/mutation-survivors.tsv')]
+    paths.extend(Path(p) for p in ['shared/groups/fields.lsrk','holds/oracle/adapter/slots.rs',
+                                   'holds/oracle/slot_check.py','holds/oracle/initial-audit.json'])
     for glob in ['holds/*.lsrk','holds/oracle/*.lsrk','holds/oracle/*.txt','holds/oracle/*.csv',
                  'oracle/*.py','oracle/holds/*.*','oracle/base/*.csv','oracle/base/*.lsrk',
                  'vendor/**/*.lsrk']:
