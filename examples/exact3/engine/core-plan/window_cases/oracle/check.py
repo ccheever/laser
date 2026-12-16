@@ -1,4 +1,5 @@
 """One group check, run from the core-plan directory via check.sh."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -19,13 +20,20 @@ ORACLE = GROUP / 'oracle'
 TARGET = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 WORK = TARGET / 'window_cases'
 WORK.mkdir(parents=True, exist_ok=True)
-RUST = Path(os.environ['RUST_TREE']).resolve()
+STANDALONE = sys.argv[1:] in (['portable'], ['build'])
+RUST = None if STANDALONE else Path(os.environ['RUST_TREE']).resolve()
 LASER = os.environ['LASER']
 sys.path[:0] = [str(PORT / 'oracle'), str(PORT)]
 from pins import pins
 import parity_report
 
-identity = pins(RUST, LASER)
+pin = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+if pin:
+    os.environ['LASER_COMMIT'] = pin
+identity = pins(PORT if STANDALONE else RUST, LASER)
+if pin and pin != identity['compiler']:
+    raise RuntimeError('The compiler pin file disagrees with the active toolchain')
+print(identity, flush=True)
 rungs = {str(i): [] for i in range(1, 4)}
 evidence = dict(**identity, rungs=rungs)
 appkit = PORT / 'session/oracle/appkit_host.py'
@@ -35,7 +43,8 @@ cargo = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '-p', 'exac
 def label(s):
     for path, variable in [(WORK, 'BUILD'), (RUST, 'RUST_TREE'), (PORT, 'PORT'),
                            (TARGET, 'CARGO_TARGET_DIR'), (LASER, 'LASER')]:
-        s = s.replace(str(path), '$' + variable)
+        if path is not None:
+            s = s.replace(str(path), '$' + variable)
     return s
 
 
@@ -106,7 +115,7 @@ def portable(name, code, **info):
 def vectors(name, data):
     dest = ORACLE / name
     if '--record' in sys.argv:
-        dest.write_bytes(zlib.compress(data, 9))
+        (WORK / name).write_bytes(zlib.compress(data, 9))
     assert zlib.decompress(dest.read_bytes()) == data, name
     evidence[name] = dict(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
 
@@ -130,24 +139,53 @@ def harvest():
     collect(logs, WORK, RUST, evidence, vectors)
 
 
+def snapshots():
+    # The only base sources we consume come from the parent and lists.
+    root = PORT.parents[1] / 'base/snapshot'
+    newest = max(p for p in root.iterdir() if p.name.isdigit())
+    checked = {}
+    for folder in [PORT / 'vendor/base', PORT / 'lists/vendor/base/006']:
+        for file in sorted(folder.rglob('*.lsrk')):
+            relative = file.relative_to(folder)
+            assert file.read_bytes() == (newest / relative).read_bytes(), file
+            checked[str(file.relative_to(PORT))] = newest.name
+    assert checked
+    evidence['base'] = checked
+    print('Base snapshot', newest.name, len(checked), 'files verified', flush=True)
+
+
 def main():
     import adapter
     import corpus
     import integration
     import replays
 
-    if sys.argv[1:] not in ([], ['--record'], ['portable']):
-        raise SystemExit('usage: check.sh [portable|bench|--record]')
+    if sys.argv[1:] not in ([], ['--record'], ['portable'], ['build']):
+        raise SystemExit('usage: check.sh [portable|build|bench|--record]')
+    snapshots()
     shutil.copyfile('types.lsrk', WORK / 'types.lsrk')
     if 'portable' not in sys.argv:
-        harvest()
-    replays.replay(portable)
-    replays.mutations(WORK, run, LASER, rungs['2'])
-    if 'portable' in sys.argv:
+        adapter.libraries(WORK, run, LASER)
+    if 'build' in sys.argv:
         return
+    if STANDALONE:
+        replays.replay(portable)
+        replays.mutations(WORK, run, LASER, rungs['2'])
+        return
+
+    dest = adapter.install_adapter(WORK, RUST, TARGET)
+    corpus.inventory(RUST, dest)
+    env = adapter.environment(WORK)
+    # Each lane of work has isolated output and a separate Cargo target.
+    # Only the main thread generates K code or changes directory.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        native = pool.submit(integration.suites, WORK, RUST, dest, env, run, cargo)
+        harvest()
+        replays.replay(portable)
+        replays.mutations(WORK, run, LASER, rungs['2'])
+        stock, adapted = native.result()
     cases, _, _ = corpus.inputs()
-    adapter.libraries(WORK, run, LASER)
-    ok = integration.check(WORK, RUST, TARGET, run, cargo, cases, rungs, appkit)
+    ok = integration.check(WORK, dest, env, run, cargo, cases, rungs, appkit, stock, adapted)
     evidence['integrated'] = ok
     if not ok:
         evidence['failure'] = [dict(command=row['command'], diagnostics=row['diagnostics'])
@@ -165,5 +203,10 @@ if __name__ == '__main__':
     try:
         main()
     finally:
-        destination = WORK / 'portable.json' if 'portable' in sys.argv else GROUP / 'evidence.json'
+        name = sys.argv[1] + '.json' if STANDALONE else 'evidence.json'
+        destination = WORK / name
         destination.write_text(json.dumps(evidence, indent=2) + '\n')
+        # The lead removes the report in a disposable copy before invoking us.
+        if not STANDALONE and not (GROUP / name).exists():
+            shutil.copyfile(destination, GROUP / name)
+        print('Report:', destination, flush=True)

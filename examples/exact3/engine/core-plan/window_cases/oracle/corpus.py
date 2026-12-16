@@ -23,7 +23,7 @@ def inventory(rust, copy=None):
             src = (rust / path).read_bytes()
             if copy:
                 assert src == (copy / path).read_bytes(), path
-            assert len(src.splitlines()) == int(record['rust_lines'])
+            assert src.count(b"\n") == int(record['rust_lines'])
             namespace = path.stem
             if 'src' in path.parts:
                 namespace = 'state::list::' + ('work_tests::' if 'work_tests' in path.parts else '') + namespace
@@ -86,7 +86,8 @@ def collect(logs, work, rust, evidence, vectors):
     vectors('cases.z', data)
     blobs = sorted(plans.values(), key=lambda x: (len(x), x))
     vectors('plans.z', b''.join(struct.pack('<I', len(b))+b for b in blobs))
-    evidence.update(corpus=summary, test_files=6, rust_cases=len(rows))
+    with (HERE.parent / 'coverage.csv').open() as f:
+        evidence.update(corpus=summary, test_files=sum(1 for _ in csv.DictReader(f)), rust_cases=len(rows))
     return cases
 
 

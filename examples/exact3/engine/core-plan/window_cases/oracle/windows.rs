@@ -34,7 +34,7 @@ impl SizeIndex {
         for pin in pins {
             let at = pin
                 .and_then(|k| self.positions.get(k))
-                .map_or(u32::MAX, |p| p.wrapping_sub(self.ends.origin) as u32);
+                .map_or(u32::MAX, |p| u32::try_from(p.wrapping_sub(self.ends.origin)).unwrap());
             write!(log, " {at}").unwrap();
         }
         let start = self.tree.base + self.tree.head;
@@ -67,7 +67,9 @@ impl SizeIndex {
             Ok(w) => {
                 write!(log, " 0 {}", w.offset.to_bits()).unwrap();
                 for r in [&w.visible, &w.overscan].into_iter().chain(&w.segments) {
-                    write!(log, " {}", ((r.start as u64) << 32) | r.end as u64).unwrap();
+                    let start = u32::try_from(r.start).unwrap();
+                    let end = u32::try_from(r.end).unwrap();
+                    write!(log, " {}", (u64::from(start) << 32) | u64::from(end)).unwrap();
                 }
             }
             Err(IndexError::InvalidGeometry) => write!(log, " 2").unwrap(),
@@ -98,8 +100,23 @@ fn cp_window_cases_boundaries() {
             (1., -1.),
             (f64::NAN, 1.),
             (2., f64::INFINITY),
+            (-0., -0.),
+            (-f64::from_bits(1), f64::from_bits(1)),
+            (f64::from_bits(1), -f64::from_bits(1)),
+            (f64::MAX, 0.),
+            (f64::INFINITY, 0.),
+            (f64::NEG_INFINITY, -1.),
+            (0., f64::MAX),
+            (0., f64::NAN),
+            (f64::NAN, f64::NAN),
         ] {
             let _ = index.window_led(x, v, [0., 0.], [None, None]);
+        }
+        let maximum = index.max_offset(5.).max(0.);
+        for edge in [5., maximum] {
+            for x in [edge.next_down(), edge, edge.next_up()] {
+                let _ = index.window_led(x, 5., [0., 0.], [Some("0"), Some("0")]);
+            }
         }
         for _ in 0..8 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);

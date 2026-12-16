@@ -2,8 +2,7 @@
 from collections import Counter, defaultdict
 import os
 import re
-from corpus import events, inventory, digest, FILTERS, EXTRA
-import adapter
+from corpus import events, digest, FILTERS, EXTRA
 
 
 def diagnostic(output):
@@ -76,8 +75,9 @@ def suite_result(out, row, census):
 
 
 def compare(cases, records, stock, adapted):
+    assert len(records) == len(stock) + 1 == 3
     names, others, actual = [
-        suite_result(out, row, census) for row, (out, census) in zip(records, [*stock, adapted], strict=True)]
+        suite_result(out, row, census) for row, (out, census) in zip(records, [*stock, adapted])]
     plan, cost, step = records
     same = (names + others == actual and bool(names) and bool(others)
             and step['packages'] == {**plan['packages'], **cost['packages']}
@@ -115,13 +115,16 @@ def controls(run, dest, env, cargo, records):
         records[-1].update(mutation_refused=True, diagnostics=diagnostic(out))
 
 
-def check(work, rust, target, run, cargo, cases, rungs, appkit):
-    dest = adapter.install_adapter(work, rust, target)
-    env = adapter.environment(work)
-    inventory(rust, dest)
-    stock = [suite(work, rust, run, [*cargo[:-1], 'exact-core-' + pkg], os.environ, 'stock-' + pkg)
+def suites(work, rust, dest, env, run, cargo):
+    stock_env = dict(os.environ, CARGO_PROFILE_TEST_DEBUG='0',
+                     CARGO_TARGET_DIR=str(work / 'stock-target'))
+    stock = [suite(work, rust, run, [*cargo[:-1], 'exact-core-' + pkg], stock_env, 'stock-' + pkg)
              for pkg in ['plan', 'cost']]
     adapted = suite(work, dest, run, [*cargo, '-p', 'exact-core-cost'], env, 'adapted')
+    return stock, adapted
+
+
+def check(work, dest, env, run, cargo, cases, rungs, appkit, stock, adapted):
     matched = compare(cases, rungs['3'], stock, adapted)
     controls(run, dest, env, cargo, rungs['2'])
     host = dict(env, RUSTC_WORKSPACE_WRAPPER=str(appkit), CP_INNER_WRAPPER=env['RUSTC_WORKSPACE_WRAPPER'])
@@ -130,4 +133,5 @@ def check(work, rust, target, run, cargo, cases, rungs, appkit):
     extra = rungs['3'][-1]
     extra.update(diagnostics=diagnostic(output))
     matched &= observations(output, 'appkit', cases, extra)
-    return matched and not any(r['exit'] for r in rungs['3']) and extra['passed'] == 27
+    expected = len(set(cases['appkit']) - {EXTRA})
+    return matched and not any(r['exit'] for r in rungs['3']) and extra['passed'] == expected

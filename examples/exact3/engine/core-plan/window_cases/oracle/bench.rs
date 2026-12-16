@@ -35,8 +35,10 @@ fn main() {
             }
             let start = Instant::now();
             let mut digest = 0u64;
+            let mut count = 0;
             for _ in 0..500 {
                 for (offset, expected, visible, overscan, segments) in &queries {
+                    count += 1;
                     let window = black_box(&index)
                         .window_led(
                             black_box(f64::from_bits(*offset)),
@@ -66,7 +68,7 @@ fn main() {
                     }
                 }
             }
-            println!("{} {}", start.elapsed().as_nanos(), digest);
+            println!("{} {} {}", start.elapsed().as_nanos(), digest, count);
         }};
     }
     match std::env::args().nth(1).unwrap().as_str() {

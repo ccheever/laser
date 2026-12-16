@@ -57,6 +57,7 @@ fn cp_window_cases_replay(data: Slice[u8]) -> u32:
 			for i in 0..<4:
 				if msg[i]!=data.read_u64_le(pos): return step*10+4+i
 				pos+=8
+			if msg[3]>0xffffffff: return step*10+7
 			let count=as_u32(msg[3])
 			for i in 0..<count:
 				msg[0]=as_u64(i)
