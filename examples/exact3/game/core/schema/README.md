@@ -293,7 +293,10 @@ The runner also checks for that version in the user's versioned Bun directory.
   retained comparison uses generated pairs of vectors of enums with
   array, option and bounded text fields. Equal and invalid inputs
   both expect no path. Seven entries build through actual K sibling
-  imports on both targets. Their tests run again in the join.
+  imports on both targets. Their tests run again in the join. The
+  separate Gauge projection imports records and shapes, decodes the
+  old wire header, declares the current defaults and checks mapping,
+  conversion and both refusal cases on native and Wasm.
   [The observation program](oracle/effects.rs) checks which caller
   outputs change after each K binding returns an altered result.
   A second scratch build installs the [Rust fallbacks](oracle/adapter/fallback.py).
@@ -332,7 +335,7 @@ including both signs of zero.
 
 Physical line counts exclude generated artifacts and data vectors.
 The production group has 1,489 K lines. The oracle has 2,858 Rust lines
-(including the benchmark), 1,274 Python lines, 1,083 K lines of private
+(including the benchmark), 1,339 Python lines, 1,083 K lines of private
 checks and 16 JavaScript lines. The adapter adds 1,361 Rust lines and
 795 Python lines. The shell entry has 16 lines. The seven direct imports
 use 23 header lines. The private dependency snapshot adds 1,141 K

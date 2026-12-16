@@ -1042,3 +1042,16 @@ The aggregate provider identity gate failed before compilation because
 Core's records and three test files lag Game Data. The production shapes,
 values and diagnostics files match. The group uses the published Core
 siblings unchanged. Only the lead can update the aggregate copies.
+
+The separate Gauge replay imports records and shapes directly.
+The current declaration retains the default stream alongside the
+wire nodes. gds_shape_evolved accepts the reordered fields and
+gds_shape_evolve supplies the default false flag. Widening the level
+returns Reshaped. Removing limit returns UnknownField at tag 4. All
+three comparisons passed natively and in the Wasm host.
+
+Nine alternating rounds over the 128000 Drift name lookups gave
+medians of 2010828 ns in Rust and 3127575 ns in K. The median of
+the paired ratios was 1.550. Both use zero lookup scratch. K retains
+960 descriptor bytes. These measurements cover the existing name
+lookup benchmark only.
