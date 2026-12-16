@@ -35,15 +35,11 @@ fn main() {
             .iter()
             .position(|id| format!(" (did you mean {id:?}?)") == hint)
             .map_or(0, |n| n + 1);
-        println!(
-            "hint {} {expected} {}",
-            hex(target.as_bytes()),
-            names
-                .iter()
-                .map(|n| hex(n.as_bytes()))
-                .collect::<Vec<_>>()
-                .join(" ")
-        );
+        print!("hint {} {expected}", hex(target.as_bytes()));
+        for name in names {
+            print!(" {}", hex(name.as_bytes()));
+        }
+        println!();
     }
     for body in [
         &b""[..],

@@ -30,7 +30,7 @@ pub fn ses_driver_schedule(tags: Slice[u32], edit commands: Slice[u64]) -> i64:
 		n+=1
 	return as_i64(n)
 
-// success, and 9 when the next action must settle outstanding calls.
+// Zero accepts a reply. A successful open returns 9 to request settlement.
 pub fn ses_driver_answer(op, answer: u32) -> u32:
 	if op==1:
 		if answer==1: return 9
