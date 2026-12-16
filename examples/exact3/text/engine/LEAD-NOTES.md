@@ -1,12 +1,15 @@
 # Text engine integration
 
 The frozen interface and join order are in [PLAN.md](PLAN.md).
-All nine groups were taken by the lead in dependency order. Each row
-remains marked lead because the integrated code still needs the host
-operations in [BLOCKERS.md](BLOCKERS.md). The 37 paths are disjoint.
+Core remains with the lead. The other eight groups are open and ready
+for assignment. Each already has its own directory, tests, coverage
+and adapters from the first integration. Continue that work in place.
+[GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
+A row under needs identifies a dependency, not a scheduling barrier.
+See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
 For the latest group and integrated results see [REPORT.md](REPORT.md).
 The original 78 declarations and the new sibling layouts are frozen.
-On 335a4d45 import mutable records, row loans and
+On 3214567e import mutable records, row loans and
 named operations using the modules below. Keep the sibling filenames
 when staging a caller. Direct parent imports are refused. The linked
 program keeps arena functions internal to each invocation.

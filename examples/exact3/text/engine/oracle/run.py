@@ -16,6 +16,7 @@ import scan
 import retire
 import groups
 import schema
+from test_report import checked
 
 laser = os.environ["LASER"]
 rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -93,13 +94,8 @@ def replay(source, counts):
 def test(source, name, failure=False):
     path = name + ".lsrk"
     (scratch / path).write_text(source)
-    result = json.loads(run(laser, "test", path, "--target=native64", "--json", failure=failure))
-    print(result, flush=True)
-    if failure:
-        assert not result["ok"] and result["failed"] > 0
-    else:
-        assert result["ok"] and result["passed"] and not result["failed"]
-        assert set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    result = checked(run, laser, path, failure=failure)
+    print(name, result["passed"], "passed", result["failed"], "failed", flush=True)
     return result["failed" if failure else "passed"]
 
 
@@ -123,14 +119,8 @@ def build():
 def budget_probe():
     # Preserve the compiler discrepancy separately from the guarded production code.
     (scratch / "tiny.lsrk").write_bytes((oracle / "budget_probe.lsrk").read_bytes())
-    p = run(laser, "test", "tiny.lsrk", "--target=native64", probe=True)
-    message = p.stdout.strip()
-    print(message, flush=True)
-    if p.returncode:
-        assert "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`" in message
-    else:
-        assert "1/1 passed" in message
-    return dict(ok=p.returncode==0, output=message.splitlines())
+    result = checked(run, laser, "tiny.lsrk")
+    return dict(ok=result["ok"], entries=result["entries"])
 
 
 def main():
