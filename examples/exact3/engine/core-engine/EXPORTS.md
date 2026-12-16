@@ -520,3 +520,34 @@ and 3 drops, including after reload or retirement. A stale delivery
 or a second consumption returns zero. Retain the same arena until all
 late drops are accounted for. The API epoch and session ticket checks
 still apply to the borrowed CeCapability.
+
+## Android Hybrid IbexAppCarrier and LocalCall
+
+Vendor **shared/ibc.lsrk** alone for the engine side. A
+**CeIbexAppCarrier** retains the admitted plan, IBC bytes and engine
+config handles. **ce_ibc_open** returns phase 0 for optional absence,
+1 to call the JS provider with those three handles or 3 for missing
+required bytes (diagnostic 1) or an empty file (2). Answer phase 1
+with **ce_ibc_opened** and exactly one of VM or diagnostic. Phase 2
+is ready. Keep the two append-only arenas private to this owner.
+
+**ce_ibc_start** retains the admitted capability ID, source and
+arguments as a **CeLocalCall**. ID zero refuses. Operation 1 requests
+start_local_call. For operations 1 and 3 return the same call ID and
+step to **ce_ibc_advanced** with exactly one of a paused invocation or
+a final reply. An immediate error is also a reply. In operation 2 use
+**ce_ibc_issue** to store each **CeLocalRequest** by call and inner ID.
+Give only the returned ticket to the outside caller.
+
+**ce_ibc_resume** validates that ticket and inner ID. Supply current
+admission after the auth fence. A denied completion spends the ticket.
+Use **ce_ibc_take** with drop true to release the paused invocation on
+cancellation. On admission, operation 3 calls complete on precisely
+that invocation with its inner ID and result (zero for failure).
+A paused completion keeps the same invocation. Operation 4 transfers
+the final reply once via ce_ibc_take with drop false and the correct
+door. Release the door on delivery. **ce_ibc_close** returns the VM
+for release only after all calls have been consumed. The VM, code
+validation, pending guest promises and actual execution stay with
+exact-js-ibex. Its carrier.lsrk and local.lsrk provide the internal
+invoke and ticket decisions.

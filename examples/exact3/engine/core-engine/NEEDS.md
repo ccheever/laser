@@ -148,3 +148,15 @@ input_scroll.rs are exact-core-plan Session window measurements and
 reach actions, the ReaderProjection ancestor walk in leaf-to-root
 order and exact-plan Value conversion for journal writes. The
 gesture_commit.rs path no longer waits on these providers.
+
+## Android Hybrid and Apple consumers
+
+The engine-side IbexAppCarrier and LocalCall operations in shared/ibc.lsrk
+require exact-js-ibex to retain the actual plan-bound VM, IBC image
+and invocation roots. Its invoke and local-ticket kernels alone do
+not execute guest bytecode. The adapter needs from_plan, start_local_call,
+take_requests, complete, take_reply and release on a live invocation.
+Keep the VM loan valid through the final reply or explicit drop.
+The API owns the underlying capability admission, window intents,
+Mounted and Site payloads. Use its EaWindowIntent, EaMounted and EaSite
+from engine/api/types.lsrk in that provider's joined graph.

@@ -29,7 +29,7 @@ exact_core_route::Routes	object	engine/core-engine/src/lib.rs,engine/core-engine
 KeptStore.conditional	map	engine/core-engine/src/lib.rs,engine/core-engine/src/data.rs	2869	adopted
 exact_core::scene_names::HostRow	payload	engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs	2869	open
 exact_core_plan::Site	payload	engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs	2869	open
-IbexAppCarrier.android_hybrid	object	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/window.rs,android/hybrid/tests/ibex_carrier.rs	2858	open
+IbexAppCarrier.android_hybrid	object	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/window.rs,android/hybrid/tests/ibex_carrier.rs	2858	published
 exact_core_plan::paint::Reader	object	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/image_sizes.rs	2852	open
 Covered	storage	engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/publish.rs	2679	published
 DevStyleSnapshot	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/development/mod.rs	2619	published
