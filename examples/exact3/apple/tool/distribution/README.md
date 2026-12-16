@@ -80,7 +80,7 @@ therefore stay at rung 0. See coverage.csv and research.md for details.
 ## Size of scaffolding
 
 The three forwarding and provider modules contain 505 Rust lines.
-The adapter installation, probes and integration runner add 305 lines.
+The adapter installation, probes and integration runner add 315 lines.
 The remaining oracle, K test helpers, paired driver and check script
 contain 1,241 lines. These physical counts exclude fixed data, dependency
 sources, manifests, locks and compiler output. No scaffolding counts

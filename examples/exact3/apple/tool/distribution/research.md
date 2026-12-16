@@ -124,3 +124,51 @@ bytes in a 512-byte allocation. Fresh-process median peak RSS was
 and library overhead. It does not isolate allocator high-water marks.
 There is no timing claim about filesystem staging or the integrated
 build. Shipping Rust remains unchanged.
+
+## Integration and remaining gaps
+
+On the first overlay, image stamp discovery needed a Git root, the
+macOS resources test exceeded SUN_LEN and canvas Cargo saw two copies
+of exact-canvas in one lock. Creating the root in scratch and shortening
+the temporary socket path resolved the first two. Rebuilding the
+carrier in the scratch tree cleared its compiled-in reference path.
+The stock failure at ratchets_tests.rs:119 reports “Swift has 23066
+lines, ceiling 23000”. The check compares by test name and retains the
+nonzero statuses. The unrelated network and Simulator targets remain
+outside the lane. The two unignored sign-in tests are Rust helper tests.
+The joined probes independently pass the same link maps through K.
+
+The controlled example runs with all eleven original function bodies
+replaced by adapters. For each entry a new build reinstates its own Rust
+body, checks that the output still matches and requires the relevant K
+call to disappear. A separate probe leaves each call in place and clears
+its return value or job state immediately after successful FFI. Every
+change caused a mismatch or the expected failed assertion in the
+example. The same harness compares the error and directory contents
+after six forced stage failures, a best-effort removal failure and a
+successful write. The Loader comparison covers the 596-byte fixture
+and all shorter prefixes. These checks supplement the seven unchanged
+module tests and the dependent suite.
+
+The decimal writer initially failed with “invalid assignment target” on
+compound multiply assignment. Explicit multiplication and assignment
+kept the algorithm in K. The use of separate result loans also keeps
+the allocation policy visible. Each call uses one writable window,
+and a retry gets the exact required byte count. A buffer or input
+larger than the binding's u32 width still needs a chunked protocol.
+
+## Combined graph
+
+I used the lead's combined.build and combined.wasm_build at the merged
+integration revision 9103dc16d5. Its 15 present groups contributed 510
+source paths. Both builds verified 16,973 of 26,580 sites. The Wasm smoke
+test found 913 exports and made five calls. This is a compatibility check,
+separate from the two sign-in map probes and the distribution test counts.
+The production distribution library also built with an absent RUST_TREE.
+
+The final stock and linked tool commands each passed 424 library,
+four binary and two sign-in cases, with one library failure and 46
+ignored cases across four targets. The focused seven are a subset of
+the library count. The Swift line limit failure is identical in both.
+All 11 call-bypass controls and 11 distorted-output controls refused
+the change. The benchmark and adapters are independent of that limit.

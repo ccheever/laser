@@ -6,6 +6,7 @@ fn effects(plan: &[u8]) {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let bundle = root.join("result");
+    let mut compared = 0;
     for blocked in [
         "source",
         "delivery.json",
@@ -47,5 +48,7 @@ fn effects(plan: &[u8]) {
         let expected = run(true);
         assert_eq!(expected.0.is_ok(), matches!(blocked, "stale" | "ok"));
         assert_eq!(run(false), expected, "{blocked}");
+        compared += 1;
     }
+    eprintln!("stage effects {compared}");
 }

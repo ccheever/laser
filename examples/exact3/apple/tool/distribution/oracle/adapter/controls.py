@@ -65,9 +65,12 @@ def controls(work, tree, root):
             (prefix/"dist_original.rs").write_text(originals[module])
             code+="""
 pub(super) fn check_prefixes(plan:&[u8]) {
+    let mut compared=0;
     for i in 0..=plan.len() {
         assert_eq!(launch_bytes(&plan[..i]),exact_loader::exls::encode_for_plan(&plan[..i]),"EXPL prefix {i}");
+        compared+=1;
     }
+    eprintln!("launch prefixes {compared}");
 }
 """
             code=code.replace("const C_HEADER:","pub(super) const C_HEADER:")
@@ -90,10 +93,14 @@ pub(super) fn check_prefixes(plan:&[u8]) {
     env["DIST_CONTROLS"]=str(poison)
     cmd=["cargo","run","--offline","--locked","-q","-p","exact-apple-tool","--example","distribution_controls"]
     expected=json.loads(Path("oracle/private.json").read_text())
+    counts={}
     def run():
         trace.unlink(missing_ok=True)
         p=subprocess.run(cmd,cwd=tree,capture_output=True,text=True,env=env)
         if p.returncode: raise RuntimeError(p.stderr[-3500:])
+        counts["stage_effects"]=int(re.search(r"^stage effects (\d+)$",p.stderr,re.M)[1])
+        counts["launch_prefixes"]=int(re.search(r"^launch prefixes (\d+)$",p.stderr,re.M)[1])
+        assert counts["stage_effects"]>0 and counts["launch_prefixes"]==1+(work/"launch.plan").stat().st_size
         actual=json.loads(p.stdout)
         for key in expected: assert actual[key]==expected[key],key
         return set(trace.read_text().splitlines())
@@ -122,7 +129,7 @@ pub(super) fn check_prefixes(plan:&[u8]) {
                 refused.append(module+"::"+name)
             finally:
                 path.write_text(base[module])
-    return dict(command=" ".join(cmd),stage_effects=8,launch_prefixes=1+(work/"launch.plan").stat().st_size,entries=len(refused),refused=refused,distorted=distorted,positive=sorted(positive))
+    return dict(command=" ".join(cmd),**counts,entries=len(refused),refused=refused,distorted=distorted,positive=sorted(positive))
 
 if __name__=="__main__":
     work=Path(os.environ["TMPDIR"])
