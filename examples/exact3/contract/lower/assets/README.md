@@ -10,13 +10,13 @@ and reporting elapsed times per batch and process peak resident memory.
 | Rust | K | Owner |
 |---|---|---|
 | font_axes::Axes { wght, wdth }, read | ClAxes, cl_font_axes_read | K scans the directory and publishes optional f32 pairs as bits into caller storage |
-| sounds::Wav { frames, rate, channels }, parse, Lowerer::declare_sounds | ClWav, cl_sounds_parse, cl_declare_sounds | Job owns source set, bytes, digest and plan rows. K stops at the first refusal |
-| fonts::Lowerer::declare_fonts | cl_declare_fonts | Job owns generic and declared stacks, automatic file observations and merged faces |
-| fonts::font_use, font_uses, Lowerer::font_use | cl_font_use, cl_font_uses | Borrowed token and family tables, caller owns resulting uses |
+| sounds::Wav { frames, rate, channels }, parse, Lowerer::declare_sounds | ClWav, cl_assets_declarations, cl_sounds_parse, cl_assets_sound_step | Job owns source set, bytes, digest and plan rows. K stops at the first refusal |
+| fonts::Lowerer::declare_fonts | cl_assets_declarations, cl_declare_fonts | Job owns generic and declared stacks, automatic file observations and merged faces |
+| fonts::font_use, font_uses, Lowerer::font_use | cl_assets_font_walk, cl_assets_measure, cl_font_use, cl_font_uses | Borrowed token and family tables, caller owns resulting uses |
 | Lowerer::family_stacks, literal_arms, literal_family_arms, replace_family | cl_family_stacks, cl_literal_arms, cl_literal_family_arms, cl_replace_family | Job owns expression copies, member rows and stack cache |
-| Lowerer::declare_color_profiles | cl_declare_color_profiles | K resolves descriptors, job publishes scope, plan rows and ordered errors |
-| images::hint, check_tag, check_value | cl_images_hint, cl_images_check_tag, cl_images_check_value | Read-only hint schema, caller owns input expressions and first diagnostic |
-| bundled::check, image_svg_paths | cl_bundled_check, cl_image_svg_paths | Job owns inlined node traversal, observed paths and separate errors and warnings |
+| Lowerer::declare_color_profiles | cl_assets_syntax_attrs, cl_declare_color_profiles | K resolves descriptors, job publishes scope, plan rows and ordered errors |
+| images::hint, check_tag, check_value | cl_assets_image_page, cl_images_hint, cl_images_check_tag, cl_images_check_value | Read-only hint schema, caller owns input expressions and first diagnostic |
+| bundled::check, image_svg_paths | cl_assets_sources, cl_bundled_check, cl_image_svg_paths | Job owns inlined node traversal, observed paths and separate errors and warnings |
 | icon_svg::Svg { view_box, path, even_odd, not_template, fix }, read | ClSvg, cl_icon_svg_read | K owns inherited paint stack, path collection and distinct ordered reasons and fixes |
 | icons::confined::read and icons::read_confined, Unread { Missing, Leaves, Failed } | cl_icons_read_confined, ClUnread | Job owns pending request, checked descriptor and accumulated bytes until success or cleanup. Host executes requested operations |
 | icons::Home { root, package }, written_in, Home::of, svg, leaves, read | ClHome, cl_icons_written_in, cl_icons_home_of, cl_icons_home_svg, cl_icons_home_leaves, cl_icons_home_read | Home borrows package and app IDs. `cl_assets_home_action` selects ordinary or confined reads. Job owns observed paths even on refusal |
@@ -42,7 +42,7 @@ The standalone join reads the shared files beside this group.
   Cargo suites in a scratch workspace. The generated wrappers record
   successful returns for the adapter calls required by `oracle/required.json`.
   An injected early return must fail each observing executable.
-  Four more probes corrupt successful results and check downstream
+  Twelve more probes corrupt successful results and check downstream
   assertions or plan bytes. A public API driver
   compares plan bytes, diagnostics and target decisions on stock and adapted
   builds. A separate test binary compares private observations. The
@@ -86,10 +86,15 @@ OS paths are opaque Unix bytes in the host bridge. `CL_NONE` is the absent
 index or an invalid or short projection. Never publish speculative bytes
 after a failed call. A trap discards the job with unknown charge.
 
-* `cl_assets_sources` walks four-word syntax rows and an edge list with
-  a K arena of visits and a stack of visit handles. `cl_assets_visit` checks seven-word source
+* `cl_assets_open` imports the shared syntax document, publishes its
+  file and indexes occurrences. `cl_assets_declarations` returns names
+  and source handles for fonts, sounds and profiles. `cl_assets_syntax_attrs`
+  returns ordered attributes, including duplicates, and their sites.
+* `cl_assets_sources` walks the inlined component through the syntax
+  visitor, folds constant templates and returns source ranges and
+  spans. `cl_assets_visit` checks seven-word source
   observations, filters repeated locations and requests eligible SVG reads.
-  The host lends inlined syntax, template constants and filesystem bytes.
+  The host lends inlined syntax and filesystem bytes.
   K validates file text and constructs malformed UTF-8 diagnostics.
   The bundled SVG provider runs from the same K archive.
 * `cl_icons_read_confined` consumes one generation and serial at a time.
@@ -113,8 +118,10 @@ after a failed call. A trap discards the job with unknown charge.
   `cl_declare_fonts` merges nine-word face rows in place. The cache uses
   NUL-prefixed list keys. `cl_assets_stack_step` asks for each member or
   publishes a cached, single or composite stack. The host projects syntax
-  and applies edits to borrowed expressions. Theme supplies leaves and
-  token values. K selects the tuple slots in the shared theme store.
+  and applies K's edit instructions to borrowed expressions.
+  `cl_assets_font_walk` resolves let bindings for each use. K selects
+  the measure, tuple slots, stack and packed faces from the shared
+  stores. Rust supplies scale expansion and each cache snapshot.
   The plan builder owns returned family and stack IDs.
 * `cl_assets_sound_step` requests root and file resolution and the read,
   skips duplicates, then returns a diagnostic or WAV fields and SHA-256.
@@ -127,14 +134,15 @@ after a failed call. A trap discards the job with unknown charge.
   128-attribute pages. Error ordinals are local to the current page.
   K selects template fragments. Caller text is inserted after splitting
   the template so embedded NULs remain intact. Image validation uses
-  128-name pages and 64 expression visits per call. The first cursor
+  128-name pages and bounded expression prefixes. K selects pending
+  children by their syntax handles. The first cursor
   word counts pending children and the second counts visits.
   The surrounding lowering job appends plan rows and holds the kernel's
   declaration scope. Image hints retain the test observer for work counts.
 
 The Rust scaffolding adapts existing job, builder, filesystem and AST
-interfaces. `oracle/adapter` has 1,833 Rust lines. Harness sources directly
-in `oracle` have 3,288 lines excluding vectors, measurements and logs.
+interfaces. `oracle/adapter` has 2,012 Rust lines. Harness sources directly
+in `oracle` have 4,233 lines excluding vectors, measurements and logs.
 The SVG provider contributes another 779 bridge lines and 28 staging
 lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
 None of these lines count toward coverage.

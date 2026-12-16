@@ -67,8 +67,26 @@ The generator includes 256 attributes, 130 nested choices, and profiles
 spanning three pages with non-ASCII input, embedded NULs and duplicate
 sources. K tests place the continuation above 2^32.
 
-The bundled walk now keeps parent and source information in shared
-occurrences and a pending arena. The icon filter uses chained buckets
+The bundled walk uses a shared syntax visitor, the occurrence index and
+source spans from CsFile. It ignores extra positional arguments and
+non-source attributes. Constant folding includes nested templates.
+A dynamic interpolation discards the complete candidate. For image
+validation the caller lends an expression prefix with deferred holes.
+K requests only holes under selected value arms, excluding conditions
+and initializers, and checks the resulting stream across pages.
+
+The font walker keeps the environment before each let. Each identifier
+visit can revisit the same initializer in the outer environment. The
+private comparison exercises both arms of one such binding, a trimmed
+measure name, two tuple values and an ASCII-folded family match.
+Family edits follow K's prefix instructions on disjoint Rust references.
+The font store receives the plan ID and upper weight and style of each
+face. Rebuilding the borrowed cache on each lookup is quadratic in
+the number of keys in the worst case. The file reader walks validated
+links once after locating the first declaration. It retains a host span
+by handle because the syntax crate hides its expression identity.
+
+The icon filter uses chained buckets
 for one publication, allocating two u32 words per used name and checking
 full bytes for collisions. Neither index survives the call. The theme
 service owns tuple rows within one response. The syntax provider,
