@@ -28,3 +28,12 @@ from base. The parser uses short byte windows and a private record to
 distinguish a valid zero count from a malformed line. No new syntax is
 needed for this section. The lane brief excludes reviewers and remote
 commands. Astra 6.3, Fable and Neon seats remain open.
+
+## Workspace identities
+
+[observed] Native and Wasm Lean builds accept the stack of normalized
+components and the length-prefixed SHA-256 frame. The path caller lends
+one byte per input byte. Directory hashing uses a local arena for 25
+framing bytes plus the path, a 32-byte hash and a 64-byte output. Every
+push can fail. The digest comes unchanged from snapshot 007. The host
+still performs discovery. No parity claim for this operation.

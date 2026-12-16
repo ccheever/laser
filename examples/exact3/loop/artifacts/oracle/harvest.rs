@@ -25,4 +25,12 @@ fn artifact_vectors() {
     for log in logs {
         writeln!(output,"{}",serde_json::json!(["count",log,libtest_count(&log)])).unwrap();
     }
+    for path in ["", "Cargo.toml", "./Cargo.toml", "/Cargo.toml", "xCargo.toml", "Cargo.toml/.",
+                 "abc/Cargo.toml/", "a/../Cargo.toml", "a/b/../../../../Cargo.toml", "a/Cargo.lock",
+                 "../Cargo.toml", "a//./b/../c/Cargo.toml", "☃/Cargo.toml", "side/member/Cargo.toml",
+                 "other/member/Cargo.toml", "side/Cargo.toml", "other/Cargo.toml", "a/./../Cargo.toml/",
+                 "a/Cargo.toml/..", "foo/../b/c/../Cargo.toml", "side", "other"] {
+        writeln!(output,"{}",serde_json::json!(["relative",path,relative_manifest(path)])).unwrap();
+        writeln!(output,"{}",serde_json::json!(["directory",path,workspace_directory(Path::new(path))])).unwrap();
+    }
 }

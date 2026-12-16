@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/src/hourly/artifacts.rs,1343,src,untouched,0,,Interface pending implementation.
 loop/src/hourly/artifacts/evidence.rs,546,src,partial,2,count.lsrk,Libtest counts only.
 loop/src/hourly/artifacts/evidence_tests.rs,268,test,untouched,0,,Interface pending implementation.
-loop/src/hourly/artifacts/workspaces.rs,141,src,untouched,0,,Interface pending implementation.
+loop/src/hourly/artifacts/workspaces.rs,141,src,partial,2,workspaces.lsrk,Relative paths and framed SHA-256 directories. Discovery stays in Rust.
 loop/src/hourly/artifacts/workspace_tests.rs,366,test,untouched,0,,Interface pending implementation.
 loop/src/hourly/cargo_admission_tests.rs,1323,test,untouched,0,,Interface pending implementation.
 loop/src/tests/artifacts.rs,665,test,untouched,0,,Interface pending implementation.

@@ -2,7 +2,7 @@ import json,subprocess
 
 def refuse(work,laser,module,rows,tests):
     source=module.read_text()
-    faults=[('count','total+=count.value','total+=0')]
+    faults=[('relative','text[0]==47','text[0]!=47'),('directory','workspace"','workspacE"'),('count','total+=count.value','total+=0')]
     refused=[]
     for op,before,after in faults:
         selected=[r for r in rows if r[0]==op]

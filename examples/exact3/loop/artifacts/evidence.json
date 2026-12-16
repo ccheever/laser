@@ -6,21 +6,33 @@
   "rung1": {
     "native": {
       "command": "laser build artifacts.lsrk --release --lean --json --emit-abi abi --static-lib libart.a",
-      "approved": 79,
-      "residual": 55
+      "approved": 231,
+      "residual": 97
     },
     "wasm": {
       "command": "laser build artifacts.lsrk --release --lean --json --target=wasm32 -o art.wasm",
-      "approved": 79,
-      "residual": 55
+      "approved": 231,
+      "residual": 97
     }
   },
   "rung2": {
     "command": "laser test replay.lsrk --json",
-    "vectors": 51,
+    "vectors": 95,
     "arms": 3,
     "oracle": "cargo test --offline --locked -p exact-loop --lib artifact_vectors",
     "refused": [
+      [
+        "relative",
+        "text[0]==47",
+        "text[0]!=47",
+        14
+      ],
+      [
+        "directory",
+        "workspace\"",
+        "workspacE\"",
+        22
+      ],
       [
         "count",
         "total+=count.value",

@@ -57,6 +57,12 @@ def stage():
 def tests(rows):
     result=[]
     for i,(op,s,n) in enumerate(rows):
+        if op in ('relative','directory'):
+            data='path' if op=='directory' else 'text'
+            size=64 if op=='directory' else max(1,len(s.encode()))
+            check='n==0xffffffff' if n is None else f'n=={len(n.encode())} and dst.as_slice().eq_at(0,{lit(n)})'
+            result.append(f'fn test_lo_artifacts_{op}_{i}() -> bool:\n\tvar dst: FixedArray[u8,{size}]=fixed_new()\n\tlet n=lo_artifacts_{op}({data}: {lit(s)},edit dst: dst.as_mut_slice())\n\treturn {check}\n')
+            continue
         result.append(f'fn test_lo_artifacts_{op}_{i}() -> bool:\n\treturn lo_artifacts_count(log: {lit(s)},checked: true)=={n}\n')
     return '\n'.join(result)
 
