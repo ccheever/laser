@@ -93,6 +93,11 @@ def main():
         rustc('view_cases','view_cases','-Lnative=.','-lstatic=inspection',deps=('contract_syntax','serde_json','exact_kernel_style'))
         for section in ('cell','inert','preview','view'):
             print(run(2,'bench_'+section,['./'+section+'_cases','bench']))
+        from sections import measure
+        for mod in ('gallery','placement','generate'):
+            build(mod)
+            getattr(capture,mod)(rust,work,repo)
+        measure()
         return
     rows=run(2,'cells',['./cell_cases'])
     transcript('cells',rows)
@@ -154,6 +159,8 @@ def main():
     controls()
     for name in ('cells','inert','handler','actions','previews','gallery','inspection','generate','placement'):
         checked_audit(name)
+    from joins import run_audits
+    run_audits()
     if not sys.argv[1:]:
         suites()
     elif sys.argv[1:]!=['--group']:

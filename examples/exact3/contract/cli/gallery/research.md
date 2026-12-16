@@ -180,3 +180,64 @@ after a failed write. The scanner now checks its own extent. No timeout
 is evidence of rejection. The Git and name sweep first missed seven
 changes. After adding an empty exact fit and a short string, 36 changes
 were refused and four equivalent edits remained.
+
+[observed] In the final scanner sweep 37 of 40 edits were refused. Three
+edits affected a defensive private check. Input validation and writer
+checks already prove these ranges valid on all public paths. The guard
+also prevents a second fault in a caller from running the scanner off
+its input. The earlier edit that continued after a short text run kept
+returning the same sentinel because every later append preserved it.
+The revised sample changed with the source.
+
+## Additional baselines
+
+[observed] The [additional pairs](oracle/section-pairs.txt) follow the
+same timing and allocation rule. The retry case compares two scripted
+loops with an identical request log and terminal bitmap. It omits the
+compiler and filesystem. The Git case starts with a complete in-memory
+reply. Operating system process launch is outside the comparison.
+
+| Work | Median | Paired range | Rust repeat range | Rust bytes | K with transport |
+|---|---:|---:|---:|---:|---:|
+| Literal | +93.56% | +61.14 to +99.18% | −6.10 to +0.28% | 57 (4) | 128 (1) |
+| Git reply | −72.00% | −79.23 to −71.17% | −2.89 to +0.41% | 1,024 (5) | 0 (0) |
+| Relative path | +64.98% | +51.88 to +74.03% | −4.02 to +0.39% | 1,552 (12) | 1,383 (12) |
+| Retry script | +50.15% | +26.70 to +51.13% | −9.19 to +0.05% | 195 (8) | 152 (12) |
+
+[inferred] Git field scanning benefits from not materializing the split
+vector. For a stronger challenge compare against a Rust streaming scan.
+The literal result uses a minimum loan of 128 bytes, even for small
+strings. The relative path comparison pays for interning. The retry
+bridge rebuilds a refusal vector at each completion. Reusing the loan
+and updating just the changed cell would remove repeated allocation.
+The data justify another implementation pass before any language
+proposal. I recommend no K change on this evidence.
+
+## What the tests reach
+
+[observed] The focused adapter writes a trace entry after a successful
+return from the K scope function. The 18 library cases use the test
+thread name. The remaining case starts the CLI with a broken Git pipe
+and reaches K in the child. All 19 tests reached the K boundary, with
+33 completed calls. This measures actual invocation, including refusal
+paths. It does not establish that the entire generation path belongs
+to K. A separate negative control makes each generated binding return
+a default value instead of invoking K. All 25 substitutions caused the
+corresponding differential to fail. The controls would not detect an
+adapter that duplicated the entire computation to return a correct
+answer. The visible role and signature projections warrant review
+when the syntax provider is joined.
+
+[observed] The path sweep rejected all 40 changes on the second sample.
+The event shim had one possible edit, which was rejected. The first
+local role helper sweep missed both edits at the last spelling. The
+pinned Rust symbol table gives ordinal 1 to the final alias, xmark.
+The [join harness](oracle/joins.py) now rechecks that answer and adds
+the missing case when testing the local pieces of both joined files.
+
+[observed] The measured layout section in the table predates the
+additional defensive range check. Its role is to establish the initial
+cost, and no performance conclusion relies on it. Allocation requests
+exclude stack and memory retained by the external compiler. Neither
+standalone script timings nor debug test durations establish integrated
+release performance.
