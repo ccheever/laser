@@ -4,12 +4,20 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index','facts']
+services = ['design','occurrences','expansion','classes','syntax_index','facts','source_map']
 contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
     lead = runpy.run_path(str(root.parent/'oracle/join.py'))
     return '\n'.join(lead['joined'](root / p).expandtabs(2) for p in files)
+
+def origin_source(parent,lead):
+    origin='\n'.join(lead['joined'](parent/'design'/name) for name in ('packages.lsrk','bind.lsrk','origins.lsrk'))
+    import re
+    ops=['cl_package_band_line','cl_theme_packages_band','cl_theme_packages_span','cl_theme_token_span']
+    origin='\n'.join([line for line in origin.splitlines() if line.startswith('const CL_DESIGN_')]+
+        [re.search(r'(?m)^pub fn '+name+r'\([^\n]*\n(?:[ \t][^\n]*\n|\n)*',origin)[0] for name in ops])
+    return origin
 
 def library(parent=None):
     """Use the lead's production join, including its shared service definitions once."""
@@ -21,7 +29,8 @@ def library(parent=None):
     files.extend(parent/'vendor/contract'/(key+'.lsrk') for key in contracts)
     files.extend(parent/'shared'/(name+'.lsrk') for name in services)
     files.extend(root/name for name in vendored+parts)
-    return lead['library'](extra=['table','number'])+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
+    origin=origin_source(parent,lead)
+    return lead['library'](extra=['table','number'])+'\n'+origin+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
 
 if __name__=='__main__':
     print(body() if sys.argv[1:] == ['--body'] else library())
@@ -59,6 +68,10 @@ def stage_services(work):
     subprocess.run([sys.executable,'-B','-c',
                     'from pathlib import Path; from shared import stage_forma; import sys; stage_forma(Path(".."),Path(sys.argv[1]))',
                     str(work.resolve())],cwd=parent/'oracle',check=True)
+    # Select only the location operations. The unband formatter also
+    # brings in a second copy of the base text and cursor definitions.
+    none=next(line for line in (parent/'foundation/bytes.lsrk').read_text().splitlines() if line.startswith('const CL_NONE:'))
+    (work/'origin_ops.lsrk').write_text('from "types.lsrk" import ClThemeOrigin\n'+none+'\n'+origin_source(parent,lead))
     # design.lsrk imports the policy from params. Keep that dependency
     # separate from the consumers, which themselves import design.lsrk.
     tokens=(root/'tokens.lsrk').read_text()
@@ -71,6 +84,8 @@ def stage_services(work):
     names=(root/'params.lsrk').read_text()
     consumers.append(names[names.index('fn cl_params_file_hash'):names.index('// Zero means')])
     consumers.append((root/'index.lsrk').read_text().split('@export_abi')[0])
+    scale=(root/'scale.lsrk').read_text()
+    consumers.append(scale[scale.index('fn cl_params_scale_row'):scale.index('fn cl_params_tenths')])
     for name in parts:
         path=root/name
         lines=path.read_text().splitlines()

@@ -21,6 +21,15 @@ Use the original numeric sources only once per aggregate.
   on its typed values. The unchanged numeric records now include
   NumAction from the integrated num snapshot.
 
+* var_tokens.rs now uses the materializer and cl_source_map_line
+  on parsed packages. It preserves whole-declaration app precedence
+  for tokens and icons and reads first-tuple kinds from the sealed
+  fold. Supply the complete parsed Design payload, inline theme
+  conversion, checked fold producer and linked role and property
+  kind queries. FileTokens storage and final Checked publication
+  remain with the host. A refusal must keep known names even when
+  the fold produces no kind list.
+
 ### Earlier live documents at 03cc742837
 
 * params.rs now consumes the published File, Component and Params

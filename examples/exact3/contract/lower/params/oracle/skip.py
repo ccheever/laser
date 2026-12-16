@@ -26,6 +26,8 @@ def required(adapter):
 
 
 altered={
+    "cl_var_tokens_package":"out_ret = 0;",
+    "cl_var_tokens_kinds":"out_ret = 0;",
     "cl_params_checked":"out_ret = 0;",
     "cl_params_pick":"out_ret = u32::MAX;",
     "cl_params_material":"out_ret = 0;",

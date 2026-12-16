@@ -587,6 +587,7 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
 fn witnesses() {
     probes::material();
     probes::checked();
+    package_test::check();
     for value in [
         ParamValue::Number(f64::MAX.next_down()),
         ParamValue::Number(f64::MAX),
@@ -1013,4 +1014,30 @@ fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
         })
         .collect();
     assert_eq!(&indices[..n as usize], expected, "{read:?} {a:?} {b:?}");
+}
+
+mod package_test {
+    use crate::cl_ffi;
+    use exact_forma as forma;
+    use contract_syntax::DesignSource;
+    include!(concat!(env!("CL_ADAPTER"),"/package.rs"));
+    mod vars {
+        use super::*;
+        use crate::probes::Folded;
+        include!(concat!(env!("CL_ADAPTER"),"/declarations.rs"));
+        pub fn compare() {
+            let f=forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&forma::Vocab::default()).unwrap();
+            let names=vec!["param.x".to_owned(),"app.slow".to_owned()];
+            assert_eq!(variable_projection(&names,Some(&f),true),vec![(names[1].clone(),Some(forma::Kind::Duration))]);
+        }
+    }
+    pub fn check() {
+        vars::compare();
+        let design=forma::parse("forma app\ntheme\n  kit.fast = 3ms\n").unwrap();
+        let source=DesignSource{path:"kit.forma".into(),home:"kit".into(),source_id:7,bindable:false,package:Some("@scope/kit".into()),root:None,text:"forma kit\ntheme\n  kit.fast = 4ms\n  kit.next = 6ms\n".into()};
+        let d=merged_design(Some(design),&[source]).unwrap();
+        assert_eq!(d.tokens.len(),2);
+        assert_eq!(d.tokens[0].value.value,"3ms");
+        assert_eq!(d.tokens[1].name.line,(1<<28)+4);
+    }
 }

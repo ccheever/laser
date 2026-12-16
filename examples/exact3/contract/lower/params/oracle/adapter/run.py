@@ -298,15 +298,18 @@ def install(lower,tree,overlay,log=None):
     end=s.index('            return Tokens',begin)
     s=s[:begin]+"""
                 let decls=folding.design.tokens.iter().map(|d|d.name.value.clone()).collect::<Vec<_>>();
-                let kinds=folding.tokens.iter().map(|t|t.kind).collect::<Vec<_>>();
-                let names=variable_projection(&decls,Some(&kinds),true);
+                let names=variable_projection(&decls,Some(folding),true);
     """ + s[end:]
-    begin=s.index('            .filter(|kinds| kinds.len()')
+    s=s.replace('crate::theme::packages::merge(own, packages).0','merged_design(own, packages)')
+    begin=s.index('        let kinds = forma::check_design(merged,')
     end=s.index('        Tokens {',begin)
-    s=s[:begin]+""";
-            let names=variable_projection(&names,kinds.as_deref(),false);
-    """ + s[end:]
-    path.write_text(s.replace('#[cfg(test)]',(adapter/'declarations.rs').read_text()+'\n#[cfg(test)]',1))
+    s=s[:begin]+"""
+        let fold=forma::check_design(merged,crate::theme::vocab_ref()).ok();
+        let names=variable_projection(&names,fold.as_ref(),false);
+    """ +s[end:]
+    s=s.replace('#[cfg(test)]',(adapter/'package.rs').read_text()+'\n#[cfg(test)]',1)
+    replaced.append("var_tokens::merged_design")
+    path.write_text(s.replace('#[cfg(test)]',"use crate::params::Folded;\n"+(adapter/'declarations.rs').read_text()+'\n#[cfg(test)]',1))
     replaced.append("var_tokens::Tokens::from_parsed selection")
     for name in ['motion','params','params/rewrite','scale','var_tokens']:
         src=Path('contract/lower/src')/(name+'.rs')
