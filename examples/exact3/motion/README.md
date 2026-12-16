@@ -2,7 +2,14 @@
 
 This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. See the [combined check](research.md#combined-check-on-3214567e) for current results. The [earlier findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
 
-From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 13094 lines of harness and 7172 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
+Run `./check.sh build` for the joined K build. It compiles the native64
+static library and wasm32 module with Lean, checks both outputs and
+prints their sizes, verification counts and source hashes as JSON.
+It needs the pinned Laser tools and no Rust workspace. The temporary
+outputs are discarded. This command runs no tests and leaves the
+combined evidence unchanged.
+
+From this directory run `./check.sh` for differential, Lean, wasm32 and integrated checks. In a separate checkout, supply the pinned tool environment and set `RUST_TREE` to the Rust workspace. Run `./check.sh bench` for paired timing. Build products stay in the lane scratch directory. Scaffolding includes 13163 lines of harness and 7172 lines of adapter, excluding vector data and generated bindings. The shared animation, engine and gesture row codecs are counted once in the harness. Neither earns port credit.
 
 [join](join) is the crate root. It includes unchanged number and color dependencies from the starting Laser tree. [Base snapshot 007](vendor/base/INDEX.md) supplies text and all twelve shared libm files. K uses the raw binary64 functions for motion's profile, gesture powers, distances, angles and pan thresholds. The clock uses base_rem_euclid to preserve signed zero. The checker compares all 14 files with the published snapshots in ../base/snapshot, requires the newest version, verifies their SHA-256 digests and reports platform differences separately from the pinned Rust libm comparison.
 

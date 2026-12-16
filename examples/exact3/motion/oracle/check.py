@@ -14,7 +14,8 @@ import struct
 import subprocess
 import sys
 from fixtures import fixture, declarations
-from groups import inputs,inventory,publish
+from groups import inventory,publish
+from library import entries, prepare, source
 import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
@@ -27,12 +28,8 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step","gesture_reorder_helpers","gesture_reorder_a11y","gesture_reorder_mod","gesture_runtime"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
-libm = [file.with_suffix("").as_posix() for file in sorted(Path("vendor/base/libm").glob("*.lsrk"))]
-color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
-num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
 resume = sys.argv[1:] == ["resume"]
@@ -220,20 +217,11 @@ def verify(src, arch):
     stage[arch] = dict(approved=a, residual=n-a, functions=v["total_fns"], fully_verified=v["verified_fns"])
 
 
-
-
-def source(files):
-    paths=inputs()
-    return "\n".join(paths[f].read_text() for f in files)+"\n"
-
-
 def build():
     src = d/"motion.lsrk"
-    files=list(inputs())
     from base import verify_base
     stage["base_snapshot"],stage["base_matches"]=verify_base()
-    from schemas import siblings
-    assert files==["vendor/base/text"]+libm+num+color+["types","timeline_rows","clock_rows","wasm_runtime","engine_index"]+entries
+    body,files=prepare(d,stage)
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -244,18 +232,9 @@ def build():
     from exports import exports
     _,aliases=exports((rust/"motion/src/lib.rs").read_text(),module_paths.values(),seen)
     stage["root_aliases"]=len(aliases)
-    stage["joined_files"]=len(files)
-    from schemas import separate
-    joined=source(files)
-    stage["sha256"]=hashlib.sha256(joined.encode()).hexdigest()
-    body,imports=separate(joined,d)
-    stage["schema_imports"]=imports
-    src.write_text(body)
-    stage["module_sha256"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                            for p in (src,d/"schema.lsrk",*(d/path.name for path in siblings()))}
     if not bench:
         probe=json.loads(call("python3","-B",oracle/"schemas.py",d/"imports"))
-        assert set(imports)<=set(probe["qualified"]) and probe["arms"]==arms
+        assert set(stage["schema_imports"])<=set(probe["qualified"]) and probe["arms"]==arms
         stage["record_probe"]=probe
     verify(src,"native64")
     call(laser,"build",src,"--release","--lean","--emit-abi",abi,
