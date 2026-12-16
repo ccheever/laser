@@ -40,6 +40,8 @@ path = "lib.rs"
     }'''.replace('FN',m[1])
     src,n=re.subn(r'^pub fn (ad_\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',trace,src,flags=re.M)
     assert n
+    from .perturb import insert
+    src=insert(src)
     def skip(m):
         return m[0]+"""
     static ONCE: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(false);

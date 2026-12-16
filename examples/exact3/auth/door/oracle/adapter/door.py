@@ -220,7 +220,11 @@ def install(d):
         };''')
     change(f,'    fn retire(&mut self)', '\n    }','''    fn retire(&mut self) {
         self.transition(None,true);''')
-    replace(f,'if work.is_empty() {','if ad_bindings::ad_collection(0,!work.is_empty()).unwrap()==0 {')
+    change(f,'        if work.is_empty() {','        for work in work {','''        match ad_bindings::ad_collection(0,!work.is_empty()).unwrap() {
+            0=>return,
+            1=>(),
+            _=>unreachable!("invalid collection request"),
+        }''')
     change(f,'            let reply = match work.op {','            Collections::deliver_collection','''            let op=match &work.op {
                 CollectionOp::Open{..}=>1, CollectionOp::Replace{..}=>2,
                 CollectionOp::CommitPage(_)=>3, CollectionOp::Read{..}=>4, CollectionOp::Edit(_)=>5,
