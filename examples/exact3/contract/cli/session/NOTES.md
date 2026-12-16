@@ -40,6 +40,15 @@ hooks for File, FileRefSummary, Design and Arc<str>. The numeric handles
 in CliCacheValue cannot yet own these objects. On this boundary reserving
 the arena for every transfer adds work even on hits.
 
+For cx.rs the shared empty context, replay, design lookup, verification,
+bulk replacement and overlay lookup now operate on borrowed values.
+ResolveInputs at resolve.rs:169 and edits.rs:691–695,850–858 still expect
+a mutable Rust BTreeMap. Please supply a common read and update interface
+for these callers. The actual read completions and total_read_bytes writes
+are in workspace_policy.rs outside the session group. Connect the shared
+request and charge calls there. The K tests cover success, overrun and
+repeated completion, but the SDK still writes the budget in Rust.
+
 ## Call interface
 
 Read the modules in `order`. Hoist imports once when joining groups,

@@ -147,7 +147,7 @@ impl<V> Loan<V> {
 
 /// Session tables with Rust artifact leases.
 pub struct SessionCache {
-    owner: k::CliSessionCache,
+    pub(crate) owner: k::CliSessionCache,
     stats: [u64; 7],
     files: Loan<CachedFileUnit>,
     designs: Loan<Arc<forma::Design>>,

@@ -298,3 +298,35 @@ pub fn test_cli_artifact_loans() -> bool:
 	movement.status=0
 	r=cli_lease_apply(edit owner:, movement:, files: false, fresh: true, tick: 11)
 	return r.status==0 and r.value==2 and r.progress==CLI_SESSION_NONE and owner.tick==11
+
+pub fn test_cli_cx_shared() -> bool:
+	let cache=cli_owner_new()
+	if cli_cx_cache_loan(cache:, data: false)!=0 or cli_cx_cache_loan(cache:, data: true)!=2: return false
+	if cli_cx_design_loan(held: b"a/.", path: b"a", advance: true)!=1: return false
+	if cli_cx_design_loan(held: b"a", path: b"a", advance: false)!=0: return false
+	if cli_cx_design_loan(held: b"a", path: b"b", advance: true)!=CLI_SESSION_NONE: return false
+	if cli_cx_design_loan(held: b"a", path: b"b", advance: false)!=CLI_SESSION_NONE: return false
+	var p=CliActivePolicy(root: 3, max_file_bytes: 10, max_total_read_bytes: 12, total_read_bytes: 5)
+	var read=cli_cx_request(current: p, supplied: 2, pinned: true, data: false, requested: 1)
+	if read.root!=2 or read.limit!=7 or not read.pending: return false
+	if cli_cx_charge(edit current: p, edit request: read, success: true, count: 8) or read.pending or p.total_read_bytes!=5: return false
+	read=cli_cx_request(current: p, supplied: 2, pinned: true, data: true, requested: 3)
+	if read.root!=3 or read.limit!=3: return false
+	if not cli_cx_charge(edit current: p, edit request: read, success: true, count: 3) or p.total_read_bytes!=8: return false
+	return not cli_cx_charge(edit current: p, edit request: read, success: true, count: 1)
+
+pub fn test_cli_cx_replace() -> bool:
+	var session=cli_compile_session_new(cache: 0, overlays: 0)
+	var store=cli_empty_storage()
+	var rows: FixedArray[CliRange,8]=fixed_new()
+	var short: FixedArray[CliRange,2]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,7]=fixed_new()
+	for i in 0..<7: ends[i]=i
+	var r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb2", edit s: store, edit rows: short.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if r.status!=2 or session.contract_overlays!=0 or store.rows!=0: return false
+	r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb\xff", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if r.status!=3 or session.contract_overlays!=0 or store.rows!=0: return false
+	r=cli_cx_replace(edit session:, ends: ends.as_slice(), blob: b"ab1bb2", edit s: store, edit rows: rows.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+	if r.status!=0 or r.progress!=2 or r.value!=2 or session.contract_overlays!=1 or store.rows!=4: return false
+	return bytes.as_slice().eq_at(0,b"a1b2")

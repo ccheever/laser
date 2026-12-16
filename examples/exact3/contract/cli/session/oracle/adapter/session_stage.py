@@ -19,7 +19,19 @@ def adapt_session(s,here):
         self.workspace_policy=policy;''')
     s=body(s,'workspace_policy(','''        (k::cli_compile_session_workspace_policy(&self.state).unwrap()!=u32::MAX)
             .then(|| self.workspace_policy.as_ref().unwrap())''')
-    s=s.replace('        self.contract_overlays.clear();','''        assert!(k::cli_scope_clear(&mut self.state).unwrap());
+    s=body(s,'set_contract_overlays<','''        let mut bytes=Vec::new();
+        let mut ends=vec![0];
+        for (p,t) in overlays {
+            let raw:PathBuf=p.into();
+            let key=contract_key(&raw);
+            let text:Arc<str>=t.into();
+            for src in [raw.as_os_str().as_bytes(),key.as_os_str().as_bytes(),text.as_bytes()] {
+                bytes.extend_from_slice(src);
+                ends.push(bytes.len().try_into().unwrap());
+            }
+        }
+        self.contract_overlays=replace_view(&mut self.state,&ends,&bytes);''')
+    s=body(s,'clear_contract_overlays(','''        assert!(k::cli_scope_clear(&mut self.state).unwrap());
         self.contract_overlays.clear();''')
     s=body(s,'observe_source_paths','''        let frame=self.observed_paths.begin();
         let result=compile(self);

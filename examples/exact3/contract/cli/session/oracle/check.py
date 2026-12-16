@@ -56,6 +56,7 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
         outcome=json.loads(result.stdout)
         assert outcome['test_report_version']==2 and not outcome['entry_errors']
         assert outcome['entries'] and all(e['status']=='complete' for e in outcome['entries'])
+        assert [Path(e['path']).name for e in outcome['entries']]==[Path(args[2]).name]
         tests=[t for e in outcome['entries'] for t in e['tests']]
         assert tests and len(tests)==outcome['passed']+outcome['failed']
         assert not outcome['fuel_exhausted']
@@ -178,7 +179,7 @@ def check():
     (work/'path_join.lsrk').write_text(join)
     run(2,'path_join',[laser,'test','path_join.lsrk'])
     mutations=[
-        ('borrowed','b: canonical)==0: return i','b: canonical)!=0: return i'),
+        ('borrowed','a: name, b: canonical)!=0','a: name, b: canonical)==0'),
         ('keys','if answer==1: return cli_cx_output','if answer==2: return cli_cx_output'),
         ('watch','s.edges=used','s.edges=0'),
         ('verify_bytes','b: reused)==0','b: reused)!=0'),
@@ -208,9 +209,9 @@ def check():
         compile_rs('generated','-L','.','-lstatic=session')
         summary=run(2,'generated',['./generated'])
         counts=json.loads(summary)
-        assert counts['pairs']==[1000000]*5 and counts['entries']==[1000000]*3
+        assert counts['pairs']==[1000000]*9 and counts['entries']==[1000000]*3
         assert counts['accepted']+counts['refused']==1000000
-        fields=['path_order_pairs','intern_pairs','overlay_pairs','key_steps','observation_pairs']
+        fields=['path_order_pairs','intern_pairs','overlay_pairs','key_steps','observation_pairs','design_pairs','loan_pairs','replacement_pairs','file_pairs']
         report['rungs']['2'][-1].update(zip(fields,counts['pairs']))
         report['rungs']['2'][-1].update(entries=len(counts['entries']),entry_counts=counts['entries'],
             accepted_per_entry=counts['accepted'],refused_per_entry=counts['refused'])

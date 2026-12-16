@@ -3,11 +3,13 @@ const assert = require("node:assert/strict")
 const [modulePath, ...tests] = process.argv.slice(2)
 const wasm = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(modulePath))).exports
 const result = wasm.memory.grow(3) * 65536
-const value = new Uint8Array(wasm.memory.buffer)
+let value = new Uint8Array(wasm.memory.buffer)
 assert.ok(tests.length)
 for (const test of tests) {
   value[result] = 0
   assert.equal(wasm["laser_"+test](result), 0, test)
+  // Arena allocation may grow memory and detach the previous JS view.
+  value = new Uint8Array(wasm.memory.buffer)
   assert.equal(value[result], 1, test)
 }
 const tableArg = new DataView(wasm.memory.buffer, result + 8, 8)
@@ -88,6 +90,11 @@ assert.ok(wasm.laser_cli_overlay_put)
   set(buf+4,0)
   assert.equal(wasm.laser_cli_overlay_snapshot(state,rows,bytes,copy,buf,result),4)
   set(buf+4,u32(state+16))
+  for (const descriptor of [rows,copy]) {
+    set(descriptor+4,7)
+    assert.equal(wasm.laser_cli_overlay_snapshot(state,rows,bytes,copy,buf,result),4)
+    set(descriptor+4,8)
+  }
   assert.equal(wasm.laser_cli_overlay_snapshot(state,rows,bytes,copy,buf,result),0)
   assert.equal(u32(result+4),8)
   assert.deepEqual(value.slice(b+512,b+576),value.slice(b+1536,b+1600))

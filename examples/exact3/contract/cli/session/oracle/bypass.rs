@@ -17,6 +17,10 @@ mod session {
     use std::sync::Arc;
     include!("adapter/views.rs");
     pub fn check() {
+        let mut state = k::cli_compile_session_new(0, 0).unwrap();
+        let updated = replace_view(&mut state, &[0, 1, 2, 3], b"abx");
+        assert_eq!(updated.get(Path::new("a"), Path::new("a")), Some("x"));
+        assert_eq!(updated.get(Path::new("b"), Path::new("b")), Some("x"));
         let mut watch = Observations::default();
         let frame = watch.begin();
         for name in ["z", "a", "z"] {
@@ -55,6 +59,14 @@ mod keys {
     pub fn check() {
         let dir = std::env::current_dir().unwrap();
         let relative = Path::new("session.lsrk");
+        assert!(design_matches(relative, relative, true));
+        assert!(!design_matches(relative, Path::new("other"), false));
+        let owner = k::cli_owner_new().unwrap();
+        assert_eq!(k::cli_cx_cache_loan(&owner, true).unwrap(), 2);
+        assert_eq!(
+            k::cli_cx_policy_root(&k::cli_cx_empty().unwrap(), 0).unwrap(),
+            u32::MAX
+        );
         assert_eq!(contract_key(relative), dir.join(relative));
         assert_eq!(design_key(relative), dir.join(relative));
         let absent = Path::new("./no-fixture.contract");

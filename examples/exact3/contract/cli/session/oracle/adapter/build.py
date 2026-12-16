@@ -67,7 +67,15 @@ def adapt(name,s):
         s=replace(s,"self.contract_overlays.get(key).map(|s| s.to_string())",
                   "crate::session::lookup(&self.contract_overlays,key,key).map(str::to_owned)")
         assert s.count("*p == key")==2
-        s=s.replace("*p == key","equal(p,&key)").replace("*held == key","equal(held,&key)")
+        s=s.replace(".filter(|(p, _)| *p == key)",".filter(|(p, _)| design_matches(p,&key,true))")
+        s=s.replace("*p == key","design_matches(p,&key,false)").replace("*held == key","design_matches(held,&key,false)")
+        s=replace(s,'let cache = self.cache.as_deref_mut()?;',"""let cache = self.cache.as_deref_mut()?;
+        if k::cli_cx_cache_loan(&cache.owner,false).unwrap()==u32::MAX { return None; }""")
+        s=replace(s,'if let Some(cache) = self.cache.as_deref_mut() {',
+                  'if let Some(cache) = self.cache.as_deref_mut().filter(|c| k::cli_cx_cache_loan(&c.owner,true).unwrap()!=u32::MAX) {')
+        s=replace(s,'self.policy.as_ref().map(|p| p.root.as_path())',"""let mut view=k::cli_cx_empty().unwrap();
+        view.policy=self.policy.as_ref().map_or(u32::MAX, |_|0);
+        (k::cli_cx_policy_root(&view,0).unwrap()!=u32::MAX).then(||self.policy.as_ref().unwrap().root.as_path())""")
         return s
     if name=="retained.rs":
         s=(s[:s.index("/// Per-build retention state")]+(here/"retention.rs").read_text()+

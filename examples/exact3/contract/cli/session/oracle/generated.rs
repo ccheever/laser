@@ -16,7 +16,12 @@ fn main() {
     let mut rows = [ffi::CliRange::default(); 32];
     let mut text = [0u8; 4096];
     let mut reference = std::collections::BTreeMap::<std::path::PathBuf, Vec<u8>>::new();
-    let mut pairs = [0u64; 5];
+    let mut pairs = [0u64; 9];
+    let mut files = vec![0u64; 9 + 12 * 1024];
+    let mut file_stats = [0u64; 7];
+    let mut saved = vec![0u64; 2 + 6 * 1024];
+    let mut names = [0; 130];
+    let mut file_ends = vec![0; 2050];
     let mut entries = [0u64; 3];
     let mut good = 0;
     let mut bad = 0;
@@ -143,6 +148,93 @@ fn main() {
             "lookup {i}"
         );
         pairs[2] += 1;
+        let advance = i % 3 == 0;
+        let design = ffi::cli_cx_design_loan(a, b, advance).unwrap();
+        assert_eq!(
+            design,
+            if pa == pb {
+                u32::from(advance)
+            } else {
+                u32::MAX
+            },
+            "design {i} {a:?} {b:?}"
+        );
+        pairs[5] += 1;
+        let mut blob = Vec::new();
+        let mut cuts = vec![0];
+        for name in reference.keys() {
+            blob.extend_from_slice(name.as_os_str().as_bytes());
+            cuts.push(blob.len() as u32);
+        }
+        let selected = ffi::cli_cx_loan_index(&cuts, &blob, a, b).unwrap();
+        assert_eq!(
+            reference.values().nth(selected as usize),
+            reference.get(pb).or_else(|| reference.get(pa)),
+            "borrowed {i} {a:?} {b:?}"
+        );
+        pairs[6] += 1;
+        let mut session = ffi::cli_compile_session_new(0, 0).unwrap();
+        let mut store = ffi::CliStore::default();
+        let mut copy = [ffi::CliRange::default(); 4];
+        let mut dst = [0; 390];
+        let ends = [0, a.len() as u32, len as u32, 2 * len as u32];
+        let data = [a, b, src].concat();
+        let bulk = ffi::cli_cx_replace(&mut session, &ends, &data, &mut store, &mut copy, &mut dst)
+            .unwrap();
+        assert_eq!(
+            bulk.status,
+            if valid { 0 } else { 3 },
+            "replace {i} {data:?}"
+        );
+        assert_eq!(session.contract_overlays, u32::from(valid));
+        if valid {
+            assert_eq!(bulk.value, if pa == pb { 1 } else { 2 });
+            for key in [a, b] {
+                let span = ffi::cli_overlay_get(&store, &copy, &dst, key, key).unwrap();
+                assert_eq!(
+                    &dst[span.start as usize..span.end as usize],
+                    src,
+                    "replace {i} {data:?}"
+                );
+            }
+        }
+        pairs[7] += 1;
+        assert!(ffi::cli_session_cache_clear(&mut files).unwrap());
+        let mut load = ffi::cli_cache_start(&file_stats).unwrap();
+        let probe = ffi::cli_file_probe(
+            &mut file_stats,
+            &mut files,
+            &mut load,
+            &mut pool,
+            &mut file_ends,
+            &mut saved,
+            &mut names,
+            a,
+            src,
+        )
+        .unwrap();
+        assert_eq!(
+            probe,
+            if valid { u32::MAX } else { u32::MAX - 1 },
+            "probe {i} {a:?} {src:?}"
+        );
+        if valid {
+            assert_eq!(
+                ffi::cli_file_complete(
+                    &mut file_stats,
+                    &mut files,
+                    &pool,
+                    &file_ends,
+                    &mut saved,
+                    &mut names,
+                    true
+                )
+                .unwrap(),
+                0
+            );
+        }
+        assert_eq!(files[0], u64::from(valid));
+        pairs[8] += 1;
         let mut frame_state = ffi::CliStore::default();
         let frame = ffi::cli_watch_begin(&mut frame_state).unwrap();
         let mut ids = [0; 2];
