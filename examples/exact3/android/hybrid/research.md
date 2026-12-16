@@ -1881,3 +1881,15 @@ membership and count. The new stateful million delivered 1,087,720
 notifications on 735,714 revisions, reset 7,805 times and grew
 storage 58 times. Checks compare both recipients and the retained
 chain against the original Rust state after each revision.
+
+The standalone colour check passed 71 capture tests and 68 adapter
+tests. The 1,768 observations yielded 971 distinct vectors. All
+19 three-arm tests and all Wasm vectors passed. The native streams
+covered four million cases. The controls caught all 30 bypasses
+and 32 directed faults. The mechanical samples cover 150 edits
+with 146 refusals. Lean approved 521 sites with 309 retained on
+each target. The separate million-value luminance check still
+matches Rust libm bit for bit. The platform implementation differed
+81,866 times by up to three ULP. Both colour source rows now have
+K owners. The three test rows still include other build settings,
+source assertions and product admission outside this comparison.
