@@ -15,8 +15,12 @@ from run import scratch
 folder = Path(__file__).parent
 
 def controls(run, staged):
+    from runtime_calls import verify
     entries=set((folder/"native.txt").read_text().split())
     entries.update(["te_edit_cache_balance","te_edit_cache_policy"])
+    # Every public owner operation in these bindings is used by this adapter.
+    # Check the manifest against the generated API as well as actual returns.
+    exported=set()
     seen=set()
     dest=scratch/"controls"
     dest.mkdir(exist_ok=True)
@@ -27,6 +31,7 @@ def controls(run, staged):
         path=scratch/("native" if name=="engine" else name)/(name+".rs")
         def intercept(m):
             entry=m[2] if name=="engine" else name+"_"+m[2]
+            if name!="engine" or entry in entries: exported.add(entry)
             if entry not in entries: return m[0]
             assert entry not in seen
             seen.add(entry)
@@ -51,6 +56,7 @@ def controls(run, staged):
         run("rustc","--crate-type=rlib","--crate-name",lib,"--edition=2021",
             "-L","native=..","-l","static="+name,name+".rs","-o","lib"+lib+".rlib",cwd=dest)
     assert seen==entries,entries-seen
+    assert exported==entries,exported^entries
     flags=f"--extern engine_k={dest}/libengine_k.rlib -L native={scratch} -L dependency={dest}"
     env=dict(os.environ,RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
     build=staged/"text/engine/build.rs"
@@ -81,7 +87,42 @@ def controls(run, staged):
         for event in directory.iterdir():
             witnesses.setdefault(event.name,(binary,event.read_text()))
     assert set(witnesses)==entries,entries^set(witnesses)
-    refused={}
+    # Stock has no owner functions. Its corresponding answer is the public
+    # transaction or test result, not a private handle. Select that binary
+    # as a successful fallback for each entry, and apply the same return gate.
+    stock=scratch/"stock"
+    stock_test=stock/"text/balance/tests/edit_transactions.rs"
+    stock_test.write_bytes((folder/"transactions.rs").read_bytes())
+    original={}
+    try:
+        for package,args in [("exact-text",["--lib","--test","inline_edits","--test","streaming_edits"]),
+                             ("exact-text-balance",["--test","edit_transactions"])]:
+            log=run("cargo","test","--locked","--offline","--no-run","--message-format=json",
+                    "-p",package,*args,env=dict(os.environ),cwd=stock)
+            for msg in map(json.loads,(line for line in log.splitlines() if line.startswith("{"))):
+                if msg.get("executable"):
+                    original[msg["target"]["name"]]=msg["executable"]
+    finally:
+        stock_test.unlink()
+    fallback={}
+    for binary,case in sorted(set(witnesses.values())):
+        dest=trace/("stock_"+binary+"_"+str(len(fallback)))
+        dest.mkdir()
+        result=run(original[binary],case,"--exact","--nocapture",env=dict(os.environ,TE_EVENTS=str(dest)))
+        assert "test result: ok. 1 passed" in result and case in result
+        observed={p.name for p in dest.iterdir()}
+        for entry,call in witnesses.items():
+            if call!=(binary,case):continue
+            verify({entry},{p.name for p in (trace/binary).iterdir()})
+            try:
+                verify({entry},observed)
+            except RuntimeError as err:
+                assert entry in str(err)
+                fallback[entry]=case
+            else:
+                raise AssertionError(entry)
+    assert fallback.keys()==entries
+    refused={"stock":fallback}
     for mode in ("skip","replace"):
         refused[mode]={}
         for entry in sorted(entries):

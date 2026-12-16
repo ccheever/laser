@@ -7,26 +7,82 @@ fn main() {
     let mut where_at = [0; 3];
     let key = [1; 11];
     let none = u32::MAX;
-    let mut frame = [0; 7];
+    let mut frame = [0; 12];
     assert_eq!(s.request(0).unwrap(), none);
     assert!(!s.seed(0, &mut [0; 11]).unwrap());
-    assert_eq!(s.frame(0, 0, 1, 2, 3, 4, 0, 1).unwrap(), none);
-    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 2, 1).unwrap(), none);
-    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 1, 2).unwrap(), none);
-    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 0, 1).unwrap(), 0);
-    assert_eq!(s.frame(0, none, 1, 2, 3, 4, 0, 1).unwrap(), 0);
-    assert_eq!(s.frame(0, 0, 1, 2, 3, 4, 0, 1).unwrap(), 1);
+    assert_eq!(s.frame(0, 0, 1, 2, 4, 0, 1, 3, 0, 0, 0, 0).unwrap(), none);
+    assert_eq!(
+        s.frame(0, none, 1, 2, 4, 2, 1, 3, 0, 0, 0, 0).unwrap(),
+        none
+    );
+    assert_eq!(
+        s.frame(0, none, 1, 2, 4, 1, 2, 3, 0, 0, 0, 0).unwrap(),
+        none
+    );
+    assert_eq!(s.frame(0, none, 1, 2, 4, 0, 1, 3, 0, 0, 0, 0).unwrap(), 0);
+    assert_eq!(s.frame(0, none, 1, 2, 4, 0, 1, 3, 0, 0, 0, 0).unwrap(), 0);
+    assert_eq!(s.frame(0, 0, 1, 2, 4, 0, 1, 3, 0, 0, 0, 0).unwrap(), 1);
     assert!(!s.read_frame(0, 1, &mut [0; 6]).unwrap());
     assert!(!s.read_frame(0, 2, &mut frame).unwrap());
     assert!(s.read_frame(0, 1, &mut frame).unwrap());
-    assert_eq!(frame, [0, 1, 2, 3, 4, 0, 1]);
+    assert_eq!(frame, [0, 1, 2, 3, 4, 0, 1, 0, 0, 0, 0, 0]);
     for i in 1..7 {
         let mut f = frame;
         f[i] ^= 1;
         assert_eq!(
-            s.frame(0, f[0], f[1], f[2], f[3], f[4], f[5], f[6])
-                .unwrap(),
+            s.frame(
+                0,
+                f[0],
+                f[1],
+                f[2],
+                f[4] as u64,
+                f[5],
+                f[6],
+                f[3],
+                0,
+                0,
+                0,
+                0
+            )
+            .unwrap(),
             1 + i as u32
+        );
+    }
+    assert_eq!(
+        s.frame(0, none, 1, 2, 0, 0, 0, 13, 5, 0, 0, 0).unwrap(),
+        none
+    );
+    assert_eq!(
+        s.frame(0, none, 1, 2, 0, 0, 0, 14, 0, 0, 0, 0).unwrap(),
+        none
+    );
+    for (tag, bits, lo, hi, exp) in [
+        (13, 4, 0, 0, 0),
+        (11, 0, 1, 2, u32::MAX),
+        (11, 0, 0, 2, u32::MAX),
+        (11, 0, 1, 3, u32::MAX),
+        (11, 0, 1, 2, 0),
+        (9, 0x80000000, 0, 0, 0),
+        (10, 0x7fc00123, 0, 0, 0),
+        (10, 1, 0, 0, 0),
+        (9, 0x7f800000, 0, 0, 0),
+        (9, 0xff800000, 0, 0, 0),
+        (8, 0, 0, 0, 0),
+        (12, 1, 0, 0, 0),
+    ] {
+        let id = s
+            .frame(0, none, 9, 10, u64::MAX, 0, 1, tag, bits, lo, hi, exp)
+            .unwrap();
+        assert_ne!(id, none);
+        assert!(s.read_frame(0, id, &mut frame).unwrap());
+        assert_eq!(
+            frame,
+            [none, 9, 10, tag, none, 0, 1, bits, lo, hi, exp, none]
+        );
+        assert_eq!(
+            s.frame(0, none, 9, 10, u64::MAX, 0, 1, tag, bits, lo, hi, exp)
+                .unwrap(),
+            id
         );
     }
     assert!(!s.locate(0, 0, &mut where_at).unwrap());
@@ -61,15 +117,21 @@ fn main() {
     let changed = b"xyzbcdefghij";
     for i in 0..3 {
         let local = i != 0;
-        assert!(!s
-            .begin(0, 8, 0, 1, 8, 3, 0, 1, true, 1, false, local, 5, false, false)
-            .unwrap());
-        assert!(s
-            .begin(0, 8, 0, 1, 10, 3, 0, 1, true, 1, false, local, 5, false, false)
-            .unwrap());
-        assert!(!s
-            .begin(0, 8, 0, 1, 10, 3, 0, 1, true, 1, false, local, 5, false, false)
-            .unwrap());
+        assert_eq!(
+            s.begin(0, 8, 0, 1, 8, 3, 0, 1, true, 1, false, local, 5, false, false)
+                .unwrap(),
+            -1
+        );
+        assert_eq!(
+            s.begin(0, 8, 0, 1, 10, 3, 0, 1, true, 1, false, local, 5, false, false)
+                .unwrap(),
+            12
+        );
+        assert_eq!(
+            s.begin(0, 8, 0, 1, 10, 3, 0, 1, true, 1, false, local, 5, false, false)
+                .unwrap(),
+            -1
+        );
         assert!(!s.window(0, original, &mut window).unwrap());
         assert!(!s.window(0, changed, &mut [0; 6]).unwrap());
         assert!(s.window(0, changed, &mut window).unwrap());
@@ -115,6 +177,12 @@ fn main() {
         assert_eq!(s.candidate(0, 0, 4).unwrap(), 2);
         assert!(!s.accept(0, 2, 4, 3, &[]).unwrap());
         assert!(!s.accept(0, 2, 4, 3, &[0; 11]).unwrap());
+        let mut bad = key;
+        for id in [none, 0, 2, 3, 4, 5, 6, 7, 800] {
+            bad[4] = id;
+            assert!(!s.accept(0, 2, 4, 3, &bad).unwrap());
+        }
+        assert!(!s.accept(0, 99, 4, 3, &key).unwrap());
         assert!(s.accept(0, 2, 4, 3, &key).unwrap());
         assert_eq!(s.settle(0).unwrap(), 0);
         assert!(!s.commit(0, original, &mut output).unwrap());
@@ -135,5 +203,38 @@ fn main() {
         assert_eq!(s.reclaim(0).unwrap(), 0);
         assert_eq!(s.reclaim(0).unwrap(), 2);
         assert_eq!(s.reclaim(0).unwrap(), none);
+    }
+
+    for tag in [9, 10] {
+        let bits = [
+            0, 0x80000000, 1, 0x7fc12345, 0x7f800000, 0xff800000, 0x3f800000,
+        ];
+        for a in bits {
+            for b in bits {
+                let mut s = host::Session::new(1).unwrap();
+                s.create(0).unwrap();
+                let mut k = key;
+                k[4] = s.frame(0, none, 1, 2, 3, 0, 0, tag, a, 0, 0, 0).unwrap();
+                assert!(s.open(0, original, 7, true, false).unwrap());
+                assert_eq!(s.prepare(0).unwrap(), 0);
+                for i in 0..10 {
+                    assert!(s.save(0, i, i + 1, i, i + 1, i, 0, &k).unwrap());
+                }
+                assert_eq!(s.settle(0).unwrap(), 0);
+                assert!(s.commit(0, original, &mut output).unwrap());
+                assert_eq!(
+                    s.begin(0, 8, 0, 1, 10, 3, 0, 1, true, 1, false, true, 5, false, false)
+                        .unwrap(),
+                    12
+                );
+                assert!(s.window(0, changed, &mut window).unwrap());
+                assert_eq!(s.prepare(0).unwrap(), 1);
+                k[4] = s.frame(0, none, 1, 2, 3, 0, 0, tag, b, 0, 0, 0).unwrap();
+                assert_eq!(
+                    s.accept(0, 2, 4, 3, &k).unwrap(),
+                    f32::from_bits(a) == f32::from_bits(b)
+                );
+            }
+        }
     }
 }

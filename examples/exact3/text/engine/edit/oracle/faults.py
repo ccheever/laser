@@ -69,13 +69,14 @@ def generated(run,staged,flags):
     from workspace import prepare
     stock=prepare("generated")
     p=stock/"text/engine/src/edit/source.rs"
+    (stock/"layout/api/src/percentage.rs").write_bytes((staged/"layout/api/src/percentage.rs").read_bytes())
     body=(staged/"text/engine/src/edit/source.rs").read_text()
     p.write_text(p.read_text()+"\n#[cfg(test)] mod generated_k {\n"+body+"\n}\n"+
                  Path(__file__).with_name("generated.rs").read_text())
     (stock/"text/engine/build.rs").write_bytes((staged/"text/engine/build.rs").read_bytes())
     log=run("cargo","test","--locked","--offline","--release","-p","exact-text",
             "--lib","te_generated_edits","--","--nocapture",env=dict(os.environ,**flags),cwd=stock)
-    row,=re.findall(r"EDIT_GENERATED (\d+) (\d+) (\d+) (\d+)",log)
-    n,rejected,windows,invalid=map(int,row)
-    assert n>=1000000 and rejected>0 and windows==2*n and invalid==128
-    return dict(seed=29,cases=n,refusals=rejected,windows=windows,invalid_single_byte_str=invalid)
+    row,=re.findall(r"EDIT_GENERATED (\d+) (\d+) (\d+) (\d+) (\d+)",log)
+    n,rejected,windows,invalid,wide=map(int,row)
+    assert wide==n and n>=1000000 and rejected>0 and windows==2*n and invalid==128
+    return dict(seed=29,cases=n,wide_splices=wide,refusals=rejected,windows=windows,invalid_single_byte_str=invalid)

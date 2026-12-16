@@ -6,60 +6,60 @@
   "pairs": [
     {
       "stock": {
-        "ns": 186923568,
+        "ns": 106807809,
         "peak_rss_bytes": 11796480,
         "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
       },
       "integrated": {
-        "ns": 518596966,
-        "peak_rss_bytes": 40108032,
-        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
-      }
-    },
-    {
-      "integrated": {
-        "ns": 434266814,
-        "peak_rss_bytes": 40108032,
-        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
-      },
-      "stock": {
-        "ns": 162044581,
-        "peak_rss_bytes": 11796480,
-        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
-      }
-    },
-    {
-      "stock": {
-        "ns": 174883655,
-        "peak_rss_bytes": 11796480,
-        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
-      },
-      "integrated": {
-        "ns": 577390974,
+        "ns": 162015658,
         "peak_rss_bytes": 39321600,
         "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
       }
     },
     {
       "integrated": {
-        "ns": 457578990,
+        "ns": 208077204,
         "peak_rss_bytes": 39321600,
         "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
       },
       "stock": {
-        "ns": 186903518,
+        "ns": 151596726,
         "peak_rss_bytes": 11796480,
         "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
       }
     },
     {
       "stock": {
-        "ns": 213934465,
+        "ns": 89470390,
         "peak_rss_bytes": 11796480,
         "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
       },
       "integrated": {
-        "ns": 183947510,
+        "ns": 161688597,
+        "peak_rss_bytes": 39321600,
+        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
+      }
+    },
+    {
+      "integrated": {
+        "ns": 214225546,
+        "peak_rss_bytes": 39321600,
+        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
+      },
+      "stock": {
+        "ns": 79102704,
+        "peak_rss_bytes": 11796480,
+        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
+      }
+    },
+    {
+      "stock": {
+        "ns": 84330683,
+        "peak_rss_bytes": 11796480,
+        "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
+      },
+      "integrated": {
+        "ns": 177760407,
         "peak_rss_bytes": 40108032,
         "output": "500 and 4000 appends: max existing scalars in preparation windows 29, new scalars 2500 and 20000"
       }

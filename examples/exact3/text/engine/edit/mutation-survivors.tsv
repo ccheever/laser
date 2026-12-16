@@ -1,9 +1,9 @@
 file	line	was	became	initial	follow_up	reason
-cache_owner.lsrk	70	present	false	SURVIVED	refused	Compare equal and absent environment revisions.
-cache_owner.lsrk	117	control.phase!=4	false	SURVIVED	refused	Request a candidate outside the line phase.
-cache_owner.lsrk	119	i==rows.len	false	SURVIVED	refused	Return the sentinel after the last row.
-cache_owner.lsrk	148	bytes.len>n	false	SURVIVED	refused	Refuse publication with a 44-byte release arena and check the old text length.
-cache_owner.lsrk	221	false	true	SURVIVED	refused	Ask for the initial invalid restart.
+cache_owner.lsrk	32	or	and	SURVIVED	refused	Change each decimal word separately and test both operator positions.
+cache_owner.lsrk	92	or	and	SURVIVED	refused	Ask for a row in the wrong phase and with a short destination. Both operator positions fail.
+cache_owner.lsrk	106	control.revision!=revision	false	SURVIVED	refused	Change a previously equal revision with active exclusions.
+cache_owner.lsrk	151	control.phase!=4	false	SURVIVED	refused	Request a candidate outside the line phase.
+cache_owner.lsrk	186	>	>=	SURVIVED	refused	Check the previous length on a failed publication with one old byte.
 driver.lsrk	82	<	<=	SURVIVED	equivalent	At equality assigning the minimum leaves touched unchanged.
 driver.lsrk	142	>	>=	SURVIVED	equivalent	A matching old boundary precedes the source limit. The current native source loan is also bounded by INT32_MAX.
 driver.lsrk	191	or	and	SURVIVED	refused	Reject one invalid break key at a time and reversed ranges.
@@ -29,11 +29,12 @@ profile_owner.lsrk	75	false	true	SURVIVED	refused	Force a safe word push to fail
 profile_owner.lsrk	78	false	true	SURVIVED	refused	Force an offset push to fail with a one-byte arena.
 profile_owner.lsrk	97	byte==r.start or byte==r.end	false	SURVIVED	refused	Check a run boundary with AllUnsafe.
 profile_owner.lsrk	102	<	<=	timeout	refused	Empty cluster offsets reject the changed search. The initial attempt timed out after 60 seconds.
-source_owner.lsrk	34	>	>=	SURVIVED	refused	Pass tag 13 with word 4. Both operator positions are exercised.
-source_owner.lsrk	34	>	>=	SURVIVED	refused	Pass tag 13 with word 4. Both operator positions are exercised.
-source_owner.lsrk	54	>	>=	SURVIVED	refused	Pass bidi control kind 8.
-source_owner.lsrk	62	false	true	SURVIVED	equivalent	Both branches assign ok before it is read.
-source_owner.lsrk	75	<=	<	SURVIVED	refused	Check that the end sentinel leaves the destination unchanged.
-source_owner.lsrk	84	raw[2]!=0	true	SURVIVED	refused	Insert into an empty style table.
+source_owner.lsrk	18	false	true	SURVIVED	equivalent	Both callers only append ordered endpoints. Admission checks a and b. The splice emits an ordered prefix, insertion or shifted suffix.
+source_owner.lsrk	32	>	>=	SURVIVED	refused	Exercise equality at all three operators, including a zero-length edit at isize::MAX and a replacement ending at isize::MAX.
+source_owner.lsrk	46	not te_edit_clear(edit rows: dst)	false	SURVIVED	refused	Retry after the shift of a later row overflowed with a staged prefix already present.
+source_owner.lsrk	55	and	or	SURVIVED	refused	Use a nonempty opening marker matching only the left endpoint of an insertion.
+source_owner.lsrk	65	<=	<	SURVIVED	refused	Close a box before two opening markers in the same insertion run.
+source_owner.lsrk	81	spans.len==0 and size<=0xffffffff	false	SURVIVED	equivalent	The general read path uses widened endpoints and the same te_clip_piece. Compact spans have zero high words and identical payload projections.
+source_owner.lsrk	176	r.kind>8	false	SURVIVED	equivalent	te_item_add rejects kinds above 8 before the row can be read back.
 storage.lsrk	6	<	<=	SURVIVED	refused	Fill an exactly sized arena.
 storage.lsrk	7	0	1	SURVIVED	equivalent	Reservation bytes are overwritten on commit or removed on rollback before any read.

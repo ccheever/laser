@@ -1,0 +1,6 @@
+owner Paragraph:
+	bytes: Arena[u8]=arena_new(0)
+	fn add(b: u8) -> bool:
+		return bytes.push(b)
+	fn text() -> Slice[u8]:
+		return bytes.as_slice()

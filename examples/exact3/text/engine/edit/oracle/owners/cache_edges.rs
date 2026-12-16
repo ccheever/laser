@@ -17,8 +17,8 @@ fn main() {
         }
         assert_eq!(s.settle(0).unwrap(), 0);
         assert!(s.commit(0, bytes, &mut output).unwrap());
-        assert!(s
-            .begin(
+        assert_eq!(
+            s.begin(
                 0,
                 8 + u64::from(id),
                 0,
@@ -35,7 +35,9 @@ fn main() {
                 false,
                 false
             )
-            .unwrap());
+            .unwrap(),
+            10
+        );
         assert!(s.window(0, bytes, &mut w).unwrap());
         assert_eq!(w[4], if id == 0 { 10 } else { 5 });
         assert!(!s.seed(0, &mut [0; 11]).unwrap());
@@ -49,9 +51,11 @@ fn main() {
     }
     assert_eq!(s.settle(1).unwrap(), 0);
     assert!(s.commit(1, b"", &mut output).unwrap());
-    assert!(s
-        .begin(1, 2, 0, 1, 1, 2, 0, 1, false, 0, false, false, 1, false, false)
-        .unwrap());
+    assert_eq!(
+        s.begin(1, 2, 0, 1, 1, 2, 0, 1, false, 0, false, false, 1, false, false)
+            .unwrap(),
+        2
+    );
     assert!(s.window(1, b"xy", &mut w).unwrap());
     assert_eq!(s.prepare(1).unwrap(), 1);
     assert_eq!(s.settle(1).unwrap(), 0);

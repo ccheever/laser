@@ -7,19 +7,41 @@ import sys
 
 def changes(tag):
     if tag=="source":
-        return [(34,">",">=",0),(34,">",">=",1),(54,">",">=",0),(75,"<=","<",0),(84,"raw[2]!=0","true",0)]
+        return [(32,">",">=",0),(32,">",">=",1),(32,">",">=",2),
+                (46,"not te_edit_clear(edit rows: dst)","false",0),
+                (55," and "," or ",0),(65,"<=","<",0),
+                (143,">",">=",0),(143,">",">=",1),(176,">",">=",0),(198,"<=","<",0),(211,"raw[2]!=0","true",0)]
     if tag=="cache":
-        return [(70,"present","false",0),(117,"control.phase!=4","false",0),
-                (119,"i==rows.len","false",0),(148,"bytes.len>n","false",0),(221,"false","true",0)]
+        lines=(root/"cache_owner.lsrk").read_text().splitlines()
+        def locate(expr):
+            n,=[n for n,s in enumerate(lines,1) if expr in s]
+            return n
+        return [(32," or "," and ",0),(32," or "," and ",1),
+                (92," or "," and ",0),(92," or "," and ",1),
+                (106,"control.revision!=revision","false",0),(186,">",">=",0),
+                (locate("if present:"),"present","false",0),
+                (locate("if control.phase!=4: return 0xffffffff"),"control.phase!=4","false",0),
+                (locate("if i==rows.len:"),"i==rows.len","false",0),
+                (locate("while bytes.len>n:"),"bytes.len>n","false",0),
+                (locate("if row.valid==0:"),"false","true",0)]
     if tag=="profile":
         return [(56,"false","true",0),(75,"false","true",0),(78,"false","true",0),
                 (97,"byte==r.start or byte==r.end","false",0),(102,"<","<=",0)]
     raise ValueError(tag)
 
 def setup(tag):
-    name,command,inputs=owner_inputs(tag)
+    if tag in ("cache","source"):
+        from owner_fast import inputs_for
+        name,command,inputs=inputs_for(tag)
+    else:
+        name,command,inputs=owner_inputs(tag)
     inputs["probe.rs"]=(root/"oracle/owners"/(tag+"_edges.rs")).read_bytes()
+    if tag=="source":
+        inputs["probe.rs"]=inputs["probe.rs"].replace(b"fn main() {",b"fn main() { check_wide();")
+        inputs["probe.rs"]+=(root/"oracle/owners/source_more.rs").read_bytes()
     if tag=="cache":
+        inputs["probe.rs"]=inputs["probe.rs"].replace(b"fn main() {",b"fn main() { check_decimals_and_geometry();")
+        inputs["probe.rs"]+=(root/"oracle/owners/cache_more.rs").read_bytes()
         before=b"released: Arena[TeEditIndex]=arena_new(0)"
         assert inputs[name].count(before)==1
         inputs[name]=inputs[name].replace(before,b"released: Arena[TeEditIndex]=arena_new(44)")

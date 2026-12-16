@@ -2,41 +2,78 @@
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed \"/^from /d\" cache_owner.lsrk > body && cat prefix body > unit.lsrk && \"$LASER\" build unit.lsrk --owner TeEditCache --lean --release --emit-abi unit --static-lib libunit.a && rustc --edition 2021 -L native=. -l static=unit probe.rs -o probe && ./probe",
   "inputs": {
-    "prefix": "314980192504916cf95260855104d65bd9707028f7206fb40a6e49b21a82ef74",
-    "cache_owner.lsrk": "19912428d1875571a10ea8d98145ec4ccaffedf9563f7efce8c39e4dd1ab8fc0",
-    "probe.rs": "6d580e27da3af9eb540547cf0cec6c58d30d8bf3d682c1bcd764dacff2097030"
+    "prefix": "93da08a19cfcea8c935ca2c1618558ec3b3cda1a8f86e221aa3e0dab39c523da",
+    "cache_owner.lsrk": "50d524e85037953d4ea251d253bce0d170d99a68070e4e1023c9afc1b9fb422a",
+    "probe.rs": "8f01ff16ce2039e8322eb0367140b183cf270f22a11004bdf1fa3f9bb536d15a",
+    "edge.rs": "1f9a264d41d7eb40fff4e768be6e95ba01280e1fe7455f9f73736d3962d141bb"
   },
   "changes": [
     [
-      70,
+      32,
+      " or ",
+      " and ",
+      0
+    ],
+    [
+      32,
+      " or ",
+      " and ",
+      1
+    ],
+    [
+      92,
+      " or ",
+      " and ",
+      0
+    ],
+    [
+      92,
+      " or ",
+      " and ",
+      1
+    ],
+    [
+      106,
+      "control.revision!=revision",
+      "false",
+      0
+    ],
+    [
+      186,
+      ">",
+      ">=",
+      0
+    ],
+    [
+      104,
       "present",
       "false",
       0
     ],
     [
-      117,
+      151,
       "control.phase!=4",
       "false",
       0
     ],
     [
-      119,
+      153,
       "i==rows.len",
       "false",
       0
     ],
     [
-      148,
+      186,
       "bytes.len>n",
       "false",
       0
     ],
     [
-      221,
+      281,
       "false",
       "true",
       0
     ]
   ],
-  "refused": 5
+  "refused": 11
 }
