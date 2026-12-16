@@ -21,7 +21,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | [pacing](pacing/coverage.csv) | Link choice, pending display cells, generations, rate and idle policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
-| [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
+| [passes](passes/coverage.csv) | Render and compute caches, dirty masks, stage lengths, upload decisions and thread admission | Rust binding lookup, field packing and encoder dispatch |
 | [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
 | [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
 | [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry, park requests and held update | Rust thread, binding guard, registration and recovery |
@@ -261,14 +261,14 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1515 | 515 | 1752 | 294 | 22 | 170 |
+| reports | 1515 | 515 | 1764 | 294 | 22 | 170 |
 | archive | 584 | 227 | 312 | 104 | 17 | 0 |
 | validation | 532 | 89 | 347 | 39 | 17 | 61 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
-| pacing | 1168 | 354 | 678 | 295 | 41 | 16 |
+| pacing | 1243 | 364 | 917 | 334 | 46 | 16 |
 | surfaces | 797 | 469 | 1057 | 507 | 48 | 0 |
-| resources | 1020 | 640 | 1037 | 579 | 80 | 44 |
-| passes | 139 | 22 | 75 | 29 | 17 | 0 |
+| resources | 1026 | 657 | 1170 | 607 | 81 | 69 |
+| passes | 262 | 45 | 265 | 39 | 17 | 42 |
 | transfers | 134 | 82 | 49 | 28 | 17 | 0 |
 | queue | 309 | 150 | 47 | 21 | 17 | 0 |
 | executor | 301 | 69 | 77 | 18 | 17 | 0 |

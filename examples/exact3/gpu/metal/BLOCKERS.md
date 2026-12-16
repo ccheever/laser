@@ -3,10 +3,10 @@
 Reports is done. Archive, validation and native contain integrated K and
 have remaining Rust owners. Their [archive](archive/BLOCKERS.md),
 [validation](validation/BLOCKERS.md) and [native](native/BLOCKERS.md)
-notes give file-level reproducers. The lead owns archive, validation, native, pacing and resources.
+notes give file-level reproducers. The lead owns archive, validation, native, pacing, resources and passes.
 The [pacing notes](pacing/NOTES.md) and [resource notes](resources/NOTES.md)
 describe the remaining host and descriptor lifetimes. The coordinator
-can staff the five open groups against the frozen interfaces. The list below
+can staff the four open groups against the frozen interfaces. The list below
 describes remaining dependencies for completion. It does not prevent
 work on a group. Device now supplies typed command writers, descriptor
 rows, handles and shader keys. The read-side transaction and native
@@ -53,7 +53,7 @@ metal_reference() {
 | pacing | native | `metal_reference --lib a_callback_begun_while_paused_is_retired_at_the_resume` | Display-link delegate, callback lock, run-loop detach and join |
 | surfaces | native, pacing | `metal_reference --lib another_host_device_is_refused_before_claiming_its_layer` | SDK association storage, main-thread view and drawable release |
 | resources | archive, validation, native | `metal_reference --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations` | Descriptor construction, staged object retains and clamp encoding |
-| passes | resources | `metal_reference --test parity repeated_native_binds_cost_one_pass_state_change` | Typed binding, size and resource loans into the two encoders |
+| passes | resources | `metal_reference --test parity repeated_native_binds_cost_one_pass_state_change` | Resource loans, binding lookup, manifest field packing and native encoder dispatch |
 | transfers | passes, surfaces | `metal_reference --test parity texture_upload_spans_two_staging_runs_with_padding` | Staging and discard maps, readbacks, snapshots and blit execution |
 | queue | transfers | `metal_reference --lib fourth_frame_refuses_without_publishing_until_completion_is_observed` | Flight publication, reply ordering, retirement and recovery |
 | executor | queue, pacing | `metal_reference --test m3_m4 m4_background_loss_recovers_onto_the_same_paced_layer` | Atomic binding guard, shared lock and wake handles, link teardown, replacement device and recovered registration |

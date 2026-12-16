@@ -4,7 +4,8 @@ Reports is done at rung 3. The lead took resources at f1b2fa18e0
 and pacing at 0846c3ee3f after the two group lanes retired. The lead
 also holds native and took archive in 8f16184cce and validation in
 62a953493d after checking the merged directories and lane list.
-Five groups are open and can start
+The lead took passes in f624712953 after verifying the lane list.
+Four groups are open and can start
 against the published interfaces. All directories have landed. The pacing,
 resources and surfaces decisions below answer their NOTES.md at
 9103dc16d5. Use their current group implementations, vectors and
@@ -204,6 +205,13 @@ and pipeline keys in validate.rs. The Rust Map::get bridge already
 does this. The typed validation view is still requested in NEEDS.md.
 
 ## passes
+
+The compute, vertex and fragment visitors now retain distinct length
+rows. A pipeline change clears the validity word while preserving the
+31 lengths. K decides when to upload again. Keep each loan local to
+the pass. The resource owner must still expose live binding metadata
+and retain the native resources through dispatch. The manifest supplies
+field order for the SDK sizes buffer. See [the pass contract](passes/README.md).
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
