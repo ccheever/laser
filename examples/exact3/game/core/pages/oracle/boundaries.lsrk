@@ -664,3 +664,37 @@ pub fn test_gc_pages_block_handles() -> bool:
 	let right=gc_pages_blocks_next(left: p.as_slice(), right: stale.as_slice(), now: h, was: h, shared: false, edit path: path.as_mut_slice())
 	if right.kind!=3 or path[0]!=0: return false
 	return gc_pages_blocks_drop(edit p: p.as_mut_slice(), h:)==1
+
+// A new descriptor may issue the final serial exactly once. A rejected
+// request must leave the allocator unchanged even when space is available.
+pub fn test_gc_pages_new_serial() -> bool:
+	var p: FixedArray[u64, 292]=fixed_new()
+	p[3]=4294967295
+	if gc_paged_map_new(edit p: p.as_mut_slice())!=0: return false
+	if p[0]!=0 or p[1]!=0 or p[2]!=0 or p[3]!=4294967295: return false
+	p[3]=4294967294
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	if h==0 or (h>>32)!=4294967295 or p[0]!=2: return false
+	if gc_paged_map_new(edit p: p.as_mut_slice())!=0: return false
+	if p[0]!=2 or p[3]!=4294967295: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
+	let head=p[1]
+	if gc_paged_map_new(edit p: p.as_mut_slice())!=0: return false
+	return p[1]==head and p[2]==2 and p[3]==4294967295
+
+pub fn test_gc_pages_clone_poison() -> bool:
+	var p: FixedArray[u64, 220]=fixed_new()
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	let a=as_u32(h)
+	let node=as_u32(p[a+3])
+	p[a+4]=1
+	if gc_paged_map_clone(edit p: p.as_mut_slice(), h:)!=0: return false
+	if p[0]!=2 or p[3]!=1 or p[node]!=1 or p[a+4]!=1: return false
+	p[a+4]=0
+	p[3]=4294967294
+	let other=gc_paged_map_clone(edit p: p.as_mut_slice(), h:)
+	if other==0 or (other>>32)!=4294967295 or p[node]!=2: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h: other): return false
+	if p[node]!=1 or gc_paged_map_clone(edit p: p.as_mut_slice(), h:)!=0: return false
+	if not gc_pages_release(edit p: p.as_mut_slice(), h:): return false
+	return p[0]==p[2]
