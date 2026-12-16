@@ -3831,3 +3831,16 @@ for derived records and enums including nested fields. See EXPORTS
 for retry, storage and transfer. Hand-written Data decoders and
 their refusal hooks still require separate bodies. Routing the open
 World adapter and its final typed column placement remains work.
+
+## Authored and Listing
+
+### Content, Looks and Saves
+
+Use shared/listing.lsrk with listing_ops from oracle/base/listing_provider.py
+for ordered type registration and export. Bind the declared shape
+and interned description node together. Preserve the probe operation
+for the resolver. Export never evaluates it. Use gc_listing_type
+to visit original types independently of the expanded look keys.
+The diagnostic origin is the same Content eligibility operation.
+The description graph, custom Data bodies and actual probe functions
+still belong to the game or their respective providers.

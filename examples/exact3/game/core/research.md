@@ -3579,3 +3579,20 @@ approved 699 of 1,589 sites per target. Bounding the test arena
 kept a seeded loop from consuming unbounded storage. The final
 sweep rejected 39 of 40 faults. The remaining range comparison is
 equivalent because a nonempty range starting at the end cannot fit.
+
+## Declared types and the look key expansion
+
+The observer reuses the 64 keys and the Body and Style declarations
+from the Core look row tests. It adds a table and a parameter probe
+that panics if export tries to evaluate it. The driver receives shape
+encodings, type paths and key bytes. It compares role, record id, path
+length and path hash for each expanded tool after the implicit Args
+and Input pair. It also compares the complete length and byte hash
+of the duplicate listing and non-record errors. The record check
+takes precedence over an earlier duplicate.
+
+Two K controls and 273 Rust observations agreed on native and
+Wasm. Both skip and replacement checks failed as intended. Lean
+approved 843 of 1,832 sites on each target. After adding a wire
+shape without a declaration and a corrupt tool count the sweep
+rejected all 40 faults.

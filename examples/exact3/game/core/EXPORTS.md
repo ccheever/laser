@@ -1380,3 +1380,24 @@ drop both prefixes. Never retain a handle beyond its batch storage.
 Text events use at as an offset into the owned heap. Numeric events
 retain the decoded bits. gc_rowread_encode writes from the retained
 events and heap and returns the byte count or u32::MAX on refusal.
+
+## Authored type directory
+
+Import shared/listing.lsrk with records, shapes and the generated
+data_shape and listing_ops siblings. Use gc_listing_empty and one
+private Arena[GcListedType] per build. A declaration gives the
+registered shape, description node, path and role. A path or key is
+a span in the immutable text store with byte length above offset.
+Role 2 names a parameter with a nonzero probe operation. Role 3 is
+a table row. Role 4 names a look with a range of key spans. Only
+parameter declarations carry probes. The caller must retain the
+registered shape graph, text and dispatch bindings with the list.
+
+gc_listing_add takes four scratch words per declaration. Append in
+declaration order. gc_listing_export first checks the complete
+listing and returns the original Content witness on refusal. On a
+short scratch loan retry with fresh space. Publish the three-word
+tool rows after Args and Input only when ready. Each key follows
+its look and references the same description node. For the other
+walks gc_listing_type visits the original declarations by index.
+Run a parameter probe only when resolving the corresponding type.
