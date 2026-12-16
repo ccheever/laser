@@ -189,6 +189,8 @@ def shared_checks():
     assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
     verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
     assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    verify_trace('resourceinfo', 2, 'words', 111, 'resourceinfo observations')
+    assert digest(g/'oracle/base/resourceinfo-input.txt') == digest('resourceinfo-input.txt')
     verify_trace('loadhook', 3, 'words', 450, 'load hook observations')
     assert digest(g/'oracle/base/loadhook-input.txt') == digest('loadhook-input.txt')
     from loadhook_provider import source as loadhook_source

@@ -766,3 +766,23 @@ For a packed key use gds_sort_by_key. For a typed comparison keep
 GdsOrder between gds_order_begin and gds_order_step. Each request
 compares original indices. The result maps old indices to destinations.
 Keep keys and compared items unchanged until the permutation is ready.
+
+## Registered resource shapes and About
+
+Use [resourceinfo.lsrk](shared/resourceinfo.lsrk) with records.lsrk
+and shapes.lsrk. Use the same registration as resourcewire.lsrk.
+The body numbers are 1 for Table, 2 for Blob and 3 for Seen.
+gc_resource_shape checks the registered name hash and appends one
+independent declared shape to the caller's GdsGraph. Status 8 asks
+for more storage and 9 refuses an unknown or mismatched registration.
+Use the returned shape handle with gds_shape_read and gds_field.
+
+Call gc_resource_about for tools only, with the same checked body.
+Index 1 of the returned description identifies its field and 2 its
+plain item. A root kind of 0 rejects a missing declaration. The Rust
+short name starts at root.name relative to the shape's types stream
+and occupies short_len bytes. The field has no default and an empty
+unit. Table is named and the others use positional fields. All three
+have a single field tagged zero. Preserve the full declared name
+separately from the Rust short name. Only the shape wire bytes go
+into the save header.

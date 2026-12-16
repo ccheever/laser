@@ -459,3 +459,21 @@ if (name === 'loadhook') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 450)], values)
   console.log('Wasm matched', values.length, 'Rust load hook observations')
 }
+
+if (name === 'resourceinfo') {
+  const input = readFileSync(new URL('../oracle/base/resourceinfo-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/resourceinfo.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 6)
+  assert.equal(values.length, 111)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 6, true)
+  view.setUint32(ret + 16, ret + 8192, true)
+  view.setUint32(ret + 20, 111, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 6).set(input)
+  new Uint8Array(k.memory.buffer, ret + 8192, 111 * 8).fill(0xff)
+  assert.equal(k.laser_gc_resourceinfo_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 8192, 111)], values)
+  console.log('Wasm matched', values.length, 'Rust resourceinfo observations')
+}

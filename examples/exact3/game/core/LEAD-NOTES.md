@@ -2982,3 +2982,17 @@ shared/. Use fields.lsrk and sort.lsrk with records.lsrk as described
 in EXPORTS.md. All 2,319 vectors and 22 altered cases passed the
 joined projection on both targets. The two new vector families are
 pinned by the Core control check while Data's golden file catches up.
+
+## ResourceEntry shape and tooling
+
+### Content, Schema and Saves
+
+Use shared/resourceinfo.lsrk with records and shapes for the concrete
+Table, Blob and Seen registrations. gc_resource_shape returns a
+declared graph entry, including field and type names. Call
+gc_resource_about on the tool path for its Rust short name, form,
+field, item and default information. Blob's declared name differs
+from its Rust short name. The names belong to the registration,
+outside the saved bytes. Pass the same registration selected for
+gc_resource_decode. Do not select a type by wire resemblance.
+Unlisted types still require their own metadata and constructors.

@@ -2832,3 +2832,22 @@ Only the relative vector directory changes in the isolated client.
 The script stores the original audit hash and per-edit decisions.
 Appending one newline to the vendored payload in a scratch copy
 rejected the cached result. No such jobs run in the shared build.
+
+### Registered Shape and About on 3214567e
+
+The same three resource bodies used by the decoder build the wire
+header, validate the name hash and install their declaration into
+Game Data's graph. The original ResourceEntry callbacks provide both
+Rust oracles. The 111 words compare the shape wire bytes, name hashes,
+tags, defaults, forms and item kinds. Table has a named sequence of
+floats. Blob has a renamed positional sequence of bytes. Seen has one
+positional byte. Mutating a graph ID leaves a second independent
+declaration unchanged. The short byte storage probe succeeds on a
+retry with exactly 33 bytes. Both native controls were rejected.
+
+Two tests passed on three native arms and Wasm, with Lean approving
+567/1,339 on both targets. The old full pass on the prior records
+file left 14 edits including unused metadata parameters and spare
+storage. After the provider refresh the capped pass refused 39/40.
+The remaining Plain parameter has no effect, as recorded in
+shared/mutation-survivors.tsv. No timeout counted as a refusal.

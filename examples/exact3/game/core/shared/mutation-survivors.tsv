@@ -41,3 +41,4 @@ projection.lsrk	67	first!=0	true	With first zero the loop only copies each event
 projection.lsrk	102	>	>=	When logged equals the live count both assignments compute the same maximum.
 projection.lsrk	105	>	>=	When names equals the required width both assignments yield that same width.
 projection.lsrk	136	0	1	An existing entry supplies its own birth. Insertion uses the new serial and withdrawal ignores the returned birth.
+resourceinfo.lsrk	55	0	1	For Plain, gd_about returns gd_plain without reading name, cap, child, count or hint. Changing the kind itself would fail the item kind check.
