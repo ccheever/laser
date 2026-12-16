@@ -21,11 +21,5 @@ def full(dest,work):
     path=folder/'deadlines.rs'
     s=between(path.read_text(),'        let mut phases =','        let bound =',(here/'bound.rs').read_text())
     path.write_text(s)
-    path=folder/'subset.rs'
-    s=between(path.read_text(),'        let rows:BTreeMap','        let keep=closure',
-              '        let after=super::lo_port::dependencies(units,&self.commands);\n')
-    path.write_text(s)
-    shutil.copy(graph/'abi/schedule.rs',folder/'lo_schedule.rs')
     path=folder/'lo_port.rs'
-    s=between(path.read_text(),'    let pos:Vec','    let shell:Vec','    let pos=positions(&w,commands,&mut text);\n')
-    path.write_text(s+'\nmod admission { include!("lo_schedule.rs"); }\n'+(here/'placements.rs').read_text()+'\n'+(here/'record.rs').read_text())
+    path.write_text(path.read_text()+'\n'.join((here/f).read_text() for f in ['placements.rs','record.rs']))

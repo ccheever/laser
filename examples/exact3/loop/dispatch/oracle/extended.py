@@ -12,7 +12,7 @@ def prepare(tree,work,combined):
         from adapter.full import full
         full(dest,work)
         return dest
-    graph=work/'runtime'
+    graph=work/'records'
     for name in ['abi/digest.rs','libdigest.a']:
         shutil.copy(work/name,graph/name)
     install(dest,graph)

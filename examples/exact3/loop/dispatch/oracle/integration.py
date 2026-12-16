@@ -1,7 +1,7 @@
 from pathlib import Path
 import os,sys,subprocess,re,shutil,json,collections
 from fixture import indexed
-from adapter.install import install
+from adapter.full import full
 
 filters=['hourly::tier_tests::','hourly::platform_tests::','hourly::regressions_tests::','hourly::subset::','tests::subset::','tests::followup::','a_record_from_before_the_browser_pool_reads','missing_processor_queries_are_refused','--skip','hourly::regressions_tests::cargo_admission::','--test-threads=1']
 files=['hourly/tier_tests.rs','hourly/platform_tests.rs','hourly/regressions_tests.rs','tests/subset.rs','tests/followup.rs']
@@ -10,7 +10,7 @@ def suite(tree,work,adapter,existing=False):
     dest=work/'integrated'
     if not existing: indexed(tree,dest)
     kind='adapter' if adapter else 'stock'
-    if adapter: install(dest,work)
+    if adapter: full(dest,work)
     for path in files:
         assert (tree/'loop/src'/path).read_bytes()==(dest/'loop/src'/path).read_bytes()
     calls=work/'calls.tsv'

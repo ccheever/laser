@@ -14,10 +14,10 @@ def replace(s,name,body):
 
 def install(fixture,work):
     folder=fixture/'loop/src/hourly'
-    for file in ['dispatch.rs','digest.rs']:
+    for file in ['dispatch.rs']:
         shutil.copy(work/'abi'/file,folder)
     shutil.copy(here/'catalog.rs',folder)
-    shutil.copy(here/'port.rs',folder/'lo_port.rs')
+    (folder/'lo_port.rs').write_text((here/'port.rs').read_text()+'\n'+(here/'pick.rs').read_text())
     build=fixture/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {',f'''fn main() {{
     println!(r"cargo:rustc-link-search=native={work}");
@@ -50,18 +50,16 @@ def install(fixture,work):
     subset=folder/'subset.rs'
     s=subset.read_text()
     s=replace(s,'record_stem','super::lo_port::stem(revision,&self.units)')
-    s=replace(s,'parse','''Self::EVERY.get(super::lo_port::binding::ffi::lo_dispatch_parse(text.as_bytes()).unwrap() as usize)
-        .copied().ok_or_else(||format!("--tier takes hourly, daily or all, not {text:?}"))''')
+    s=replace(s,'name','super::lo_port::spelling(self,false)')
+    s=replace(s,'records','super::lo_port::spelling(self,true)')
     s=replace(s,'runs','super::lo_port::binding::ffi::lo_dispatch_runs(self as u32,unit.is_some_and(|u|u.daily)).unwrap()')
     for name,flag in [('label','false'),('record_directory','true')]:
         s=replace(s,name,f'super::lo_port::label(self.tier,{flag},self.subset.is_some(),self.commands.len(),self.full_count)')
     s=replace(s,'closure','super::lo_port::closure(after,selected,visit)')
-    s=replace(s,'select','''if only.is_empty() { return Ok(self); }
-        let (seeds,subset)=super::lo_port::select(units,&self.commands,only,platform,self.tier)?;
-        let rows:BTreeMap<_,_>=units.units.iter().map(|u|(&u.id,u)).collect();
-        let after=publisher_dependencies(self.commands.iter().map(|c|c.units.first().map(|id|rows[id])));
-        let keep=closure(&after,seeds.into_iter(),||{});
-        self.commands=self.commands.into_iter().zip(keep).filter_map(|(c,k)|k.then_some(c)).collect();
-        self.subset=Some(subset);
-        Ok(self)''')
-    subset.write_text(s)
+    s=replace(s,'select',"""    if let Some((order,subset))=super::lo_port::pick(units,&self.commands,only,platform,self.tier)? {
+            let mut commands:Vec<_>=self.commands.into_iter().map(Some).collect();
+            self.commands=order.into_iter().map(|i|commands[i as usize].take().unwrap()).collect();
+            self.subset=Some(subset);
+        }
+        Ok(self)""")
+    subset.write_text(replace(s,'parse','super::lo_port::parse_tier(text)'))

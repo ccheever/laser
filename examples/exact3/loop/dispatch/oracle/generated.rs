@@ -8,6 +8,7 @@ use binding::ffi::*;
 include!("catalog.rs");
 fn hit(_: &str) {}
 include!("record.rs");
+include!("selection_cases.rs");
 
 fn original(units:&Units, commands:Vec<Command>, interrupted:bool, subset:Option<Subset>) -> Record {
     let (workers,test_threads,selection_tier)=(1,1,Tier::All);
@@ -96,6 +97,9 @@ fn lo_dispatch_generated() {
         u.daily=k>=2;
         u.awaited=(k%3!=1).then(||Awaited{reason:k.to_string(),until:"event".into(),diagnostic:None});
     }
+    for u in &mut units.units { u.prebuilt.clear(); u.publishes=None; }
+    units.units[0].publishes=Some("cache".into());
+    units.units[1].prebuilt.push("cache".into());
     let mut seed=0x9ed1884b;
     let mut completed=0;
     for i in 0..iterations {
@@ -130,6 +134,7 @@ fn lo_dispatch_generated() {
             assert_eq!(lo_dispatch_processor(&bytes).unwrap(),ProcessorClass::Uncalibrated as u32);
             assert_eq!(lo_dispatch_log_end(&bytes).unwrap(),u32::MAX);
         }
+        selection_case(i,x,&units);
         // MORE_CASES
         completed+=1;
     }
