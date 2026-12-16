@@ -761,3 +761,17 @@ reference alive for the lifetime selected by `ah_jm_begin` and
 The host invokes the transfer in jni_measure.rs with the existing run
 loan. Supply run presence independently of whether inline text is
 compiled in.
+
+## VM attachment lifetime
+
+### JNI
+
+Import `shared/envguard_api.lsrk`. In jni.rs and jni/window.rs use
+`ah_vm_query` and `ah_vm_complete` to drive GetEnv and
+AttachCurrentThread. Pass the final tag to `ah_vm_release` from
+ScopedEnv drop. A failed attach has no detach request.
+
+### Window
+
+Invoke the same guard for wake and release callbacks. Keep the actual VM
+and environment pointers within the scope of the operation.

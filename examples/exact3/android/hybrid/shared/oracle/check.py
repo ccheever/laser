@@ -173,11 +173,14 @@ invokers["native"]=dict(comparisons=n,detached=detached,repeats=repeats,growth=g
 measurer,(n,created,failed,cleanup)=build("measurer","measurer_compare.rs")
 assert n>=1000000 and min(created,failed,cleanup)>0
 measurer["native"]=dict(comparisons=n,created=created,failed=failed,cleanup=cleanup)
+envguard,(n,borrowed,attached,failed)=build("envguard","envguard_compare.rs")
+assert n>=1000000 and min(borrowed,attached,failed)>0
+envguard["native"]=dict(comparisons=n,borrowed=borrowed,attached=attached,failed=failed)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,measurer=measurer,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,invokers=invokers,envguard=envguard,measurer=measurer,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

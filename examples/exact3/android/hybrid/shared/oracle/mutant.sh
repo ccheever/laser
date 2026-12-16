@@ -11,6 +11,7 @@ case "${1:-nodes}" in
     faces) cat faces_api.lsrk oracle/faces.lsrk > cases.lsrk ;;
     visits) cat visits_api.lsrk oracle/visits.lsrk > cases.lsrk ;;
     measurer) cat measurer_api.lsrk oracle/measurer.lsrk > cases.lsrk ;;
+    envguard) cat envguard_api.lsrk oracle/envguard.lsrk > cases.lsrk ;;
     invokers) { sed '1s/$/, ah_invokers_find, ah_invokers_room/' invokers_api.lsrk; cat oracle/invokers.lsrk; } > cases.lsrk ;;
     aborted) { sed '1s/$/, ah_aborts_room/' aborted_api.lsrk; cat oracle/aborted.lsrk; } > cases.lsrk ;;
     packets) { sed '1s/$/, ah_packets_fit/' packets_api.lsrk; cat oracle/packets.lsrk; } > cases.lsrk ;;

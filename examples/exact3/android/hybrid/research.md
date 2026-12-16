@@ -1369,3 +1369,15 @@ The jni adapter passed 58 tests with 3 ignored. It rejected bypasses of
 `ah_jm_admit`, `ah_jm_begin`, `ah_jm_complete`. All 3 K tests passed on
 three arms and wasm32. A million native comparisons covered 24,913
 successful creations, 25,179 failures and 200,600 cleanup actions.
+
+## Isolated trial for envguard — VM attachment lifetime
+
+K matches the stored attachment tag and passes a named release predicate
+to the drop function. The original bridge passed 60 tests with three
+ignored and produced the same 87 vectors. The VM owns the raw
+references.
+
+The jni adapter passed 59 tests with 3 ignored. It rejected bypasses of
+`ah_vm_query`, `ah_vm_complete`, `ah_vm_release`. All 2 K tests passed
+on three arms and wasm32. A million native comparisons covered 242,228
+borrowed, 181,097 newly attached and 576,675 failed acquisitions.

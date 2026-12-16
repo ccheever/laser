@@ -426,3 +426,14 @@ u32, inline_runs: bool)`. Its operations are `ah_measurer_create`,
 `ah_jm_begin`, `ah_jm_complete`, `ah_jm_admit`. Mode 1 constructs the
 bridge, mode 2 releases it and mode 3 transfers a measurement. Keep the
 inline flag unchanged across replies. Operation zero ends the request.
+
+## VM attachment lifetime
+
+[shared/envguard.lsrk](shared/envguard.lsrk) defines `AhEnvLease(op:
+u32)`. Its operations are `ah_env_create`, `ah_env_find`,
+`ah_env_reply`, `ah_env_release`.
+
+[shared/envguard_api.lsrk](shared/envguard_api.lsrk) exposes
+`ah_vm_query`, `ah_vm_complete`, `ah_vm_release`. Operation 3 borrows an
+existing environment. Operation 4 owns a transient attachment. Only the
+latter requests detach at release. Zero indicates no usable environment.
