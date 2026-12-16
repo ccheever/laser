@@ -265,3 +265,7 @@ present. Use `ah_index_set` with erase for removal.
 The root snapshot is a separate one-row directory with key zero.
 The word sequence is the original reading order. A new session
 exposes an empty slice until its first publication.
+
+The sent child directory uses parent IDs as keys. Child order
+and multiplicity are significant. A missing parent differs from
+a parent with a zero-length value.

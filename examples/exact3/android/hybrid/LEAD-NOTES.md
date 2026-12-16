@@ -541,3 +541,23 @@ order with `ah_index_get` to decide whether a refresh has roots.
 Import `shared/rows_store.lsrk` for lib.rs. Retain one row for
 the ordered root sequence. The public roots view borrows the
 published prefix until the next revision.
+
+## Previous child sequences
+
+### Delta
+
+Import `shared/retained_api.lsrk` in delta.rs. Publish borrowed
+child order with `ah_retained_update`. Read a preceding child
+range through `ah_index_get` before computing reparenting masks.
+Remove old IDs through `ah_index_set` with erase enabled.
+
+### Flight
+
+Import `shared/rows_api.lsrk` for flight.rs. Use `ah_index_reset`
+when invalidating encoded child lists.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Retain a directory
+with a variable-width list for every sent parent, including
+parents with an empty list.

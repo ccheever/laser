@@ -1181,3 +1181,12 @@ imported by the production module. That import now belongs only
 to the shared test harness. The corrected delta adapter passed
 53 tests with one ignored and refused the missing root lookup.
 No additional K source changed in this adoption.
+
+## Isolated trial for children — Sent child lists
+
+The child sequence adapter passes a borrowed slice to K without
+cloning each vector. The conformance fixture compares empty,
+missing, repeated and maximum keys and removes a row with an
+empty value. The adapter passed 54 tests with one ignored.
+Omitting the erasure failed the added case. This adoption changes
+the host projection and reuses the previous K sweep.
