@@ -161,6 +161,8 @@ def capture():
     stage['generated_plans']=int(re.search(r'(\d+) generated route plans matched',log)[1])
     stage['generated_links']=int(re.search(r'(\d+) generated shared hrefs matched',log)[1])
     stage['generated_codecs']=int(re.search(r'(\d+) generated codec specifications matched',log)[1])
+    stage['typed_url_paths']=int(re.search(r'(\d+) typed URL paths matched',log)[1])
+    assert stage['typed_url_paths']>0
     for key in ['generated_bytecode','generated_plans','generated_links','generated_codecs']:
         print(key,stage[key],flush=True)
         assert stage[key]>=1000000

@@ -14,39 +14,7 @@ fn routespec_generated() {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         (seed >> 32) as u32
     };
-    // Lists and options of the router's Entry type (nested both ways),
-    // each held by a slot, so typed loads, unwraps, maps and field reads
-    // reach every element rule of the analyzer.
-    {
-        use exact_plan::{SlotsRow, TypeKind, TypesId, TypesRow};
-        let entry = raw
-            .types
-            .iter()
-            .position(|t| raw.str(t.name) == "Entry")
-            .expect("router Entry type") as u32;
-        let name = raw.types[entry as usize].name;
-        let mut add = |raw: &mut exact_plan::Plan, kind, elem: u32| {
-            raw.types.push(TypesRow {
-                kind,
-                elem: Some(TypesId(elem)),
-                fields: Default::default(),
-                name,
-            });
-            raw.types.len() as u32 - 1
-        };
-        let list = add(&mut raw, TypeKind::List, entry);
-        let option = add(&mut raw, TypeKind::Option, entry);
-        let list_option = add(&mut raw, TypeKind::List, option);
-        let option_list = add(&mut raw, TypeKind::Option, list);
-        if !raw.list_maxima.is_empty() {
-            let n = raw.types.len();
-            raw.list_maxima.resize(n, exact_plan::ListMaximaRow { maximum: 0 });
-        }
-        for ty in [entry, list, option, list_option, option_list] {
-            let template = raw.slots[0].clone();
-            raw.slots.push(SlotsRow { ty: TypesId(ty), ..template });
-        }
-    }
+    typed_slots(&mut raw);
     let slots = raw.slots.len() as u32;
     let mut spans = Vec::new();
     let pool = raw.code.to_mut();
@@ -218,4 +186,134 @@ fn routespec_generated_links() {
         }
     }
     println!("{} generated shared hrefs matched", spans.len());
+}
+
+// Lists and options of the router's Entry type (nested both ways), each
+// held by a slot, so typed loads, unwraps, maps and field reads reach
+// every element rule of the analyzer.
+fn typed_slots(raw: &mut exact_plan::Plan) {
+    use exact_plan::{SlotsRow, TypeKind, TypesId, TypesRow};
+    let entry = raw
+        .types
+        .iter()
+        .position(|t| raw.str(t.name) == "Entry")
+        .expect("router Entry type") as u32;
+    let name = raw.types[entry as usize].name;
+    let mut add = |raw: &mut exact_plan::Plan, kind, elem: u32| {
+        raw.types.push(TypesRow {
+            kind,
+            elem: Some(TypesId(elem)),
+            fields: Default::default(),
+            name,
+        });
+        raw.types.len() as u32 - 1
+    };
+    let list = add(raw, TypeKind::List, entry);
+    let option = add(raw, TypeKind::Option, entry);
+    let list_option = add(raw, TypeKind::List, option);
+    let option_list = add(raw, TypeKind::Option, list);
+    if !raw.list_maxima.is_empty() {
+        let n = raw.types.len();
+        raw.list_maxima.resize(n, exact_plan::ListMaximaRow { maximum: 0 });
+    }
+    for ty in [entry, list, option, list_option, option_list] {
+        let template = raw.slots[0].clone();
+        raw.slots.push(SlotsRow { ty: TypesId(ty), ..template });
+    }
+}
+
+// Every typed access chain: a load (each slot, or top(nav) through Call
+// 16) and up to three steps among Unwrap, Some, the element and list
+// calls the analyzer models, field reads 0 to 5, and Map or Filter whose
+// callback reads a field of its item. All are compared with Rust at both
+// snapshot values; chains of up to two steps are kept as vectors.
+#[test]
+fn routespec_typed_paths() {
+    let mut raw = contract::compile(
+        "routes nav\n  home \"/\"\ncomponent App\n  view\n    text top(nav).url\n",
+    )
+    .unwrap();
+    typed_slots(&mut raw);
+    let mut loads: Vec<Vec<u8>> = (0..raw.slots.len() as u32)
+        .map(|s| {
+            let mut v = vec![6];
+            v.extend(s.to_le_bytes());
+            v
+        })
+        .collect();
+    loads.push(vec![33, 16]);
+    let mut steps: Vec<Vec<u8>> = vec![vec![32], vec![5]];
+    for call in [24, 33, 36, 39, 55, 15, 26] {
+        steps.push(vec![33, call]);
+    }
+    for k in 0..6 {
+        steps.push(vec![12, k, 0]);
+    }
+    // Map (48) and Filter (49) with a callback reading field k of the
+    // item: the target is patched to the callback's end once placed.
+    for k in [1u8, 2, 5] {
+        for op in [48, 49] {
+            steps.push(vec![op, 0xff, 0xff, 0xff, 0xff, 38, 0, 0, 12, k, 0]);
+        }
+    }
+    let mut programs: Vec<(Vec<u8>, usize)> = Vec::new();
+    let mut chain = |prefix: &[usize], load: &Vec<u8>| {
+        let mut code = load.clone();
+        for &i in prefix {
+            let at = code.len();
+            code.extend(&steps[i]);
+            if steps[i][0] >= 48 && steps[i].len() == 11 {
+                let end = (code.len()) as u32;
+                code[at + 1..at + 5].copy_from_slice(&end.to_le_bytes());
+            }
+        }
+        programs.push((code, prefix.len()));
+    };
+    let n = steps.len();
+    for load in &loads {
+        chain(&[], load);
+        for a in 0..n {
+            chain(&[a], load);
+            for b in 0..n {
+                chain(&[a, b], load);
+                for c in 0..n {
+                    chain(&[a, b, c], load);
+                }
+            }
+        }
+    }
+    let pool = raw.code.to_mut();
+    let spans: Vec<Code> = programs
+        .iter()
+        .map(|(code, _)| {
+            let offset = pool.len() as u32;
+            pool.extend(code);
+            Code { offset, len: code.len() as u32 }
+        })
+        .collect();
+    let plan = Plan::new(&raw);
+    let mut packet = inputs(&plan, Some((Code::default(), None)), false);
+    let prefix = packet.0.len() - 28;
+    let mut kept = 0;
+    for (i, (c, (_, steps))) in spans.iter().copied().zip(&programs).enumerate() {
+        packet.0.truncate(prefix);
+        packet.row(40, 1, 0, 0, "", "", plan.code(c));
+        for snapshot in [false, true] {
+            let expected = match original_inputs::reads(&plan, c, snapshot) {
+                None => 0,
+                Some("query") => 1,
+                Some("fragment") => 2,
+                Some("url") => 3,
+                Some("query or fragment") => 4,
+                _ => unreachable!(),
+            };
+            let got = routespec_ffi::web_url_inputs_read(&packet.0, snapshot as u8);
+            assert_eq!(got, Ok(expected), "typed path {i} snapshot {snapshot}: {:?}", plan.code(c));
+            if *steps <= 2 && (!snapshot || *steps <= 1) {
+                save(11, Packet(packet.0.clone()), [snapshot as u8, expected as u8]);
+                kept += 1;
+            }
+        }
+    }
+    println!("{} typed URL paths matched, {kept} kept", 2 * spans.len());
 }

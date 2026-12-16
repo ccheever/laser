@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/route_codec.rs,899,src,partial,2,split.lsrk rows.lsrk codec_read.lsrk names.lsrk codec_emit.lsrk runtime.lsrk guards.lsrk enforce.lsrk,K constructs and emits typed routes and guards from plan and expression facts. Audit F1 defaultContext and F6 maximum parent pending
-web/src/route_codec_tests.rs,1064,test,replayed,2,oracle/plans.bin oracle/split.json,Six unmodified cases through K
-web/src/route_locations.rs,172,src,complete,2,locations.lsrk names.lsrk codec_read.lsrk rows.lsrk,K controls projection and checked handles plus validation requests and callback completions. External location provider retains the borrowed table.
-web/src/url_inputs.rs,667,src,partial,2,flow.lsrk url_inputs.lsrk rows.lsrk,K analyzes bytecode and selects refusals and sensitive links from plan and projection facts. Audit F2 stack guards F3 callback targets F7 malformed hrefs pending
-web/tests/declarative_routing_1209.rs,233,test,replayed,2,oracle/plans.bin oracle/split.json,Three unmodified cases through K
-web/tests/route_conformance.rs,1193,test,replayed,2,oracle/plans.bin oracle/split.json,One unmodified case through K
+web/src/route_codec.rs,899,src,complete,2,split.lsrk rows.lsrk codec_read.lsrk names.lsrk codec_emit.lsrk runtime.lsrk guards.lsrk enforce.lsrk,K builds the spec from plan rows and emits the codec JSON and script and the guard script (audit F1 and F6 fixed; guard hold slot uses Rust's binary_search). Rust outside this file still supplies route_window::enabled and expr::expr bytes or errors and route_guard_resources as packet facts.
+web/src/route_codec_tests.rs,1064,test,replayed,2,oracle/plans.bin oracle/split.json,Six unmodified cases; every Rust answer they produce is a K vector.
+web/src/route_locations.rs,172,src,complete,2,locations.lsrk names.lsrk codec_read.lsrk rows.lsrk,K projects declared rows and parameters and drives the checked-lookup and table protocols. exact_location (another crate) constructs and validates Routes; the adapter runs the constructor and the consumer callback K requests.
+web/src/url_inputs.rs,667,src,complete,2,flow.lsrk url_inputs.lsrk rows.lsrk,K analyzes bytecode and chooses refusals and their text and sensitive links (audit F2 F3 F7 fixed). provenance::range (another file) supplies the source range or its failure text.
+web/tests/declarative_routing_1209.rs,233,test,replayed,2,oracle/plans.bin oracle/split.json,Three unmodified cases; every Rust answer they produce is a K vector.
+web/tests/route_conformance.rs,1193,test,replayed,2,oracle/plans.bin oracle/split.json,One unmodified case; every Rust answer it produces is a K vector.
