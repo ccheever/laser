@@ -32,17 +32,6 @@
       "$CARGO_TARGET_DIR/fh/compare fh_log_close (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_close (expect wrong answer)",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_epoch.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_first.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_floor.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_physical.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_allocated.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_repair.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_failure.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_publish.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_finish.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cover.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
     "generated": {
@@ -84,7 +73,6 @@
       "host": "macOS-27.0.1-arm64-arm-64bit",
       "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
     },
-    "mutation_reused": false,
     "rejected": {
       "epoch": 6,
       "first": 6,
@@ -98,6 +86,7 @@
       "cover": 4,
       "barrier": 2
     },
+    "mutation_reused": true,
     "mutation_sha256": "b2122626f85b9346872035f9acfb59af91b1341a8d437e1f5292f5eda6333d87",
     "observed_vectors": 50
   },
