@@ -163,3 +163,12 @@ bodies. They also cannot demonstrate ownership of the foreign providers.
 The stack abort prevents a result for every it test. The evidence retains
 individual names reported before the abort, the raw target failures and
 bounded excerpts. Complete Cargo output stays in the scratch logs.
+
+## Vendor locations
+
+The K copies match base/snapshot/007, contract/lower/types and
+contract/lower/foundation/{bytes,error,warning_rank}, contract/syntax/shared
+and its subgroups lex/{text,lib}, members/tool and steps/launch. Plan
+types and five analysis files come from plan and plan/analysis. The
+page helper is the unchanged plan/analysis/vendor/plan/page.lsrk,
+also present as bake/vendor/analysis/values_page.lsrk.

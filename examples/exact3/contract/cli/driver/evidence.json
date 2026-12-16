@@ -10,16 +10,16 @@
         "cwd": "$WORK",
         "name": "native",
         "exit": 0,
-        "approved": 752,
-        "residual": 476
+        "approved": 759,
+        "residual": 478
       },
       {
         "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 752,
-        "residual": 476
+        "approved": 759,
+        "residual": 478
       }
     ],
     "2": [
@@ -46,8 +46,8 @@
         "cwd": "$WORK",
         "name": "test",
         "exit": 0,
-        "passed": 77,
-        "vectors": 59,
+        "passed": 82,
+        "vectors": 60,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -59,15 +59,15 @@
         "cwd": "$WORK",
         "name": "build_tests",
         "exit": 0,
-        "approved": 1504,
-        "residual": 551
+        "approved": 1544,
+        "residual": 561
       },
       {
         "command": "node $DRIVER/oracle/wasm.js",
         "cwd": "$WORK",
         "name": "wasm_tests",
         "exit": 0,
-        "passed": 77
+        "passed": 82
       },
       {
         "command": "rustc @generated.args",
@@ -350,7 +350,7 @@
           "--out",
           "$WORK/bake-mutations.tsv"
         ],
-        "sha256": "ad74c01ddbfd6edbb17876e6c964dd09fe1060cc20042362c95062039f61ff05",
+        "sha256": "9f7b0df702154fe5e2d781003bb2d459f5be2fd202d25145346d1987ae41de5f",
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -375,6 +375,30 @@
           "$WORK/display-mutations.tsv"
         ],
         "sha256": "0f34de215e3b2f07190f883c14b524a6316f614003496375f23f40ff26409812",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "exit": 0
+      },
+      {
+        "name": "kmutate_profiles",
+        "command": [
+          "kmutate",
+          "profiles.lsrk",
+          "--root",
+          ".",
+          "--max",
+          "40",
+          "--jobs",
+          "2",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat pre profiles.lsrk tests > replay.lsrk && \"$LASER\" build replay.lsrk --release --lean --target=wasm32 -o tests.wasm && node wasm.js",
+          "--out",
+          "$WORK/profiles-mutations.tsv"
+        ],
+        "sha256": "c736a28774f8f5f23856dc0cb6dac7475af9ab95a4f4795b7d63c1e28f9a112d",
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -511,7 +535,7 @@
         ],
         "stack_abort": true,
         "output": [
-          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33911152 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33887035 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $WORK/tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `R",
           "contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/ported.rs:159:5:\n[\n    \"$WORK/tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
@@ -523,7 +547,12 @@
           "contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contr",
           "contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
           "fatal runtime error: stack overflow, aborting"
-        ]
+        ],
+        "profile": {
+          "command": "cargo test --offline --locked -p contract --test compile_cost -- --ignored --exact profile_duo",
+          "exit": 0,
+          "passed": 1
+        }
       },
       {
         "name": "adapter",
@@ -654,7 +683,7 @@
         ],
         "stack_abort": true,
         "output": [
-          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33962682 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+          "contract/cli/tests/compile_cost.rs:87:23:\ncalled `Result::unwrap()` on an `Err` value: \"apps/notes/app.contract: 33878604 instructions exceed 33762858; reduce compile work\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/llp1248_wave1.rs:29:37:\nformat_slate failed on $WORK/tree/contract/cli/../../apps/shop/modules/item-entry/module.contract: 1:1 [syntax-expected-declaration] expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `module`\nnote: run with `R",
           "contract/cli/tests/pages.rs:317:5:\nassertion `left == right` failed\n  left: \"5e1cbc29f87ab0cefd8283880693dd19e3799f82d0cadb65c254878f30d8933a\"\n right: \"394a5da3ced8988c47a835b84e062d59d0cdefe2f4a2f880011d09f95bb31d8b\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
           "contract/cli/tests/ported.rs:159:5:\n[\n    \"$WORK/tree/contract/cli/../../apps/forma-starter/app.contract: the omission records differ\",\n    \"$WORK/tree/contract/cli/../../apps/frame/app.contract: the plan bytes differ\",\n]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
@@ -666,7 +695,12 @@
           "contract/cli/tests/vnext/llp1223_003.rs:765:9:\nassertion `left == right` failed: apps/shop/app.contract drifted from `contract fmt --canonical`\n  left: \"use normalize as normalizeItemCode from \\\"local/item-code\\\"\\nuse item-entry from \\\"local/item-entry\\\"\\nuse { Icon, BackIcon, ProductCard, MiniCard, Skeleton, ErrorState, Spinner } from \\\"./parts.contract\\\"\\nuse ProductScreen from \\\"./product.contr",
           "contract/cli/tests/vnext/main.rs:38:6:\nrunner boot: \"implement missing format-7 constructs: {\\\"regions.style-binding.computed\\\": 1}\"",
           "fatal runtime error: stack overflow, aborting"
-        ]
+        ],
+        "profile": {
+          "command": "cargo test --offline --locked -p contract --test compile_cost -- --ignored --exact profile_duo",
+          "exit": 0,
+          "passed": 1
+        }
       },
       {
         "name": "comparison",
@@ -679,7 +713,52 @@
         "cwd": "$WORK",
         "name": "compare",
         "exit": 0,
-        "matched_vectors": 59
+        "matched_vectors": 60
+      },
+      {
+        "command": "$PYTHON $DRIVER/oracle/adapter/controls.py",
+        "cwd": "$WORK",
+        "name": "controls",
+        "exit": 0,
+        "returns": 35,
+        "refused": [
+          "cli_bake_with_warnings",
+          "cli_check",
+          "cli_check_plan_target",
+          "cli_check_properties_path",
+          "cli_check_suggestions_path",
+          "cli_compile_at_tier",
+          "cli_compile_error_is_warning",
+          "cli_compile_inline",
+          "cli_compile_snapshot",
+          "cli_compile_snapshot_at",
+          "cli_compile_terminal",
+          "cli_compile_warned",
+          "cli_driver_compile",
+          "cli_driver_fix_pass",
+          "cli_driver_shapes",
+          "cli_driver_trap",
+          "cli_driver_unresolved",
+          "cli_driver_visit",
+          "cli_driver_warning_order",
+          "cli_enclosing_app",
+          "cli_fix_uses",
+          "cli_format_compile_errors",
+          "cli_information",
+          "cli_load_program",
+          "cli_load_program_for_verification",
+          "cli_properties",
+          "cli_rerun_if_changed",
+          "cli_root_props",
+          "cli_snapshot_diagnostic",
+          "cli_standalone_root",
+          "cli_tests",
+          "cli_warning_rank",
+          "cli_web_only",
+          "cli_web_only_line",
+          "cli_web_only_said"
+        ],
+        "missed": []
       }
     ]
   },
