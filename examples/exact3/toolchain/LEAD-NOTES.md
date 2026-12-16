@@ -85,8 +85,12 @@ timeout, success criteria and unmodified original test.
 
 ## Outstanding calls after the joined run
 
-The unmodified toolchain suite passed 96 cases on both builds. It called
-137 of the 162 required K bindings. Run `./check.sh` from the crate
+The first joined audit after 9103dc16d5 passed all 96 unmodified
+toolchain cases on both builds. The adapted suite called 140 of the
+165 required K bindings. The three added storage bindings all ran,
+with 313 calls to xtc_place_chain, 74 to xtc_cache_pack and eight to
+xtc_cache_payload. The same 25 calls remain absent.
+Run `./check.sh` from the crate
 root, then `python3 -B oracle/review.py` to list these failures. The
 independent origin and group oracles remain separate evidence. Keep
 the original test inputs and the binding audit intact.
