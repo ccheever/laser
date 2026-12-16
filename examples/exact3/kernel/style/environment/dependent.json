@@ -237,5 +237,5 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "release_lto": "false",
   "group": "environment",
-  "library_source_sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9"
+  "library_source_sha256": "e4b726fb25883b359556f3fc87fdda372ab6516e8c288544a3bfc8423c76844e"
 }

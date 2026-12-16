@@ -52,7 +52,7 @@
         "kind": "src",
         "status": "complete",
         "rung": "3",
-        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
+        "k_paths": "environment/cells.lsrk environment/comparison.lsrk environment/units.lsrk environment/typed.lsrk environment/callbacks.lsrk shared/linked/calculation.lsrk calc/projection.lsrk shared/linked/value.lsrk shared/linked/dimension.lsrk shared/comparison.lsrk shared/records.lsrk calc/value.lsrk shared/types.lsrk",
         "notes": "K requests external Dimension resolution and owns row policy and both basis evaluations. Group overlay only."
       },
       {
@@ -61,27 +61,54 @@
         "kind": "src",
         "status": "partial",
         "rung": "3",
-        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
-        "notes": "K lays out typed inset and font rows and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
+        "k_paths": "environment/env.lsrk environment/snapshot.lsrk environment/names.lsrk environment/session.lsrk environment/browser.lsrk environment/readers.lsrk environment/resolve.lsrk environment/project.lsrk environment/callbacks.lsrk shared/linked/insets.lsrk shared/linked/projection.lsrk shared/linked/calculation.lsrk calc/actions.lsrk calc/projection.lsrk shared/environment.lsrk shared/records.lsrk shared/props.lsrk shared/linked/dimension.lsrk shared/types.lsrk shared/comparison.lsrk",
+        "notes": "K owns hook installation and dispatch and projects properties through shared K rows. K substitutes insets and regions and builds calc fields for borrowed trees. K lays out typed insets and fonts and publishes grid edits. Host calls std::sync::Mutex and std::env::var_os for EXACT_STRICT_LOCAL_INSETS and eprintln! or panic! for K diagnostics. Rust exposes Vec and String. Env::new and Rect::new lose const fn at the generated ABI. See BLOCKERS.md and the double NaN observation in research.md."
       }
     ],
     "vectors": {
       "count": 5241,
       "sha256": "2c954e1923cafcf1cfc14ea5f9329c203e9f3dac4262ceb7b04a8ff55a6783bc"
+    },
+    "storage_ledger": {
+      "source": "coverage.csv",
+      "rows": 12
     }
   },
   "rung1": {
-    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
+    "shared": {
+      "modules": [
+        "projection",
+        "insets",
+        "calculation"
+      ],
+      "imports": [
+        "KsDimension",
+        "KsEnv",
+        "KsRect",
+        "ks_calc_environment_lookup",
+        "ks_calc_substitution",
+        "ks_comparison_new",
+        "ks_env_hook_css",
+        "ks_env_hook_decode",
+        "ks_env_hooks",
+        "ks_env_region_css",
+        "ks_env_region_substitution",
+        "ks_env_root_font_readers",
+        "ks_style_props_row_projection"
+      ],
+      "sha256": "2e7231fdfeab12a22362649aa7ba244b653f01e404e2cb81673b320dd380ad1d"
+    },
+    "sha256": "e4b726fb25883b359556f3fc87fdda372ab6516e8c288544a3bfc8423c76844e",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/environment-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/environment-run/abi --static-lib $CARGO_TARGET_DIR/environment-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 7431,
-      "residual": 3148,
-      "functions": 1368,
-      "verified": 796
+      "approved": 9300,
+      "residual": 4184,
+      "functions": 1748,
+      "verified": 1006
     }
   },
   "rung2": {
@@ -106,6 +133,7 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_resolve_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_typed_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_project_control.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_callbacks_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_segment_index.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_segment_count.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_unlinked.lsrk --json",
@@ -256,9 +284,22 @@
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_offer_width.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_screen_width.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_title_limit.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_quad_limit.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_snap_quad_limit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_projection.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_press.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_offset.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_reader_track.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_install.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_decode.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_emit.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_regions.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_inset.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_calc.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_lookup.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_local.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/environment-run/env_fault_callback_nan_notice.lsrk --json"
     ],
-    "passed": 142,
+    "passed": 148,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -384,7 +425,7 @@
         "nan_bit_differences": []
       }
     },
-    "tests": 142,
+    "tests": 148,
     "refused": [
       "segment_index",
       "segment_count",
@@ -536,7 +577,20 @@
       "snap_offer_width",
       "snap_screen_width",
       "snap_title_limit",
-      "snap_quad_limit"
+      "snap_quad_limit",
+      "reader_projection",
+      "reader_press",
+      "reader_offset",
+      "reader_track",
+      "callback_install",
+      "callback_decode",
+      "callback_emit",
+      "callback_regions",
+      "callback_inset",
+      "callback_calc",
+      "callback_lookup",
+      "callback_local",
+      "callback_nan_notice"
     ]
   },
   "rung3": {
@@ -563,6 +617,8 @@
         "ks_cells_convert",
         "ks_cells_evaluate",
         "ks_cells_reason",
+        "ks_env_cell_tree",
+        "ks_env_install",
         "ks_env_label",
         "ks_env_named_term",
         "ks_env_new",
@@ -571,7 +627,6 @@
         "ks_env_project",
         "ks_env_read",
         "ks_env_sample",
-        "ks_env_session",
         "ks_style_cells_parse",
         "ks_style_cells_space",
         "ks_style_env_reads_local_region",
@@ -608,15 +663,19 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_env_cell_tree": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_env_copy_font": {
         "exit": 101,
         "output_changed": true
       },
-      "ks_env_decode": {
+      "ks_env_emit_regions": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_env_dependencies": {
+      "ks_env_emit_segment": {
         "exit": 0,
         "output_changed": true
       },
@@ -626,6 +685,10 @@
       },
       "ks_env_grid_inputs": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_env_install": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_env_label": {
@@ -656,16 +719,16 @@
         "exit": 101,
         "output_changed": true
       },
+      "ks_env_properties": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_env_read": {
         "exit": 0,
         "output_changed": true
       },
       "ks_env_sample": {
         "exit": 101,
-        "output_changed": true
-      },
-      "ks_env_scan": {
-        "exit": 0,
         "output_changed": true
       },
       "ks_env_segment": {
@@ -680,12 +743,20 @@
         "exit": 101,
         "output_changed": true
       },
+      "ks_env_substitute": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_env_target_side": {
         "exit": 0,
         "output_changed": true
       },
       "ks_env_titlebar": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_env_wire_segment": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_rect_is_finite": {
@@ -714,14 +785,6 @@
       },
       "ks_style_cells_space": {
         "exit": 101,
-        "output_changed": true
-      },
-      "ks_style_env_browser_css": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_style_env_css": {
-        "exit": 0,
         "output_changed": true
       },
       "ks_style_env_reads_local_region": {
@@ -782,21 +845,21 @@
         "env::TitleBarVar::from_name": "ks_title_bar_var_from_name",
         "env::TitleBarVar::name": "ks_env_label",
         "env::TitleBarVar::of": "ks_title_bar_var_of",
-        "env::browser_css": "ks_style_env_browser_css",
-        "env::css": "ks_style_env_css",
-        "env::decode": "ks_env_decode",
+        "env::browser_css": "ks_env_emit_regions",
+        "env::css": "ks_env_emit_segment",
+        "env::decode": "ks_env_wire_segment",
         "env::enable_strict_local_insets": "ks_env_session",
-        "env::link": "ks_env_session",
+        "env::link": "ks_env_install",
         "env::linked": "ks_env_session",
         "env::named": "ks_env_named_term",
         "env::parse": "ks_env_parse_term",
         "env::reads_local_region": "ks_style_env_reads_local_region",
         "env::resolve": "ks_env_sample",
-        "env::resolve_inset": "ks_env_sample",
+        "env::resolve_inset": "ks_env_substitute",
         "env::resolve_wide": "ks_env_sample",
-        "env::root_font_readers": "ks_env_scan",
+        "env::root_font_readers": "ks_env_properties",
         "env::term": "ks_env_parse_term",
-        "env::uses_env": "ks_env_scan"
+        "env::uses_env": "ks_env_properties"
       }
     }
   },
@@ -807,10 +870,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/environment-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/environment-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/environment-run/abi"
     ],
     "wasm32": {
-      "approved": 7431,
-      "residual": 3148,
-      "functions": 1368,
-      "verified": 796
+      "approved": 9300,
+      "residual": 4184,
+      "functions": 1748,
+      "verified": 1006
     },
     "tests": [
       "laser_test_ks_env_transaction",
@@ -833,6 +896,10 @@
       "laser_test_ks_snap_720",
       "laser_test_ks_snap_780",
       "laser_test_ks_snap_840",
+      "laser_test_ks_env_imports",
+      "laser_test_ks_env_calc_fields",
+      "laser_test_ks_env_calc_limits",
+      "laser_test_ks_env_local_nan_notice",
       "laser_test_ks_project_snapshot",
       "laser_test_ks_project_terms",
       "laser_test_ks_project_notify",
@@ -871,6 +938,8 @@
       "laser_test_ks_env_rows",
       "laser_test_ks_env_grid_inputs",
       "laser_test_ks_env_scan",
+      "laser_test_ks_env_projected_readers",
+      "laser_test_ks_env_short_projection",
       "laser_test_ks_readers_0",
       "laser_test_ks_readers_8",
       "laser_test_ks_readers_16",

@@ -42,20 +42,47 @@
         "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
+    },
+    "storage_ledger": {
+      "source": "coverage.csv",
+      "rows": 12
     }
   },
   "rung1": {
-    "sha256": "df566a13a41393ed6b7dbc228201a674d0478eea9768707f7ff011c26bd35fe9",
+    "shared": {
+      "modules": [
+        "projection",
+        "insets",
+        "calculation"
+      ],
+      "imports": [
+        "KsDimension",
+        "KsEnv",
+        "KsRect",
+        "ks_calc_environment_lookup",
+        "ks_calc_substitution",
+        "ks_comparison_new",
+        "ks_env_hook_css",
+        "ks_env_hook_decode",
+        "ks_env_hooks",
+        "ks_env_region_css",
+        "ks_env_region_substitution",
+        "ks_env_root_font_readers",
+        "ks_style_props_row_projection"
+      ],
+      "sha256": "2e7231fdfeab12a22362649aa7ba244b653f01e404e2cb81673b320dd380ad1d"
+    },
+    "sha256": "e4b726fb25883b359556f3fc87fdda372ab6516e8c288544a3bfc8423c76844e",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/environment-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/environment-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/environment-run/abi --static-lib $CARGO_TARGET_DIR/environment-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 7431,
-      "residual": 3148,
-      "functions": 1368,
-      "verified": 796
+      "approved": 9300,
+      "residual": 4184,
+      "functions": 1748,
+      "verified": 1006
     }
   },
   "rung2": {},
@@ -66,10 +93,10 @@
       "$LASER build $CARGO_TARGET_DIR/environment-run/style.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/environment-run/style.wasm --json"
     ],
     "wasm32": {
-      "approved": 7431,
-      "residual": 3148,
-      "functions": 1368,
-      "verified": 796
+      "approved": 9300,
+      "residual": 4184,
+      "functions": 1748,
+      "verified": 1006
     }
   },
   "crate_rung3": false,
