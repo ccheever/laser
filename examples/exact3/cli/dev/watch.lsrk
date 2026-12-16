@@ -1,0 +1,137 @@
+// Host paths arrive as encoded components. Use lexical components,
+// not filesystem resolution, for Path equality. Preserve parent edges.
+@export_abi
+pub fn xcli_watch_path(s: Slice[u8],edit d: Slice[u8]) -> i64:
+	if d.len<s.len: return -1
+	var p: u32=0
+	var a: u32=0
+	for i in 0..<s.len:
+		if i==0 and s[0]==47:
+			d[0]=47
+			p=1
+		if s[i]==47 or i==s.len-1:
+			var end=i
+			if s[i]!=47: end+=1
+			if end>a and (a==0 or end!=a+1 or s[a]!=46):
+				if p!=0 and d[p-1]!=47:
+					d[p]=47
+					p+=1
+				for j in a..<end:
+					d[p]=s[j]
+					p+=1
+			a=i+1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_watch_locale(edit dst: Slice[u8]) -> i64:
+	if dst.len<7: return -1
+	let name=b"strings"
+	for i in 0..<7:
+		dst[i]=name[i]
+	return 7
+
+fn xdw_visit(name: Slice[u8]) -> bool:
+	facets fuel
+	if name.len==0 or name[0]==46: return false
+	if xdw_eq(a: name,b: b"target") or xdw_eq(a: name,b: b"node_modules"): return false
+	return base_validate(s: name)==as_u64(name.len)
+
+// Each file probe updates a seen import or checks the immutable list
+// from the last native build. Return zero for changed and one for same.
+@export_abi
+pub fn xcli_watch_probe(i: u32,update: bool,meta: Slice[u64],edit rows: Slice[u64]) -> i64:
+	if rows.len<2 or rows[0]>as_u64((rows.len-2)/8) or as_u64(i)>=rows[0] or meta.len<6: return -1
+	let p=4+8*i
+	let same=(rows[p]&4)!=0 and xdw_match(rows:,p: p+1,meta:)
+	if update:
+		rows[p]=rows[p]|4
+		for j in 0..<5:
+			rows[p+1+j]=xdw_stamp(meta:,j:)
+	if same: return 1
+	return 0
+
+// Frame is local to one call. A callback may observe paths and
+// change the native watch, or even start a nested rebuild. Slot 1
+// is dirty, 2 is the probe index and 3 counts open directories.
+// Shared words are native-watch presence, surface stamp and locale.
+@export_abi
+pub fn xcli_watch(task,op,kind,imports,native: u32,ok: bool,name: Slice[u8],meta: Slice[u64],edit frame: Slice[u32],edit seen: Slice[u64]) -> u32:
+	facets fuel
+	if frame.len<5 or seen.len<7 or task>3 or op>18 or frame[0]!=op: return 0
+	var next: u32=19
+	if op==0:
+		frame[4]=task
+		frame[1]=0
+		if task==0: next=1
+		else if task==1: next=14
+		else:
+			if task==3: frame[1]=1
+			next=18
+	else if frame[4]!=task: return 0
+	else if op==1:
+		next=3
+		if ok: next=2
+	else if op==2 or op==3 or op==17:
+		frame[1]=0
+		next=18
+	else if op==18:
+		frame[3]=0
+		next=4
+	else if op==4:
+		next=9
+		if ok:
+			frame[3]+=1
+			next=5
+		else if frame[3]!=0: next=5
+	else if op==5:
+		next=5
+		if kind==2: next=8
+		else if kind==1 and xdw_visit(name:): next=6
+	else if op==6:
+		next=5
+		if kind==2: next=4
+		else if kind==1: next=7
+	else if op==7: next=5
+	else if op==8:
+		if frame[3]==0: return 0
+		frame[3]-=1
+		next=9
+		if frame[3]!=0: next=5
+	else if op==9 or op==10:
+		if not ok: frame[1]=1
+		if op==9: frame[2]=0
+		else: frame[2]+=1
+		next=11
+		if frame[2]<imports: next=10
+	else if op==11:
+		if meta.len<6: return 0
+		if not xdw_match(rows: seen,p: 1,meta:): frame[1]=1
+		for j in 0..<5:
+			seen[1+j]=xdw_stamp(meta:,j:)
+		next=12
+	else if op==12 or op==13:
+		if op==12:
+			var locale: u64=0
+			if ok: locale=1
+			if seen[6]!=locale: frame[1]=1
+			seen[6]=locale
+			frame[2]=0
+		else:
+			if not ok: frame[1]=1
+			frame[2]+=1
+		if task==0: next=16
+		else if frame[1]!=0:
+			next=16
+			if seen[0]!=0: next=14
+		else if seen[0]!=0 and frame[2]<native: next=13
+	else if op==14:
+		seen[0]=1
+		next=15
+	else if op==15:
+		if ok: next=15
+		else if task!=1: next=16
+	else if op==16:
+		if task!=0: next=17
+	else: return 0
+	frame[0]=next
+	return next

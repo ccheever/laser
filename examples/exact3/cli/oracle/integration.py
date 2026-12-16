@@ -142,6 +142,9 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     (src/'ops/operations.rs').write_text('pub use crate::catalog::{operations as run, row};\n')
     install_fix(oracle,src)
     shutil.copy(oracle.parent/'dev/oracle/adapter/terminal.rs',src/'ops/dev/terminal.rs')
+    watch=src/'ops/dev/watch.rs'
+    tests=watch.read_text().split('#[cfg(test)]',1)[1]
+    watch.write_text((oracle.parent/'dev/oracle/adapter/watch.rs').read_text()+'\n#[cfg(test)]'+tests)
     feedback=oracle.parent/'feedback/oracle'
     sys.path.insert(0,str(feedback))
     try:
@@ -304,6 +307,8 @@ def compare_suites(oracle, work, tree):
         paths = [p for r in csv.DictReader(f, delimiter='\t') for p in r['paths'].split(',')]
     original=(tree/'cli/src/parse.rs').read_text()
     assert (dest/'cli/src/parse.rs').read_text().endswith(original[original.index('#[cfg(test)]'):])
+    watch=(tree/'cli/src/ops/dev/watch.rs').read_text()
+    assert (dest/'cli/src/ops/dev/watch.rs').read_text().endswith(watch[watch.index('#[cfg(test)]'):])
     fmt=(tree/'cli/src/ops/fmt.rs').read_text()
     assert (dest/'cli/src/ops/fmt.rs').read_text().endswith(fmt[fmt.index('#[cfg(test)]'):])
     check=(tree/'cli/src/ops/check.rs').read_text()
@@ -320,6 +325,7 @@ def compare_suites(oracle, work, tree):
                                'cli/src/help.rs', 'cli/src/lib.rs', 'cli/src/main.rs',
                                'cli/src/ops/check.rs', 'cli/src/ops/check_admit.rs',
                                'cli/src/ops/check_overlays.rs', 'cli/src/ops/dev/terminal.rs',
+                               'cli/src/ops/dev/watch.rs',
                                'cli/src/ops/explain.rs', 'cli/src/ops/feedback/identity.rs',
                                'cli/src/ops/feedback/mod.rs', 'cli/src/ops/feedback/redact.rs',
                                'cli/src/ops/feedback/session.rs',

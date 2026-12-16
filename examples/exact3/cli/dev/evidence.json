@@ -12,11 +12,11 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --target=wasm32 --lean --release --wasm-export laser_xcli_terminal --wasm-export laser_xcli_raw --wasm-export laser_xcli_term_args --wasm-export laser_xcli_term_text --wasm-export laser_test_xcli_term_0 --wasm-export laser_test_xcli_term_1 --wasm-export laser_test_xcli_term_2 --wasm-export laser_test_xcli_term_3 --wasm-export laser_test_xcli_term_4 --wasm-export laser_test_xcli_term_5 --wasm-export laser_test_xcli_term_6 --wasm-export laser_test_xcli_term_7 --wasm-export laser_test_xcli_term_8 --wasm-export laser_test_xcli_term_9 --wasm-export laser_test_xcli_term_10 --wasm-export laser_test_xcli_term_11 --wasm-export laser_test_xcli_term_12 --wasm-export laser_test_xcli_term_13 --wasm-export laser_test_xcli_term_14 --wasm-export laser_test_xcli_term_15 --wasm-export laser_test_xcli_term_16 --wasm-export laser_test_xcli_term_17 --wasm-export laser_test_xcli_term_18 --wasm-export laser_test_xcli_term_19 --wasm-export laser_test_xcli_term_20 --wasm-export laser_test_xcli_term_21 --wasm-export laser_test_xcli_term_22 --wasm-export laser_test_xcli_term_23 --wasm-export laser_test_xcli_term_24 --wasm-export laser_test_xcli_term_25 --wasm-export laser_test_xcli_term_26 --wasm-export laser_test_xcli_term_27 --wasm-export laser_test_xcli_term_28 --wasm-export laser_test_xcli_term_29 --wasm-export laser_test_xcli_term_30 --wasm-export laser_test_xcli_term_31 --wasm-export laser_test_xcli_term_32 --wasm-export laser_test_xcli_term_33 --wasm-export laser_test_xcli_term_34 --wasm-export laser_test_xcli_term_35 --wasm-export laser_test_xcli_term_36 --wasm-export laser_test_xcli_term_37 --wasm-export laser_test_xcli_term_38 --wasm-export laser_test_xcli_term_39 --wasm-export laser_test_xcli_term_40 --wasm-export laser_test_xcli_term_41 --wasm-export laser_test_xcli_term_42 --wasm-export laser_test_xcli_term_43 --wasm-export laser_test_xcli_term_44 --wasm-export laser_test_xcli_term_45 --wasm-export laser_test_xcli_term_46 --wasm-export laser_test_xcli_term_47 --wasm-export laser_test_xcli_term_48 --wasm-export laser_test_xcli_term_49 --wasm-export laser_test_xcli_term_50 --wasm-export laser_test_xcli_term_51 --wasm-export laser_test_xcli_term_52 --wasm-export laser_test_xcli_term_53 --wasm-export laser_test_xcli_term_54 --wasm-export laser_test_xcli_term_55 --wasm-export laser_test_xcli_term_56 --wasm-export laser_test_xcli_term_57 --wasm-export laser_test_xcli_term_58 --wasm-export laser_test_xcli_term_59 --wasm-export laser_test_xcli_term_60 --wasm-export laser_test_xcli_term_61 --wasm-export laser_test_xcli_term_62 --wasm-export laser_test_xcli_term_63 --wasm-export laser_test_xcli_term_64 --wasm-export laser_test_xcli_term_65 --wasm-export laser_test_xcli_term_66 --wasm-export laser_test_xcli_term_67 --wasm-export laser_test_xcli_term_68 --wasm-export laser_test_xcli_term_69 --wasm-export laser_test_xcli_term_70 --wasm-export laser_test_xcli_term_71 --wasm-export laser_test_xcli_term_72 --wasm-export laser_test_xcli_term_73 --wasm-export laser_test_xcli_term_74 --wasm-export laser_test_xcli_term_75 --wasm-export laser_test_xcli_term_76 --wasm-export laser_test_xcli_term_77 --wasm-export laser_test_xcli_term_78 --wasm-export laser_test_xcli_term_79 --wasm-export laser_test_xcli_term_80 --wasm-export laser_test_xcli_term_81 --wasm-export laser_test_xcli_term_82 --wasm-export laser_test_xcli_term_83 --wasm-export laser_test_xcli_term_text_0 --wasm-export laser_test_xcli_term_text_1 --wasm-export laser_test_xcli_term_text_2 --wasm-export laser_test_xcli_term_text_3 --wasm-export laser_test_xcli_term_text_4 --wasm-export laser_test_xcli_term_text_5 --wasm-export laser_test_xcli_term_text_6 --wasm-export laser_test_xcli_term_args_3 --wasm-export laser_test_xcli_term_args_4 --wasm-export laser_test_xcli_term_args_5 --wasm-export laser_test_xcli_term_args_8 --wasm-export laser_test_xcli_term_args_9 --json",
+      "cmd": "$LASER build manual.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_surface_newer_rust --wasm-export laser_xcli_terminal --wasm-export laser_xcli_raw --wasm-export laser_xcli_term_args --wasm-export laser_xcli_term_text --wasm-export laser_xcli_watch_put --wasm-export laser_xcli_observe --wasm-export laser_xcli_watch_keep --wasm-export laser_xcli_watch_retire --wasm-export laser_xcli_watch_equal --wasm-export laser_xcli_watch_path --wasm-export laser_xcli_watch_locale --wasm-export laser_xcli_watch_probe --wasm-export laser_xcli_watch --wasm-export laser_test_xcli_term_0 --wasm-export laser_test_xcli_term_1 --wasm-export laser_test_xcli_term_2 --wasm-export laser_test_xcli_term_3 --wasm-export laser_test_xcli_term_4 --wasm-export laser_test_xcli_term_5 --wasm-export laser_test_xcli_term_6 --wasm-export laser_test_xcli_term_7 --wasm-export laser_test_xcli_term_8 --wasm-export laser_test_xcli_term_9 --wasm-export laser_test_xcli_term_10 --wasm-export laser_test_xcli_term_11 --wasm-export laser_test_xcli_term_12 --wasm-export laser_test_xcli_term_13 --wasm-export laser_test_xcli_term_14 --wasm-export laser_test_xcli_term_15 --wasm-export laser_test_xcli_term_16 --wasm-export laser_test_xcli_term_17 --wasm-export laser_test_xcli_term_18 --wasm-export laser_test_xcli_term_19 --wasm-export laser_test_xcli_term_20 --wasm-export laser_test_xcli_term_21 --wasm-export laser_test_xcli_term_22 --wasm-export laser_test_xcli_term_23 --wasm-export laser_test_xcli_term_24 --wasm-export laser_test_xcli_term_25 --wasm-export laser_test_xcli_term_26 --wasm-export laser_test_xcli_term_27 --wasm-export laser_test_xcli_term_28 --wasm-export laser_test_xcli_term_29 --wasm-export laser_test_xcli_term_30 --wasm-export laser_test_xcli_term_31 --wasm-export laser_test_xcli_term_32 --wasm-export laser_test_xcli_term_33 --wasm-export laser_test_xcli_term_34 --wasm-export laser_test_xcli_term_35 --wasm-export laser_test_xcli_term_36 --wasm-export laser_test_xcli_term_37 --wasm-export laser_test_xcli_term_38 --wasm-export laser_test_xcli_term_39 --wasm-export laser_test_xcli_term_40 --wasm-export laser_test_xcli_term_41 --wasm-export laser_test_xcli_term_42 --wasm-export laser_test_xcli_term_43 --wasm-export laser_test_xcli_term_44 --wasm-export laser_test_xcli_term_45 --wasm-export laser_test_xcli_term_46 --wasm-export laser_test_xcli_term_47 --wasm-export laser_test_xcli_term_48 --wasm-export laser_test_xcli_term_49 --wasm-export laser_test_xcli_term_50 --wasm-export laser_test_xcli_term_51 --wasm-export laser_test_xcli_term_52 --wasm-export laser_test_xcli_term_53 --wasm-export laser_test_xcli_term_54 --wasm-export laser_test_xcli_term_55 --wasm-export laser_test_xcli_term_56 --wasm-export laser_test_xcli_term_57 --wasm-export laser_test_xcli_term_58 --wasm-export laser_test_xcli_term_59 --wasm-export laser_test_xcli_term_60 --wasm-export laser_test_xcli_term_61 --wasm-export laser_test_xcli_term_62 --wasm-export laser_test_xcli_term_63 --wasm-export laser_test_xcli_term_64 --wasm-export laser_test_xcli_term_65 --wasm-export laser_test_xcli_term_66 --wasm-export laser_test_xcli_term_67 --wasm-export laser_test_xcli_term_68 --wasm-export laser_test_xcli_term_69 --wasm-export laser_test_xcli_term_70 --wasm-export laser_test_xcli_term_71 --wasm-export laser_test_xcli_term_72 --wasm-export laser_test_xcli_term_73 --wasm-export laser_test_xcli_term_74 --wasm-export laser_test_xcli_term_75 --wasm-export laser_test_xcli_term_76 --wasm-export laser_test_xcli_term_77 --wasm-export laser_test_xcli_term_78 --wasm-export laser_test_xcli_term_79 --wasm-export laser_test_xcli_term_80 --wasm-export laser_test_xcli_term_81 --wasm-export laser_test_xcli_term_82 --wasm-export laser_test_xcli_term_83 --wasm-export laser_test_xcli_term_text_0 --wasm-export laser_test_xcli_term_text_1 --wasm-export laser_test_xcli_term_text_2 --wasm-export laser_test_xcli_term_text_3 --wasm-export laser_test_xcli_term_text_4 --wasm-export laser_test_xcli_term_text_5 --wasm-export laser_test_xcli_term_text_6 --wasm-export laser_test_xcli_term_args_3 --wasm-export laser_test_xcli_term_args_4 --wasm-export laser_test_xcli_term_args_5 --wasm-export laser_test_xcli_term_args_8 --wasm-export laser_test_xcli_term_args_9 --wasm-export laser_test_xcli_watch_seq0 --wasm-export laser_test_xcli_watch_seq1 --wasm-export laser_test_xcli_watch_seq2 --wasm-export laser_test_xcli_watch_seq3 --wasm-export laser_test_xcli_watch_seq4 --wasm-export laser_test_xcli_watch_seq5 --wasm-export laser_test_xcli_watch_seq6 --wasm-export laser_test_xcli_watch_seq7 --wasm-export laser_test_xcli_watch_seq8 --wasm-export laser_test_xcli_watch_seq9 --wasm-export laser_test_xcli_watch_seq10 --wasm-export laser_test_xcli_watch_seq11 --wasm-export laser_test_xcli_watch_seq12 --wasm-export laser_test_xcli_watch_seq13 --wasm-export laser_test_xcli_watch_seq14 --wasm-export laser_test_xcli_watch_seq15 --wasm-export laser_test_xcli_watch_seq16 --wasm-export laser_test_xcli_watch_seq17 --wasm-export laser_test_xcli_watch_entry0 --wasm-export laser_test_xcli_watch_entry1 --wasm-export laser_test_xcli_watch_entry2 --wasm-export laser_test_xcli_watch_entry3 --wasm-export laser_test_xcli_watch_entry4 --wasm-export laser_test_xcli_watch_entry5 --wasm-export laser_test_xcli_watch_entry6 --wasm-export laser_test_xcli_watch_entry7 --wasm-export laser_test_xcli_watch_entry8 --wasm-export laser_test_xcli_watch_order --wasm-export laser_test_xcli_watch_ops0 --wasm-export laser_test_xcli_watch_ops1 --wasm-export laser_test_xcli_watch_ops2 --wasm-export laser_test_xcli_watch_ops3 --wasm-export laser_test_xcli_watch_ops4 --wasm-export laser_test_xcli_watch_ops5 --json",
       "exit": 0
     },
     {
-      "cmd": "node ./dev/oracle/wasm.mjs 96",
+      "cmd": "node ./dev/oracle/wasm.mjs 130",
       "exit": 0
     },
     {
@@ -30,6 +30,42 @@
     {
       "cmd": "$WORK/terminal_cases",
       "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release -p exact-cli --lib --message-format=json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/watch_cases.rs @flags -L . -lstatic=manual -o watch_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/watch_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
     },
     {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
@@ -49,13 +85,13 @@
     }
   ],
   "lean": {
-    "approved": 104,
-    "residual": 46,
+    "approved": 217,
+    "residual": 189,
     "modules": 2
   },
   "tests": {
     "ok": true,
-    "passed": 96,
+    "passed": 130,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -65,7 +101,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 3408.508,
+    "elapsed_ms": 5336.754,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -456,6 +492,142 @@
           {
             "name": "test_xcli_term_args_9",
             "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq12",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq13",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq14",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq15",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq16",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_seq17",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_entry8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_ops0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_ops1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_ops2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_ops3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_ops4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_watch_ops5",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -465,12 +637,17 @@
     ]
   },
   "wasm32": {
-    "calls": 711,
-    "approved": 218,
-    "residual": 48
+    "calls": 1071,
+    "approved": 442,
+    "residual": 216
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "terminal": 13392,
+  "watch": {
+    "embedded": 2,
+    "sequences": 18,
+    "steps": 247
+  },
   "mutations": [
     "stdin",
     "ci",
@@ -485,6 +662,23 @@
     "trim",
     "truncated",
     "lossy",
-    "failure"
+    "failure",
+    "file change",
+    "surface",
+    "directory",
+    "save during build",
+    "ignored package",
+    "bad filename",
+    "manual",
+    "fallback",
+    "refresh",
+    "capture",
+    "stamp",
+    "child order",
+    "target",
+    "retirement",
+    "missing",
+    "walked",
+    "dot"
   ]
 }

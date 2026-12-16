@@ -50,4 +50,51 @@ for(const op of [0,3,4,5])for(const ok of [0,1])for(const yes of [0,1]){
         calls++
     }
 }
+function put(i,s){
+    const b=Buffer.from(s)
+    b.copy(m,start(i))
+    return view(i,b.length)
+}
+function words(i,values){
+    for(const [j,v] of values.entries())m.writeBigUInt64LE(BigInt(v),start(i)+8*j)
+    return view(i,values.length)
+}
+function num(result,expected){
+    assert.equal(result,0)
+    assert.equal(Number(m.readBigInt64LE(base)),expected)
+    calls++
+}
+function flag(result,expected){
+    assert.equal(result,0)
+    assert.equal(Boolean(m[base]),expected)
+    calls++
+}
+for(const [s,path] of [['',''],['/','/'],['.','.'],['./','.' ],['//p/./q//','/p/q'],['/foo/../b','/foo/../b'],['a///b/./..','a/b/..'],['/.../.x','/.../.x'],['./abc','./abc']]){
+    for(let n=0;n<=s.length+1;n++){
+        m[start(1)+n]=233
+        num(k.laser_xcli_watch_path(put(0,s),view(1,n),base),n<s.length?-1:path.length)
+        if(n>=s.length)assert.equal(m.toString('utf8',start(1),start(1)+path.length),path)
+        assert.equal(m[start(1)+n],233)
+    }
+}
+for(const [fn,s] of [[k.laser_xcli_watch_locale,'strings'],[k.laser_cli_surface_newer_rust,'.shells/surfaces.json']]){
+    for(let n=0;n<=s.length+1;n++){
+        num(fn(view(0,n),base),n<s.length?-1:s.length)
+        if(n>=s.length)assert.equal(m.toString('utf8',start(0),start(0)+s.length),s)
+    }
+}
+for(const length of [0,1,2,9,10,11,18])for(const n of [0,1,2,3])for(const tag of [0,1,2,3]){
+    const data=Array(length).fill(0)
+    const target=words(0,data),names=view(1,n),meta=words(2,[1,2,3,1,0,1])
+    const expected=length<2||tag>2?-3:length<10?-1:n<2?-2:0
+    m[start(1)+n]=233
+    num(k.laser_xcli_watch_put(tag,put(3,'/f'),meta,target,names,base),expected)
+    assert.equal(m[start(1)+n],233)
+    if(expected<0)assert(m.subarray(start(0),start(0)+8*length).every(x=>!x))
+    flag(k.laser_xcli_observe(tag,1,target,base),tag>0 && tag<=2 && length>=2)
+}
+for(const len of [0,1,5,6])for(const i of [0,1]){
+    const meta=words(1,Array(len).fill(0))
+    num(k.laser_xcli_watch_probe(i,1,meta,words(0,[1,0,0,0,1,0,0,0,0,0]),base),i||len<6?-1:0)
+}
 console.log(calls)

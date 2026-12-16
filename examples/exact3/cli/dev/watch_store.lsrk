@@ -1,0 +1,118 @@
+// The first two words count rows and name bytes. Sorted rows hold
+// name start and length, two target bits and a captured bit followed
+// by five stamp words. A slot without a captured bit is distinct from
+// a captured path which does not exist. All lifetimes belong to a run.
+fn xdw_valid(rows: Slice[u64],names: Slice[u8]) -> bool:
+	return rows.len>=2 and rows[0]<=as_u64((rows.len-2)/8) and rows[1]<=as_u64(names.len)
+
+fn xdw_find(rows: Slice[u64],names,key: Slice[u8]) -> u32:
+	facets fuel
+	var a: u32=0
+	var b=as_u32(rows[0])
+	while a<b:
+		let m=a+(b-a)/2
+		if cli_publish_before(a: names.tail(as_u32(rows[2+8*m])).take(as_u32(rows[3+8*m])),b: key): a=m+1
+		else: b=m
+	return a
+
+fn xdw_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+// Host metadata uses kind, length, inode, mtime tag, seconds and
+// nanoseconds. A directory is identified only by existence and inode.
+fn xdw_stamp(meta: Slice[u64],j: u32) -> u64:
+	if meta[0]==0: return 0
+	if j==2: return meta[2]
+	if meta[0]==2:
+		if j==0: return 1
+		return 0
+	if j==0: return 1+meta[3]
+	if j==1: return meta[1]
+	if meta[3]==0: return 0
+	return meta[j+1]
+
+fn xdw_match(rows: Slice[u64],p: u32,meta: Slice[u64]) -> bool:
+	for j in 0..<5:
+		if rows[p+j]!=xdw_stamp(meta:,j:): return false
+	return true
+
+// Return -1 for row storage, -2 for name storage, -3 for a bad
+// descriptor. A short buffer does not change any published word.
+// Target zero inserts a captured file or provider observation.
+@export_abi
+pub fn xcli_watch_put(target: u32,key: Slice[u8],meta: Slice[u64],edit rows: Slice[u64],edit names: Slice[u8]) -> i64:
+	facets fuel
+	if target>2 or not xdw_valid(rows:,names:) or (target==0 and meta.len<6): return -3
+	let count=as_u32(rows[0])
+	let i=xdw_find(rows:,names:,key:)
+	let p=2+8*i
+	if i==count or not xdw_eq(a: names.tail(as_u32(rows[2+8*i])).take(as_u32(rows[3+8*i])),b: key):
+		let end=2+8*count
+		if rows.len-end<8: return -1
+		let off=as_u32(rows[1])
+		if key.len>names.len-off: return -2
+		for j in 0..<end-p:
+			rows[end+7-j]=rows[end-1-j]
+		for j in 0..<key.len:
+			names[off+j]=key[j]
+		rows[p]=as_u64(off)
+		rows[p+1]=as_u64(key.len)
+		for j in 2..<8:
+			rows[p+j]=0
+		rows[0]+=1
+		rows[1]+=as_u64(key.len)
+	if target==0:
+		for j in 0..<5:
+			rows[p+3+j]=xdw_stamp(meta:,j:)
+		rows[p+2]=4
+	else: rows[p+2]=rows[p+2]|as_u64(target)
+	return as_i64(i)
+
+// Begin an observation by clearing just the completed target's
+// membership. Defer retirement until the new edges have arrived.
+@export_abi
+pub fn xcli_observe(target: u32,complete: bool,edit rows: Slice[u64]) -> bool:
+	if target<1 or target>2 or rows.len<2 or rows[0]>as_u64((rows.len-2)/8): return false
+	if complete:
+		for i in 0..<as_u32(rows[0]):
+			let p=4+i*8
+			rows[p]=rows[p]&(7-as_u64(target))
+	return true
+
+@export_abi
+pub fn xcli_watch_keep(absolute: bool,key,surface: Slice[u8],rows: Slice[u64],names: Slice[u8]) -> bool:
+	facets fuel
+	if not absolute or xdw_eq(a: key,b: surface) or not xdw_valid(rows:,names:): return false
+	let i=xdw_find(rows:,names:,key:)
+	return i==as_u32(rows[0]) or not xdw_eq(a: names.tail(as_u32(rows[2+8*i])).take(as_u32(rows[3+8*i])),b: key)
+
+// Compact through disjoint storage. Only the active union survives.
+@export_abi
+pub fn xcli_watch_retire(src: Slice[u64],data: Slice[u8],edit rows: Slice[u64],edit names: Slice[u8]) -> bool:
+	if not xdw_valid(rows: src,names: data) or rows.len<2+8*as_u32(src[0]) or as_u64(names.len)<src[1]: return false
+	var count: u32=0
+	var used: u32=0
+	for i in 0..<as_u32(src[0]):
+		let p=2+i*8
+		if (src[p+2]&3)!=0:
+			let key=data.tail(as_u32(src[2+8*i])).take(as_u32(src[3+8*i]))
+			let q=2+count*8
+			rows[q]=as_u64(used)
+			for j in 1..<8:
+				rows[q+j]=src[p+j]
+			for j in 0..<key.len:
+				names[used+j]=key[j]
+			used+=key.len
+			count+=1
+	rows[0]=as_u64(count)
+	rows[1]=as_u64(used)
+	return true
+
+@export_abi
+pub fn xcli_watch_equal(a,b: Slice[u64],an,bn: Slice[u8]) -> bool:
+	if not xdw_valid(rows: a,names: an) or not xdw_valid(rows: b,names: bn) or a[0]!=b[0]: return false
+	for i in 0..<as_u32(a[0]):
+		if not xdw_eq(a: an.tail(as_u32(a[2+8*i])).take(as_u32(a[3+8*i])),b: bn.tail(as_u32(b[2+8*i])).take(as_u32(b[3+8*i]))): return false
+		for j in 5..<10:
+			if a[8*i+j]!=b[8*i+j]: return false
+	return true

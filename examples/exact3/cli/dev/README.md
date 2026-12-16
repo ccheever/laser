@@ -31,3 +31,19 @@ restores, 6 registers the hook, 7 invokes the callback and 8 and 9
 read the two environment flags. Returns 10 through 13 mean finished,
 failed, interactive and noninteractive. Zero rejects a bad completion.
 The host owns the child process, hook, mode bytes and callback result.
+
+## Watch
+
+xcli_watch owns the frame for new, native refresh, ordinary rebuild
+and manual rebuild. The host runs the directory operations in order
+and holds live handles until K requests close. xcli_watch_put orders
+the name and stamp rows. Each has a web bit, a native bit and an
+independent captured bit. xcli_observe clears one target on complete
+observations. xcli_watch_retire compacts only the remaining union.
+xcli_watch_probe checks the previous stamp before an update.
+A pending frame stays on the caller's stack during a build callback,
+so a nested observe can replace the union without invalidating a loan.
+
+The current adapter is tested with Unix paths. See research.md for
+the provider and path limitations. The watcher does not claim the
+publication tests until those inputs run with the integrated server.

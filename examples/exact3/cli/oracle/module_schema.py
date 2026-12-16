@@ -28,6 +28,9 @@ def select(folder,containment=None,debug_only=False):
     if folder.name=='keys':
         files=['common','rom','rows']
         todo={'sc_spelling','sc_row_id','sc_group','sc_ci','sc_by_id'}
+    if folder.name=='contract_surface':
+        files=['surface']
+        todo={'cli_surface_newer_rust','cli_publish_before'}
     if debug_only:
         todo={'ms_debug'}
     paths=[folder/(s+'.lsrk') for s in files]

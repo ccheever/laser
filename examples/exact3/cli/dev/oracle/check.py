@@ -2,7 +2,8 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['dev/oracle','oracle','fix/oracle']
-import run, batch, terminal
+import run, batch, terminal, watch
+from module_schema import select
 group=Path('dev').resolve()
 oracle=group/'oracle'
 w=run.work
@@ -15,11 +16,13 @@ def source():
         header+='from "'+mod+'" import '+', '.join(names)+'\n'
     for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,w)
     folder=Path(os.environ.get('KMUTATE_ROOT','.'))/'dev'
-    return header+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
+    return header+select(group/'vendor/contract_surface')[1]+'\n'+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
 
 def main():
     body=source()
-    tests=terminal.replay(oracle)
+    guard=terminal.replay(oracle)
+    watch_tests=watch.replay(oracle)
+    tests=guard+watch_tests
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -37,12 +40,14 @@ def main():
     if mode in ('all','bench'):
         report['rustc']=run.run('rustc','--version').strip()
         report['terminal']=terminal.compare(run,w,oracle)
+        report['watch']=watch.compare(run,w,oracle)
         print('Transcripts',report['terminal'],flush=True)
     if mode=='bench':
         import cost
         cost.measure(w,oracle,report,'terminal_cases',10000)
+        cost.measure(w,oracle,report,'watch_cases',150)
     if mode=='all':
-        report['mutations']=terminal.mutations(run,batch,body,tests)
+        report['mutations']=terminal.mutations(run,batch,body,guard)+watch.mutations(run,batch,body,watch_tests)
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

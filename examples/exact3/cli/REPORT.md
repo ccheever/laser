@@ -2,6 +2,19 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 22:01 Pacific
+
+Watch is partial at rung 2. The controller matched two private tests
+and 247 edits across 18 sequences. The dev suite passed 130 tests
+per backend, 1,071 Wasm calls and 31 directed mutations. The Rust
+macOS provider and the remaining path cases are in dev/research.md.
+The preview server and command runner remain.
+
+The first 007 integration exposed incorrect defaults for missing TOML
+booleans. The adapter failed hosts.rs:90 and the dev unsupported-host
+test in addition to fixtures.rs. See research.md for the K fix and
+the two byte-for-byte generated table checks. Rung 3 remains blocked.
+
 ## December 15, 21:48 Pacific
 
 The terminal guard moved to rung 2. Its 13,392 simulated transcripts
@@ -242,9 +255,9 @@ reader changes. This is not a shipping replacement.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 11 | 5,878 | 3 source files and 8 Rust test files |
+| 0 | 10 | 5,546 | 2 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 52 | 12,838 | Twenty-six complete sources, ten partial sources and sixteen replayed test files |
+| 2 | 53 | 13,170 | Twenty-six complete sources, eleven partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
