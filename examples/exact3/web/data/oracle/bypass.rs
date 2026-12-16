@@ -14,6 +14,8 @@ fn main(){
             assert_eq!(k::$name($($arg),*).unwrap(),$want,"control {}",stringify!($name));
             SKIP.store(number,Ordering::SeqCst);
             assert_ne!(k::$name($($arg),*).unwrap(),$want,"bypass {}",stringify!($name));
+            SKIP.store(number+1000,Ordering::SeqCst);
+            assert_ne!(k::$name($($arg),*).unwrap(),$want,"replacement {}",stringify!($name));
             println!("{}",stringify!($name));
         }}
     }
@@ -52,7 +54,7 @@ fn main(){
     probe!(web_data_file(b"x",&mut [0]) == 1);
     probe!(web_data_location(&[255],1,1,&mut [0;3]) == 2);
     probe!(web_data_evaluator(true,false,false) == 1);
-    probe!(web_data_fix(b"toolchain.x") == 1);
+    probe!(web_data_report(b"x",b"source",b"msg",&[],&mut [],&mut [],&mut [],&mut [],&mut [],&mut []) == -1);
     probe!(web_data_protocol_message(true,b"x",&mut []) == -1);
     probe!(web_data_rust_specialize(b"x",true,true,&mut [],&mut [0]) == 1);
     probe!(web_data_refusal(b"{}",&mut [0;2],&mut [0;2],&mut [0;6]) == 2);

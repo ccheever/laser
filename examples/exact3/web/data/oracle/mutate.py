@@ -16,6 +16,7 @@ def subset(target):
     items={}
     for name in Path('order').read_text().splitlines():
         items.update(definitions(Path(name).read_text()))
+    items.update(definitions(Path("diagnostic.lsrk").read_text()))
     items.update(definitions((Path(os.environ['WEB_SHARED'])/'types.lsrk').read_text()))
     items.update(definitions(cases()))
     local=set(definitions(Path(target).read_text()))
@@ -40,6 +41,10 @@ def subset(target):
         prefix+=Path('files.lsrk').read_text().splitlines()[0]+'\n'
         shared=Path(os.environ['WEB_SHARED'])/'shared/file_map.lsrk'
         (Path(os.environ['TMPDIR'])/'file_map.lsrk').write_bytes(shared.read_bytes())
+    if 'dg_run' in set(re.findall(r'\b\w+\b',' '.join(items[n] for n in chosen))):
+        import diagnostic
+        prefix+='from "diag.lsrk" import dg_run\n'
+        diagnostic.provider(Path(os.environ['TMPDIR']))
     return prefix+'\n'.join(v for k,v in items.items() if k in chosen)+'\n'
 
 

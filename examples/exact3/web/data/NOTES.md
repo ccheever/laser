@@ -27,3 +27,19 @@ both maps and appends the module assets to the publication map. The
 published flat format covers the three uses. Paths are UTF-8 Rust
 strings and content bytes are opaque. Rust still owns module resolution,
 OXC, file reads, bundling, export sets and the final plan assignment.
+
+The diagnostics package exposes dg_run and dg_in_text. DgState, DgRange,
+dg_new, dg_append, dg_set and dg_range are private. There is no diagnostic
+module in shared/ or in the web vendor resolver. For the combined build
+please stage the diagnostic owner's oracle/join.py output as diag.lsrk
+with only dg_run and dg_in_text public and its local base_Decimal and
+base_Width names isolated. Then include data/diagnostic.lsrk after data's
+order. oracle/diagnostic.py implements this staging in the data check.
+Otherwise the two roots conflict on base ABI symbols and record names.
+
+The evaluator uses base_pull and base_unquote on objects and sequences.
+Base lacks a typed serde error renderer and an unbounded IgnoredAny
+reader. Rust still renders malformed responses and handles compatibility
+cases beyond base's depth and number limits. The diagnostic bridge needs
+a typed Diagnostic and Range transport to replace serde conversion at the
+Rust boundary. Plan and source-map access remain host dependencies.

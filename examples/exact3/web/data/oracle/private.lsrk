@@ -617,6 +617,7 @@ pub fn test_web_data_files() -> bool:
 	if web_data_files(current: first, incoming: second, edit dst: dst.as_mut_slice())!=20: return false
 	if not dst.as_slice().eq_at(0,sorted): return false
 	if web_data_files(current: first, incoming: second, edit dst: short.as_mut_slice())!=-1: return false
+	if short[0]!=0: return false
 	if web_data_files(current: b"", incoming: second, edit dst: dst.as_mut_slice())!=20: return false
 	if not dst.as_slice().eq_at(0,sorted): return false
 	if web_data_files(current: first, incoming: b"", edit dst: dst.as_mut_slice())!=10: return false
@@ -624,3 +625,48 @@ pub fn test_web_data_files() -> bool:
 	if web_data_files(current: first.take(9), incoming: b"", edit dst: dst.as_mut_slice())!=-3: return false
 	if web_data_files(current: first, incoming: second.take(19), edit dst: dst.as_mut_slice())!=-3: return false
 	return web_data_files(current: b"", incoming: b"", edit dst: dst.as_mut_slice())==0
+
+pub fn test_web_data_refusal_fields() -> bool:
+	var scratch: FixedArray[u8,32]=fixed_new()
+	var text: FixedArray[u8,3]=fixed_new()
+	var fields: FixedArray[u32,6]=fixed_new()
+	let extra=b"{\x22x\x22:[null,{\x22id\x22:9}],\x22id\x22:\x22i\x22,\x22x\x22:0,\x22detail\x22:\x22d\x22}"
+	if web_data_refusal(line: extra, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if fields[4]!=PLAN_NONE or not text.as_slice().eq_at(0,b"id"): return false
+	let seq=b"[\x22i\x22,\x22d\x22,\x22s\x22]"
+	if web_data_refusal(line: seq, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if not text.as_slice().eq_at(0,b"ids") or fields[4]!=2 or fields[5]!=1: return false
+	let nil=b"[\x22i\x22,\x22d\x22,null]"
+	if web_data_refusal(line: nil, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=0 or fields[4]!=PLAN_NONE: return false
+	let short=b"[\x22i\x22,\x22d\x22]"
+	if web_data_refusal(line: short, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
+	let long=b"[\x22i\x22,\x22d\x22,null,null]"
+	if web_data_refusal(line: long, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
+	let bad=b"{\x22x\x22:[{"
+	return web_data_refusal(line: bad, edit scratch: scratch.as_mut_slice(), edit decoded: text.as_mut_slice(), edit fields: fields.as_mut_slice())==2
+
+pub fn test_web_data_diagnostic() -> bool:
+	facets fuel
+	var nodes: FixedArray[u64,1024]=fixed_new()
+	var pool: FixedArray[u8,2048]=fixed_new()
+	var a: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var fix: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=web_data_report(id: b"web.rust-bake-tool", source: b"compute", detail: b"missing", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	let rec=dst.as_slice().take(as_u32(n))
+	if base_find(s: rec, needle: b"App source compute: missing", start: 0)<0: return false
+	if base_find(s: rec, needle: b"web/README.md#refusals", start: 0)<0: return false
+	if base_find(s: rec, needle: b"Build exact-web-bake beside exact", start: 0)<0: return false
+	let range=b"{\x22file\x22:\x22x\x22,\x22start\x22:0,\x22end\x22:0,\x22line\x22:1,\x22column\x22:1}"
+	let m=web_data_report(id: b"toolchain.x", source: b"s", detail: b"d", position: range, edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if m<=0: return false
+	let with_range=dst.as_slice().take(as_u32(m))
+	if base_find(s: with_range, needle: range, start: 0)<0: return false
+	if base_find(s: with_range, needle: b"pinned toolchain release", start: 0)<0: return false
+	let k=web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if k<=0 or base_find(s: dst.as_slice().take(as_u32(k)), needle: b"value-only source", start: 0)<0: return false
+	var small: FixedArray[u8,1]=fixed_new()
+	if web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: small.as_mut_slice())!=-1: return false
+	return web_data_doc(record_bytes: b"{}", edit dst: dst.as_mut_slice())==-2 and web_data_diag_error(4294967296)==-2

@@ -55,6 +55,8 @@ def native(work,stage):
     stage['list_diagnostics']=limits['matched']
     stage['generated']=limits['generated']
     stage['early_returns_refused']=bypass['refused']
+    stage['replaced_answers_refused']=bypass['replaced']
+    assert bypass['replaced']==bypass['refused']
     stage['cargo_artifacts']=limits['artifacts']
     assert stage['generated'] and min(stage['generated'].values())>=1_000_000
     probes=re.findall(r'probe!\((web_\w+)',Path('oracle/bypass.rs').read_text())

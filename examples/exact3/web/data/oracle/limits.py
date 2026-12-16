@@ -19,12 +19,16 @@ def compare(work,rust):
     plan=(src/'app_data_rust_plan.rs').read_text()
     esm=(src/'app_data_esm.rs').read_text()
     events=(src/'events.rs').read_text()
+    evaluator=(src/'app_data_rust.rs').read_text()
+    fragment=evaluator[evaluator.index('    let mut d = Diagnostic::new('):evaluator.index('pub(super) fn specialize(')]
+    fragment=fragment.replace('crate::provenance::declared(map, at, app).ok().flatten()', 'range')
     readers=work/'original_readers.rs'
     readers.write_text(plan[plan.index('#[derive(Debug, serde'):plan.index('impl Refusal')]+
         esm[esm.index('const FORBIDDEN_GLOBALS:'):esm.index('#[derive(Clone, Default)]')]+
         esm[esm.index('fn is_forbidden_prop_name('):esm.index('fn is_math_ident(')]+
         esm[esm.index('fn apply_edits('):esm.index('pub(crate) fn source_arguments(')]+
         esm[esm.index('pub(crate) fn wire('):esm.index('/// Check that all `app.ts` resource rows')]+
+        'fn original_diagnostic(error:Refusal,source:&str,range:Option<exact_diag::Range>)->Box<exact_diag::Diagnostic>{use exact_diag::{Applicability,Class,Diagnostic,Fix,Id,Severity};'+fragment+
         'mod active {pub mod events {'+events[events.index('pub(crate) fn replace_once('):
         events.index('/// The runner appends carried values')]+ '}}')
     example=work/'linked/web/examples/web_data_comparison.rs'
@@ -49,7 +53,7 @@ def compare(work,rust):
             'archive_sha256':digest,'matched':n}
     assert matched>=1_000_000
     report['generated']={fn:matched for fn in ['reads','rust_specialize','refusal','location','file','apply_edits','conforms',
-        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs','files']}
+        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs','files','report']}
     (work/'limits.json').write_text(json.dumps(report)+'\n')
     return n
 

@@ -9,5 +9,6 @@ pub fn web_data_files(current, incoming: Slice[u8], edit dst: Slice[u8]) -> i64:
 	var bytes: Arena[u8]=arena_new(0)
 	if not web_files_load(edit index:, edit bytes:, flat: current): return -3
 	if not web_files_load(edit index:, edit bytes:, flat: incoming): return -3
-	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+	let size=web_files_stored_len(index:)
+	if size>as_u64(dst.len): return -1
 	return web_files_store(index:, bytes:, edit dst:)

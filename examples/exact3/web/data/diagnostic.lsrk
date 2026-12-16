@@ -1,0 +1,56 @@
+from "diag.lsrk" import dg_run
+
+// dg_run's typed record has a final doc field followed by consequences.
+// Override the default anchor only for the web refusals with their own doc.
+fn web_data_doc(record_bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let key=b",\x22doc\x22:"
+	if record_bytes.len<key.len: return -2
+	var end=record_bytes.len-key.len
+	while end>0:
+		if record_bytes.eq_at(end,key):
+			let n=web_data_emit(edit dst:, at: 0, part: record_bytes.take(end))
+			return web_data_emit(edit dst:, at: n, part: b",\x22doc\x22:\x22web/README.md#refusals\x22,\x22consequences\x22:[]}")
+		end-=1
+	return -2
+
+fn web_data_command(choice: u32, edit nodes: Slice[u64], edit pool: Slice[u8], edit fix: Slice[u8]) -> u64:
+	facets fuel
+	if choice==1:
+		return dg_run(op: 38, s: b"[\x22Check the app\xe2\x80\x99s pinned toolchain release\x22,\x22none\x22]", aux: b"[\x22exact\x22,\x22update\x22,\x22--check\x22]", edit t: nodes, edit b: pool, edit dst: fix)
+	if choice==2:
+		return dg_run(op: 38, s: b"[\x22Build exact-web-bake beside exact\x22,\x22none\x22]", aux: b"[\x22cargo\x22,\x22build\x22,\x22--release\x22,\x22-p\x22,\x22exact-web-bake\x22]", edit t: nodes, edit b: pool, edit dst: fix)
+	return dg_run(op: 38, s: b"[\x22Use a checked value-only source with fixed publication arguments, then rebuild\x22,\x22none\x22]", aux: b"[\x22exact\x22,\x22--static-web\x22,\x22build\x22,\x22<app>\x22,\x22--out\x22,\x22<directory>\x22]", edit t: nodes, edit b: pool, edit dst: fix)
+
+// Construct a Diagnostic through exact-diag's public operations. The caller
+// lends scratch and retries the entire transaction on a capacity failure.
+@export_abi
+pub fn web_data_report(id, source, detail, position: Slice[u8], edit nodes: Slice[u64], edit pool: Slice[u8], edit a: Slice[u8], edit b: Slice[u8], edit fix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let q=base_quote(s: id, edit dst: fix)
+	if q<0: return q
+	var z=web_data_emit(edit dst: a, at: 0, part: b"[")
+	z=web_data_emit(edit dst: a, at: z, part: fix.take(as_u32(q)))
+	z=web_data_emit(edit dst: a, at: z, part: b",\x22finding\x22,\x22error\x22]")
+	if z<0: return -1
+	var n=web_data_emit(edit dst: b, at: 0, part: b"App source ")
+	n=web_data_emit(edit dst: b, at: n, part: source)
+	n=web_data_emit(edit dst: b, at: n, part: b": ")
+	n=web_data_emit(edit dst: b, at: n, part: detail)
+	if n<0: return -1
+	let m=dg_run(op: 23, s: a.take(as_u32(z)), aux: b.take(as_u32(n)), edit t: nodes, edit b: pool, edit dst:)
+	if m>as_u64(dst.len): return web_data_diag_error(m)
+	let lost=dg_run(op: 31, s: dst.take(as_u32(m)), aux: b"\x22No site is published.\x22", edit t: nodes, edit b: pool, edit dst: a)
+	if lost>as_u64(a.len): return web_data_diag_error(lost)
+	let f=web_data_command(choice: web_data_fix(id), edit nodes:, edit pool:, edit fix:)
+	if f>as_u64(fix.len): return web_data_diag_error(f)
+	let fixed=dg_run(op: 36, s: a.take(as_u32(lost)), aux: fix.take(as_u32(f)), edit t: nodes, edit b: pool, edit dst: b)
+	if fixed>as_u64(b.len): return web_data_diag_error(fixed)
+	if position.len==0: return web_data_doc(record_bytes: b.take(as_u32(fixed)), edit dst:)
+	let at=dg_run(op: 30, s: b.take(as_u32(fixed)), aux: position, edit t: nodes, edit b: pool, edit dst: a)
+	if at>as_u64(a.len): return web_data_diag_error(at)
+	return web_data_doc(record_bytes: a.take(as_u32(at)), edit dst:)
+
+fn web_data_diag_error(n: u64) -> i64:
+	if n==0xffffffffffffffff: return -1
+	return -2

@@ -44,7 +44,8 @@ def install(web,replace,part):
     s=p.read_text().replace('use super::rust_plan','use super::k;\nuse super::rust_plan')
     s=replace(s,'    let mut child = evaluator(app)?','    let mut response = output.stdout',part('invoke'))
     s=replace(s,'    let mut response = output.stdout','    let plan = exact_plan::Plan::decode',part('protocol'))
-    s=s.replace('if d.id.starts_with("toolchain.") {','if k::web_data_fix(d.id.as_bytes()).unwrap()==1 {').replace('if d.id == "web.rust-bake-tool" {','if k::web_data_fix(d.id.as_bytes()).unwrap()==2 {')
+    s=replace(s,'    let mut d = Diagnostic::new(', 'pub(super) fn specialize(',part('report'))
+    s=s.replace('use exact_diag::{Applicability, Class, Diagnostic, Fix, Id, Severity};','use exact_diag::Diagnostic;')
     s=s.replace('if let Some(executable) = std::env::var_os("EXACT_WEB_BAKE") {','''let explicit=std::env::var_os("EXACT_WEB_BAKE");
     let root=std::env::var_os("EXACT_TOOLCHAIN_ROOT");
     let choice=k::web_data_evaluator(explicit.is_some(),cfg!(feature="packed-toolchain"),root.is_some()).unwrap();

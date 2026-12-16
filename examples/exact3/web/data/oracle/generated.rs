@@ -142,17 +142,23 @@ fn generated() {
         check_digest(&digest,r&7!=1,r&7!=2);
         let s=format!("a\\{r}\n\t🙂{}\0é",char::from_u32(r%0x110000).unwrap_or('x'));
         let text=serde_json::to_string(&s).unwrap();
-        let mut line=match i%8 {
+        let mut line=match i%14 {
             0=>format!("{{\"id\":{text},\"detail\":\"\"}}"),
             1=>format!("{{\"source\":null,\"id\":{text},\"detail\":{text}}}"),
             2=>format!("{{\"detail\":{text},\"source\":{text},\"id\":\"x\"}}"),
             3=>format!("{{\"id\":{text},\"detail\":9}}"),
             4=>format!("{{\"id\":{text},\"id\":{text}}}"),
             5=>format!("{{\"id\":{text},\"detail\":[[null]]}}"),
+            8=>format!("[{text},\"details\",null]"),
+            9=>format!("[{text},{text},{text}]"),
+            10=>format!("[{text},{text}]"),
+            11=>format!("{{\"ignored\":[null,{{\"id\":2}}],\"id\":{text},\"detail\":\"ok\"}}"),
+            12=>format!("{{\"detail\":{text},\"x\":true,\"x\":123,\"id\":{text}}}"),
+            13=>format!("[{text},{text},null,0]"),
             _=>format!("{{\"i\\u0064\":{text},\"detail\":{text}}}")
         }.into_bytes();
-        if i%8==6 {let j=1+(r as usize%(line.len()-2));line[j]=i as u8}
-        if i%8==7 {line.truncate((r as usize)%line.len())}
+        if i%14==6 {let j=1+(r as usize%(line.len()-2));line[j]=i as u8}
+        if i%14==7 {line.truncate((r as usize)%line.len())}
         check_refusal(&line);
         let l=if r%19==1 {u32::MAX}else{r%6};
         let col=if r%17==1 {u32::MAX}else{(r>>8)%28};
@@ -175,6 +181,7 @@ fn generated() {
         registry(&s,r,&wire);
         resource_inputs(r);
         file_maps(r,&bytes[..n]);
+        report(r,&s);
         done+=1;
     }
     println!("{done}");
@@ -386,4 +393,18 @@ fn file_maps(r:u32,data:&[u8]) {
     let mut out=vec![0;expected.len()];
     let n=k::web_data_files(&flat[0],&flat[1],&mut out).unwrap();
     assert_eq!((n,out),(expected.len() as i64,expected),"files={flat:?}");
+}
+
+fn report(r:u32,detail:&str) {
+    let id=match r%4 {0=>"toolchain.x",1=>"web.rust-bake-tool",2=>"web.rust-bake",_=>detail};
+    let source=if r%3==0 {detail}else{"load"};
+    let error=Refusal{id:id.into(),detail:detail.into(),source:None};
+    let range=(r&1==0).then(||exact_diag::Range::in_text("file",detail,1,3));
+    let position=range.as_ref().map(|v|serde_json::to_vec(v).unwrap()).unwrap_or_default();
+    let want=original_diagnostic(error,source,range);
+    let mut dst=[0;2048];
+    let n=k::web_data_report(id.as_bytes(),source.as_bytes(),detail.as_bytes(),&position,
+        &mut [0;1024],&mut [0;2048],&mut [0;2048],&mut [0;2048],&mut [0;1024],&mut dst).unwrap();
+    assert!(n>0,"report r={r} detail={detail:?} n={n}");
+    assert_eq!(serde_json::from_slice::<exact_diag::Diagnostic>(&dst[..n as usize]).unwrap(),*want,"report r={r} detail={detail:?}");
 }
