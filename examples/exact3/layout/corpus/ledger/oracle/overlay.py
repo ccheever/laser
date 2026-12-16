@@ -102,3 +102,26 @@ def install(src,original):
     if let Err(error)=result { eprintln!("{error}"); }
     if code!=0 { std::process::exit(code); }
 '''+s[s.index('\n}',i):])
+    with (src/'lc_ledger.rs').open('a') as f: f.write('\n'+read('report'))
+    p=src/'reduce.rs'
+    s=p.read_text()
+    i=s.index('        let (actual, difference) = match')
+    s=s[:i]+'''        let Some((actual,difference))=crate::lc_ledger::measure(&expected,read(&document)?) else {return Ok(None)};
+'''+s[s.index('        Ok(Some(Self {',i):]
+    i=s.index('    fn output(')
+    s=s[:i]+'''    fn output(&self,count:usize,seed:u64,shape:&str,rules:&str)->String{
+        crate::lc_ledger::reduction(count,seed,shape,&self.difference.to_string(),rules,&self.document.html(),&render_frames(&self.expected),&render_frames(&self.actual))
+    }'''+s[s.index('\n}',i):]
+    i=s.index('        reduced.output("")')
+    s=s[:i]+'''        reduced.output(0,seed,"",""),
+'''+s[s.index('        captures',i):]
+    s=s.replace('let rules = rules()?;', 'let rules = read_data(RULES)?;').replace('String::from(COLUMNS)','String::new()')
+    i=s.index('        let rule=rules.get(shape)')
+    s=s[:i]+'''        body.push_str(&smallest.output(count,*seed,shape,&rules));
+    }
+    let ledger=read_data(&corpus.file("development.tsv"))?;
+    let file=crate::lc_ledger::publish(&binding(corpus,&ledger)?,&body);
+    atomic_write(&data_path(&corpus.file(CLUSTERS)),&file)
+'''+s[s.index('\n}',i):]
+    s=s[:s.index('const COLUMNS:')]+s[s.index('pub fn all('):]
+    p.write_text(s)

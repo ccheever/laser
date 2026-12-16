@@ -45,6 +45,7 @@ def candidates(s):
     return s[:i]+read('collect')+s[j:]+'\n'+read('edits')
 
 def probe(s):
+    s=s.replace('include_str!("reduce.rs")', 'include_str!(concat!(env!("CARGO_MANIFEST_DIR"),"/src/reduce.rs"))')
     return s+'\n'+read('collect').replace('fn collect_candidates','fn from_k')+read('edits')+read('candidate_probe')
 
 native_modules={**modules,'representatives.rs':lambda s:representatives(s)+read('html_cases').split('pub fn documents')[0]+read('decl_probe'),'ledger.rs':read('record'),'reduce.rs':probe}
@@ -54,4 +55,4 @@ def cluster_rows(s):
     j=s.index('\n}',i)+2
     return s+'\npub fn cluster_rows(ledger:&str,body:&str)->Result<(),String>{\n'+s[i:j]+'\n'
 modules['reduce.rs']=lambda s:cluster_rows(s)+read('bind_cases')
-native_modules['reduce.rs']=lambda s:cluster_rows(probe(s))
+native_modules['reduce.rs']=lambda s:cluster_rows(probe(s))+read('report_probe')

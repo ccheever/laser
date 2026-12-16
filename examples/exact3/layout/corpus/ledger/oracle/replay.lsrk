@@ -475,3 +475,23 @@ pub fn test_lc_ledger_expected_reason() -> bool:
 	if m!=0 or d[0]!=2: return false
 	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 3, recovered: false, row: b"refused\tother", reason: b"other", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return a==0 and d[0]==2
+
+pub fn test_lc_reduce_rule() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let n=lc_reduce_row(count: 2, seed: 1, shape: b"a", difference: b"first", rules: b"# comment\na\told\na\tnew\nb\tother\n", html: b"<div>", expected: b"0\t1", actual: b"1\t2", edit dst: dst.as_mut_slice())
+	let expected=b"2\ta\t1\tfirst\tnew\t<div>\t0 1\t1 2\n"
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let m=lc_reduce_publish(binding: b"key", rows: expected, edit dst: dst.as_mut_slice())
+	if m<0: return false
+	var slots: FixedArray[u64, 8]=fixed_new()
+	var work: FixedArray[u8, 256]=fixed_new()
+	var error: FixedArray[u8, 256]=fixed_new()
+	return lc_reduce_verify_clusters(file: dst.as_slice().take(as_u32(m)), ledger: b"1\tx\tdiffers\n2\tx\tdiffers\n", binding: b"key", edit slots: slots.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: error.as_mut_slice())==0
+
+pub fn test_lc_reduce_single() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 80]=fixed_new()
+	let n=lc_reduce_row(count: 0, seed: 0, shape: b"", difference: b"d", rules: b"", html: b"html", expected: b"a\tb", actual: b"c", edit dst: dst.as_mut_slice())
+	let expected=b"d\n\nhtml\na b\nc"
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

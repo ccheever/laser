@@ -19,3 +19,4 @@ recovery.lsrk
 selection.lsrk
 declarations.lsrk
 replay_set.lsrk
+report.lsrk

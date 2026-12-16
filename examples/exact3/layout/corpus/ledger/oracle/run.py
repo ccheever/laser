@@ -60,13 +60,15 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
     assert 'args().len()' in adapter
-    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack.replace('fn pack(', 'pub(super) fn pack(')+bridge()+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
+    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack.replace('fn pack(', 'pub(super) fn pack(')+bridge()+read('report')+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
     stats=json.loads(run(exe))
     assert b'shape bypass' in run(exe,'skip',failure=True)
     stats['bypass_refused']=True
     return stats
 
 faults={
+    'attribution':('row[0]!=35 and base_compare', 'row[0]==35 and base_compare'),
+    'compact':('if dst[i]==9: dst[i]=32', 'if dst[i]==9: dst[i]=9'),
     'stop':('if op==11: return 1','if op==11: return 0'),
     'details':('b"expected refusal "', 'b"expected "'),
     'finish':('if rows[8*i]==0:', 'if rows[8*i]!=0:'),
