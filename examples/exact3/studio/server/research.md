@@ -77,3 +77,24 @@ Each stored TSV begins with the SHA-256 of the implementation. The three
 rechecks correspond to path, entropy and entropy_both in seeds.py.
 A fresh portable run also seeds eleven other faults, including skipping
 the request parser. Evidence includes the failing test name for each.
+
+## Baseline at the recorded compiler
+
+In the nine paired samples in bench.csv the median times for 1.2 million
+segment checks were 11.53 ms for Rust and 2.55 ms for K. A second Rust
+measurement in the same rounds had a median of 26.84 ms. This control
+moves far more than the observed difference. All counts matched.
+memory.json records 1,589,248 bytes of peak RSS in each separately
+spawned process, including the common executable and runtime. This
+cannot isolate the memory used by a single helper. Neither implementation
+needs a heap allocation for the predicate. The load and scope rule out
+a conclusion about production replacement or server throughput.
+
+## Repository check
+
+The combined npm check reported `Gate exceeded its 60-second budget.`
+and `4 check(s) failed in 60.23s.` Budgets had passed. The remaining
+three steps each printed ETIMEDOUT. Following the compiler notes I ran
+them independently. Budgets passed seven categories, caps tests passed
+22 of 22, the issue format check passed, and ref-check reported 337 LLP
+documents, 2307 references in 60942 files, zero errors and zero unchecked.
