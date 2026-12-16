@@ -295,15 +295,15 @@ so this proposal does not block a source file.
 
 ## Assembly and linked controls
 
-The [combined check](combined.json) stopped on unresolved cl_text,
-cl_same and CL_NONE in images.lsrk in the 42-group join. The four-group
-build passed with 5,618 sites approved and 3,022 residual on each target.
-The seven-group build with derives, windows and shapes passed with
-10,905 approved and 4,424 residual.
-The probe checked four runtime variants, 22 invocation strings,
-68 window lengths and nine keys. With expressions, both versions of
-the focused join fail the cutpoints of web_expressions_copy and its
-callers. No changes were made to sibling sources.
+The [joined build](combined.json) at 03cc742837 includes all 42 groups
+and 688 source paths. It passed with 43,848 approved sites and 19,129
+retained on each target. The export check found 42 bindings functions.
+The 5,091,671-byte Wasm passed 189 embed calls. Running the bindings
+Wasm harness on the joined binary separately passed 6,574 calls.
+Both integration probes exercised four derive variants, 22 invocations
+and nine keys. One also ran nine scope projections. The other ran 68
+cold lengths. This clears the prior images and expressions join
+failures. The lexical and publication calls in NOTES remain missing.
 
 ## Compiler audit
 

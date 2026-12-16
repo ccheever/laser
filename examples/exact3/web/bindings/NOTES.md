@@ -73,11 +73,9 @@ Those remain necessary for a complete tree.
 
 ## Assembly
 
-[The seven-group run](combined.json) joins embed, sanitize, facts,
-derives, windows, bindings and shapes in GROUPS order. The row probe
-consumes shape output directly. The group checked four runtime variants,
-22 calls through the new version set, 68 cold windows and nine keys.
-The 42-group join now fails on unresolved cl_text, cl_same and CL_NONE
-in images.lsrk. Please stage its implementation dependencies in the
-lead build. With expressions, both focused jobs fail Lean cutpoints in
-web_expressions_copy and its callers. The smaller frame-only join passed.
+At 03cc742837 the [full join](combined.json) passed with all 42
+groups on both targets. The scope probe feeds expression output
+through shapes into K row decisions. The windows probe also checks
+68 cold lengths. Both exercise four runtime variants, 22 invocations
+and nine keys. The separate scope probe checks nine scope results.
+The earlier images and expression assembly failures have cleared.

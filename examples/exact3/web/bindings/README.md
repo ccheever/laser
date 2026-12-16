@@ -48,7 +48,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh differential` | Run through rung 2 and write differential.json. |
 | `./check.sh harvest` | Refresh the Rust fixtures when adding inputs and run the differential checks. |
 | `./check.sh frames` | Resolve region handles using the actual expressions frame provider and compare the guards with 296 Rust pairs. |
-| `./check.sh combined` | Exercise the lead join order and preserve the full join error even if the smaller builds pass. |
+| `./check.sh combined` | Exercise the lead join order and the scope and window consumers. Preserve any full join failure. |
 | `./check.sh bench` | Measure membership frames, ordered version inputs, DOM and rollback against optimized Rust. |
 | `./check.sh proof-bits` | Replay a million proof inputs on both K entry points against the original Rust accumulation loop. Compare raw bits for all three number positions. |
 | `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
@@ -166,8 +166,8 @@ key ownership. The renderer writes either a structural kept row or a
 leaf with its ordered slot list. The host lends storage for the inter-call
 WebRowPlanDeps fields and fast ids. K writes a normalized byte string,
 aliases the optional key to it and decides domination. The host still
-supplies the scope's environment and owns the view-function census. The seven-group join independently
-passes the shapes module's normalized bytes into K for comparison.
+supplies the scope's environment and owns the view-function census. The 42-group
+join independently passes the shapes module's normalized bytes into K for comparison.
 
 `web_bindings_selection` returns derive, graph, graph-controls and
 scoped flags in ascending bit order. Its derive access ranges index

@@ -129,10 +129,8 @@ passed in the baseline. The historical comparison remains ignored.
 
 ## Assembly across groups
 
-At e8e8008207 the [42-group check](combined.json) exits 1. The first
-errors in images.lsrk are LSR0102 on cl_text, cl_same and CL_NONE.
-The focused builds with expressions report cutpoint failures starting
-in web_expressions_copy and web_expressions_render. The four-group and
-seven-group joins build on both targets. The standalone frame consumer
-passes all 296 pairs. The provider requests above describe the missing
-operations independently of the join failures.
+At 03cc742837 the [42-group check](combined.json) passed with 43,848
+sites approved and 19,129 retained per target. The earlier missing
+names in images and cutpoint failures in expressions no longer block
+assembly. The five unavailable operations above are independent of
+the successful join.
