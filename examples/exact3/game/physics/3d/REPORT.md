@@ -803,3 +803,15 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 5 sites and retained 2.
 Wasm rejected 2 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Broad adoption and mesh incidence
+
+The joined production build and direct checks passed at the Broad
+adoption revision. Both targets approved 4,381 sites with 1,784
+residuals. The joined record includes the modules through solver
+rows. Later publications carry independent direct records. Broad
+now uses Tree.nodes, Tree.query.hit and Derived.adjacent. Its
+projected tests are a separate gate. The automatic sweep of the
+shared sweep list refused all 28 changes. TriMesh3D.incident
+(2,067 lines waiting) uses the checked mesh view. The client
+covers bad offsets, bad triangles and the end of a vertex row.

@@ -388,3 +388,10 @@ arena per list, sorted by physical index then generation.
 | `p3_work_snapshot(src, edit dst)` | Require an empty distinct destination. On refusal it remains empty and the source stays live. |
 | `p3_work_clear(edit rows)` | Release all entries and return the previous length. |
 | `p3_neighbor(mode, id, other, marked)` | Mode 0 accepts all, 1 accepts larger indices, 2 also accepts unmarked indices. Other modes fail the precondition. |
+
+## TriMesh3D incident triangles
+
+`p3_mesh_incident_at(view, words, vertex, position)` in
+`shared/mesh_view.lsrk` reads a vertex's sealed incidence row
+in stored order. Positions start at zero. A missing or malformed
+entry returns 0xffffffff. The view must have a nonzero length.

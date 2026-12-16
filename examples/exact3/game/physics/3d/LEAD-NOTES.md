@@ -953,3 +953,27 @@ mark for the other body to mode 2 of `p3_neighbor`.
 In `src/step.rs` (1,063), keep the retry snapshot alive across
 refusal. Reuse its storage only after accepting the revision.
 Use `p3_work_find` with the current generation to check holds.
+
+## Mesh incidence and Broad adoption
+
+### mesh
+
+Use `p3_mesh_incident_at` for the incident table in
+`src/geometry/mesh.rs` (1,155). Bind the sealed layout once.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), keep the borrowed words alive
+while the incident rows of a selected mesh are in use.
+
+### terrain
+
+In `src/geometry/source_mesh.rs` (157), position zero means the
+first incident triangle of that vertex in the selected mesh.
+Offsets in the view already include the source displacement.
+
+### broad
+
+`src/tree.rs` (359) uses shared tree nodes and query callbacks.
+`src/broadphase.rs` (1,092) uses shared incidence. The joined
+build is recorded in `shared/broad-joined.json`.
