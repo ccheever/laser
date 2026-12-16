@@ -1,0 +1,190 @@
+from "kept_rows.lsrk" import CliKeptCapture, cli_kept_capture, cli_kept_checked
+from "source_symbols.lsrk" import CliSymbolDefinition, cli_symbol_define, cli_symbol_checked
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsExprView, CsAstSpan, cs_expr_read, cs_ast_child, cs_ast_span, cs_file_declaration, cs_component_view, cs_ast_empty
+from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
+from "expanded.lsrk" import CsExpandedView, CsOwnerView, CsOwnedView, CsInstanceView, CsThunkView, CsRetainedCall, cs_expanded_begin, cs_expanded_owner
+from "expand_views.lsrk" import cs_expand_checked_tables
+from "action_roots.lsrk" import CsActionRoots, cs_expand_action_roots
+from "producer.lsrk" import ct_produce_begin, ct_produce_name, ct_produce_checked
+from "computed.lsrk" import ct_produce_bindings, ct_compute_occurrence, ct_pattern_scope, ct_pending_type
+from "lexical.lsrk" import ct_scope_create
+from "inferred.lsrk" import CtInferred, ct_ty_intern, ct_ty_find
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, CtRefusalSite, ct_checked_find, ct_checked_lookup, ct_checked_expression, ct_checked_refusal, ct_checked_release
+from "checked_shapes.lsrk" import ct_shapes_create, ct_shape_declare, ct_shape_edit
+from "advice.lsrk" import ct_advice_record, ct_advice_display
+
+fn ct_run_live(src: Slice[u8], sample, tag, purity, external, faults: u32, expected: Slice[u8], edit scratch: Slice[u64]) -> u32:
+  // SOURCE READER
+  var instances: Arena[CsInstanceView]=arena_new(0)
+  var owners: Arena[CsOwnedView]=arena_new(0)
+  var calls: Arena[CsRetainedCall]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var regions: Arena[u32]=arena_new(0)
+  var thunks: Arena[CsThunkView]=arena_new(0)
+  var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), edit instances:, edit owners:, mode: 0, capture_callers: true)
+  let code=cs_expand_checked_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: refused, compiled: raw.as_slice().take(0), sites: raw.as_slice().take(0), restrict_sites: false, edit regions:, edit thunks:)
+  if code!=0: return 10+code
+  let roots=cs_expand_action_roots(edit view:, edit lease: b, edit entries: right, edit links: lb, edit owners:, edit errors: refused, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit scratch: stack.as_mut_slice(), hygienic: true)
+  if roots.status!=0: return 20+roots.status
+  if roots.hygienic!=view.root or roots.checked==view.root: return 25
+  return ct_live_result(lease: b, view:, edit nodes: right, edit links: lb, edit refused:, cells: payload.as_slice(), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), items: items.as_slice(), edit owners:, sample:, tag:, purity:, external:, faults:, expected:)
+
+fn ct_live_result(lease: CsAstLease, view: CsExpandedView, edit nodes: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit refused: Arena[u32], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], items: Slice[u32], edit owners: Arena[CsOwnedView], sample, tag, purity, external, faults: u32, expected: Slice[u8]) -> u32:
+  var f: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,216]=fixed_new()
+  var t: FixedArray[u32,67]=fixed_new()
+  var edges: FixedArray[u32,20]=fixed_new()
+  var sc: FixedArray[u32,35]=fixed_new()
+  var bind: FixedArray[u32,32]=fixed_new()
+  var sh: FixedArray[u32,12]=fixed_new()
+  var fields: FixedArray[u32,12]=fixed_new()
+  var fun: FixedArray[u32,3]=fixed_new()
+  var order: FixedArray[u32,64]=fixed_new()
+  var walk: FixedArray[u32,192]=fixed_new()
+  var diagnostics: FixedArray[u32,7]=fixed_new()
+  var errors: FixedArray[u32,21]=fixed_new()
+  let generation=lease.generation
+  var bad=view
+  bad.revision+=1
+  if ct_produce_begin(lease:,view: bad,edit nodes:,edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),directory: 0)!=0: return 30
+  if ct_produce_begin(lease:,view:,edit nodes:,edit file: f.as_mut_slice(),edit types: t.as_mut_slice(),directory: 0)!=1: return 31
+  if not ct_scope_create(edit scopes: sc.as_mut_slice(),generation:): return 32
+  if not ct_shapes_create(file: f.as_slice(),edit shapes: sh.as_mut_slice(),generation:): return 33
+  let number=ct_ty_intern(edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),generation:,tag: 3,first: 0,aux: 0,items: items.take(0))
+  if number!=0: return 34
+  var target: u32=4294967295
+  var scope: u32=0
+  var receiver: u32=4294967295
+  var want: u32=0
+  var prefix: u32=0
+  if sample==0 or sample==3:
+    let state=cs_expanded_owner(view:,lease:,edit owners:,field: 5,index: 0)
+    if state.node>=lease.rows: return 35
+    if (sample==3)!=(state.instance==1): return 36
+    if sample==0:
+      let derive=cs_ast_child(lease:,edit entries: nodes,edit links:,node: view.root,field: 7,index: 0)
+      target=cs_ast_child(lease:,edit entries: nodes,edit links:,node: derive,field: 1,index: 0)
+      let call=cs_ast_child(lease:,edit entries: nodes,edit links:,node: target,field: 2,index: 0)
+      let e=cs_expr_read(lease:,edit entries: nodes,cells:,node: call)
+      fun[0]=ct_produce_name(lease:,ranges:,kinds:,text:,name: e.name)
+      fun[1]=16
+      fun[2]=number
+      want=3
+    else:
+      let el=cs_component_view(lease:,edit entries: nodes,edit links:,node: view.root,index: 0)
+      target=cs_ast_child(lease:,edit entries: nodes,edit links:,node: el,field: 1,index: 0)
+  if sample==2:
+    let shape=cs_file_declaration(lease:,edit entries: nodes,edit links:,field: 5,index: 0)
+    let field=cs_ast_child(lease:,edit entries: nodes,edit links:,node: shape,field: 1,index: 0)
+    if shape>=lease.rows or field>=lease.rows: return 38
+    let row=ct_produce_name(lease:,ranges:,kinds:,text:,name: as_u32(cells[nodes.at(shape).start]))
+    let attr=ct_produce_name(lease:,ranges:,kinds:,text:,name: as_u32(cells[nodes.at(field).start]))
+    if ct_shape_declare(file: f.as_slice(),edit shapes: sh.as_mut_slice(),generation:,name: row)!=0: return 39
+    if not ct_shape_edit(file: f.as_slice(),edit shapes: sh.as_mut_slice(),edit fields: fields.as_mut_slice(),generation:,shape: 0,position: 0,name: attr,ty: number): return 40
+    let arm=cs_component_view(lease:,edit entries: nodes,edit links:,node: view.root,index: 0)
+    let some=cs_ast_child(lease:,edit entries: nodes,edit links:,node: arm,field: 2,index: 0)
+    let el=cs_ast_child(lease:,edit entries: nodes,edit links:,node: some,field: 1,index: 0)
+    target=cs_ast_child(lease:,edit entries: nodes,edit links:,node: el,field: 1,index: 0)
+    receiver=cs_ast_child(lease:,edit entries: nodes,edit links:,node: target,field: 0,index: 0)
+    let subject=cs_ast_child(lease:,edit entries: nodes,edit links:,node: arm,field: 1,index: 0)
+    let sub=ct_compute_occurrence(lease:,view:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,scopes: sc.as_slice(),bindings: bind.as_slice(),shapes: sh.as_slice(),fields: fields.as_slice(),declarations: fun.as_slice().take(want),edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),edit file: f.as_mut_slice(),edit entries: entries.as_mut_slice(),edit order: order.as_mut_slice(),edit walk: walk.as_mut_slice(),node: subject,scope:)
+    if sub!=0: return 91
+    let subject_ty=ct_pending_type(file: f.as_slice(),entries: entries.as_slice(),generation:,node: subject,scope: 0)
+    let opt=ct_ty_find(types: t.as_slice(),generation:,ty: subject_ty)
+    if opt.tag!=7 or opt.first!=number: return 92
+    var item: FixedArray[u32,1]=fixed_new()
+    item[0]=opt.first
+    let short=ct_pattern_scope(lease:,edit nodes:,cells:,ranges:,items:,kinds:,text:,types: t.as_slice(),payload: item.as_slice(),edit scopes: sc.as_mut_slice(),edit bindings: bind.as_mut_slice().take_mut(3),parent: 0,pattern: some)
+    if short!=4294967295 or sc[1]!=1 or sc[2]!=0: return 93
+    scope=ct_pattern_scope(lease:,edit nodes:,cells:,ranges:,items:,kinds:,text:,types: t.as_slice(),payload: item.as_slice(),edit scopes: sc.as_mut_slice(),edit bindings: bind.as_mut_slice(),parent: 0,pattern: some)
+    if scope!=1: return 41
+    let precise=ct_compute_occurrence(lease:,view:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,scopes: sc.as_slice(),bindings: bind.as_slice(),shapes: sh.as_slice(),fields: fields.as_slice(),declarations: fun.as_slice().take(want),edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),edit file: f.as_mut_slice(),edit entries: entries.as_mut_slice(),edit order: order.as_mut_slice(),edit walk: walk.as_mut_slice(),node: target,scope:)
+    if precise!=0: return 96
+    item[0]=ct_ty_intern(edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),generation:,tag: 12,first: 0,aux: 0,items: items.take(0))
+    if item[0]!=3: return 97
+    scope=ct_pattern_scope(lease:,edit nodes:,cells:,ranges:,items:,kinds:,text:,types: t.as_slice(),payload: item.as_slice(),edit scopes: sc.as_mut_slice(),edit bindings: bind.as_mut_slice(),parent: 0,pattern: some)
+    if scope!=2: return 98
+  if sample==4:
+    let derive=cs_ast_child(lease:,edit entries: nodes,edit links:,node: view.root,field: 7,index: 0)
+    target=cs_ast_child(lease:,edit entries: nodes,edit links:,node: derive,field: 1,index: 0)
+    let site=cs_ast_span(lease:,edit entries: nodes,cells:,node: target)
+    diagnostics[0]=600
+    diagnostics[1]=601
+    diagnostics[2]=target
+    diagnostics[3]=site.line
+    diagnostics[4]=site.col
+    diagnostics[5]=site.end_col
+    diagnostics[6]=site.source_id
+    prefix=7
+  if sample==0 or sample==3:
+    let populate=ct_produce_bindings(lease:,view:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,edit scopes: sc.as_mut_slice(),edit bindings: bind.as_mut_slice(),shapes: sh.as_slice(),fields: fields.as_slice(),declarations: fun.as_slice().take(want),edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),edit file: f.as_mut_slice(),edit entries: entries.as_mut_slice(),edit order: order.as_mut_slice(),edit walk: walk.as_mut_slice(),scope:)
+    if populate!=0: return 80+populate
+  if tag!=0 and sample!=0:
+    if target>=lease.rows: return 42
+    let status=ct_compute_occurrence(lease:,view:,edit nodes:,edit links:,cells:,ranges:,kinds:,text:,scopes: sc.as_slice(),bindings: bind.as_slice(),shapes: sh.as_slice(),fields: fields.as_slice(),declarations: fun.as_slice().take(want),edit types: t.as_mut_slice(),edit edges: edges.as_mut_slice(),edit file: f.as_mut_slice(),edit entries: entries.as_mut_slice(),edit order: order.as_mut_slice(),edit walk: walk.as_mut_slice(),node: target,scope:)
+    if status!=0: return 50+status
+    if ct_pending_type(file: f.as_slice(),entries: entries.as_slice(),generation:,node: target,scope:)>=4294967295: return 55
+  if ct_checked_find(file: f.as_slice(),generation:).status!=3: return 56
+  if faults!=0:
+    if ct_produce_checked(lease:,view:,edit nodes:,cells:,edit refused:,diagnostics: diagnostics.as_slice().take(prefix),before: 0,edit file: f.as_mut_slice(),edit errors: errors.as_mut_slice().take_mut(7*faults-1),edit scratch: walk.as_mut_slice())!=2: return 57
+    if f[1]!=1 or f[6]!=0: return 58
+  let sealed=ct_produce_checked(lease:,view:,edit nodes:,cells:,edit refused:,diagnostics: diagnostics.as_slice().take(prefix),before: 0,edit file: f.as_mut_slice(),edit errors: errors.as_mut_slice(),edit scratch: walk.as_mut_slice())
+  if sealed!=0: return 60+sealed
+  let result=ct_checked_find(file: f.as_slice(),generation:)
+  if result.file!=lease.root or result.expanded!=view.root or result.refusals!=faults: return 64
+  if (result.status==1)!=(faults!=0): return 65
+  var capture=cli_kept_capture(types: 4294967295,expanded: 4294967295,scan: 4294967295)
+  let kept=cli_kept_checked(edit capture:,document: lease,edit rows: nodes,edit edges: links,header: f.as_slice())
+  if kept!=(faults==0): return 85
+  if kept and (capture.expanded!=view.root or capture.types!=0): return 86
+  if tag!=0:
+    let slot=ct_checked_lookup(file: f.as_slice(),entries: entries.as_slice(),generation:,occurrence: target,scope:)
+    let expr=ct_checked_expression(file: f.as_slice(),entries: entries.as_slice(),generation:,slot:)
+    if sample==0 or sample==3:
+      var defs: Arena[CliSymbolDefinition]=arena_new(0)
+      let index=cli_symbol_define(edit definitions: defs,kind: 1,name: 0,span: expr.span,writes: 4294967295)
+      if index!=0: return 87
+      if cli_symbol_checked(edit definitions: defs,index:,file: f.as_slice(),entries: entries.as_slice(),generation: generation+1,occurrence: target,scope:): return 88
+      if not cli_symbol_checked(edit definitions: defs,index:,file: f.as_slice(),entries: entries.as_slice(),generation:,occurrence: target,scope:): return 89
+      if defs.at(index).ty!=number: return 90
+    if expr.purity!=purity or expr.external!=external: return 66
+    if tag==99:
+      if expr.ty!=4294967294: return 67
+    else if ct_ty_find(types: t.as_slice(),generation:,ty: expr.ty).tag!=tag: return 68
+    if sample==3 and (expr.kind!=0 or expr.index!=0): return 69
+  if sample==2:
+    if ct_checked_lookup(file: f.as_slice(),entries: entries.as_slice(),generation:,occurrence: receiver,scope: 0)!=4294967295: return 70
+    var names: FixedArray[u32,9]=fixed_new()
+    var pool: FixedArray[u8,29]=fixed_new()
+    var answer: FixedArray[u32,3]=fixed_new()
+    if ct_advice_record(edit ranges: names.as_mut_slice(),edit pool: pool.as_mut_slice(),types: t.as_slice(),generation:,ty: 0,spelling: b"number")!=2: return 71
+    if ct_advice_record(edit ranges: names.as_mut_slice(),edit pool: pool.as_mut_slice(),types: t.as_slice(),generation:,ty: 1,spelling: b"option<number>")!=2: return 94
+    if ct_advice_record(edit ranges: names.as_mut_slice(),edit pool: pool.as_mut_slice(),types: t.as_slice(),generation:,ty: 2,spelling: b"ResultRow")!=2: return 72
+    if ct_advice_display(file: f.as_slice(),entries: entries.as_slice(),scopes: sc.as_slice(),bindings: bind.as_slice(),types: t.as_slice(),ranges: names.as_slice(),pool: pool.as_slice(),generation:,occurrence: receiver,scope:,name: 4294967295,edit answer: answer.as_mut_slice())!=2: return 73
+    if answer[0]!=2 or answer[1]!=20 or answer[2]!=9: return 74
+    let arg=cs_ast_child(lease:,edit entries: nodes,edit links:,node: receiver,field: 1,index: 0)
+    let add=cs_ast_child(lease:,edit entries: nodes,edit links:,node: arg,field: 1,index: 0)
+    let use_id=cs_ast_child(lease:,edit entries: nodes,edit links:,node: add,field: 1,index: 0)
+    let read=ct_checked_lookup(file: f.as_slice(),entries: entries.as_slice(),generation:,occurrence: use_id,scope:)
+    let x=ct_checked_expression(file: f.as_slice(),entries: entries.as_slice(),generation:,slot: read)
+    if x.kind!=9 or x.index!=0 or x.ty!=3: return 95
+    let prev=ct_checked_lookup(file: f.as_slice(),entries: entries.as_slice(),generation:,occurrence: use_id,scope: 1)
+    if ct_checked_expression(file: f.as_slice(),entries: entries.as_slice(),generation:,slot: prev).ty!=number: return 99
+  let check=ct_live_errors(edit nodes:, edit refused:, cells:, sample:, faults:, expected:, file: f.as_slice(), errors: errors.as_slice(), generation:, target:)
+  if check!=0: return check
+  if not ct_checked_release(edit file: f.as_mut_slice(),generation:): return 78
+  if ct_checked_find(file: f.as_slice(),generation:).status!=3: return 79
+  return 0
+
+fn ct_live_errors(edit nodes: Arena[CsAstEntry], edit refused: Arena[u32], cells: Slice[u64], sample, faults: u32, expected: Slice[u8], file, errors: Slice[u32], generation, target: u32) -> u32:
+  requires file.len>=7
+  for i in 0..<faults:
+    let r=ct_checked_refusal(file:,errors:,generation:,slot: i)
+    let off=i*16
+    if r.line!=expected.read_u32_le(off) or r.col!=expected.read_u32_le(off+4) or r.end_col!=expected.read_u32_le(off+8) or r.source_id!=expected.read_u32_le(off+12): return 75
+    if sample==4:
+      if r.code!=600 or r.message!=601 or r.occurrence!=target: return 76
+    else:
+      let e=nodes.at(refused.at(i))
+      if r.code!=as_u32(cells[e.start]) or r.message!=as_u32(cells[e.start+1]): return 77
+  return 0

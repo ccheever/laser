@@ -684,3 +684,14 @@ text and a new error arena to `ct_input_expand`. Only status zero
 publishes a view. Read its ordered errors before consuming the
 surviving root. The checker still needs file-wide action expansion
 and state lifting. See [NEEDS.md](NEEDS.md).
+
+## Live checked output for CLI and analyze
+
+Vendor the [two new modules](shared/live) and the siblings listed in
+[EXPORTS.md](EXPORTS.md). The existing checked file, type, shape and
+frame stores retain their layouts. Use the document node and scope
+as the lookup key. The CLI example reads a lifted child and rejects a
+refused file. The analyzer example computes a member's record receiver
+under both a checked and an advisory some binding. All production
+work in these examples runs in K. The joined checker still has the
+driver boundaries in [NEEDS.md](NEEDS.md) and [REPORT.md](REPORT.md).

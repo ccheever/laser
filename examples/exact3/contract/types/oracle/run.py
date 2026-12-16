@@ -183,6 +183,8 @@ def build_native():
 
 def build_only():
     # All data comes from committed K. No fixture, Rust checkout or adapter.
+    import live
+    live.build(sys.modules[__name__])
     stage_sources()
     build_native()
     assembly.join(sys.modules[__name__],full=True)
@@ -527,14 +529,18 @@ def summarize(name,samples,count=65536):
         print(f"arm {i} change {median(ratios):+.2f}% 95% interval [{boot[249]:+.2f}, {boot[9749]:+.2f}]")
 
 if __name__=="__main__":
-    if sys.argv[1:]==["imports"]:
+    if sys.argv[1:]==["live"]:
+        import live
+        live.check(sys.modules[__name__])
+    elif sys.argv[1:]==["imports"]:
         report["entry"]="./check.sh imports"
         check_imports(sys.modules[__name__])
         assert sha(Path(laser))==report["compiler_sha256"]
         (work/"imports.json").write_text(json.dumps(report,indent=2)+"\n")
     elif sys.argv[1:]==["build"]: build_only()
     elif sys.argv[1:]==["build-inputs"]:
-        import expand_check
+        import expand_check, live
+        live.build(sys.modules[__name__])
         providers=True
         assembly.join(sys.modules[__name__])
         for path in expand_check.PROVIDER.glob("*.lsrk"): shutil.copy(path,work)
@@ -551,6 +557,9 @@ if __name__=="__main__":
     elif sys.argv[1:]==["expansion"]:
         import expand_check
         expand_check.check(sys.modules[__name__])
+    elif sys.argv[1:]==["bench-live"]:
+        import live_bench
+        live_bench.bench(sys.modules[__name__])
     elif sys.argv[1:]==["bench-expansion"]:
         import expansion_bench
         expansion_bench.bench(sys.modules[__name__])
@@ -562,4 +571,4 @@ if __name__=="__main__":
         providers.prepare(sys.modules[__name__])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [imports|joined|providers|inputs|expansion|bench|bench-providers|bench-expansion|bench-joined [facts|holes]|build|build-inputs]")
+    else: raise SystemExit("usage: ./check.sh [live|bench-live|imports|joined|providers|inputs|expansion|bench|bench-providers|bench-expansion|bench-joined [facts|holes]|build|build-inputs]")
