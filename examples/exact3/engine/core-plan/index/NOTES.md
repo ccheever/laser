@@ -1,16 +1,30 @@
 ## For the lead
 
-Keep the frozen schema. For the root trace and owner to consume the
-published index helpers directly, in oracle/trace.py insert the text
-of shared/index_types.lsrk and shared/index_views.lsrk (elide both
-from lines) between types.lsrk and the UTF-8 functions in join().
-Include the declarations exactly once in combined.py. Update existing
-observer and anchor mutation targets together with the shared call
-sites. The current parent join omits both shared modules. Retain
-the original oracle, adapter and tests until both checks exercise the
-new path. The group check uses the published interfaces alongside
-the fixed owner join.
+Keep the frozen schema. In oracle/trace.py, replace the local
+cp_index_base region of storage.lsrk with the following sequence,
+exactly as index/oracle/sources.py does.
 
-The group coverage.csv supersedes the three inherited root rows as
-specified by oracle/ledger.py. Remove the obsolete root fallback when
-handing off. The overlay must continue to report the stock census.
+1. Join shared/index_types.lsrk and shared/index_views.lsrk in order,
+   stripping imports. Include each declaration just once in combined.py.
+2. Set CP_INDEX_NARROW to false in native builds, true on wasm32.
+3. Join index/loans.lsrk without imports. It supplies cp_index_base,
+   the key spans, work loan, fingerprint views and resolver tickets.
+4. Apply the adapter changes in index/oracle/adapter/overlay.py.
+   Keep the old observer and anchor seeds on the lead join while it
+   exists. The group tests both joins. Use the replacement mutations
+   in index/oracle/sweep.py when switching the root to the group join.
+
+The native generated bridge rejects loans beyond i32::MAX. Supporting
+all native inputs also requires segmented key transfer, a larger tree
+address space and a contract for retaining the original Rc handles.
+Do not infer allocator parity from the private K budget tests.
+
+The index coverage.csv supersedes the three inherited root rows
+under oracle/ledger.py. Retire the obsolete root fallback on handoff.
+Keep the stock census discrepancy visible.
+
+The parent ledger stops at
+`AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))`.
+The actual file is session/live_store.lsrk. The ledger prefixes paths
+outside clocks/ and shared/ with clocks/. Coordinate that claim with
+clocks. The index runner records this separate result.

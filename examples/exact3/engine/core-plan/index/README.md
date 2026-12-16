@@ -1,13 +1,46 @@
 # Size index, sums and logical work
 
-Run `./check.sh` here with the environment described in
-[PORTING.md](../../../PORTING.md), including RUST_TREE. Use
-`./check.sh bench` for raw paired prefix measurements. The parent
-[trace join](../oracle/trace.py) fixes fragment order. The lead owns
-the [624-line adapter](../oracle/adapter/index.rs), 1,305 lines of
-Rust vector collection (index.rs and traces.rs), 679 lines of native
-probes (anchor_probe.rs, observer.rs, sequences.rs) and a 58-line
-benchmark. None count toward the three assigned source rows.
+Run `./check.sh` from this directory after sourcing the lane environment.
+For a separate checkout, set RUST_TREE to the pinned Exact3 workspace.
+The command writes [evidence.json](evidence.json). It compares stock
+and adapted Cargo outcomes by name, including known failures. Check
+`integration_passed` before awarding rung 3. The parent ledger result
+is recorded separately. The group validates its three paths, line
+counts and K sources against the parent inventory.
+
+* `./check.sh replay` rebuilds the pinned oracle, verifies both joins
+  with Lean, runs the three native test arms and Wasm, then checks
+  one million calls and the adapter controls. It writes a separate
+  replay-evidence.json and excludes mutations and Cargo integration.
+* The full check adds the per-file sweep, targeted faults, the
+  exact-core-plan suite and the direct dependent exact-core-cost.
+  The [sweep](oracle/sweep.py) takes four faults per file and keys
+  [the results](oracle/faults.json) by the compiler executable, its
+  version, all joined sources, tests, generators and fixed vectors.
+  It reruns when those bytes change. Additional regression tests
+  exercise the surviving edits on every full check.
+* `./check.sh bench` records prefix and lifecycle comparisons in
+  [baseline.json](baseline.json). The second includes construction,
+  replacement, measurement and destruction. Both include the native
+  bridge and compare result bits. See [research.md](research.md).
+
+The [parent join](../oracle/trace.py) fixes fragment order. For the
+group build [sources.py](oracle/sources.py) replaces the local
+capacity helper with the shared reservation, work, anchor and view
+definitions and [loans.lsrk](loans.lsrk). A second build checks the
+unchanged lead join. The adapter holds a borrowable snapshot of
+the current keys, copies result strings into Rc values and spells the
+Debug text. Caller Rc identity is lost. The generated native binding
+limits byte loans to i32::MAX. The combined node arena is indexed by
+u32. Rust can represent larger inputs. See [NOTES.md](NOTES.md).
+
+The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
+a 624-line adapter and a 58-line benchmark. The group adds 59 lines
+of Rust vector collection, 25 lines of native probe cases, 247 lines
+of K tests and 697 lines of Python including the overlay generator.
+It derives a 627-line Rust adapter under the build directory. The
+overlay removes both private Rust modules, replaces geometry and
+preserves its inline test verbatim. No harness lines count as coverage.
 
 ## Rust interface and ownership
 
@@ -36,7 +69,7 @@ Rust string borrows, invokes supplied closures and formats Rust Debug.
 | Anchor, END_SLACK, follows_end, capture_anchor, retarget_anchor, restore_anchor | CpAnchor, cp_size_index_capture_anchor, word 3, 30–32 | Caller holds anchor. K selects resolver calls |
 | Window, offset, visible, overscan, segments, window, window_led | CpWindow, window, 33–34 | Caller copies ranges before next window. For window both leads equal viewport |
 | SumTree, preview_heights, HeightPreview, set_height, total_height | CpIndexNode, CpPreviewPool, CpIndexPreview, 43–46 | Owner grants read loans. Release frees sparse paths |
-| work, count, entries | 52, word 9 | Separate K owner accumulates completed calls across indexes |
+| work, count, entries | cp_index_charge, word 9, lead op 52 | K adds deltas to a thread-bound one-word loan. The original lead join uses a separate K owner |
 | Entries, get, Index, IndexMut, Deref, DerefMut, From, Clone, Positions | cp_index_read, cp_index_leaf, cp_index_copy_cost, cp_index_lookup and typed arena edits | Owner charges reads, slice lengths and clones at use sites. Mutable projections do not charge |
 
 ## Calling CpSizeIndex
