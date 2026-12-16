@@ -48,3 +48,17 @@ catalogue/fresh.lsrk	17	1	2	The sole caller of the private presence check distin
 catalogue/compile.lsrk	45	>	>=	A zero length target was already rejected by the missing leaf check. Every target reaching this branch contains at least one byte.
 catalogue/compile.lsrk	45	0	1	The surviving comparison is target.len > 1. A single slash has no leaf and exits earlier. All single byte leaves are relative and cannot begin with a slash.
 catalogue/compile.lsrk	47	0	1	Only the one-byte scratch loan changes. The fixed device-link-inputs suffix alone exceeds both zero and one byte. The size calculation is identical and the renderer makes no writes.
+catalogue/audit_plan.lsrk	58	0	1	A positive environment diagnostic contains a fixed prefix longer than one byte. No error result equals one.
+catalogue/audit_plan.lsrk	75	0	1	The make-rule diagnostic returns its nonempty fixed length or the negative of that length. No zero return is possible.
+catalogue/audit_plan.lsrk	75	<	<=	The diagnostic writer returns the signed length of a nonempty literal and cannot return zero.
+catalogue/audit_plan.lsrk	83	2	3	A failed workspace join or normalization leaves root equal to 2. It skips the package branch, then attempts the same workspace join for the first path. The ordering key cannot shrink a path, so the later attempt still returns retry.
+catalogue/audit_plan.lsrk	83	root==2	false	Only root 2 continues instead of returning early. The first path still uses the workspace, with identical path and scratch limits. The joined path and its key need at least the same space and return the same retry.
+catalogue/audit_plan.lsrk	86	2	3	An undersized package path or normalization scratch also prevents adding the first path. The same join must fit and the ordering key uses at least the original length. The later check returns the same retry without publishing output.
+catalogue/audit_plan.lsrk	86	found==2	false	Only the retry case changes control flow. The same package join is retried for the first path with unchanged loans. The key never contracts bytes, so either shortage still forces a retry.
+catalogue/audit_plan.lsrk	133	3	4	The extra pass selects no messages because the only nonzero Cargo kinds are 1 and 2. The empty-record check runs only on pass 2.
+catalogue/audit_plan.lsrk	144	4294967295	4294967294	Package IDs are decoded from disjoint JSON rows in one u32-length buffer. Each row also contains field names and syntax. All ID bytes together occupy strictly fewer than 4294967294 positions.
+catalogue/audit_plan.lsrk	156	0	1	The artifact branch assigns the normalized length before reading it. The build-script branch never reads that length.
+catalogue/audit_plan.lsrk	165	1	2	The file iterator requires one word and uses only next[0]. The caller also reads only next[0].
+catalogue/audit_plan.lsrk	167	0	1	Every path to a size read first assigns either the compiler record size or build-script location size. Early exits discard the local.
+catalogue/audit_plan.lsrk	176	0	1	Record lookup returns a negative error or a nonempty path. An empty file has no parent and returns minus one. No successful record has size zero.
+catalogue/audit_plan.lsrk	176	<	<=	Record lookup never returns zero. Every successful branch preserves at least a path component or emits a nonempty dependency suffix.

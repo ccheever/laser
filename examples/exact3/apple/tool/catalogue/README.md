@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 947 Rust reference and probe lines, 1,045 Rust adapter lines and 3,442 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 947 Rust reference and probe lines, 1,045 Rust adapter lines and 3,472 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -203,7 +203,7 @@ The generated driver now also checks hourly declarations, Cargo argument spans, 
 
 ## Compiler input planner
 
-Run ./check.sh targets and ./check.sh audit from the crate directory with one dedicated AT_WORK. The second command compares the current graph with the built source before using the archive. It first probes individual providers, then replaces check_compiler_inputs itself. Each invocation uses a fresh disposable Rust tree. The standalone catalogue build replays 57 traces from the pinned compiler audit and 21 private capacity and framing checks.
+Run ./check.sh targets and ./check.sh audit from the crate directory with one dedicated AT_WORK. The second command compares the current graph with the built source before using the archive. It first probes individual providers, then replaces check_compiler_inputs itself. Each invocation uses a fresh disposable Rust tree. The standalone catalogue build replays 57 traces from the pinned compiler audit and 28 private capacity and framing checks.
 
 at_audit_plan accepts the original stream, workspace and an append-only list of successful observations. A read request receives record bytes. A file probe receives one byte for true or no bytes for false. The K job rebuilds its private maps on each resume and requests only the first missing observation. The host must preserve prior completions, grow private loans on status 4 and discard them on failure. No completed operation repeats. Status 0 publishes the path bytes, record count and ordered path ends. A malformed filename is inspected only after any earlier record has been processed.
 
@@ -230,3 +230,5 @@ The standalone build replays 59 original answers and a capacity check. The joine
 The adapter asks K for the archive before inserting the JSON argument, then asks for the target directory and optional device wrapper. K stops scanning configurations at the first separator. It computes the cache path from the selected target's parent. For the local build override, at_catalogue_option names the insertion point and at_archive_config renders the TOML assignment.
 
 The command loop follows at_catalogue_compile. Request 1 runs Cargo. A fresh report leads to 2 for target removal and then 3 for a second command. Result 4 publishes the output, 5 reads a K diagnostic and 6 propagates the command failure. A missing first report and an uncompiled second archive have different diagnostics. Rust still supplies the launcher, wrapper publication, loader environment and command execution. Run the crate's targets and audit modes for the real Cargo timestamp and isolation tests. The isolated catalogue check includes 48 recorded compile_archive traces with controlled OS completions and two ABI tests.
+
+The planner is complete at rung 2 within the u32 slice limits. The 505 seeded edits initially left 118 survivors. With 78 checks the repeat sweep rejected 486. Seven more tests drove short path and manifest arenas, path and scratch limits, an environment error shorter than the output loan's competitor and an undersized end table. Replaying all 19 remaining edits rejected five more. The 14 equivalent cases are listed in mutation-survivors.tsv. The manifest failure test stages a private copy of the planner with one byte for its manifest arena. The production planner is also tested verbatim. The Rust adapter retains successful observation bytes for replay and drops file and directory handles on early exit.

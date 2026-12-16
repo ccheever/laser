@@ -1,0 +1,153 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "file": "catalogue/audit_plan.lsrk",
+  "first_run_sha256": "b98e4aa3d914c87aaa025d2720565c1917c7158dc40bb709940351e1a25e1679",
+  "first_seeded": 505,
+  "first_refused": 486,
+  "rechecked": [
+    {
+      "line": 42,
+      "was": "false",
+      "became": "true",
+      "column": 37,
+      "result": "refused"
+    },
+    {
+      "line": 57,
+      "was": "error<0",
+      "became": "false",
+      "column": 4,
+      "result": "refused"
+    },
+    {
+      "line": 58,
+      "was": "0",
+      "became": "1",
+      "column": 10,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 75,
+      "was": "<",
+      "became": "<=",
+      "column": 10,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 75,
+      "was": "0",
+      "became": "1",
+      "column": 11,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 83,
+      "was": "root==2",
+      "became": "false",
+      "column": 5,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 83,
+      "was": "2",
+      "became": "3",
+      "column": 11,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 86,
+      "was": "found==2",
+      "became": "false",
+      "column": 6,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 86,
+      "was": "2",
+      "became": "3",
+      "column": 13,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 102,
+      "was": "3",
+      "became": "2",
+      "column": 24,
+      "result": "refused"
+    },
+    {
+      "line": 133,
+      "was": "3",
+      "became": "4",
+      "column": 17,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 144,
+      "was": "4294967295",
+      "became": "4294967294",
+      "column": 149,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 144,
+      "was": "4",
+      "became": "3",
+      "column": 169,
+      "result": "refused"
+    },
+    {
+      "line": 144,
+      "was": "4",
+      "became": "5",
+      "column": 169,
+      "result": "refused"
+    },
+    {
+      "line": 156,
+      "was": "0",
+      "became": "1",
+      "column": 23,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 165,
+      "was": "1",
+      "became": "2",
+      "column": 28,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 167,
+      "was": "0",
+      "became": "1",
+      "column": 18,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 176,
+      "was": "<",
+      "became": "<=",
+      "column": 12,
+      "result": "SURVIVED"
+    },
+    {
+      "line": 176,
+      "was": "0",
+      "became": "1",
+      "column": 13,
+      "result": "SURVIVED"
+    }
+  ],
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source": "audit_plan.lsrk",
+  "native_per_arm": 85,
+  "wasm": 85,
+  "wasm_approved": 1170,
+  "wasm_residual": 634,
+  "command": "./check.sh build",
+  "linked": "oracle/fresh-check.json",
+  "sweep": "oracle/sweeps.json"
+}

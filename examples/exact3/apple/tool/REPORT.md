@@ -13,9 +13,11 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
-Catalogue store and remote are complete at rung 2. The main catalogue
-file and compiler input audit are partial. The shared interfaces are published or adopted.
-The planner fault review and publication port are in progress. Rung 3 remains open. The stock Swift
+Catalogue store, remote and compiler input audit are complete at rung 2.
+The main catalogue is partial. All requested shared interfaces are published or adopted.
+Across the crate 26 files are complete (8,430 lines), 13 partial (7,663 lines)
+and 28 replayed (7,643 lines). Publication and resident builds are in progress.
+Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
 
@@ -1543,3 +1545,7 @@ The store I/O sweep on 3214567e refused 209 of 217 changes. The eight survivors 
 The 487-source native and Wasm build has 15,817 approvals and 8,969 residual checks. The Wasm smoke test called five of 843 exports. The catalogue build passed 974 checks plus the 78 planner and 60 receipt checks on the three native arms and Wasm. Each generated reader ran a million comparisons, now including the option index, option spelling and wrapper path. The first sweep refused 180 of 188 faults. After adding a final option test, direct native reruns refused five more. Three equivalent changes are documented. See catalogue/oracle/compile-check.json for all retested positions.
 
 All six command controls failed, then passed under the stock substitution. The build without the stock audit module passed ten invocations, including the ignored stale-timestamp test and original local-build isolation test. They used temporary offline Cargo workspaces. These counts include repeated cases for adjacent entry points. No new test file is credited.
+
+## Compiler input module on 3214567e
+
+The complete audit module passed 57 pinned trace replays and 28 private checks on all three native arms and Wasm. The standalone Wasm planner has 1,170 approved and 634 residual sites. All 19 survivors of the expanded 505-fault sweep were tried again with the seven additional tests. Five were rejected and 14 have equivalent outcomes. See catalogue/oracle/plan-capacity.json, catalogue/oracle/sweeps.json and catalogue/mutation-survivors.tsv. The earlier complete_module check and million generated streams use the same planner source. The 228-line module moves from partial to complete at rung 2. Publication, resident work and four test files remain in the catalogue group.

@@ -615,3 +615,7 @@ Cargo may emit several receipts naming the same archive. The first matching arti
 ### Cargo build sequence
 
 The cleanup decision cannot follow only Cargo's successful exit. A first fresh receipt on a miss discards the target and triggers one more build. K chooses the cleanup and retry and checks the result. Initial mutations showed that an option array captured after JSON insertion could never end in a bare --config. A raw-array test now checks the missing value and both spellings of a final release config. The generated reader also varies the Unix directory independently of the argument list.
+
+### Allocation failures in the compiler audit
+
+Shortening a scratch slice does not cover failure of an arena push. The test now lends one byte for original path storage and stages a planner with a single byte available for manifest rows. The former must fail without publishing a span. The latter requests retry without issuing a record read. A separate two-byte absolute path leaves enough output space to reveal a lost undeclared-environment failure. The adapter replays a successful observation prefix on every request, which can be quadratic on long streams. The ABI requires u32-addressable input and observation buffers.
