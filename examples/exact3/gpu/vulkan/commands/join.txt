@@ -9,3 +9,4 @@ borrowed.lsrk
 encoder.lsrk
 record.lsrk
 image.lsrk
+scopes.lsrk

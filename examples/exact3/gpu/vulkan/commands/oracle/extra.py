@@ -75,7 +75,7 @@ def sweep(file):
     source=Path(file).read_text()
     prefix=""
     files={file:source.encode(),"wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
-    if name in ("render","compute"):
+    if name in ("render","compute","scopes"):
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
     if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
@@ -83,7 +83,7 @@ def sweep(file):
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'
     if name=="classify":prefix=Path("commands.lsrk").read_text()
-    if name=="compute":
+    if name in ("compute","scopes"):
         prefix+=Path("render.lsrk").read_text().split("@export_abi")[0]
     entries=re.findall(r"@export_abi\npub fn (gv_\w+)",source)
     fragments=re.split(r"(?m)(?=^(?:pub )?fn )",(work/"tests").read_text().split("\n\n\n// Refusal tests")[0])

@@ -5,6 +5,8 @@ def stage(crate):
         return s[s.index(first):s.index(last) if last else None]
     (src/"pool_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","impl Context {"))
     (src/"state.rs").write_text(take("render.rs","fn rect("))
+    (src/"pass_body.rs").write_text(take("render.rs","pub(super) fn pass(","/// What a draw reads")+take("../tests/support/tests.rs","pub(super) fn clear(","fn check_clear"))
+    (src/"scope_flags.rs").write_text(take("hazards.rs","pub(super) const SHADER_STAGES:","pub(super) const SAMPLED:")+take("hazards.rs","pub(super) const COLOR:","pub(super) const DEPTH:")+take("hazards.rs","pub(super) const DEPTH:").split(");",1)[0]+");")
     (src/"draw_body.rs").write_text("impl Encoder {\n"+take("ffi/copies.rs","    pub fn draw(","fn region2("))
     (src/"compute_ffi.rs").write_text(take("ffi/compute.rs","impl Context {"))
     (src/"compute_pass.rs").write_text(take("compute.rs","pub(super) fn pass("))

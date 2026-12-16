@@ -93,3 +93,17 @@ and a repeat count. Padded writes are deinterleaved row by row. Compare
 every byte, offset and dimension against the original loops. Two boundary
 mutations survive with identical results, recorded in mutation-survivors.tsv.
 The comparison lends one word per byte. This measures behavior only.
+
+## Pass scopes
+
+The two clear fixtures exercise the bit pattern of the native clear
+value as well as default viewport, scissor and store. Further cases
+compare both rendering paths, depth-only passes, resolves, discard,
+unique buffer scopes, dead bindings, repeated groups, sampled stage
+unions and sorted read ranges. The inner draw differential runs separately.
+The original pass has a mock RenderState in this comparison. The view
+loan supplies the resolved mip size, native handle and texture index.
+A single large function hit the Lean cutpoint failure. Splitting the
+command traversal from setup and teardown retained the same state and
+passed. Four surviving faults needed explicit checks of rejected inputs,
+unused clear bits and the empty cursor state.

@@ -1,4 +1,4 @@
-import os, sys, json, shutil
+import os, sys, json, shutil, re
 from pathlib import Path
 sys.path.insert(0,str(Path("../oracle").resolve()))
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
@@ -28,12 +28,25 @@ if mode=="bench": bench()
 else:
     import extra
     if mode=="check":
+        version=run([g.laser,"--version"],"compiler").strip()
+        assert "git="+os.environ["K_PIN"] in version
         g.main()
         data=json.loads(Path("evidence.json").read_text())
+        data["laser"]=version
+        (S/"portable.lsrk").write_bytes(extra.fault.test_exports((S/"replay.lsrk").read_bytes()))
+        run([g.laser,"build",S/"portable.lsrk","--target=wasm32","--release","--lean","-o",S/"portable.wasm"],"base-wasm")
+        data["replay"]["wasm"]=int(run(["node","../oracle/wasm.cjs",S/"portable.wasm"],"base-node"))
+        assert data["replay"]["wasm"]==data["replay"]["tests"]
     else: data={}
     extra.extra(data,mode)
     if mode=="check":
         data["extended_mutations"]={p:extra.sweep(p) for p in Path("join.txt").read_text().splitlines()[1:]}
+        import graph
+        result=graph.build()
+        data["manifest_graph"]={"sources":int(re.search(r"Joining (\d+) sources",result)[1])}
+        sites=re.findall(r"LEAN (\d+)/(\d+)",result)
+        for target,(a,t) in zip(("native64","wasm32"),sites,strict=True):
+            data["manifest_graph"][target]=dict(approved=int(a),total=int(t),residual=int(t)-int(a))
         import integrate
         data["integration"]=integrate.integrated()
         data["commands"]=g.commands
