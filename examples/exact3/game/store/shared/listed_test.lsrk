@@ -1,0 +1,118 @@
+from "listed.lsrk" import GsListed
+from "listed.lsrk" import GsListedQuery
+from "listed.lsrk" import gs_listed_lookup
+from "listed.lsrk" import gs_listed_register
+from "listed.lsrk" import gs_listed_query
+
+// oracle/listed.rs checks the marker and reads the four constants from
+// exact_game_render_core::Place. The two local keys belong to this schema.
+fn gs_place() -> GsListed:
+	return GsListed(schema: 41, type_key: 71, list: 0xffc28d752b99bd39, id: 0x13b3f5afa0862d1c, index: 0, class: 2)
+
+@export_abi
+pub fn test_gs_listed_place() -> bool:
+	var rows: Arena[GsListedQuery]=arena_new(0)
+	let place=gs_place()
+	let column=GsListed(schema: 41, type_key: 72, list: place.list, id: 61, index: 0, class: 0)
+	var bound=GsListedQuery(member: column, slot: 0)
+	if gs_listed_query(edit rows:, schema: 41, member: place, edit bound:): return false
+	var bases: FixedArray[u64, 2]=fixed_new()
+	bases[0]=place.list
+	bases[1]=7
+	if not gs_listed_register(edit rows:, member: column, bases: bases.as_slice()): return false
+	if gs_listed_query(edit rows:, schema: 41, member: place, edit bound:): return false
+	if not gs_listed_register(edit rows:, member: place, bases: bases.as_slice()): return false
+	if not gs_listed_query(edit rows:, schema: 41, member: place, edit bound:): return false
+	if bound.slot!=7 or bound.member.type_key!=71 or bound.member.schema!=41: return false
+	if bound.member.list!=place.list or bound.member.id!=place.id: return false
+	if bound.member.index!=0 or bound.member.class!=2: return false
+	if gs_listed_query(edit rows:, schema: 42, member: place, edit bound:): return false
+	var bad=place
+	bad.schema=42
+	if gs_listed_query(edit rows:, schema: 42, member: bad, edit bound:): return false
+	bad=place
+	bad.type_key=73
+	if gs_listed_query(edit rows:, schema: 41, member: bad, edit bound:): return false
+	bad=place
+	bad.id=61
+	if gs_listed_query(edit rows:, schema: 41, member: bad, edit bound:): return false
+	bad=place
+	bad.list=11
+	if gs_listed_query(edit rows:, schema: 41, member: bad, edit bound:): return false
+	bad=place
+	bad.index=1
+	if gs_listed_query(edit rows:, schema: 41, member: bad, edit bound:): return false
+	bad=place
+	bad.class=1
+	if gs_listed_query(edit rows:, schema: 41, member: bad, edit bound:): return false
+	if bound.member.class!=2 or bound.slot!=7 or bound.member.id!=place.id: return false
+	if not gs_listed_query(edit rows:, schema: 41, member: column, edit bound:): return false
+	return bound.member.type_key==72 and bound.member.class==0 and bound.slot==7
+
+@export_abi
+pub fn test_gs_listed_registration() -> bool:
+	var rows: Arena[GsListedQuery]=arena_new(0)
+	var bases: FixedArray[u64, 2]=fixed_new()
+	bases[0]=19
+	bases[1]=5
+	let first=GsListed(schema: 1, type_key: 1, list: 19, id: 13, index: 0, class: 0)
+	let next=GsListed(schema: 1, type_key: 2, list: 19, id: 14, index: 1, class: 1)
+	if not gs_listed_register(edit rows:, member: first, bases: bases.as_slice()): return false
+	var bad=next
+	bad.schema=0
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad.schema=2
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad=next
+	bad.type_key=0
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad.type_key=1
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad=next
+	bad.id=13
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad=next
+	bad.class=3
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad=next
+	bad.index=0
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bases[1]=6
+	if gs_listed_register(edit rows:, member: next, bases: bases.as_slice()): return false
+	bases[1]=5
+	if not gs_listed_register(edit rows:, member: next, bases: bases.as_slice()): return false
+	var bound=GsListedQuery(member: first, slot: 0)
+	if not gs_listed_query(edit rows:, schema: 1, member: next, edit bound:): return false
+	if rows.len!=2 or bound.slot!=6 or bound.member.index!=1 or bound.member.class!=1: return false
+	bases[0]=20
+	bases[1]=0
+	bad=GsListed(schema: 1, type_key: 3, list: 20, id: 15, index: 5, class: 0)
+	if gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()): return false
+	bad.index=0
+	return gs_listed_register(edit rows:, member: bad, bases: bases.as_slice()) and rows.len==3
+
+@export_abi
+pub fn test_gs_listed_limits() -> bool:
+	var rows: Arena[GsListedQuery]=arena_new(0)
+	var bases: FixedArray[u64, 6]=fixed_new()
+	bases[0]=1
+	bases[1]=10
+	bases[2]=1
+	bases[3]=20
+	bases[4]=2
+	bases[5]=4294967294
+	if gs_listed_lookup(bases: bases.as_slice(), list: 1, index: 2)!=12: return false
+	if gs_listed_lookup(bases: bases.as_slice().take(5), list: 1, index: 2)!=4294967297: return false
+	if gs_listed_lookup(bases: bases.as_slice().take(0), list: 1, index: 0)!=4294967296: return false
+	if gs_listed_lookup(bases: bases.as_slice(), list: 9, index: 0)!=4294967296: return false
+	if gs_listed_lookup(bases: bases.as_slice(), list: 2, index: 1)!=4294967295: return false
+	if gs_listed_lookup(bases: bases.as_slice(), list: 2, index: 2)!=4294967297: return false
+	var member=GsListed(schema: 0, type_key: 1, list: 2, id: 1, index: 1, class: 2)
+	if gs_listed_register(edit rows:, member:, bases: bases.as_slice()): return false
+	member.schema=1
+	if gs_listed_register(edit rows:, member:, bases: bases.as_slice().take(4)): return false
+	member.index=2
+	if gs_listed_register(edit rows:, member:, bases: bases.as_slice()): return false
+	member.index=1
+	if not gs_listed_register(edit rows:, member:, bases: bases.as_slice()): return false
+	return rows.len==1 and rows.at(0).slot==4294967295

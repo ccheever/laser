@@ -15,7 +15,13 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
     proc=subprocess.run([os.environ['LASER'],'test',path,'--json'],capture_output=True,text=True)
     try:
         data=json.loads(proc.stdout)
-        ok=proc.returncode!=0 and data['failed']>0 and not data['ok']
+        entry,=data['entries']
+        ok=(proc.returncode==1 and data['failed']>0 and not data['ok']
+            and data['test_report_version']==2 and data['entry_errors']==0
+            and entry['status']=='complete' and Path(entry['path'])==path
+            and not entry['fuel_exhausted']
+            and all(t['status'] in ('passed','failed') for t in entry['tests'])
+            and sum(t['status']=='failed' for t in entry['tests'])==data['failed'])
     except Exception:ok=False
     print(name,proc.stdout[:250],proc.stderr[:180],flush=True)
     rows.append(dict(name=name,refused=ok))

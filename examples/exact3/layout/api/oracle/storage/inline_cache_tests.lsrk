@@ -1,0 +1,34 @@
+fn la_block_inline_call(action: u32, handle: u32, request: Slice[u8], edit table: Slice[u64], edit events: Slice[u32]) -> u64:
+	facets fuel
+	if action==0:
+		let need=lb_cache_open(edit s: table, explicit: true, budget: 128)
+		return (as_u64(need)<<32)|11
+	if action!=1 or handle!=11: return 1
+	return as_u64(lb_cache_apply(row: request, edit s: table, edit events:))
+
+fn la_block_inline_close(handle: u32, arena: u32, edit table: Slice[u64], edit retire: Slice[u32]) -> u32:
+	facets fuel
+	retire[0]=handle
+	retire[1]=arena
+	return lb_cache_close(edit s: table)
+
+pub fn test_la_block_inline_slot() -> bool:
+	facets fuel
+	let owner=LaInlineOwner(session: 22, generation: 3, arena: 7, slot: 1)
+	var service=la_inline_new(owner)
+	var table: FixedArray[u64,1081]=fixed_new()
+	var events: FixedArray[u32,1027]=fixed_new()
+	var request: FixedArray[u8,68]=fixed_new()
+	var result: u32=99
+	for i in 0..<4:
+		request[0]=1
+		request[4]=as_u8(i)
+		if i==3:
+			request[0]=0
+			request[4]=2
+		let status=la_inline_with(edit service:, owner:, kind: 123, initialize: i<3, request: request.as_slice(), edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:, visit: la_block_inline_call)
+		if status!=1 or result!=0 or events[0]==0 or service.slot.table.handle!=11: return false
+		if i==2 and events[2]!=1: return false
+		if i>=2 and (table[0]!=2 or table[1]!=128): return false
+	if not la_inline_close(edit service:, owner:, kind: 123, edit table: table.as_mut_slice(), edit retire: events.as_mut_slice(), edit count: result, close: la_block_inline_close): return false
+	return result==2 and events[0]==11 and events[1]==7 and not service.slot.present and table[0]==0 and table[4]==0

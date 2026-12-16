@@ -1,0 +1,31 @@
+// Last use is strictly increasing. The list is oldest first.
+pub record FileUse:
+	stamp: u64
+	file: u32
+
+pub fn use_forget(edit rows: Arena[FileUse], stamp: u64) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.stamp==stamp:
+			for j in i+1..<rows.len:
+				rows[j-1]=rows.at(j)
+			rows.pop()
+			return true
+	return false
+
+pub fn use_place(edit rows: Arena[FileUse], file: u32, stamp: u64) -> bool:
+	facets fuel
+	if rows.len!=0:
+		let prior=rows.at(rows.len-1)
+		if prior.stamp>=stamp: return false
+	return rows.push(FileUse(stamp:,file:))
+
+// Close the oldest descriptor in the requested pass first. Pass zero
+// protects files used by the call. Pass one may close those too.
+pub fn use_victim(rows: Arena[FileUse], start: u64, hot: bool) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if (r.stamp>start)==hot: return i
+	return 4294967295

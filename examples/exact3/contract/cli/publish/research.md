@@ -147,7 +147,7 @@ bit after K completes. The supplementary Rust test must fail its value
 assertion in every case. The existing reader substitutions independently
 check whether a correct value came from a skipped K invocation.
 
-## Differential results on compiler 335a4d45
+## Differential results on compiler 3214567e
 
 The silent-result audit found no conflicting declarations, unresolved
 calls, f32 arithmetic, signed 64-bit slice exports or oversized local
@@ -158,8 +158,13 @@ workarounds were unnecessary. The Plan projection remains an indexed
 byte loan because its variable-width string table crosses the ABI.
 
 All 265 Rust observations and 36 private traces passed under optimized
-native, sanitizer, Pilot and Wasm. Lean approved 1,373 of 2,036 native
-sites with 663 residual and 2,687 of 3,383 Wasm sites with 696 residual.
+native, sanitizer, Pilot and Wasm. Lean approved 1,376 of 2,036 native
+sites with 660 residual and 2,690 of 3,383 Wasm sites with 693 residual.
+The ten additional shared tests passed on all four engines. Shared
+builds had 110/156 native and 285/333 Wasm approvals. The compiler's
+version 2 JSON report marked both named files complete, with 301 and
+10 tests respectively. The harness gives each invocation a single
+file and independently verifies its exit and count.
 The Wasm image includes the replay exports. The new loops over journal
 rows, Plan offsets and mutable output windows retain runtime checks.
 The approval counts do not establish termination or host correctness.
@@ -229,11 +234,19 @@ short and long field vectors and a direct test of both uncommitted
 stages. The allocation case tests the returned state, without forcing
 a real out-of-memory condition.
 
+After adding the source resolver and boundary cases, the final sweep
+rejected 39 of 40. The remaining flip affects only wrote_notfound on
+the temporary map. The shared lookup compares sites and graph_base.
+The declaration turn consults snapshot_input alone. No returned field
+depends on wrote_notfound and the map is released before return.
+The first full run flagged this unclassified survivor. Its equivalence
+is recorded in mutation-survivors.tsv.
+
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source
-comparisons. The median on macOS arm64 was 28.871 ms for Rust and
-8.246 ms for K. Both implementations selected 261,905 paths per sample.
+comparisons. The median on macOS arm64 was 59.809 ms for Rust and
+17.969 ms for K. Both implementations selected 261,905 paths per sample.
 The paired process peaked at 2,097,152 bytes. The samples include Path
 operations and the generated K binding. They do not include directory
 I/O, compilation or publication. The machine was shared. See the
@@ -248,8 +261,8 @@ test aborted on its own. The comparison retains the abort as well as
 the named results. The two logs include the following output.
 
 ```text
-stock    apps/notes/app.contract: 34968713 instructions exceed 33762858
-adapted  apps/notes/app.contract: 34468077 instructions exceed 33762858
+stock    apps/notes/app.contract: 34121320 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34930950 instructions exceed 33762858
 fatal runtime error: stack overflow, aborting
 error: 6 targets failed:
     `-p contract --test compile_cost`

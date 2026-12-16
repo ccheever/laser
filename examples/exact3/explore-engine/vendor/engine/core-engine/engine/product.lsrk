@@ -2,11 +2,13 @@
 // the font refusal. Zero (including negative zero) means no body size.
 // 0 accepted, 1 unrepresentable sample, 2 layout.font-range.
 @export_abi
-fn ce_product(width, height, font: u32) -> u32:
-	if not ce_windows_point(width) or not ce_windows_point(height): return 1
-	if (font&0x7fffffff)==0: return 1
-	if font>0x4a4ccccc: return 2
-	return 0
+fn ce_product(width, height, font: u32, edit sample: Slice[u32]) -> u32:
+	facets no_gc
+	let result=ce_sample(width:,height:,font:,edit dst:sample)
+	if result==0: return 0
+	if result==CE_VIEWPORT_INVALID: return 1
+	if result==CE_VIEWPORT_FONT_RANGE: return 2
+	return SC_NONE
 
 // A zeroed sites header followed by one word per route. Never write
 // through the borrowed plan. Only the route table is projected here.
@@ -39,3 +41,79 @@ fn ce_product_loans(data, edits, routes, native, linked, router, viewport, uses_
 	if data and viewport: mask=mask|4
 	if data and uses_data: mask=mask|8
 	return mask
+
+// A product's explicit style column wins. Route links receive checked
+// dispatch only when both the product and the plan link routing.
+@export_abi
+fn ce_product_selection(host: u32, custom, routes, linked: bool) -> u32:
+	if host>=6: return SC_NONE
+	var actions: u32=0
+	if not custom: actions=1
+	if routes and linked: actions=actions|2
+	// Text measurement always uses the host, even with custom product metrics.
+	return actions|(sc_column_index(host)<<2)
+
+// A short loan receives no prefix. Return the required UTF-8 length,
+// reserving SC_NONE for an invalid selector, text or extent.
+fn ce_detail_size(first, last: u32) -> u32:
+	if not sc_fits(pos:first,limit:SC_NONE,size:last): return SC_NONE
+	return first+last
+
+fn ce_detail_bytes(first, last: Slice[u8], edit dst: Slice[u8]) -> u32:
+	let n=ce_detail_size(first:first.len,last:last.len)
+	if n==SC_NONE: return SC_NONE
+	if n>dst.len: return n
+	let at=sc_copy(edit dst:,pos:0,s:first)
+	return sc_copy(edit dst:,pos:at,s:last)
+
+@export_abi
+fn ce_engine_detail(tag: u32, url: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return ce_detail_bytes(first:b"use a representable viewport and body font",last:b"",edit dst:)
+	if tag==2: return ce_detail_bytes(first:b"layout.font-range",last:b"",edit dst:)
+	if tag==3: return ce_detail_bytes(first:b"routes.tab: regenerate the product links with its tabs",last:b"",edit dst:)
+	if tag==5: return ce_detail_bytes(first:b"session is already open",last:b"",edit dst:)
+	if tag==7: return ce_detail_bytes(first:b"Suspended",last:b"",edit dst:)
+	if not sc_utf8(url): return SC_NONE
+	if tag==4: return ce_detail_bytes(first:url,last:b"",edit dst:)
+	if tag==6: return ce_detail_bytes(first:url,last:b" launches at a location the table refuses",edit dst:)
+	return SC_NONE
+
+// Exclusive projection of host sizing, window root, back guards and
+// portable symbol selection. Commit the edited bytes before the effect,
+// including when the subsequent open refuses the requested location.
+fn ce_set_native_button_sizing(edit prefs: Slice[u8], value: u8, session: bool) -> u32:
+	prefs[0]=value
+	if session: return 1
+	return 0
+
+fn ce_set_rooted(edit prefs: Slice[u8], value: u8) -> u32:
+	prefs[1]=value
+	return 0
+
+fn ce_open_rooted(edit prefs: Slice[u8]) -> u32:
+	prefs[1]=1
+	return 2
+
+fn ce_select_back_guards(edit prefs: Slice[u8]) -> u32:
+	prefs[2]=1
+	return 0
+
+fn ce_set_portable_symbols(edit prefs: Slice[u8], value: u8, canvas: bool) -> u32:
+	if canvas: prefs[3]=value
+	return 0
+
+@export_abi
+fn ce_configure(edit prefs: Slice[u8], op: u32, enabled, session, canvas: bool) -> u32:
+	facets no_gc, fuel
+	if prefs.len<4: return SC_NONE
+	for i in 0..<4:
+		if prefs[i]>1: return SC_NONE
+	var value: u8=0
+	if enabled: value=1
+	if op==0: return ce_set_native_button_sizing(edit prefs:,value:,session:)
+	if op==1: return ce_set_rooted(edit prefs:,value:)
+	if op==2: return ce_open_rooted(edit prefs:)
+	if op==3: return ce_select_back_guards(edit prefs:)
+	if op==4: return ce_set_portable_symbols(edit prefs:,value:,canvas:)
+	return SC_NONE

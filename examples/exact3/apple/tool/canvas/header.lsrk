@@ -1,0 +1,24 @@
+// Ordered like apple/canvas/commands.rs. Names come from the EC2D provider.
+const at_canvas_replay: Slice[u8]=b"\x04\x0a\x0c\x0e\x28\x29\x2a\x2b\x2c\x2d\x32\x33\x35\x36\x37"
+
+fn at_canvas_name(edit dst: Slice[u8], pos: u64, op: u32) -> u64:
+	var name: FixedArray[u8, 32]=fixed_new()
+	let n=canvas_word(table: canvas_OP_NAMES, index: op, edit dst: name.as_mut_slice())
+	return num_bytes(edit dst:, pos:, s: name.as_slice().take(n))
+
+fn at_canvas_size(pos: u64, cap: u32) -> i64:
+	if pos>as_u64(cap): return 0-as_i64(pos)
+	return as_i64(pos)
+
+@export_abi
+pub fn at_canvas_header(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u64=0
+	for i in 0..<at_canvas_replay.len:
+		let op=as_u32(at_canvas_replay[i])
+		pos=num_bytes(edit dst:, pos:, s: b"#define ExactCanvas")
+		pos=at_canvas_name(edit dst:, pos:, op:)
+		pos=num_byte(edit dst:, pos:, c: 32)
+		pos=num_unsigned(edit dst:, pos:, v: as_u64(op))
+		pos=num_bytes(edit dst:, pos:, s: b"u\n")
+	return at_canvas_size(pos:, cap: dst.len)

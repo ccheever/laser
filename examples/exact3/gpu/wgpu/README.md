@@ -22,22 +22,25 @@ A failed request cannot publish its candidate. A trap discards the unpublished w
 | adapter_identity, adapter, presented | wg_backend, host adapter info, wg_picture | Session publishes last target on presentation. |
 | simulate_loss, recover, recover_device, fail_recovery_once | wg_loss, wg_cancel, wg_generation, wg_recover | Cancel staged and queued work on loss. Advance only on successful replacement. |
 | staging_allocations, upload_encoders, upload_submissions, belt_retained, uploaded_bytes | wg_feed, wg_flush, wg_belt, wg_meter, wg_trim, host capacity counters | Belt owns staging, map credits and reuse. Debug counts at platform effects. |
-| pass_submits, parallel_pipeline_batches | wg_batch, wg_workers | Submission owns batching. Debug counters observe queue and worker operations. |
+| pass_submits, parallel_pipeline_batches | wg_batch, wg_pipelines, wg_workers, wg_worker_end | Submission owns batching. Debug counters observe queue and worker operations. |
 | seed_excess_upload, seed_unpacked_upload, seed_keep_upload_belt | wg_seed_belt, wg_feed, wg_flush, wg_retain | Debug belt inputs. |
 | seed_layers, seed_depth_bias, seed_queue_order, seed_unbatched_passes, seed_drop_timestamps, seed_serial_pipelines | wg_array, wg_write_layer, wg_bias, wg_next, wg_drive, wg_queries, wg_workers | Debug session controls. |
-| attach, resize, detach | wg_surface_edit, wg_target, wg_receipt, wg_config_canvas | Session publishes target and size after configuration. Detach clears window preferences. |
+| attach, resize, detach | wg_surface_edit, wg_target, wg_receipt, wg_config_canvas, wg_canvas_descriptor | Session publishes target and size after configuration. Detach clears window preferences. |
 | browser_device, seed_browser_loss_guard | WebGPU handle, wg_pre_poll and atomic loss guard | Host callback owns the signal. |
 | Windows, Windows::new, Windows::surface, WindowSurface, find_adapter | instance, surface and adapter requests | Host owns platform objects and thread affinity. |
 | Presented::{Shown, Again, Lost, Device}, WindowColor::{Sdr, Hdr} | wg_acquire, wg_color | Window remembers last outcome and preferred color. |
 | for_window, for_window_color, renew, renew_with_color, take_window | wg_color, wg_mode, wg_handoff, configure and transfer requests | Transfer a surface only after configuration succeeds. |
 | window_is_hdr, window_setup, window_presented, window_paces | wg_hdr, wg_setup, host outcome and FIFO predicate | Read the active setup and last submission. |
-| set_window_frame_latency, read_window | wg_latency, wg_arm | Drop held texture before configure. Publish setup and read ID only after success. |
+| set_window_frame_latency, read_window | wg_latency, wg_arm, wg_candidate | Drop held texture before configure. Publish setup and read ID only after success. |
 | acquire_window, release_window, seed_transposed_blit | wg_window_image, wg_acquire, wg_give_back, blit shader | Window owns at most one acquired texture. Host performs drop and configure. |
 
-The matched example has a separate driver. K uses wg_fixture to request
-the next argument or the file read and to refuse missing or extra arguments.
-Rust supplies OS paths, opens the device, reads the recorded file and runs
-the shared quad checker. wg_platform_reason writes setup, polling,
+The matched example calls wg_example for each effect. K orders device
+creation, both argument reads, the file read and the call to the shared
+quad checker. K supplies the filename, the missing and excess argument
+messages and the request to propagate device or file errors. The driver
+holds OS paths, the open device and the read buffer. The check compares
+the stock executable, the unchanged example linked against the mixed
+crate and the new driver. wg_platform_reason writes setup, polling,
 resource-limit, latency and readback mapping errors.
 
 ## Boundary and storage
@@ -48,18 +51,21 @@ resource-limit, latency and readback mapping errors.
   is a fixed descriptor template. K selects that template, stage flags
   and binding number at run time. The conversion source is replaced in
   full. It owns no persistent state.
-* The session image has ten u64 words. Initialize it with wg_open. The
-  host lends space for waiting IDs, typed frames, opaque objects and
+* The session image has eleven u64 words. Initialize it with wg_open. The
+  host lends space for WgQueued rows, typed frames, opaque objects and
   big-endian keys. A full directory or queue requests a larger loan.
   The key stride is four bytes for object and surface IDs or 32 for
   shader keys. The driver moves an object only at the returned slot.
-  K owns key order, identity and cancellation order. The joint build runs
-  the vendored K device codec and validator on live frames. Its adapter
+  K owns key order, identity and cancellation order. It swaps rows to
+  compact and reverse the queue, retaining the physical frame slot in
+  each row. The last session word selects the slot to fill or release.
+  The joint build runs the vendored K device codec and validator on live frames. Its adapter
   imports the typed Rust table and projects changes for Rust to commit.
   The Rust platform layer retains the frame objects and their lifetimes.
 * The eight-word execution plan consumes validated command tags, emits
-  exclusive ranges and orders submit barriers. The upload image uses
-  seven u64 counters, three debug words and five words per copy. A four-word
+  exclusive ranges and orders submit barriers. WgPipeline rows index
+  the original descriptors. K partitions this list for scoped workers.
+  The upload image uses seven u64 counters, three debug words and five words per copy. A four-word
   write cursor can repeat a whole write, while a seven-word flush cursor
   sequences reclaim, mapped writes, encoding, submit and remap. The driver grows
   vectors, submits commands, maps buffers, owns callbacks and releases
@@ -73,13 +79,16 @@ resource-limit, latency and readback mapping errors.
   private state across calls. Do not retry a trap after a platform
   operation without reconciling any already visible effects.
 * Query allocation and resolve sizes come from wg_query_layout. The host
-  supplies the mapped bytes. K decodes little-endian counter pairs and
-  checks ordering, period and overflow. There are no NaN-valued results
+  supplies the mapped bytes. wg_record_pass writes the pass IDs and slots
+  into a WgPass array. Its measured prefix precedes the overflow replies.
+  K decodes little-endian counter pairs and checks ordering, period and overflow. There are no NaN-valued results
   to compare. Invalid periods yield the absent duration in both programs.
   Depth bias crosses as unmodified bits unless the zero-bias seed is set.
 * Native receipt updates and browser canvas requests are separate.
   The reference canvas configuration and size guard run as pure code on
-  the native host. The WebGPU and live window paths remain unqualified.
+  the native host. K constructs each WgCanvas descriptor and stages
+  negotiated WgWindowRow values before a window handoff in wg_transfer.
+  The WebGPU and live window paths remain unqualified.
 
 ## Reproduction
 
@@ -93,7 +102,7 @@ target outside the source tree. Run the commands sequentially.
 |---|---|
 | `./check.sh build` | Build the K library with Lean on native and Wasm. No Rust checkout needed. |
 | `./check.sh replay` | Run committed vectors and private checks on three K arms. No Rust checkout needed. |
-| `./check.sh repro` | Run the five boundary probes without the Rust checkout. |
+| `./check.sh repro` | Run the six boundary probes without the Rust checkout. |
 | `./check.sh portable` | Regenerate GPU-free Rust vectors, run all saved K cases and release comparisons, compile both libraries and exercise portable adapter decisions. |
 | `./check.sh mutations` | Sample every implementation module. Optional file names restrict this run. |
 | `./check.sh check` | Run the portable checks, then probe for a GPU and run integration where available. Read the committed mutation archive. |
@@ -106,7 +115,11 @@ published snapshots in the same checkout. It samples into
 `$CARGO_TARGET_DIR/wgpu-mutations` and checks each report immediately
 against [the explanations](mutation-survivors.tsv). The full gate consumes
 these fresh reports. The portable and check modes identify archived results
-in their evidence. Only record and bench intentionally refresh source data.
+in their evidence. [Per-file compiler pins](oracle/mutation-pins.json)
+distinguish the six refreshed samples from the six retained samples.
+Each Laser test report must list exactly the requested entry, complete
+on all arms. A rejected or invalidated entry also fails a negative control.
+Only record and bench intentionally refresh source data.
 
 The Rust portable harvest runs first. It checks the committed prefix and
 replays the remaining device vectors and dispatch ranges as saved inputs.
@@ -131,12 +144,15 @@ wg_ prefix identifies the executor and gd_ the device port. Matching
 host lines from oracle/retained.py include comments and declarations in
 the regions listed in evidence.json.
 
-The port has 1,199 lines in its top-level K files, including the Unicode
-transition data. Scaffolding comprises 1,272 lines in oracle/adapter,
-3,520 lines directly in oracle and 17 lines in check.sh. The sibling
+The port has 1,339 lines in its top-level K files, including the Unicode
+transition data. Scaffolding comprises 1,391 lines in oracle/adapter,
+3,778 lines directly in oracle and 17 lines in check.sh. The sibling
 adapter adds 630 unchanged lines, including its 14-line K import helper.
-The five platform cases add 28 K lines. A separate six-line reproducer
-under repro/device records a dependency loan that is too small. Run
-./oracle/stencil.sh only to reproduce that original bounds failure.
+The six boundary cases add 33 K lines. A separate six-line reproducer
+under repro/device records a dependency loan that was too small. Three
+compile-only examples under repro/host add 13 lines. They show the
+diagnostics for retaining a slice or a callable in a record. Run
+`laser check` on each separately. These examples intentionally fail.
+Run ./oracle/stencil.sh only to reproduce the old stencil bounds failure.
 These counts exclude vectors, generated bindings, measurement data,
 other vendored sources and unchanged platform code.

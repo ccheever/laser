@@ -1,0 +1,127 @@
+// One action in the high word, a name handle or resolved node in the low.
+// The actions are schema discriminants 3 and 4. Name handle zero is absent.
+@export_abi
+pub fn ce_routes_command(name: Slice[u8]) -> u32:
+	if name.len==9 and name.eq_at(0,b"showModal"): return 3
+	if name.len==5 and name.eq_at(0,b"close"): return 4
+	return 0
+
+@export_abi
+pub fn ce_select_dialog_commands(required, attached, session: bool) -> u32:
+	var actions: u32=0
+	if not attached: actions=2
+	if required:
+		actions=actions|1
+		if session: actions=actions|4
+	return actions
+
+@export_abi
+pub fn ce_routes_guards(prior, declared: bool) -> bool:
+	return prior or declared
+
+// Release mask for identifiers, resolved, flight and presented loans.
+@export_abi
+pub fn ce_routes_discard_replay(selected: bool) -> u32:
+	if selected: return 7
+	return 0
+
+@export_abi
+pub fn ce_routes_clear_open() -> u32:
+	return 15
+
+@export_abi
+pub fn ce_routes_pending(selected: bool, names, count: u32, op: u32) -> u64:
+	if op==0: return as_u64(names)+as_u64(count)
+	if not selected: return 0
+	if count!=0 or (op==1 and names!=0): return 1
+	return 0
+
+@export_abi
+pub fn ce_has_pending_dialog_show(actions: Slice[u64]) -> bool:
+	for i in 0..<actions.len:
+		if (actions[i]>>32)==3: return true
+	return false
+
+@export_abi
+pub fn ce_set_presented_dialogs(open: Slice[u32], edit stack: Slice[u32]) -> bool:
+	if open.len>stack.len: return false
+	for i in 0..<open.len: stack[i]=open[i]
+	return true
+
+@export_abi
+pub fn ce_routes_bind(selected, revision: bool) -> bool:
+	return selected and revision
+
+@export_abi
+pub fn ce_acknowledge_dialogs(accepted, flight: bool, session, revision: u64, generation: u32, other, serial: u64, epoch: u32) -> u32:
+	if not accepted: return 0
+	if flight and session==other and revision==serial and generation==epoch: return 2
+	return 1
+
+@export_abi
+pub fn ce_take_companion_dialog_commands(pending: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if dst.len<pending.len: return false
+	for i in 0..<pending.len: dst[i]=pending[i]
+	return true
+
+// Reader rows hold child start and length, parent, id, key match, back,
+// flags and number. Reader positions start at one. Flags are nested key,
+// inert, Press, disabled, ancestor inert, active modal and numbered.
+fn ce_routes_push(children: Slice[u32], first, count, size: u32, edit stack: Slice[u32]) -> u32:
+	if first>children.len or count>children.len-first: return 4294967295
+	if size>stack.len or count>stack.len-size: return 4294967295
+	for i in 0..<count: stack[size+i]=children[first+count-1-i]
+	return size+count
+
+// Resolve duplicate names in root preorder. Last numbered row wins.
+@export_abi
+pub fn ce_routes_lookup(rows, children, roots: Slice[u32], edit stack: Slice[u32], edit commands: Slice[u64], edit found: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len%8!=0 or found.len<commands.len: return false
+	var size=ce_routes_push(children: roots, first: 0, count: roots.len, size: 0, edit stack:)
+	var left=rows.len/8
+	for i in 0..<commands.len: found[i]=0
+	while size!=0:
+		if size>stack.len or left==0: return false
+		size-=1
+		let pos=stack[size]
+		if pos==0 or pos>rows.len/8: continue
+		left-=1
+		let at=(pos-1)*8
+		let id=rows[at+3]
+		if id!=0 and (rows[at+6]&64)!=0:
+			for i in 0..<commands.len:
+				if as_u32(commands[i])==id: found[i]=pos
+		size=ce_routes_push(children:, first: rows[at], count: rows[at+1], size:, edit stack:)
+	for i in 0..<commands.len:
+		let pos=found[i]
+		if pos!=0: commands[i]=(commands[i]&0xffffffff00000000)|as_u64(rows[(pos-1)*8+7])
+	return true
+
+fn ce_routes_open(target: u32, presented: Slice[u32], pending: Slice[u64], count: u32) -> bool:
+	var n=count
+	while n>0:
+		n-=1
+		if as_u32(pending[n])==target: return (pending[n]>>32)!=4
+	for i in 0..<presented.len:
+		if presented[i]==target: return true
+	return false
+
+// Refilter the old resolved prefix against the latest presentation,
+// then the newly resolved suffix. Shows are never coalesced.
+@export_abi
+pub fn ce_routes_resolve(presented: Slice[u32], commands: Slice[u64], found: Slice[u32], prior: u32, edit pending: Slice[u64]) -> u32:
+	facets fuel
+	if prior>pending.len or commands.len>pending.len-prior or commands.len!=found.len: return 4294967295
+	var count: u32=0
+	let total=prior+commands.len
+	for i in 0..<total:
+		var cmd: u64=0
+		if i<prior: cmd=pending[i]
+		else:
+			if found[i-prior]==0: continue
+			cmd=commands[i-prior]
+		if (cmd>>32)==4 and not ce_routes_open(target: as_u32(cmd), presented:, pending:, count:): continue
+		pending[count]=cmd
+		count+=1
+	return count

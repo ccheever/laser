@@ -32,7 +32,7 @@ impl Input {
             .collect();
         let items = (0..l).map(|_| word(b)).collect();
         let bytes = b.split_off(..h as usize).unwrap().to_vec();
-        let nr = ops.chunks_exact(3).filter(|p| p[0] >= 2).count() as u32;
+        let nr = u32::try_from(ops.chunks_exact(3).filter(|p| p[0] >= 2).count()).unwrap();
         Self {
             ops,
             words,
@@ -53,7 +53,9 @@ impl Input {
         for op in self.ops.chunks_exact(3) {
             let i = op[0].min(2) as usize;
             let start = ends[i];
-            ends[i] += op[2];
+            ends[i] = ends[i]
+                .checked_add(op[2])
+                .expect("document exceeds u32 offsets");
             if i == 2 {
                 d.rows.extend([op[0], op[1], start, ends[i]]);
             } else {

@@ -553,13 +553,43 @@ Both seams are other crates' types, and each owner's K now exists
 
 | Seam | Owner of the K form | State |
 | --- | --- | --- |
-| census-maps | Not one type. `Census` aggregates 92 fields owned across groups (drawings, worlds, modules, motion, media, list windows, route selectors, the compile session and others). Each moves with its owning group, and the session part with contract. | open |
+| census-maps | Not one type (8 rows, 5,979 lines). `Census` aggregates 92 fields owned across groups (drawings, worlds, modules, motion, media, list windows, route selectors, the compile session and others). Each moves with its owning group, and the session part with contract. | open |
 | host-io | The host: file reads, tool runs and process status stay host primitives. K should only request them, as active/build.lsrk does for Cargo. | open, boundary |
 | js-ast, brotli, wasm-parse | External crates (Oxc, Brotli, wasmparser) with no Exact3 owner. NEEDS.md, External crates. | open |
 | engine | exact-core-engine (core-engine is partial at rung 2). exact-core-eval is complete at rung 3. | open, owner partial |
 | contract-session | contract (`SourceMap` via contract/cli `cli_source_map_*`; `CompileSession` not yet). | open |
 | version-sets, world-state | Group-internal storage (bindings.rs; world.rs and preview.rs). One group reads it, so it is the group's own K, not a shared type. | open |
-| write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. | open |
+| write-graph, style-parts | Web types that cross two groups: visit_writes' `Graph` (derives with facts' address_check.rs) and the `Parts` of styles (bindings with viewport). They are next for shared/. derives' graph.lsrk already holds the Graph in K, but visit_writes.rs also takes finite values from Rust (`expr::finite`, the expr-eval seam). Moving the Graph into shared/ alone would therefore free neither row. | open |
+
+### Rows outside the seams (recount at 7602c1a53b)
+
+The merge freed no SEAMS row. All 85 rows it listed are still partial.
+A recount found 28 partial rows in no seam. The notes of five of them
+name a seam's type, so SEAMS.tsv now lists them under it:
+
+| Row | Lines | Seams |
+| --- | ---: | --- |
+| web/src/active.rs | 1,029 | census-maps |
+| web/src/mutation.rs | 1,500 | census-maps |
+| web/src/live_replies.rs | 183 | census-maps, contract-session |
+| web/src/tokens.rs | 1,110 | contract-session, host-io, json-value |
+| web/src/output_measure.rs | 116 | host-io, brotli |
+
+With these, 90 of the 113 partial rows (50,595 lines) wait on at least
+one seam, and census-maps moved ahead of active-walk.
+
+The other 23 rows (14,857 lines) wait on no type that crosses groups:
+- 17 are test rows: control_differential, form, omitted, shadow, draft,
+  events, nodes_tests, regressions_tests, pinned_modules, products,
+  app_imports, llp1184_web_p2, the three saves files, output_tests and
+  delivery. They are partial because of missing browser recordings,
+  stock failures, or candidate runs that have not finished.
+- 6 are source rows: projection, app_data_rust_plan, build_entry,
+  embed_build, activation_cache and tx_opt. They keep settlement,
+  producer orchestration or provider outputs in Rust inside their own
+  group.
+
+The owning groups finish these rows. No shared form frees them.
 
 ## Joined build at a83fc42a5e (compiler 335a4d45), 2026-12-16
 
@@ -600,14 +630,35 @@ Assembling each held group with the joined set found:
   color_cbrt, color_atan2 and color_sincos under the color crate's names.
   Their bodies differ: they call base libm (`base_pow` and others).
 
-oracle/held.tsv therefore holds motion alone, and the joined build
-retries the other five (result below).
+No landed group is held any more. motion is web/motion, a crate
+outside web's 342-file inventory and not a GROUPS.tsv group, so the
+motion row that briefly sat in oracle/held.tsv held nothing. The file is
+back to its header.
 
-### motion
+### motion (web/motion, not joined)
 
-Change needed: give the six private functions in transitions.lsrk the
-group's prefix (`web_motion_color_pow` and the others) and call them by
-that name, or import color's math.lsrk unchanged as windows does. A
-declaration under another crate's name must be that crate's text.
-Exact failure: `windows/vendor/color/math.lsrk: color_pow differs from
-motion/transitions.lsrk`, with 6 conflicts in all.
+The conflict appears only if web/motion is ever joined with windows.
+To make that possible, rename the six private functions in transitions.lsrk
+with the group's prefix (`web_motion_color_pow` and the others) and call
+them by those names, or import color's math.lsrk unchanged, as windows
+does. A declaration that uses another crate's name must be that crate's
+text. The exact failure was `windows/vendor/color/math.lsrk: color_pow
+differs from motion/transitions.lsrk`, 6 conflicts in all.
+
+## Joined build at 7602c1a53b (compiler 3214567e), 2026-12-16
+
+This is the merge of origin/port/exact3 that brought compiler 3214567e
+("Run every requested test file and distinguish incomplete batches from
+failed cases"). COMPILER.md still ends at Update 6. `./check.sh joined`
+exits 0. No group is held. All 42 landed groups and shared/ (a peer
+through facts' import) form one unit, which verifies and builds with
+Lean. On native64 and on wasm32 that gives 43,325 approved sites and
+18,877 residual run-time checks. 1,787 `pub fn web_*` are exported on
+both targets, and the 189 embed calls pass on the 5,049,563-byte Wasm
+module. The checks are inventory 0, interfaces 0 and joined 0, with no
+failures. The log is `$CARGO_TARGET_DIR/logs/joined-7602c1a53b.json`.
+
+shared/file_map.lsrk is not in this unit. No group imports it yet, and
+join.py stages a shared file outside shared/order only as a side module
+for an importer. Its own check (shared/check.sh) verifies and runs it on
+both targets.
