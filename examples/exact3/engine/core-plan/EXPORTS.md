@@ -653,3 +653,25 @@ loan id, wire offset and wire byte length. Offsets count words
 relative to the borrowed body. Call `cp_view_copy` with the exact
 byte length and chosen offset. A nonzero loan replaces the wire
 payload and stays valid until the owning queue releases it.
+
+## Kept values and enclosing frames
+
+Use `shared/kept_types.lsrk`, `shared/kept.lsrk` and the value loan
+modules with the same plan store and frozen CpKept. The session
+assigns each CpKeptBatch a fresh nonzero u64 generation. Start
+`cp_kept_begin` with private empty row, frame and value loan arenas.
+`cp_kept_append` accepts a row with unbound key and item. It retains
+both PlanValues and installs one-based handles together. Zero
+`cp_kept_enclose` result means refusal. Append frames outermost
+first and pass the previous frame id as outer. To render, start at
+the last frame and follow outer to zero. A missing value has id zero.
+An absent index has indexed false. Context and lazy call handles,
+node names, slot lists and nested row stores stay with the providers.
+Pin them while any batch holder can reach them.
+
+Publish once with `cp_kept_publish`. Check `cp_kept_live` before
+reading the arenas and call `cp_kept_value` for the borrowed key,
+item or enclosing value. Pin the batch with `cp_kept_retain` across
+a replacement. `cp_kept_release` drops one holder. At final release
+or unpublished discard it drops all retained plan values and empties
+the three arenas. Retire the other provider handles at that point.

@@ -1058,3 +1058,12 @@ the arena pair. Keep property snapshots immutable through publication
 or rollback. The route guard scanner and settled set are available to
 data. Leave route construction in the router. See EXPORTS.md for
 the ordered calls, provider loans and refusal values.
+
+## rows and windows
+
+The published kept batch pins item, key and enclosing values in the
+original PlanValue store. One generation covers all three arenas.
+Keep the batch alive while a renderer or nested occurrence can refer
+to its ids. Context, lazy calls, slot placement, instance patches and
+page ledgers still need the supplying owners. The outer frame id
+supports shared immutable frame prefixes.
