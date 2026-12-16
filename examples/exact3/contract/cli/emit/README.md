@@ -131,7 +131,10 @@ supply the list for one-at-a-time changes to successful FFI returns.
 
 The [sampler](oracle/audit.py) tries ten changes per executable file
 with seed 7. The fast stage runs the affected writer vectors or private
-protocol under laser run. The fallback runs the entire fixed replay.
+protocol in a native executable. The fallback runs the entire fixed
+replay. Compilation and execution are separate. The executable has
+a 30-second limit and [the log](mutation-results.tsv) marks each
+execution limit separately.
 Both stop at the first mismatch. The [directed faults](oracle/directed.py)
 run alongside the single kmutate worker. The ordinary replay still runs
 all three laser test arms. [Pins](mutation-pins.json) include the compiler,
@@ -143,6 +146,6 @@ no longer selects which evidence to trust. See [audit response](AUDIT-RESPONSE.m
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 3,884 lines of harness under oracle, 1,077 in oracle/adapter
+The check uses 3,920 lines of harness under oracle, 1,077 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

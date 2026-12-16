@@ -65,6 +65,8 @@ def identity(work):
 def run(work):
     d=stage(work,'sampled')
     data=cases()
+    limits=work/'limits.jsonl'
+    limits.write_text('')
     prefix='if [ -n "${EMIT_SHELL_INIT:-}" ]; then . "$EMIT_SHELL_INIT"; fi; exec python3 -B trial.py '
     for file in executable():
         (d/'fast').write_text(fast(file, data))
@@ -73,8 +75,23 @@ def run(work):
         args=['kmutate',file,'--root','.','--max',str(SAMPLES),'--seed',str(SEED),
               '--jobs','1','--fast',prefix+'fast','--run',prefix+'all','--out',str(dest)]
         print(' '.join(args),flush=True)
-        rc=subprocess.call(args,cwd=d)
+        rc=subprocess.call(args,cwd=d,env={**os.environ,"EMIT_SAMPLE":file})
         if rc not in (0,1) or not dest.exists(): raise RuntimeError(file)
+
+        with dest.open() as inp: rows=list(csv.DictReader(inp,delimiter='\t'))
+        for r in rows: r['execution_limit']=''
+        for line in limits.read_text().splitlines():
+            name,phase,seconds,delta=json.loads(line)
+            if name!=file: continue
+            [(number,changed)]=delta
+            matches=[r for r in rows if int(r['line'])==number and r['became'] in changed]
+            assert len(matches)==1 and matches[0]['result']=='refused',line
+            matches[0]['execution_limit']=f'{phase} {seconds}s'
+            print('execution limit',file,number,phase,seconds,flush=True)
+        with dest.open('w') as out:
+            writer=csv.DictWriter(out,fieldnames=list(rows[0]),delimiter='\t',lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(rows)
 
 def results(paths):
     rows=[]
