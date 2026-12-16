@@ -3,6 +3,8 @@ pub fn test_lx_pass_limit() -> bool:
   if lx_pass(index: 63,calls: false,work: false,commands: false,mail: false,posted: true)!=2: return false
   if lx_pass(index: 62,calls: false,work: false,commands: false,mail: false,posted: true)!=0: return false
   if lx_pass(index: 62,calls: true,work: false,commands: false,mail: false,posted: true)!=4: return false
+  // A busy pass carries posted as it found it.
+  if lx_pass(index: 0,calls: false,work: true,commands: false,mail: false,posted: false)!=0: return false
   return lx_pass(index: 63,calls: false,work: true,commands: false,mail: false,posted: false)==2
 
 pub fn test_lx_once() -> bool:
@@ -516,6 +518,23 @@ pub fn test_lx_pictures() -> bool:
   if lx_keep_picture(bytes:,ends: ends.as_slice(),ids: ids.as_slice().take(4),key: b"abc"): return false
   ends[2]=0
   return lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
+
+// Rust sorts the held sources as strings. Names already in order and
+// names in no order both come back sorted; a name that is not UTF-8
+// cannot come from a Rust &str and is refused.
+pub fn test_lx_source_order() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,6]=fixed_new()
+  for i in 0..<6:
+    ends[i]=as_u32(i)
+  var ids: FixedArray[u32,5]=fixed_new()
+  if lx_sources(bytes: b"abcde",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=5: return false
+  for i in 0..<5:
+    if ids[i]!=as_u32(i): return false
+  if lx_sources(bytes: b"daecb",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=5: return false
+  if ids[0]!=1 or ids[1]!=4 or ids[2]!=3 or ids[3]!=0 or ids[4]!=2: return false
+  if lx_sources(bytes: b"abcd\xff",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=0xffffffff: return false
+  return lx_sources(bytes: b"\xffbcde",ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
 
 pub fn test_lx_host_choices() -> bool:
   facets fuel

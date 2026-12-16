@@ -289,9 +289,9 @@ mutation-survivors.tsv (pointer.lsrk line 30).
 
 ## kmutate after the changes
 
-frame.lsrk and bdf.lsrk changed, so both were swept again on compiler
+frame.lsrk, bdf.lsrk and host.lsrk changed, so each was swept again on compiler
 3214567e (40 faults each, the replay as the command). frame was swept a
-second time after one redundant term was removed. The other nine files
+second time after one redundant term was removed. The other eight files
 did not change, and their sweeps are kept with the compiler they ran
 under, as the compiler notes require.
 
@@ -304,9 +304,15 @@ under, as the compiler notes require.
 - bdf: 3 survivors. Line 351 (`lx_build_step` after the first step) now
   fails `test_lx_compile`. Lines 85 and 123 are equivalent.
 
-Totals in mutation-results.tsv: 419 faults, 407 refused, 12 survived;
+- host (after the call table moved into K): 6 survivors.
+  - Line 162 is equivalent: lx_call_take drops trailing free rows, so the last row in use always holds an id.
+  - Line 10 (a busy pass that was not posted) now fails `test_lx_pass_limit`.
+  - Lines 215 and 217 (which focus sources clear the ring and make the frame stale) needed a vector from Rust. A new harvest row, `focusing`, comes last so earlier row numbers are kept. It records that a page's focus() keeps the ring and that dropping a focus whose node is gone leaves the frame current. Both mutants fail its replay.
+  - Lines 333 and 336 (refusing a source name that is not UTF-8, building the heap) now fail `test_lx_source_order`. The existing picture test happened to come out right without the heap.
+
+Totals in mutation-results.tsv: 419 faults, 401 refused, 18 survived;
 each survivor has a seed or a line in mutation-survivors.tsv. The
-negative suite has 186 seeds and the check requires all to be refused.
+negative suite has 191 seeds and the check requires all to be refused.
 
 ## Question 1: an adapter that uses K for some inputs and Rust for others
 
@@ -417,7 +423,7 @@ evidence: [evidence.json](evidence.json).
 | Bypass | 112 bindings, each refused by a test when cut, 0 unexercised; `lx_compile_font_within` is oracle-only |
 | Result use | 111 bindings: 76 by a changed harvest row, 34 by a failing stock test, 1 constant (`lx_abandoned`); for the 12 direct bindings every row of their kind changed (1,541 binding and row pairs) |
 
-`./check.sh standalone` (Lean 1,103 / 740 before the call table moved)
-and `./check.sh replay` also passed from a crate-only archive of commit
-2fabcf7db8 with `RUST_TREE`
-and `EXACT3_BASE` unset.
+`./check.sh standalone` (Lean 1,113 / 757) and `./check.sh replay`
+also passed from a crate-only archive of commit 8b5bf8d176 (same K
+source) with `RUST_TREE` and `EXACT3_BASE` unset (lane
+`scratch/sa9/standalone.log`, `replay.log`).

@@ -53,6 +53,12 @@ seeds = [
     ("call_put","if n>=as_u64(table.len): return 8589934592","if false: return 8589934592","test_lx_calls"),
     ("call_take","while table[0]>0 and table[as_u32(table[0])]==0:","while false:","test_lx_calls"),
     ("call_take","if table[row]==id:","if table[row]!=0:","test_lx_calls"),
+    # kmutate on host.lsrk at 3214567e: five survivors with a vector or test.
+    ("pass","if posted: return 4","if true: return 4","test_lx_pass_limit"),
+    ("focus_by","if source==1: state[LX_RING]=0","if true: state[LX_RING]=0","focusing "),
+    ("focus_by","if source!=3: state[LX_STALE]=1","if true: state[LX_STALE]=1","focusing "),
+    ("sources","if base_validate(tail.take(size))!=as_u64(size): return 0xffffffff","if false: return 0xffffffff","test_lx_source_order"),
+    ("sources","while k!=0:","while false:","test_lx_source_order"),
     ("call_count","if table[row]!=0: count+=1","count+=1","test_lx_calls"),
     # Audit round 2, H2: the 4 GiB output limit.
     ("bdf_scan_within compile_font_within compile_font test_font_cap test_font","if big: return lx_bdf_error(tag: 10","if false: return lx_bdf_error(tag: 10","test_lx_font_over_4gib"),

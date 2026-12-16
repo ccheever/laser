@@ -108,6 +108,26 @@ def replay(data):
                 body.append(f"  if lx_size(state.as_slice())!={(int(h)<<32)+int(w)} or lx_stale(state.as_slice())!={stale} or lx_focus(state.as_slice())!={focus}: return false")
             cases.append("\n".join(body+["  return true"]))
             continue
+        elif kind=="focusing":
+            # Rust's set_focus is source 0; dropping a focus whose node
+            # is gone is source 3 (oracle/install.py).
+            go,ringed,stale,focus=a
+            node=4294967296+int(go)
+            st="edit state: state.as_mut_slice()"
+            rc="edit receipt: receipt.as_mut_slice()"
+            body=["  var state: FixedArray[u64,13]=fixed_new()",
+                  "  var receipt: FixedArray[u64,1]=fixed_new()",
+                  f"  if not lx_boot({st},w: 64,h: 32): return false",
+                  f"  if lx_present({st},{rc})==2: return false",
+                  f"  if not lx_focus_by({st},node: {node},source: 0): return false",
+                  f"  if (lx_indicators(state: state.as_slice(),field: false,keyboard: false)&1)!={ringed}: return false",
+                  f"  if lx_present({st},{rc})==2: return false",
+                  f"  if not lx_focus_by({st},node: {node+999},source: 0): return false",
+                  f"  if lx_present({st},{rc})==2: return false",
+                  f"  if not lx_focus_by({st},node: 0,source: 3): return false",
+                  f"  return lx_stale(state.as_slice())=={stale} and lx_focus(state.as_slice())=={focus}"]
+            cases.append("\n".join(body))
+            continue
         elif kind=="scale":
             expr=f"lx_pixels({a[0]})=={a[1]} and lx_scale({a[0]})=={a[2]}"
         elif kind=="width":

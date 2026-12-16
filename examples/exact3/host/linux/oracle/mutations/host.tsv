@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-host.lsrk	5	1	and	or	refused	27	if not calls and not work and not commands and not mail:
-host.lsrk	6	1	not posted	false	refused	37	if not posted: return 1
-host.lsrk	9	1	index==63	true	refused	35	if index==63: return 2
-host.lsrk	9	1	index==63	false	refused	26	if index==63: return 2
-host.lsrk	16	1	lx_eq(s: name,word: b"close")	false	refused	33	if lx_eq(s: name,word: b"close"):
-host.lsrk	27	1	within+height>offset+port	true	refused	32	if within+height>offset+port: return within+height-port
-host.lsrk	33	1	content>port	false	refused	37	if content>port: return content-port
-host.lsrk	51	1	tag<4	false	refused	28	if tag<4: return 1
-host.lsrk	52	1	repeat	true	refused	32	if repeat: return 0
-host.lsrk	62	1	typed	true	refused	37	if typed: return 1
-host.lsrk	85	1	state.len!=13	false	refused	28	if state.len!=13: return false
-host.lsrk	118	1	step!=2	true	refused	27	if step!=2: state[LX_POST]=as_u64(step>>2)
-host.lsrk	119	1	and	or	refused	27	if step==2 and not calls and not work and not commands and not mail: state[LX_POST]=0
-host.lsrk	124	1	!=	==	refused	24	return state[LX_PENDING]!=0
-host.lsrk	138	1	==	!=	refused	30	if state[LX_PENDING]!=0 and receipt.len==0: return 2
-host.lsrk	140	1	state[LX_PENDING]==0	true	refused	27	if state[LX_PENDING]==0: return 0
-host.lsrk	160	1	>	>=	refused	36	if node>8589934591 or source>3: return false
-host.lsrk	164	1	!=	==	refused	30	if source!=3: state[LX_STALE]=1
-host.lsrk	165	1	true	false	refused	32	return true
-host.lsrk	173	1	==	!=	refused	33	if state[LX_RING]==0: state[LX_STALE]=1
-host.lsrk	180	1	field and keyboard	false	refused	28	if field and keyboard: return 3
-host.lsrk	181	1	field or state[LX_RING]!=0	true	refused	29	if field or state[LX_RING]!=0: return 1
-host.lsrk	187	1	command==1	false	refused	28	if command==1: state[LX_PREVENTED]=1
-host.lsrk	187	1	command==1	true	refused	25	if command==1: state[LX_PREVENTED]=1
-host.lsrk	193	1	or	and	refused	31	return state[LX_CLOSED]!=0 or (include_prevented and state[LX_PREVENTED]!=0)
-host.lsrk	198	1	!=	==	refused	33	if base_validate(chords)!=as_u64(chords.len): return false
-host.lsrk	200	1	start<chords.len	false	refused	26	while start<chords.len:
-host.lsrk	201	1	lx_space(chords[start])	true	refused	28	if lx_space(chords[start]):
-host.lsrk	218	1	or	and	refused	39	let presses=lx_eq(s: key,word: b"Enter") or lx_eq(s: key,word: b" ")
-host.lsrk	228	1	done<=3 and calls	false	refused	26	if done<=3 and calls: return 3
-host.lsrk	232	1	done<=7 and commands	true	refused	29	if done<=7 and commands: return 7
-host.lsrk	243	1	<	<=	refused	27	while j<n and j<key.len:
-host.lsrk	273	1	!=	==	refused	31	if ends.len==0 or ends[0]!=0 or ends.len-1>ids.len: return 0xffffffff
-host.lsrk	275	1	ends[n]!=bytes.len	true	refused	36	if ends[n]!=bytes.len: return 0xffffffff
-host.lsrk	285	1	not lx_source_heap(bytes:,ends:,start: k,n:,edit ids:)	true	refused	36	if not lx_source_heap(bytes:,ends:,start: k,n:,edit ids:): return 0xffffffff
-host.lsrk	292	1	not lx_source_heap(bytes:,ends:,start: 0,n: end,edit ids:)	false	refused	28	if not lx_source_heap(bytes:,ends:,start: 0,n: end,edit ids:): return 0xffffffff
-host.lsrk	296	1	==	!=	refused	31	if used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0:
-host.lsrk	296	1	used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0	false	refused	41	if used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0:
-host.lsrk	296	1	used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0	true	refused	25	if used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0:
-host.lsrk	310	1	ends.len<2 or i>=ends.len-1 or ends[i]>ends[i+1] or ends[i+1]>bytes.len	false	refused	24	if ends.len<2 or i>=ends.len-1 or ends[i]>ends[i+1] or ends[i+1]>bytes.len: return false
+host.lsrk	10	1	posted	true	SURVIVED	37	if posted: return 4
+host.lsrk	15	1	lx_eq(s: name,word: b"preventDefault")	true	refused	33	if lx_eq(s: name,word: b"preventDefault"): return 1
+host.lsrk	17	1	not has or empty	false	refused	35	if not has or empty: return 2
+host.lsrk	54	1	editable	false	refused	46	if editable: return 2
+host.lsrk	63	1	published	true	refused	33	if published: return 2
+host.lsrk	85	1	state.len!=13	false	refused	35	if state.len!=13: return false
+host.lsrk	112	1	posted	false	refused	33	if posted: state[LX_POST]=1
+host.lsrk	119	1	not	(removed)	refused	41	if step==2 and not calls and not work and not commands and not mail: state[LX_POST]=0
+host.lsrk	119	1	step==2 and not calls and not work and not commands and not mail	false	refused	35	if step==2 and not calls and not work and not commands and not mail: state[LX_POST]=0
+host.lsrk	128	1	false	true	refused	34	if state[LX_PENDING]!=0: return false
+host.lsrk	160	1	>=	>	refused	30	if n>=as_u64(table.len): return 8589934592
+host.lsrk	162	1	<=	<	SURVIVED	30	while as_u64(row)<=n:
+host.lsrk	163	1	table[row]==0	true	refused	32	if table[row]==0:
+host.lsrk	163	1	table[row]==0	false	refused	29	if table[row]==0:
+host.lsrk	184	1	as_u64(row)<=n	false	refused	33	while as_u64(row)<=n:
+host.lsrk	187	1	table[0]>0 and table[as_u32(table[0])]==0	false	refused	36	while table[0]>0 and table[as_u32(table[0])]==0:
+host.lsrk	208	1	true	false	refused	36	return true
+host.lsrk	213	1	false	true	refused	35	if node>8589934591 or source>3: return false
+host.lsrk	215	1	source==1	true	SURVIVED	39	if source==1: state[LX_RING]=0
+host.lsrk	215	1	==	!=	refused	26	if source==1: state[LX_RING]=0
+host.lsrk	217	1	source!=3	true	SURVIVED	32	if source!=3: state[LX_STALE]=1
+host.lsrk	226	1	state[LX_RING]==0	false	refused	32	if state[LX_RING]==0: state[LX_STALE]=1
+host.lsrk	228	1	true	false	refused	33	return true
+host.lsrk	234	1	field or state[LX_RING]!=0	false	refused	36	if field or state[LX_RING]!=0: return 1
+host.lsrk	261	1	lx_chord(chord: tail.take(end-start),name: key,mask:)	true	refused	34	if lx_chord(chord: tail.take(end-start),name: key,mask:): return true
+host.lsrk	279	1	and	or	refused	40	if done==0 or (done==1 and not idle): return 1
+host.lsrk	280	1	done==1	false	refused	39	if done==1: return 2
+host.lsrk	281	1	done<=3 and calls	true	refused	34	if done<=3 and calls: return 3
+host.lsrk	284	1	done<=6 and work	true	refused	34	if done<=6 and work: return 6
+host.lsrk	296	1	j<n and j<key.len	false	refused	38	while j<n and j<key.len:
+host.lsrk	328	1	ends[n]!=bytes.len	true	refused	43	if ends[n]!=bytes.len: return 0xffffffff
+host.lsrk	330	1	>	>=	refused	36	if ends[i+1]<ends[i] or ends[i+1]>bytes.len: return 0xffffffff
+host.lsrk	330	1	ends[i+1]<ends[i] or ends[i+1]>bytes.len	true	refused	30	if ends[i+1]<ends[i] or ends[i+1]>bytes.len: return 0xffffffff
+host.lsrk	333	1	base_validate(tail.take(size))!=as_u64(size)	false	SURVIVED	34	if base_validate(tail.take(size))!=as_u64(size): return 0xffffffff
+host.lsrk	333	1	base_validate(tail.take(size))!=as_u64(size)	true	refused	35	if base_validate(tail.take(size))!=as_u64(size): return 0xffffffff
+host.lsrk	336	1	k!=0	false	SURVIVED	38	while k!=0:
+host.lsrk	340	1	end>1	false	refused	46	while end>1:
+host.lsrk	349	1	used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0	true	refused	28	if used==0 or lx_compare_source(bytes:,ends:,i: ids[used-1],j: ids[j])!=0:
+host.lsrk	363	1	ends.len<2 or i>=ends.len-1 or ends[i]>ends[i+1] or ends[i+1]>bytes.len	false	refused	31	if ends.len<2 or i>=ends.len-1 or ends[i]>ends[i+1] or ends[i+1]>bytes.len: return false
+host.lsrk	365	1	true	false	refused	32	if cmp==0: return true

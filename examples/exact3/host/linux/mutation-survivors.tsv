@@ -13,3 +13,4 @@ paint.lsrk	68	i>0 and as_i64(ranks[i])<as_i64(ranks[i-1])	true	Equivalent for th
 frame.lsrk	422	>	>=	Equivalent. k*k never equals 4294967295, which is not a perfect square (65535^2 = 4294836225, 65536^2 = 4294967296).
 bdf.lsrk	85	<	<=	Equivalent. The cursor only passes src.len at the last line, where the loop condition cursor<src.len ends the scan either way.
 bdf.lsrk	123	>	>=	Equivalent. low is a lower bound that leaves out the header (at least 100 bytes), so low+11+3*rows equal to the limit already means the output passes it; the table is refused at the end in both programs.
+host.lsrk	162	<=	<	Equivalent. lx_call_take drops trailing free rows (while table[0]>0 and table[table[0]]==0), and lx_call_put only appends a used row, so row n, the last in use, always holds an id and the search never finds it free; skipping it changes nothing.
