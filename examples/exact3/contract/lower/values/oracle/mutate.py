@@ -1,6 +1,6 @@
 """Keep production declarations unchanged. Select transitive definitions for a fast fault replay."""
 from pathlib import Path
-import os, re, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile, json
 
 def focus(program):
     blocks={}
@@ -67,4 +67,16 @@ if __name__=='__main__':
             p=subprocess.run([c.laser,'run','check.lsrk','--entry','main'],cwd=tmp,env=env,capture_output=True,text=True)
             if p.returncode: print(p.stderr[-300:])
             sys.exit(0 if p.returncode==0 and p.stdout.strip()=='0' else 1)
-        sys.exit(subprocess.call([c.laser,'test',str(path)],cwd=tmp,env=env))
+        p=subprocess.run([c.laser,'test',str(path),'--json','--native-timeout-ms','3600000'],
+                         cwd=tmp,env=env,capture_output=True,text=True)
+        try:
+            report=json.loads(p.stdout)
+            entry,=report['entries']
+            assert entry['path']==str(path) and entry['status']=='complete'
+            assert report['entry_errors']==0 and entry['tests']
+            assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+            assert report['ok']==(p.returncode==0) and bool(report['failed'])==(p.returncode==1)
+        except (ValueError,KeyError,AssertionError):
+            Path(env['CL_VALUES_INVALID']).write_text(p.stdout[-1200:]+p.stderr[-1200:])
+            sys.exit(1)
+        sys.exit(p.returncode)
