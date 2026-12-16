@@ -39,6 +39,20 @@ own sources. The unmodified Cargo integration suites remain a separate
 gate in the default check. They have baseline failures, so using their
 exit code to reject mutants would also reject the unmodified control.
 
+The [per-file record](audit-update7.json) retains the earlier pins and
+replay-only results for the seven unchanged files. The two files with
+new vectors were swept on 3214567e. Both unchanged copies passed.
+Of 40 changes in attach, 38 were refused. The two survivors at lines
+51 and 192 are the fixed-module bounds explained in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+I stopped the first hoist sweep after a changed loop stopped advancing.
+The repeat rejected 40 of 40, including two nonterminating probes recorded
+in scratch/replay-timeouts.log. At line 33 the mutant cannot break at a
+closing delimiter. At line 35 it cannot consume a key. The native replay
+has a 15-second bound. Neither run reached kmutate's outer hour limit.
+These two refusals measure nontermination.
+
 ## F4 — publication heap
 
 I ran the old adapter on a 1,073,741,824-byte binary asset plus an HTML

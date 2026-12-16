@@ -77,6 +77,10 @@ def save(name):
 
 def main():
     global d
+    if mode=='p2-auth':
+        import p2_auth
+        p2_auth.check()
+        return
     if mode in ('mutate','audit'):
         mutations.campaign(d,mode,sys.argv[2:])
         return

@@ -402,7 +402,7 @@ cannot serve as a successful memory baseline.
 on the shared host used the pinned Rust bodies compiled with rustc -O
 and the Lean release K archive. The benchmark process reached 3,096,576
 bytes RSS. Rust and K result capacities in bytes were respectively
-160 and 92 for the template and 534 and 585 for CSSOM.
+160 and 92 for the template, 61 and 62 for the module and 534 and 585 for CSSOM.
 
 | Workload | Median K elapsed change | Paired range | Median absolute Rust control change |
 |---|---:|---:|---:|
@@ -416,3 +416,18 @@ also have to attribute the cost of packing and rebuilding the file map,
 append-only region revisions and the linear search per unique style
 declaration. Keep shipping Rust. The compiler's new borrowing forms
 do not implement a quality 11 encoder or complete the site builder.
+
+### P2 account script
+
+[observed] The active group now exports web_active_account_script.
+The [standalone case](p2-auth.json) builds that public function with
+the seven providers in active/oracle/joint.py using the lead join.
+Lean approved 10,990 sites and retained 5,388 checks across those
+providers. The fixture initially contains no web sources. The exact
+P2 account test and its helper compiled verbatim. Without the script,
+the test failed at the auth.js read with exit 101. With pages and
+gating both off, the K emitter supplied 13,155 bytes identical to the
+pinned file. The test then passed. This adds a checked input for the
+partial P2 row. The main Cargo run still reads auth.js from Rust's
+source tree. The source checks on demo-client.mjs and tx_wake.rs,
+site builds and embed builds remain outside this replay.

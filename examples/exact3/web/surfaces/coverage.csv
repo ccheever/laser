@@ -3,4 +3,4 @@ web/src/sdui.rs,956,src,partial,2,module.lsrk assets.lsrk,K emits arbitrary modu
 web/src/sdui/publish.rs,528,src,complete,2,publish.lsrk hoist.lsrk files.lsrk regions.lsrk attach.lsrk,K owns publication over resolved plan facts. Rust packs and unpacks buffers. u32 per slice. Integrated suite blocked
 web/src/sdui/stream.rs,426,src,partial,2,template.lsrk stream.lsrk assets.lsrk,K emits heads and templates. exact_stream_brotli_bytes still calls Rust compression (145-147)
 web/src/sdui/webview.rs,128,src,partial,2,assets.lsrk,K supplies bridge and ceiling. webview_bridge_brotli_bytes still calls Rust compression (10-12)
-web/tests/llp1184_web_p2.rs,1125,test,partial,1,template.lsrk assets.lsrk,First three cases load assets from K. Last checks K templates. Rust still runs site and embed builds and tests read auth.js and tx_wake.rs directly
+web/tests/llp1184_web_p2.rs,1125,test,partial,1,template.lsrk assets.lsrk,K supplies SDUI assets and template refusals. Separate P2 probe uses active K auth.js. Rust retains site and embed builds and direct demo-client.mjs and tx_wake.rs reads

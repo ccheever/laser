@@ -101,6 +101,7 @@ see the missing names. The desired signatures are provisional.
 | ./check.sh differential | Include the pinned Rust reference, eight generated comparisons and batched publication, the adapter bypass probe, a 1 GiB publication, a forced retry and the lead join. Write differential.json in scratch |
 | ./check.sh mutate | Sample five changes per production K file |
 | ./check.sh audit | Apply kmutate’s default budget to each K file listed by a complete row, require the full differential on each candidate that survives the initial replay, then check the survivor ledger |
+| ./check.sh p2-auth | Use the lead join to emit the account script from K, compare with auth.js and run the P2 auth case in isolation |
 | ./check.sh bench | Rebuild the archive and print the paired samples and RSS |
 
 The check writes under `$CARGO_TARGET_DIR/surfaces`. Each mutation gets

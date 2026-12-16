@@ -24,6 +24,8 @@ window 22. No new shared declaration is needed here.
 Publication now has web_build(options), which starts a job. P2 needs
 settled plan outputs, the emitted file tree and embed dispatch. Active
 and transaction have K implementations of auth and wake logic, but the
-unmodified P2 tests also read auth.js and tx_wake.rs directly. Neither
-that source read nor an entire build is supplied by surfaces. The probes
+unmodified P2 tests also read auth.js and tx_wake.rs directly. The standalone
+P2 auth case now runs using only the active group's account script. The
+whole site build and the source check on tx_wake.rs remain outside
+surfaces. The first case also checks demo-client.mjs directly. The probes
 name the missing operations by their provisional signatures.
