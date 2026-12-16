@@ -16,9 +16,11 @@ a repeated Rust control. This shared-host baseline cannot qualify a release.
 The first run matched 30 names on three native arms and Wasm. A separate
 test refused malformed UTF-8. Base 007 supplies validation and decimal
 formatting. For 60,000 names each arm made 60,000 allocations. K requested
-2,100,000 bytes and Rust 2,400,000. The first baseline's medians were
-2.48 ms K and 2.65 ms Rust. The repeat control moved substantially, so
-this does not establish parity. See baseline.json for raw samples.
+2,100,000 bytes and Rust 2,400,000. The first run's medians were 2.48 ms K and
+2.65 ms Rust. With the final local archive, K took 1.904 ms against 1.720
+ms for Rust, with 1.720 ms for the repeat Rust control. The comparison
+changed direction and does not establish parity. The raw pairs are in
+initial-baseline.json and baseline.json.
 
 ## Plans and observations
 
@@ -59,3 +61,30 @@ The oracle checks the publication bytes or their absence. K requests a
 read, directory creation and a write of the original loan in that order,
 or returns the parse failure. All 16 vectors passed including the precise
 error. The probe does not measure UIKit, XCTest or a CLI session.
+
+## Evidence and limitations
+
+There are 168 fixed vectors and eight private tests. Each of the visit,
+post and work readers also ran on one million generated inputs. The
+generator uses seed 1267183, varies separators, repeated and missing
+keys, signs, count bounds, Unicode, NUL, inserted and deleted rows and
+wrong phases. It compares the optimized K ABI with Rust. The much smaller
+fixed set supplies three-arm and Wasm evidence. A BTreeMap is unnecessary
+for the test's individual lookups. K scans the first matching diagnostic
+for each requested key. Repeated queries therefore trade storage for
+scanning. This is not a full map or iteration API.
+
+The first 60 seeded changes left six survivors. A missing parent with a
+nonzero unused slot, a poisoned header, a truncated anchor and a report
+starting with an empty list distinguished four. The remaining two are
+equivalent on these interfaces. See mutation-survivors.tsv. Each trial
+rebuilds only that file and its dependencies and tests as Wasm. Its cache
+key includes source bytes, emitted cases, runner, compiler and dependencies.
+No survey of the other writers' internals is credited here.
+
+Runtime probes use the action-duplicates Contract and the original
+fake-xcrun panic test. Each of six bypasses returns the same answer
+as the control and loses a required call marker. The two lifecycle
+bypasses replay job words captured in the control. The probes are
+additional tests and do not replace any original assertion. They check
+six specific routes, not every function in the joined archive.
