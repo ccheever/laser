@@ -158,7 +158,45 @@ fn gs_replay_freeze(data: Slice[u8]) -> bool:
 		if gs_store_writable(mutable: data.read_u32_le(p+4)!=0, frozen: data.read_u32_le(p)!=0)!=(data.read_u32_le(p+8)!=0): return false
 	return true
 
+fn gs_check_store_meta() -> bool:
+	let max: u64=18446744073709551615
+	var shared=GsShared(identity: 8, revision: 10, pages_copied: max-1, watermark: 4, frozen: 0, work: 7, changing: 0, component: 33, refused: 0, wrote: GsSpan(first: 3, count: 1))
+	if not gs_shared_event(edit shared:, event: 1, value: 0) or shared.pages_copied!=max: return false
+	if gs_shared_event(edit shared:, event: 1, value: 0) or shared.pages_copied!=max: return false
+	if not gs_shared_event(edit shared:, event: 2, value: 0) or shared.watermark!=10: return false
+	if not gs_shared_event(edit shared:, event: 0, value: 23) or shared.revision!=23 or shared.watermark!=10: return false
+	if not gs_shared_event(edit shared:, event: 3, value: 1) or shared.frozen!=1: return false
+	if gs_shared_event(edit shared:, event: 3, value: 2) or shared.frozen!=1: return false
+	if not gs_shared_event(edit shared:, event: 3, value: 0) or shared.frozen!=0: return false
+	for i in 0..<4:
+		if not gs_shared_event(edit shared:, event: 4, value: as_u64(i)): return false
+		if shared.changing!=i%2 or shared.refused!=i/2: return false
+	if gs_shared_event(edit shared:, event: 4, value: 4) or gs_shared_event(edit shared:, event: 5, value: 0): return false
+	if shared.component!=33 or shared.work!=7 or shared.wrote.first!=3 or shared.wrote.count!=1 or shared.identity!=8: return false
+	var side=GsSide(marks: 4, recent: 1, newest: 10, floor: 7, epoch: 2, hash: 19, hashed: 0, copied_epoch: 2, copied_subpages: 5)
+	if not gs_side_event(edit side:, event: 0, value: 17) or side.newest!=17 or side.floor!=7: return false
+	if not gs_side_event(edit side:, event: 1, value: 21) or side.newest!=21 or side.floor!=21: return false
+	if not gs_side_event(edit side:, event: 2, value: 3) or side.epoch!=3: return false
+	if not gs_side_event(edit side:, event: 4, value: 51) or side.hash!=51 or side.hashed!=1: return false
+	if not gs_side_event(edit side:, event: 3, value: 0) or side.hashed!=0 or side.hash!=51: return false
+	if not gs_side_event(edit side:, event: 5, value: 4) or side.copied_epoch!=4 or side.copied_subpages!=0: return false
+	if not gs_side_event(edit side:, event: 6, value: 255) or side.copied_subpages!=255: return false
+	if gs_side_event(edit side:, event: 6, value: 256) or side.copied_subpages!=255: return false
+	if gs_side_event(edit side:, event: 7, value: 0): return false
+	var mask: FixedArray[u64,8]=fixed_new()
+	if gs_column_find(start: 1, end: 4, width: 128, mask: mask.as_slice()): return false
+	if gs_column_find(start: 3, end: 3, width: 512, mask: mask.as_slice()): return false
+	if gs_column_find(start: 63, end: 65, width: 512, mask: mask.as_slice()): return false
+	mask[0]=max
+	if not gs_column_find(start: 63, end: 65, width: 64, mask: mask.as_slice().take(1)): return false
+	if gs_column_find(start: 63, end: 65, width: 512, mask: mask.as_slice()): return false
+	mask[1]=1
+	if not gs_column_find(start: 63, end: 65, width: 512, mask: mask.as_slice()): return false
+	if gs_column_ready(index: 0, width: 65)!=GS_NONE or gs_column_ready(index: GS_NONE, width: 64)!=GS_NONE: return false
+	return gs_column_ready(index: 4294967294, width: 512)==510 and side.marks==4 and side.recent==1
+
 fn gs_replay_edits(data: Slice[u8]) -> bool:
+	if not gs_check_store_meta(): return false
 	var prepared=GS_NONE
 	var epochs: FixedArray[u64,2]=fixed_new()
 	var clock: u64=0
@@ -172,6 +210,7 @@ fn gs_replay_edits(data: Slice[u8]) -> bool:
 		let index=data.read_u32_le(p+12)
 		let page=index/rows
 		let row=index%rows
+		if gs_column_ready(index:, width: rows)!=row: return false
 		let since=as_u64(data.read_u32_le(p+20))
 		if step==0:
 			epochs[0]=1

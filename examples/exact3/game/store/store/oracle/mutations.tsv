@@ -29,3 +29,9 @@ published	col_mask	recent[i]=recent[i]|words[i]	recent[i]=words[i]
 published	col_skip	if skip and row==last	if skip and row!=last
 published	col_each	mark=gs_advance(clock[0])	mark=clock[0]
 published	col_wrap	if mark==0: return 2	if mark==0: return 1
+edits	meta_clock	shared.watermark=shared.revision	shared.watermark=value
+edits	meta_poison	shared.refused=as_u32(value)>>1	shared.refused=0
+edits	meta_reset	side.copied_subpages=0	side.copied_subpages=1
+edits	meta_hash	side.hash=value	side.hash=0
+edits	meta_find	return gs_loan_find(edit loan:, mask:)	return false
+edits	meta_row	return loan.first	return 0

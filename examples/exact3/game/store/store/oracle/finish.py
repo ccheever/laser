@@ -48,7 +48,7 @@ def finish(here, rust, scratch, audit):
     assert audit['compiler_pin']==fresh['compiler_pin']
     report.update(sweep=dict(totals=audit['totals'], contracts=audit['contracts'],
                              command='./check.sh audit', inputs_sha256=audit['inputs_sha256'],
-                             details='mutation-results.json'),
+                             details='seam-mutations.json'),
                   substituted=substitutions, release_cases=optimized,
                   byte_column=byte, case_replay=dict(paired=pairs, stock=cases['stock'],
                   commands=cases['commands'], details='cases.json', miri=miri),
