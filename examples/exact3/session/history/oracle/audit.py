@@ -34,7 +34,8 @@ def audit():
         print("Identical first record in failing notes walks",len(record_text(a)),"characters")
     for pkg in ["exact-session","exact-session-host-engine"]:
         assert b[pkg]["matches_stock"] and b[pkg]["bindings"]
-    required=set(re.findall(r"k::(ses_\w+)\(", "".join(p.read_text() for p in Path("oracle/adapter").glob("*.rs"))))
+    import gates
+    required=gates.required()
     assert required and set(b["bypass_rejected"])==required
     print("Runtime binding bypasses rejected",len(required))
     with Path("coverage.csv").open() as f:

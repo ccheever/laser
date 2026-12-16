@@ -8,3 +8,6 @@ vendor/base/fields.lsrk
 vendor/base/number.lsrk
 why.lsrk
 writes.lsrk
+escapes.lsrk
+messages.lsrk
+restore.lsrk

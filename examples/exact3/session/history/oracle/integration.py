@@ -76,7 +76,8 @@ def probes(work,ws,run,section):
     exe=Path(re.search(r"Running unittests src/lib.rs \(([^)]+)\)",log)[1])
     if not exe.is_absolute(): exe=ws/exe
     passed=set(re.findall(r"^test ([\w:]+) \.\.\. ok$",log,re.M))
-    required=set(re.findall(r"k::(ses_\w+)\(", "".join(p.read_text() for p in Path("oracle/adapter").glob("*.rs"))))
+    import gates
+    required=gates.required()
     rejected={}
     for name in sorted(required):
         cases={p.name for p in (hits/name).glob("*")} & passed
