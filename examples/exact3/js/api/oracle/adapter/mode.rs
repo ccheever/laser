@@ -19,11 +19,10 @@ impl GlobalRule {
             self.driven_verify_stateless,
             self.driven_verify_actor,
         ];
-        let value = bytes
-            .iter()
-            .enumerate()
-            .fold(0u64, |acc, (i, b)| acc | ((*b as u64) << (8 * i)));
-        policy(crate::k::ja_access(value, mode as u32, actor_context).unwrap_or(4))
+        policy(
+            crate::k::ja_row_access(&bytes.map(|v| v as u8), mode as u32, actor_context)
+                .unwrap_or(4),
+        )
     }
 }
 pub fn global_access(name: &str, mode: ExecutionMode, actor_context: bool) -> GlobalAccess {

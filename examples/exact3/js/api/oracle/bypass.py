@@ -13,7 +13,7 @@ cases = {
         "prefix": ("ja_render", '""'),
         "fmt": ("ja_render", "Ok(())"),
         "to_call_failure": ("ja_kind", "CallFailure{kind:CallFailureKind::UnknownSource,message:String::new()}"),
-        "access": ("ja_access", "Forbidden"),
+        "access": ("ja_row_access", "Forbidden"),
         "global_access": ("ja_global_access", "Forbidden"),
         "decode_arg_list": ("ja_plan_columns", "Ok(Vec::new())"),
         "new": ("configure", 'Err(RuntimeFault::BadArguments{detail:"skip".into()})'),
@@ -28,10 +28,10 @@ cases = {
     },
     "jc": {
         "default": ("jc_default_options", "Self{sensitivity:CollatorSensitivity::Base,numeric:true}"),
-        "from_postcard": ("jc_open", 'Err("skip".into())'),
-        "compare": ("jc_attempt", "Ok(Ordering::Equal)"),
-        "cache_len": ("jc_length", "0"),
-        "formatter_builds": ("jc_builds", "0"),
+        "from_postcard": ("open", 'Err("skip".into())'),
+        "compare": ("turn", "Ok(Ordering::Equal)"),
+        "cache_len": ("length", "0"),
+        "formatter_builds": ("builds", "0"),
     },
 }[short]
 ex = dest/"examples"
@@ -55,7 +55,7 @@ changes = {
                       ("refusal","op==3","dst[0]=b'!'"),
                       ("invalid_length","op==1","value=u32::MAX")],
         "ja_kind": [("to_call_failure","true","value=0")],
-        "ja_access": [("access","true","value=4")],
+        "ja_row_access": [("access","true","value=4")],
         "ja_global_access": [("global_access","true","value=4")],
         "ja_node_count": [("node_count","true","value=0")],
         "ja_plan_columns": [("decode_arg_list","true","bits[1]=0"),
@@ -80,10 +80,10 @@ changes = {
     "jc": {
         "jp_locale_error": [("refusal","true","dst[0] ^= 1")],
         "jc_default_options": [("default","true","value=0")],
-        "jc_open": [("from_postcard","true","value=1")],
-        "jc_attempt": [("compare","true","value=if value==3 {1} else {3}")],
-        "jc_length": [("cache_len","true","value=0")],
-        "jc_builds": [("formatter_builds","true","value=0")],
+        "open": [("from_postcard","true","value=1")],
+        "turn": [("compare","value<=3","value=if value==3 {1} else {3}")],
+        "length": [("cache_len","true","value=0")],
+        "builds": [("formatter_builds","true","value=0")],
     },
 }[short]
 affected={method for options in changes.values() for method,_,_ in options}

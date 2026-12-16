@@ -1,0 +1,4 @@
+@export_abi
+pub fn access(actor: bool) -> u32:
+	if actor: return 1
+	return 0

@@ -56,3 +56,22 @@ pub fn ja_global_access(name: Slice[u8], mode: u32, actor: bool) -> u32:
 		row+=1
 		start=i+1
 	return 4
+
+// Both directions across the ABI use GlobalRule declaration order.
+@export_abi
+pub fn ja_row_access(columns: Slice[u8], mode: u32, actor: bool) -> u32:
+	facets no_gc, fuel
+	if columns.len!=5: return 4
+	var policy:u64=0
+	for i in 0..<5:
+		policy=policy|(as_u64(columns[i])<<(8*i))
+	return ja_access(policy:, mode:, actor:)
+
+@export_abi
+pub fn ja_columns(row: u32, edit columns: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if columns.len!=5: return false
+	let policy=ja_policy(row)
+	for i in 0..<5:
+		columns[i]=as_u8(policy>>(8*i))
+	return true

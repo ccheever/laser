@@ -1,0 +1,17 @@
+@export_abi
+pub fn test_ja_mode_columns() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,6]=fixed_new()
+	if ja_columns(row: 0, edit columns: bytes.as_mut_slice()): return false
+	if ja_columns(row: 0, edit columns: bytes.as_mut_slice().take_mut(4)): return false
+	if ja_row_access(columns: b"0123", mode: 0, actor: false)!=4: return false
+	if ja_row_access(columns: b"012345", mode: 0, actor: false)!=4: return false
+	let custom=b"\x00\x01\x02\x03\x04"
+	for i in 0..<4:
+		if ja_row_access(columns: custom, mode: i, actor: false)!=i: return false
+	if ja_row_access(columns: custom, mode: 3, actor: true)!=4: return false
+	if ja_row_access(columns: custom, mode: 4, actor: true)!=4: return false
+	if not ja_columns(row: 14, edit columns: bytes.as_mut_slice().take_mut(5)): return false
+	if not bytes.as_slice().eq_at(0,b"\x04\x03\x04\x04\x03"): return false
+	if not ja_columns(row: 10, edit columns: bytes.as_mut_slice().take_mut(5)): return false
+	return bytes.as_slice().eq_at(0,b"\x01\x01\x01\x00\x00")

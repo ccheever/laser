@@ -195,8 +195,17 @@ if short=='jp':
 src.write_text(production)
 e['source_sha256']=sha(production.encode())
 progress("building with Lean")
-e['native64']=build_counts(src,'--target=native64','--emit-abi',work,
+native_flags=['--target=native64']
+if short=='jc':
+    native_code=production+'\n'+Path('catalogue.lsrk').read_text()
+    src.write_text(native_code)
+    e['catalogue_sha256']=sha(src.read_bytes())
+    native_flags=['--owner','JcCatalogue']
+e['native64']=build_counts(src,*native_flags,'--emit-abi',work,
                            '--static-lib',work/('lib'+short+'.a'))
+if short=='jc':
+    src=work/'portable.lsrk'
+    src.write_text(production)
 progress(e['native64'])
 os.environ['K_LIB']=str(work)
 os.environ['K_ABI']=str(work/(short+'.rs'))
@@ -256,7 +265,7 @@ for row in generated.splitlines():
     api, count, valid=row.split()
     assert int(count)>=1_000_000 and 0<int(valid)<=int(count),row
     e["generated"][api]=dict(compared=int(count),accepted=int(valid))
-required={"ja":{"global_access","decode_arg_list"},"jp":{"locale","pack_base","pack_collator"},
+required={"ja":{"access","global_access","decode_arg_list"},"jp":{"locale","pack_base","pack_collator"},
           "jc":{"from_postcard","compare"}}
 assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
@@ -318,9 +327,18 @@ if short=='jp':
 boundary=Path('oracle/boundaries.lsrk').read_text()
 assert Path('oracle/helpers.lsrk').read_text() in vectors
 extra=boundary
+if short=="ja": extra+="\n"+Path("oracle/mode_cases.lsrk").read_text()
 if short=='jc':
     window, extra=boundary.split('\n',1)
     assert vectors.startswith(window+'\n')
+    fixture=native_code+'\n'+window+'\n'+Path('oracle/catalogue_cases.lsrk').read_text()
+    result=positive(fixture,work/'catalogue_tests.lsrk')
+    e['catalogue_cases']=dict(tests=result['passed'],arms=result['arms'])
+    broken=work/'catalogue_fault.lsrk'
+    broken.write_text(fixture.replace('if numeric: option+=4','if numeric: option+=0'))
+    fault=test_report(broken,True)
+    assert 'test_jc_catalogue' in [f['test'] for f in fault['failures']]
+    e['catalogue_cases']['refused']='numeric option bit'
 tests=code+'\n'+vectors
 path=work/(short+'_tests.lsrk')
 stats=positive(tests+'\n'+extra,path)
