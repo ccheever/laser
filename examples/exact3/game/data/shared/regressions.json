@@ -1,105 +1,105 @@
 [
 [
 "shapes",
-51,
+52,
 "\tif graph.words>words.len: return false",
 "\tif graph.words>=words.len: return false"
 ],
 [
 "shapes",
-135,
+136,
 "\t\tif s.words!=GD_NONE and s.words<words.len: s.words=words.len",
 "\t\tif s.words==GD_NONE and s.words<words.len: s.words=words.len"
 ],
 [
 "shapes",
-138,
+139,
 "\t\tif s.bytes!=GD_NONE and s.bytes<have_bytes: s.bytes=have_bytes",
 "\t\tif s.bytes==GD_NONE and s.bytes<have_bytes: s.bytes=have_bytes"
 ],
 [
 "shapes",
-174,
+175,
 "\t\tif data.len-at<4: return false",
 "\t\tif data.len-at<4: return true"
 ],
 [
 "shapes",
-187,
+188,
 "\t\tif at>data.len or data.len-at<4: return GD_NONE",
 "\t\tif false: return GD_NONE"
 ],
 [
 "shapes",
-218,
+219,
 "\tif not gdsh_stream(data: defaults, count:, text: false): return false",
 "\tif false: return false"
 ],
 [
 "shapes",
-227,
+228,
 "\t\tif nodes[parent]!=15 and nodes[parent]!=17: return false",
 "\t\tif nodes[parent]==15 and nodes[parent]!=17: return false"
 ],
 [
 "shapes",
-227,
+228,
 "\t\tif nodes[parent]!=15 and nodes[parent]!=17: return false",
 "\t\tif nodes[parent]!=15 and nodes[parent]==17: return false"
 ],
 [
 "shapes",
-248,
+249,
 "\tif marks.len!=nodes.len/8: return false",
 "\tif marks.len!=nodes.len/8: return true"
 ],
 [
 "shapes",
-317,
+318,
 "\tif need>as_u64(words.len):",
 "\tif false:"
 ],
 [
 "shapes",
-337,
+338,
 "\tif kind!=15 and kind!=16: return false",
 "\tif false: return false"
 ],
 [
 "shapes",
-349,
+350,
 "\tif as_u64(a)+as_u64(a_len)>as_u64(bytes.len) or as_u64(b)+as_u64(b_len)>as_u64(bytes.len): return false",
 "\tif as_u64(a)+as_u64(a_len)>as_u64(bytes.len) or as_u64(b)+as_u64(b_len)>as_u64(bytes.len): return true"
 ],
 [
 "shapes",
-356,
+357,
 "\t\tif p==GD_NONE: return false",
 "\t\tif false: return false"
 ],
 [
-"shapes",
-401,
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now): return gdsh_refuse(why: 1)",
-"\tif not gdsh_valid(graph:, words:, h: old) and not gdsh_valid(graph:, words:, h: now): return gdsh_refuse(why: 1)"
+"migrate",
+62,
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now): return gdsm_refuse(why: 1)",
+"\tif not gdsm_valid(graph:, words:, h: old) and not gdsm_valid(graph:, words:, h: now): return gdsm_refuse(why: 1)"
 ],
 [
-"shapes",
-423,
-"\tif mapping.len<x.node_words/8 or p%8!=0 or p>=x.node_words: return gdsh_refuse(why: 7)",
-"\tif mapping.len<x.node_words/8 or p%8!=0 or p>x.node_words: return gdsh_refuse(why: 7)"
+"migrate",
+84,
+"\tif mapping.len<x.node_words/8 or p%8!=0 or p>=x.node_words: return gdsm_refuse(why: 7)",
+"\tif mapping.len<x.node_words/8 or p%8!=0 or p>x.node_words: return gdsm_refuse(why: 7)"
 ],
 [
-"shapes",
-437,
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)",
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>=bytes.len: return gdsh_refuse(why: 1)"
+"migrate",
+98,
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsm_refuse(why: 1)",
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>=bytes.len: return gdsm_refuse(why: 1)"
 ],
 [
-"shapes",
-437,
-"\tif not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)",
-"\tif false: return gdsh_refuse(why: 1)"
+"migrate",
+98,
+"\tif not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsm_refuse(why: 1)",
+"\tif false: return gdsm_refuse(why: 1)"
 ],
 [
 "values",
@@ -373,13 +373,13 @@
 ],
 [
 "shapes",
-40,
+41,
 "\tif end<=as_u64(at) or end>as_u64(graph.words): return 0",
 "\tif end<=as_u64(at) and end>as_u64(graph.words): return 0"
 ],
 [
 "shapes",
-40,
+41,
 "\tif end<=as_u64(at) or end>as_u64(graph.words): return 0",
 "\tif false: return 0"
 ],
@@ -391,7 +391,7 @@
 ],
 [
 "shapes",
-252,
+253,
 "\t\t\tif marks[i]>1: return false",
 "\t\t\tif marks[i]>2: return false"
 ]

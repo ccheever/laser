@@ -8,10 +8,15 @@ by name, and import each record from
 published name keeps its layout. A changed layout gets a new name.
 
 [shared/vendor.py](shared/vendor.py) generates `shapes.lsrk`,
-`values.lsrk`, `sort.lsrk`, `diagnostics.lsrk` and `fields.lsrk` from the hand-written API in
+`migrate.lsrk`, `values.lsrk`, `sort.lsrk`, `diagnostics.lsrk` and `fields.lsrk` from the hand-written API in
 [shared/api](shared/api), followed by private copies of the crate
 declarations that API reaches. Only `gds_*` functions and `Gds*`
-records are public. A consumer can therefore also join the crate's
+records are public, with the `gdsm_*` functions of `migrate.lsrk`,
+which `shapes.lsrk` imports. Since the audit of 2026-12-15 the
+evolution and conversion code lives in `migrate.lsrk`, so every module
+stays under PORTING.md's 1,500 lines. Copy `migrate.lsrk` beside
+`shapes.lsrk`. Call the `gds_shape_*` names as before; the `gdsm_*`
+names are not an interface. A consumer can therefore also join the crate's
 `gd_*` files, as game/core does, and keep one public name for each
 declaration. [shared/check.sh](shared/check.sh) regenerates every
 module and byte-compares it with the committed copy. It then runs

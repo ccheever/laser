@@ -1,0 +1,118 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape
+
+// Migration over a retained shape graph: Shape::evolved, the wire plans,
+// Reader::evolving and Shape::convert. shapes.lsrk forwards its
+// gds_shape_evolved, gds_shape_order, gds_shape_plan, gds_shape_evolve
+// and gds_shape_convert here, and documents them; call those. The graph
+// is shapes.lsrk's, read through the same header checks.
+const GDSM_HEAD: u32=12
+
+fn gdsm_status() -> GdsStatus:
+	return GdsStatus(code: 0, at: 0, why: 0, tag: 0, ty: 0, read: 0, written: 0, shape: GD_NONE, words: 0, bytes: 0, steps: 0)
+fn gdsm_from(r: GDReader) -> GdsStatus:
+	var s=gdsm_status()
+	s.code=r.code
+	s.at=r.at
+	s.why=r.why
+	s.tag=r.tag
+	s.ty=r.ty
+	s.read=r.pos
+	s.written=r.written
+	s.steps=r.steps
+	return s
+fn gdsm_refuse(why: u32) -> GdsStatus:
+	var s=gdsm_status()
+	s.code=9
+	s.why=why
+	return s
+// Walk the headers from word 0. A handle is valid only at a header
+// whose parts lie inside the used prefixes.
+// The end of the header at at, or zero when it does not hold together.
+fn gdsm_end(graph: GdsGraph, words: Slice[u64], at: u32) -> u32:
+	if at>graph.words or graph.words-at<GDSM_HEAD: return 0
+	let end=words[at+9]
+	if end<=as_u64(at) or end>as_u64(graph.words): return 0
+	if as_u64(at)+as_u64(GDSM_HEAD)+words[at]+words[at+8]!=end: return 0
+	return as_u32(end)
+// Whether the shape at h has its names, types and defaults in bytes.
+fn gdsm_spans(graph: GdsGraph, words: Slice[u64], h: u32) -> bool:
+	for k in 0..<3:
+		if words[h+2+2*k]+words[h+3+2*k]>as_u64(graph.bytes): return false
+	return true
+fn gdsm_valid(graph: GdsGraph, words: Slice[u64], h: u32) -> bool:
+	if graph.words>words.len: return false
+	var at: u32=0
+	for i in 0..<graph.shapes:
+		let end=gdsm_end(graph:, words:, at:)
+		if end==0: return false
+		if at==h: return gdsm_spans(graph:, words:, h:)
+		at=end
+	return false
+fn gdsm_read(graph: GdsGraph, words: Slice[u64], shape: u32) -> GdsShape:
+	if not gdsm_valid(graph:, words:, h: shape):
+		return GdsShape(id: 0, nodes: 0, node_words: 0, names: 0, names_len: 0, types: 0, types_len: 0, defaults: 0, defaults_len: 0, retired: 0, retired_words: 0, end: 0, declared: 0)
+	let h=shape
+	let n=as_u32(words[h])
+	return GdsShape(id: words[h+1], nodes: h+GDSM_HEAD, node_words: n, names: as_u32(words[h+2]), names_len: as_u32(words[h+3]), types: as_u32(words[h+4]), types_len: as_u32(words[h+5]), defaults: as_u32(words[h+6]), defaults_len: as_u32(words[h+7]), retired: h+GDSM_HEAD+n, retired_words: as_u32(words[h+8]), end: as_u32(words[h+9]), declared: as_u32(words[h+10]))
+
+// Shape::evolved: map each saved node to a current node by word offset,
+// or GD_NONE for a retired field. mapping holds a word per saved node.
+// read is the saved word where a refusal stopped, for gds_shape_order.
+pub fn gdsm_evolved(graph: GdsGraph, words: Slice[u64], old, now: u32, ty: u64, edit mapping: Slice[u32]) -> GdsStatus:
+	if not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now): return gdsm_refuse(why: 1)
+	let x=gdsm_read(graph:, words:, shape: old)
+	let y=gdsm_read(graph:, words:, shape: now)
+	let r=gd_evolved(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), edit mapping:, ty:)
+	var s=gdsm_from(r)
+	s.read=r.reads
+	return s
+
+// The record and variant nodes of old whose plans close before limit,
+// in the order Rust records them, or GD_NONE when order is short.
+pub fn gdsm_order(graph: GdsGraph, words: Slice[u64], old, limit: u32, edit order: Slice[u32]) -> u32:
+	if not gdsm_valid(graph:, words:, h: old): return GD_NONE
+	let x=gdsm_read(graph:, words:, shape: old)
+	return gd_plan_order(old: words.tail(x.nodes).take(x.node_words), limit:, edit order:)
+
+// The wire plan of one saved record or variant node p: written is 1
+// when one is needed and read its entry count. Entries are (saved tag,
+// GD_NONE) or (saved tag, saved node index) for a field read to skip.
+pub fn gdsm_plan(graph: GdsGraph, words: Slice[u64], old, now: u32, mapping: Slice[u32], p: u32, edit entries: Slice[u32]) -> GdsStatus:
+	if not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now): return gdsm_refuse(why: 1)
+	let x=gdsm_read(graph:, words:, shape: old)
+	let y=gdsm_read(graph:, words:, shape: now)
+	if mapping.len<x.node_words/8 or p%8!=0 or p>=x.node_words: return gdsm_refuse(why: 7)
+	let r=gd_wire_plan(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), mapping:, p:, edit entries:)
+	var s=gdsm_from(r)
+	s.read=r.reads
+	return s
+
+// Reader::evolving: read one value saved as old as now's type and write
+// now's encoding, as a typed caller decodes and encodes it: fields now
+// retires are stepped over, a Str or fixed Seq over capacity is
+// TooLong, floats are canonical, and a missing field's default is
+// decoded as its type. Code 8 asks for room: words is the offset slots
+// (one per saved node) and bytes the output size, known once the
+// offsets suffice. steps counts the kind-1 reads read_limit bounds.
+pub fn gdsm_evolve(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GdsStatus:
+	if not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsm_refuse(why: 1)
+	let x=gdsm_read(graph:, words:, shape: old)
+	let y=gdsm_read(graph:, words:, shape: now)
+	let r=gd_decode(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), edit dst:, edit offsets:, fault:, read_limit:)
+	var s=gdsm_from(r)
+	s.steps=as_u64(r.reads)
+	if r.code==8:
+		s.words=x.node_words/8
+		s.bytes=dst.len
+		if offsets.len>=s.words: s.bytes=r.written
+		if s.words<offsets.len: s.words=offsets.len
+	return s
+
+// Shape::convert (mode 0) and Shape::locate (1, or 2 to require every
+// hole) with now's retired tags and defaults.
+pub fn gdsm_convert(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], holes, steps: Slice[u32], edit dst: Slice[u8], edit placed, edit work: Slice[u32], mode, fault: u32) -> GdsStatus:
+	if not gdsm_valid(graph:, words:, h: old) or not gdsm_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsm_refuse(why: 1)
+	if mode>2: return gdsm_refuse(why: 7)
+	let x=gdsm_read(graph:, words:, shape: old)
+	let y=gdsm_read(graph:, words:, shape: now)
+	return gdsm_from(gd_convert(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), holes:, steps:, edit dst:, edit placed:, edit work:, mode:, fault:))
