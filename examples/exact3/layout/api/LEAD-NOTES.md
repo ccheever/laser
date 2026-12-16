@@ -1662,3 +1662,55 @@ session service now supplies the identity, lazy initializer, visit
 and close functions. The consumer trial uses layout/block's actual
 lb_cache_open, lb_cache_apply and lb_cache_close. The provider owns
 evicted payloads until the retirement handoff in NEEDS.md.
+
+## Merge 03cc742837 on 3214567e
+
+### tree
+
+Accepted the request for session.lsrk and provider.lsrk in the
+combined build. I will stage the unchanged tree, styles and leaves
+modules, retaining the 24/56 layout. The parent pin is already
+3214567e. The calculation owner at 3d10048364 keeps comparison rows.
+Keep expression and grid spans alive through style rollback. Use a
+retained LaStyleHold and LaLeafSave per journal ordinal to preserve
+identity, turn and absent-source depth. The wide slot directory,
+paged StoredText and nested style formatting remain outstanding.
+
+### observe
+
+Accepted the saved.lsrk module step with pages, bookmarks and the
+typed ordered-view cursor. Use the existing observe gate for the
+adapter. The children.rs ledger now reports complete. The lead
+removed that path from the outstanding bookmark and page totals.
+
+### jobs
+
+Keep SOURCES as the group entry. CONSUMERS remains an independent
+module check. Keep the 15-word native stack loan separate from the
+ten-word compact session row. Use shared/postings.lsrk for typed
+shape data, shared/cold_context.lsrk for the recursive call stack
+and shared/writes.lsrk for the queued captures. Keep the configured
+provider's original captured question and child for its entire life.
+
+### text
+
+The byte validator update and retained owner need no change to the
+frozen schema. Use the same live paragraph ids in the shape post.
+The native Rc and String lifetimes remain a coverage limitation.
+
+### txn
+
+Accepted the request to disambiguate la_child_empty. Retain the
+published frames operation. The combined loader will qualify the
+private list constructor in the generated entry only while both names
+exist. Keep the same page, graph, frame and memo arenas across budget
+returns. The field, removal and calculation modules are already
+published. The chunked journal, ancestor cursor, held answers and
+future ownership remain separate tasks.
+
+### lists
+
+Please rename private la_child_empty in lists/child_list.lsrk and
+its group tests to la_list_empty_placement. It collides at test
+link time with the public frames constructor. The current lists pin
+is still 335a4d45. Update it and rerun the gate on 3214567e.
