@@ -146,20 +146,26 @@ def trial(name,text):
         return subprocess.run(command(),shell=True,cwd=copy,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode
 
 def recheck(names):
-    """Rerun every survivor of names under the current suite."""
+    """Rerun every survivor of names under the current suite.
+
+    Faults that share a line, text and replacement are one identity. All of
+    its variants run again, and its rows record how many still survive.
+    """
     rows=table(RESULTS)
     current=save_suite()
     for name in names:
         pending={ident(r) for r in rows if r['file']==name and r['result']=='SURVIVED'}
+        survived={}
         for identity,text in variants(name):
             if identity not in pending: continue
             code=trial(name,text)
             print(identity,'refused' if code else 'SURVIVED',flush=True)
-            for r in rows:
-                if ident(r)==identity and r['result']=='SURVIVED':
-                    r['result']='refused' if code else 'SURVIVED'
-                    r['suite']=current
-                    break
+            survived[identity]=survived.get(identity,0)+(code==0)
+        for identity,count in survived.items():
+            group=[r for r in rows if ident(r)==identity]
+            for i,r in enumerate(group):
+                r['result']='SURVIVED' if i<count else 'refused'
+                r['suite']=current
     write(rows)
 
 def verify():

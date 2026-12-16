@@ -15,6 +15,16 @@
     "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
     "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
     "node oracle/wasm.mjs $TMPDIR/replay.wasm 317",
+    "rustc --edition=2021 -O $TMPDIR/generator.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern idna_adapter=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out/libidna_adapter-b39eab17d66c7307.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/generator",
+    "rustc --edition=2021 -O oracle/adapter_replay.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern idna_adapter=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out/libidna_adapter-b39eab17d66c7307.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/send-replay",
+    "$TMPDIR/send-replay",
+    "rustc --edition=2021 -O oracle/publication_probe.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern idna_adapter=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out/libidna_adapter-b39eab17d66c7307.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/publication-cases",
+    "$TMPDIR/publication-cases 1000000",
+    "rustc --edition=2021 -O oracle/publication_probe.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern idna_adapter=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out/libidna_adapter-b39eab17d66c7307.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/publication-controls",
+    "$TMPDIR/publication-controls 16",
+    "rustc --edition=2021 -O $TMPDIR/guard-generator.rs --extern exact_static_web=$CARGO_TARGET_DIR/debug/build/exact-static-web/d2330fbe09220786/out/libexact_static_web-d2330fbe09220786.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/68b29ce740a1d51e/out/libexact_plan-68b29ce740a1d51e.rlib --extern url=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out/liburl-aab47b1b2f3c959f.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out/libserde_json-bd52858865a0094e.rlib --extern base64=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out/libbase64-e27abf525146eec2.rlib --extern serde=$CARGO_TARGET_DIR/debug/build/serde/8b8f54917dd94ce3/out/libserde-8b8f54917dd94ce3.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out/libsha2-6bf984cf2725a36e.rlib --extern idna_adapter=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out/libidna_adapter-b39eab17d66c7307.rlib -L dependency=<Cargo artifact directories> -L $TMPDIR -lstatic=webmodules -o $TMPDIR/guard-generator",
+    "$TMPDIR/guard-generator",
+    "$TMPDIR/generator",
     "$LASER test $TMPDIR/fault.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/mutant.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutant.wasm",
     "node oracle/wasm.mjs $TMPDIR/mutant.wasm 317",
@@ -102,7 +112,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 42228.063,
+      "elapsed_ms": 44730.141,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -1814,5 +1824,116 @@
     "unicode.lsrk": "b79250428d76b4da5783732a592479eb56e7c153665fe06c47d972eb7f88c8e5",
     "vocabulary.lsrk": "59f34b9dcda7dc68d2bf0f9e01e1b2b539d4e646da996dae6ab633562f36cfd6"
   },
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "generated": [
+    {
+      "entry": "web_modules_publish",
+      "cases": 1000000,
+      "different": 0,
+      "seed": 1241
+    },
+    {
+      "entry": "web_world_files",
+      "cases": 1000000,
+      "different": 0,
+      "seed": 1241
+    },
+    {
+      "entry": "web_modules_local_files",
+      "cases": 1000000,
+      "different": 0,
+      "seed": 1241
+    },
+    {
+      "entry": "web_world_bundle_files",
+      "cases": 1000000,
+      "different": 0,
+      "seed": 1241
+    },
+    {
+      "entry": "web_preview_files",
+      "cases": 1000000,
+      "different": 0,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_origin (composed UTS 46 hosts)",
+      "first": null,
+      "refused": 877875,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_admit",
+      "first": null,
+      "refused": 927017,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_bridge (adapter diagnostic)",
+      "first": null,
+      "refused": 782876,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_modules_graph",
+      "first": null,
+      "refused": 571429,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_origin",
+      "first": null,
+      "refused": 620173,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_preview_policy",
+      "first": null,
+      "refused": 984824,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_send",
+      "first": null,
+      "refused": 885903,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_wire",
+      "first": null,
+      "refused": 499942,
+      "seed": 1241
+    },
+    {
+      "cases": 1000000,
+      "different": 0,
+      "entry": "web_world_bridge (values and refusal class)",
+      "first": null,
+      "refused": 782876,
+      "seed": 1241
+    }
+  ],
+  "origins": {
+    "command": "python3 -B oracle/origins.py",
+    "exit": 0,
+    "cases": 13,
+    "different": 0,
+    "output": "oracle/origins.tsv"
+  }
 }

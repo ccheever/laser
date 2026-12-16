@@ -283,6 +283,97 @@ fn main() {
     let mut args = data("0");
     args.extend(["a".into(), "b".into()]);
     send(args, doc);
+
+    // Boundaries an exhaustive kmutate sweep reached without a vector.
+    // Type ids around the table size (20 rows) and around the digits.
+    for id in ["18", "19", "20", "21", "/", ":", "0/", "0:", "+", "9", "10"] {
+        send(data(id), json!({"w":{"go":{"seq":"U8"}}}));
+    }
+    // Three arguments, and five with every tag of a Number.
+    let mut args = data("0");
+    args.truncate(3);
+    send(args, json!({"w":{"go":"U8"}}));
+    for tag in [
+        "U8x", "U3", "I3", "Uu8", "u8", "U80", "F8", "F16", "B8", "I", "U", "F", "F64x", "I64 ",
+        "Usize", "I128", "U16", "F32 ", "X32", "I16x",
+    ] {
+        send(data("+0"), json!({"w":{"go":tag}}));
+    }
+    for shape in [json!(8), json!([8]), json!({"U8":1}), json!(true), json!(null), json!(["U8"])] {
+        send(data("0"), json!({"w":{"go":shape}}));
+    }
+    // A String against every Str spelling, and a Bool against a Str shape.
+    for shape in [
+        json!({"str":18446744073709551615u64}),
+        json!({"str":1.5}),
+        json!({"str":"x"}),
+        json!({"str":1,"x":2}),
+        json!({"x":1,"str":2}),
+        json!({"x":{"str":1}}),
+        json!("Strx"),
+        json!("str"),
+        json!({"str":[1]}),
+    ] {
+        send(data("2"), json!({"w":{"go":shape}}));
+        send(data("1"), json!({"w":{"go":shape}}));
+    }
+    // Names with quotes, escapes and JSON punctuation, after decoy keys
+    // whose values hold the same punctuation.
+    for (surface, topic) in [
+        ("a\"b", "go"),
+        ("a\\b", "go"),
+        ("w", "g\"o"),
+        ("w", "g\\o"),
+        ("a]b", "go"),
+        ("a}b", "g,o"),
+        ("a:b", "g{o"),
+        ("[", "]"),
+    ] {
+        let mut args = data("0");
+        args[0] = serde_json::to_string(surface).unwrap();
+        args[1] = serde_json::to_string(topic).unwrap();
+        let mut inner = serde_json::Map::new();
+        inner.insert("\"}".into(), json!({"\\":"U8"}));
+        inner.insert(",:".into(), json!(["]", "}"]));
+        inner.insert(topic.into(), json!("U8"));
+        let mut outer = serde_json::Map::new();
+        let mut decoy = serde_json::Map::new();
+        decoy.insert(topic.into(), json!("Bool"));
+        outer.insert("\"],".into(), Value::Object(decoy));
+        outer.insert(surface.into(), Value::Object(inner));
+        send(args, Value::Object(outer));
+    }
+    // Lookups must stop at the end of their own object or array.
+    for doc in [
+        // Each bundle's messages are a map, as Delivery declares them.
+        json!({"a":{"go":"U8"},"w":{"z":"U8"}}),
+        json!({"w":{"z":"U8"},"x":{"go":"U8"}}),
+        json!({"v":{"w":{"go":"U8"}},"w":{"z":{"go":"U8"}}}),
+        json!({"w":{"go":{"seq":"U8","x":1}}}),
+        json!({"w":{"go":{"x":{"seq":"U8"}}}}),
+        json!({"w":{"go":{"array":{"1":"U8"}}}}),
+        json!({"w":{"go":{"array":[3]}}}),
+        json!({"w":{"go":{"array":[]}}}),
+        json!({"w":{"go":{"option":"U8","x":[1,{"option":2}]}}}),
+    ] {
+        send(data("5"), doc.clone());
+        send(data("4"), doc);
+    }
+    // Record fields after decoy entries, in a different order, with
+    // missing or extra fields and entries that are not pairs.
+    for record in [
+        json!([["x\"]","U8"],["items",{"seq":"Bool"}],["unit",null]]),
+        json!([["unit",null],["items",{"seq":"Bool"}]]),
+        json!([["items",{"seq":"Bool"}],["unit",null],["more","U8"]]),
+        json!([["items"],["unit",null]]),
+        json!([["unit",null],"items"]),
+        json!([[],["unit",null]]),
+        json!([["items",{"seq":"Bool"}]]),
+        json!([["unit",null],["unit",null]]),
+        json!([["it\\ems",{"seq":"Bool"}],["unit",null]]),
+    ] {
+        send(data("17"), json!({"w":{"go":{"record":record}}}));
+    }
     for source in [
         "",
         "http://localhost:80",

@@ -68,6 +68,97 @@
 {"answer":"browserCommands.push([gameSend, \"\\u0077\",[\"go\",(v=>v)(make(x))]]);","args":[" \"\\u0077\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":true,"op":"send"}
 {"answer":"sendGameMessage needs literal surface and topic names","args":["\"w\"","\"go\"x","make(x)","0"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
 {"answer":"sendGameMessage accepts at most one request ID","args":["\"w\"","\"go\"","make(x)","0","a","b"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract List does not match game shape \"U8\"","args":["\"w\"","\"go\"","make(x)","18"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: unknown Contract payload type","args":["\"w\"","\"go\"","make(x)","19"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: unknown Contract payload type","args":["\"w\"","\"go\"","make(x)","20"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: unknown Contract payload type","args":["\"w\"","\"go\"","make(x)","21"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","/"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)",":"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","0/"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","0:"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"invalid game message type","args":["\"w\"","\"go\"","make(x)","+"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: nested options need a tagged representation","args":["\"w\"","\"go\"","make(x)","9"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: option element","args":["\"w\"","\"go\"","make(x)","10"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"sendGameMessage needs a surface, topic and typed payload","args":["\"w\"","\"go\"","make(x)"],"doc":"{\"w\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"U8x\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"U8x\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"U3\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"U3\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"I3\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"I3\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"Uu8\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"Uu8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"u8\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"u8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"U80\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"U80\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"F8\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"F8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"F16\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"F16\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"B8\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"B8\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"I\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"I\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"U\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"U\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"F\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"F\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"F64x\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"F64x\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"I64 \"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"I64 \"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"Usize\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"Usize\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"I128\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"I128\"}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x))]]);","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"U16\"}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"F32 \"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"F32 \"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"X32\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"X32\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape \"I16x\"","args":["\"w\"","\"go\"","make(x)","+0"],"doc":"{\"w\":{\"go\":\"I16x\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape 8","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":8}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape [8]","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":[8]}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape {\"U8\":1}","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":{\"U8\":1}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape true","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":true}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape null","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":null}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Number does not match game shape [\"U8\"]","args":["\"w\"","\"go\"","make(x)","0"],"doc":"{\"w\":{\"go\":[\"U8\"]}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x))]]);","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"str\":18446744073709551615}}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"str\":18446744073709551615}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"str\":18446744073709551615}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"str\":1.5}","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"str\":1.5}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"str\":1.5}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"str\":1.5}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"str\":\"x\"}","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"str\":\"x\"}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"str\":\"x\"}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"str\":\"x\"}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x))]]);","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"str\":1,\"x\":2}}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"str\":1,\"x\":2}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"str\":1,\"x\":2}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x))]]);","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"str\":2,\"x\":1}}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"str\":2,\"x\":1}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"str\":2,\"x\":1}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"x\":{\"str\":1}}","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"x\":{\"str\":1}}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"x\":{\"str\":1}}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"x\":{\"str\":1}}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape \"Strx\"","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":\"Strx\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape \"Strx\"","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":\"Strx\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape \"str\"","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":\"str\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape \"str\"","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":\"str\"}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"str\":[1]}","args":["\"w\"","\"go\"","make(x)","2"],"doc":"{\"w\":{\"go\":{\"str\":[1]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Bool does not match game shape {\"str\":[1]}","args":["\"w\"","\"go\"","make(x)","1"],"doc":"{\"w\":{\"go\":{\"str\":[1]}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"a\\\"b\",[\"go\",(v=>v)(make(x))]]);","args":["\"a\\\"b\"","\"go\"","make(x)","0"],"doc":"{\"\\\"],\":{\"go\":\"Bool\"},\"a\\\"b\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"a\\\\b\",[\"go\",(v=>v)(make(x))]]);","args":["\"a\\\\b\"","\"go\"","make(x)","0"],"doc":"{\"\\\"],\":{\"go\":\"Bool\"},\"a\\\\b\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"g\\\"o\",(v=>v)(make(x))]]);","args":["\"w\"","\"g\\\"o\"","make(x)","0"],"doc":"{\"\\\"],\":{\"g\\\"o\":\"Bool\"},\"w\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"g\\\"o\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"g\\\\o\",(v=>v)(make(x))]]);","args":["\"w\"","\"g\\\\o\"","make(x)","0"],"doc":"{\"\\\"],\":{\"g\\\\o\":\"Bool\"},\"w\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"g\\\\o\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"a]b\",[\"go\",(v=>v)(make(x))]]);","args":["\"a]b\"","\"go\"","make(x)","0"],"doc":"{\"\\\"],\":{\"go\":\"Bool\"},\"a]b\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"go\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"a}b\",[\"g,o\",(v=>v)(make(x))]]);","args":["\"a}b\"","\"g,o\"","make(x)","0"],"doc":"{\"\\\"],\":{\"g,o\":\"Bool\"},\"a}b\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"g,o\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"a:b\",[\"g{o\",(v=>v)(make(x))]]);","args":["\"a:b\"","\"g{o\"","make(x)","0"],"doc":"{\"\\\"],\":{\"g{o\":\"Bool\"},\"a:b\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"g{o\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"[\",[\"]\",(v=>v)(make(x))]]);","args":["\"[\"","\"]\"","make(x)","0"],"doc":"{\"\\\"],\":{\"]\":\"Bool\"},\"[\":{\"\\\"}\":{\"\\\\\":\"U8\"},\",:\":[\"]\",\"}\"],\"]\":\"U8\"}}","ok":true,"op":"send"}
+{"answer":"w has no declared inbound topic go; rebuild the game's bridge.json with its input declarations","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"a\":{\"go\":\"U8\"},\"w\":{\"z\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"w has no declared inbound topic go; rebuild the game's bridge.json with its input declarations","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"a\":{\"go\":\"U8\"},\"w\":{\"z\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"w has no declared inbound topic go; rebuild the game's bridge.json with its input declarations","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"z\":\"U8\"},\"x\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"w has no declared inbound topic go; rebuild the game's bridge.json with its input declarations","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"z\":\"U8\"},\"x\":{\"go\":\"U8\"}}","ok":false,"op":"send"}
+{"answer":"w has no declared inbound topic go; rebuild the game's bridge.json with its input declarations","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"v\":{\"w\":{\"go\":\"U8\"}},\"w\":{\"z\":{\"go\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"w has no declared inbound topic go; rebuild the game's bridge.json with its input declarations","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"v\":{\"w\":{\"go\":\"U8\"}},\"w\":{\"z\":{\"go\":\"U8\"}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>v)(make(x))]]);","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\",\"x\":1}}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract Option does not match game shape {\"seq\":\"U8\",\"x\":1}","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"go\":{\"seq\":\"U8\",\"x\":1}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract List does not match game shape {\"x\":{\"seq\":\"U8\"}}","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"go\":{\"x\":{\"seq\":\"U8\"}}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Option does not match game shape {\"x\":{\"seq\":\"U8\"}}","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"go\":{\"x\":{\"seq\":\"U8\"}}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract List does not match game shape {\"array\":{\"1\":\"U8\"}}","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"go\":{\"array\":{\"1\":\"U8\"}}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Option does not match game shape {\"array\":{\"1\":\"U8\"}}","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"go\":{\"array\":{\"1\":\"U8\"}}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract List does not match game shape {\"array\":[3]}","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"go\":{\"array\":[3]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Option does not match game shape {\"array\":[3]}","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"go\":{\"array\":[3]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract List does not match game shape {\"array\":[]}","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"go\":{\"array\":[]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract Option does not match game shape {\"array\":[]}","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"go\":{\"array\":[]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract List does not match game shape {\"option\":\"U8\",\"x\":[1,{\"option\":2}]}","args":["\"w\"","\"go\"","make(x)","5"],"doc":"{\"w\":{\"go\":{\"option\":\"U8\",\"x\":[1,{\"option\":2}]}}}","ok":false,"op":"send"}
+{"answer":"browserCommands.push([gameSend,\"w\",[\"go\",(v=>(o=>o==null?null:o)(v))(make(x))]]);","args":["\"w\"","\"go\"","make(x)","4"],"doc":"{\"w\":{\"go\":{\"option\":\"U8\",\"x\":[1,{\"option\":2}]}}}","ok":true,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"x\\\"]\",\"U8\"],[\"items\",{\"seq\":\"Bool\"}],[\"unit\",null]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"x\\\"]\",\"U8\"],[\"items\",{\"seq\":\"Bool\"}],[\"unit\",null]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"unit\",null],[\"items\",{\"seq\":\"Bool\"}]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"unit\",null],[\"items\",{\"seq\":\"Bool\"}]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"items\",{\"seq\":\"Bool\"}],[\"unit\",null],[\"more\",\"U8\"]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"items\",{\"seq\":\"Bool\"}],[\"unit\",null],[\"more\",\"U8\"]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"items\"],[\"unit\",null]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"items\"],[\"unit\",null]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"unit\",null],\"items\"]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"unit\",null],\"items\"]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[],[\"unit\",null]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[],[\"unit\",null]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"items\",{\"seq\":\"Bool\"}]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"items\",{\"seq\":\"Bool\"}]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"unit\",null],[\"unit\",null]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"unit\",null],[\"unit\",null]]}}}","ok":false,"op":"send"}
+{"answer":"game message w.go: Contract String does not match game shape {\"record\":[[\"it\\\\ems\",{\"seq\":\"Bool\"}],[\"unit\",null]]}","args":["\"w\"","\"go\"","make(x)","17"],"doc":"{\"w\":{\"go\":{\"record\":[[\"it\\\\ems\",{\"seq\":\"Bool\"}],[\"unit\",null]]}}}","ok":false,"op":"send"}
 {"answer":null,"op":"origin","source":""}
 {"answer":"http://localhost","op":"origin","source":"http://localhost:80"}
 {"answer":"http://localhost:9","op":"origin","source":"http://LOCALHOST:09/x"}

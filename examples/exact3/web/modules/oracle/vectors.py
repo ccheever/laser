@@ -67,10 +67,25 @@ def replay():
             yield from array('fields',[t for n,t in r['fields']])
             yield from array('ends',[sum(lengths[:i+1]) for i in range(len(lengths))])
             yield '\tvar buf: FixedArray[u8, 1024]=fixed_new()\n\tvar why: FixedArray[u8, 512]=fixed_new()\n\tvar scratch: FixedArray[u8, 128]=fixed_new()'
-            call='web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: buf.as_mut_slice())'
-            yield '\tlet result='+call
-            yield '\tif ok: return result==as_i64(expected.len) and buf.as_slice().eq_at(0,expected)'
-            yield '\treturn result== -10-as_i64(expected.len) and why.as_slice().eq_at(0,expected)\n'
+            call='web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), edit scratch: scratch.as_mut_slice().take_mut(s), edit why: why.as_mut_slice().take_mut(w), edit dst: buf.as_mut_slice().take_mut(b))'
+            yield '\tlet full=web_world_send(argc:, surface:, topic:, value:, id:, request:, doc:, types: types.as_slice(), fields: fields.as_slice(), names: '+literal(names)+', ends: ends.as_slice(), edit scratch: scratch.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: buf.as_mut_slice())'
+            yield '\tif ok and (full!=as_i64(expected.len) or not buf.as_slice().eq_at(0,expected)): return false'
+            yield '\tif not ok and (full!= -10-as_i64(expected.len) or not why.as_slice().eq_at(0,expected)): return false'
+            # Below the first size that answers, every buffer must ask for more
+            # space. A refusal needs exactly its Rust diagnostic. A list that
+            # collapses to its element is written before it is rewound.
+            yield '\tfor which in 0..<3:\n\t\tvar size: u32=0\n\t\twhile true:'
+            yield '\t\t\tvar b: u32=1024\n\t\t\tvar w: u32=512\n\t\t\tvar s: u32=128'
+            yield '\t\t\tif which==0: b=size\n\t\t\tif which==1: w=size\n\t\t\tif which==2: s=size'
+            yield '\t\t\tlet r='+call
+            yield '\t\t\tif r!= -1:'
+            yield '\t\t\t\tif r!=full: return false'
+            yield '\t\t\t\tif ok and (not buf.as_slice().eq_at(0,expected) or (which==0 and size<expected.len)): return false'
+            yield '\t\t\t\tif not ok and (not why.as_slice().eq_at(0,expected) or (which==1 and size!=expected.len)): return false'
+            yield '\t\t\t\tbreak'
+            yield '\t\t\tsize+=1'
+            yield '\t\t\tif (which==0 and size>1024) or (which==1 and size>512) or (which==2 and size>128): return false'
+            yield '\treturn true\n'
             continue
         yield f'pub fn test_web_modules_{op}_{i}() -> bool:\n\tfacets fuel'
         answer=r['answer']
