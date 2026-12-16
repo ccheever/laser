@@ -18,7 +18,7 @@ default	let prefix=dg_copy(edit p:, edit b:, v: b"diag/REFERENCE.md#")	let prefi
 builder	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"lost"	if op==31: return dg_update(edit p:, edit t:, edit b:, n:, key: b"actual"	187
 command	tag=dg_copy(edit p:, edit b:, v: b"command")	tag=dg_copy(edit p:, edit b:, v: b"edit")	194
 single	let file=tail.take(dg_len(part))	let file=tail.take(0)	196
-trees	t[cur+1], z: name)==0	t[cur+1], z: name)==2	198
+trees	t[a+1], z: t[z+1])==0	t[a+1], z: t[z+1])==2	198
 lossy	w.pos=start+dg_len(text)	w.pos=start	199
 custom	t[entry+9]=t[sev+2]	t[entry+9]=t[cls+2]	200
 read_order	requests: op==12	requests: op!=12	201

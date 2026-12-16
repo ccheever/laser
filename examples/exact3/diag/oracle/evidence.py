@@ -74,8 +74,14 @@ data = dict(rustc=os.environ['RUSTC_VERSION'], compiler_pin=os.environ['COMPILER
               additional_native=read('native.log').splitlines(), refused=len(mutations),
               mutations=[m['name'] for m in mutations]),
     '3': integrated})
+controls = load('build-controls.json')
+assert controls['stock_overwrite_refused']
+mask = int(read('adapter.runtime'))
+controls['runtime_substituted'] = [i for i in range(64) if mask & (1 << i)]
+data['controls'] = controls
 shared = load('shared-tests.json')
-assert read('shared-compare.log').strip() == '1000000 web diagnostic lists matched'
+lists = int(read('shared-compare.log').split()[0])
+assert lists >= 1000000 and 'web diagnostic lists matched' in read('shared-compare.log')
 data['shared'] = dict(commands=['bash oracle/shared/check.sh', 'bash oracle/shared/compare.sh'],
-                      tests=shared['passed'], lists=1000000, targets_verified=2)
+                      tests=shared['passed'], lists=lists, targets_verified=2)
 (s/'evidence.json').write_text(json.dumps(data, indent=2)+'\n')
