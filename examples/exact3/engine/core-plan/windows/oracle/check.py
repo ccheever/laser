@@ -1,7 +1,7 @@
 """Build the portable test graph, replay Rust outputs and check native integration."""
 import json, os, re, shutil, subprocess as sp, sys
 from pathlib import Path
-sys.path.insert(0, str(Path('../oracle').resolve()))
+sys.path.insert(0, str((Path(os.environ.get('CP_WINDOWS_ROOT','.'))/'../oracle').resolve()))
 from pins import pins
 
 root = Path.cwd()
@@ -9,7 +9,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 laser = Path(os.environ['LASER']).resolve()
 rust = Path(os.environ['RUST_TREE']).resolve()
 src = rust/'engine/core-plan/src/state'
-work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cp_windows'
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cp_windows'/'replay'
 work.mkdir(parents=True,exist_ok=True)
 os.environ['TMPDIR']=str(work)
 identity = pins(rust,laser)
@@ -19,6 +19,7 @@ evidence = dict(**identity,rungs=rungs)
 
 def run(r,*args,mutation=None):
     cmd=' '.join(map(str,args)).replace(str(laser),'$LASER').replace(str(root),'$PORT')
+    if 'cases.rs' in args: cmd=' '.join(args[:4])+' $CARGO_ARTIFACTS' + (' -L abi -lstatic=windows -o linked' if 'linked' in args else '')
     p=sp.run(args,cwd=work,text=True,stdout=sp.PIPE,stderr=sp.STDOUT)
     log=p.stdout
     row=dict(command=cmd,exit=p.returncode)
@@ -38,6 +39,7 @@ def run(r,*args,mutation=None):
         row.update(passed=result['passed'],failed=result['failed'])
         if mutation:
             assert p.returncode==1 and result['failed'] and not result['ok'],result
+            row["refused"]=True
         else:
             assert result['ok'] and result['passed'] and not result['failed'],result
     return log
@@ -94,31 +96,74 @@ def bench():
     Path('baseline.json').write_text(json.dumps(dict(**identity,workload='1M next generations',pairs=pairs),indent=2)+'\n')
 
 def main():
-    source='\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines() if f!='owner.lsrk')
+    from source import source as join
+    source=join()
     (work/'mount.lsrk').write_text(Path('generations.lsrk').read_text()+Path('owner.lsrk').read_text())
     run(1,laser,'build','mount.lsrk','--owner','CpWindowsMounts','--symbol-prefix','cp_CpWindowsMounts_','--release','--lean','--emit-abi','abi','--static-lib','abi/libmount.a')
     (work/'windows.lsrk').write_text(source)
     run(1,laser,'build','windows.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libwindows.a')
     if mode=='bench': return bench()
-    tests=replay(oracle())
-    (work/'suite.lsrk').write_text(source+tests)
-    run(1,laser,'verify','suite.lsrk','--lean')
-    run(2,laser,'test','suite.lsrk','--json')
-    count=rungs['2'][-1]['passed']
-    run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm')
-    assert int(run(2,'node',root/'oracle/wasm.js'))==count
-    rungs['2'][-1].update(passed=count)
+    import harvest, bypass
+    from source import index_source, zero_source
+    zero=zero_source()
+    (work/'zero.lsrk').write_text(zero+Path('zero_owner.lsrk').read_text())
+    run(1,laser,'build','zero.lsrk','--owner','CpWindowsZeroes','--symbol-prefix','cp_CpWindowsZeroes_','--release','--lean','--emit-abi','abi','--static-lib','abi/libzero.a')
+    harvest.zeroes(src,work,mode,run,rungs)
+    harvest.scroll(src,work,mode,run,rungs)
+    bypass.audit(work,rungs['2'])
+    libs=harvest.cases(src,work,rust,mode,run,rungs)
+    shutil.copy('oracle/probe.rs',work)
+    run(2,'rustc','--edition=2021','probe.rs','-L','abi','-lstatic=mount')
+    run(2,'./probe')
+    tests=replay(oracle())+harvest.suite(False)+Path('oracle/private.lsrk').read_text()
+    from adapter.controls import audit
+    audit(work,libs,rungs['2'])
+    bands=index_source()
+    geometry=harvest.suite(True)
+    for name,content in [('suite',source+tests),('bands',bands+geometry),('zero_suite',zero+harvest.zero_suite()),('scroll_suite',source+harvest.scroll_suite())]:
+        path=name+'.lsrk'
+        (work/path).write_text(content)
+        run(1,laser,'verify',path,'--lean')
+        run(2,laser,'test',path,'--json','--pilot-fuel','200000000')
+        count=rungs['2'][-1]['passed']
+        assert count==content.count('pub fn test_cp_windows_')
+        run(1,laser,'build',path,'--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o',name+'.wasm')
+        assert int(run(2,'node',root/'oracle/wasm.js',name+'.wasm'))==count
+        rungs['2'][-1].update(passed=count)
     if mode=='harvest': return
-    for before,after in [('candidate==0','candidate==1'),('children.len-1-i','i'),('tag==0 and','tag==1 and')]: 
-        assert source.count(before)==1
-        (work/'fault.lsrk').write_text(source.replace(before,after)+tests)
-        run(2,laser,'test','fault.lsrk','--json',mutation=[before,after])
+    for before,after in [
+        ('if op==3: value=1','if op==3: value=2'),('roots[0]=saved','roots[0]=current'),
+        ('let fast=distance>height','let fast=distance<height'), ('and first==0','and first!=0'),
+        ('if payload==0','if payload!=0'),
+        ('candidate==0','candidate==1'),('children.len-1-i','i'),('tag==0 and','tag==1 and'),
+        ('if bytes>limit','if bytes>=limit'),('i<prefix','i<=prefix'),
+        ('if state[0]>left','if state[0]>=left'),('path[parent.len]!=47','path[parent.len]==47'),
+        ('n==rows.len/2','n>rows.len/2'),('if moved and subject','if moved or subject'),
+        ('cp_windows_number(position+1)','cp_windows_number(position+2)'),('payload: 0x0e18','payload: 0x0e17'),
+        ('if style and dirty.len==1','if style and dirty.len==2'),
+        ('if b<body.len and style[s]==body[b]','if b<body.len and style[s]!=body[b]'),
+        ('if handles_start and start','if handles_start and not start'),
+        ('top>=offset+leading','top>offset+leading'),
+        ('if needed<=slots: return 0\n\tvar compact','if needed<=slots: return 6\n\tvar compact')]:
+        if before in ('if op==3: value=1','roots[0]=saved'):
+            body,suite=zero,harvest.zero_suite()
+        elif before.startswith(('let fast','and first')):
+            body,suite=source,harvest.scroll_suite()
+        elif before.startswith(('if needed','if payload')):
+            body,suite=bands,geometry
+        else:
+            body,suite=source,tests
+        assert body.count(before)==1,before
+        (work/'fault.lsrk').write_text(body.replace(before,after)+suite)
+        run(2,laser,'test','fault.lsrk','--json','--pilot-fuel','200000000',mutation=[before,after])
 
     if mode=='all':
         from adapter.integrate import execute
-        execute(rust,work,rungs['3'])
+        execute(rust,work.parent,rungs['3'],work/'abi')
 
 if __name__=='__main__':
     try: main()
     finally:
-        if mode in ('all','replay'): Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('all','replay'):
+            out=Path('evidence.json') if mode=='all' else work/'replay.json'
+            out.write_text(json.dumps(evidence,indent=2)+'\n')

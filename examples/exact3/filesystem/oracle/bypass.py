@@ -89,6 +89,25 @@ try:
     assert gate.returncode == 1 and gate.stderr.strip() == b"missing K entries [14]", gate
     rejected.append("stock visitor")
     print("rejected stock visitor with identical answers")
+    # Round two: do execute K, discard its result and callbacks, and
+    # serve the public caller from stock Rust. Entry 14 is present.
+    original = visitor(source[root/"lib.rs"])
+    dummy = original[original.index("        self.call"):original.index("            .dispatch")]
+    dummy = "        let _ = " + dummy.strip() + ".dispatch(&mut Session::default(), &mut |_, _| Ok(()));"
+    forged = visitor(stock).replace("        for leaf", dummy + "\n        for leaf", 1)
+    assert dummy in forged
+    inject("lib.rs", original, forged)
+    entries.unlink()
+    record.unlink()
+    subprocess.run(cargo + ["--", "--test-threads=2"], cwd=overlay, check=True, env=env)
+    assert record.read_bytes() == (s/"stock-api.json").read_bytes()
+    subprocess.run(cmd, input=b"", check=True, env=env)
+    malformed()
+    gate = subprocess.run(["python3", "oracle/witness.py"], capture_output=True, env=env)
+    assert gate.returncode == 1 and b"26 K entries observed" in gate.stdout, gate
+    assert b"visitor ignored K output" in gate.stderr and b"probe/source source" in gate.stderr, gate
+    rejected.append("discarded K visitor")
+    print("rejected discarded K answer despite all 26 entries and matching API trace")
     # Restore the visitor. A second substitution uses Rust's equivalent
     # name limit, the old host log and stock serde_json on the probe.
     inject("lib.rs", 'host::ffi::fs_directory_bound(limit as u64).expect("K name limit")',

@@ -1359,3 +1359,136 @@ sweep now finds only the 14 documented equivalents. The origin sweep
 also tested the argument writer and all four opener spellings. Growing
 the scratch name by one and changing a value overwritten on all paths
 have no observable effect.
+
+## Selection baseline protocol
+
+Run `./check.sh bench` for image_roots. Each sample makes 20,000 calls
+on four fixed symbol lists with zero, partial, repeated and complete
+matches. Compare every returned vector in order and release it inside the
+timer. Build the pinned function and the actual shim together with rustc
+-O and link the Lean release library. Alternate order, discard three
+warmups and retain 21 pairs with a second Rust sample for noise. Report
+median elapsed times, paired percentage quartiles and allocation calls
+and bytes through the host allocator. K uses a seven-byte caller loan
+and no arena on this path. These measurements exclude compilation and
+do not cover product build time or peak process memory.
+
+On this arm64 host the median for 20,000 calls was 1,024,875 ns in
+Rust and 3,057,917 ns through K. The median paired increase was
+199.76% (quartiles 195.20%, 252.02%). The Rust repeat changed by
+−0.09% at the median. The K adapter allocated 720,000 host bytes
+in 10,000 calls against 1,280,000 bytes in 15,000 calls for Rust.
+Both return the same ordered vector. Knowing its exact length before
+collecting explains the lower host allocation count. The shared host
+had large timing outliers. See [raw pairs](oracle/pairs.csv).
+
+## Composed Canvas replies
+
+The original 2,197 byte perturbations remain. A second seed composes
+a million replies with variable tuple position, preceding successes,
+whitespace, malformed nesting, Unicode escapes, raw byte replacements,
+truncation and counts through u64::MAX. Both drawer entry points receive
+each input. Compare every name span, decoded byte, arity, return code
+and prefixed diagnostic with the exact Vec<(String, usize)> visitor.
+A standalone run against the scratch Cargo graph found 728,179 errors
+and 271,821 successes, with no differences. This tests short replies
+on a 64-bit host. It does not establish large-input memory behavior.
+
+## Buffer growth and Canvas workspace
+
+Rust lends storage and K decides when to request more. The former
+doubling policy could skip the final representable u32 length. The new
+adapter helper reaches that length and rejects a retry that cannot make
+progress. The arithmetic tests exercise zero and both sides of 2^31
+without allocating that much memory. They say nothing about available
+physical memory. Single slices still require lengths representable in
+u32.
+
+A successful roster tuple needs at least six input bytes for two
+brackets, two quotes, a comma and a digit. Even on an invalid suffix,
+only a complete tuple can publish three words. Reserving three words
+per six bytes instead of per byte avoids a premature slice overflow.
+Colour and stream buffers start small and follow the K size requests.
+The saved worker completion remains available during each retry.
+
+## Worker stderr and exact capacities
+
+The drawing job used to ask for three bytes per input byte on every
+nonzero worker exit. That bound is sufficient but can exceed u32 for
+otherwise representable output. K now sums the valid prefix and one
+replacement per invalid subsequence with base_validate, including the
+final incomplete scalar. It checks the exact i64 size before calling
+ls_lossy. The six recorded stderr replies now exercise exact loans and
+nonempty one-short retries. A separate release ABI test compares a
+million deterministic 0 to 32 byte strings with String::from_utf8_lossy.
+It checks both state words, every refused output byte, the published
+length, the bytes and a canary. All passed.
+
+The first small native test build omitted base_compare and reported
+LSR0102, unknown K function base_compare. Including the same provider
+declaration as the complete join gave 33 passes on each native arm.
+The first mutation sample found two gaps. Changing the descriptor check
+in wire.lsrk from less than nine to less than or equal to nine passed
+the tests at eight and eleven. Check exactly nine and its canary too.
+Deleting the rectangle width write in svg_geometry.lsrk still admitted
+the root because a missing dimension legally omits a shape. The C
+matrix now checks the actual tape of a 2 by 3 rectangle.
+
+## Standalone verification on compiler 3214567e
+
+The same ordered K programs use the lead's base projection, plan,
+origin, core-plan, vector and package helpers. The ten base inputs
+matched snapshot 007 byte for byte. No private copy of a shared
+layout is needed. The build accepted 6,187 sites with 3,983 residual
+checks. The Wasm replay accepted 93,907 with 28,417 residual checks.
+All 4,988 harvested rows matched byte for byte. The six additional
+private checks bring both the version 2 native report and the Wasm
+execution to 4,994. The native report contains one complete entry
+with no errors on native-o3, native-asan-ubsan and Pilot.
+
+The generated comparisons included a million typed plans, a million
+link plans, a million registry calls and a million role cases in
+addition to the Canvas inputs, 4,608 row combinations and six SVG
+limits. These use optimized Rust over the same pinned Cargo graph.
+The nine focused mutations of queries and fields all failed named
+tests from the 392 applicable rows. The old whole-library seed path
+and full matrix are still available. The new evidence distinguishes
+the single-fault sample across the 50 local files from those audits.
+
+The first detailed drawing run was invalid. It rejected the parser
+diagnostic “expected exclusive upper bound '..<'” as a harness error
+and a mutated loop timed out after ten seconds. It also missed a
+change from < to <= in the offset loop. An extra pass over the empty
+suffix produces the same length but violates the progress bound.
+A test-only copy counts passes. A valid run consumes at least one
+byte per pass or finishes on the final incomplete suffix. It can
+never need more passes than the byte count. Compare this count-bounded
+copy with every recorded stderr length before exercising the original
+mutant. A timeout still fails the audit.
+
+The repeat rejected all 186 drawing mutations against 171 relevant
+records, including the publication traces. No trial timed out.
+The final sample rejected 49 mutations at comparison and one malformed
+glyph range at compile time. A further well-formed glyph node change
+from 7 to 8 failed the actual comparison. Both first-pass survivors
+now fail. No sampled compile error is counted as a value mismatch.
+
+The first two repository checks stopped at reference validation
+with spawnSync python3 ETIMEDOUT at 60.02 and 60.01 seconds. The
+standalone reference check passed with 337 documents and 2,305
+references. The unmodified npm gate then passed in 36.81 seconds.
+Parsing the Rust logs initially missed four expected panics and the
+case with codesign output. The ledger now checks all three status
+counts after accounting for nested Cargo suites and these lines.
+
+The 111 bypasses all changed the recorded results. Both builds passed
+the same 73 filtered tests and 423 Apple library tests, and failed
+the same Swift source ratchet and explicit ignored suspension assertion.
+The first stock dependent failed AppKit navigation at the resting
+offset precondition, including a repeat of its navigation binary.
+The K build passed 128. A new stock workspace passed the same 128,
+including navigation. The Swift fixture concatenates host sources
+without a selection call. Keep the initial outcome difference and
+the matching second control, with no claim about the cause. The
+receipt retains the failed comparison. See [REPORT.md](REPORT.md),
+[BLOCKERS.md](BLOCKERS.md) and the [earlier runs](oracle/previous.json).

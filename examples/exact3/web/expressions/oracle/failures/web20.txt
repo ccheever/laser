@@ -8,7 +8,7 @@ failures:
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (3725265) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (1630959) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -104,7 +104,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     events_unchanged_pages_keep_all_main_artifacts
 
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 70.40s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 39.73s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
      Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/60287eefd88ef0ff/out/feed-60287eefd88ef0ff)
@@ -121,7 +121,7 @@ feed.brotli = 5052
 feed.script = 16812
 feed.script_brotli = 4777
 
-thread 'feed_closure_and_handwritten_bytes' (3728850) panicked at web/tests/feed.rs:69:5:
+thread 'feed_closure_and_handwritten_bytes' (1633095) panicked at web/tests/feed.rs:69:5:
 feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
@@ -133,7 +133,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
-thread 'seeded_feed_hostless_forced_refresh' (3729317) panicked at web/tests/feed.rs:313:5:
+thread 'seeded_feed_hostless_forced_refresh' (1633283) panicked at web/tests/feed.rs:313:5:
 feed hostless batches: [1]
 
 
@@ -141,6 +141,6 @@ failures:
     feed_closure_and_handwritten_bytes
     seeded_feed_hostless_forced_refresh
 
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.22s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.09s
 
 error: test failed, to rerun pass `-p exact-static-web --test feed`

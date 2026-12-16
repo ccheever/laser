@@ -52,7 +52,7 @@ runs the library and every integration target other than contract.
 
 ## Shared join at 03cc742837
 
-The routes, state and windows join passes with 72 inputs, 9,651
+The routes, state and windows join passes with 72 inputs, 9,664
 lines and zero diagnostics. The all-group assembler reports a
 cross-group name collision before checking the source.
 
@@ -79,3 +79,18 @@ numbering. The dialog reader borrows the last projection's entry
 numbers. ce_projection_active checks a live descriptor but does not
 resolve visit IDs to nodes and outlets. Neither external store belongs
 to these three source files. NOTES.md records both requested interfaces.
+
+## Scale and check duration
+
+The reverse-order benchmark in AUDIT-RESPONSE.md records quadratic
+selector and mount costs. The 100,000-slot case matched BTreeSet
+but took 5.94 seconds in K. The route and canonical providers use
+u32-addressed graphs. Display can cross a slice boundary in pieces.
+A graph or whole provider input that exceeds one u32 extent requires
+a segmented provider interface. The growth tests exercise the
+arithmetic near u32::MAX. No multi-gigabyte scene was built.
+
+The reviewer stopped during integration after more than 40 minutes.
+K fault trials now overlap the stock Rust comparisons. The full
+command keeps the portable, native, development, dependent and
+negative-control builds. The clean rerun took 28 min 21 s on the shared machine.

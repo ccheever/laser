@@ -157,20 +157,21 @@ def generate(trace, which=None):
                 size=max(1,n//2)
                 want=int(x[2])+1 if int(x[2])<n//2 else (1<<63)|int(x[0])
                 s+=f"""
-	var keys: FixedArray[u64, {size}]=fixed_new()
-	var heads: FixedArray[u32, {size}]=fixed_new()
-	var links: FixedArray[u32, {size}]=fixed_new()
+	var sites: FixedArray[EoRange, {size}]=fixed_new()
+	var rows: FixedArray[EoSite, {size}]=fixed_new()
 	for j in 0..<{n//2}:
-		if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: j, offset: ids[2*j], size: ids[2*j+1])!=2: return false
-	return eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: {x[0]}, size: {x[1]})=={want}
+		sites[j]=EoRange(offset: ids[2*j], size: ids[2*j+1])
+	if {n}>0 and eo_prepare(sites: sites.as_slice(), edit rows: rows.as_mut_slice())!={n//2}: return false
+	return eo_executable(rows: rows.as_slice(), offset: {x[0]}, size: {x[1]})=={want}
 """
             else:
                 s+=f'\treturn eo_override(ids: {view}, slot: {x[0]})=={x[1]}\n'
         elif tag=='admit':
             kind,cap,answer,op,has,equal,want=x
             counter=7 if equal=='true' else 8
-            s+=f'''	var log: FixedArray[u64, 6]=fixed_new()
-	let t=eo_mint(edit log: log.as_mut_slice(), kind: {kind}, epoch: 3, counter: 7, read: 0)
+            s+=f'''	var book=EoDoor(issued: 0)
+	var log: FixedArray[EoIssued, 1]=fixed_new()
+	let t=eo_mint(edit book:, edit log: log.as_mut_slice(), page: 0, kind: {kind}, epoch: 3, counter: 7, read: 0)
 	return eo_admit(log: log.as_slice(), ticket: t, owner: 1, kind: {cap}, answer: {answer}, has_op: {has}, epoch: 3, counter: {counter})=={want}
 '''
         elif tag=='style':
@@ -190,13 +191,13 @@ def generate(trace, which=None):
 '''
         elif tag=='ack':
             closed,commit,have,load,more,value,number,last,want=x
-            s+=f'''	var state: FixedArray[u64, 13]=fixed_new()
-	state[6]={int(closed=='true')}
-	state[7]={int(have=='true')}
-	state[8]={load}
-	state[9]={int(more=='true')}
-	state[10]={commit}
-	return eo_page(edit state: state.as_mut_slice(), event: 6, value: {value}, number: {number}, final_page: {last})=={want}
+            s+=f'''	var state=eo_ledger()
+	state.closed={int(closed=='true')}
+	state.loaded={int(have=='true')}
+	state.load={load}
+	state.staged={int(more=='true')}
+	state.committing={commit}
+	return eo_page(edit state: state, event: 6, value: {value}, number: {number}, final_page: {last})=={want}
 '''
         else: raise ValueError(line)
         result+=s

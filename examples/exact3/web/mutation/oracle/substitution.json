@@ -1,0 +1,215 @@
+{
+  "registered": [
+    "arithmetic",
+    "can_cycle_gates",
+    "checkpoint",
+    "guard_gates",
+    "guarded",
+    "host_reply",
+    "host_runtime",
+    "inspector_sites",
+    "keyed_gate",
+    "local_request_rows",
+    "mutation_sends",
+    "omitted_style_runtime",
+    "reply_recovery",
+    "request",
+    "request_template",
+    "resource_gate",
+    "route_turn",
+    "script",
+    "transaction_with_requests",
+    "unread_router"
+  ],
+  "unobserved": [],
+  "stock_rejected": {
+    "arithmetic": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "view_walk": 3
+      }
+    },
+    "can_cycle_gates": {
+      "case": "mutation::gates::resource_gate_tests::routed_pages_settle_later_dependencies_before_releasing_requests",
+      "missing": {
+        "view_walk": 5
+      }
+    },
+    "checkpoint": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "checkpoint": 1
+      }
+    },
+    "guard_gates": {
+      "case": "mutation::gates::resource_gate_tests::routed_pages_settle_later_dependencies_before_releasing_requests",
+      "missing": {
+        "guard_gates": 1
+      }
+    },
+    "guarded": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "view_walk": 3
+      }
+    },
+    "host_reply": {
+      "case": "mutation::template_tests::seeded_host_reply_requires_one_template_point",
+      "missing": {
+        "reply": 6,
+        "error": 4
+      }
+    },
+    "host_runtime": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "site_host": 1
+      }
+    },
+    "inspector_sites": {
+      "case": "mutation::host::large_inspector_tables_preserve_inline_text_and_source_locations",
+      "missing": {
+        "inspector": 3
+      }
+    },
+    "keyed_gate": {
+      "case": "mutation::gates::resource_gate_tests::only_a_keyed_row_with_a_mount_entry_puts_its_members_back",
+      "missing": {
+        "gate": 3
+      }
+    },
+    "local_request_rows": {
+      "case": "mutation::template_tests::a_deferred_publication_with_a_fetch_row_keeps_delivery_helpers",
+      "missing": {
+        "first_request": 1
+      }
+    },
+    "mutation_sends": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "actions": 1
+      }
+    },
+    "omitted_style_runtime": {
+      "case": "mutation::host::seeded_omitted_style_hooks_refuse_absent_and_duplicate_anchors",
+      "missing": {
+        "omitted": 4,
+        "error": 4
+      }
+    },
+    "reply_recovery": {
+      "case": "mutation::template_tests::seeded_window_turn_requires_the_draft_and_acceptance_points",
+      "missing": {
+        "reply": 1
+      }
+    },
+    "request": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "request": 1
+      }
+    },
+    "request_template": {
+      "case": "mutation::template_tests::seeded_resource_delivery_keeps_replies_without_a_mutation_queue",
+      "missing": {
+        "request_template": 3
+      }
+    },
+    "resource_gate": {
+      "case": "mutation::gates::resource_gate_tests::only_a_row_with_a_mount_entry_puts_its_stand_in_back",
+      "missing": {
+        "gate": 3
+      }
+    },
+    "route_turn": {
+      "case": "mutation::template_tests::seeded_routed_turn_disallows_absent_and_duplicate_template_points",
+      "missing": {
+        "route_turn": 22,
+        "error": 20
+      }
+    },
+    "script": {
+      "case": "emitter_collects_four_refusals_across_arms_and_statements",
+      "missing": {
+        "local": 1,
+        "actions": 1,
+        "startup": 1,
+        "label": 1,
+        "slot_edit": 1,
+        "slots": 1,
+        "schedule": 1,
+        "mount": 1,
+        "route_hooks": 1,
+        "tables": 1,
+        "defaults": 1,
+        "assemble": 1
+      }
+    },
+    "transaction_with_requests": {
+      "case": "mutation::template_tests::seeded_window_turn_requires_the_draft_and_acceptance_points",
+      "missing": {
+        "wire": 1
+      }
+    },
+    "unread_router": {
+      "case": "mutation::template_tests::a_deferred_publication_with_a_fetch_row_keeps_delivery_helpers",
+      "missing": {
+        "view_walk": 5
+      }
+    }
+  },
+  "post_call_rejected": {
+    "actions": "emitter_collects_four_refusals_across_arms_and_statements",
+    "assemble": "emitter_collects_four_refusals_across_arms_and_statements",
+    "checkpoint": "emitter_collects_four_refusals_across_arms_and_statements",
+    "defaults": "emitter_collects_four_refusals_across_arms_and_statements",
+    "error": "mutation::host::seeded_omitted_style_hooks_refuse_absent_and_duplicate_anchors",
+    "first_request": "mutation::template_tests::a_deferred_publication_with_a_fetch_row_keeps_delivery_helpers",
+    "gate": "mutation::gates::resource_gate_tests::only_a_keyed_row_with_a_mount_entry_puts_its_members_back",
+    "guard_gates": "mutation::gates::resource_gate_tests::routed_pages_settle_later_dependencies_before_releasing_requests",
+    "inspector": "mutation::host::large_inspector_tables_preserve_inline_text_and_source_locations",
+    "label": "emitter_collects_four_refusals_across_arms_and_statements",
+    "layout": "mutation::template_tests::a_deferred_publication_with_a_fetch_row_keeps_delivery_helpers",
+    "local": "emitter_collects_four_refusals_across_arms_and_statements",
+    "mount": "emitter_collects_four_refusals_across_arms_and_statements",
+    "omitted": "mutation::host::seeded_omitted_style_hooks_refuse_absent_and_duplicate_anchors",
+    "release": "saves_parameter_order_refusal",
+    "reply": "mutation::template_tests::seeded_window_turn_requires_the_draft_and_acceptance_points",
+    "request": "emitter_collects_four_refusals_across_arms_and_statements",
+    "request_template": "mutation::template_tests::seeded_resource_delivery_keeps_replies_without_a_mutation_queue",
+    "route_hooks": "emitter_collects_four_refusals_across_arms_and_statements",
+    "route_turn": "mutation::template_tests::seeded_routed_turn_disallows_absent_and_duplicate_template_points",
+    "schedule": "emitter_collects_four_refusals_across_arms_and_statements",
+    "site_host": "emitter_collects_four_refusals_across_arms_and_statements",
+    "slot_edit": "emitter_collects_four_refusals_across_arms_and_statements",
+    "slots": "emitter_collects_four_refusals_across_arms_and_statements",
+    "startup": "emitter_collects_four_refusals_across_arms_and_statements",
+    "tables": "emitter_collects_four_refusals_across_arms_and_statements",
+    "view_walk": "mutation::gates::resource_gate_tests::routed_pages_settle_later_dependencies_before_releasing_requests",
+    "wire": "mutation::template_tests::seeded_window_turn_requires_the_draft_and_acceptance_points"
+  },
+  "command": "MUTATION_ORIGINAL=method or MUTATION_AFTER=entry linked_test --exact case --nocapture",
+  "libwebmutation.a_sha256": "962b142c84ceeb8f9b55b2dea32d3d33612d829663e4fcf39391520643e4a3d8",
+  "webmutation.rs_sha256": "a18f7e17ecd88b18c8e3ab46152476cd21e3647dcf8d42d4371448fada2eda9e",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "linked": {
+    "templates": {
+      "passed": 15,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "exit": 0,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- mutation::"
+    },
+    "saves": {
+      "passed": 16,
+      "failed": 0,
+      "ignored": 2,
+      "failures": [],
+      "exit": 0,
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test collection --test saves"
+    }
+  },
+  "driver": "python3 -B oracle/substitution.py"
+}

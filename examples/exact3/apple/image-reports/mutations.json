@@ -1,0 +1,33 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "command": "laser test faults.lsrk --json",
+  "refused": 4,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "faults": [
+    [
+      "test_ir_0",
+      "request[1]=session",
+      "request[1]=target"
+    ],
+    [
+      "test_ir_2",
+      "request[3]=offset",
+      "request[3]=maximum"
+    ],
+    [
+      "test_ir_3",
+      "if completed:",
+      "if not completed:"
+    ],
+    [
+      "test_ir_1",
+      "return accepted",
+      "return not accepted"
+    ]
+  ]
+}

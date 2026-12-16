@@ -1,0 +1,16 @@
+libs=libraries('exact-js-prelude',release=False,extra=['--profile','integration','--config','profile.integration.inherits="dev"','--config','profile.integration.package."*".opt-level=0','--config','profile.integration.debug=0'])
+env['JP_NAMES']=str(work/'names.rs')
+(work/'names.rs').write_text('')
+compile_rs(root/'oracle/names.rs',{},[],'names')
+(work/'names.rs').write_text(run(2,'./names'))
+original=libs.pop('exact_js_prelude')
+libs['original']=original
+compile_rs(root/'oracle/harvest.rs',libs,['original','exact_js_api'],'libharvest.rlib',extra=['--crate-type=rlib','--crate-name=harvest'])
+libs['exact_js_prelude']='libharvest.rlib'
+seeded=rust/'js/prelude/tests/seeded.rs'
+compile_rs(seeded,libs,['exact_js_prelude','exact_js_api'],'harvest',extra=['--test'])
+(work/'inputs').write_bytes(b'')
+run(2,'./harvest','--test-threads=1')
+libs['exact_js_prelude']=original
+libs=libraries('exact-js-prelude')
+compare(libs,['exact_js_prelude','exact_js_api'])

@@ -258,20 +258,33 @@ impl LineTable for InternedLines {
 
 // A projection may change between calls. Give K the result of the
 // checked host downcast for this borrow only, without retaining TypeIds.
-#[derive(Default)]
 struct CacheHost {
-    state: [u64; 2],
+    service: Session,
     object: Option<Box<dyn InlineCacheTable>>,
 }
 
+impl Default for CacheHost {
+    fn default() -> Self {
+        let mut service = Session::new(1).unwrap();
+        service.create(0).unwrap();
+        Self {
+            service,
+            object: None,
+        }
+    }
+}
 impl CacheHost {
     fn present(&mut self) -> bool {
-        k::la_text_cache(0, &mut self.state, 0, 0).unwrap()
+        self.service.cache(0, 0, 0, 0).unwrap()
     }
     fn project<T: InlineCacheTable>(&mut self) -> Option<&mut T> {
         let any = self.object.as_mut().unwrap().as_any_mut();
         let projected = any.downcast_mut::<T>();
-        if !k::la_text_cache(2, &mut self.state, u64::from(projected.is_some()), 1).unwrap() {
+        if !self
+            .service
+            .cache(0, 2, u64::from(projected.is_some()), 1)
+            .unwrap()
+        {
             return None;
         }
         Some(projected.expect("invalid projection"))
@@ -300,7 +313,7 @@ impl InlineCacheSlot {
         let mut slot = self.0.borrow_mut();
         if !slot.present() {
             let obj = Box::new(init());
-            assert!(k::la_text_cache(1, &mut slot.state, 1, 0).unwrap());
+            assert!(slot.service.cache(0, 1, 1, 0).unwrap());
             slot.object = Some(obj);
         }
         f(slot
@@ -309,7 +322,7 @@ impl InlineCacheSlot {
     }
     pub(crate) fn close(&mut self, arena: &FragmentArena) {
         let slot = self.0.get_mut();
-        if k::la_text_cache(3, &mut slot.state, 0, 0).unwrap() {
+        if slot.service.cache(0, 3, 0, 0).unwrap() {
             slot.object.take().unwrap().close(arena);
         }
     }

@@ -1,0 +1,58 @@
+pub fn test_wire_pages() -> bool:
+	var d: FixedArray[u8, 5000]=fixed_new()
+	var w: FixedArray[u64, 112]=fixed_new()
+	let n=gm_quad_frame(edit d: d.as_mut_slice())
+	gm_wire_start(n: as_u64(n), edit w: w.as_mut_slice())
+	for i in 0..<n:
+		gm_wire_page(s: d.as_slice().tail(i).take(1), edit w: w.as_mut_slice())
+		if i==15 and gm_wire_finish(w: w.as_slice(), checked: true).action!=101: return false
+	let j=gm_wire_finish(w: w.as_slice(), checked: false)
+	if j.left!=1 or j.id!=1 or j.action!=1 or j.checked: return false
+	d[n-1]=d[n-1]^1
+	gm_wire_start(n: as_u64(n), edit w: w.as_mut_slice())
+	gm_wire_page(s: d.as_slice().take(n), edit w: w.as_mut_slice())
+	return gm_wire_finish(w: w.as_slice(), checked: true).action==102
+
+pub fn test_wire_size() -> bool:
+	var w: FixedArray[u64, 112]=fixed_new()
+	gm_wire_start(n: 7, edit w: w.as_mut_slice())
+	if gm_wire_finish(w: w.as_slice(), checked: true).action!=101: return false
+	gm_wire_start(n: 4294967332, edit w: w.as_mut_slice())
+	let head=b"EGPU\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00"
+	gm_wire_page(s: head, edit w: w.as_mut_slice())
+	if w[13]!=4294967297 or w[4]!=0: return false
+	gm_wire_page(s: b"\x00\x00", edit w: w.as_mut_slice())
+	if w[13]!=4294967295: return false
+	gm_wire_start(n: 4294967328, edit w: w.as_mut_slice())
+	gm_wire_page(s: head, edit w: w.as_mut_slice())
+	return w[4]==6
+
+pub fn test_wire_string() -> bool:
+	var w: FixedArray[u64, 112]=fixed_new()
+	w[13]=2
+	gm_wire_utf8(edit w: w.as_mut_slice(), byte: 224)
+	w[13]=1
+	gm_wire_utf8(edit w: w.as_mut_slice(), byte: 160)
+	w[13]=0
+	gm_wire_utf8(edit w: w.as_mut_slice(), byte: 128)
+	if w[4]!=0 or w[10]!=0: return false
+	w[13]=1
+	gm_wire_utf8(edit w: w.as_mut_slice(), byte: 237)
+	w[13]=0
+	gm_wire_utf8(edit w: w.as_mut_slice(), byte: 160)
+	return w[4]==8
+
+pub fn test_wire_header_priority() -> bool:
+	var w: FixedArray[u64, 112]=fixed_new()
+	gm_wire_start(n: 11, edit w: w.as_mut_slice())
+	gm_wire_page(s: b"bad", edit w: w.as_mut_slice())
+	if w[4]!=3: return false
+	gm_wire_start(n: 13, edit w: w.as_mut_slice())
+	gm_wire_page(s: b"EGPUx", edit w: w.as_mut_slice())
+	if w[4]!=3: return false
+	gm_wire_start(n: 13, edit w: w.as_mut_slice())
+	gm_wire_page(s: b"bad!!", edit w: w.as_mut_slice())
+	if w[4]!=4: return false
+	var d: FixedArray[u8, 32]=fixed_new()
+	if gm_wire_reason(action: 103, edit d: d.as_mut_slice())!=15: return false
+	return d[0]==116 and d[14]==100

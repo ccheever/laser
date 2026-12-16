@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-range.lsrk	29	1	(bits[0]&0x7ff0000000000000)==0x7ff0000000000000	true	refused	106	if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return invalid
-range.lsrk	54	1	base_validate(src)!=as_u64(src.len) or base_validate(old)!=as_u64(old.len)	false	refused	15	if base_validate(src)!=as_u64(src.len) or base_validate(old)!=as_u64(old.len): return -2
-range.lsrk	55	1	or	and	refused	11	if base_validate(value)!=as_u64(value.len) or base_validate(bounds)!=as_u64(bounds.len): return -2
-range.lsrk	57	1	!=	==	refused	12	if base_validate(low)!=as_u64(low.len) or base_validate(high)!=as_u64(high.len): return -2
-range.lsrk	57	1	or	and	refused	10	if base_validate(low)!=as_u64(low.len) or base_validate(high)!=as_u64(high.len): return -2
-range.lsrk	58	1	==	!=	refused	14	if kind==0: return -10
-range.lsrk	77	1	!=	==	refused	15	if web_design_number(s: low, kind:)!=lo or web_design_number(s: high, kind:)!=hi or changed: return -14
-range.lsrk	90	1	supplied and not declared	true	refused	23	if supplied and not declared: n+=6+as_u64(s.count)
-range.lsrk	91	1	n>as_u64(dst.len)	false	refused	17	if n>as_u64(dst.len): return -1
-range.lsrk	97	1	and	or	refused	137	if supplied and not declared:
+range.lsrk	14	1	not	(removed)	refused	15	if not base_whitespace(as_u32(ch)):
+range.lsrk	15	1	start==s.len	true	refused	12	if start==s.len: start=pos
+range.lsrk	24	1	and	or	refused	16	let px=kind==1 and n>=2 and text.eq_at(n-2,b"px")
+range.lsrk	24	1	==	!=	refused	13	let px=kind==1 and n>=2 and text.eq_at(n-2,b"px")
+range.lsrk	29	1	(bits[0]&0x7ff0000000000000)==0x7ff0000000000000	true	refused	12	if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return invalid
+range.lsrk	29	1	(bits[0]&0x7ff0000000000000)==0x7ff0000000000000	false	refused	11	if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return invalid
+range.lsrk	31	1	and	or	refused	10	if kind==1 and not px and x!=0.0: return invalid
+range.lsrk	42	1	and	or	refused	14	while pos<src.len and current<line:
+range.lsrk	43	1	src[pos]==10	true	refused	14	if src[pos]==10: current+=1
+range.lsrk	46	1	pos==0	false	refused	15	if pos==0:
+range.lsrk	46	1	pos==0	true	refused	12	if pos==0:
+range.lsrk	46	1	==	!=	refused	10	if pos==0:
+range.lsrk	47	1	signal_overflow	false	refused	14	if signal_overflow: return -18
+range.lsrk	51	1	col-1>src.len-pos	true	refused	16	if col-1>src.len-pos: return -1
+range.lsrk	51	1	>	>=	refused	13	if col-1>src.len-pos: return -1
+range.lsrk	54	1	old.len==0 and pos<src.len and (src[pos]&192)==128	false	refused	20	if old.len==0 and pos<src.len and (src[pos]&192)==128: return -1
+range.lsrk	54	1	==	!=	refused	14	if old.len==0 and pos<src.len and (src[pos]&192)==128: return -1
+range.lsrk	68	1	kind>2 or flags>7	false	refused	11	if kind>2 or flags>7: return -3
+range.lsrk	68	1	>	>=	refused	12	if kind>2 or flags>7: return -3
+range.lsrk	69	1	!=	==	refused	11	if base_validate(src)!=as_u64(src.len) or base_validate(old)!=as_u64(old.len): return -2
+range.lsrk	69	1	!=	==	refused	10	if base_validate(src)!=as_u64(src.len) or base_validate(old)!=as_u64(old.len): return -2
+range.lsrk	70	1	base_validate(value)!=as_u64(value.len) or base_validate(bounds)!=as_u64(bounds.len)	true	refused	14	if base_validate(value)!=as_u64(value.len) or base_validate(bounds)!=as_u64(bounds.len): return -2
+range.lsrk	71	1	!=	==	refused	9	if base_validate(step)!=as_u64(step.len) or base_validate(prior)!=as_u64(prior.len): return -2
+range.lsrk	76	1	>=	>	refused	16	if bounds.len-sep>=2 and bounds.eq_at(sep,b".."): break
+range.lsrk	83	1	not	(removed)	refused	17	if not (lo<=hi): return -12
+range.lsrk	87	1	supplied	false	refused	14	if supplied:
+range.lsrk	87	1	supplied	true	refused	14	if supplied:
+range.lsrk	89	1	not (x>0.0)	true	refused	15	if not (x>0.0): return -13
+range.lsrk	89	1	not (x>0.0)	false	refused	10	if not (x>0.0): return -13
+range.lsrk	89	1	not	(removed)	refused	12	if not (x>0.0): return -13
+range.lsrk	90	1	!=	==	refused	10	changed=not declared or web_design_number(s: prior, kind:)!=x
+range.lsrk	91	1	(flags&2)!=0	true	refused	11	if (flags&2)!=0:
+range.lsrk	92	1	web_design_number(s: low, kind:)!=lo or web_design_number(s: high, kind:)!=hi or changed	false	refused	17	if web_design_number(s: low, kind:)!=lo or web_design_number(s: high, kind:)!=hi or changed: return -14
+range.lsrk	92	1	web_design_number(s: low, kind:)!=lo or web_design_number(s: high, kind:)!=hi or changed	true	refused	14	if web_design_number(s: low, kind:)!=lo or web_design_number(s: high, kind:)!=hi or changed: return -14
+range.lsrk	96	1	v.count==7 and value.eq_at(v.start,b"inherit")	true	refused	15	if v.count==7 and value.eq_at(v.start,b"inherit"): return -15
+range.lsrk	100	1	insertion<0	false	refused	10	if insertion<0: return -17
+range.lsrk	106	1	supplied and not declared	false	refused	11	if supplied and not declared: n+=6+as_u64(s.count)
+range.lsrk	107	1	n>as_u64(dst.len)	false	refused	16	if n>as_u64(dst.len): return -1
+range.lsrk	113	1	and	or	refused	13	if supplied and not declared:
+range.lsrk	113	1	not	(removed)	refused	13	if supplied and not declared:

@@ -1,5 +1,112 @@
 # Fields audit response
 
+## Third review at 549c1a092f
+
+I reopened carried.rs at rung 2 while fixing the four issues that
+affected it. The other source and replay rows retained their previous
+rungs. The current measurements are in REPORT.md. Earlier responses
+below describe older versions of the port and its inputs.
+
+### A. Keyframe refusal order
+
+I recorded the three node 7 cases before replacing the reader.
+With the old scene_stop, effects replay failed keyframe_39,
+keyframe_40 and keyframe_41 in all three arms. The offsets were 2,
+NaN and −0.5, each paired with a bad easing. The canonical scene
+encoder validates the offset and monotonic order before the stop
+easing. I copied motion.lsrk unchanged. The decoder retains its
+wire-error precedence.
+
+The original keyframe_anim_row ran in the stock native Rust harness.
+It returned the complete message below on all three cases.
+
+```
+node 7 keyframe animation wire encoding failed: invalid keyframe stop offset
+```
+
+The eleven new keyframe rows in oracle/vectors.tsv preserve raw f32
+bits. They include both valid endpoints, a valid cubic curve, invalid
+stop and animation curves, and errors at both levels. The K tests
+construct the motion document from columns and check the exact return
+code, flags and wire or diagnostic. The native overlay compares the
+same outputs with the stock rows. Snapshot verification now includes
+the other vendored directories as well as base.
+
+### B. Host-dependent zero ties
+
+The new range_max_positive_zero and grid_min_negative_zero tests
+failed on the previous K functions. Each now accepts two bits in
+unused tag positions, one per order of opposite signed zeros. K
+selects the actual bound or spacing. oracle/adapter/zero.rs measures
+the host's f64 maximum and f32 minimum on fixed zero operands. It
+receives no property values. The first version of this probe reused
+the same arguments with their order reversed and gave the wrong
+answer for one order in each operation here. Independent calls with
+opaque operands fixed the probe. Both signs are checked against the
+original Rust functions.
+
+The four mixed-zero rows encode the two answers in operand order
+described in README.md. The local probe selects one before the
+strict vector comparison. The K-only replay runs both choices for
+each mixed pair, and the same-sign rows still have a single answer.
+Both native and Wasm use the same source. The generator checks
+the actual Rust bounds including signed zero, the sanitized f64,
+the five projected form words and authored state. It checks all four
+ordered zero pairs for the grid. NaNs alone compare by class.
+Testing here used Linux x86-64. The arm64 results from the reviewer
+are covered by replay. I did not run a separate macOS build.
+
+### C. Ninth decimal in sanitize_range_value
+
+The Rust range fixture now includes 0 to 1 with step 1e-10 and
+value 0.123456789012. The original result has bits 0x3fbf9add3739635f.
+N7 changes both factors of 1e9 to 1e8. That edit fails range_17.
+The generated check now also supplies one fine-step value per round.
+
+### D. SHA padding and the four-byte window prefix
+
+The SHA vectors use the private Rust digest on lengths 55, 56, 57,
+119, 120 and 121. Replay checks the single final loan and the
+split after 64 bytes when available. With +71 in the paged block
+count, N4 fails site_69 and site_72. A preflight found that the
+short replacement string occurred in the shared digest too. I
+stopped the first full check while it was waiting on the Cargo
+lock and qualified the edit with the data length expression.
+The test now changes only the paged reader.
+
+The original window branch supplies answers for row, row/ and row/x.
+The middle case holds a present empty suffix at offset four. N11
+fails window_1. The three mutations N4, N7 and N11 are all required
+negative checks in oracle/check.py. The quick tests use the same
+committed inputs and need no Rust tree.
+
+### E. Provider freshness
+
+No fields path appeared in the stale-base ledger. I refreshed all
+eight files from snapshot 007 and updated the directory, join list
+and coverage note. They matched 006 byte for byte. The other 35
+files match their canonical copies, including scene/motion.lsrk.
+oracle/snapshots.py enforces the current snapshot and provider
+inventory. The lead's staged checkout may omit some upstream files.
+In that case the checker requires the committed digest and records
+which upstream comparisons could not run.
+
+### F. Verification scope
+
+The update 7 checker reads Laser's version 2 report and requires
+a complete entry for the requested file. A missing entry or a test
+that did not run cannot count as a refused mutation. I repeated
+the sweeps for controls, effects, projection and sites. The five
+other implementations retained their update 6 samples because
+their K, selected inputs and tests were unchanged. See the per-file
+pins and the controls in REPORT.md.
+
+The audit did not exercise a multi-gigabyte document. The capacity
+probe and the limitation for an indivisible Markdown block remain
+in BLOCKERS.md. No unlimited input claim or rung 3 claim is made.
+
+---
+
 ## Review of 7ed7c602af on 15 December 2026
 
 The reviewer reproduced the four rung 2 rows, found no differing test

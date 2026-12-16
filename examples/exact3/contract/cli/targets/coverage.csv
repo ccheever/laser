@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/module_targets.rs,1377,src,untouched,0,,targets
-contract/cli/src/preflight.rs,819,src,untouched,0,,targets
-contract/cli/src/sources/preflight.rs,1051,src,untouched,0,,targets
-contract/cli/tests/preflight/local.rs,458,test,untouched,0,,targets
-contract/cli/tests/preflight/providers.rs,828,test,untouched,0,,targets
+contract/cli/src/module_targets.rs,1377,src,partial,2,module_targets.lsrk paths.lsrk slices.lsrk plan_target.lsrk ranges.lsrk providers.lsrk,sidecar path and portability plus implements split and plan target checks plus stable numeric npm ranges and provider choice
+contract/cli/src/preflight.rs,819,src,partial,2,preflight.lsrk packages.lsrk legacy.lsrk findings.lsrk roster.lsrk rows.lsrk interface.lsrk diagnostic.lsrk declarations.lsrk entries.lsrk,typed package check including target masks grants config and findings plus interface inheritance and diagnostic projection plus declaration issues
+contract/cli/src/sources/preflight.rs,1051,src,partial,2,sources_preflight.lsrk components.lsrk operations.lsrk entries.lsrk ordered.lsrk,manifest refusal and component reachability plus operation sets and entry selection and diagnostic order
+contract/cli/tests/preflight/local.rs,458,test,replayed,2,oracle/calls.tsv,all 11 cases with traced admission inputs
+contract/cli/tests/preflight/providers.rs,828,test,replayed,2,oracle/calls.tsv,all 11 cases with traced admission inputs

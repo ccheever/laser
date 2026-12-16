@@ -74,7 +74,7 @@ def entry_report(path,reject=False):
     return report
 
 def main():
-    if mode not in ('check','isolated','bench','test','k','recheck','message-bench','evidence','harvest'):
+    if mode not in ('check','isolated','bench','test','k','message-bench','evidence','harvest'):
         raise SystemExit(f'unknown check mode {mode}')
     for p in P('vendor/base').glob('*/*.lsrk'):
         latest=P('../../base/snapshot')/p.parent.name
@@ -93,13 +93,12 @@ def main():
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
     stats['dependencies']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                            for p in sorted([P('../types.lsrk'),P('../sanitize/sanitize.lsrk'),P('../shared/file_map.lsrk'),
-                               *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk')])}
-    if mode not in ['k','test','recheck','message-bench']:
+                               *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk'),*P('vendor/grants').glob('*.lsrk')])}
+    if mode not in ['k','test','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
         if mode!='bench':
             vectors.harvest(run,tmp,mode=='harvest')
-            stats['unicode']=run('python3','-B','oracle/idna.py').strip()
     if mode in ('bench','message-bench'):
         run(laser,'build',src,'--release','--lean','--emit-abi',tmp,'--static-lib',tmp/'libwebmodules.a')
         if mode=='message-bench':
@@ -141,25 +140,9 @@ def main():
     run(laser,'build',path,'--release','--lean','--target=wasm32','-o',wasm)
     stats['rung2']['wasm32']=json.loads(run('node','oracle/wasm.mjs',wasm,str(result['passed'])))
     if mode=='k': return
-    if mode=='recheck':
-        from mutate import recheck
-        previous=json.loads(P('evidence.json').read_text())
-        for field in ('compiler_pin','rust_pin','sha256'):
-            assert previous[field]==stats[field],field
-        stats['rung2']['private']=P('oracle/private.lsrk').read_text().count('pub fn test_')
-        stats['rung2']['vectors']=result['passed']-stats['rung2']['private']
-        stats['sample_sha256']=hashlib.sha256(P('oracle/publication-initial.tsv').read_bytes()).hexdigest()
-        results=recheck(tmp)
-        stats['rung2']['recheck']=results
-        P('oracle/publication-recheck.json').write_text(json.dumps(stats,indent=2)+'\n')
-        sys.exit(int(any(row['failed'] for row in results)))
     from concurrent.futures import ThreadPoolExecutor
     from integration import integrate
     pool=ThreadPoolExecutor(max_workers=2)
-    if mode in ('isolated','check'):
-        cmd=['python3','-B','oracle/mutate.py','12']
-        stats['commands'].append(shlex.join(cmd))
-        mutations=pool.submit(subprocess.run,cmd)
     if mode=='check':
         # Cargo uses a different workspace for the dependent's stock control.
         # Finish linking both native probes before Cargo can replace those rlibs.
@@ -178,7 +161,7 @@ def main():
     assert fault['failed'] and not fault['ok']
     stats['rung2']['refused']=['omit All in destroy']
     from controls import directed
-    from sampling import summarize
+    from sweep import verify
     stats['rung2']['directed']=directed(run,laser,tmp,body,tests)
     stats['rung2']['vectors']=sum(1 for _ in P('oracle/vectors.jsonl').open())-1+len(P('oracle/wire.tsv').read_text().splitlines())
     stats['rung2']['private']=P('oracle/private.lsrk').read_text().count('pub fn test_')
@@ -186,8 +169,9 @@ def main():
         P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
     record()
     if mode in ('check','isolated'):
-        status=mutations.result().returncode
-        stats['rung2']['kmutate']=dict(summarize(tmp),exit=status)
+        stats['commands'].append('python3 -B oracle/sweep.py verify')
+        stats['rung2']['kmutate']=verify()
+        status=int(not stats['rung2']['kmutate']['ok'])
         record()
         if mode=='isolated': sys.exit(status)
         stats['rung3']=linked.result()
@@ -198,7 +182,7 @@ def main():
         record()
         if status or any(row['different'] for row in stats['generated']) or stats['origins']['exit'] or not stats['rung3']['matched']: sys.exit(1)
     elif mode in ('harvest','evidence'):
-        stats['rung2']['kmutate']=summarize(tmp)
+        stats['rung2']['kmutate']=verify()
         record()
 
 if __name__=='__main__': main()

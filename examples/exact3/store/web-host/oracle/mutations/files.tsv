@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+files.lsrk	6	1	code== -1	false	refused	25	if code== -1: return SFL_NOT_FOUND
+files.lsrk	14	1	reply<0	false	refused	16	if reply<0: return 18446744073709551615
+files.lsrk	14	1	<	<=	refused	16	if reply<0: return 18446744073709551615
+files.lsrk	16	1	==	!=	refused	21	if op==7 or op==8: return 0
+files.lsrk	17	1	==	!=	refused	21	if op==9:
+files.lsrk	17	1	op==9	true	refused	19	if op==9:

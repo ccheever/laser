@@ -1,0 +1,39 @@
+from "types.lsrk" import ClRow, ClTyping, ClBroken
+from "row_check.lsrk" import ClRowCheck, cl_row_check_begin, cl_row_check_next, cl_row_check_reply, cl_row_check_publish
+
+@export_abi
+pub fn cl_row_check_guard(op, value: u32) -> bool:
+  var args: FixedArray[u32,4]=fixed_new()
+  if op>=4: return false
+  args[op]=value
+  let row=ClRow(attr: args[2], places: 0, fonts: 0, computed: 0, within: 0)
+  let typing=ClTyping(scope: 0, shapes: 1)
+  let s=cl_row_check_begin(generation: 7, context: args[0], ordinal: args[1], row:, typing:, target: 0, inherited: false, ancestors: args[3], physical: 0)
+  return s.phase==0
+
+@export_abi
+pub fn cl_row_check_capacity() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let row=ClRow(attr: 12, places: 0, fonts: none, computed: 9, within: none)
+  let typing=ClTyping(scope: 3, shapes: 4)
+  var s=cl_row_check_begin(generation: 9, context: 1, ordinal: 1, row:, typing:, target: 0, inherited: false, ancestors: 0, physical: 1)
+  var words: FixedArray[u32,2]=fixed_new()
+  var errors: Arena[ClBroken]=arena_new(0)
+  if cl_row_check_next(edit state: s, generation: 9, name: b"width", within: words.as_slice().take(0), styles: b"z")!=5: return false
+  if not cl_row_check_reply(edit state: s, generation: 9, serial: 0, op: 5, value: 0, error: 41, span: none-3): return false
+  if cl_row_check_publish(edit state: s, generation: 9, edit verdicts: words.as_mut_slice().take_mut(1), edit broken: errors): return false
+  if cl_row_check_publish(edit state: s, generation: 9, edit verdicts: words.as_mut_slice(), edit broken: errors): return false
+  s.error=42
+  words[1]=none
+  if cl_row_check_publish(edit state: s, generation: 9, edit verdicts: words.as_mut_slice(), edit broken: errors): return false
+  if s.phase!=4 or s.error!=42 or words[1]!=none or errors.len!=0: return false
+  s.error=43
+  if not cl_row_check_publish(edit state: s, generation: 9, edit verdicts: words.as_mut_slice(), edit broken: errors): return false
+  words[1]=none
+  if cl_row_check_publish(edit state: s, generation: 9, edit verdicts: words.as_mut_slice(), edit broken: errors): return false
+  if s.phase!=5 or errors.len!=1 or errors.at(0).error!=43: return false
+  s=cl_row_check_begin(generation: 9, context: 1, ordinal: 1, row:, typing:, target: 5, inherited: false, ancestors: 0, physical: 2)
+  if cl_row_check_next(edit state: s, generation: 9, name: b"padding", within: words.as_slice().take(0), styles: b"xy")!=5: return false
+  if not cl_row_check_reply(edit state: s, generation: 9, serial: 0, op: 5, value: 0, error: none, span: 0): return false
+  return s.phase==2 and s.part==0 and s.verdict==none-1

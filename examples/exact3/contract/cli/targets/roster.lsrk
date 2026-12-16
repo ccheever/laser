@@ -1,0 +1,134 @@
+pub fn cli_lists_package(s: Slice[u8], roster, name: u32) -> bool:
+	return cli_pf_contains(s:,list: roster,key: name) or cli_pf_pair(s:,obj: roster,key: name)!=MS_NONE
+
+// All three sets are ordered by UTF-8 bytes, independent of input order.
+fn cli_pf_insert(s: Slice[u8], edit keys: Arena[u32], p: u32) -> bool:
+	if cli_pf_tag(s,p)!=1: return false
+	var low: u32=0
+	var high=keys.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let cmp=ms_cmp(s:,a: keys.at(mid),b: p)
+		if cmp==0: return true
+		if cmp<0:
+			low=mid+1
+		else:
+			high=mid
+	var j=keys.len
+	if not keys.push(p): return false
+	while j>low:
+		keys[j]=keys.at(j-1)
+		j-=1
+	keys[low]=p
+	return true
+
+fn cli_pf_matches(s: Slice[u8], known: Arena[u32], p: u32) -> u32:
+	var found=MS_NONE
+	let name=s.tail(p+5).take(s.read_u32_le(p)-1)
+	for pass in 0..<2:
+		for i in 0..<known.len:
+			let key=known.at(i)
+			let word=s.tail(key+5).take(s.read_u32_le(key)-1)
+			var last=p
+			if found!=MS_NONE: last=found
+			let step=cs_suggestion_step(name:,word:,previous: s.tail(last+5).take(s.read_u32_le(last)-1),second: pass==1,have: found!=MS_NONE,done: false)
+			if step==2: return MS_NONE
+			if step==1: found=key
+		if found!=MS_NONE: return found
+	return MS_NONE
+
+fn cli_pf_has(s: Slice[u8], known: Arena[u32], key: u32) -> bool:
+	for i in 0..<known.len:
+		if ms_equal(s:,a: known.at(i),b: key): return true
+	return false
+
+fn cli_pf_unknown(s: Slice[u8], given: u32, known: Arena[u32], package,target: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	if cli_pf_tag(s,given)!=7: return true
+	var pair=cli_pf_first(s,given)
+	while pair!=MS_NONE:
+		let key=cli_pf_first(s,pair)
+		pair=cli_pf_next(s:,list: given,item: pair)
+		if cli_pf_has(s:,known:,key:): continue
+		let nearest=cli_pf_matches(s:,known:,p: key)
+		if not cli_pf_out(edit dst:,edit n:,text: b"manifest-unknown-key"): return false
+		if target!=MS_NONE:
+			if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/packages",a: package,b: target,c: key): return false
+		else:
+			if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/config",a: package,b: key,c: MS_NONE): return false
+		if nearest==MS_NONE:
+			if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Remove unknown key `\x01`.",a: key,b: 0,c: 0,d: 0): return false
+		else:
+			if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Replace unknown key `\x01` with `\x02` or remove it.",a: key,b: nearest,c: 0,d: 0): return false
+	return true
+
+fn cli_pf_roster(s: Slice[u8], q: CliPfSelection, edit names: Arena[u32],edit dst: Slice[u8],edit n: u32) -> bool:
+	var listed: Arena[u32]=arena_new(0)
+	let roster=q.roster
+	let complete=cli_pf_true(s,cli_pf_field(s:,p: 0,i: 3))
+	var p=cli_pf_first(s,roster)
+	while p!=MS_NONE:
+		var name=p
+		if cli_pf_tag(s,roster)==7: name=cli_pf_first(s,p)
+		if cli_pf_tag(s,name)==1 and not cli_pf_insert(s:,edit keys: listed,p: name): return false
+		p=cli_pf_next(s:,list: roster,item: p)
+	p=cli_pf_first(s,q.used)
+	while p!=MS_NONE:
+		if not cli_pf_insert(s:,edit keys: names,p: cli_pf_first(s,p)): return false
+		p=cli_pf_next(s:,list: q.used,item: p)
+	for i in 0..<listed.len:
+		let key=listed.at(i)
+		if cli_pf_local(s,key):
+			let text=s.tail(key+5).take(s.read_u32_le(key)-1)
+			if ms_slug_valid(v: text.tail(6),segments: true): continue
+			if not cli_pf_out(edit dst:,edit n:,text: b"contract-use-local"): return false
+			if not cli_pf_package_pointer(edit dst:,edit n:,s:,roster:,name: key,missing: false): return false
+			let start=n
+			if not cli_pf_start(edit dst:,edit n:): return false
+			let size=ms_slug(s: text,edit dst: dst.tail_mut(n))
+			if size> -3: return false
+			n+=as_u32(-3-size)
+			if not cli_pf_end(edit dst:,start:,n:): return false
+			if not cli_pf_write(edit dst:,edit n:,s:,p: key): return false
+		else if complete and not cli_pf_has(s:,known: names,key:):
+			if not cli_pf_out(edit dst:,edit n:,text: b"manifest-package-unused"): return false
+			if not cli_pf_package_pointer(edit dst:,edit n:,s:,roster:,name: key,missing: false): return false
+			if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Remove `\x01` or add a Contract use of it.",a: key,b: 0,c: 0,d: 0): return false
+	for i in 0..<names.len:
+		let key=names.at(i)
+		if not cli_lists_package(s:,roster:,name: key):
+			if not cli_pf_out(edit dst:,edit n:,text: b"manifest-package-unlisted"): return false
+			if not cli_pf_package_pointer(edit dst:,edit n:,s:,roster:,name: key,missing: true): return false
+			if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Add `\x01` to packages.",a: key,b: 0,c: 0,d: 0): return false
+		if not cli_pf_insert(s:,edit keys: listed,p: key): return false
+	return cli_pf_unknown(s:,given: q.config,known: listed,package: MS_NONE,target: MS_NONE,edit dst:,edit n:)
+
+fn cli_pf_known_config(s: Slice[u8], rows: u32, edit keys: Arena[u32]) -> bool:
+	var pair=cli_pf_first(s,rows)
+	while pair!=MS_NONE:
+		let list=cli_pf_second(s,cli_pf_second(s,pair))
+		var key=cli_pf_first(s,list)
+		while key!=MS_NONE:
+			if not cli_pf_insert(s:,edit keys:,p: key): return false
+			key=cli_pf_next(s:,list:,item: key)
+		pair=cli_pf_next(s:,list: rows,item: pair)
+	return true
+
+// Join known settings across every use of a package, including saved
+// entries and their providers, before reporting unknown keys.
+fn cli_pf_known_fields(s: Slice[u8], q: CliPfSelection, name, pair: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	var keys: Arena[u32]=arena_new(0)
+	let target=cli_pf_first(s,pair)
+	var present=false
+	var p=cli_pf_first(s,q.used)
+	while p!=MS_NONE:
+		let pkg=cli_pf_use(s,p)
+		p=cli_pf_next(s:,list: q.used,item: p)
+		if not ms_equal(s:,a: pkg.name,b: name) or cli_pf_tag(s,pkg.metadata)==0: continue
+		present=true
+		let fields=cli_pf_get(s:,obj: cli_pf_second(s,pkg.metadata),key: target)
+		var entry=cli_pf_first(s,fields)
+		while entry!=MS_NONE:
+			if not cli_pf_insert(s:,edit keys:,p: cli_pf_first(s,entry)): return false
+			entry=cli_pf_next(s:,list: fields,item: entry)
+	if not present: return true
+	return cli_pf_unknown(s:,given: cli_pf_second(s,pair),known: keys,package: name,target:,edit dst:,edit n:)

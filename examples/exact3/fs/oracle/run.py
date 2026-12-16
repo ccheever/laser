@@ -43,6 +43,12 @@ def run(*args, reject=False, **kw):
     p = sp.run(args, text=True, capture_output=True, **kw)
     if bool(p.returncode) != reject or (reject and "--json" in args and not p.stdout.startswith("{")):
         raise RuntimeError(cmd+"\n"+p.stderr+"\n"+p.stdout[-4000:])
+    if len(args)>1 and args[0]==laser and args[1]=="test":
+        data=json.loads(p.stdout)
+        entries=data["entries"]
+        assert data["test_report_version"]==2 and len(entries)==1
+        assert entries[0]["path"]==str(args[2]) and entries[0]["status"]=="complete", entries[0]
+        assert data["ok"]!=reject and not data["entry_errors"]
     return p.stdout
 
 
@@ -135,6 +141,10 @@ def individual(real):
     # No test-only branches in the adapter itself.
     pattern = r"(?m)^pub fn (efs_\w+)\(.*\) -> Result<.*> \{"
     wrong = {
+        "efs_quote_size": ("return Ok(s.len() as u64 + 2);", ["extra"]),
+        "efs_timeout": ("return Ok(0);", ["extra"]),
+        "efs_stat_size": ("return Ok(64);", ["extra"]),
+        "efs_finish": ("return Ok(0);", ["extra"]),
         "efs_guard_check": ("return Ok(true);", ["vectors","extra"]),
         "efs_copy": ("return Ok(0);", ["extra"]),
         "efs_admit_operation": ("return Ok(true);", ["vectors"]),
@@ -149,19 +159,41 @@ def individual(real):
         %s
     }
 """ % (match[1],match[1],wrong[match[1]][0])
-        return match[0] + """
+        name=match[1]
+        # Verify a real FFI call even if a substitute supplies a previously
+        # observed successful scalar. Check before any output loan is consumed.
+        body=match[2]
+        call=r"(?m)^(    let st = unsafe \{ laser_"+name+r"\(.*\) \};)$"
+        body,count=re.subn(call, r"\1\n    crossed = true;", body)
+        assert count==1,name
+        return match[0][:match.start(2)-match.start()] + """
     static SEEN: std::sync::Once = std::sync::Once::new();
-    let mut skip = false;
-    SEEN.call_once(|| {
+    let mut efs_probe_first = false;
+    SEEN.call_once(|| { efs_probe_first = true; });
+    if efs_probe_first {
         eprintln!("CALL %s");
-        skip = std::env::var("EFS_SKIP").as_deref() == Ok("%s");
-    });
-    if skip { return Err(LaserError::Fail(58193)); }
-""" % (match[1], match[1]) + inject
+        if std::env::var("EFS_SKIP").as_deref()==Ok("%s") {
+            return Err(LaserError::Fail(58193));
+        }
+    }
+""" % (name,name) + inject + """
+    let mut crossed = false;
+    let value = (|| {
+        if efs_probe_first && std::env::var("EFS_REPLAY").as_deref()==Ok("%s") {
+            return Ok(std::env::var("EFS_VALUE").unwrap().parse().unwrap());
+        }
+%s
+    })();
+    assert!(crossed, "missing K call %s");
+    if efs_probe_first {
+        if let Ok(v)=value { eprintln!("ANSWER %s {}",v); }
+    }
+    value
+}""" % (name,body,name,name)
 
     src = real.read_text()
     instrumented = s/"instrumented.rs"
-    instrumented.write_text(re.sub(pattern, fault, src))
+    instrumented.write_text(re.sub(pattern+r"([\s\S]*?)^\}", fault, src))
     os.environ["K_BINDINGS"] = str(instrumented)
     bridge = s/"libfault.rlib"
     link = ("-Lnative="+str(s), "-lstatic=efs")
@@ -186,20 +218,22 @@ def individual(real):
         os.environ["K_BINDINGS"] = str(real)
     refused = {}
     phase["wrong_answers"] = {}
+    phase["replayed_binding_bypass"] = {}
     for tag, (args, expected) in suites.items():
         cmd = [s/("fault_"+tag), *args]
-        def replay(skip, value=""):
-            phase["commands"].append("EFS_SKIP="+skip+" EFS_WRONG="+value+" "+shlex.join(["$TMPDIR/"+cmd[0].name,*args]))
+        def replay(skip, value="", cached="", answer=""):
+            phase["commands"].append("EFS_REPLAY="+cached+" EFS_VALUE="+answer+" EFS_SKIP="+skip+" EFS_WRONG="+value+" "+shlex.join(["$TMPDIR/"+cmd[0].name,*args]))
             with tempfile.TemporaryDirectory(dir=s) as folder:
                 (Path(folder)/"src").mkdir()
                 return sp.run(cmd, text=True, capture_output=True, timeout=60,
-                              env=dict(os.environ, EFS_SKIP=skip, EFS_WRONG=value, FIXTURE_ROOT=folder))
+                              env=dict(os.environ, EFS_REPLAY=cached, EFS_VALUE=answer, EFS_SKIP=skip, EFS_WRONG=value, FIXTURE_ROOT=folder))
         baseline = replay("")
         assert baseline.returncode==0, baseline.stderr
         if expected is not None:
             assert baseline.stdout==expected, tag
         reached = set(re.findall(r"^CALL (efs_\w+)$", baseline.stderr, re.M))
-        assert reached, tag
+        answers=dict(re.findall(r"^ANSWER (efs_\w+) (\w+)$",baseline.stderr,re.M))
+        assert reached and reached==answers.keys(), (tag,reached-answers.keys())
         for name, (_, programs) in wrong.items():
             if tag not in programs:
                 continue
@@ -207,8 +241,11 @@ def individual(real):
             result = replay("", name)
             assert "WRONG "+name in result.stderr, (tag,name)
             assert result.returncode or result.stdout!=expected, (tag,name,"wrong answer survived")
-            if tag=="extra" and name in ("efs_guard_check","efs_copy"):
-                prefix = "guard desktop " if name=="efs_guard_check" else "copy identity "
+            probes={"efs_guard_check":"guard desktop ", "efs_copy":"copy identity ",
+                    "efs_quote_size":"charge text ", "efs_timeout":"charge timeout ",
+                    "efs_stat_size":"charge stat ", "efs_finish":"charge text "}
+            if tag=="extra" and name in probes:
+                prefix = probes[name]
                 def observations(text):
                     return [line for line in text.splitlines() if line.startswith(prefix)]
                 assert result.returncode==0 and observations(result.stdout)
@@ -218,6 +255,9 @@ def individual(real):
             result = replay(name)
             assert result.returncode and "Fail(58193)" in result.stderr, (name,tag,result.stderr[-700:])
             refused[name] = tag
+            cached=replay("",cached=name,answer=answers[name])
+            assert cached.returncode and "missing K call "+name in cached.stderr, (name,tag,cached.stderr[-700:])
+            phase["replayed_binding_bypass"][name]=tag
     calls = {name for path in Path("oracle/adapter").glob("*.rs")
              for name in re.findall(r"\b(efs_\w+)\(",path.read_text())}
     assert refused.keys() == calls, (calls-refused.keys(), refused.keys()-calls)
@@ -369,7 +409,7 @@ def check():
     for path in sorted(Path("vendor/base").rglob("*.lsrk")):
         matches = [d.name for d in snapshots if (d/path.name).is_file()
                    and (d/path.name).read_bytes() == path.read_bytes()]
-        assert matches, f"{path} differs from every published base snapshot"
+        assert matches and matches[-1]==snapshots[-1].name, f"{path} differs from the newest base snapshot"
         print(path, "matches base", matches[-1], flush=True)
         report["base"][str(path)] = matches[-1]
     body = joined()
@@ -457,7 +497,7 @@ def check():
         if label=="publish before sync":
             selected+=re.search(r"(?m)^pub fn test_efs_private_cleanup.*\n(?:  .*\n)+",helpers)[0]
         # Pin the function when several declarations contain a snippet.
-        scope = {"grant spelling":"efs_grant_components","m8 dot separator":"efs_anchor","doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
+        scope = {"stream chunk":"efs_stream","N5 Unix inode guard":"efs_located", "C zero timeout":"efs_timeout", "A skipped escape cost":"efs_quote_size", "grant spelling":"efs_grant_components","m8 dot separator":"efs_anchor","doc pair":"efs_dispatch_error","unknown app":"efs_app_error","publish before sync":"efs_atomic","atomic rollback":"efs_atomic",
                  "regular source":"efs_create_step","guest redaction":"efs_guest",
                  "IO context":"efs_from_io","extension":"efs_extend","grant diagnostic":"efs_line_error","document atomic":"efs_doc_atomic"}
         if label in scope:
@@ -507,7 +547,7 @@ def check():
     phase = report["windows"] = {"commands":[]}
     windows.check(run,s,rust,laser,phase,wasm="passed" in steps["wasm"])
     phase = steps["rung2"]
-    run("python3", "-B", "oracle/sweep.py", "all")
+    print(run("python3", "-B", "oracle/sweep.py", "all"), flush=True)
     results = Path(os.environ["CARGO_TARGET_DIR"]) / "fs-sweep" / "summary.json"
     phase["kmutate"] = json.loads(results.read_text())
     print("kmutate", phase["kmutate"], flush=True)

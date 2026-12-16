@@ -156,3 +156,7 @@ owner DoorStore:
 	fn yield_releases(start: u64, edit dst: Slice[u64]) -> u32:
 		facets no_gc, fuel
 		return door_released(rows:,start:,edit dst:)
+
+	fn validation_path(status: u64, edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		return door_invalid_path(rows:,text:,loans:,status:,edit dst:)

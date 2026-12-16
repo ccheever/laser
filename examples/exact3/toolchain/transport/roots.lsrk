@@ -1,11 +1,19 @@
+from "xtc_download.lsrk" import XtcTransportPolicy, XtcTlsConfig, xtc_transport_policy_make, xtc_download_config, xtc_tls_config_make
+from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_append, xtc_path_equal
+
 // Path presence is 0 absent, 1 empty, 2 nonempty. Query the macOS
 // setting even with an explicit path, but never override the latter.
 fn xtc_roots_choose(edit job: Slice[u64], env: u64) -> u32:
-	if job[3]!=0: job[4]=1
-	else if env!=0:
-		job[3]=env
-		job[4]=2
-	else: return xtc_http_done(edit job:,tag: 0)
+	var explicit: u32=0
+	var ssl: u32=0
+	if job[3]!=0: explicit=1
+	if env!=0: ssl=2
+	let policy=xtc_transport_policy_make(loopback: 0,dev_ca: 1)
+	let config=xtc_download_config(policy:,mac: ssl!=0,exact: explicit,curl: 0,ssl:)
+	job[4]=as_u64(config.provider)
+	job[5]=as_u64(config.bundle)
+	if config.provider==0: return xtc_http_done(edit job:,tag: 0)
+	if config.provider==2: job[3]=env
 	if job[3]==1: return xtc_http_done(edit job:,tag: 2)
 	return xtc_http_request(edit job:,op: 2)
 
@@ -14,7 +22,7 @@ fn xtc_roots_choose(edit job: Slice[u64], env: u64) -> u32:
 @export_abi
 pub fn xtc_roots_step(action, path: u32, url: Slice[u8], mac: bool, edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if job.len<5: return 255
+	if job.len<7: return 255
 	if action==0:
 		if job[1]!=0 or path>2: return 255
 		if url.len<8 or not url.eq_at(0,b"https://"): return xtc_http_done(edit job:,tag: 0)
@@ -28,6 +36,9 @@ pub fn xtc_roots_step(action, path: u32, url: Slice[u8], mac: bool, edit job: Sl
 	if op==1: return xtc_roots_choose(edit job:,env: reply[1])
 	if reply[1]==1: return xtc_http_done(edit job:,tag: 3)
 	if reply[1]==2: return xtc_http_done(edit job:,tag: 4)
+	if job[4]<1 or job[4]>2 or job[5]!=job[4]: return 255
+	let config=xtc_tls_config_make(roots: 1,bundle: as_u32(job[5]),provider: as_u32(job[4]))
+	job[6]=as_u64(config.roots)
 	return xtc_http_done(edit job:,tag: 1)
 
 fn xtc_roots_variable(variable, p: u64, edit dst: Slice[u8]) -> u64:
@@ -38,7 +49,12 @@ fn xtc_roots_variable(variable, p: u64, edit dst: Slice[u8]) -> u64:
 @export_abi
 pub fn xtc_roots_text(tag, variable: u64, label, path: Slice[u8], edit text: Slice[u8], edit fix: Slice[u8], edit sizes: Slice[u64]) -> bool:
 	facets no_gc, fuel
-	if sizes.len<2 or variable<1 or variable>2 or tag>3: return false
+	if sizes.len<2 or variable<1 or variable>2 or (tag>3 and tag!=10): return false
+	// Tag 10 copies the actual file spelling, separate from lossy display.
+	if tag==10:
+		var file=xtc_path_new()
+		sizes[0]=xtc_path_append(edit path: file,edit bytes: text,part: path)
+		return xtc_path_equal(path: file,bytes: text,value: path)
 	var p=xtc_wire_add(edit dst: text,p: 0,s: label)
 	if tag==2:
 		p=xtc_wire_add(edit dst: text,p:,s: b": ")

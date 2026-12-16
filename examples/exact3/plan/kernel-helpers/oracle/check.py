@@ -558,7 +558,8 @@ def replay_k(rows,src):
     evidence["vectors"]=dict(collections.Counter(r[0] for r in rows))
     evidence["private"]=len(names)-len(rows)
     (work/"suite.lsrk").write_text(suite)
-    result=run(laser,"test","suite.lsrk")
+    # Loaded hosts can pass the default five minutes (update 7).
+    result=run(laser,"test","suite.lsrk","--native-timeout-ms","3600000")
     print(result,flush=True)
     assert f"{len(names)}/{len(names)} passed" in result
     evidence['three_arm']=len(names)

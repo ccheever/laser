@@ -20,7 +20,7 @@ fn request(verb: &'static str, host: Option<&'static str>, target: Option<&str>)
         flags: Default::default(),
         args: Default::default(),
         argv: vec![],
-        cwd: std::env::current_dir().unwrap(),
+        cwd: std::path::PathBuf::from("."),
     }
 }
 
@@ -102,7 +102,22 @@ fn fuzz() {
         "4294967295",
     ];
     let mut count = 0;
-    for i in 0..1_000_000 {
+    for value in [
+        -0.0f64,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+    ] {
+        for point in [format!("{value:?},0"), format!("0,{value:?}")] {
+            query(Some("web"), None, Some(&point), false);
+            count += 1;
+        }
+    }
+    for i in 0..std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |s| s.parse().unwrap())
+    {
         let mut s = String::new();
         for j in 0..2 {
             if j == 1 {
@@ -232,6 +247,54 @@ fn selections() {
             source_revision: "rev".into(),
             presented_revision: u64::MAX,
         });
+        let mut dst = [0; 512];
+        let Selection::Mounted(selected) = &s else {
+            unreachable!()
+        };
+        for keys in [false, true] {
+            let mut selected = selected.clone();
+            selected.node.keys = keys.then(Vec::new);
+            let n = ffi::ses_inspect_present(
+                node.unwrap_or_default(),
+                node.is_some(),
+                keys,
+                id.is_some(),
+                id.unwrap_or_default().as_bytes(),
+                &mut dst,
+            )
+            .unwrap();
+            match selected.presented_node() {
+                Ok(expected) => {
+                    let address = format!("node {}", expected.node);
+                    let label = selected.node.test_id.as_deref().unwrap_or(&address);
+                    assert_eq!(&dst[..(n >> 32) as usize], address.as_bytes());
+                    assert_eq!(
+                        &dst[(n >> 32) as usize..n as u32 as usize],
+                        label.as_bytes()
+                    );
+                }
+                Err(error) => {
+                    let len = ffi::ses_inspect_present_error(n, &mut dst).unwrap();
+                    assert_eq!(&dst[..len as usize], error.as_bytes());
+                }
+            }
+        }
+        let n = ffi::ses_inspect_describe(
+            0,
+            0,
+            node.unwrap_or_default(),
+            id.is_some(),
+            id.unwrap_or_default().as_bytes(),
+            b"a",
+            10,
+            12,
+            b"rev",
+            b"",
+            u64::MAX,
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(&dst[..n as usize], describe(&s).as_bytes());
         println!(
             "{}",
             json!([
@@ -253,11 +316,31 @@ fn selections() {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("pretty") {
+        return generated_pretty();
+    }
     if std::env::args().nth(1).as_deref() == Some("fuzz") {
         return fuzz();
     }
+    if std::env::args().nth(1).as_deref() == Some("trace") {
+        return generated_traces();
+    }
+    for s in ["a:1:2", "x:4"] {
+        let p = ffi::ses_lookup(s.as_bytes()).unwrap();
+        let r = position(s).unwrap();
+        assert_eq!(
+            (p.file, p.line, p.col),
+            (r.file.len() as u32, r.line, r.col.unwrap_or(0))
+        );
+        assert_eq!(
+            ffi::ses_provenance(s.as_bytes()).unwrap().kind == 2,
+            r.col.is_some()
+        );
+    }
     selections();
     studio_cases();
+    styles();
+    lookup_cases();
 }
 
 fn studio_cases() {
@@ -323,6 +406,22 @@ fn studio_cases() {
                 }
                 Err(e) => (8, 0, 0, 0, 0, 0, e.message),
             };
+            let k = ffi::ses_inspect_studio(
+                verb.as_bytes(),
+                action.as_bytes(),
+                id,
+                has_text,
+                id,
+                has_text,
+                8,
+                0,
+                if id { u64::MAX } else { 0 },
+            )
+            .unwrap();
+            assert_eq!(
+                (k.op, k.input, k.bounded, k.live, k.refreshes, k.wait_ms),
+                (op, input, bounded, live as u64, refreshes as u64, wait)
+            );
             println!(
                 "{}",
                 json!([
@@ -332,4 +431,360 @@ fn studio_cases() {
             );
         }
     }
+}
+
+use ffi as k;
+mod trace;
+
+fn styles() {
+    use exact_style_api::*;
+    let app = Path::new(".");
+    let at = |line| StyleRange {
+        line,
+        col: 2,
+        start: 0,
+        end: 2,
+        end_line: line,
+        end_col: 3,
+        file: "design.forma".into(),
+    };
+    let selection = SelectedDeclaration {
+        candidates: vec![at(3), at(4), at(5)],
+        winner: Some(1),
+        inputs: vec![
+            SelectionInput::Condition {
+                value: true,
+                reads: vec!["one".into(), "two".into()],
+            },
+            SelectionInput::State {
+                name: "hover".into(),
+                value: false,
+                reads: vec![],
+            },
+            SelectionInput::Mode {
+                axis: "theme".into(),
+                value: "dark".into(),
+            },
+        ],
+    };
+    let row = |origin| StyleValue {
+        node: 42,
+        property: "text_color".into(),
+        value: "blue".into(),
+        origin,
+        selection: None,
+    };
+    let emit = |trace: StyleTrace| {
+        let data = trace::project(&trace, app, None).unwrap();
+        let result = text(&trace, app);
+        let mut dst = [0; 2048];
+        let n = ffi::ses_style_read(&data, &mut dst).unwrap();
+        let actual = if n < 0 {
+            let size = ffi::ses_inspect_trace_error(n, &mut dst).unwrap();
+            Err(String::from_utf8(dst[..size as usize].to_owned()).unwrap())
+        } else {
+            Ok(String::from_utf8(dst[..n as usize].to_owned()).unwrap())
+        };
+        assert_eq!(actual, result);
+        println!("{}", json!(["style", data, result]));
+    };
+    emit(vec![]);
+    for winner in [None, Some(0), Some(1), Some(2)] {
+        let mut chosen = row(StyleOrigin::Shared {
+            declaration: at(2),
+            applying: at(7),
+        });
+        chosen.selection = Some(SelectedDeclaration {
+            winner,
+            ..selection.clone()
+        });
+        emit(vec![
+            chosen,
+            row(StyleOrigin::Inherited {
+                node: 17,
+                property: "direction".into(),
+            }),
+        ]);
+    }
+    for owner in [DefaultOwner::Platform, DefaultOwner::Css] {
+        emit(vec![row(StyleOrigin::Default { owner })]);
+    }
+    emit(vec![row(StyleOrigin::Omitted {
+        record: OmittedReader {
+            token: "ink".into(),
+            dial: "dial".into(),
+            kind: "length".into(),
+            value: "20".into(),
+            applying: at(1),
+            alias: at(2),
+            declaration: at(3),
+        },
+        default: Box::new(StyleOrigin::ComponentDefault { range: at(9) }),
+    })]);
+    for (s, start, end) in [
+        ("when dark  : blue", 0, 17),
+        ("ink: x", 0, 6),
+        ("x=y", 0, 3),
+        ("μ\u{2003}x", 0, 6),
+        ("μ", 0, 1),
+        ("μ", 1, 2),
+        ("μ", 1, 1),
+        ("x", 1, 0),
+        ("a", 0, 2),
+        ("x", 0, 0),
+        (" name", 0, 5),
+        ("=red", 0, 4),
+        ("ink", 0, 3),
+        ("xwhen", 1, 5),
+    ] {
+        std::fs::write("design.forma", s).unwrap();
+        let link = StyleRange {
+            start,
+            end,
+            ..at(6)
+        };
+        emit(vec![row(StyleOrigin::Token {
+            name: "outer".into(),
+            links: vec![link.clone()],
+            binding: Box::new(StyleOrigin::Token {
+                name: "inner".into(),
+                links: vec![link],
+                binding: Box::new(StyleOrigin::Authored { range: at(10) }),
+            }),
+        })]);
+    }
+    // The first bad span must stop the adapter before the missing file.
+    let first = StyleRange {
+        start: 1,
+        end: 1,
+        ..at(6)
+    };
+    let missing = StyleRange {
+        file: "absent.forma".into(),
+        ..at(7)
+    };
+    std::fs::write("design.forma", "μ").unwrap();
+    let trace = vec![row(StyleOrigin::Token {
+        name: "outer".into(),
+        links: vec![first, missing],
+        binding: Box::new(StyleOrigin::Authored { range: at(10) }),
+    })];
+    let projection = trace::project(
+        &trace,
+        app,
+        Some(|s, start, end| {
+            let n = ffi::ses_inspect_link_status(s.as_bytes(), start, end).unwrap();
+            if n >= 0 {
+                return Ok(());
+            }
+            let mut dst = [0; 256];
+            let len = ffi::ses_inspect_trace_error(n, &mut dst).unwrap();
+            Err(String::from_utf8(dst[..len as usize].to_vec()).unwrap())
+        }),
+    );
+    assert_eq!(projection.unwrap_err(), text(&trace, app).unwrap_err());
+}
+
+mod located;
+fn lookup_cases() {
+    for host in [
+        None,
+        Some(""),
+        Some("web"),
+        Some("web#4"),
+        Some("ios"),
+        Some("ios#x"),
+        Some("iOS"),
+        Some("ios2"),
+    ] {
+        println!("{}", json!(["ios", host, ios(host)]));
+    }
+    for nodes in [
+        vec![],
+        vec![Mounted {
+            site: 0,
+            node: None,
+            keys: None,
+            test_id: None,
+            use_id: None,
+        }],
+        vec![
+            Mounted {
+                site: u64::MAX,
+                node: Some(1),
+                keys: Some(vec!["a".into(), "b".into()]),
+                test_id: Some("\n\t\0\"é\u{301}🎉".into()),
+                use_id: Some(0),
+            },
+            Mounted {
+                site: 8,
+                node: Some(u32::MAX),
+                keys: Some(vec![]),
+                test_id: Some("".into()),
+                use_id: None,
+            },
+        ],
+    ] {
+        let file = "badge.contract";
+        let position = [1, 2, 3, 4];
+        let mut dst = [0; 512];
+        let n = ffi::ses_inspect_located(
+            file.as_bytes(),
+            1,
+            2,
+            3,
+            4,
+            &located::project(&nodes),
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(
+            &dst[..n as usize],
+            located_text(file, position, &nodes).as_bytes()
+        );
+        println!(
+            "{}",
+            json!([
+                "located",
+                located::project(&nodes),
+                located_text(file, position, &nodes)
+            ])
+        );
+    }
+}
+
+fn generated_traces() {
+    use exact_style_api::*;
+    let mut x = 0x25fd2356u32;
+    let mut seen = 0;
+    let app = Path::new(".");
+    let mut dst = vec![0; 4096];
+    for i in 0..std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |s| s.parse().unwrap())
+    {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        let name = ["", "\n", "a\0b", "π", "text_color", "💡", "abc\r\n"][x as usize % 7];
+        let range = || StyleRange {
+            file: name.into(),
+            line: x,
+            col: !x,
+            start: 0,
+            end: 0,
+            end_line: x,
+            end_col: !x,
+        };
+        let mut origin = match x % 4 {
+            0 => StyleOrigin::Inherited {
+                node: x,
+                property: name.into(),
+            },
+            1 => StyleOrigin::Shared {
+                declaration: range(),
+                applying: range(),
+            },
+            2 => StyleOrigin::ComponentDefault { range: range() },
+            _ => StyleOrigin::Authored { range: range() },
+        };
+        for _ in 0..(x >> 12) % 5 {
+            origin = StyleOrigin::Token {
+                name: name.into(),
+                binding: Box::new(origin),
+                links: vec![],
+            };
+        }
+        let selection = (x & 64 != 0).then(|| SelectedDeclaration {
+            candidates: vec![range(), range()],
+            winner: if x & 8 == 0 {
+                None
+            } else {
+                Some((x & 1) as usize)
+            },
+            inputs: vec![
+                SelectionInput::Condition {
+                    value: x & 1 != 0,
+                    reads: vec![name.into()],
+                },
+                SelectionInput::State {
+                    name: name.into(),
+                    value: x & 2 != 0,
+                    reads: vec![],
+                },
+                SelectionInput::Mode {
+                    axis: "axis".into(),
+                    value: name.into(),
+                },
+            ],
+        });
+        let rows = vec![StyleValue {
+            node: x,
+            property: name.into(),
+            value: name.into(),
+            origin,
+            selection,
+        }];
+        let data = trace::project(&rows, app, None).unwrap();
+        let n = ffi::ses_style_read(&data, &mut dst).unwrap();
+        let expected = text(&rows, app).unwrap();
+        assert!(
+            n >= 0 && &dst[..n as usize] == expected.as_bytes(),
+            "case {i} input {data:?}"
+        );
+        seen += 1;
+    }
+    println!("{seen}");
+}
+
+fn generated_pretty() {
+    use exact_studio::api::{Code, Said};
+    let mut dst = [0; 4096];
+    for (code, id) in [
+        (Code::Unknown, ids::STUDIO_UNKNOWN),
+        (Code::Declared, ids::STUDIO_DECLARED),
+        (Code::NoHost, ids::STUDIO_NO_HOST),
+        (Code::LiveBound, ids::STUDIO_LIVE_BOUND),
+        (Code::NotReproduced, ids::STUDIO_NOT_REPRODUCED),
+        (Code::Edit, ids::STUDIO_EDIT),
+    ] {
+        let n = ffi::ses_inspect_board_id(code as u32, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], id.name.as_bytes());
+    }
+    let mut x = 0xd2054103u32;
+    let mut seen = 0;
+    for i in 0..std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |s| s.parse().unwrap())
+    {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        let values = ["", "🦉", "\\\":,]{}[", "\\\\", "a\n\0b", "π"];
+        let word = values[x as usize % values.len()];
+        let said = Said::Ticked {
+            started: vec![word.to_owned(); (x as usize >> 4) % 4],
+            finished: vec![x.to_string()],
+            running: x as usize,
+        };
+        let (src, expected) = if x & 1 == 0 {
+            (
+                serde_json::to_vec(&said).unwrap(),
+                serde_json::to_string_pretty(&said).unwrap() + "\n",
+            )
+        } else {
+            let value = json!([{"node":x, "place":{"file":word,"position":[1,2,x],"extra":{}}}]);
+            (
+                serde_json::to_vec(&value).unwrap(),
+                serde_json::to_string_pretty(&value).unwrap(),
+            )
+        };
+        let n = ffi::ses_inspect_pretty(&src, x & 1 == 0, &mut dst).unwrap();
+        assert!(
+            n >= 0 && &dst[..n as usize] == expected.as_bytes(),
+            "case {i} {src:?}"
+        );
+        seen += 1;
+    }
+    println!("{seen}");
 }

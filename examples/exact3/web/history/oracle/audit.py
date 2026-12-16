@@ -55,18 +55,16 @@ def products():
     return Path('mutation-wasm.tsv' if wasm else 'mutation-results.tsv'),Path('mutation-wasm.json' if wasm else 'mutation-results.json')
 
 def fingerprint(name,root=Path('.')):
-    entries=groups[name].split()
+    # A sampled edit is tested by every entry that reaches the edited block
+    # (faults.py --reach), so every committed vector and test is an input.
     h=hashlib.sha256()
     def add(s):
         h.update(s.encode())
         h.update(b'\0')
-    add('7 '+str(sample_size(name))+' '+groups[name])
+    add('7 reach '+str(sample_size(name)))
     add((root/(name+'.lsrk')).read_text())
-    for p in ('vectors','refusals'):
-        for line in (root/('oracle/'+p+'.tsv')).read_text().splitlines():
-            if line.partition('\t')[0] in entries:add(line)
-    for t in re.finditer(r'(?m)^pub fn test_web_(\w+)_(\d+)\(\)[^\n]*(?:\n\t[^\n]*)*',(root/'oracle/extra.lsrk').read_text()):
-        if t[1] in entries:add(t[0])
+    for p in ('oracle/vectors.tsv','oracle/refusals.tsv','oracle/edges.tsv','oracle/extra.lsrk','oracle/plan_model.py','oracle/faults.py'):
+        add((root/p).read_text())
     return h.hexdigest()
 
 def record(name,rows,pin,root=Path('.')):
@@ -94,7 +92,7 @@ def audit(names):
             continue
         command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" --reach '+name+'.lsrk'
         count=sample_size(name)
-        args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
+        args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','2','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
         p=subprocess.run(args,env=dict(os.environ,HISTORY_GROUP=str(Path.cwd())),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(name,p.returncode,p.stdout[-800:],flush=True)
         try:

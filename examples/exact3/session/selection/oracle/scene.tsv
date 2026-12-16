@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scene.lsrk	21	1	false	true	refused	8	if n>0x7fffffff: return false
+scene.lsrk	31	1	table[j].present!=0 and table[j].key!=key	false	refused	12	while table[j].present!=0 and table[j].key!=key:
+scene.lsrk	40	1	true	false	refused	11	return true
+scene.lsrk	48	1	!=	==	refused	22	if (tag==0 and label!=0 and item.label==label) or (tag==1 and number!=0 and item.number==number):
+scene.lsrk	48	1	!=	==	refused	21	if (tag==0 and label!=0 and item.label==label) or (tag==1 and number!=0 and item.number==number):
+scene.lsrk	48	1	(tag==0 and label!=0 and item.label==label) or (tag==1 and number!=0 and item.number==number)	false	refused	4	if (tag==0 and label!=0 and item.label==label) or (tag==1 and number!=0 and item.number==number):
+scene.lsrk	49	1	!=	==	refused	11	if found!=0: return -1
+scene.lsrk	65	1	not	(removed)	refused	12	if not ses_select_reserve(edit table: sites,n: locations.len): return -4
+scene.lsrk	65	1	not ses_select_reserve(edit table: sites,n: locations.len)	false	refused	13	if not ses_select_reserve(edit table: sites,n: locations.len): return -4
+scene.lsrk	69	1	p.place==place	false	refused	5	if p.place==place:
+scene.lsrk	77	1	!=	==	refused	12	let nested=node.parent!=0 and ancestry[ses_select_slot(table: ancestry,key: node.parent)].present!=0
+scene.lsrk	77	1	and	or	refused	9	let nested=node.parent!=0 and ancestry[ses_select_slot(table: ancestry,key: node.parent)].present!=0
+scene.lsrk	78	1	(matches or nested) and node.number!=0	false	refused	5	if (matches or nested) and node.number!=0:
+scene.lsrk	80	1	matches and not nested	true	refused	12	if matches and not nested:
+scene.lsrk	81	1	!=	==	refused	18	if found!=0: return -1
+scene.lsrk	81	1	found!=0	false	refused	11	if found!=0: return -1
+scene.lsrk	83	1	==	!=	refused	12	if found!=0 and scene[found-1].number==0: return -3
+scene.lsrk	90	1	not call	false	refused	4	if not call: return as_i64(held)
+scene.lsrk	91	1	not changed and plan and same_place and held!=0	true	refused	16	if not changed and plan and same_place and held!=0: return as_i64(held)
+scene.lsrk	100	1	==	!=	refused	9	if places[i]==wanted:
+scene.lsrk	101	1	!=	==	refused	19	if found!=0: return 0
+scene.lsrk	109	1	==	!=	refused	10	return old_first==first and old_end==end
+scene.lsrk	109	1	==	!=	refused	9	return old_first==first and old_end==end
+scene.lsrk	110	1	==	!=	refused	14	return both and saved.len==current.len and current.eq_at(0,saved)
+scene.lsrk	121	1	lo<hi	false	refused	4	while lo<hi:
+scene.lsrk	123	1	after[mid]<=serial	true	refused	13	if after[mid]<=serial:
+scene.lsrk	133	1	==	!=	refused	4	if held and query==2: return 2
+scene.lsrk	134	1	==	!=	refused	9	if held and query==1: return 3
+scene.lsrk	139	1	and	or	refused	6	return target and mounted and not (same_identity and same_graph and same_plan)
+scene.lsrk	144	1	or	and	refused	7	if revision.len<9 or not revision.eq_at(0,b"contract:"): return 1
+scene.lsrk	145	1	revision.len==current.len and revision.eq_at(0,current)	true	refused	12	if revision.len==current.len and revision.eq_at(0,current): return 0
+scene.lsrk	150	1	source>=files	true	refused	7	if source>=files: return 1
+scene.lsrk	151	1	instance and caller>=files	false	refused	9	if instance and caller>=files: return 2
+scene.lsrk	151	1	and	or	refused	8	if instance and caller>=files: return 2
+scene.lsrk	160	1	==	!=	refused	14	if row.site==site and row.number==number and row.keys==keys: return true
+scene.lsrk	166	1	not source	false	refused	18	if not source: return 0
+scene.lsrk	175	1	action==0	true	refused	15	if action==0:
+scene.lsrk	178	1	action==2 and found	true	refused	6	if action==2 and found: return 3
+scene.lsrk	187	1	not inspected	false	refused	3	if not inspected: return 2
+scene.lsrk	188	1	not	(removed)	refused	16	if not app: return 3

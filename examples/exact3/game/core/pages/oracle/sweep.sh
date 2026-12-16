@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run from pages. Each child joins the mutated copy with its read-only prelude.
 set -euo pipefail
-export PAGES_DATA="$(realpath ../vendor/game/data)"
+export PAGES_CORE="$(realpath ..)"
 dest=${1:?directory for the TSV reports}
 shift
 mkdir -p "$dest"
@@ -15,6 +15,6 @@ for section in "$@"; do
         export PAGES_PROJECTION=1
         file="oracle/store.lsrk"
     fi
-    kmutate "$file" --root . --run 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 oracle/faults.py' --out "$dest/$section.tsv" || status=1
+    kmutate "$file" --root . --run 'if [ -n "$PAGES_SHELL_INIT" ]; then . "$PAGES_SHELL_INIT"; fi; python3 oracle/faults.py' --out "$dest/$section.tsv" || status=1
 done
 exit "$status"

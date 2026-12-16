@@ -1,0 +1,75 @@
+
+// Canonical rows from the pinned Data encoders. Include a nonzero
+// source, nonzero generation, nonempty text and binary payloads.
+const GC_MESSAGE_BYTES: Slice[u8]=b"\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x01\x00\x00\x00\x17"
+const GC_CUE_BYTES: Slice[u8]=b"\x02\x00\x00\x00\x00\x00\x00\x00!\x00\x00\x00\x00\x00\x00\x00\x01\x07\x00\x00\x00\x09\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\xff"
+const GC_ABSENT_BYTES: Slice[u8]=b"\x02\x00\x00\x00\x00\x00\x00\x00!\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\xff"
+
+fn gc_registered_case(tag: u32, src: Slice[u8], present: bool, payload: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,40]=fixed_new()
+	for i in 0..<src.len+1:
+		let size=gc_registered_write(tag:, tick: 2, kind: 33, present:, index: 7, generation: 9, n: 3, topic: b"a", payload:, edit dst: dst.as_mut_slice().take_mut(i))
+		if size!=src.len: return false
+		let r=gc_registered_read(tag:, src: src.take(i), start: 0, whole: true)
+		if i<src.len:
+			if r.code==0 or dst[0]!=0: return false
+			continue
+		if r.code!=0 or r.pos!=i or r.bits!=2: return false
+		if tag==12:
+			if r.topic!=12 or r.text!=1 or r.payload!=17 or r.length!=1: return false
+		else:
+			if r.n!=3 or r.kind!=33: return false
+			if tag==13 and (r.payload!=0 or r.length!=0): return false
+			if present:
+				if r.present!=1 or r.index!=7 or r.generation!=9: return false
+			else:
+				if r.present!=0 or r.index!=0 or r.generation!=0: return false
+			if tag==14 and (r.payload!=i-1 or r.length!=1): return false
+	for j in 0..<src.len:
+		if dst[j]!=src[j]: return false
+	return true
+
+pub fn test_gc_registered_rows() -> bool:
+	facets fuel
+	if not gc_registered_case(tag: 12, src: GC_MESSAGE_BYTES, present: false, payload: b"\x17"): return false
+	if not gc_registered_case(tag: 13, src: GC_CUE_BYTES.take(29), present: true, payload: b""): return false
+	if not gc_registered_case(tag: 13, src: GC_ABSENT_BYTES.take(21), present: false, payload: b""): return false
+	if not gc_registered_case(tag: 14, src: GC_CUE_BYTES, present: true, payload: b"\xff"): return false
+	return gc_registered_case(tag: 14, src: GC_ABSENT_BYTES, present: false, payload: b"\xff")
+
+pub fn test_gc_registered_cursor() -> bool:
+	facets fuel
+	let a=gc_registered_read(tag: 0, src: b"\x00\x02", start: 1, whole: false)
+	if a.code!=2 or a.at!=1 or a.why!=1 or a.pos!=2: return false
+	let b=gc_registered_read(tag: 0, src: b"\x01\x00", start: 0, whole: true)
+	if b.code!=2 or b.at!=1 or b.why!=5 or b.pos!=1: return false
+	let c=gc_registered_read(tag: 1, src: b"\x00\x08\x00", start: 1, whole: false)
+	if c.code!=0 or c.bits!=8 or c.pos!=2: return false
+	let d=gc_registered_read(tag: 11, src: b"\x01\x00\x00\x00\xff", start: 0, whole: true)
+	if d.code!=2 or d.why!=4 or d.pos!=5 or d.at!=0: return false
+	let f=gc_registered_read(tag: 9, src: b"\x42\x00\xc0\x7f", start: 0, whole: true)
+	if f.code!=0 or f.bits!=0x7fc00042: return false
+	let g=gc_registered_read(tag: 13, src: GC_CUE_BYTES, start: 0, whole: false)
+	if g.code!=0 or g.pos!=29: return false
+	let h=gc_registered_read(tag: 13, src: GC_CUE_BYTES, start: 0, whole: true)
+	if h.code!=2 or h.at!=29 or h.why!=5: return false
+	let z=gc_registered_read(tag: 15, src: b"", start: 0, whole: true)
+	if z.code!=9: return false
+	var dst: FixedArray[u8,40]=fixed_new()
+	for tag in 11..<16:
+		let size=gc_registered_write(tag:, tick: 0, kind: 0, present: false, index: 0, generation: 0, n: 0, topic: b"", payload: b"", edit dst: dst.as_mut_slice())
+		if tag==11 or tag==15:
+			if size!=0: return false
+		else if size==0: return false
+	return true
+
+pub fn test_gc_registered_capacity() -> bool:
+	if gc_registered_size(tag: 11, present: false, text: 0, count: 0)!=0: return false
+	if gc_registered_size(tag: 15, present: true, text: 0, count: 0)!=0: return false
+	if gc_registered_size(tag: 12, present: false, text: 4294967278, count: 1)!=4294967295: return false
+	if gc_registered_size(tag: 12, present: false, text: 4294967279, count: 4294967295)!=0: return false
+	if gc_registered_size(tag: 14, present: true, text: 0, count: 4294967262)!=4294967295: return false
+	if gc_registered_size(tag: 14, present: true, text: 0, count: 4294967264)!=0: return false
+	if gc_registered_size(tag: 13, present: false, text: 0, count: 0)!=21: return false
+	return gc_registered_size(tag: 13, present: true, text: 0, count: 0)==29

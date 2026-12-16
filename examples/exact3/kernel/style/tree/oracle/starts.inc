@@ -57,48 +57,44 @@ impl StyleTree {
         self.text_style_rows(id as u8, metrics::column())
     }
     fn text_style_rows(&self, id: u8, column: Column) -> Option<&StyleProps> {
-        let slot =
-            k::ks_tree_font_slot(id as u32, column as u32, TEXT_STYLES.len() as u32).unwrap();
-        let i = (slot & 0x7fff_ffff).checked_sub(1)? as usize;
-        if slot >> 31 == 0 {
-            return Some(&TEXT_STYLE_STARTS[i / 4][i % 4]);
-        }
-        let starts = self.ios_starts.get_or_init(|| {
-            TEXT_STYLE_STARTS
-                .iter()
-                .enumerate()
-                .map(|(index, styles)| {
-                    let leading = crate::style::relative::text_style_leading(
-                        index as u8,
-                        column,
-                        self.document_style.font_size,
-                    );
-                    initial(
-                        4,
-                        styles[column_index(column)].font_weight,
-                        match leading {
-                            LineHeight::Number(n) => Some(n),
-                            LineHeight::Normal => None,
-                            _ => unreachable!(),
-                        },
-                    )
-                })
-                .collect()
-        });
-        starts.get(i)
+        let count = TEXT_STYLES.len() as u32;
+        let slot = k::ks_tree_font_slot(id as u32, column as u32, count).unwrap();
+        let request = k::ks_tree_cache(slot, count, self.settings.rootFontBits).unwrap();
+        let owner = match request.op {
+            0 => return None,
+            1 => &TEXT_STYLE_STARTS,
+            2 => &self.ios_starts,
+            _ => unreachable!(),
+        };
+        let table = owner.get_or_init(|| (0..request.count).map(|_| OnceLock::new()).collect());
+        let cell = &table[(slot & 0x7fff_ffff) as usize - 1];
+        Some(cell.get_or_init(|| {
+            let spec = &TEXT_STYLES[request.first as usize];
+            let col = request.key as u32 as usize;
+            let leading = match request.op {
+                1 => spec.leadings[col],
+                2 => match crate::style::relative::text_style_leading(
+                    request.first as u8,
+                    Column::Ios,
+                    f32::from_bits((request.key >> 32) as u32),
+                ) {
+                    LineHeight::Number(n) => Some(n),
+                    LineHeight::Normal => None,
+                    _ => unreachable!(),
+                },
+                _ => unreachable!(),
+            };
+            initial(4, spec.weights[col], leading)
+        }))
     }
-    fn style_starts(&self, idx: usize) -> impl Iterator<Item = &StyleProps> {
+    fn start_row(&self, idx: usize, id: StyleId, bare: bool) -> Option<&StyleProps> {
         let state = self.start_state(idx);
-        let named = self.text_style_start(idx, true);
-        let mut after = 0;
-        std::iter::from_fn(move || {
-            after = k::ks_tree_first_start(state, named.is_some(), after).unwrap();
-            match after {
-                0 => None,
-                4 => named,
-                _ => Some(platform(after)),
-            }
-        })
+        let named = self.text_style_start(idx, !bare);
+        match k::ks_tree_start_row(state, named.is_some(), bare, id.bit()).unwrap() {
+            0 => None,
+            4 => named,
+            slot => Some(platform(slot)),
+        }
     }
     pub fn select_choices(&self, view: u32) -> Vec<Choice> {
         let Some(idx) = self.graph.slot(view) else {
@@ -138,7 +134,7 @@ impl StyleTree {
             .collect()
     }
     pub fn env_with_root_insets(&self) -> Env {
-        let mut env = self.env.clone();
+        let mut env = self.env.read();
         let local = env.local.map(|v| v.map(f32::to_bits));
         let root = env.root_local.map(|v| v.map(f32::to_bits));
         let safe = [env.top, env.right, env.bottom, env.left].map(f32::to_bits);

@@ -1,0 +1,133 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsCursor, GdsEvent, GdsWriter
+from "shapes.lsrk" import gds_graph, gds_shape_decode
+from "values.lsrk" import gds_read_begin, gds_read_next, gds_read_fail, gds_write_begin, gds_write_open, gds_write_number, gds_write_text, gds_write_close
+
+// Frozen Data declarations, checked against the Rust shapes in the oracle.
+// Tags 0..11 are scalar and text kinds. Records 12..14 follow in order.
+const GC_WIRE_MESSAGE: Slice[u8]=b"\x0f\x04\x5b\x97\xa5\x71\xcc\xe8\x79\x03\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x0c\x01"
+const GC_WIRE_KEY: Slice[u8]=b"\x0f\x9f\x41\xfc\x0e\x90\xac\xb3\xcf\x04\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x03"
+const GC_WIRE_CUE: Slice[u8]=b"\x0f\x60\x72\x7a\xaa\x19\x06\xc3\x0b\x02\x00\x00\x00\x00\x00\x00\x00\x0f\x9f\x41\xfc\x0e\x90\xac\xb3\xcf\x04\x00\x00\x00\x00\x00\x00\x00\x04\x01\x00\x00\x00\x04\x02\x00\x00\x00\x0e\x0f\xda\xb9\xc0\x48\x22\x4c\x7a\x75\x02\x00\x00\x00\x00\x00\x00\x00\x03\x01\x00\x00\x00\x03\x03\x00\x00\x00\x03\x01\x00\x00\x00\x0c\x01"
+
+fn gc_register(edit graph: GdsGraph, edit words: Slice[u64], tag: u32) -> GdsStatus:
+	if tag==12: return gds_shape_decode(edit graph:, edit words:, src: GC_WIRE_MESSAGE)
+	if tag==13: return gds_shape_decode(edit graph:, edit words:, src: GC_WIRE_KEY)
+	if tag==14: return gds_shape_decode(edit graph:, edit words:, src: GC_WIRE_CUE)
+	var leaf: FixedArray[u8,1]=fixed_new()
+	leaf[0]=as_u8(tag)
+	return gds_shape_decode(edit graph:, edit words:, src: leaf.as_slice())
+
+// Absolute positions for nested readers. Failed fields still advance
+// exactly as the underlying Data reader did. Only successful rows expose
+// spans to the host.
+record GcDecoded:
+	code: u32
+	at: u32
+	why: u32
+	pos: u32
+	bits: u64
+	kind: u64
+	present: u32
+	index: u32
+	generation: u32
+	n: u32
+	topic: u32
+	text: u32
+	payload: u32
+	length: u32
+
+@export_abi
+pub fn gc_registered_read(tag: u32, src: Slice[u8], start: u32, whole: bool) -> GcDecoded:
+	facets fuel
+	var row=GcDecoded(code: 9, at: start, why: 1, pos: start, bits: 0, kind: 0, present: 0, index: 0, generation: 0, n: 0, topic: 0, text: 0, payload: 0, length: 0)
+	if tag>14: return row
+	var words: FixedArray[u64,768]=fixed_new()
+	var stack: FixedArray[u32,16]=fixed_new()
+	var graph=gds_graph()
+	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), tag:)
+	if s.code!=0: return row
+	var c=gds_read_begin(graph:, words: words.as_slice(), shape: s.shape, start:)
+	while true:
+		let e=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+		if e.kind==5: break
+		if e.kind==0: break
+		if e.kind==1:
+			if tag<12:
+				row.bits=e.bits
+			else if e.shape==4:
+				if e.tag==0: row.bits=e.bits
+				else: row.kind=e.bits
+			else if e.shape==3:
+				if e.tag==0: row.index=as_u32(e.bits)
+				else if e.tag==1: row.generation=as_u32(e.bits)
+				else: row.n=as_u32(e.bits)
+		if e.kind==2:
+			row.topic=e.at+4
+			row.text=e.len
+		if e.kind==3:
+			if e.shape==14: row.present=e.len
+			if e.shape==12:
+				row.payload=e.at+4
+				row.length=e.len
+		// Before the cursor seals a complete root, the next byte is
+		// either the end of a standalone value or an invalid suffix.
+		if whole and c.sp==0 and c.pos!=src.len:
+			let at=c.pos
+			let refused=gds_read_fail(edit c:, code: 2, at: at, why: 5)
+			break
+	row.code=c.code
+	row.at=c.at
+	row.why=c.why
+	row.pos=c.pos
+	return row
+
+// Size the output in K. A short destination is unchanged and gets the
+// exact requirement. Zero indicates a rejected call or input.
+fn gc_registered_size(tag: u32, present: bool, text, count: u32) -> u32:
+	if tag<12 or tag>14: return 0
+	var size: u64=21
+	if present: size+=8
+	if tag==12: size=16+as_u64(text)+as_u64(count)
+	if tag==14: size+=4+as_u64(count)
+	if size>4294967295: return 0
+	return as_u32(size)
+
+@export_abi
+pub fn gc_registered_write(tag: u32, tick, kind: u64, present: bool, index, generation, n: u32, topic, payload: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let size=gc_registered_size(tag:, present:, text: topic.len, count: payload.len)
+	if size==0 or size>dst.len: return size
+	var words: FixedArray[u64,768]=fixed_new()
+	var stack: FixedArray[u32,16]=fixed_new()
+	var graph=gds_graph()
+	let s=gc_register(edit graph:, edit words: words.as_mut_slice(), tag:)
+	if s.code!=0: return 0
+	var w=gds_write_begin(graph:, words: words.as_slice(), shape: s.shape, start: 0)
+	if tag==12:
+		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 3): return 0
+		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: tick): return 0
+		if not gds_write_text(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, text: topic): return 0
+	else:
+		if tag==14:
+			if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 2): return 0
+		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 4): return 0
+		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: tick): return 0
+		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: kind): return 0
+		var flag: u32=0
+		if present: flag=1
+		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: flag): return 0
+		if present:
+			if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: 2): return 0
+			if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(index)): return 0
+			if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(generation)): return 0
+			if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+		if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(n)): return 0
+		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+	if tag!=13:
+		if not gds_write_open(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: payload.len): return 0
+		for i in 0..<payload.len:
+			if not gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: as_u64(payload[i])): return 0
+		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+		if not gds_write_close(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice()): return 0
+	if w.done==0: return 0
+	return w.pos

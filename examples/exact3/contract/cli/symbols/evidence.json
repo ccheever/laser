@@ -1,0 +1,52 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rungs": {
+    "1": [
+      {
+        "command": "python3 ../../../base/refresh.py vendor/base",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build symbols.lsrk --lean --release --emit-abi abi --static-lib libsymbols.a",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build symbols.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_symbol_elements -o symbols.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --release --offline --locked -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc @libs.args $GROUP/oracle/harvest.rs -o harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest $RUST_TREE/contract/cli/tests/it/symbols.rs",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test replay.lsrk --json --pilot-fuel 20000000",
+        "exit": 0
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "source_sha256": "a1ddea61c8cdbdb9fdd8113dab357703d78a435ac2051255ad53cc70e1342ce6",
+  "approved": 543,
+  "residual": 392,
+  "tests": 10,
+  "vectors": 10,
+  "wasm": 10
+}
