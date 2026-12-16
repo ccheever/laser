@@ -35,12 +35,17 @@
     }
 
     pub fn push(&mut self, kind: ItemKind, source: Range<usize>, style: usize) {
+        self.store_row(kind, source, style, &[]);
+    }
+
+    fn store_row(&mut self, kind: ItemKind, source: Range<usize>, style: usize, stored: &[u8]) {
         let mut owner = self.collector.0.borrow_mut();
         let first = owner.count(0).unwrap();
         use ItemKind::*;
         let mut input = [0;12];
         let mut authored = None;
         input[0] = match kind {
+            Text if !stored.is_empty() => 0,
             Text => panic!("use push_text for text"),
             InlineBoxStart {node, direction, continuation, padding_start, border_start,
                             margin_start, vertical_align, paint_only} => {
@@ -71,7 +76,7 @@
             SoftHyphen => 7,
             BidiControl(ch) => { input[1] = ch as u32; 8 }
         };
-        assert!(owner.insert(0, &input, source.start as u64, source.end as u64,
+        assert!(owner.insert(0, &input, stored, source.start as u64, source.end as u64,
                              style as u64, u32::MAX).unwrap());
         drop(owner);
         self.project_items(first, authored);

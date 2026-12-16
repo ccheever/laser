@@ -118,7 +118,7 @@ owner TeItemsOwner:
 		facets no_gc
 		return te_store_atomic(cells:, state:, index:, edit dst:)
 
-	fn insert(item: Slice[u32], lo, hi, style: u64, limit: u32) -> bool:
+	fn insert(item: Slice[u32], stored: Slice[u8], lo, hi, style: u64, limit: u32) -> bool:
 		facets no_gc, fuel
 		if state.state!=1 or item.len!=12: return false
 		var data: FixedArray[u32, 8]=fixed_new()
@@ -133,11 +133,28 @@ owner TeItemsOwner:
 		data[6]=item[3]
 		data[7]=item[4]
 		let edge=kind==1 or kind==2
+		// A copied item lends its exact scalar bytes. An authored break
+		// without that loan still uses the virtual U+2028 spelling.
+		if stored.len!=0:
+			if edge or kind>8 or bytes.len>limit or stored.len>limit-bytes.len: return false
+			if kind==4 and item[1]>=cells.len: return false
+			if kind==3 and item[1]>1: return false
+			if kind==0 or kind==5:
+				let r=te_items_push_text(text: stored, start: 0, source: 0, style: 0)
+				if r.kind!=kind or r.end!=stored.len: return false
+			else:
+				let d=base_scalar(s: stored, at: 0)
+				if as_u32(d>>32)!=stored.len or as_i64(as_u32(d))!=te_items_push(kind:, payload: item[1]): return false
 		if edge:
 			if item[5]>1 or item[6]>1 or not te_flow_align_valid(tag: item[10], word: item[11]): return false
 			data[1]=details.len
 			if not details.push(TeFlowDetail(node: item[2], generation: item[3], paint: item[4], direction: item[5], continuation: item[6], padding: item[7], border: item[8], margin: item[9], align: item[10], value: item[11])): return false
-		if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: data.as_slice(), limit:):
+		if stored.len!=0:
+			state.state=2
+			let row=TeItem(kind:, payload: item[1], start: 0, end: stored.len, source_start: data[2], source_end: data[3], style: data[4])
+			if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: stored, row:): return false
+			state.state=1
+		else if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: data.as_slice(), limit:):
 			if edge: details.pop()
 			return false
 		if lo>0xffffffff or hi>0xffffffff or style>0xffffffff:
