@@ -104,6 +104,8 @@ fn cs_test_document(src: Slice[u8]) -> bool:
     let count=cs_implicit_notfound_view(routes:,view:,rows:rows.as_slice(),cells:cells.as_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),edit buf:buf.as_mut_slice(),edit meta:meta.as_mut_slice(),edit log:log.as_mut_slice())
     if count!=1 or meta[3]!=count or meta[0]!=nt/2+1 or meta[1]<=nb: return false
     let request=log.as_slice().take(4)
+    var at=1
+    if not cs_test_text(id:request[2],ranges:ranges.as_slice(),buf:buf.as_slice(),answer:answer.as_slice().take(na),edit pos:at) or at!=na: return false
     if not buf.as_slice().eq_at(ranges[2*request[1]],b"component NotFound"): return false
     return cs_notfound_reply(request:,parsed:CS_NONE,start:nr/4,rows:rows.as_slice(),edit cells:cells.as_mut_slice(),edit ranges:ranges.as_mut_slice(),edges:edges.as_slice(),buf:buf.as_slice())==CS_NONE
   var result=0

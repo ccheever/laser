@@ -47,10 +47,28 @@ def report():
     doc=json.dumps(ev,indent=2)+'\n'
     Path("evidence.json").write_text(doc)
     print(work/'evidence.json',flush=True)
+# This contract is independent of the implementation being checked.
+required=frozenset("""
+cs_scope_what cs_scope_elsewhere cs_scope_foreign_shape cs_rescope
+cs_scope_collect cs_summary cs_resolve_clock_timelines cs_implicit_notfound
+cs_implicit_notfound_view cs_notfound_reply
+""".split())
+def entries(text):
+    found=set(re.findall(r'scope_ffi::(cs_\w+)\s*\(',text))
+    if found!=required:
+        raise ValueError(f'adapter entry mismatch: missing {sorted(required-found)}, unexpected {sorted(found-required)}')
+    return found
 def binding(negative):
     content=Path('abi/scope.rs').read_text()
-    names=set(re.findall(r'scope_ffi::(cs_\w+)\(',''.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))))
-    assert names, 'no K calls found in adapter'
+    adapter='\n'.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))
+    names=entries(adapter)
+    if negative:
+        ev['removed_calls']=[]
+        for fn in sorted(required):
+            # Simulate keeping a Rust answer while removing the K call.
+            try:entries(adapter.replace('scope_ffi::'+fn+'(', 'rust_answer('))
+            except ValueError:ev['removed_calls'].append(fn)
+            else:raise AssertionError(fn)
     for fn in sorted(names):
         head=re.search(rf'pub fn {fn}\(.*?\{{',content).group()
         if negative:

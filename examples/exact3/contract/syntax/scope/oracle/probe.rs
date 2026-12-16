@@ -90,6 +90,18 @@ fn main(){
         Some("corpus")=>return corpus(),Some("bench")=>return bench(),_=>{}
     }
     large_units();
+    for (first,tab) in [("/a","/b"),("/a","/b/:id"),("/a/:id","/b"),("/a","/b:")]{
+        let src=ROUTES.replace("home \"/\"",&format!("home \"{first}\"\n  tab tabx \"{tab}\""));
+        println!("{}",probe(&parse(&src).unwrap(),false));
+    }
+    for key in ["AUTO","auto","REVERT-LAYER","revert-layer","revert-layerx"] {
+        let src=format!("timeline {key}\ncomponent App\n  view\n    text \"a\" animation-timeline=\"{key}\"\n");
+        println!("{}",probe(&parse(&src).unwrap(),false));
+    }
+    for time in ["1.000000000000000000000000000000001s","1s","4.94e-324s","1e309ms"]{
+        let src=format!("component App\n  view\n    text \"a\" animation=\"{time} spin\"\n");
+        println!("{}",probe(&parse(&src).unwrap(),false));
+    }
     let s=scope();
     for kind in KINDS{
         println!("{}",kind.what());
