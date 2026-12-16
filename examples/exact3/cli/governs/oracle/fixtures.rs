@@ -1289,3 +1289,66 @@ pub fn checks_edges() {
         ws_trace(&f.dir, &f.files, "", &[(if piece { 105 } else { 104 }, json!(cmd), json!(answer))]);
     }
 }
+
+/// kmutate on cli.lsrk: a superseded document, open properties whose ids
+/// differ in width, and check commands that group or do not: a last word
+/// that is not a test name, and one command of a group with another gate.
+pub fn cli_edges() {
+    use exact_governs::answer::{Answer, Check, Governing, PropertyAnswer, Scope};
+    use exact_governs::tree::Source;
+    let prop = |id: &str, status: &'static str| PropertyAnswer {
+        id: id.into(),
+        statement: format!("Statement of {id}"),
+        check: None,
+        status,
+    };
+    let doc = |number: &str, superseded_by: Vec<String>, properties: Vec<PropertyAnswer>| Governing {
+        number: number.into(),
+        title: format!("Doc {number}"),
+        file: format!("llp/{number}-a.rfc.md"),
+        status: "full",
+        stated: "Draft".into(),
+        scope: Scope::Path,
+        patterns: vec!["x/".into()],
+        supersedes: vec![],
+        superseded_by,
+        properties,
+    };
+    let check = |command: &str, gate: Option<bool>| Check {
+        command: command.into(),
+        gate,
+        judges: vec![format!("1000/{}", command.len())],
+    };
+    let blank = || Answer {
+        path: "x".into(),
+        kind: "file",
+        files_read: 0,
+        files_from: Source::Walk,
+        documents: vec![],
+        decisions: vec![],
+        checks: vec![],
+        owner: json!({"map": "absent"}),
+        unknown: vec![],
+        malformed: vec![],
+    };
+    let mut answers = vec![];
+    let mut a = blank();
+    a.documents = vec![
+        doc("1000", vec!["1001".into(), "1002".into()], vec![prop("1000/a", "fails"), prop("1000/much-longer-id", "unmeasured")]),
+        doc("1001", vec![], vec![prop("1001/b", "holds"), prop("1001/mid-id", "fails")]),
+    ];
+    answers.push(a);
+    for commands in [
+        vec![("cargo test -p x T0", None), ("cargo test -p x T1", None), ("cargo test -p x T2", None)],
+        vec![("cargo test -p x a-0", None), ("cargo test -p x a-1", None), ("cargo test -p x a-2", None)],
+        vec![("cargo test -p x t0", None), ("cargo test -p x t1", None), ("cargo test -p x t2", None), ("cargo test -p x t3", Some(true))],
+        vec![("cargo test -p x t0", Some(false)), ("cargo test -p x t1", None), ("cargo test -p x t2", Some(false)), ("cargo test -p x t3", Some(false))],
+    ] {
+        let mut a = blank();
+        a.checks = commands.into_iter().map(|(c, g)| check(c, g)).collect();
+        answers.push(a);
+    }
+    for a in answers {
+        println!("{}", json!(["trace", {"files": {}, "ops": [[19, [answer_value(&a), "x"]]]}, cli::render(&a, "x")]));
+    }
+}
