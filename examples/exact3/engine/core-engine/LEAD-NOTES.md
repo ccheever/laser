@@ -1304,3 +1304,20 @@ ce_headers_replace. The lead installs that prefix for reset, scroll
 and publication in oracle/adapter/compose.py. Keep separate command
 and dialog flights. The application still supplies the registered
 collector for operation 2 and owns its typed inputs.
+
+### Data and origin on the first 258-input worker run
+
+The joined capture matched 551 rows. Three exact-engine-worker reader
+tests then failed at the OriginTurns::push assertion in the generated
+state.rs line 929. The append returned 0 for handle 2. The failures were
+reader_clockless_worker_does_not_order_a_press_after_a_due_timer,
+reader_worker_admits_a_stamp_older_than_callback_completion and
+worker_stamps_a_callback_post_while_the_wake_runs.
+
+The data installer takes a copy of the state journal writer. Its
+ce_data_record argument was still &mut Vec<Turn> after the origin
+transform changed the main journal argument to &mut OriginTurns.
+DerefMut bypassed the shared handle append at both clock sites.
+The lead composition now keeps the OriginTurns type in both sinks.
+Keep the standalone Vec signature only where the origin owner is
+absent. Preserve the local clock_log as a suffix of the live store.

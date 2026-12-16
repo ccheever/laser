@@ -102,8 +102,8 @@ The current steering table listed zero lines. The consumer's actual
 SEAMS.tsv and four group ledgers identify snapshot.rs (173), head.rs
 (517), native_route.rs (902) and plan.rs (703). The audit keeps
 those 2,295 lines separate from the 25 partial engine rows with
-19,439 physical group lines. Of 123 interfaces, five are adopted,
-64 published and 54 open.
+19,439 physical group lines. Of 123 interfaces, six are adopted,
+63 published and 54 open.
 
 The four-file vendor recipe passed all four cases on optimized native,
 ASan/UBSan, Pilot and Wasm. The constrained Wasm mount rejected growth
@@ -126,6 +126,22 @@ eight keyframes. This resolves the stale-vector mismatch. The previous
 group results below predate these changes. The first 258-input
 assembly passed laser check. The lead then refreshed core-route's
 location and declaration sources and staged all 16 group adapters.
+
+The first worker run on the refreshed archive passed 38 tests
+and failed three in tests::reader. The generated state.rs line 929
+expected handle 2 and received 0. The copied timer writer accepted
+a mutable Vec<Turn>, bypassing OriginTurns::push. After changing
+the joint writer's parameter to OriginTurns, the new run again
+matched all 551 engine observations and passed all 41 worker tests.
+TurnLog.turns is now adopted. The API still owns the Turn payloads.
+
+The preceding full group run on aa4e82d684 reached snapshot before
+the merge superseded it. Snapshot passed 206 K tests, seven tests
+of exact-style, 94 engine library tests and 160 other engine tests.
+Four library tests and two other tests were ignored. The contract
+fixture still failed on E0063. I saved the reports through snapshot
+and stopped the obsolete aggregate before viewport (exit 241).
+There is no full-suite pass on that revision.
 
 ### Joined checks at aa4e82d684
 
