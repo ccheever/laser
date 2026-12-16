@@ -6,9 +6,9 @@ positions. With the [paint end walk](paint/coverage.csv), **three
 source files covering 794 lines are complete at rung 3**. Keep
 shipping Rust. The measured layout still regresses.
 
-[Assignments](GROUPS.tsv) leave core with the lead. All eight other
+[Assignments](GROUPS.tsv) assign core and flow to the lead. All seven other
 groups are open and ready. Each has its own directory and existing
-partial work. No unstarted directory is available to claim.
+partial work. No published path has moved.
 All 24 shared interfaces are published. One has a completed caller.
 The bounded scanner can retain the original str and does not require
 the snapshot module. The 29 paths in the original inventory cover
@@ -88,7 +88,7 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | Group | Rust vectors | Tests per native arm | Wasm tests | Targeted changes refused |
 |---|---:|---:|---:|---:|
 | core | 1,927 | 57 | 24 | 73 |
-| flow | 762 | 223 | 33 | 65 |
+| flow | 858 | 248 | 58 | 70 |
 | bidi | 3,524 | 47 | 47 | 35 |
 | itemize | 401 | 14 | 14 | 16 |
 | prepare | 158 | 4 | 4 | 13 |
@@ -98,15 +98,29 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | edit | 2,033 | 19 | 19 | 16 |
 | [Shared imports](shared/evidence.json) | 0 | 25 | 25 | 0 |
 | [Window replay](window-replay.json) | 0 | 42 | 42 | 0 |
-| Total | 18,106 | 492 | 269 | 270 |
+| [Frozen record transport](oracle/row_probe.py) | 0 | 78 | 78 | 0 |
+| [Sibling smoke test](oracle/imports/native.lsrk) | 0 | 1 | 0 | 0 |
+| [Arena refusal probe](oracle/budget_probe.lsrk) | 0 | 1 | 0 | 0 |
+| Total | 18,202 | 597 | 372 | 275 |
 
-The joined build has 1,419 symbols on both targets. Lean approved
-1,444 sites and retained 934 runtime checks per target. There were
-zero counterexamples. Four flow builds gained one approval each.
-The paragraph owner gained five approvals and four residual checks
-after the final work-queue changes.
+The joined build has 1,422 symbols on both targets. Lean approved
+1,450 sites and retained 938 runtime checks per target. There were
+zero counterexamples. All 78 frozen records crossed sibling calls
+as arguments, editable arguments, results and pairs of editable rows.
+The two transport builds each approved 838 sites with no remaining
+runtime checks. The transport, smoke and probe rows count executable tests
+separately from the recorded Rust vectors.
 
-The kmutate sample refused 353 of 358 changes across all ledgers.
+The flow group now includes 96 sequences of 3,120 total operations.
+K matches opening and closing edges by index and generation, maintains
+the live prefix and distinguishes plain and decorated empty boxes.
+Rust supplies initialized slots and stores the typed output. The
+file remains partial.
+
+The [targeted checks](mutation-checks.json) keep exact input digests
+for all 275 refusals. A positive test runs regardless of the cache.
+The separate kmutate sample refused 365 of 370 changes across all
+ledgers, including [12 new inline changes](sample-inputs.json).
 [Core and flow](mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
 explain five equivalent survivors. That total includes all 123
 [shared changes](shared/mutation-sample.tsv) and the eight changes
@@ -117,9 +131,12 @@ for the interrupted run, missed cases, fixes and reassessment.
 Stock and integrated suites each passed 81 default engine tests,
 three additional release tests, three balance tests and 12 typeset
 tests. The four external Unicode tests remain unavailable.
-The harness matched 292 supplemental values. All 104 required
+The harness matched 314 supplemental values. Reusing four stack
+slots across six generations required four extensions, including
+cloning while open. All 107 required
 native returns were observed. [Fault injection](skips.json) refused
-104 skipped calls and four incorrect scanner answers. The old and
+107 skipped calls, four incorrect scanner answers and an incorrect
+empty-box decoration that changed the number of shape requests. The old and
 new scanner paths each passed eight cancellation cases.
 
 The [generator](generated.json) compared 1,000,137 valid inputs and
@@ -128,12 +145,14 @@ per backend from 1,611 recorded cases. The high-offset tests used
 small loans with virtual positions above 4 GiB.
 
 The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
-passed individually, including all 22 cap tests. The wrapper timed
-out twice during reference validation at 60.02 and 60.01 seconds.
+passed individually, including all 22 cap tests and 2,371 references
+across 337 LLP documents. The wrapper exhausted
+its 60-second budget in 60.10 seconds. Earlier attempts timed out
+during reference validation at 60.02 and 60.01 seconds.
 
 ## Cost and blockers
 
-[Raw pairs](bench.json) cover 27 workloads. The bounds are the fifth
+[Raw pairs](bench.json) cover 29 workloads. The bounds are the fifth
 and seventeenth ordered changes among 21 pairs with alternating
 execution order. Peak bytes count requested heap allocations. The
 public trials include the conversion to the Rust return type.
@@ -142,37 +161,50 @@ equivalent Rust loops with caller-provided output buffers.
 
 | Case | Rust median ns | K path median ns | Change (%) | Bounds (%) | Peak Rust / K |
 |---|---:|---:|---:|---:|---:|
-| ASCII graphemes | 775,292 | 2,830,541 | +269.64 | +243.28 to +1030.48 | 2,064 / 2,064 |
-| Corpus graphemes | 3,427,333 | 3,512,959 | +2.34 | +0.18 to +3.26 | 24,576 / 25,344 |
-| ASCII lines | 63,257,042 | 107,879,625 | +54.32 | +34.14 to +128.10 | 4,368 / 32 |
-| Corpus lines | 4,782,916 | 5,328,250 | +3.22 | -4.86 to +89.82 | 149,376 / 12,672 |
-| 512 places | 102,583 | 166,416 | +62.40 | +59.52 to +120.80 | 145,888 / 145,888 |
-| Paint | 7,023,167 | 9,347,792 | +56.49 | +24.13 to +109.18 | 157,280 / 157,330 |
-| Layout | 11,112,042 | 16,852,208 | +47.72 | +5.51 to +202.69 | 292,348 / 323,220 |
+| Bounded stack | 529,875 | 1,713,792 | +148.74 | +97.49 to +158.18 | 0 / 0 |
+| Nested Items | 114,333 | 173,041 | +58.17 | +13.55 to +60.10 | 349,184 / 350,336 |
+| Text collection | 475,458 | 1,287,958 | +170.19 | +156.02 to +175.38 | 19,115 / 19,139 |
+| White space | 1,286,208 | 2,197,791 | +72.46 | +65.23 to +111.65 | 67,552 / 73,864 |
+| ASCII graphemes | 770,709 | 2,725,459 | +257.28 | +238.75 to +367.59 | 2,064 / 2,064 |
+| Corpus graphemes | 3,412,833 | 3,508,958 | +3.29 | +1.65 to +18.78 | 24,576 / 25,344 |
+| ASCII lines | 41,341,042 | 76,966,833 | +57.35 | +29.93 to +93.17 | 4,368 / 32 |
+| Corpus lines | 4,743,708 | 4,903,125 | +3.56 | -10.77 to +33.13 | 149,376 / 12,672 |
+| 512 places | 102,708 | 166,042 | +62.24 | +51.74 to +69.26 | 145,888 / 145,888 |
+| Paint | 5,869,042 | 8,896,791 | +49.12 | +32.46 to +86.51 | 157,280 / 157,330 |
+| Layout | 9,765,750 | 15,837,375 | +53.91 | +13.19 to +106.91 | 292,348 / 323,220 |
 
-The layout digest matched across 2,194 lines. The optimized ASCII
-grapheme scan removed a reallocation and still takes more time than
-shipping Rust. Layout uses 30,872 more peak bytes. Parity remains
-unproven. The [copy profile](cow-profile.json) found that eagerly
-copying clean input adds 6,274 peak bytes.
+The [inline study](research.md#matched-stack-and-shipping-collector)
+compares equivalent checked loops and the shipping collector. The
+public median fell from 203,334 ns to 173,041 ns after reusing
+initialized slots. Peak allocation still exceeded Rust by 1,152 bytes.
+
+The layout digest matched across 2,194 lines. The integrated median
+was 53.91% slower and peak requested memory rose by 30,872 bytes.
+The repeated Rust control for layout ranged from −32.98% to +113.26%
+at the same ordered bounds. The size of the slowdown is uncertain.
+The [copy profile](cow-profile.json) found that eagerly copying
+clean input adds 6,274 peak bytes. Keep shipping Rust.
 
 * Core needs typed payload producers, generic drop, the future
   executor and the remaining module exports. Flow needs durable
-  payload storage, projection, compaction and wide byte maps.
+  payload storage, release of public borrows and segmented maps for
+  lengths beyond a single u32 loan.
 * Bidi, itemization and preparation need caller-owned tables,
   shaper replies and cancellation through layout.
 * Paint, selection and walk still need emission, shape handling,
   measurements, exclusion providers and visitor lifetimes.
 * Edits need durable checkpoint publication, suffix reuse,
   reclamation and rollback. The fixture shapers remain Rust.
-* [Blockers](BLOCKERS.md) include the compiler probes and missing
-  full Unicode files. The brief prohibited independent reviews.
-  Astra 6.3, Fable and Neon remain open.
+* [Blockers](BLOCKERS.md) include the compiler probes, the
+  incomplete layout services and missing full Unicode files.
+  The brief prohibited independent reviews. Astra 6.3, Fable
+  and Neon remain open.
 
 ## Next work
 
-The next producer is flow. It needs the typed item and whitespace
-tables described in [the group instructions](LEAD-NOTES.md#flow).
+Flow now matches inline boxes by full node key. Replacing the
+remaining typed tables requires the paragraph loans and release
+operations described in [the group instructions](LEAD-NOTES.md#flow).
 The lead can remove Rust page payloads once the producers can hand
 over owned rows. Leave the open groups available for assignment.
 

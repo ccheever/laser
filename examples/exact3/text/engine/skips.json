@@ -7,8 +7,10 @@
     "rustc --version",
     "rustc --crate-type=rlib --crate-name engine_k --edition=2021 -O -L native=. -l static=generated faults/engine.rs -o faults/libengine_k.rlib",
     "(cd $TMPDIR/negative && CARGO_TARGET_DIR=$TMPDIR/faults/target RUSTFLAGS=\"--extern engine_k=$TMPDIR/faults/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/faults\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/faults/libengine_k.rlib --extern release_k=$TMPDIR/librelease_k.rlib --extern scan_k=$TMPDIR/libscan_k.rlib --extern paragraph_k=$TMPDIR/libparagraph_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR -L dependency=$TMPDIR/faults\" cargo test --locked --offline --no-run --message-format=json -p exact-text -p exact-text-balance -p exact-text-typeset)",
-    "(cd $TMPDIR/negative/text/balance && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text-balance/08e582550252d552/out/exact_text_balance-08e582550252d552)",
+    "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/6e79db602e877140/out/collapse_normal-6e79db602e877140)",
+    "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text-typeset/9af578f48818c6f8/out/exact_text_typeset-9af578f48818c6f8)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4)",
+    "(cd $TMPDIR/negative/text/balance && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text-balance/08e582550252d552/out/exact_text_balance-08e582550252d552)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/0589ee6c8a3d2d11/out/walk_and_tight-0589ee6c8a3d2d11)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/6ce210873007cc40/out/unicode_conformance-6ce210873007cc40)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=answer2 $TMPDIR/faults/target/debug/build/exact-text/6ce210873007cc40/out/unicode_conformance-6ce210873007cc40 --exact line_break)",
@@ -16,11 +18,10 @@
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/122f9170858101d4/out/prepared_footprint-122f9170858101d4)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/dc30d1d525334db7/out/place_rule-dc30d1d525334db7)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/c506052be7876363/out/inline_edits-c506052be7876363)",
+    "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=answer5 $TMPDIR/faults/target/debug/build/exact-text/c506052be7876363/out/inline_edits-c506052be7876363 --exact an_undecorated_empty_box_does_not_split_a_shaping_run)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/7931f0f4d6e6e879/out/css_text_and_shaping-7931f0f4d6e6e879)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=answer3 $TMPDIR/faults/target/debug/build/exact-text/7931f0f4d6e6e879/out/css_text_and_shaping-7931f0f4d6e6e879 --exact checkpoints_resume_weak_types_and_lookahead)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=answer4 $TMPDIR/faults/target/debug/build/exact-text/7931f0f4d6e6e879/out/css_text_and_shaping-7931f0f4d6e6e879 --exact lb20a_word_initial_hyphen_and_lb25_currency_match_chrome)",
-    "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/6e79db602e877140/out/collapse_normal-6e79db602e877140)",
-    "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text-typeset/9af578f48818c6f8/out/exact_text_typeset-9af578f48818c6f8)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=answer1 $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298 --exact grapheme::tests::ascii_controls_across_chunks)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_balance_kind $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298 --exact lines::scheduling_tests::synchronous_line_layout_shapes_without_waiting_for_a_reply)",
@@ -81,6 +82,9 @@
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_grapheme_advance $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298 --exact te_witness_native)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_grapheme_new $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_hidden $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
+    "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_inline_place $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298 --exact te_witness_native)",
+    "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_inline_update $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact the_interval_law_checks_the_visual_pen)",
+    "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_item_kind_glyphless_interval $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298 --exact te_witness_native)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_items_push $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact the_interval_law_checks_the_visual_pen)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_items_push_text $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_items_utf16_map $TMPDIR/faults/target/debug/build/exact-text/7931f0f4d6e6e879/out/css_text_and_shaping-7931f0f4d6e6e879 --exact space_modes_and_source_map)",
@@ -100,7 +104,7 @@
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_part_end $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_parts_add $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_parts_index $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact the_interval_law_checks_the_visual_pen)",
-    "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_parts_last_index $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact the_interval_law_checks_the_visual_pen)",
+    "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_parts_last_index $TMPDIR/faults/target/debug/build/exact-text/0589ee6c8a3d2d11/out/walk_and_tight-0589ee6c8a3d2d11 --exact glyphless_walker_matches_line_job_bit_for_bit_across_corpus)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_parts_new $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
     "(cd $TMPDIR/negative/text/engine && RUST_TEST_THREADS=1 TE_FAULT=te_parts_take $TMPDIR/faults/target/debug/build/exact-text/18a9930c981c0298/out/exact_text-18a9930c981c0298 --exact te_witness_native)",
     "(cd $TMPDIR/negative/text/typeset && RUST_TEST_THREADS=1 TE_FAULT=te_phase_two $TMPDIR/faults/target/debug/build/exact-text-typeset/2385e7faabeb0fd4/out/boundary-2385e7faabeb0fd4 --exact a_breaker_can_leave_the_discretionary_in_the_preceding_cluster)",
@@ -361,6 +365,18 @@
       "typeset",
       "a_breaker_can_leave_the_discretionary_in_the_preceding_cluster"
     ],
+    "te_inline_place": [
+      "engine",
+      "te_witness_native"
+    ],
+    "te_inline_update": [
+      "typeset",
+      "the_interval_law_checks_the_visual_pen"
+    ],
+    "te_item_kind_glyphless_interval": [
+      "engine",
+      "te_witness_native"
+    ],
     "te_items_push": [
       "typeset",
       "the_interval_law_checks_the_visual_pen"
@@ -438,8 +454,8 @@
       "the_interval_law_checks_the_visual_pen"
     ],
     "te_parts_last_index": [
-      "typeset",
-      "the_interval_law_checks_the_visual_pen"
+      "engine",
+      "glyphless_walker_matches_line_job_bit_for_bit_across_corpus"
     ],
     "te_parts_new": [
       "typeset",
@@ -548,6 +564,7 @@
   },
   "wrong_answers": {
     "2": "line_break",
+    "5": "an_undecorated_empty_box_does_not_split_a_shaping_run",
     "3": "checkpoints_resume_weak_types_and_lookahead",
     "4": "lb20a_word_initial_hyphen_and_lb25_currency_match_chrome",
     "1": "grapheme::tests::ascii_controls_across_chunks"

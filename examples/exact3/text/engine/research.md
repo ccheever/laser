@@ -1539,3 +1539,13 @@ suite always runs, as do the linked Rust and ABI fault controls. The
 older kmutate samples are historical. The new [sample manifest](sample-inputs.json)
 checks the 12 inline changes against the exact replay, driver, source,
 vectors and recorded ledger rows.
+
+[results] The corrected integrated run matched all 99 executed cases
+and all 314 supplemental values with four stack extensions. The
+fault build caught all 107 skipped entries and five corrupted results.
+Changing an undecorated empty box to a decorated one failed the
+original shaping-run assertion. Generated comparisons matched on
+1,000,137 valid and 31,378 malformed inputs. The [report](REPORT.md)
+separates the vector count, per-arm tests, Wasm tests and mutations.
+The repository wrapper timed out after 60.10 seconds. Its four
+component commands passed separately.
