@@ -1,0 +1,236 @@
+file under examples/exact3	owner	first cause	native64	wasm32	25 source lines	joined native64	joined wasm32	scalar inputs native64	scalar inputs wasm32
+android/session/native/app.lsrk	AndroidPlan	direct	accepted	accepted	0	-	-	-	-
+android/tool/vendor/engine/core-plan/index/owner.lsrk	CpSizeIndex	type	native K build: LSR0101 unknown type `CpIndexState`	Wasm owner build: LSR0101 unknown type `CpIndexState`	0	-	-	-	-
+android/tool/vendor/engine/core-plan/session/owner.lsrk	CpSession	type	native K build: LSR0101 unknown type `CpSessionMeta`	Wasm owner build: LSR0101 unknown type `CpSessionMeta`	0	-	-	-	-
+android/tool/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+android/tool/vendor/plan/values/repro/import_owner.lsrk	PlanValuesProbe	direct	accepted	accepted	0	-	-	-	-
+apple/cursor.lsrk	AppleNames	type	native K build: LSR0101 unknown type `AppleIdentifier`	Wasm owner build: LSR0101 unknown type `AppleIdentifier`	0	-	-	-	-
+apple/development/history.lsrk	TicketHistory	direct	accepted	accepted	0	-	-	-	-
+apple/gestures/repro/event_loan.lsrk	GestureBatch	slice return	native K build: K line 8: a borrowed slice cannot escape an owner method	Wasm owner build: K line 8: a borrowed slice cannot escape an owner method	0	-	-	-	-
+apple/gestures/store.lsrk	AppleGestureStore	type	native K build: LSR0101 unknown type `AppleGestureLoan`	Wasm owner build: LSR0101 unknown type `AppleGestureLoan`	0	-	-	-	-
+apple/images/owner.lsrk	AimStore	type	native K build: LSR0101 unknown type `AimDimension`	Wasm owner build: LSR0101 unknown type `AimDimension`	0	-	-	-	-
+apple/inputs/vendor/apple/cursor.lsrk	AppleNames	type	native K build: LSR0101 unknown type `AppleIdentifier`	Wasm owner build: LSR0101 unknown type `AppleIdentifier`	0	-	-	-	-
+apple/origin/owner.lsrk	AoQueue	type	native K build: LSR0101 unknown type `AoArrival`	Wasm owner build: LSR0101 unknown type `AoArrival`	0	-	-	-	-
+apps/duo-lab/rust/vendor/logic/abi/owner.lsrk	LabiRecorders	type	native K build: LSR0101 unknown type `LabiSlot`	Wasm owner build: LSR0101 unknown type `LabiSlot`	0	-	-	-	-
+canvas-painter/dash/unit.lsrk	DashUnit	type	native K build: LSR0101 unknown type `gp_Verb`	Wasm owner build: LSR0101 unknown type `gp_Verb`	0	-	-	-	-
+contract/cli/vendor/layout/block/bands/index.lsrk	LbBands	type	native K build: LSR0101 unknown type `LbBandRect`	Wasm owner build: LSR0101 unknown type `LbBandRect`	0	-	-	-	-
+contract/cli/vendor/layout/grid/lanes/owner.lsrk	GdWaterfall	type	native K build: LSR0101 unknown type `GdLaneState`	Wasm owner build: LSR0101 unknown type `GdLaneState`	0	-	-	-	-
+contract/cli/vendor/layout/grid/names/owner.lsrk	GdNames	type	native K build: LSR0101 unknown type `GdEntry`	Wasm owner build: LSR0101 unknown type `GdEntry`	0	-	-	-	-
+contract/cli/vendor/layout/grid/place/owner.lsrk	GdPlacementCells	sibling	native K build: owner.lsrk: K line 1: contract/cli/vendor/layout/grid/place/coverage.lsrk: No such file or directory (os error 2)	Wasm owner build: owner.lsrk: K line 1: contract/cli/vendor/layout/grid/place/coverage.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+contract/cli/vendor/layout/grid/shared/baseline_owner.lsrk	GdBaselineMap	type	native K build: LSR0101 unknown type `GdBaselineCell`	Wasm owner build: LSR0101 unknown type `GdBaselineCell`	0	-	-	-	-
+contract/cli/vendor/layout/grid/sizing/owner.lsrk	GdSizing	type	native K build: LSR0101 unknown type `GdTrack`	Wasm owner build: LSR0101 unknown type `GdTrack`	0	-	-	-	-
+contract/cli/vendor/layout/grid/support/owner.lsrk	GdHolds	type	native K build: LSR0101 unknown type `GdHoldState`	Wasm owner build: LSR0101 unknown type `GdHoldState`	0	-	-	-	-
+contract/cli/vendor/layout/grid/tracks/owner.lsrk	GdTrackSession	type	native K build: LSR0101 unknown type `GdSpreadDraft`	Wasm owner build: LSR0101 unknown type `GdSpreadDraft`	0	-	-	-	-
+contract/lower/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+contract/lower/vendor/plan/values/repro/import_owner.lsrk	PlanValuesProbe	direct	accepted	accepted	0	-	-	-	-
+data/seam/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+engine/core-data/directory.lsrk	CdDirectory	direct	accepted	accepted	0	-	-	-	-
+engine/core-data/owner.lsrk	CdBook	type	native K build: LSR0101 unknown type `CdCharge`	Wasm owner build: LSR0101 unknown type `CdCharge`	0	-	-	-	-
+engine/core-data/vendor/engine/core/lead/column.lsrk	CorePagedColumn	type	native K build: LSR0101 unknown type `CoreColumnCell`	Wasm owner build: LSR0101 unknown type `CoreColumnCell`	0	-	-	-	-
+engine/core-data/vendor/engine/core/lead/window_storage.lsrk	CoreWindow2D	type	native K build: LSR0101 unknown type `CoreViewport`	Wasm owner build: LSR0101 unknown type `CoreViewport`	0	-	-	-	-
+engine/core-data/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+engine/core-engine/drawing/retained/head.lsrk	CeDrawingHead	sibling	native K build: head.lsrk: K line 2: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	Wasm owner build: head.lsrk: K line 2: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	1148	accepted	accepted	-	-
+engine/core-engine/drawing/retained/ledger.lsrk	CeDrawLedger	sibling	native K build: ledger.lsrk: K line 3: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	Wasm owner build: ledger.lsrk: K line 3: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+engine/core-engine/drawing/retained/payload.lsrk	CeDrawPayload	sibling	native K build: payload.lsrk: K line 3: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	Wasm owner build: payload.lsrk: K line 3: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	1148	accepted	accepted	-	-
+engine/core-engine/drawing/retained/registry.lsrk	CeDrawRegistry	identifier	native K build: LSR0102 unknown identifier `CE_DRAW_HEAD`	Wasm owner build: LSR0102 unknown identifier `CE_DRAW_HEAD`	0	-	-	-	-
+engine/core-engine/drawing/retained/roster.lsrk	CeDrawRoster	sibling	native K build: roster.lsrk: K line 2: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	Wasm owner build: roster.lsrk: K line 2: engine/core-engine/drawing/retained/canvas_store.lsrk: No such file or directory (os error 2)	1148	accepted	accepted	-	-
+engine/core-engine/input/command_store.lsrk	CeInputCommands	path	native K build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	1822	accepted	accepted	-	-
+engine/core-engine/input/holds.lsrk	CeInputHolds	path	native K build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	1443	accepted	accepted	-	-
+engine/core-engine/input/repro/host_commands.lsrk	CeInputFlightProbe	parameter	native K build: K line 4: owner methods take named values, slices or edit slices	Wasm owner build: K line 4: owner methods take named values, slices or edit slices	0	-	-	-	-
+engine/core-engine/input/repro/nested.lsrk	CeInputNestedProbe	local	native K build: unsupported persistent local __ko18_CeInputNestedProbe_state_row	Wasm owner build: unsupported persistent local __ko18_CeInputNestedProbe_state_row	0	-	-	-	-
+engine/core-engine/input/repro/submit.lsrk	CeInputReceiverProbe	type	native K build: LSR0101 unknown type `CeInputReceiverProbe`	Wasm owner build: LSR0101 unknown type `CeInputReceiverProbe`	0	-	-	-	-
+engine/core-engine/input/storage.lsrk	CeInputStorage	path	native K build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	3265	accepted	accepted	-	-
+engine/core-engine/projection/intrinsics.lsrk	CeProjectionSizes	direct	accepted	accepted	674	-	-	-	-
+engine/core-engine/projection/ledger.lsrk	CeProjectionEpoch	path	native K build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	3543	accepted	accepted	-	-
+engine/core-engine/publish/publish.lsrk	CePublishView	path	native K build: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	620	accepted	accepted	-	-
+engine/core-engine/publish/publisher.lsrk	CePublishQueue	path	native K build: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	703	accepted	accepted	-	-
+engine/core-engine/snapshot/mount.lsrk	CeSnapshotMount	path	native K build: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 1: expected a sibling .lsrk filename. Native K modules cannot import scripts	1841	accepted	accepted	-	-
+engine/core-layout/linemap.lsrk	ClLines	direct	accepted	accepted	0	-	-	-	-
+engine/core-layout/sizes.lsrk	ClSizes	direct	accepted	accepted	0	-	-	-	-
+engine/core-layout/vendor/engine/core/lead/column.lsrk	CorePagedColumn	type	native K build: LSR0101 unknown type `CoreColumnCell`	Wasm owner build: LSR0101 unknown type `CoreColumnCell`	0	-	-	-	-
+engine/core-layout/vendor/engine/core/lead/window_storage.lsrk	CoreWindow2D	type	native K build: LSR0101 unknown type `CoreViewport`	Wasm owner build: LSR0101 unknown type `CoreViewport`	0	-	-	-	-
+engine/core-layout/vendor/engine/core/storage/word_pool.lsrk	CoreWordPool	type	native K build: LSR0101 unknown type `CoreHandle`	Wasm owner build: LSR0101 unknown type `CoreHandle`	0	-	-	-	-
+engine/core-layout/vendor/layout/block/bands/index.lsrk	LbBands	type	native K build: LSR0101 unknown type `LbBandRect`	Wasm owner build: LSR0101 unknown type `LbBandRect`	0	-	-	-	-
+engine/core-layout/vendor/layout/grid/lanes/owner.lsrk	GdWaterfall	type	native K build: LSR0101 unknown type `GdLaneState`	Wasm owner build: LSR0101 unknown type `GdLaneState`	0	-	-	-	-
+engine/core-layout/vendor/layout/grid/names/owner.lsrk	GdNames	type	native K build: LSR0101 unknown type `GdEntry`	Wasm owner build: LSR0101 unknown type `GdEntry`	0	-	-	-	-
+engine/core-layout/vendor/layout/grid/place/owner.lsrk	GdPlacementCells	type	native K build: LSR0101 unknown type `GdCellStore`	Wasm owner build: LSR0101 unknown type `GdCellStore`	0	-	-	-	-
+engine/core-layout/vendor/layout/grid/sizing/owner.lsrk	GdSizing	type	native K build: LSR0101 unknown type `GdTrack`	Wasm owner build: LSR0101 unknown type `GdTrack`	0	-	-	-	-
+engine/core-layout/vendor/layout/grid/support/owner.lsrk	GdHolds	type	native K build: LSR0101 unknown type `GdHoldState`	Wasm owner build: LSR0101 unknown type `GdHoldState`	0	-	-	-	-
+engine/core-layout/vendor/layout/grid/tracks/owner.lsrk	GdTrackSession	type	native K build: LSR0101 unknown type `GdSpreadDraft`	Wasm owner build: LSR0101 unknown type `GdSpreadDraft`	0	-	-	-	-
+engine/core-layout/vendor/text/engine/core/owner.lsrk	TePartsOwner	type	native K build: LSR0101 unknown type `TePartRow`	Wasm owner build: LSR0101 unknown type `TePartRow`	0	-	-	-	-
+engine/core-layout/vendor/text/engine/core/scan_owner.lsrk	TeScanOwner	type	native K build: LSR0101 unknown type `TeScanWord`	Wasm owner build: LSR0101 unknown type `TeScanWord`	0	-	-	-	-
+engine/core-layout/vendor/text/engine/flow/item_owner.lsrk	TeItemsOwner	type	native K build: LSR0101 unknown type `TeStoreByte`	Wasm owner build: LSR0101 unknown type `TeStoreByte`	0	-	-	-	-
+engine/core-layout/vendor/text/engine/flow/owner.lsrk	TeFlowOwner	type	native K build: LSR0101 unknown type `TeFlowRaw`	Wasm owner build: LSR0101 unknown type `TeFlowRaw`	0	-	-	-	-
+engine/core-plan/index/owner.lsrk	CpSizeIndex	type	native K build: LSR0101 unknown type `CpIndexState`	Wasm owner build: LSR0101 unknown type `CpIndexState`	0	-	-	-	-
+engine/core-plan/links/plan_store.lsrk	CpLinksPlans	sibling	native K build: plan_store.lsrk: K line 7: engine/core-plan/links/plan_ref.lsrk: No such file or directory (os error 2)	Wasm owner build: plan_store.lsrk: K line 7: engine/core-plan/links/plan_ref.lsrk: No such file or directory (os error 2)	548	accepted	accepted	-	-
+engine/core-plan/rows/owner.lsrk	CpRowsIndex	type	native K build: LSR0101 unknown type `CpRowsRoot`	Wasm owner build: LSR0101 unknown type `CpRowsRoot`	0	-	-	-	-
+engine/core-plan/rows/patch.lsrk	CpRowsPatch	function	native K build: patch.lsrk:12: LSR0102 unknown K function `cp_rows_store_patch`	Wasm owner build: patch.lsrk:12: LSR0102 unknown K function `cp_rows_store_patch`	0	-	-	-	-
+engine/core-plan/rows/payload.lsrk	CpRowsPayload	function	native K build: payload.lsrk:10: LSR0102 unknown K function `cp_rows_receive`	Wasm owner build: payload.lsrk:10: LSR0102 unknown K function `cp_rows_receive`	0	-	-	-	-
+engine/core-plan/session/live_owner.lsrk	CpLiveStore	type	native K build: LSR0101 unknown type `CpLiveImage`	Wasm owner build: LSR0101 unknown type `CpLiveImage`	2427	accepted	accepted	-	-
+engine/core-plan/session/owner.lsrk	CpSession	type	native K build: LSR0101 unknown type `CpMountedRegion`	Wasm owner build: LSR0101 unknown type `CpMountedRegion`	2427	accepted	accepted	-	-
+engine/core-plan/session/timer_owner.lsrk	CpTimerStore	function	native K build: LSR0102 unknown K function `cp_session_timer_table`	Wasm owner build: LSR0102 unknown K function `cp_session_timer_table`	2427	accepted	accepted	-	-
+engine/core-plan/vendor/engine/core-data/owner.lsrk	CdBook	type	native K build: LSR0101 unknown type `CdCharge`	Wasm owner build: LSR0101 unknown type `CdCharge`	0	-	-	-	-
+engine/core-plan/vendor/engine/core/lead/column.lsrk	CorePagedColumn	type	native K build: LSR0101 unknown type `CoreColumnCell`	Wasm owner build: LSR0101 unknown type `CoreColumnCell`	0	-	-	-	-
+engine/core-plan/vendor/engine/core/lead/window_storage.lsrk	CoreWindow2D	type	native K build: LSR0101 unknown type `CoreViewport`	Wasm owner build: LSR0101 unknown type `CoreViewport`	0	-	-	-	-
+engine/core-plan/vendor/engine/core/storage/word_pool.lsrk	CoreWordPool	type	native K build: LSR0101 unknown type `CoreHandle`	Wasm owner build: LSR0101 unknown type `CoreHandle`	0	-	-	-	-
+engine/core-plan/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+engine/core-plan/windows/owner.lsrk	CpWindowsMounts	type	native K build: LSR0101 unknown type `CpWindowsEntry`	Wasm owner build: LSR0101 unknown type `CpWindowsEntry`	0	-	-	-	-
+engine/core/lead/column.lsrk	CorePagedColumn	type	native K build: LSR0101 unknown type `CoreColumnCell`	Wasm owner build: LSR0101 unknown type `CoreColumnCell`	343	native K build: expected a scalar or one of this owner's private messages (plain records are result-only)	Wasm owner build: expected a scalar or one of this owner's private messages (plain records are result-only)	accepted	accepted
+engine/core/lead/window_storage.lsrk	CoreWindow2D	type	native K build: LSR0101 unknown type `CoreViewport`	Wasm owner build: LSR0101 unknown type `CoreViewport`	0	-	-	-	-
+engine/core/oracle/adapter/index.lsrk	CoreIndexBridge	type	native K build: LSR0101 unknown type `CoreKeyedIndex`	Wasm owner build: LSR0101 unknown type `CoreKeyedIndex`	0	-	-	-	-
+engine/core/storage/word_pool.lsrk	CoreWordPool	type	native K build: LSR0101 unknown type `CoreHandle`	Wasm owner build: LSR0101 unknown type `CoreHandle`	0	-	-	-	-
+engine/origin-state/owner.lsrk	OsState	function	native K build: LSR0102 unknown K function `os_call`	Wasm owner build: LSR0102 unknown K function `os_call`	0	-	-	-	-
+engine/origin/vendor/engine/core-plan/index/owner.lsrk	CpSizeIndex	type	native K build: LSR0101 unknown type `CpIndexState`	Wasm owner build: LSR0101 unknown type `CpIndexState`	0	-	-	-	-
+engine/origin/vendor/engine/core-plan/session/owner.lsrk	CpSession	type	native K build: LSR0101 unknown type `CpSessionMeta`	Wasm owner build: LSR0101 unknown type `CpSessionMeta`	0	-	-	-	-
+engine/origin/vendor/engine/origin-state/owner.lsrk	OsState	function	native K build: LSR0102 unknown K function `os_call`	Wasm owner build: LSR0102 unknown K function `os_call`	0	-	-	-	-
+engine/origin/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/drawing/retained/head.lsrk	CeDrawingHead	direct	accepted	accepted	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/drawing/retained/ledger.lsrk	CeDrawLedger	direct	accepted	accepted	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/drawing/retained/payload.lsrk	CeDrawPayload	direct	accepted	accepted	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/input/holds.lsrk	CeInputHolds	direct	accepted	accepted	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/projection/intrinsics.lsrk	CeProjectionSizes	direct	accepted	accepted	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/publish/publisher.lsrk	CePublishQueue	function	native K build: publisher.lsrk:123: LSR0102 unknown K function `scene_table_bit`	Wasm owner build: publisher.lsrk:123: LSR0102 unknown K function `scene_table_bit`	0	-	-	-	-
+explore-engine/vendor/engine/core-engine/snapshot/mount.lsrk	CeProjection	path	native K build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	Wasm owner build: K line 2: expected a sibling .lsrk filename. Native K modules cannot import scripts	0	-	-	-	-
+explore-engine/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+game/2d/vendor/game/fx/owner.lsrk	FxStore	function	native K build: LSR0102 unknown K function `fx_words`	Wasm owner build: LSR0102 unknown K function `fx_words`	0	-	-	-	-
+game/3d/vendor/game/core/content/native_owner.lsrk	GcLiveSeal	type	native K build: LSR0101 unknown type `GcArgumentState`	Wasm owner build: LSR0101 unknown type `GcArgumentState`	0	-	-	-	-
+game/3d/vendor/game/core/views/layer.lsrk	GcViewsLayer	sibling	native K build: layer.lsrk: K line 4: game/3d/vendor/game/core/views/declaration.lsrk: No such file or directory (os error 2)	Wasm owner build: layer.lsrk: K line 4: game/3d/vendor/game/core/views/declaration.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/3d/vendor/game/core/views/snapshot.lsrk	GcViewsSnapshot	sibling	native K build: snapshot.lsrk: K line 2: game/3d/vendor/game/core/views/boxes.lsrk: No such file or directory (os error 2)	Wasm owner build: snapshot.lsrk: K line 2: game/3d/vendor/game/core/views/boxes.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/3d/vendor/game/core/world/break_owner.lsrk	GcBreakPage	sibling	native K build: break_owner.lsrk: K line 1: game/3d/vendor/game/core/world/fields.lsrk: No such file or directory (os error 2)	Wasm owner build: break_owner.lsrk: K line 1: game/3d/vendor/game/core/world/fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/3d/vendor/game/core/world/cell_owner.lsrk	GcResourceCells	type	native K build: LSR0101 unknown type `GcResourceCell`	Wasm owner build: LSR0101 unknown type `GcResourceCell`	0	-	-	-	-
+game/3d/vendor/game/core/world/column_owner.lsrk	GcStageDirectory	direct	accepted	accepted	0	-	-	-	-
+game/3d/vendor/game/core/world/guard_owner.lsrk	GcResourceGuards	function	native K build: LSR0102 unknown K function `gc_resource_open`	Wasm owner build: LSR0102 unknown K function `gc_resource_open`	0	-	-	-	-
+game/3d/vendor/game/core/world/list_owner.lsrk	GcResourceLists	function	native K build: LSR0102 unknown K function `gs_listed_slot`	Wasm owner build: LSR0102 unknown K function `gs_listed_slot`	0	-	-	-	-
+game/3d/vendor/game/core/world/scratch_owner.lsrk	GcScratchLoans	function	native K build: LSR0102 unknown K function `gc_scratch_epoch`	Wasm owner build: LSR0102 unknown K function `gc_scratch_epoch`	0	-	-	-	-
+game/3d/vendor/game/core/world/stage_owner.lsrk	GcStageKeys	function	native K build: LSR0102 unknown K function `gc_stage_admit`	Wasm owner build: LSR0102 unknown K function `gc_stage_admit`	0	-	-	-	-
+game/core/content/native_owner.lsrk	GcLiveSeal	type	native K build: LSR0101 unknown type `GcArgumentState`	Wasm owner build: LSR0101 unknown type `GcArgumentState`	670	accepted	accepted	-	-
+game/core/content/repro/sealed_owner.lsrk	GcSealedRoot	sibling	native K build: sealed_owner.lsrk: K line 1: game/core/content/repro/payload.lsrk: No such file or directory (os error 2)	Wasm owner build: sealed_owner.lsrk: K line 1: game/core/content/repro/payload.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/core/delivery/pending.lsrk	GcPending	type	native K build: LSR0101 unknown type `GcOutbox`	Wasm owner build: LSR0101 unknown type `GcOutbox`	289	accepted	accepted	-	-
+game/core/views/layer.lsrk	GcViewsLayer	sibling	native K build: layer.lsrk: K line 8: game/core/views/instance.lsrk: No such file or directory (os error 2)	Wasm owner build: layer.lsrk: K line 8: game/core/views/instance.lsrk: No such file or directory (os error 2)	1217	accepted	accepted	-	-
+game/core/views/scene.lsrk	GcViewsScene	provider	native K build: scene.lsrk: K line 2: presentation.lsrk: owner dependencies must contain only public records and imports	Wasm owner build: scene.lsrk: K line 2: presentation.lsrk: owner dependencies must contain only public records and imports	1374	accepted	accepted	-	-
+game/core/views/snapshot.lsrk	GcViewsSnapshot	sibling	native K build: snapshot.lsrk: K line 2: game/core/views/boxes.lsrk: No such file or directory (os error 2)	Wasm owner build: snapshot.lsrk: K line 2: game/core/views/boxes.lsrk: No such file or directory (os error 2)	157	accepted	accepted	-	-
+game/core/world/break_owner.lsrk	GcBreakPage	sibling	native K build: break_owner.lsrk: K line 1: game/core/world/fields.lsrk: No such file or directory (os error 2)	Wasm owner build: break_owner.lsrk: K line 1: game/core/world/fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/core/world/cell_owner.lsrk	GcResourceCells	type	native K build: LSR0101 unknown type `GcResourceCell`	Wasm owner build: LSR0101 unknown type `GcResourceCell`	0	-	-	-	-
+game/core/world/column_owner.lsrk	GcStageDirectory	direct	accepted	accepted	0	-	-	-	-
+game/core/world/guard_owner.lsrk	GcResourceGuards	function	native K build: LSR0102 unknown K function `gc_resource_open`	Wasm owner build: LSR0102 unknown K function `gc_resource_open`	0	-	-	-	-
+game/core/world/list_owner.lsrk	GcResourceLists	function	native K build: LSR0102 unknown K function `gs_listed_slot`	Wasm owner build: LSR0102 unknown K function `gs_listed_slot`	0	-	-	-	-
+game/core/world/scratch_owner.lsrk	GcScratchLoans	function	native K build: LSR0102 unknown K function `gc_scratch_epoch`	Wasm owner build: LSR0102 unknown K function `gc_scratch_epoch`	0	-	-	-	-
+game/core/world/stage_owner.lsrk	GcStageKeys	function	native K build: LSR0102 unknown K function `gc_stage_admit`	Wasm owner build: LSR0102 unknown K function `gc_stage_admit`	0	-	-	-	-
+game/fx/owner.lsrk	FxStore	function	native K build: owner.lsrk:14: LSR0102 unknown K function `fx_install`	Wasm owner build: owner.lsrk:14: LSR0102 unknown K function `fx_install`	0	-	-	-	-
+game/physics/3d/vendor/game/core/content/native_owner.lsrk	GcLiveSeal	type	native K build: LSR0101 unknown type `GcArgumentState`	Wasm owner build: LSR0101 unknown type `GcArgumentState`	0	-	-	-	-
+game/physics/3d/vendor/game/core/views/layer.lsrk	GcViewsLayer	sibling	native K build: layer.lsrk: K line 4: game/physics/3d/vendor/game/core/views/declaration.lsrk: No such file or directory (os error 2)	Wasm owner build: layer.lsrk: K line 4: game/physics/3d/vendor/game/core/views/declaration.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/physics/3d/vendor/game/core/views/snapshot.lsrk	GcViewsSnapshot	sibling	native K build: snapshot.lsrk: K line 2: game/physics/3d/vendor/game/core/views/boxes.lsrk: No such file or directory (os error 2)	Wasm owner build: snapshot.lsrk: K line 2: game/physics/3d/vendor/game/core/views/boxes.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/break_owner.lsrk	GcBreakPage	sibling	native K build: break_owner.lsrk: K line 1: game/physics/3d/vendor/game/core/world/fields.lsrk: No such file or directory (os error 2)	Wasm owner build: break_owner.lsrk: K line 1: game/physics/3d/vendor/game/core/world/fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/cell_owner.lsrk	GcResourceCells	type	native K build: LSR0101 unknown type `GcResourceCell`	Wasm owner build: LSR0101 unknown type `GcResourceCell`	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/column_owner.lsrk	GcStageDirectory	direct	accepted	accepted	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/guard_owner.lsrk	GcResourceGuards	function	native K build: LSR0102 unknown K function `gc_resource_open`	Wasm owner build: LSR0102 unknown K function `gc_resource_open`	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/list_owner.lsrk	GcResourceLists	function	native K build: LSR0102 unknown K function `gs_listed_slot`	Wasm owner build: LSR0102 unknown K function `gs_listed_slot`	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/scratch_owner.lsrk	GcScratchLoans	function	native K build: LSR0102 unknown K function `gc_scratch_epoch`	Wasm owner build: LSR0102 unknown K function `gc_scratch_epoch`	0	-	-	-	-
+game/physics/3d/vendor/game/core/world/stage_owner.lsrk	GcStageKeys	function	native K build: LSR0102 unknown K function `gc_stage_admit`	Wasm owner build: LSR0102 unknown K function `gc_stage_admit`	0	-	-	-	-
+game/physics/core/vendor/game/core/world/break_owner.lsrk	GcBreakPage	sibling	native K build: break_owner.lsrk: K line 1: game/physics/core/vendor/game/core/world/fields.lsrk: No such file or directory (os error 2)	Wasm owner build: break_owner.lsrk: K line 1: game/physics/core/vendor/game/core/world/fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/physics/core/vendor/game/core/world/cell_owner.lsrk	GcResourceCells	type	native K build: LSR0101 unknown type `GcResourceCell`	Wasm owner build: LSR0101 unknown type `GcResourceCell`	0	-	-	-	-
+game/physics/core/vendor/game/core/world/column_owner.lsrk	GcStageDirectory	direct	accepted	accepted	0	-	-	-	-
+game/physics/core/vendor/game/core/world/guard_owner.lsrk	GcResourceGuards	function	native K build: LSR0102 unknown K function `gc_resource_open`	Wasm owner build: LSR0102 unknown K function `gc_resource_open`	0	-	-	-	-
+game/physics/core/vendor/game/core/world/list_owner.lsrk	GcResourceLists	function	native K build: LSR0102 unknown K function `gs_listed_slot`	Wasm owner build: LSR0102 unknown K function `gs_listed_slot`	0	-	-	-	-
+game/physics/core/vendor/game/core/world/scratch_owner.lsrk	GcScratchLoans	function	native K build: LSR0102 unknown K function `gc_scratch_epoch`	Wasm owner build: LSR0102 unknown K function `gc_scratch_epoch`	0	-	-	-	-
+game/physics/core/vendor/game/core/world/stage_owner.lsrk	GcStageKeys	function	native K build: LSR0102 unknown K function `gc_stage_admit`	Wasm owner build: LSR0102 unknown K function `gc_stage_admit`	0	-	-	-	-
+game/scenario/vendor/core/content/native_owner.lsrk	GcLiveSeal	type	native K build: LSR0101 unknown type `GcArgumentState`	Wasm owner build: LSR0101 unknown type `GcArgumentState`	0	-	-	-	-
+game/scenario/vendor/core/views/layer.lsrk	GcViewsLayer	sibling	native K build: layer.lsrk: K line 4: game/scenario/vendor/core/views/declaration.lsrk: No such file or directory (os error 2)	Wasm owner build: layer.lsrk: K line 4: game/scenario/vendor/core/views/declaration.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/scenario/vendor/core/views/snapshot.lsrk	GcViewsSnapshot	sibling	native K build: snapshot.lsrk: K line 2: game/scenario/vendor/core/views/boxes.lsrk: No such file or directory (os error 2)	Wasm owner build: snapshot.lsrk: K line 2: game/scenario/vendor/core/views/boxes.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/scenario/vendor/core/world/break_owner.lsrk	GcBreakPage	sibling	native K build: break_owner.lsrk: K line 1: game/scenario/vendor/core/world/fields.lsrk: No such file or directory (os error 2)	Wasm owner build: break_owner.lsrk: K line 1: game/scenario/vendor/core/world/fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+game/scenario/vendor/core/world/cell_owner.lsrk	GcResourceCells	type	native K build: LSR0101 unknown type `GcResourceCell`	Wasm owner build: LSR0101 unknown type `GcResourceCell`	0	-	-	-	-
+game/scenario/vendor/core/world/column_owner.lsrk	GcStageDirectory	direct	accepted	accepted	0	-	-	-	-
+game/scenario/vendor/core/world/guard_owner.lsrk	GcResourceGuards	function	native K build: LSR0102 unknown K function `gc_resource_open`	Wasm owner build: LSR0102 unknown K function `gc_resource_open`	0	-	-	-	-
+game/scenario/vendor/core/world/list_owner.lsrk	GcResourceLists	function	native K build: LSR0102 unknown K function `gs_listed_slot`	Wasm owner build: LSR0102 unknown K function `gs_listed_slot`	0	-	-	-	-
+game/scenario/vendor/core/world/scratch_owner.lsrk	GcScratchLoans	function	native K build: LSR0102 unknown K function `gc_scratch_epoch`	Wasm owner build: LSR0102 unknown K function `gc_scratch_epoch`	0	-	-	-	-
+game/scenario/vendor/core/world/stage_owner.lsrk	GcStageKeys	function	native K build: LSR0102 unknown K function `gc_stage_admit`	Wasm owner build: LSR0102 unknown K function `gc_stage_admit`	0	-	-	-	-
+game/store/base/owner.lsrk	GsWork	type	native K build: LSR0101 unknown type `GsColumnCounters`	Wasm owner build: LSR0101 unknown type `GsColumnCounters`	0	-	-	-	-
+game/store/base/page/directory_owner.lsrk	GsSlots	function	native K build: LSR0102 unknown K function `gs_slots_resize`	Wasm owner build: LSR0102 unknown K function `gs_slots_resize`	0	-	-	-	-
+game/store/base/page/owner.lsrk	GsSlab	function	native K build: LSR0102 unknown K function `gs_page_alloc`	Wasm owner build: LSR0102 unknown K function `gs_page_alloc`	0	-	-	-	-
+game/store/holds/owner.lsrk	GsHolds	type	native K build: LSR0101 unknown type `GsHold`	Wasm owner build: LSR0101 unknown type `GsHold`	0	-	-	-	-
+gpu/vulkan/oracle/adapter/slots_owner.lsrk	GvSlots	type	native K build: LSR0101 unknown type `GvSlot`	Wasm owner build: LSR0101 unknown type `GvSlot`	0	-	-	-	-
+host/linux/vendor/engine/core-plan/index/owner.lsrk	CpSizeIndex	type	native K build: LSR0101 unknown type `CpIndexState`	Wasm owner build: LSR0101 unknown type `CpIndexState`	0	-	-	-	-
+host/linux/vendor/engine/core-plan/session/owner.lsrk	CpSession	type	native K build: LSR0101 unknown type `CpSessionMeta`	Wasm owner build: LSR0101 unknown type `CpSessionMeta`	0	-	-	-	-
+host/linux/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+host/linux/vendor/plan/values/repro/import_owner.lsrk	PlanValuesProbe	direct	accepted	accepted	0	-	-	-	-
+js/api/owner.lsrk	JaSession	type	native K build: LSR0101 unknown type `PlanBytes`	Wasm owner build: LSR0101 unknown type `PlanBytes`	0	-	-	-	-
+js/ibex/vendor/js/api/owner.lsrk	JaSession	type	native K build: LSR0101 unknown type `PlanBytes`	Wasm owner build: LSR0101 unknown type `PlanBytes`	0	-	-	-	-
+layout/api/text/oracle/owner.lsrk	LaTextStorage	function	native K build: LSR0102 unknown K function `la_text_offer`	Wasm owner build: LSR0102 unknown K function `la_text_offer`	0	-	-	-	-
+layout/api/text/repro/shaper_view.lsrk	Paragraph	slice return	native K build: K line 3: a borrowed slice cannot escape an owner method	Wasm owner build: K line 3: a borrowed slice cannot escape an owner method	0	-	-	-	-
+layout/block/bands/index.lsrk	LbBands	type	native K build: LSR0101 unknown type `LbBandRect`	Wasm owner build: LSR0101 unknown type `LbBandRect`	0	-	-	-	-
+layout/block/vendor/text/engine/core/owner.lsrk	TePartsOwner	type	native K build: LSR0101 unknown type `TePartRow`	Wasm owner build: LSR0101 unknown type `TePartRow`	0	-	-	-	-
+layout/block/vendor/text/engine/core/scan_owner.lsrk	TeScanOwner	type	native K build: LSR0101 unknown type `TeScanWord`	Wasm owner build: LSR0101 unknown type `TeScanWord`	0	-	-	-	-
+layout/block/vendor/text/engine/flow/item_owner.lsrk	TeItemsOwner	type	native K build: LSR0101 unknown type `TeStoreByte`	Wasm owner build: LSR0101 unknown type `TeStoreByte`	0	-	-	-	-
+layout/block/vendor/text/engine/flow/owner.lsrk	TeFlowOwner	type	native K build: LSR0101 unknown type `TeFlowRaw`	Wasm owner build: LSR0101 unknown type `TeFlowRaw`	0	-	-	-	-
+layout/columns/owner.lsrk	LcSolver	type	native K build: LSR0101 unknown type `LcStyle`	Wasm owner build: LSR0101 unknown type `LcStyle`	0	-	-	-	-
+layout/columns/vendor/layout/block/bands/index.lsrk	LbBands	type	native K build: LSR0101 unknown type `LbBandRect`	Wasm owner build: LSR0101 unknown type `LbBandRect`	0	-	-	-	-
+layout/corpus/frames/measurements.lsrk	LcMeasurements	identifier	native K build: LSR0102 unknown identifier `LA_DISPLAY_FLEX`	Wasm owner build: LSR0102 unknown identifier `LA_DISPLAY_FLEX`	0	-	-	-	-
+layout/corpus/vendor/layout/columns/owner.lsrk	LcSolver	type	native K build: LSR0101 unknown type `LcStyle`	Wasm owner build: LSR0101 unknown type `LcStyle`	0	-	-	-	-
+layout/flex/vendor/layout/block/bands/index.lsrk	LbBands	type	native K build: LSR0101 unknown type `LbBandRect`	Wasm owner build: LSR0101 unknown type `LbBandRect`	0	-	-	-	-
+layout/grid/lanes/oracle/signed-owner.lsrk	Depth	direct	accepted	accepted	0	-	-	-	-
+layout/grid/lanes/owner.lsrk	GdWaterfall	type	native K build: LSR0101 unknown type `GdLaneState`	Wasm owner build: LSR0101 unknown type `GdLaneState`	0	-	-	-	-
+layout/grid/names/owner.lsrk	GdNames	type	native K build: LSR0101 unknown type `GdEntry`	Wasm owner build: LSR0101 unknown type `GdEntry`	0	-	-	-	-
+layout/grid/place/owner.lsrk	GdPlacementCells	sibling	native K build: owner.lsrk: K line 1: layout/grid/place/coverage.lsrk: No such file or directory (os error 2)	Wasm owner build: owner.lsrk: K line 1: layout/grid/place/coverage.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+layout/grid/shared/baseline_owner.lsrk	GdBaselineMap	type	native K build: LSR0101 unknown type `GdBaselineCell`	Wasm owner build: LSR0101 unknown type `GdBaselineCell`	0	-	-	-	-
+layout/grid/sizing/owner.lsrk	GdSizing	type	native K build: LSR0101 unknown type `GdTrack`	Wasm owner build: LSR0101 unknown type `GdTrack`	0	-	-	-	-
+layout/grid/support/owner.lsrk	GdHolds	type	native K build: LSR0101 unknown type `GdHoldState`	Wasm owner build: LSR0101 unknown type `GdHoldState`	0	-	-	-	-
+layout/grid/tracks/owner.lsrk	GdTrackSession	type	native K build: LSR0101 unknown type `GdSpreadDraft`	Wasm owner build: LSR0101 unknown type `GdSpreadDraft`	0	-	-	-	-
+loader/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+logic/abi/owner.lsrk	LabiRecorders	type	native K build: LSR0101 unknown type `LabiSlot`	Wasm owner build: LSR0101 unknown type `LabiSlot`	0	-	-	-	-
+modules/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/door/repro/borrowed.lsrk	DoorSnapshots	slice return	native K build: K line 3: a borrowed slice cannot escape an owner method	Wasm owner build: K line 3: a borrowed slice cannot escape an owner method	0	-	-	-	-
+modules/door/repro/generic.lsrk	DoorStream	type	native K build: LSR0101 unknown type `T`	Wasm owner build: LSR0101 unknown type `T`	0	-	-	-	-
+modules/door/repro/probe.lsrk	DoorStore	direct	accepted	accepted	0	-	-	-	-
+modules/doubles/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/auth-session/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/auth-session/vendor/doubles/vendor/door/owner.lsrk	DoorStore	type	native K build: LSR0101 unknown type `DoorRow`	Wasm owner build: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/auth-session/vendor/local-server/vendor/door/owner.lsrk	DoorStore	type	native K build: LSR0101 unknown type `DoorRow`	Wasm owner build: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/background/vendor/door/owner.lsrk	DoorStore	type	native K build: LSR0101 unknown type `DoorRow`	Wasm owner build: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/keyboard/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/keyboard/vendor/doubles/vendor/door/owner.lsrk	DoorStore	type	native K build: LSR0101 unknown type `DoorRow`	Wasm owner build: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/local-auth/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/local-auth/vendor/doubles/vendor/door/owner.lsrk	DoorStore	type	native K build: LSR0101 unknown type `DoorRow`	Wasm owner build: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/local-auth/vendor/secrets/owner.lsrk	SecRecords	type	native K build: LSR0101 unknown type `SecRow`	Wasm owner build: LSR0101 unknown type `SecRow`	0	-	-	-	-
+modules/packages/local-server/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/notifications/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+modules/packages/oauth/vendor/door/owner.lsrk	DoorStore	type	native K build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	Wasm owner build: owner.lsrk:2: LSR0101 unknown type `DoorRow`	0	-	-	-	-
+plan/builder/oracle/adapter/owner.lsrk	PlanConstruction	type	native K build: LSR0101 unknown type `PlanBuilder`	Wasm owner build: LSR0101 unknown type `PlanBuilder`	0	-	-	-	-
+plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+plan/oracle/adapter/owner.lsrk	PlanBridge	type	native K build: LSR0101 unknown type `PlanStrings`	Wasm owner build: LSR0101 unknown type `PlanStrings`	0	-	-	-	-
+plan/values/oracle/adapter/owner.lsrk	PlanValuesStore	type	native K build: LSR0101 unknown type `PlanValuesSlot`	Wasm owner build: LSR0101 unknown type `PlanValuesSlot`	0	-	-	-	-
+plan/values/repro/import_owner.lsrk	PlanValuesProbe	direct	accepted	accepted	0	-	-	-	-
+sdui/server/vendor/plan/code/owner.lsrk	PlanCodeAssembler	type	native K build: LSR0101 unknown type `PlanCodePatch`	Wasm owner build: LSR0101 unknown type `PlanCodePatch`	0	-	-	-	-
+sdui/server/vendor/plan/values/repro/import_owner.lsrk	PlanValuesProbe	direct	accepted	accepted	0	-	-	-	-
+secrets/owner.lsrk	SecRecords	type	native K build: LSR0101 unknown type `SecRow`	Wasm owner build: LSR0101 unknown type `SecRow`	0	-	-	-	-
+secrets/repro/owner.lsrk	SecRows	direct	accepted	accepted	0	-	-	-	-
+semantics/vm-extract/owner.lsrk	VmMachine	type	native K build: LSR0101 unknown type `VmState`	Wasm owner build: LSR0101 unknown type `VmState`	0	-	-	-	-
+session/resident/tickets.lsrk	SesResidentIndex	direct	accepted	accepted	0	-	-	-	-
+session/transport/client.lsrk	SesTransportLine	sibling	native K build: client.lsrk: K line 2: session/transport/text.lsrk: No such file or directory (os error 2)	Wasm owner build: client.lsrk: K line 2: session/transport/text.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+store/api/native/backing.lsrk	SapiBacking	direct	accepted	accepted	0	-	-	-	-
+store/collection-host/owner.lsrk	ChQueue	type	native K build: LSR0101 unknown type `ChNode`	Wasm owner build: LSR0101 unknown type `ChNode`	0	-	-	-	-
+store/collection-host/repro/websession.lsrk	WebSession	direct	accepted	accepted	0	-	-	-	-
+store/collection-host/vendor/api/native/backing.lsrk	SapiBacking	direct	accepted	accepted	0	-	-	-	-
+store/collection-host/vendor/collection/point.lsrk	ColWrites	type	native K build: LSR0101 unknown type `ColEntry`	Wasm owner build: LSR0101 unknown type `ColEntry`	0	-	-	-	-
+store/collection-host/vendor/collection/spans.lsrk	ColSpans	type	native K build: LSR0101 unknown type `ColSpan`	Wasm owner build: LSR0101 unknown type `ColSpan`	0	-	-	-	-
+store/collection/point.lsrk	ColWrites	type	native K build: LSR0101 unknown type `ColEntry`	Wasm owner build: LSR0101 unknown type `ColEntry`	0	-	-	-	-
+store/collection/spans.lsrk	ColSpans	type	native K build: LSR0101 unknown type `ColSpan`	Wasm owner build: LSR0101 unknown type `ColSpan`	0	-	-	-	-
+store/collection/vendor/api/native/backing.lsrk	SapiBacking	direct	accepted	accepted	0	-	-	-	-
+store/file-host/vendor/api/native/backing.lsrk	SapiBacking	direct	accepted	accepted	0	-	-	-	-
+text/android/jni/bridge.lsrk	TaJni	function	native K build: LSR0102 unknown K function `ta_decode`	Wasm owner build: LSR0102 unknown K function `ta_decode`	0	-	-	-	-
+text/android/session.lsrk	TaSession	function	native K build: LSR0102 unknown K function `ta_fill`	Wasm owner build: LSR0102 unknown K function `ta_fill`	0	-	-	-	-
+text/coretext/repro/owner.lsrk	Catalogue	slice return	native K build: K line 5: a borrowed slice cannot escape an owner method	Wasm owner build: K line 5: a borrowed slice cannot escape an owner method	0	-	-	-	-
+text/coretext/repro/packet.lsrk	Directory	arena method	native K build: LSR0107 unknown Arena method `as_slice`	Wasm owner build: LSR0107 unknown Arena method `as_slice`	0	-	-	-	-
+text/coretext/repro/window.lsrk	Window	record input	native K build: expected a scalar or one of this owner's private messages (plain records are result-only)	Wasm owner build: expected a scalar or one of this owner's private messages (plain records are result-only)	0	-	-	-	-
+text/coretext/session.lsrk	CtSession	direct	accepted	accepted	0	-	-	-	-
+text/engine/core/owner.lsrk	TePartsOwner	type	native K build: LSR0101 unknown type `TePartRow`	Wasm owner build: LSR0101 unknown type `TePartRow`	0	-	-	-	-
+text/engine/core/scan_owner.lsrk	TeScanOwner	type	native K build: LSR0101 unknown type `TeScanWord`	Wasm owner build: LSR0101 unknown type `TeScanWord`	0	-	-	-	-
+text/engine/flow/item_owner.lsrk	TeItemsOwner	type	native K build: LSR0101 unknown type `TeStoreByte`	Wasm owner build: LSR0101 unknown type `TeStoreByte`	0	-	-	-	-
+text/engine/flow/owner.lsrk	TeFlowOwner	type	native K build: LSR0101 unknown type `TeFlowRaw`	Wasm owner build: LSR0101 unknown type `TeFlowRaw`	0	-	-	-	-
+text/engine/oracle/imports/owned.lsrk	Example	direct	accepted	accepted	0	-	-	-	-
+text/engine/oracle/limits/length.lsrk	LengthProbe	direct	accepted	accepted	0	-	-	-	-
+web/active/active_store.lsrk	WebActiveStore	sibling	native K build: active_store.lsrk: K line 1: web/active/active_fields.lsrk: No such file or directory (os error 2)	Wasm owner build: active_store.lsrk: K line 1: web/active/active_fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+web/active/reply_store.lsrk	WebReplyStore	sibling	native K build: reply_store.lsrk: K line 1: web/active/reply_fields.lsrk: No such file or directory (os error 2)	Wasm owner build: reply_store.lsrk: K line 1: web/active/reply_fields.lsrk: No such file or directory (os error 2)	0	-	-	-	-
+web/design/imports.lsrk	WebDesignImports	direct	accepted	accepted	0	-	-	-	-
+web/design/repro/source_borrow.lsrk	DesignSources	slice return	native K build: K line 4: a borrowed slice cannot escape an owner method	Wasm owner build: K line 4: a borrowed slice cannot escape an owner method	0	-	-	-	-
+web/design/storage.lsrk	WebDesignLog	type	native K build: LSR0101 unknown type `WebDesignRoute`	Wasm owner build: LSR0101 unknown type `WebDesignRoute`	0	-	-	-	-
+web/design/styles.lsrk	WebDesignStyles	direct	accepted	accepted	0	-	-	-	-
