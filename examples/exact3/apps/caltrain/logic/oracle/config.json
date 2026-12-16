@@ -1,0 +1,22 @@
+{
+  "name": "caltrain-logic",
+  "pre": [
+    "vendor/base/text",
+    "vendor/abi/types",
+    "vendor/abi/header",
+    "vendor/base/libm/integral",
+    "vendor/base/libm/remainder",
+    "vendor/base/libm/power",
+    "vendor/base/libm/fused",
+    "vendor/base/libm/cube",
+    "vendor/base/libm/trig",
+    "vendor/data/wire",
+    "vendor/data/math",
+    "vendor/data/schedule",
+    "vendor/data/widget",
+    "vendor/data/value",
+    "vendor/data/map",
+    "vendor/data/lib"
+  ],
+  "entry": "cl_export"
+}
