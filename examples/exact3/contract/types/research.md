@@ -1696,3 +1696,45 @@ implementation at depths 0, 14, 15 and 128 and on failed child
 inference. Require the exact same memo, including absent parents,
 on both targets. A stack abstraction alone cannot recover the
 allocation cost of repeated type materialization.
+
+## Record imports and the joined build on compiler 3214567e
+
+[observed] In the [import experiment](oracle/imports.json) two K
+consumers per set agreed on all 237 fields across 53 public
+record definitions. A shared arena accepted edits by a sibling.
+The [reduced cases](BLOCKERS.md#friction) still reject an imported
+handle argument, a sum argument and duplicate imported names.
+A public Wasm entry taking an arena fails even when an internal
+K call with that argument succeeds. Preserve the original modules
+and restrict host visibility in the generated root.
+
+[observed] The [cold builds](oracle/fleet-build.json) include
+the complete integration checkout at aa4e82d684f and a crate
+archive with the additional checker inputs. Both passed on both
+targets. The source sets and loads differ. The single timings
+measure compilation only. The comparison with optimized Rust
+above remains the basis for retaining the shipping checker.
+
+### Draft sub-RFC for qualified record imports
+
+[inferred] Allow a caller to qualify an imported name by its
+defining module. Keep the declaration identity through aliases
+and reject passing a record from a different declaration even if
+the field widths agree. Test the two CtSignature declarations
+in one client, then exchange their arguments and require a type
+error before code generation. Repeat for CtExpansion. Compare
+layouts, field round trips and generated calls against today's
+separate clients. Keep the separate clients if qualification
+needs runtime tagging or changes the public layout.
+
+### Draft sub-RFC for selecting Wasm exports
+
+[inferred] Let a root module choose host exports explicitly while
+retaining public K calls for other K modules. Keep the existing
+host rules for each selected function. A caller must retain its
+arena across an internal call, and selecting either arena entry
+for export must still fail. Test both outcomes with the reduced
+arena example, inspect the Wasm export table and compare the
+same checked calls with the private functions staged today.
+The current staging rule suffices unless the new spelling removes
+the source rewrite without weakening any loan or export check.

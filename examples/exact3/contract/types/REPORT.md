@@ -2253,3 +2253,28 @@ seconds. Its 13 groups plus Plan, route, branch and expansion
 inputs produced the native library and Wasm module. Lean approved
 8,828 sites per target and retained 7,597 checks. This measures
 compilation only. The driver coverage and adoption blockers stand.
+
+### Clean integration build on December 15
+
+A new local clone of `port/exact3` at `aa4e82d684f` passed
+`./check.sh build` in **181.29 seconds**. The 20:55 Pacific
+fetch and merge confirmed the same integration head. Git status
+was empty before and after the run. The command started at
+20:54:17 Pacific with load averages of 38.41, 42.36 and 53.11.
+The timer excludes the checkout and the status checks. The
+20-minute limit applies to the build command.
+
+| Source | Seconds | Maximum RSS in bytes | Lean approved per target | Checks retained per target |
+|---|---:|---:|---:|---:|
+| Integration clone aa4e82d684f | 181.29 | 441,450,496 | 8,601 | 7,515 |
+| Lane archive 4082f0746b | 144.49 | 414,793,728 | 8,828 | 7,597 |
+
+Both runs used fresh caches and exited zero. Each built nine
+native providers and joined all 13 groups in dependency order
+on native and wasm32. Neither run executed tests or built Rust.
+The [build record](oracle/fleet-build.json) gives the pins, times,
+script and artifact hashes. After timing, `ar -t` read both
+libraries and `WebAssembly.validate` accepted both Wasm modules.
+The lane graph includes the additional checker inputs described
+above. These single runs establish the build budget for each
+revision. They do not measure a change in checker performance.

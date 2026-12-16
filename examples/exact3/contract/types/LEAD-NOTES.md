@@ -664,3 +664,13 @@ named CtSignature are separate K types. Use the declaration from
 shared/signatures.lsrk only for the signature service. The flat
 assembler qualifies that service type and the expansion input
 type in scratch. No group has a pending request under For the lead.
+
+## December 15, 20:55 Pacific
+
+The local merge was current at aa4e82d684f. A clean clone of
+that revision passed `./check.sh build` in 181.29 seconds with
+empty caches. Both native and wasm32 included all 13 groups and
+passed Lean. The [build record](oracle/fleet-build.json) also
+covers the expanded lane graph. No group needs a change to
+compile. The driver still needs the contract-syntax operations
+listed in [NEEDS.md](NEEDS.md).

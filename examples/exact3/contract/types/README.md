@@ -442,6 +442,11 @@ reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
 ar with the compiler selected by K_PIN. Run the script from any directory.
 
+The [clean build record](oracle/fleet-build.json) lists the integration
+and lane revisions, compiler and checker hashes, timings, memory
+and Lean counts. The [report](REPORT.md#clean-integration-build-on-december-15)
+describes which inputs each build includes.
+
 In the repository, compare every base copy to the newest published
 snapshot by content. In an archive, compare the nine copies to
 SHA-256 digests from 007. The six modules in use are identical in
