@@ -206,12 +206,19 @@ pub fn cases() {
                         2 => run::<2>(a, b, c, d, l, h, state),
                         3 => exact::try_rows(a, b, c, d, l, h, state).unwrap(),
                         4 => portable::try_rows(a, b, c, d, l, h, state).unwrap(),
+                        #[cfg(feature = "proved_reverse")]
+                        6 => super::prior::try_rows(a, b, c, d, l, h, state).unwrap(),
                         _ => replay::try_rows(a, b, c, d, l, h, state).unwrap(),
                     }
                 };
                 let mut want = initial();
                 let ret = tests(&mut want, 0);
-                for mode in 1..=5 {
+                let implementations = if cfg!(feature = "proved_reverse") {
+                    6
+                } else {
+                    5
+                };
+                for mode in 1..=implementations {
                     let mut actual = initial();
                     assert_eq!(tests(&mut actual, mode), ret);
                     assert_eq!(actual, want, "{mode} {lo} {hi}");

@@ -213,7 +213,7 @@ def compile_engines(root, w, libs, broad=False):
         print("built",name,flush=True)
 
 
-def link(w, libs, order, broad=False, sweep=False):
+def link(w, libs, order, broad=False, sweep=False, proved_reverse=False):
     cmd = FLAGS + ["-C", "lto=fat", "-L", f"dependency={libs['ibex_aot'].parent}", "-L", "."]
     if order == "memory":
         cmd += ["--cfg", 'feature="memory"']
@@ -226,6 +226,8 @@ def link(w, libs, order, broad=False, sweep=False):
         cmd += ["-l", "static=" + n]
     for f in ("walk_checks.rs","walk.rs"):
         shutil.copy(HERE/f,w)
+    if proved_reverse:
+        cmd += ["--cfg", 'feature="proved_reverse"']
     if sweep:
         shutil.copy(HERE/"sweep_compare.rs", w)
         cmd += ["--cfg",'feature="sweep"',"-C","link-arg=call.o","-C","link-arg=reference.o"]

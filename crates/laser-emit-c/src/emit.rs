@@ -214,6 +214,7 @@ pub(crate) struct CEmitter<'a> {
     bindings: Option<BTreeMap<&'a str, ImportAbi<'a>>>,
     pub(crate) module: &'a IrModule,
     pub(crate) asm_bodies: BTreeMap<String, crate::assembly::NativeBody>,
+    pub(crate) check_reverse_exports: bool,
     pub(crate) prefix_output: Option<(FnId, LocalId)>,
     pub(crate) guard_ranges: bool,
     pub(crate) range_sites: Vec<u32>,
@@ -297,6 +298,7 @@ impl<'a> CEmitter<'a> {
             bindings: None,
             unbound: None,
             asm_bodies: BTreeMap::new(),
+            check_reverse_exports: false,
             prefix_output: None,
             guard_ranges: false,
             range_sites: Vec::new(),
@@ -733,7 +735,10 @@ impl<'a> CEmitter<'a> {
                 Ty::SlabView(id) => self.module.record(id).layout_kind != LayoutKind::SlabIbslV1,
                 _ => false,
             });
-        if f.export_abi && (self.opts.force_all_checks || ordinary_rows) {
+        // @ref LLP 0046.042#revision — selecting a loop can reorder
+        // loads across stores. Check the disjoint-edit assumption at
+        // the foreign boundary even with a verified caller mask.
+        if f.export_abi && (self.opts.force_all_checks || ordinary_rows || self.check_reverse_exports) {
             self.emit_export_disjointness_checks(f);
         }
 

@@ -384,3 +384,126 @@ pub fn use_pair(n:u64)->u64:
         assert!(log.contains("cannot apply --inline-record"), "{log}");
     }
 }
+
+// @ref LLP 0046.042#revision — run the caller against a third,
+// scalar oracle. Invalid spans reach the private implementation.
+const REVERSE: &str = include_str!("../../../../examples/direct/reverse.lsrk");
+
+#[test]
+fn reverse_results_and_edits_survive_caller_elision() {
+    let t = Trial::new("reverse-result");
+    t.write("entry.lsrk", REVERSE);
+    t.write(
+        "driver.c",
+        r#"#include "entry.h"
+#include <string.h>
+#include <assert.h>
+int main(void) {
+    uint64_t data[21], want[21];
+    for(unsigned lo=0; lo<=20; ++lo) for(unsigned hi=0; hi<=20; ++hi)
+    for(unsigned seed=0; seed<19; ++seed) for(unsigned high=0; high<=1; ++high) {
+        for(unsigned j=0; j<21; ++j) {
+            uint64_t top=high ? UINT64_C(0x83f6c19400000000)*(j+1) : 0;
+            data[j]=want[j]=top|((j*31u + seed*23u) & 15);
+        }
+        uint64_t first=seed|(high ? UINT64_C(0x890acfe000000000) : 0);
+        uint64_t second=(73+seed)|(high ? UINT64_C(0xe93afcb000000000) : 0);
+        uint64_t a=first, b=second, result=0;
+        if(lo<=hi && hi<=19 && (hi-lo)%4==0) {
+            for(unsigned end=hi;end>lo;end-=4) {
+                uint64_t *r=&want[1+end-4];
+                a=r[0]=(r[0]^a)|r[2];
+                b=r[1]=(r[1]^b)|r[3];
+            }
+        }
+        uint64_t j=a&255;
+        if(j<19) b^=want[1+j];
+        assert(laser_pick((LaserMutSliceU64){data+1,19},lo,hi,first,second,&result)==0);
+        assert(result==b && memcmp(want,data,sizeof(data))==0);
+    }
+    uint64_t result=0;
+    data[0]=11;
+    assert(laser_pick((LaserMutSliceU64){data,19},0,4,1,2,data)==LASER_TRAP_CONTRACT);
+    assert(data[0]==11);
+    assert(!laser_pick((LaserMutSliceU64){0,0},0,0,1,2,&result) && result==2);
+    assert(!laser_pick((LaserMutSliceU64){0,0},0,UINT32_MAX,1,2,&result) && result==2);
+    return 0;
+}
+"#,
+    );
+    for (dir, flags) in [
+        ("plain", &["--portable-blocks"][..]),
+        ("proved", &["--prove-asm"]),
+        ("forced", &["--prove-asm", "--force-all-checks"]),
+    ] {
+        let report = build(&t, dir, flags);
+        let read = |d: &str, file: &str| fs::read_to_string(t.0.join(d).join(file)).unwrap();
+        for file in ["portable.json", "portable.lsrw"] {
+            assert_eq!(read("plain", file), read(dir, file));
+        }
+        if dir != "plain" {
+            assert!(report.contains(r#""evidence":"reverse_call_model""#));
+            assert!(report.contains(r#""caller_verified":false,"linked_verified":false"#));
+            assert!(read(dir, "selection.lean").contains("Laser.Reverse.Claim reverse0"));
+            let c = read(dir, "entry.c");
+            assert_eq!(c.contains("return LASER_TRAP_BOUNDS;"), dir == "forced");
+        }
+        t.run(
+            "clang",
+            &[
+                "-O3",
+                &format!("-I{dir}"),
+                "driver.c",
+                &format!("{dir}/lib.a"),
+                "-o",
+                "go",
+            ],
+            true,
+        );
+        t.run("./go", &[], true);
+    }
+}
+
+#[test]
+fn reverse_batches_bind_every_alternative() {
+    let t = Trial::new("reverse-bind");
+    let src = format!("{REVERSE}\n{RAW}");
+    t.write("entry.lsrk", &src);
+    let report = build(&t, "mixed", &["--prove-asm"]);
+    assert!(report.contains("Laser.Machine.result2_"));
+    let report = build(&t, "only", &["--prove-asm", "--asm-only", "update"]);
+    assert!(report.contains(r#""portable":["twice","again"]"#));
+    assert!(!report.contains("Laser.Machine.result1_"));
+    let report = build(&t, "others", &["--prove-asm", "--asm-only", "twice"]);
+    assert!(report.contains(r#""portable":["update","again"]"#));
+    assert!(
+        !fs::read_to_string(t.0.join("others/selection.lean"))
+            .unwrap()
+            .contains("namespace Laser.Reverse")
+    );
+    for name in ["twice", "update"] {
+        t.run(
+            LASER,
+            &["query", "machine", "entry.lsrk", name, "--json"],
+            true,
+        );
+    }
+    for flag in [
+        &["--prove-asm", "--inline-record", "update"][..],
+        &["--prove-asm", "--pilot-fuel", "20"],
+    ] {
+        fail(&t, flag);
+    }
+    for (old, new) in [
+        ("while i>lo", "while i>lo+4"),
+        ("q=data[i+1]", "q=data[i]"),
+        ("stp q0, q3", "stp q3, q0"),
+        ("subs x1", "sub x1"),
+        ("fixed \"add x0, x0, x0\" \"ret\"", "\"mov {out}, {x}\""),
+    ] {
+        let bad = src.replacen(old, new, 1);
+        assert_ne!(bad, src);
+        t.write("entry.lsrk", &bad);
+        fail(&t, &["--prove-asm", "--asm-only", "again"]);
+    }
+}

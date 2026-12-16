@@ -12,6 +12,7 @@ use std::{collections::BTreeMap, fmt::Write};
 
 mod decode;
 mod portable;
+pub(crate) mod proof;
 #[cfg(test)]
 mod tests;
 
@@ -126,6 +127,31 @@ pub(crate) fn validate<'a>(
     Ok(row)
 }
 
+// @ref LLP 0046.042#revision — render and prove from the same ordered
+// mapping. The proof checks every index against the canonical ABI.
+struct Bridge {
+    columns: Vec<usize>,
+    lo: usize,
+    hi: usize,
+    args: Vec<usize>,
+    outputs: Vec<usize>,
+    stride: usize,
+}
+
+impl Bridge {
+    fn new(spec: &ReverseLoop) -> Self {
+        let n = spec.edits().len();
+        Self {
+            columns: (0..n).collect(),
+            lo: n,
+            hi: n + 1,
+            args: (n + 2..n + 2 + spec.lanes()).collect(),
+            outputs: (0..spec.lanes()).collect(),
+            stride: 4,
+        }
+    }
+}
+
 pub(crate) fn render(
     m: &IrModule,
     f: &IrFunction,
@@ -139,7 +165,7 @@ pub(crate) fn render(
     {
         return Err("invalid or colliding reverse leaf symbol".into());
     }
-    let n = spec.edits().len();
+    let bridge = Bridge::new(spec);
     let pairs = spec.lanes() / 2;
     let mut prelude = String::from(crate::machine::TARGET_CHECK);
     let mut types = spec
@@ -186,36 +212,30 @@ __asm__(
     )
     .unwrap();
     let arg = |i: usize| format!("l_{}", f.params[i].0);
-    let (lo, hi) = (arg(n), arg(n + 1));
+    let (lo, hi) = (arg(bridge.lo), arg(bridge.hi));
     let mut body = format!("    {sym}_state result = {{0}};\n");
-    for i in 0..spec.lanes() {
-        writeln!(
-            body,
-            "    result.v[{}][{}] = {};",
-            i / 2,
-            i % 2,
-            arg(n + 2 + i)
-        )
-        .unwrap();
+    for (i, &slot) in bridge.args.iter().enumerate() {
+        writeln!(body, "    result.v[{}][{}] = {};", i / 2, i % 2, arg(slot)).unwrap();
     }
     let mut valid = vec![format!("{lo} <= {hi}")];
     let mut actual = vec![];
-    for i in 0..n {
+    for &i in &bridge.columns {
         let c = arg(i);
         valid.push(format!("{hi} <= {c}.len"));
         actual.push(format!("({hi} ? {c}.ptr + {hi} : {c}.ptr)"));
     }
-    valid.push(format!("(({hi} - {lo}) & 3u) == 0"));
+    let stride = bridge.stride;
+    valid.push(format!("(({hi} - {lo}) & {}u) == 0", stride - 1));
     let valid = valid.join(" && ");
     let actual = actual.join(", ");
-    writeln!(body,"    if ({valid}) {{\n        result = {sym}({actual}, (uint64_t)(({hi} - {lo}) / 4u), result);\n    }}").unwrap();
-    for i in 0..spec.lanes() {
+    writeln!(body,"    if ({valid}) {{\n        result = {sym}({actual}, (uint64_t)(({hi} - {lo}) / {stride}u), result);\n    }}").unwrap();
+    for (i, &lane) in bridge.outputs.iter().enumerate() {
         writeln!(
             body,
             "    out_ret->{} = result.v[{}][{}];",
             c_field(row, i),
-            i / 2,
-            i % 2
+            lane / 2,
+            lane % 2
         )
         .unwrap();
     }

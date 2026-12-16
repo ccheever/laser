@@ -248,7 +248,7 @@ pub fn emit_proved_assembly(
     if let Some(name) = record && proof.portable().iter().any(|n| n == name) {
         return Err(format!("cannot apply --inline-record to assembly function {name}"));
     }
-    let (m, variants) = proof.inputs();
+    let (m, variants) = proof.inputs()?;
     render(m, variants, "arm64", false, opts, record, Some(proof))
 }
 
@@ -296,13 +296,16 @@ fn render(
             .find(|f| f.name == v.function())
             .ok_or("no matching assembly function")?;
         let row = if let Some(spec) = v.reverse() {
-            if check || proof.is_some() {
-                return Err("reverse requires --asm and separate comparison buffers".into());
+            if check {
+                return Err("reverse requires separate comparison buffers".into());
             }
             Some(crate::reverse::validate(m, f, v, spec)?)
         } else if let Some(leaf) = v.fixed() {
             crate::machine::validate(m, f, v, leaf)?
         } else {
+            if proof.is_some() {
+                return Err("unmodeled instruction in proved assembly".into());
+            }
             validate(f, v)?;
             None
         };
@@ -347,6 +350,7 @@ fn render(
     } else {
         format!("// Laser K {mode} assembly for {arch}, outside portable verification.\n")
     };
+    e.check_reverse_exports = proof.is_some_and(|p| p.check_reverse_exports);
     e.asm_bodies = native_bodies;
     write!(
         e.c,

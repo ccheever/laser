@@ -448,11 +448,48 @@ Quote every instruction and both labels individually on that line.
   compares the typed K step and the decoded step, including stores.
   It may reject algebraically equivalent expressions.
 
-Ordinary builds run portable K. Selection is **trusted**. Machine
+Ordinary builds run portable K. `--asm` is **trusted**. Machine
 query reports `symbolic_step`, `proved: false` and `linked: false`.
 The caller must supply valid storage with exclusive edits. Read-only
 columns can overlap. Empty valid input takes the zero-count exit.
 Use separate buffers to compare the implementations. Instrumented
-fuel, `--check-asm` and `--prove-asm` are unsupported for this mode.
+fuel and `--check-asm` are unsupported for reverse loops.
 See [LLP 0046.041](../../llp/0046.041-closed-reverse-loops.rfc.md#assessment)
 for linked inspection, the model proof and the cost of the caller.
+
+### Check a whole reverse call
+
+Use `--prove-asm` to keep verified bounds in the caller.
+The [small example](reverse.lsrk) returns a pair in v0 and
+uses it to select an edited word. Use a new directory for
+each build.
+
+```sh
+out=$(mktemp -d)
+for mode in portable-blocks prove-asm
+do
+  target/release/laser build examples/direct/reverse.lsrk --release \
+    --"$mode" --emit-abi "$out/$mode" --static-lib "$out/$mode/libpick.a" --json
+done
+cmp "$out/portable-blocks/portable.lsrw" "$out/prove-asm/portable.lsrw"
+cmp "$out/portable-blocks/portable.json" "$out/prove-asm/portable.json"
+(cd lean/LaserCheck && lean -DwarningAsError=true "$out/prove-asm/selection.lean")
+```
+
+Both modes validate every declared alternative and check overlaps
+at ordinary C exports in modules declaring a reverse loop. The
+portable control runs K. The selected build requires Lean to
+check the portable module and the modeled call for each chosen
+alternative. `--asm-only` can select a subset by name. A failed
+selection fails the build. `--force-all-checks` keeps the same
+proof and forces runtime checks in the remaining K. The selected
+body still uses an explicit range guard.
+
+`selection.json` reports `reverse_call_model` with the words,
+edit modes, state lanes, count register and displaced portable
+sites. `selection.lean` is the replayable proof. The modeled
+countdown, edits and results are checked under assumptions about
+valid storage, extraction and target instruction semantics.
+`caller_verified` and `linked_verified` stay false. The native
+bridge and linked application still require inspection.
+See [LLP 0046.042](../../llp/0046.042-reverse-selection.rfc.md).

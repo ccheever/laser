@@ -49,11 +49,15 @@ def alternate(source):
     return re.sub(r'([qv])([4567])\b', lambda m:m[1]+str(int(m[2])+12),source)
 
 
-def build(w):
+def build(w, proved=False):
     carry=walk.carry_sources()
     src=grouped((HERE/"carry.lsrk").read_text(),(HERE/"sweep.lsrk").read_text())
+    if proved:
+        # LLP 0046.042. All four functions now request no_alloc.
+        src=src.replace("  facets no_gc, fuel\n","  facets no_gc, fuel\n  certify no_alloc\n")
+        require(src.count("certify no_alloc")==4,"certification coverage")
     sources=dict(plain=carry["plain"],carry=carry["carry"],portable=src,
-                 exact=src,replay=alternate(src),prior=walk.variants()["carry"])
+                 exact=src,replay=alternate(src),prior=src if proved else walk.variants()["carry"])
     packets={}
     for name,text in sources.items():
         code=w/"walk.lsrk"
@@ -62,22 +66,41 @@ def build(w):
         lib="lib"+name+".a"
         args=[LASER,"build",code,"--release","--symbol-prefix",name+"_",
               "--emit-abi",out,"--static-lib",out/lib,"--json"]
-        if name in ("exact","replay"):
-            args+=["--asm"]
+        if name in ("exact","replay") or (proved and name=="prior"):
+            args+=["--prove-asm" if proved else "--asm"]
+            if name=="prior":
+                args+=["--force-all-checks"]
             p=json.loads(subprocess.check_output([LASER,"query","machine",code,"sweep","--json"]))
             require(p["evidence"]=="symbolic_step" and not p["proved"] and not p["linked"],"evidence")
             packets[name]=p["words"]
         elif name=="portable":
             # Match the selected build's forced checks. The ordinary
             # unsplit comparison uses its regular release profile.
-            args+=["--force-all-checks"]
+            args+=["--portable-blocks" if proved else "--force-all-checks"]
         report=json.loads(subprocess.check_output(args,text=True))
-        if name in packets:
+        if proved and name in packets:
+            sel,=report["assembly"]["selections"]
+            require(report["verification_mode"]=="lean4+machine-model"
+                    and sel["evidence"]=="reverse_call_model"
+                    and sel["words"]==packets[name]
+                    and sel["displaced_sites"]==list(range(37))
+                    and report["force_all_checks"]==(name=="prior")
+                    and not (report["linked_verified"] or report["caller_verified"]),"reverse evidence")
+            require(report["checks_elided"]== (0 if name=="prior" else 61),"caller mask")
+            for f in ("portable.lsrw","portable.json"):
+                if name!="replay":
+                    require((out/f).read_bytes()==(w/"portable"/f).read_bytes(),f)
+            print("proved",name,report["proof_ms"],report["elapsed_ms"],flush=True)
+        elif name in packets:
             require(report["assembly"]==dict(target="arm64",mode="trusted",functions=["sweep"]),"selection")
         print("built", name, report["checks_emitted"],(out/lib).stat().st_size,flush=True)
         (out/lib).rename(w/lib)
         (out/"walk.rs").rename(w/(name+".rs"))
     require(packets["exact"]!=packets["replay"], "distinct schedules")
+    if proved:
+        require(packets["exact"]==packets["prior"],"mask control changed words")
+        require((w/"prior/selection.lean").read_bytes()==(w/"exact/selection.lean").read_bytes(),
+                "mask control changed proof")
     subprocess.run(["clang","-c",HERE/"sweep_reference.s","-o",w/"reference.o"],check=True)
     return packets
 
@@ -154,6 +177,13 @@ int main(void) {
     LaserSliceU64 defs={d,9}, uses={d+1,9};
     LaserMutSliceU64 incoming={i,9}, after={a,9}, state={s,8};
     State r={0};
+    // Real C export guards must precede every write, including
+    // overlaps invisible to the private machine interface.
+    LaserMutSliceU64 shifted={d+1,9};
+    assert(exact_try_rows(defs,uses,incoming,incoming,1,9,state,&ok)==LASER_TRAP_CONTRACT);
+    assert(exact_try_rows(defs,uses,incoming,shifted,1,9,state,&ok)==LASER_TRAP_CONTRACT);
+    assert(exact_try_rows(defs,uses,incoming,after,1,9,state,&s[1])==LASER_TRAP_CONTRACT);
+    assert(ok==9 && !writes && s[1]==2);
     assert(!exact_sweep(defs,uses,incoming,after,1,4,1,2,4,8,16,32,64,128,&r));
     assert(r.x==64 && r.y==128 && !i[0] && !a[0]);
     assert(!exact_try_rows(defs,uses,incoming,after,1,4,state,&ok));
@@ -305,7 +335,7 @@ def run(args,w):
         subprocess.run([libs["ibex3c"],root/f"bench/apps/{app}.tsx","-o",image],check=True)
         apps.append(image)
     walk.check_model()
-    packets=build(w)
+    packets=build(w,args.proved)
     witness(w)
     shapes(w)
     subprocess.run(["clang","-O3","-std=c11","-c",HERE/"sweep_call.c","-o",w/"call.o"],check=True)
@@ -313,12 +343,16 @@ def run(args,w):
     walk.check_fallback(root,w,libs,apps)
     layouts={}
     for order in ("memory","normal","reverse"):
-        exe=walk.link(w,libs,order,True,True)
+        exe=walk.link(w,libs,order,True,True,args.proved)
         layouts[order]=walk.inspect(exe,None)+linked(exe,packets)
         subprocess.run([exe,"check",*apps],check=True)
         if order=="memory":
             walk.memory(exe,apps,86)
-    require(all(a!=b for a,b in zip(layouts["normal"],layouts["reverse"])),"stationary solver or leaf")
+    # The forced control shares a static library position in both
+    # images. Require movement for every primary solver and leaf.
+    n=len(layouts["normal"])-int(args.proved)
+    require(all(a!=b for a,b in zip(layouts["normal"][:n],layouts["reverse"][:n])),
+            "stationary solver or leaf")
     check_proof(w,packets)
     walk.measure(w,apps,86,args.csv)
     if args.lengths:
@@ -328,6 +362,7 @@ def run(args,w):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ibex",type=Path)
+    parser.add_argument("--proved",action="store_true")
     parser.add_argument("--csv",type=Path)
     parser.add_argument("--lengths",type=Path)
     with tempfile.TemporaryDirectory() as wd:

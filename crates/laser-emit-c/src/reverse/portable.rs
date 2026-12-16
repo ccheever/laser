@@ -186,6 +186,13 @@ pub(super) fn step(f: &IrFunction, spec: &ReverseLoop, terms: &mut Terms) -> Res
     };
     let mut written = vec![[false; 4]; n];
     for s in body {
+        // @ref LLP 0046.042#revision — after the decrement no
+        // instruction can change the bounds or redirect a column.
+        if let S::Let { dst, .. } | S::Assign { dst, .. } | S::SliceLoad { dst, .. } = s
+            && (*dst == *iv || f.params.contains(dst))
+        {
+            return Err("reverse step changes a cursor or parameter".into());
+        }
         match s {
             S::SliceLoad {
                 dst, slice, index, ..
@@ -193,7 +200,7 @@ pub(super) fn step(f: &IrFunction, spec: &ReverseLoop, terms: &mut Terms) -> Res
                 let (c, j) = address(slice, index)?;
                 env[dst.0 as usize] = Some(step.columns[c][j]);
             }
-            S::Let { dst, value: v, .. } | S::Assign { dst, value: v, .. } if dst != iv => {
+            S::Let { dst, value: v, .. } | S::Assign { dst, value: v, .. } => {
                 env[dst.0 as usize] = Some(value(v, &env, terms)?);
             }
             S::SliceStore {

@@ -342,3 +342,19 @@ has no allocation certificate or whole-machine proof.
 solver as the experimental control. The cost of validation,
 discovering runs and moving state between runs warrants a
 separate integrated comparison before choosing a threshold.
+
+## Proved reverse selection
+
+[observed] [LLP 0046.042](0046.042-reverse-selection.rfc.md#measurements)
+compares guarded, proved selection against the same 17 instructions
+with all checks forced. Retaining caller proofs saved 13–15% of
+solver time on both graphs. Ordinary unsplit K remained faster.
+With construction and conversion the selected liveness routine
+used 17–18% less time than the original Rust rebuild and 12–15%
+more than compact Rust. Analysis used 6–7% more than compact Rust.
+Peak tracked liveness storage remained 98,400 bytes. Emission
+parity is unresolved.
+
+[inferred] Keep production Rust and the unsplit release control.
+Test continuous register state across a join and compare the cost
+of validation at the internal and exported boundaries separately.

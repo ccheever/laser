@@ -747,3 +747,32 @@ K forcing all checks (`checked`) and grouped release K (`grouped`).
 12 reference/candidate pairs of batch nanoseconds for one process.
 See [LLP 0046.041](../../../llp/0046.041-closed-reverse-loops.rfc.md#measurements)
 for placement, uncertainty and limits.
+
+## Checked reverse calls
+
+[LLP 0046.042](../../../llp/0046.042-reverse-selection.rfc.md)
+uses the preceding toolchain and graph pair. The tests also run
+a separate [proof replay](sweep_replay.py) with changes to the
+instructions, wrapper mapping and portable computation.
+
+```sh
+out=$(mktemp -d)
+python3 -B examples/ibex3/bytecode/sweep_replay.py
+python3 -B examples/ibex3/bytecode/sweep.py "$IBEX" --proved \
+  --csv "$out/proved.csv" --lengths "$out/proved-lengths.csv"
+```
+
+In [the new graph pairs](proved.csv), the split module requests
+`no_alloc` in all four functions. `portable` uses `--portable-blocks`.
+`exact` and `replay` select the two schedules with `--prove-asm`.
+The `prior` slot is now the same proved 17 words with
+`--force-all-checks`. `rows_mask` compares selected to forced in
+place of the earlier `rows_broad`. `rows_words` compares selected
+to the verified split K control. All four check disjoint mutable
+ranges at the C boundary. Regular unsplit K uses its ordinary
+release ABI contract. The Rust controls use exclusive references.
+[Memory observations](proved-memory.csv) use the same allocator
+as before. [Length trials](proved-lengths.csv) use the proved
+candidate and the same controls and batch sizes as the earlier
+length trial. Its `grouped` control is a regular release build,
+distinct from the guarded portable control in the graph pairs.

@@ -188,8 +188,10 @@ fn main() {
             ("rows_second", exact as Solver, replay as Solver),
             #[cfg(feature = "sweep")]
             ("rows_unsplit", carry as Solver, exact as Solver),
-            #[cfg(feature = "broad")]
+            #[cfg(all(feature = "broad", not(feature = "proved_reverse")))]
             ("rows_broad", prior as Solver, carry as Solver),
+            #[cfg(feature = "proved_reverse")]
+            ("rows_mask", prior as Solver, exact as Solver),
             #[cfg(feature = "broad")]
             ("rows_body", carry as Solver, portable as Solver),
             ("rows_noise", flat as Solver, flat as Solver),

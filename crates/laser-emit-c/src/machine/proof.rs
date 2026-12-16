@@ -56,7 +56,13 @@ theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
 #print axioms result@INDEX@_@TAG@
 "#;
 
+pub struct ReverseEvidence {
+    pub edits: Vec<bool>,
+    pub displaced: Vec<u32>,
+}
+
 pub struct Selection {
+    pub reverse: Option<ReverseEvidence>,
     pub function: String,
     pub words: Vec<u32>,
     pub guarded_sites: Vec<u32>,
@@ -70,9 +76,13 @@ pub struct Selection {
 
 // @ref LLP 0046.025#revision — validate the complete declaration
 // set even if all implementations will use portable K.
+enum Kind<'a> {
+    Fixed(&'a laser_syntax::compact::MachineLeaf),
+    Reverse(&'a laser_syntax::compact::ReverseLoop),
+}
 struct Block<'a> {
     variant: &'a AsmVariant,
-    leaf: &'a laser_syntax::compact::MachineLeaf,
+    kind: Kind<'a>,
     function: &'a laser_ir::IrFunction,
     row: Option<&'a laser_ir::RecordDef>,
 }
@@ -110,15 +120,12 @@ fn declarations<'a>(
                 }
         })
     {
-        return Err("expected a standalone module with 1–32 Arm64 fixed bodies and only no_alloc certificates".into());
+        return Err("expected a standalone module with 1–32 Arm64 machine bodies and only no_alloc certificates".into());
     }
     let mut names = BTreeSet::new();
     let mut result = Vec::new();
     for variant in variants {
         let name = variant.function();
-        let leaf = variant
-            .fixed()
-            .ok_or("expected fixed or block instructions")?;
         if variant.arch() != "arm64" || !names.insert(name) {
             return Err("expected one Arm64 machine body per selection".into());
         }
@@ -127,14 +134,25 @@ fn declarations<'a>(
             .iter()
             .find(|f| f.name == name)
             .ok_or("unknown selection")?;
-        let reserved = format!("__k_fixed_{name}");
+        let (kind, row, reserved) = match (variant.fixed(), variant.reverse()) {
+            (Some(leaf), None) => (
+                Kind::Fixed(leaf),
+                validate(module, f, variant, leaf)?,
+                format!("__k_fixed_{name}"),
+            ),
+            (None, Some(spec)) => (
+                Kind::Reverse(spec),
+                Some(crate::reverse::validate(module, f, variant, spec)?),
+                format!("__k_reverse_{name}"),
+            ),
+            _ => return Err("expected fixed, block or reverse instructions".into()),
+        };
         if module.functions.iter().any(|g| g.name == reserved) {
             return Err("fixed symbol collision".into());
         }
-        let row = validate(module, f, variant, leaf)?;
         result.push(Block {
             variant,
-            leaf,
+            kind,
             function: f,
             row,
         });
@@ -149,16 +167,17 @@ pub fn emit_portable_blocks(
 ) -> Result<crate::EmittedBundle, String> {
     crate::assembly::standalone(module.module(), &opts)?;
     blocks(module)?;
-    let mut result = if let Some(name) = record {
+    let mut emitter = crate::emit::CEmitter::new(module.module(), opts);
+    emitter.check_reverse_exports = module.variants().iter().any(|v| v.reverse().is_some());
+    if let Some(name) = record {
         if module.variants().iter().any(|v| v.function() == name) {
             return Err(format!(
                 "cannot apply --inline-record to assembly function {name}"
             ));
         }
-        crate::emit_named_record(module.module(), name, opts)
-    } else {
-        crate::try_emit_module(module.module(), opts)
-    }?;
+        crate::inline_records::apply_named(&mut emitter, name)?;
+    }
+    let mut result = emitter.try_finish(&[])?;
     result.c_source.push('\n');
     result.c_source.push_str(super::TARGET_CHECK);
     Ok(result)
@@ -167,6 +186,7 @@ pub fn emit_portable_blocks(
 pub struct Proved<'a> {
     module: &'a IrModule,
     variants: Vec<AsmVariant>,
+    pub(crate) check_reverse_exports: bool,
     portable: Vec<String>,
     script: String,
     reports: String,
@@ -181,6 +201,7 @@ impl<'a> Proved<'a> {
         digest: fn(&[u8]) -> String,
     ) -> Result<Self, String> {
         let all = blocks(module)?;
+        let check_reverse_exports = module.variants().iter().any(|v| v.reverse().is_some());
         let source_digest = digest(module.source().as_bytes());
         let mut requested = BTreeSet::new();
         if let Some(names) = only {
@@ -195,9 +216,14 @@ impl<'a> Proved<'a> {
                 }
             }
         }
+        let portable_ids = [
+            digest(module.ir_hash().as_bytes()),
+            digest(module.witness().as_bytes()),
+            digest(module.verdict().as_bytes()),
+        ];
         let module = module.module();
         let valid = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
-        if !valid(&source_digest) {
+        if !valid(&source_digest) || portable_ids.iter().any(|s| !valid(s)) {
             return Err("invalid selection identity".into());
         }
         let version = PIN
@@ -210,21 +236,26 @@ impl<'a> Proved<'a> {
         let mut loops = false;
         let mut maximum = false;
         let mut projection = false;
+        let (mut fixed, mut reverse) = (false, false);
         for block in &all {
             if only.is_some() && !requested.contains(block.function.name.as_str()) {
                 continue;
             }
+            let Kind::Fixed(leaf) = block.kind else {
+                reverse = true;
+                continue;
+            };
+            fixed = true;
             loops |= block
                 .function
                 .body
                 .iter()
                 .any(|s| matches!(s, IrStmt::ForCounted { .. }));
-            projection |= block
-                .leaf
+            projection |= leaf
                 .output_registers()
                 .iter()
                 .any(|r| matches!(r, laser_syntax::compact::MachineLocation::Lane(..)));
-            for &(_, word) in block.leaf.code() {
+            for &(_, word) in leaf.code() {
                 loops |= word & 0xfffffc00 == 0x4e205800;
                 maximum |= word & 0xfffffc00 == 0x6e30a800;
                 projection |= matches!(word & 0xfffffc00, 0x4e083c00 | 0x4e183c00)
@@ -244,7 +275,27 @@ impl<'a> Proved<'a> {
         let proof = PROOF
             .replace("@LOOP@", if loops { LOOP_PROOF } else { "" })
             .replace("@MAXIMUM@", if maximum { ", peak_lt" } else { "" });
-        let mut script = String::from(MODEL);
+        // @ref LLP 0046.042#revision — one Lean run per selected
+        // batch. Include the counted decoder only when actually used.
+        let mut script = String::new();
+        if fixed {
+            script.push_str(MODEL);
+        }
+        if reverse {
+            let model = crate::reverse::proof::MODEL;
+            if fixed {
+                let (_, body) = model
+                    .split_once("namespace Laser.Reverse")
+                    .ok_or("missing reverse model")?;
+                script.push_str("\nnamespace Laser.Reverse");
+                script.push_str(body);
+            } else {
+                script.push_str(model);
+            }
+            script.push_str(&format!(
+                "\n-- Portable identities {portable_ids:?}, release, no instrumented fuel\n"
+            ));
+        }
         if loops {
             script.push_str(counts)
         }
@@ -254,14 +305,19 @@ impl<'a> Proved<'a> {
         if projection {
             script.push_str(lanes)
         }
-        script.push_str(&format!("\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"));
+        let claim = if fixed {
+            CLAIM
+        } else {
+            "\nnamespace Laser.Machine\n"
+        };
+        script.push_str(&format!("\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{claim}"));
         let mut selections = Vec::new();
         let mut variants = Vec::new();
         let mut portable = Vec::new();
         for (index, block) in all.into_iter().enumerate() {
             let Block {
                 variant,
-                leaf,
+                kind,
                 function: f,
                 row,
             } = block;
@@ -279,6 +335,13 @@ impl<'a> Proved<'a> {
             }
             variants.push(variant.clone());
             let i = selections.len();
+            let leaf = match kind {
+                Kind::Reverse(spec) => {
+                    selections.push(crate::reverse::proof::packet(i, &mut script, f, spec)?);
+                    continue;
+                }
+                Kind::Fixed(leaf) => leaf,
+            };
             let bytes = leaf.read_bytes();
             let layout = leaf
                 .layout()
@@ -359,6 +422,7 @@ impl<'a> Proved<'a> {
                     .replace("@FINISH@", finish),
             );
             selections.push(Selection {
+                reverse: None,
                 function: name.into(),
                 words,
                 guarded_sites,
@@ -384,6 +448,7 @@ impl<'a> Proved<'a> {
         Ok(Self {
             module,
             variants,
+            check_reverse_exports,
             portable,
             script,
             reports,
@@ -391,8 +456,27 @@ impl<'a> Proved<'a> {
         })
     }
 
-    pub(crate) fn inputs(&self) -> (&IrModule, &[AsmVariant]) {
-        (self.module, &self.variants)
+    pub(crate) fn inputs(&self) -> Result<(&IrModule, &[AsmVariant]), String> {
+        if self.variants.len() != self.selections.len() {
+            return Err("missing machine proof".into());
+        }
+        for (v, s) in self.variants.iter().zip(&self.selections) {
+            let bound = match (v.fixed(), v.reverse(), &s.reverse) {
+                (Some(leaf), None, None) => {
+                    leaf.code().iter().map(|x| x.1).eq(s.words.iter().copied())
+                }
+                (None, Some(spec), Some(e)) => {
+                    spec.words() == s.words
+                        && spec.edits() == e.edits
+                        && spec.lanes() == s.outputs.len()
+                }
+                _ => false,
+            };
+            if v.function() != s.function || !bound {
+                return Err("selected body differs from machine proof".into());
+            }
+        }
+        Ok((self.module, &self.variants))
     }
     pub fn portable(&self) -> &[String] {
         &self.portable

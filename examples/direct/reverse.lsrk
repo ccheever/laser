@@ -1,0 +1,38 @@
+// @ref LLP 0046.042#revision — observe a read after an edit and
+// an index derived from the returned vector across the call.
+record PairState:
+  p:u64
+  q:u64
+
+fn update(edit data:Slice[u64],lo,hi:u32,a,b:u64)->PairState:
+  unsafe asm arm64 reverse "cbz x1, done" "row:" "ldp q2, q3, [x0, #-32]!" "eor v0.16b, v2.16b, v0.16b" "orr v0.16b, v0.16b, v3.16b" "stp q0, q3, [x0]" "subs x1, x1, #1" "b.ne row" "done:" "ret"
+  facets no_gc, fuel
+  certify no_alloc
+  if lo>hi: return PairState(p:a,q:b)
+  if hi>data.len: return PairState(p:a,q:b)
+  if ((hi-lo)&3)!=0: return PairState(p:a,q:b)
+  var p=a
+  var q=b
+  var i=hi
+  while i>lo:
+    i=i-4
+    let m=(data[i]^p)|data[i+2]
+    data[i]=m
+    p=data[i]
+    let n=(data[i+1]^q)|data[i+3]
+    data[i+1]=n
+    q=data[i+1]
+    let x=data[i+2]
+    data[i+2]=x
+    let y=data[i+3]
+    data[i+3]=y
+  return PairState(p:,q:)
+
+@export_abi
+pub fn pick(edit data:Slice[u64],lo,hi:u32,a,b:u64)->u64:
+  facets no_gc, fuel
+  certify no_alloc
+  let t=update(edit data:,lo:,hi:,a:,b:)
+  let j=as_u32(t.p&255)
+  if j>=data.len: return t.q
+  return data[j]^t.q

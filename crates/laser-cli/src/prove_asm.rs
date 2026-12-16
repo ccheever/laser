@@ -167,6 +167,15 @@ pub(crate) fn build(
     let functions = selections.iter().map(|f| {
         let words = f.words.iter().map(|word| format!("\"0x{word:08x}\""))
             .collect::<Vec<_>>().join(",");
+        if let Some(r) = &f.reverse {
+            let count = r.edits.len();
+            let lanes = f.outputs.iter().map(ToString::to_string).collect::<Vec<_>>();
+            return format!(concat!(
+                r#"{{"function":{},"kind":"reverse","words":[{}],"count":"x{}","edit":{:?},"row_bytes":32,"#,
+                r#""state_lanes":{:?},"displaced_sites":{:?},"extent_guard":true,"#,
+                r#""evidence":"reverse_call_model","instrumented_fuel":false,"exclusive_edits":"caller_obligation"}}"#),
+                jstr(&f.function), words, count, r.edits, lanes, r.displaced);
+        }
         let unit = if f.bytes == 0 {
             String::new()
         } else if f.layout.len()>1 {

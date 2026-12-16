@@ -16,6 +16,11 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
             .collect::<Vec<_>>()
             .join("\n"));
     }
+    let certificates = module
+        .functions
+        .iter()
+        .any(|f| f.certify != laser_ir::CertifySet::default());
+    let has_reverse = variants.iter().any(|v| v.reverse().is_some());
     if let Some(reverse) = variants
         .iter()
         .find(|v| v.function() == name)
@@ -24,9 +29,12 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         // @ref LLP 0046.041#revision — printing a closed loop requires
         // the same comparison as selection and creates no proof packet.
         if proof {
-            return Err("reverse has no Lean machine proof input".into());
+            return Err("for reverse, use build --prove-asm to retain selection.lean".into());
         }
-        emit_assembly(&module, &variants, "arm64", false, EmitOptions::default())?;
+        laser_emit_c::inspect_selection(&module, &variants)?;
+        let requested = module.functions.iter().filter(|f| f.certify.no_alloc)
+            .map(|f| f.name.as_str()).collect::<Vec<_>>();
+        let digest = laser_sunfish::blake3_hex(input.as_bytes());
         let count = reverse.edits().len();
         let words = reverse
             .words()
@@ -37,11 +45,11 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         let lanes = reverse.lanes();
         return Ok(if json {
             format!(
-                r#"{{"function":"{name}","target":"arm64","kind":"reverse","count":"x{count}","edit":{edits:?},"state_words":{lanes},"words":{words:?},"evidence":"symbolic_step","linked":false,"proved":false}}"#
+                r#"{{"function":"{name}","target":"arm64","kind":"reverse","source_blake3":"{digest}","unchecked_no_alloc":{requested:?},"count":"x{count}","edit":{edits:?},"state_words":{lanes},"words":{words:?},"evidence":"symbolic_step","linked":false,"proved":false}}"#
             )
         } else {
             format!(
-                "{name} arm64 reverse, end cursors x0..x{}, edit {edits:?}, u64 count x{count}, state v0..v{}\nsymbolic step checked, no proof or link check\n{}",
+                "{name} arm64 reverse, end cursors x0..x{}, edit {edits:?}, u64 count x{count}, state v0..v{}\nsymbolic step checked, no proof or link check, unchecked no_alloc requests {requested:?}\n{}",
                 count - 1,
                 lanes / 2 - 1,
                 words.join(" ")
@@ -55,12 +63,8 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     let leaf = variant.fixed().unwrap();
     // @ref LLP 0046.030#revision — retain requests and the original
     // source identity. Source inspection cannot discharge a certificate.
-    let certificates = module
-        .functions
-        .iter()
-        .any(|f| f.certify != laser_ir::CertifySet::default());
     let mut requested = Vec::new();
-    if certificates {
+    if certificates || has_reverse {
         laser_emit_c::inspect_selection(&module, &variants)?;
         for f in &module.functions {
             if f.certify.no_alloc {

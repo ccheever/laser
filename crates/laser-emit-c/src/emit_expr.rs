@@ -159,7 +159,7 @@ impl<'a> CEmitter<'a> {
 
     /// Emit byte-range overlap checks across every mutable (`MutPtr` / `MutSlice`) parameter vs.
     /// every other pointer/slice parameter (`MutPtr`, `ConstPtr`, `MutSlice`, `Slice`) on
-    /// `@export_abi` entry under `force_all_checks` (Arm 2 ASan/UBSan oracle — `LLP 0017.000 §1.1`,
+    /// `@export_abi` entry for checked exports (including the Arm 2 ASan/UBSan oracle — `LLP 0017.000 §1.1`,
     /// deduplicated onto overflow-safe `laser_mul_size_ok` + wrap-free `laser_ranges_disjoint`,
     /// `LLP 0019.000 §1.2`).
     pub(crate) fn emit_export_disjointness_checks(&mut self, f: &IrFunction) {
