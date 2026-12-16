@@ -7,7 +7,7 @@ def cut(s,start,end,insert=''):
 def apply(dest):
     home=dest/'kernel/style/src/style'
     s=(home/'grid.rs').read_text().replace('mod parse;', '#[path="grid/k_parse.rs"] mod parse;')
-    s=cut(s,'    #[cfg(target_arch = "wasm32")]\n    finite: bool,','/// One edge of a grid placement.',"    info:u64,\n}\n"+(here/'snapshot.inc').read_text()+"\n")
+    s=cut(s,'pub struct GridTracks {','/// One edge of a grid placement.',(here/'snapshot.inc').read_text()+"\n")
     s=cut(s,'impl GridLine {',"/// An item's placement",'''impl GridLine {
     #[doc(hidden)]
     pub fn is_valid(&self)->bool{

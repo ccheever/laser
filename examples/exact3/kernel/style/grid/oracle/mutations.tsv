@@ -18,7 +18,9 @@ lineSign	if s[i]==45: sign=0x80000000	if s[i]==43: sign=0x80000000
 ceiling	if n>10000: return 0	if n>=10000: return 0
 dimension	n==0 or ks_grid_starts(s:,at: i)	n==0
 duplicate	if auto: return 0	if not auto: return 0
-span	if (n>>31)!=0: return 0	if (n>>31)==0: return 0
+span	"if span:
+			if (n>>31)!=0: return 0"	"if span:
+			if (n>>31)==0: return 0"
 second	i+1,offset: as_u32(a)	i+1,offset: 0
 copy	pair[0]==2 and pair[1]==0	pair[0]==2 and pair[1]!=0
 slash	"else if b==0: return p
@@ -69,8 +71,8 @@ repeatWord	if count==65536: p=num_bytes	if count==65537: p=num_bytes
 lineClose	if prev==13: p=num_byte(edit dst:,pos: p,c: 93)	if prev==13: p=num_byte(edit dst:,pos: p,c: 90)
 pairGap	if pair==1: p=num_bytes	if pair==2: p=num_bytes
 linked	return links|1	return links|2
-route	id<36 or id>41	id<37 or id>41
-scanMask	as_u64(1)<<(36+i)	as_u64(1)<<(35+i)
+route	(links&1)==0 or id<36 or id>41	(links&1)==0 or id<37 or id>41
+scanMask	start: 36+after	start: 37+after
 enumFlow	op==1 and value<5	op==1 and value<=5
 enumJustify	op==6 and value<30	op==6 and value<=30
 both	ks_grid_valid_line(kind: a,value: x,name: first) and ks_grid_valid_line	ks_grid_valid_line(kind: a,value: x,name: first) or ks_grid_valid_line

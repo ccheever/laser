@@ -9,7 +9,7 @@ refresh = sys.argv[1:] == ["vectors"]
 if refresh:
     sys.argv.pop()
 import check as lead
-import bypass, snapshot, writers
+import bypass, writers, challenge
 
 target, work, laser = lead.target, lead.work, lead.laser
 run, cargo, report = lead.run, lead.cargo, lead.report
@@ -67,6 +67,7 @@ def bindings(src):
     run(laser,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libstyle.a","--json")
     if not lead.bench:
         bypass.instrument(abi/"style.rs")
+        challenge.instrument(abi/"style.rs")
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
@@ -152,10 +153,26 @@ fn test_ks_grid_power() -> bool:
     stage["grid_power"].update(arms=info["arms"],wasm=tests,sha256=hashlib.sha256(powers).hexdigest())
 
 
+def base_snapshot():
+    shipped=Path("vendor/base/snapshot")
+    current=Path("../../base/snapshot")
+    local=max(p for p in shipped.iterdir() if p.name.isdigit())
+    latest=max(p for p in current.iterdir() if p.name.isdigit()) if current.is_dir() else local
+    manifest=json.loads(Path("oracle/base.json").read_text())
+    files={str(p.relative_to(local)):p for p in local.rglob("*") if p.is_file()}
+    assert files and files.keys()==manifest.keys()
+    for name,path in sorted(files.items()):
+        data=path.read_bytes()
+        assert hashlib.sha256(data).hexdigest()==manifest[name],name
+        assert data==(latest/name).read_bytes(),name
+        print(path,"equals base",latest.name,flush=True)
+    return dict(snapshot=latest.name,files=manifest)
+
+
 def check():
     work.mkdir(parents=True,exist_ok=True)
     setup = report["setup"]
-    setup["base"] = snapshot.validate()
+    setup["base"] = base_snapshot()
     pin = os.environ.get("LASER_PIN") or os.environ["K_PIN"]
     report["compiler_pin"] = run("git","rev-parse","--verify",pin+"^{commit}").strip()
     if not lead.standalone:
@@ -207,6 +224,7 @@ def check():
     third["overlay"] = suite("integrated",env)
     assert third["stock"]==third["overlay"]
     third["skipped_calls"] = skipped()
+    third["stock_substitutions_refused"]=challenge.verify(lead,env,third["skipped_calls"])
     lead.stage = stage
     import controls
     stage["refused"]=controls.mutations(lead,body,fixture)

@@ -54,10 +54,13 @@ impl Gen {
     }
 }
 fn main() {
+    css_inputs();
     let mut g = Gen(8868759);
     let mut yes = [0usize; 7];
     let n = 1_000_000;
     for i in 0..n {
+        wire_case(i);
+        typed_case(i);
         template(&mut g, i, &mut yes[5..]);
         let mut s = match i % 5 {
             0 => format!(
@@ -316,5 +319,122 @@ fn template(g: &mut Gen, i: usize, counts: &mut [usize]) {
             assert_eq!(dst,value.css().as_bytes(),"css {i} {s:?}");
         }
         counts[usize::from(canonical)] += usize::from(stock.is_some());
+    }
+}
+
+// Generate field framing independently of the grid grammar so the
+// cursor and every public wire error can be compared before admission.
+fn wire_case(i:usize){
+    use exact_kernel_style::{wire::codec::{Reader,Writer},error::DecodeError,
+        generated::{StyleProps,StyleMask,StyleId},style::decode_grid_rows};
+    let id=[StyleId::GridAutoFlow,StyleId::GridTemplateColumns,StyleId::GridTemplateRows,
+        StyleId::GridColumn,StyleId::GridRow,StyleId::JustifyItems][i%6];
+    let mask=StyleMask::of(id);
+    let ordinal=(i/6) as u8;
+    let mut w=Writer::new();
+    let text=if (id as u32)<=38 {"[x] 2fr"} else {"2 / 4"};
+    let scalar=matches!(id,StyleId::GridAutoFlow|StyleId::JustifyItems);
+    let valid=ordinal%if id==StyleId::GridAutoFlow{5}else{30};
+    if scalar {w.u8(valid)} else {w.string(text)}
+    let mut data=w.into_vec();
+    let mut bytes=[0;32];
+    let f=k::ks_grid_write_field(mask.words[0],0,valid as u32,text.as_bytes(),&mut bytes).unwrap();
+    assert_eq!((f.status,&bytes[..f.consumed as usize]),(0,&data[..]),"encode {i} {id:?}");
+    if scalar {
+        if (i/1536)%4==0 {data.clear()} else {data[0]=ordinal}
+    }else{
+        match (i/6)%8 {
+            0=>data.truncate((i/48)%data.len()),
+            1=>data[4]=255,
+            2=>data[..4].copy_from_slice(&16777217u32.to_le_bytes()),
+            3=>data[..4].copy_from_slice(&16777216u32.to_le_bytes()),
+            4=>data.truncate(4),
+            5=>data.truncate(3),
+            _=>{}
+        }
+    }
+    let mut r=Reader::new(&data);
+    let result=decode_grid_rows(&mut StyleProps::default(),mask,&mut r);
+    let actual=k::ks_grid_read_field(mask.words[0],0,&data).unwrap();
+    let (status,value)=match result {
+        Ok(()) if scalar=>(0,ordinal as u32),
+        Ok(())=>(if id as u32<=38 {5}else{6},text.len() as u32),
+        Err(DecodeError::Truncated{needed,available})=>{
+            assert_eq!(available,data.len()-r.position()); (1,needed as u32)
+        }
+        Err(DecodeError::InvalidUtf8)=>(3,0),
+        Err(DecodeError::StringTooLong(n))=>(2,n),
+        Err(DecodeError::UnknownEnumValue{value,..})=>(4,value as u32),
+        Err(error)=>panic!("wire {i} {id:?} {data:?} {error:?}")
+    };
+    assert_eq!((actual.id,actual.status,actual.value,actual.consumed),
+        (id as u32,status,value,r.position() as u32),"field {i} {id:?} {data:?}");
+}
+
+fn typed_case(i:usize){
+    let edge=[0u32,0x80000000,1,0x80000001,0x7f800000,0xff800000,0x7fc00001,0x7f7fffff];
+    let bits=if i<edge.len(){edge[i]}else{(i as u32).wrapping_mul(2654435761)};
+    let x=f32::from_bits(bits);
+    let count=if i<edge.len(){10}else{1};
+    for j in 0..count{
+        let (value,events)=match (i+j)%10 {
+            0=>(T::Points(x),vec![marker(1,bits)]),
+            1=>(T::Percent(x),vec![marker(2,bits)]),
+            2=>(T::Fr(x),vec![marker(3,bits)]),
+            3=>(T::FitContent(Fit::Points(x)),vec![marker(8,bits)]),
+            4=>(T::FitContent(Fit::Percent(x)),vec![marker(9,bits)]),
+            5=>(T::MinMax(Lo::Points(x),Hi::Auto),vec![10,marker(1,bits),4]),
+            6=>(T::MinMax(Lo::Percent(x),Hi::Auto),vec![10,marker(2,bits),4]),
+            7=>(T::MinMax(Lo::Auto,Hi::Fr(x)),vec![10,4,marker(3,bits)]),
+            8=>(T::MinMax(Lo::Auto,Hi::Percent(x)),vec![10,4,marker(2,bits)]),
+            _=>(T::MinMax(Lo::Auto,Hi::Points(x)),vec![10,4,marker(1,bits)]),
+        };
+        let expected=GridTracks::from_tracks(vec![value]);
+        let mut tracks=[k::KsGridTrack::default()];
+        let mut pair=[k::KsGridBreadth::default();2];
+        let mut css=[0;128];
+        let result=k::ks_grid_store(&events,&[],&[],&[],false,&mut [Default::default()],&mut tracks,
+            &mut pair,&mut [],&mut [Default::default();2],&mut [],&mut css).unwrap();
+        assert_eq!(result.status,0,"typed {events:?}");
+        let observed=if events.len()==1{tracks[0].valueBits}else{pair[usize::from(events[1]==4)].valueBits};
+        assert_eq!(observed,bits,"typed {events:?}");
+        assert_eq!((result.state.finite,result.state.valid,&css[..result.state.css as usize]),
+                   (expected.is_finite() as u32,expected.is_valid() as u32,expected.css().as_bytes()),"typed {events:?}");
+    }
+}
+
+fn css_inputs() {
+    let edges=[0u64,1,0x8000000000000000,0x8000000000000001,0x7ff0000000000000,
+        0xfff0000000000000,0x7ff8000000000001,0x7fefffffffffffff,0x3ff0000000000000];
+    for bits in edges {
+        for tag in [0,2] {
+            let value=k::KsStyleValue{tag,bits,..Default::default()};
+            let mut buf=[0;400];
+            let n=k::ks_grid_input(37,&value,&[],&mut buf).unwrap();
+            let s=exact_num::Shortest(f64::from_bits(bits)).to_string()+if tag==2{"%"}else{""};
+            assert_eq!(&buf[..n as usize],s.as_bytes(),"dynamic {bits:x} {tag}");
+        }
+    }
+    for bits in [0u32,0x80000000,1,0x80000001,0x7f800000,0xff800000,0x7fc00001] {
+        for (x,y) in [(bits,0),(0,bits)] {
+            let value=k::KsStyleValue{tag:4,xBits:x,yBits:y,..Default::default()};
+            assert_eq!(k::ks_grid_input(37,&value,&[],&mut []).unwrap(),u64::MAX);
+        }
+    }
+    use exact_kernel_style::wire::codec::{Reader,Writer};
+    for n in [16777216,16777217] {
+        let s="x".repeat(n);
+        let mut w=Writer::new();
+        w.string(&s);
+        let buf=w.into_vec();
+        let mut bytes=vec![0;16777220];
+        let step=k::ks_grid_write_field(1<<37,37,0,s.as_bytes(),&mut bytes).unwrap();
+        let mut out=bytes[..step.consumed as usize].to_vec();
+        if step.status==8 {out.extend_from_slice(&s.as_bytes()[..step.value as usize]);}
+        assert!(out==buf,"large write {n}");
+        let mut r=Reader::new(&buf);
+        let parsed=r.string();
+        let field=k::ks_grid_read_field(1<<37,37,&buf).unwrap();
+        assert_eq!((field.status,field.consumed,field.value),(if parsed.is_ok(){5}else{2},r.position() as u32,n as u32));
     }
 }

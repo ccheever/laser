@@ -1,0 +1,92 @@
+{
+  "commit": "39a7601a39",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+  "original": {
+    "oracle/extended.lsrk": "1bab289a4c1c26603957bdec2c38b55c0c0921b2c1bd392c4b1e1decb9f0f9fd",
+    "oracle/replay.lsrk": "079e37cff024aa0c4379d6270230f6ca1f96e5ad23227df3b3af7de6a4689005",
+    "oracle/vectors.txt": "12b9cd84c66a6649963e2afd6d37012791f9ed2e584d468b4819c5e92d1c239f",
+    "oracle/run.py": "868e0f0c6023838a40d00bb0071d22a065f14b7ed51288bbceb6d3d4caf0b266",
+    "oracle/sweep.py": "93a8833a36cf9485237d8024866f157c4cbb006014173987ed8bf09e869439ca",
+    "oracle/units.py": "61040de36248140299299d1f000202f57802b3ee508d79fedfc51fbc8aff2daa"
+  },
+  "units": {
+    "names": {
+      "summary": {
+        "hash": "122cbe99eb92769a99a417f19ecf3564a78aabde323c27f92c129e9eb9362bda",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "probes": 0
+      },
+      "source": "0155d3136b5a02c6fcf82db84e101931ed3732b459d091386d5c0f44683d4d72",
+      "result": "50d257918e91e29e2ba7f7ff50ff660eac9f60f23486b34805eeb0111b8b2afd"
+    },
+    "placement": {
+      "summary": {
+        "hash": "122cbe99eb92769a99a417f19ecf3564a78aabde323c27f92c129e9eb9362bda",
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 0,
+        "probes": 1
+      },
+      "source": "5d6ec903b418b584dc854d4becbd5d7dea0f39a0bcabdce6d397ba7b96d3c035",
+      "result": "845c253e33083288f52daf0214a8fd4a5f0d2235120d9e9b935f7f905a0eaa8c"
+    },
+    "keywords": {
+      "summary": {
+        "hash": "122cbe99eb92769a99a417f19ecf3564a78aabde323c27f92c129e9eb9362bda",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "probes": 0
+      },
+      "source": "7681f1bb6f3c0814d666977079e0c59636e0d79fd0230e8148275f93d9cf7cc5",
+      "result": "547a47762fc43f89c06776cf11abea574c889c3c12b76e94f2fce95480f224e6"
+    },
+    "tracks": {
+      "summary": {
+        "hash": "122cbe99eb92769a99a417f19ecf3564a78aabde323c27f92c129e9eb9362bda",
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": 2,
+        "probes": 0
+      },
+      "source": "36eafd22011450a503b0d311c7edd0f558dae579b1fc5f937631196ad350c8ba",
+      "result": "0717d547159ea2141ee444185766eb7defe05b1cb6180b40514b4eeb8c9e32e1"
+    },
+    "limits": {
+      "summary": {
+        "hash": "122cbe99eb92769a99a417f19ecf3564a78aabde323c27f92c129e9eb9362bda",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "probes": 0
+      },
+      "source": "901df94c65c7b5653cc388aa87e22de991ce8bb0131f6eb14dbf959cccc4abb2",
+      "result": "cdfed1573d8bc24aefecb4cae0bd8cac8047dc7757b6390f9d94d7c9b161b526"
+    },
+    "scan": {
+      "summary": {
+        "hash": "53b6de72099368fa3eb618120fe04c9617d8a758d9c6dadde35a432876388567",
+        "seeded": 40,
+        "refused": 37,
+        "equivalent": 3,
+        "probes": 0
+      },
+      "source": "185036717adc1078f2cb8633ba40bc391856f6bcd90ad07b0c5b10a598b2f192",
+      "result": "13260f914d29251ed3d625c9a4c88338ba73a96baaf2b0d7f250755ce1a6938d"
+    },
+    "snapshot": {
+      "summary": {
+        "hash": "fee3bf09bc8acb1b99068cc354b721d09fbbb52c50aa2b8fc9bee90001dabfa9",
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "probes": 0
+      },
+      "source": "171defd5a64d81878f07fb727e4b7536cfeb18055f9a4266f3eff3cd0e12c4dd",
+      "result": "83345e00ba19a796d65aa6dff3cb63f39d7606e4fc5695618fd0df81622be67f"
+    }
+  }
+}

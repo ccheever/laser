@@ -1,0 +1,167 @@
+// Read vectors made from GridTracks::from_tracks in stock Rust.
+fn ks_grid_store_vector(v: Slice[u8]) -> bool:
+	facets fuel
+	let n=v.read_u32_le(4)
+	let m=v.read_u32_le(8)
+	var events: FixedArray[u64,3]=fixed_new()
+	for i in 0..<n/8:
+		events[i]=v.read_u64_le(48+i*8)
+	var comp: FixedArray[KsGridTrackComponent,1]=fixed_new()
+	var rows: FixedArray[KsGridTrack,1]=fixed_new()
+	var pair: FixedArray[KsGridBreadth,2]=fixed_new()
+	var groups: FixedArray[KsGridFragment,1]=fixed_new()
+	var lines: FixedArray[KsSpan,2]=fixed_new()
+	var names: FixedArray[KsSpan,1]=fixed_new()
+	var css: FixedArray[u8,160]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	comp[0]=KsGridTrackComponent(tag: 7,payload: 7)
+	let h=ks_grid_store(events: events.as_slice().take(n/8),spans: events.as_slice().take(0),data: b"",flags: flags.as_slice(),emptyDefault: false,edit components: comp.as_mut_slice(),edit tracks: rows.as_mut_slice(),edit bounds: pair.as_mut_slice(),edit fragments: groups.as_mut_slice(),edit lines: lines.as_mut_slice(),edit names: names.as_mut_slice(),edit css: css.as_mut_slice())
+	let shape=h.state
+	if h.status!=0 or shape.css!=m or not css.as_slice().eq_at(0,v.tail(48+n).take(m)): return false
+	if h.storage!=v.read_u32_le(16) or h.rem!=v.read_u32_le(28) or shape.finite!=v.read_u32_le(20) or shape.valid!=v.read_u32_le(24): return false
+	if h.repeats!=0 or h.names!=0 or h.tracks!=h.storage or shape.components!=h.tracks or h.lines!=h.tracks+1 or shape.lineNames!=h.lines: return false
+	if n==0: return h.tracks==0
+	if comp[0].tag!=0 or comp[0].payload!=0: return false
+	let tag=as_u32(events[0])
+	let t=rows[0]
+	if tag==10:
+		if t.tag!=8 or t.minimum!=0 or t.maximum!=1 or h.breadths!=2: return false
+		if pair[0].valueBits!=as_u32(events[1]>>32) or pair[1].valueBits!=as_u32(events[2]>>32): return false
+		return true
+	if tag==3 and t.tag!=0: return false
+	if tag<3 and t.tag!=tag: return false
+	if tag>=8 and (t.tag!=7 or t.maximum!=tag-8): return false
+	return t.valueBits==as_u32(events[0]>>32) and t.comparison==0xffffffff and h.breadths==0
+
+fn ks_grid_storage_case(short: u32) -> bool:
+	facets fuel
+	var comp: FixedArray[KsGridTrackComponent,3]=fixed_new()
+	var rows: FixedArray[KsGridTrack,4]=fixed_new()
+	var pair: FixedArray[KsGridBreadth,2]=fixed_new()
+	var groups: FixedArray[KsGridFragment,2]=fixed_new()
+	var lines: FixedArray[KsSpan,9]=fixed_new()
+	var names: FixedArray[KsSpan,5]=fixed_new()
+	var css: FixedArray[u8,128]=fixed_new()
+	var flags: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u64,6]=fixed_new()
+	var events: FixedArray[u64,15]=fixed_new()
+	for i in 0..<6:
+		spans[i]=0x100000000+as_u64(i)
+	flags[5]=3
+	events[0]=13
+	events[1]=0x10000000d
+	events[2]=0x20000000b
+	events[3]=0x20000000d
+	events[4]=10
+	events[5]=0x500000007
+	events[6]=0x4000000000000003
+	events[7]=6
+	events[8]=0x30000000d
+	events[9]=12
+	events[10]=4
+	events[11]=0x100010000000b
+	events[12]=1
+	events[13]=12
+	events[14]=0x40000000d
+	let h=ks_grid_store(events: events.as_slice(),spans: spans.as_slice(),data: b"abcdex",flags: flags.as_slice(),emptyDefault: false,edit components: comp.as_mut_slice(),edit tracks: rows.as_mut_slice(),edit bounds: pair.as_mut_slice(),edit fragments: groups.as_mut_slice(),edit lines: lines.as_mut_slice(),edit names: names.as_mut_slice(),edit css: css.as_mut_slice().take_mut(short))
+	if h.state.components!=3 or h.state.lineNames!=4 or h.names!=5 or h.lines!=9 or h.breadths!=2 or h.repeats!=2 or h.tracks!=4: return false
+	if short==0: return h.status==1 and h.state.css>0 and comp[0].tag==0
+	if h.status!=0 or h.storage!=11 or h.rem!=1 or h.state.valid!=0 or h.state.finite!=1: return false
+	if comp[0].tag!=1 or comp[1].tag!=0 or comp[1].payload!=2 or comp[2].payload!=1: return false
+	if groups[0].row.lineNames!=4 or groups[1].row.lineNames!=7 or groups[1].row.tracks!=3: return false
+	if groups[0].width!=2 or groups[1].width!=1 or groups[1].row.repetitions!=1: return false
+	if groups[0].count.amount!=2 or groups[0].count.tag!=0 or groups[1].count.tag!=2 or groups[1].count.amount!=0: return false
+	if rows[1].tag!=6 or rows[2].tag!=4 or rows[3].tag!=1: return false
+	if pair[0].tag!=2 or pair[0].comparison!=5 or pair[0].valueBits!=0 or pair[1].tag!=0 or pair[1].valueBits!=0x40000000: return false
+	if lines[0].first!=0 or lines[0].count!=2 or lines[4].first!=2 or lines[6].first!=3 or lines[3].first!=4: return false
+	for i in 0..<5:
+		if names[i].first!=i or names[i].count!=1: return false
+	return true
+
+@export_abi
+fn test_ks_grid_storage() -> bool:
+	facets fuel
+	if ks_grid_css_size(0) or ks_grid_css_size(0x100000000): return false
+	if not ks_grid_css_size(0xffffffff): return false
+	return ks_grid_storage_case(0) and ks_grid_storage_case(128)
+
+@export_abi
+fn test_ks_grid_storage_invalid() -> bool:
+	facets fuel
+	var e: FixedArray[u64,4]=fixed_new()
+	if ks_grid_measure(events: e.as_slice().take(0),emptyDefault: true).state.lineNames!=0: return false
+	for i in 0..<15:
+		e[0]=as_u64(i)
+		let ok=ks_grid_measure(events: e.as_slice().take(1),emptyDefault: false).status==1
+		if ok!=(i>=1 and i<=9): return false
+	e[0]=10
+	for j in 0..<9:
+		for k in 0..<9:
+			e[1]=as_u64(j)
+			e[2]=as_u64(k)
+			let yes=ks_grid_measure(events: e.as_slice().take(3),emptyDefault: false).status==1
+			if yes!=(j>0 and j<=7 and j!=3 and k>0 and k<=7): return false
+	e[0]=0x10000000b
+	e[1]=12
+	if ks_grid_measure(events: e.as_slice().take(2),emptyDefault: false).status!=2: return false
+	e[1]=e[0]
+	e[2]=1
+	e[3]=12
+	if ks_grid_measure(events: e.as_slice(),emptyDefault: false).status!=2: return false
+	e[1]=1
+	e[2]=12
+	for i in 65535..<65539:
+		e[0]=(as_u64(i)<<32)|11
+		if (ks_grid_measure(events: e.as_slice().take(3),emptyDefault: false).status==1)!=(i<=65537): return false
+	return true
+
+@export_abi
+fn test_ks_grid_store_limits() -> bool:
+	facets fuel
+	var comp: FixedArray[KsGridTrackComponent,1]=fixed_new()
+	var rows: FixedArray[KsGridTrack,1]=fixed_new()
+	var pair: FixedArray[KsGridBreadth,1]=fixed_new()
+	var groups: FixedArray[KsGridFragment,1]=fixed_new()
+	var lines: FixedArray[KsSpan,4]=fixed_new()
+	var names: FixedArray[KsSpan,1]=fixed_new()
+	var css: FixedArray[u8,60]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var e: FixedArray[u64,6]=fixed_new()
+	flags[0]=1
+	spans[0]=0x200000000
+	for i in 0..<9:
+		e[0]=0x100000000000b
+		e[1]=7
+		e[2]=12
+		var n: u32=3
+		if i==1: flags[0]=3
+		if i==2:
+			n=2
+			e[0]=1
+			e[1]=1
+		if i==3:
+			e[2]=2
+			e[3]=12
+			n=4
+		if i==4:
+			e[0]=10
+			e[2]=1
+		if i==5:
+			e[0]=13
+			e[1]=13
+			e[2]=4
+		if i==6: e[1]=0x100000007
+		if i==7: e[1]=12
+		if i==8:
+			e[0]=0x10000000b
+			e[1]=5
+		let h=ks_grid_store(events: e.as_slice().take(n),spans: spans.as_slice(),data: b"xy",flags: flags.as_slice(),emptyDefault: false,edit components: comp.as_mut_slice(),edit tracks: rows.as_mut_slice(),edit bounds: pair.as_mut_slice(),edit fragments: groups.as_mut_slice(),edit lines: lines.as_mut_slice(),edit names: names.as_mut_slice(),edit css: css.as_mut_slice())
+		if i<2:
+			if h.rem!=i or h.status!=0 or rows[0].tag!=3 or rows[0].valueBits!=0 or rows[0].comparison!=0 or groups[0].count.tag!=1: return false
+		else if i<6:
+			if h.status!=1: return false
+		else if i<8:
+			if h.status!=2: return false
+		else if h.status!=0 or rows[0].tag!=5 or groups[0].count.amount!=1: return false
+	return true

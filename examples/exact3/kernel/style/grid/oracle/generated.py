@@ -17,6 +17,7 @@ def generated(cargo,ex,stage,env):
     names=['placement','flow','justify','none','identifier','tracks','tracks_wire']
     assert n>=1000000 and len(good)==len(names) and all(0<x<n for x in good)
     stage['grid_generated']=dict(per_entry=n,seed='8868759',accepted=dict(zip(names,good)))
+    stage['grid_generated'].update(wire_decode=n,wire_encode=n,typed=n+72)
     print('grid',n,good,flush=True)
     powers=json.loads(bits)
     assert len(powers)==tested==801

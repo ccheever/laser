@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/style/grid.rs,1221,src,partial,3,grid/names.lsrk grid/placement.lsrk grid/keywords.lsrk grid/limits.lsrk grid/snapshot.lsrk grid/rows.lsrk,K owns placement and template CSS metadata limits and row order. Rust owns typed snapshots and host wire and style calls. Web link lifetime and wide input remain.
+kernel/style/src/style/grid.rs,1221,src,partial,3,grid/names.lsrk grid/placement.lsrk grid/keywords.lsrk grid/limits.lsrk grid/snapshot.lsrk grid/rows.lsrk grid/store.lsrk,K stores shared typed tracks and placements and controls value conversion and field transfers. Native borrowed views and session lifetime and wide text remain.
 kernel/style/src/style/grid/parse.rs,219,src,partial,3,grid/scan.lsrk grid/tracks.lsrk grid/limits.lsrk,K scans UTF-8 and builds checked indexed lists and math requests. One u32 window per source and payload. Host allocates scratch and projects nested Rust vectors.
