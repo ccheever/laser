@@ -96,7 +96,7 @@ group ledger for actual use in the runtime and remaining Rust work.
 | `sim::DecodeArgs / EncodeArgs` | content, history, saves, schema | [`gc_wire_decode`](shared/argwire.lsrk) [`gc_wire_encode`](shared/argwire.lsrk) |
 | `sim::Identity / provider metadata` | history, saves | [`gc_identity_bind`](shared/identity.lsrk) [`gc_identity_select`](shared/identity.lsrk) |
 | `sim::QueuedArgs / Args` | content, history, saves | [`gc_args_insert`](shared/arguments.lsrk) |
-| `staged::saved row decoder` | schema, world | [`gc_rowread_decode`](shared/rowread.lsrk) |
+| `staged::saved row decoder` | schema, world | [`gc_rowread_decode`](shared/rowread.lsrk) [`gc_batch_add`](shared/stagebatch.lsrk) [`gc_batch_commit`](shared/stagebatch.lsrk) |
 | `view::AnchorRevision` | views | [`gc_anchorkey_next`](shared/anchorkey.lsrk) |
 | `view::RigSlot` | history, views | [`gc_rigslot_install`](shared/rigslot.lsrk) |
 | `view::View overlay root` | history, views | [`gc_overlay_begin`](shared/overlayroot.lsrk) |

@@ -214,6 +214,10 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('stagebatch', 2, 'words', 411, 'stagebatch observations')
+    assert digest(g/'oracle/base/stagebatch-input.txt') == digest('stagebatch-input.txt')
+    from stagebatch_provider import source as stagebatch_source
+    assert Path('shared/stagebatch_ops.lsrk').read_text() == stagebatch_source(g)
     verify_trace('adopted', 2, 'words', 270, 'adopted observations')
     assert digest(g/'oracle/base/adopted-input.txt') == digest('adopted-input.txt')
     from adopted_provider import source as adopted_source

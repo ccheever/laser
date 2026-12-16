@@ -1180,3 +1180,12 @@ holds a copy in sweeps/. A repeated invocation can verify a matching
 copy under LASER_CACHE_DIR/core-world-sweeps. Any new inputs select
 a fresh run. Invalid receipts fail the check. Set GC_WORLD_RESWEEP=1
 to repeat every fault run when freezing a result.
+
+## Detached typed rows
+
+The shared [batch bridge](../shared/stagebatch.lsrk) combines the
+World column lookup, the [row reader](../shared/rowread.lsrk)
+and Store's [journal](../shared/detached.lsrk). It operates on
+already reserved entity addresses. See [the ownership rules](../EXPORTS.md#typed-staging-and-store-page-install).
+The aggregate harness checks this combination separately from the
+group adapter. The Rust runtime still moves arbitrary typed rows.

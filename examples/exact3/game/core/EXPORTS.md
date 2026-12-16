@@ -1837,3 +1837,30 @@ Stage 6 retains the report for indexed gc_adopt_change calls,
 including after moving the candidate. Keep the report bank with
 the result and release it after its final reader. Never duplicate
 a live slot or its root handles.
+
+## Typed staging and Store page install
+
+Import shared/stagebatch.lsrk and the stagebatch_ops sibling from
+oracle/base/stagebatch_provider.py. Keep the saved column triples,
+physical kind table, declared graph, upcoming entities and page
+addresses fixed for the lifetime of the staging. The World lends
+its row bank exclusively. Start with an empty Store journal and
+call gc_batch_begin with the batch size and the current used
+prefixes. Supply the selected entity's ordinal, page, physical row
+and generation to gc_batch_add. Never take that destination from
+the untrusted row bytes.
+
+Status 10 rejects a column before checking its ordinal. Status 11
+needs the existing past-ordinal diagnostic. Duplicate refusal is
+Invalid with why 100. Status 9 rejects the binding or transaction
+and 8 asks for more storage. Other failures preserve the Data
+reader's code, offset, reason, type and tag. Only success consumes
+the key. The temporary source bytes can then be released.
+
+gc_batch_cancel truncates the append-only row and event prefixes.
+gc_batch_commit publishes all page entries through Store. A stale
+version leaves the journal live. Keep the immutable event, text and
+row bank with every referencing page until the last release. Read
+back with gc_batch_encode after checking entity and page identity.
+The caller still reserves entities and breaks and publishes those
+with the installed pages while holding the exclusive World loan.

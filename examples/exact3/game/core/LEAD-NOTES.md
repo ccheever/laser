@@ -4135,3 +4135,12 @@ dependencies and four render-core requests. Use the consumer column
 to find the entries for your group. A linked operation implements
 the cases documented in EXPORTS.md. Keep any remaining typed game
 callbacks or host ownership explicit in the group ledger.
+
+### World, Pages and Integration
+
+Use gc_batch_add from shared/stagebatch.lsrk with the saved triple
+directory and selected Store page address. Each detached row owns
+its text and decoded events. Commit through gc_batch_commit before
+exposing the reserved entities or breaks. Keep a claim on the row
+bank for the lifetime of copied or retained pages. Custom decoders
+and typed Rust page references still need their own bindings.

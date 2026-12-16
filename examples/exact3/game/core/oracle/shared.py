@@ -90,6 +90,8 @@ def internal(path):
                 assert (directory.parent/"world/dense/digest.lsrk").is_file()
             elif dependency == "adopted_ops.lsrk":
                 assert (directory.parent/"saves/adopt.lsrk").is_file()
+            elif dependency == "stagebatch_ops.lsrk":
+                assert (directory.parent/"world/columns.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -148,6 +150,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add("scratchrun.lsrk")
     if not saves or not history:
         excluded.add("adopted.lsrk")
+    if not world:
+        excluded.add("stagebatch.lsrk")
     if not pages or not world:
         excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:

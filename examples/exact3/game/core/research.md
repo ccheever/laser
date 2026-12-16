@@ -3975,3 +3975,26 @@ sites on each target. The last sweep refused 39 of 40 faults after
 adding exact report capacity and an invalid transfer stage. The
 remaining edit changes the unused success flag on the description
 action.
+
+## Saved rows across a detached batch
+
+The World and Store operations now share one journal for both
+fixed and owned component shapes. The Rust driver uses Fighter and
+Pack from the original Data tests. It submits both columns in
+descending ordinal order. Each Pack first fails with a truncated
+payload, succeeds on retry, then rejects a duplicate with empty
+bytes. Unknown column rejection precedes an invalid ordinal.
+The middle batch is cancelled. Only the two committed batches
+contribute readback bytes. The K check also inspects installation
+order, stale versions, closed transactions, generation mismatch,
+exact lengths and offsets, and cancellation of the row and
+event prefixes. Address selection and entity publication remain
+with the World and Store. The test uses an initially empty page
+per component and supplies the corresponding addresses directly.
+
+Two tests passed on three native arms and Wasm. Both targets
+matched 411 Rust observations and Lean approved 753 of 1,756 sites
+per target. Skip and replacement failed the comparison. The first
+sweep missed a transaction check and both empty journal cases.
+With a conflicting column and owner, an empty commit and an empty
+cancellation, the new fixed vectors refused all 40 mutations.
