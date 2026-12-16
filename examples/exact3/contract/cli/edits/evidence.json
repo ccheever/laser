@@ -1,0 +1,126 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "pin",
+        "cwd": "$WORK",
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "name": "verify_span",
+        "cwd": "$WORK",
+        "command": "$LASER verify span.lsrk --lean",
+        "exit": 0,
+        "approved": 13,
+        "residual": 3
+      },
+      {
+        "name": "build_span",
+        "cwd": "$WORK",
+        "command": "$LASER build span.lsrk --release --lean --emit-abi abi --static-lib libspan.a",
+        "exit": 0,
+        "approved": 76,
+        "residual": 44
+      },
+      {
+        "name": "build_span_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build span_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_span_0 --wasm-export laser_test_cli_span_14 --wasm-export laser_test_cli_span_28 --wasm-export laser_test_cli_span_42 --wasm-export laser_test_cli_span_56 --wasm-export laser_test_cli_span_70 --wasm-export laser_test_cli_span_84 --wasm-export laser_test_cli_span_98 --wasm-export laser_test_cli_span_refusal -o span_wasm.wasm",
+        "exit": 0,
+        "approved": 222,
+        "residual": 44
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_span_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @span_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "span_answers",
+        "cwd": "$WORK",
+        "command": "./span_vectors",
+        "exit": 0,
+        "cases": 112
+      },
+      {
+        "name": "test_span",
+        "cwd": "$WORK",
+        "command": "$LASER test span_test.lsrk",
+        "exit": 0,
+        "passed": 9,
+        "tests": 9
+      },
+      {
+        "name": "wasm_span_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js span_wasm.wasm test_cli_span_0 test_cli_span_14 test_cli_span_28 test_cli_span_42 test_cli_span_56 test_cli_span_70 test_cli_span_84 test_cli_span_98 test_cli_span_refusal",
+        "exit": 0,
+        "passed": 9,
+        "tests": 9,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_span",
+        "cwd": "$WORK/audit",
+        "command": "kmutate span.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/span-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test span_test.lsrk'",
+        "exit": 1,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "946c8e59ec6bf3a468cc06e36ed16ecf2236713620660e75dd70fc065dcf7e5b",
+        "replay_sha256": "c4d329b0bfa7b4888babcbb9f3e9ec5b8aad93e546d7b2f3661a867248e52bfe",
+        "possible": 78,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "span.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "while p>first and (src[p]&192)==128:"
+          },
+          {
+            "file": "span.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if end_col>col: end=cli_edits_column(src:, first:, last:, col: end_col)"
+          }
+        ],
+        "timeouts": []
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "base": "007",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": []
+}
