@@ -231,3 +231,42 @@ journal's words and the meta column's mark, and to call
 place of `CoreSlotUndo`. One log then serves both. The row also waits on
 generic stable addresses (the pooled typed rows), so this alone frees
 nothing.
+
+## Seams: CoreSession composition (next, not started)
+
+The next seam in [SEAMS.tsv](SEAMS.tsv) holds 4,625 lines. The session
+(`lib.rs`) is the Rust object that composes every group's state and runs
+a turn: it admits the turn, begins the journal, runs the caller's
+closure, then either stages the writes into the next reader and delta
+(`prepare`) and publishes, or replays the journal and resets the
+scratch. `stepped.rs` runs the same turn in chunks, yielding to the host
+at checkpoints. K already owns the turn's verdicts (`session/turn.lsrk`)
+and, since the journal seam, every journal and scratch decision inside
+the turn. What stays Rust is the sequencing.
+
+The exact change, in the order it would free rows:
+
+1. `stepped.rs` (644): a K turn plan. `core_turn_next(edit plan:
+   Slice[u32], ...)` returns the next phase (splice batches, splice edit
+   chunks, writes, touched nodes, layout rows, publish, replay, reset)
+   and its range, using the four chunk sizes `stepped.rs` fixes (8 splice
+   batches, 32 splice edits, 32 writes, 32 nodes), and says whether to
+   yield before it. The host runs each phase's writer and awaits a
+   checkpoint when K says so. The row is complete when the stepped
+   adapter takes every range and yield from K and the crate's stepped
+   tests fail when K's plan is replaced.
+2. `prepare`'s walk over the writes in `lib.rs`: per write, K decides
+   the stale-slot refusal, the first node touch (already
+   `core_journal_first_touch`) and the removed row's retirement (already
+   `turn.lsrk`). This leaves `lib.rs` partial: the `Turn` methods
+   dispatch to every group, and publication is the scene group's reader
+   and pending delta.
+3. `document.rs` (132) and `window.rs` (239) wait on callbacks (the
+   guarded closures) and on the scene's nodes respectively. This seam
+   frees neither.
+4. The five test rows (`door_schedules.rs`, `subject.rs`,
+   `font_range.rs`, `limits.rs`, `shipped_ir.rs`, 2,192 lines) are
+   partial because their K replays cannot build a session. They already
+   pass through every adapter in the laws check. They become complete
+   only when a K unit can run a turn, which needs this seam and the
+   pooled typed rows.
