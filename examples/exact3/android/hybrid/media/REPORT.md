@@ -17,7 +17,30 @@ session supplies storage, provider effects and typed rows. The
 [public map](README.md) lists the boundaries. Original Rust stays in
 place. The source rows account for 769 lines and the tests for 1,785.
 
-## Follow-up
+## Shared node membership
+
+The merge at 2eb275736a confirmed the shared interface described in
+[the lead's media instructions](../LEAD-NOTES.md#media). All three
+rows already used the published `AhNodeSet` via `shared/nodes_api.lsrk`.
+No row was raised and none waits for a node operation. The three
+writers now pass the ordered IDs from `ah_live_index` directly into
+`ah_live_publish`. Rust no longer reconstructs the list from snapshot
+rows. K owns the union, flags, retained IDs and removal decisions.
+
+| Row in review order | Rust lines | Checks on empty writes |
+|---|---:|---|
+| vectors.rs | 308 | EXVC patch retained all IDs and whole frame cleared them |
+| transforms.rs | 201 | EXTF matched both transitions, with engine and dialog effects still supplied by the session |
+| video.rs | 165 | EXVD matched both transitions and preserved existing buffer contents |
+
+All six writer and helper combinations refused a skipped call and
+detected substitution of a Rust answer after K succeeded. These checks
+are separate from the 14 entry controls. Each compares the installed
+writer with its original Rust body and watches both helper calls on
+zero-byte frames. The K graph, vectors and mutation inputs were
+unchanged. This pass verified the recorded hashes without a new sweep.
+
+## Earlier wide reader work
 
 The pre-edit ledger had no partial, adapter or untouched rows. No
 row was promoted. The pre-edit check passed on compiler 3214567e49a7
@@ -48,16 +71,14 @@ toolchain, commands, results, flags and per-case calls.
 * Native comparisons matched one million inputs each for video,
   vectors, transforms and symbols. The segmented path repeated the
   three million frames and checked a million derived inline icons.
-  The additional icon comparison was run by repeating the capture
-  stage alone and verifying the original counts and vectors were
-  unchanged. Nine boundary cases and four sparse slices above 4 GiB
+  Nine boundary cases and four sparse slices above 4 GiB
   matched Rust. These do not exercise huge effective SVG content.
 * The 91 transform field probes found two NaN sign differences on
   infinity modulo 360. Arithmetic NaNs compare by class under R4.
   All copied fields and other results matched by bits. For roundf and
   fmodf, one million finite inputs each matched libm bitwise with zero
   host differences.
-* The new window sweep refused all 40 edits in the fast stage,
+* The recorded window sweep refused all 40 edits in the fast stage,
   including two stalled replays caught by the Node deadline. The
   previous five files retain 156 refusals in 160 edits and 18
   directed refusals under the original pin. In total 196 of 200
@@ -89,7 +110,8 @@ are separate from the media bypasses and give no dependent credit.
 
 ## Performance
 
-For 100,000 owned EXVC decodes the Rust median was 11.530 ms, the
+The earlier benchmark covers the unchanged decoder. For 100,000
+owned EXVC decodes the Rust median was 11.530 ms, the
 adapter median was 24.376 ms and the second Rust control was 11.414 ms.
 The median paired ratio was 2.12. Both results held 200 bytes of
 capacity. The K path also held a 276-byte draft. See [measurements

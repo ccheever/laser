@@ -1,5 +1,14 @@
 ## For the lead
 
+Media uses the published node membership interface in all three
+writers. The manifest imports `shared/nodes_api.lsrk`, which imports
+`AhNodeSet` from `shared/nodes.lsrk`. Keep the separate Session banks
+for live_vectors, live_transforms and live_videos. Each writer now
+passes the same ordered IDs from `ah_live_index` to `ah_live_publish`
+with K's marks, even after a zero-byte encode. No membership API is
+missing. All three rows were already complete at rung 2. The new
+per-writer results are under `influence.membership` in the receipt.
+
 The frozen declarations suffice. Keep the existing join order. The
 six fields after the transform node carry translation and angle bits
 in Rust wire order, even though the frozen names look like an affine

@@ -302,7 +302,8 @@
   "influence": {
     "commands": [
       "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test symbols --test transforms_href --test vectors --test video --no-run --message-format=json",
-      "test binary CASE --nocapture with AH_CHALLENGE and AH_STOCK independently off/on for each entry"
+      "test binary CASE --nocapture with AH_CHALLENGE and AH_STOCK independently off/on for each entry",
+      "test binary membership::ah_OWNER_membership --nocapture with AH_WATCH=HELPER and AH_OMIT, AH_CHALLENGE or AH_STOCK"
     ],
     "refused": {
       "ah_media_window": {
@@ -376,6 +377,53 @@
         "answer": "original body"
       }
     },
+    "membership": {
+      "vectors": {
+        "case": "membership::ah_vectors_membership",
+        "skipped": [
+          "ah_live_index",
+          "ah_live_publish"
+        ],
+        "substituted": [
+          "ah_live_index",
+          "ah_live_publish"
+        ],
+        "frames": [
+          "patch",
+          "whole"
+        ]
+      },
+      "transforms": {
+        "case": "membership::ah_transforms_membership",
+        "skipped": [
+          "ah_live_index",
+          "ah_live_publish"
+        ],
+        "substituted": [
+          "ah_live_index",
+          "ah_live_publish"
+        ],
+        "frames": [
+          "patch",
+          "whole"
+        ]
+      },
+      "video": {
+        "case": "membership::ah_video_membership",
+        "skipped": [
+          "ah_live_index",
+          "ah_live_publish"
+        ],
+        "substituted": [
+          "ah_live_index",
+          "ah_live_publish"
+        ],
+        "frames": [
+          "patch",
+          "whole"
+        ]
+      }
+    },
     "entries": 14
   },
   "windows": {
@@ -439,6 +487,10 @@
       "media/vectors.lsrk",
       "media/publish.lsrk",
       "media/window.lsrk",
+      "shared/traversal_api.lsrk",
+      "shared/rows_api.lsrk",
+      "shared/retained_api.lsrk",
+      "shared/names_api.lsrk",
       "shared/frame_api.lsrk",
       "delta/frame.lsrk",
       "delta/motion.lsrk",
@@ -446,13 +498,17 @@
       "delta/rgba.lsrk",
       "delta/rows.lsrk",
       "delta/tree.lsrk",
+      "delta/retained.lsrk",
+      "delta/sets.lsrk",
+      "delta/updates.lsrk",
+      "delta/project.lsrk",
       "session/vendor/scene/read.lsrk",
       "session/vendor/engine/core-link/predicates.lsrk",
       "session/boot.lsrk",
       "session/input.lsrk"
     ],
-    "approved": 1869,
-    "residual": 1263,
+    "approved": 1983,
+    "residual": 1415,
     "dependents": [],
     "commands": [
       "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",

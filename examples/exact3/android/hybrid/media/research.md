@@ -86,6 +86,30 @@ results compare by bits. The million-case finite libm checks remain
 separate. No source body depends on a signed-zero min or max tie.
 No new app arithmetic depends on Rust debug assertions.
 
+## Shared node membership
+
+The media section of LEAD-NOTES.md requires a union and publication
+even for zero-byte frames. All three writers already used the shared
+K operations and the same record declaration. The Rust publication
+adapter nevertheless walked the projected 18-word rows again to
+construct a second list of IDs. Passing the ID slice that K had
+already produced removes that traversal and allocation. It preserves
+the index across storage retries. The only Rust BTreeSet used to
+compute media membership in the harness belongs to the reference
+or a negative control.
+
+The original helper bypasses used video for both index and publication.
+They could miss a writer-specific bypass in vectors or transforms.
+The new controls invoke each original Rust encoder and the installed
+writer with identical data. They seed IDs 0, 7 and u32::MAX, then
+offer repeated and out-of-order events against an empty snapshot.
+Neither call appends bytes. A patch must preserve all three IDs and
+a whole frame must retire them. Skipping the index loses the previous
+set on the patch. Skipping publication retains stale IDs on the whole
+frame. The control checks the actual set after each call and observes
+one call per helper per frame. The receipt lists these six pairs
+separately from the fourteen unique adapter entries.
+
 ## Owned EXVC measurement
 
 [Raw samples](oracle/bench.txt) cover a 132-byte frame with nine pairs

@@ -89,7 +89,11 @@ malformed wire. No image or URL is fetched by these functions.
 The session lends three independent banks to the [K node set](../EXPORTS.md).
 K merges the previous live set with event keys, supplies the sorted
 snapshot requests and publishes membership only after a successful
-encode. Flight reset calls the same K clear operation. Rust converts
+encode. The adapter passes the ordered ID output of `ah_live_index`
+unchanged to `ah_live_publish` together with the writer's marks.
+[The shared API](../shared/nodes_api.lsrk) imports the only declaration of
+`AhNodeSet` and the merge, commit, create and find functions.
+Flight reset calls the same K clear operation. Rust converts
 typed scene data and loads the requested rows. For vector paint it
 also lends the provider's complete structural node list and the keys
 of its VectorPaint table. The order of these two input streams is
@@ -143,6 +147,15 @@ controls use original Rust bodies, including EXVC for the window
 entry. The other five use Rust models for allocation and the live set.
 The independent pre-call skip check covers the same entries.
 
+Use `./media/check.sh influence vectors`, `transforms` or `video` to
+exercise just one writer's membership operations after a native build.
+The control binary seeds an existing set, writes an empty patch and
+an empty whole frame and compares the bytes and set after each call
+with the original writer. It watches both shared calls separately for
+each writer. Skipping either must fail. A damaged K reply must fail
+until a Rust replacement masks the damage. The fixture and Rust
+replacements exist only in this test binary.
+
 The default command and `audit` verify the per-file source, result
 tables, compiler pin, provider graph, test and vector hashes in
 [mutations.json](oracle/mutations.json). They reuse the recorded
@@ -187,9 +200,9 @@ pinned workspace has no dependent package for rung 3.
 ## Size
 
 The six implementation files have 642 lines of K. Rust adapters use
-407 lines plus the shared 34-line binding. The Rust oracle uses 786
+402 lines plus the shared 34-line binding. The Rust oracle uses 848
 lines in the main directory plus 123 in the extra observation target.
-The local drivers use 1,005 lines of Python, 16 of JavaScript and 28 of
+The local drivers use 1,053 lines of Python, 16 of JavaScript and 28 of
 shell. K replay uses 541 lines for media and 56 for contract queries.
 These scaffolding counts exclude generated code, provider copies and
 shared drivers. Only implementation files count as the port.
