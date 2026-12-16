@@ -10,15 +10,15 @@
         "command": "$LASER verify clocks.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 675,
-        "residual": 589
+        "approved": 649,
+        "residual": 555
       },
       {
         "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 688,
-        "residual": 598
+        "approved": 1358,
+        "residual": 1287
       },
       {
         "command": "$LASER build live.lsrk --release --lean --owner CpLiveStore --symbol-prefix cpl_ --emit-abi abi --static-lib abi/liblive.a",
@@ -105,6 +105,45 @@
         ]
       },
       {
+        "command": "$LASER test provider/context_tests.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 3,
+        "passed": 3,
+        "total": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test provider/presentation_tests.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 3,
+        "passed": 3,
+        "total": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test fields/fields.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 2,
+        "passed": 2,
+        "total": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
         "command": "$LASER test loans.lsrk --json",
         "cwd": "$BUILD",
         "exit": 0,
@@ -177,7 +216,8 @@
         "command": "cargo test --offline --locked -p exact-core-plan --lib cp_clock_ -- --nocapture --test-threads=1",
         "cwd": "$TREE",
         "exit": 0,
-        "passed": 12,
+        "timer_errors": 112,
+        "passed": 13,
         "vectors": 428,
         "generated": {
           "math": {
@@ -210,14 +250,16 @@
           "cp_stock_probe_"
         ],
         "live_returns": [
-          "cp_clocks_advance",
           "cp_clocks_context_chunk",
-          "cp_clocks_equal",
+          "cp_clocks_field_page",
+          "cp_clocks_fields",
           "cp_clocks_format_into",
           "cp_clocks_format_status",
           "cp_clocks_instant",
           "cp_clocks_layout",
           "cp_clocks_paged",
+          "cp_clocks_present_open",
+          "cp_clocks_present_reply",
           "cp_clocks_prune",
           "cp_clocks_stage_stream",
           "cp_live_op_0",
@@ -225,16 +267,22 @@
           "cp_live_op_2",
           "cp_live_op_3",
           "cp_live_op_4",
+          "cp_live_op_5",
+          "cp_live_op_6",
+          "cp_live_op_7",
           "cp_live_times_begin",
           "cp_live_times_observe",
           "cp_live_times_stage_context",
+          "cp_session_live_count",
+          "cp_session_live_width",
+          "cp_session_present",
           "cp_time_context"
         ],
         "timer_returns": [
           "cp_clocks_apply",
           "cp_clocks_batch",
           "cp_clocks_beat_after",
-          "cp_clocks_boot_message",
+          "cp_clocks_boot_wire",
           "cp_clocks_direct",
           "cp_clocks_due",
           "cp_clocks_eval",
@@ -259,13 +307,14 @@
           "cp_timer_op_135",
           "cp_timer_op_136"
         ],
-        "rust_bypass_rejected": "no K return from cp_clocks_advance, cp_clocks_context_chunk, cp_clocks_equal, cp_clocks_format_into, cp_clocks_instant, cp_clocks_layout, cp_clocks_paged, cp_clocks_prune, cp_clocks_stage_stream, cp_live_op_0, cp_live_op_1, cp_live_op_2, cp_live_op_3, cp_live_op_4, cp_live_times_begin, cp_live_times_observe, cp_live_times_stage_context, cp_time_context",
-        "entries": 17,
+        "rust_bypass_rejected": "no K return from cp_clocks_context_chunk, cp_clocks_field_page, cp_clocks_fields, cp_clocks_format_into, cp_clocks_instant, cp_clocks_layout, cp_clocks_paged, cp_clocks_present_open, cp_clocks_present_reply, cp_clocks_prune, cp_clocks_stage_stream, cp_live_op_0, cp_live_op_1, cp_live_op_2, cp_live_op_3, cp_live_op_4, cp_live_op_5, cp_live_op_6, cp_live_op_7, cp_live_times_begin, cp_live_times_observe, cp_live_times_stage_context, cp_session_live_count, cp_session_live_width, cp_session_present, cp_time_context",
+        "entries": 18,
         "rust_returns_refused": [
           "timers.virtual_frame",
           "timers.row_interval",
           "timers.beat_after",
           "timers.init",
+          "timers.timer_boot_error",
           "timers.gate_step",
           "timers.apply",
           "timers.due",
@@ -285,6 +334,7 @@
           "timers.row_interval",
           "timers.beat_after",
           "timers.init",
+          "timers.timer_boot_error",
           "timers.gate_step",
           "timers.apply",
           "timers.due",
@@ -308,6 +358,7 @@
           "signed zero true",
           "nan false",
           "long eq true false",
+          "split false true",
           "context TimeContext { epoch_at_zero: 0.0, utc_offset: 0.0, locale: \"en-US\", time_zone: \"UTC\" } TimeContext { epoch_at_zero: 0.0, utc_offset: 0.0, locale: \"en-US\", time_zone: \"UTC\" } TimeContext { epoch_at_zero: 42.0, utc_offset: -50.0, locale: \"ab\", time_zone: \"c\" } true Some(\"00:00\")",
           "live true Some(1000.0) true",
           "long true Some(6000.0) true",
@@ -336,6 +387,7 @@
           "image Ok(Bool(false)) Some(0.0) Some({1, 4})",
           "pending Ok(Bool(false))",
           "discard Some((400.0, 0))",
+          "nested error Some(\"timer boot: Trap(Question { site: Argument(18446744073709551615), cause: Reader { site: Resource(18446744073709551615), cause: Constraint(\\\"\u03a9\\\\t\\\\n\\\\0\\\\\\\"\ud83d\ude00\\\") } })\")",
           "boot error Some(\"timer boot: MissingRouter\")"
         ],
         "skips_refused": [
@@ -343,6 +395,7 @@
           "timers.row_interval",
           "timers.beat_after",
           "timers.init",
+          "timers.timer_boot_error",
           "timers.gate_step",
           "timers.apply",
           "timers.due",
@@ -418,7 +471,7 @@
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "complete": true,
-        "diagnostic": "thread '<unnamed>' (2497466) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2497465) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.08s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (3501032) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (3501031) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.11s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       },
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
@@ -444,7 +497,7 @@
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "complete": true,
         "matches_stock": true,
-        "diagnostic": "thread '<unnamed>' (2768442) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2768441) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.98s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (3821776) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (3821775) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.60s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       }
     ]
   },
@@ -458,5 +511,10 @@
   "targeted_mutations": {
     "refused": 41,
     "manifest_sha256": "2244688cff5ad612642b2c36afa08fb4ac839f90034aa28d75d59d48b424742e"
+  },
+  "live_binding_mutations": {
+    "seeded": 16,
+    "refused": 12,
+    "sha256": "ee74fd6f3e1a9ba44348d6ec017f2a038b02d88909bbbdd36aad31f85c6868f9"
   }
 }

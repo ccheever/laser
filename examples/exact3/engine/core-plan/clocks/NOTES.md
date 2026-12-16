@@ -8,6 +8,12 @@ and date. All six base files including the libm license match snapshot
 
 ## For the lead
 
+The two adapter templates retain the session installer's replacement
+points and the original clock_abi import. In the combined graph
+expose cp_clocks_paged with the existing clock exports. The local
+bindings/live.lsrk handles only the standalone ABI. Keep the shared
+presentation functions and cp_timer_boot_error in the session ABI.
+
 The standalone clock build now imports CpTimeContext and the context
 and presentation functions from the lead. It uses install_snapshot
 with session_abi enabled, followed by install_session_pages. One

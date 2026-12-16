@@ -18,14 +18,14 @@ the candidate and leaves its charge unknown.
 | Rust surface | K counterpart | State and lifetime |
 |---|---|---|
 | instant | cp_clocks_instant | Pure Gregorian range check |
-| TimeContext, epoch_at_zero, utc_offset, locale, time_zone, Default, from_host_facts, PartialEq | CpTimeContext, cp_time_context, cp_clocks_paged and cp_clocks_equal | Clock context owns epoch and offset bits and copied UTF-8. Session supplies host facts. |
-| LiveTimes, context, Default, Clone | CpLiveImage, CpLiveStore, cp_live_keep, cp_live_sizes, cp_live_lend | The session retains a handle to an immutable K snapshot. Clones share that handle. |
+| TimeContext, epoch_at_zero, utc_offset, locale, time_zone, Default, from_host_facts, PartialEq | CpTimeContext, cp_time_context, cp_context_open, cp_context_changed, cp_session_time_stage and cp_clocks_paged | K retains committed keys and independent field splits. Rust lends public strings and host facts. |
+| LiveTimes, context, Default, Clone | CpLiveImage, CpLiveStore, cp_live_keep, cp_live_sizes, cp_live_lend | Clones share one handle to an immutable K bank with continuation pages for long keys. |
 | LiveTimes::due, has_text | cp_live_deadline, cp_session_live_text | Query the published snapshot. |
-| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context, cp_clocks_stage_stream and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
+| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context, cp_clocks_stage_stream, cp_session_present, cp_present_open, cp_present_issue and cp_present_reply | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
 | FIRE_LIMIT, row_interval, virtual_frame, beat_after | CP_CLOCKS_FIRE_LIMIT, cp_clocks_interval, cp_clocks_virtual_frame, cp_clocks_beat_after | Pure arithmetic. Frame multiplication precedes division. |
 | TimerKey::{Str,Num,Bool}, from_value | cp_clocks_key | K validates values, normalizes zero and compares payloads. A staged key transfers with the update. |
 | TimerSlot, armed, current_key, next_ms, frame_base, frame_k, rearmed_live | CpTimerWords, cp_timer_reset, cp_timer_adjust and cp_timer_read | Clock owns phase and key. Session retains lowered gate and key program handles. |
-| TimerUpdate, init | CpTimerEdit, cp_clocks_batch, cp_clocks_requests, cp_clocks_init and cp_clocks_boot_message | Lowering requests in declaration order. Install initial slots before boot gating. |
+| TimerUpdate, init | CpTimerEdit, cp_clocks_batch, cp_clocks_requests, cp_clocks_init and cp_timer_boot_error | Lowering requests in declaration order. Install initial slots before boot gating. |
 | gate_step, apply | cp_run_resolve, cp_image_read, cp_clocks_eval, cp_gate_step, cp_clocks_apply, cp_timer_stage and cp_timer_publish | Eval supplies results in request order. Discard all pending updates on refusal. |
 | due | cp_clocks_due | Read armed finite slots in plan order, breaking ties by wait class then index. |
 | step, reschedule_live | cp_clocks_step, cp_clocks_invoke, cp_clocks_finish, cp_reschedule_live | Advance before action dispatch. Restore the change key even on refusal. Reconcile live phase only on success. |
@@ -62,7 +62,7 @@ debug assertions independently enabled and disabled.
 The adapter probe must produce both the Rust answers and a trace of
 successful generated K binding returns for each module. A second copy
 of Rust LiveTimes in the probe binary must produce those same answers
-and fail the call check. The harness checks all 17 adapter entries individually.
+and fail the call check. The harness checks all 18 entries individually, including the timer error helper.
 Both skipping each entry and changing its K reply must change an
 observation. A separate control calls K in the corresponding original
 Rust entry, discards the result and runs the Rust body. Each control
@@ -93,27 +93,36 @@ mutation-survivors.tsv for equivalent changes.
 Use `python3 -B oracle/seeds.py` for the targeted suite after its
 inputs change. It checks each unmodified stage first. The main check
 verifies the input hashes and counts of mutations.json and seeds.json.
+The independent binding check in bindings/sample.json covers the K
+entry points added for the shared context and effects. After a change
+to those bindings run `python3 -B bindings/sample.py` with RUST_TREE
+and CARGO_TARGET_DIR set. It samples only bindings/live.lsrk.
 The lead graph takes the production order from join.txt. See NOTES.md for buffer layouts and completion codes.
 
 ## Scope of the adapter
 
 The combined session is the persistent writer defined by PLAN.md.
 The shared K owners retain the live image and both timer images.
-The adapter supplies temporary Vec loans, a list of name page handles,
+The adapter supplies temporary Vec loans, one immutable bank handle
 and projections for Rust hooks. The clock adapter files are templates.
 oracle/owners.py installs the lead's snapshot, timer and Image bridges
 in a scratch copy. The compiled adapter has no Rust TimerUpdate vector
-or retained Rust slot words. The non-owner library imports Image and
-RunLink operations directly. The owner builds import the records and
+or retained Rust slot words. The non-owner library imports the original
+Image, RunLink, CpTimeContext and presentation modules. The boot error
+provider is built with its private core-eval writer via evaluator().
+The session installer replaces the timer template's entire map_err
+block. The build asserts that the formatting placeholder is gone.
+Only tag, number and borrowed text projections enter the binding. The owner builds import the records and
 use the session generator for executable bodies as specified in PLAN.md.
 
-Rust still provides the evaluator, linked Step vectors, nested Trap
-Debug spelling, Scope read loan, action dispatch, context Clone and
-Debug, the host overflow policy and Turn and Names calls. These keep
-both files partial.
+Rust still provides the evaluator, linked Step vectors, Scope read loan,
+action dispatch, public string storage, context Clone and Debug, host
+overflow policy and typed Turn and Names calls. These keep both files
+partial.
 
-There are 1,048 production K lines excluding vendors, 1,405 Rust lines
-in oracle/*.rs including the benchmark and probes, and 766 lines in
-the five local Rust adapter templates. The 777 K test lines, 1,233
-Python lines under oracle/, 18 shell lines in oracle/mutate.sh and
-11 lines of Node glue also receive no port credit.
+The production fragments contain 1,048 K lines excluding vendors.
+The additional 27 K binding lines adapt the shared provider. The
+scaffolding includes 1,489 Rust lines in oracle/*.rs, 743 lines
+in five local Rust adapter templates, 807 K test lines and 1,350
+Python lines under oracle/ and bindings/. The mutation shell script
+has 18 lines and the Node runner has 11. No scaffold earns port credit.

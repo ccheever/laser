@@ -10,15 +10,15 @@
         "command": "$LASER verify clocks.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 675,
-        "residual": 589
+        "approved": 649,
+        "residual": 555
       },
       {
         "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 688,
-        "residual": 598
+        "approved": 1358,
+        "residual": 1287
       }
     ],
     "2": [

@@ -1,5 +1,25 @@
 # Clocks audit response
 
+## Shared interfaces after review
+
+The lead published the three requested providers at 9103dc16d5.
+The live clock now imports shared/context.lsrk and
+shared/presentation.lsrk and uses the session's immutable page bank.
+Separate split offsets distinguish equal slash-delimited strings.
+The K cursor checks the slot generation and preserves failed replies.
+The [new binding sweep](bindings/sample.json) refused 12 changes and
+left four equivalent initializers recorded in mutation-survivors.tsv.
+The original production fragments and replay inputs are unchanged.
+
+The timer now calls shared/boot_error.lsrk with the core-eval writer.
+It matched all 112 typed errors, including every wire opcode and all
+combinations of reader and question frames in the session corpus.
+Each error was tested with an empty buffer, one byte short, exactly
+enough space and one extra byte. The generated stream checks raw
+malformed text and escaping as well. A nested error in the actual
+initialization path exceeds the initial 128-byte buffer. The extra
+entry brings the adapter controls to 18 in the current run.
+
 ## Independent review of the 411-vector run
 
 The audit reported no wrong answers in its 2.59 million comparisons.
@@ -68,7 +88,7 @@ including all five audit edits and the three additional gaps.
 
 ### Adapter and integration checks
 
-The probe enumerates 17 entries. Each early return must change a Rust
+The original probe enumerated 17 entries. Each early return must change a Rust
 observation. Changing a successful K reply must also affect the answer.
 A separate build calls K from each selected original Rust entry and
 then returns the Rust result. Its trace confirms the discarded call.
@@ -198,8 +218,7 @@ failed a separate 0/1 test before the refresh.
 bindings log successful K returns after the FFI call. Each module has
 a required set of returns. A separate copy of the original Rust live
 module runs the identical probes, returns the same answers and must
-fail the missing-call check. The 16 early returns in that run each changed an answer. The current
-suite includes public context equality as its seventeenth entry. The integration stage restores the generated bindings
+fail the missing-call check. The 16 early returns in that run each changed an answer. The suite later added public context equality and the timer diagnostic. The integration stage restores the generated bindings
 and unmodified tests. Stock and adapted Cargo targets are isolated.
 See evidence.json for the actual traces and commands.
 
