@@ -3,28 +3,29 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "aa5eee487fca0a098a0b8ac9db53eed4b35545cbfe455231a560bc205e02d484",
+  "source_sha256": "cee70f0c1a976100d9ba97cb6e5c5b9d0f8e6a8afa2af3000809340116303929",
   "rung1": [
     {
       "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
-      "approved": 146,
-      "residual": 83
+      "approved": 223,
+      "residual": 109
     },
     {
       "command": "laser build portable.lsrk --lean --release --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o products.wasm",
-      "approved": 555,
-      "residual": 104
+      "approved": 888,
+      "residual": 145
     }
   ],
   "rung2": {
     "commands": [
       "cargo build --offline --locked -p exact-apple-tool --lib --message-format=json",
+      "rustc --edition=2021 session.rs && ./session",
       "rustc --edition=2021 --cfg test jobs.rs && ./jobs <fixture names>",
       "rustc --edition=2021 oracle/paths.rs with exact_apple_tool",
       "./paths",
       "rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>",
       "laser test replay.lsrk --json",
-      "node oracle/wasm.js products.wasm 358"
+      "node oracle/wasm.js products.wasm 496"
     ],
     "surveys": {
       "directory.lsrk": {
@@ -61,6 +62,20 @@
         "counts": {
           "refused": 40
         }
+      },
+      "inputs.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "61f9dfa325a13d86756d6c754f730a2b18c6851d73bb09e168f6de8e7ad80e67",
+        "counts": {
+          "refused": 40
+        }
+      },
+      "session.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "cb4a703c8ebf0e29fa51479b0c141ed369122e04c34cabd734b26405e54e1752",
+        "counts": {
+          "refused": 40
+        }
       }
     },
     "build_vectors": {
@@ -71,9 +86,10 @@
       "fixture": 560,
       "archive": 256
     },
+    "session_vectors": 132,
     "dispatch_vectors": 70,
     "directory_vectors": 110,
-    "passed_per_arm": 358,
+    "passed_per_arm": 496,
     "arms": [
       "optimized",
       "sanitized",
@@ -81,6 +97,9 @@
       "Wasm32"
     ],
     "mutation_failures": {
+      "session.lsrk if styled: need+=7": 8,
+      "session.lsrk if exclusions[i]!=0": 1,
+      "inputs.lsrk if j[5]!=0": 3,
       "build.lsrk if action==5": 2,
       "build.lsrk or own==3": 1,
       "build.lsrk if file==2": 1,
@@ -98,6 +117,28 @@
   },
   "rung3": {
     "claimed": false,
+    "linked_library": {
+      "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
+      "approved": 1942,
+      "residual": 1204,
+      "sha256": "6d9e4b1603a10188a6d50147e106a79e4cf94294d164f5e45c1d3cae59d7b00c"
+    },
+    "entry_controls": {
+      "rows": 71,
+      "bypasses_refused": [
+        "build",
+        "build_app",
+        "build_app_from",
+        "build_image_field_probe",
+        "build_resident",
+        "build_resident_from",
+        "compile_app",
+        "compile_app_from",
+        "app_product",
+        "app_product_at",
+        "product_directory"
+      ]
+    },
     "comparison": {
       "stock": [
         {
@@ -156,12 +197,15 @@
             "at_products_default": 50,
             "at_app_product_at": 27,
             "at_build_at": 28,
+            "at_products_inputs": 168,
+            "at_world_contacts": 28,
             "at_products_finish": 28,
             "at_build_resident_from": 1,
             "at_build_app": 1,
             "at_products_source": 2,
             "at_products_source_policy": 7,
             "at_products_admission": 10,
+            "at_recorded_canvas_check_plan": 4,
             "at_products_bake": 3,
             "at_products_prepare": 3
           }

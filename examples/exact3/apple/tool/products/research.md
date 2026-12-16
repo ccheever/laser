@@ -76,3 +76,120 @@ Neither compile executed a simulator.
 [inferred] Scratch Rust retains the manifest, plan and provider payloads.
 The observed tests stop mostly at admission. No integration or timing
 claim for a signed product follows from these results.
+
+## Input acquisition and session setup
+
+[observed] The five input operations in inputs.lsrk keep the parent
+and manifest slots private until all reads succeed. The first bounded
+survey accepted five of forty mutations. Three modified a redundant
+upper bound or read the same absent slot. Two removed guards on corrupted
+pending operations. Dropping the redundant choices and testing those
+protocol errors brought the next survey to 40 refusals in 40 trials.
+The first release trace also compares an error arriving with cancellation.
+The first provider failure wins. A completion which acquires a value
+during cancellation must release it. Charging stops before cleanup.
+The Rust API itself has no continuation or cancellation parameter.
+These traces test the K protocol and cannot establish Rust equivalence
+for that extension.
+
+[observed] The first entry harness used integer match arms. K rejected
+this form before running the tests.
+Explicit equality conditions preserve all action tags. The compiler's
+existing scalar and slice parameters suffice for consecutive requests.
+No language change proposed. The dispatch size and lifetime limits
+belong to the binding and remaining port work.
+
+[observed] Session assembly covers 64 constructor cases, 32 declaration
+cases after an optional dialog rewrite and 36 worker cases. The captured
+clock and image prefixes are local literals from swift_link.rs, checked
+against the two methods in the original file. Reuse the link group's
+versions when available. The worker fixture substitutes a single set
+bit for each provider exclusion, retaining the Boolean conjunction and
+final selected-input condition from the Rust code. The adapter materializes
+the pure selector answers before the K call. Rust short-circuits some
+of those reads, so this can add work. There is no timing evidence for
+the worker path or for a complete build.
+
+[observed] The portable group uses seven implementation files and one
+unchanged base 007 text module. A smaller trial join of just canvas,
+world and products through the lead's combined graph failed with
+`[LSR0102] unknown K function num_scale10` and other numeric dependencies.
+The full declared order includes those providers. In the runtime join
+the world sources through target.lsrk supply the contact checker, and
+the canvas number writer, UTF-8 validator, size helper and plan module
+supply the admission checker. Rust supplies the manifest JSON and plan
+projection. The world provider receives a borrowed sorted list of
+surface names. No world or canvas source belongs to this group's count.
+
+[observed] The canvas adapter first resolved Result to the Apple tool's
+single-parameter alias, triggering E0107 and E0308. The generated overlay
+now qualifies std::result::Result. The original Rust module stays intact.
+The first harness link also tried a nonexistent debug/deps directory.
+The current harness discovers dependency directories from Cargo's
+compiler-artifact stream.
+
+## Measurements and disposition
+
+[observed] benchmark-final.json contains eleven new pairs per workload,
+80,000 calls per process. The median ratio for selection was 2.67
+(bootstrap interval 2.38 to 2.84). For the full directory call it was
+1.43 (1.36 to 1.49). Rust/Rust medians were 1.00 and 1.17. Median
+process peak RSS was 2,686,976 bytes for Rust selection and 2,588,672
+for K. Directory RSS was 2,883,584 for Rust and 2,801,664 for K.
+These include startup, allocator and loader costs. The benchmark reserves
+one output window sized for the longest candidate. The real adapter first
+measures, then writes. The harness checks an aggregate of lengths for
+timing and the separate vector replay compares bytes. The real directory
+function calls root only when necessary. The benchmark replaces root
+with a fixed path. No integrated speedup or memory win is established.
+
+[inferred] Keep the experiment isolated. If profiling later shows this
+path matters, test a byte scan for ASCII tokens that still validates
+invalid suffixes and uses the Unicode provider on non-ASCII. Measure
+under the same ownership and failure contract before considering a switch.
+The findings do not justify changing K syntax. No sub-RFC is proposed.
+
+Astra 6.3, Fable and Neon seats are open. The products brief excludes
+reviewers, other agents and remote commands. This is the author's
+assessment only. No independent-review rung is claimed.
+
+## Reproducing the joins
+
+The group command starts from ../PLAN.md and the local order file.
+The runtime provider set is constructed in oracle/adapter/providers.py.
+For the extra whole-tool graph in joined.json, use the lead's Python
+module from the apple/tool directory with AT_WORK set to an existing
+scratch directory and RUST_TREE set to the pin.
+
+```python
+import sys
+sys.path.insert(0, "oracle")
+import combined
+groups = [row["group"] for row in combined.manifest()
+          if list(combined.sources(row["group"]))]
+print(combined.build(groups))
+```
+
+[observed] At the second local integration merge no new prerequisite
+implementation arrived. The complete writer order built 508 source files
+with 16,803 approvals and 9,580 residual checks. This is a compilation
+observation only. The group includes no copies of unlanded provider
+implementations. In the standalone workload K builds with just its
+ordered K files. It needs neither Rust source nor generated Rust data.
+
+## Pin and fixture diagnosis
+
+[observed] A separate scratch Rust driver included the unmodified
+fixtures.rs with the workspace root fixed to the pin and errors converted
+to strings. Calling source independently kept the first error from
+hiding later ones. Fourteen of fifteen CASES, all four edit SEEDS and
+background-edit returned Swift text. Only lost-wake-without-deadline
+failed. This check exercised neither stage nor a device.
+
+[observed] A late exception in the evidence writer reported
+`NameError: name 'session_raw' is not defined`. That variable belonged to
+the harvest function. Count rows in the verified session.tsv after the
+harvest instead. The third local merge had no new prerequisites.
+The lane environment selects 3214567e, the compiler in update 7. The
+heading of COMPILER.md still names dc92ac9b. Evidence records the
+environment pin.

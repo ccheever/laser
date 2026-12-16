@@ -66,6 +66,11 @@ pub fn prebuild_resident() -> Result<()> {
     let mut own=core_product::Selected::for_build(&action,options.development);
     let probe=match action { BuildAction::LinkOriginProbe(p)=>Some(p), _=>None };
 ''')
+    replace('let app_dir = source','let Options {',"""
+    let (app_dir,manifest,launch_link,app_worlds,contact_surfaces)=product_inputs::acquire(source)?;
+    """)
+    text=text.replace('mod products;', 'mod products;\nmod product_inputs;')
+    text=text.replace('crate::recorded_canvas::check_plan(&compiled.0)','product_inputs::check_plan(&compiled.0)')
     text=text.replace('let compiled = if reference {','let compiled = if policy&32!=0 {')
     replace('let target = match action','let (compiled, selected)', '''
         let target=match policy&3 {
@@ -111,7 +116,7 @@ pub fn prebuild_resident() -> Result<()> {
     let notes_checks=flags&4!=0;
     let captured_input_checks=flags&8!=0;
     let list_checks=flags&16!=0;''')
-    replace('let name = probe.map_or_else(', 'let matrix =','''
+    replace('let engine = if origin.is_some()', 'let matrix =','''
     let identity=|id| String::from_utf8(products::bytes(|dst|
         k::at_products_identity(id,simulator,development,origin.is_some(),resident.is_some(),probe.is_some(),
             app.as_bytes(),own.suffix().as_bytes(),resident.map_or("",|r|r.0).as_bytes(),
@@ -133,4 +138,5 @@ pub fn prebuild_resident() -> Result<()> {
         let launch=k::at_products_launch(transport,resident.is_some(),dynamic_core,!plan.fetches.is_empty(),development).unwrap();
         let launch_transport=launch&1!=0;
         launch_marks=launch&2!=0;''')
-    path.write_text(text)
+    import session
+    path.write_text(session.install(text))

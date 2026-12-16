@@ -56,12 +56,15 @@
         "at_products_default": 50,
         "at_app_product_at": 27,
         "at_build_at": 28,
+        "at_products_inputs": 168,
+        "at_world_contacts": 28,
         "at_products_finish": 28,
         "at_build_resident_from": 1,
         "at_build_app": 1,
         "at_products_source": 2,
         "at_products_source_policy": 7,
         "at_products_admission": 10,
+        "at_recorded_canvas_check_plan": 4,
         "at_products_bake": 3,
         "at_products_prepare": 3
       }

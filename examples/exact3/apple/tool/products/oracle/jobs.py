@@ -43,6 +43,9 @@ def test(name,body):
 def replay(path,lit):
     rows=[r.split('\t') for r in Path('oracle/jobs.tsv').read_text().splitlines()]
     files=['vendor/base/007/text.lsrk','directory.lsrk']
+    if path=='session.lsrk':
+        import session
+        return files+[path],session.tests(lit)
     if path=='inputs.lsrk': return [path],Path('oracle/inputs.lsrk').read_text()
     if path=='fixtures.lsrk':
         tests=Path('oracle/fixtures.lsrk').read_text()

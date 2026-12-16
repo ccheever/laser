@@ -10,10 +10,13 @@ cd "$(dirname "$0")"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0
 export TMPDIR="${CARGO_TARGET_DIR:?}/apple-products"
 mkdir -p "$TMPDIR"
-if [[ $(uname) == Darwin ]]; then
-    for sdk in /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk; do
-        if [[ -d "$sdk" ]]; then export AT_SDKROOT=$sdk; fi
-    done
+if [[ $(uname) == Darwin && -z ${AT_SDKROOT:-} ]]; then
+    package=com.apple.pkg.CLTools_SDK_macOS_LMOS
+    location=$(pkgutil --pkg-info "$package" | awk '/^location:/ {print $2}') || location=
+    rel=$(pkgutil --files "$package" | awk '/SDKs\/MacOSX26[.0-9]*\.sdk$/ && !seen++ {print}') || rel=
+    if [[ -n $rel && -d "${location%/}/$rel" ]]; then
+        export AT_SDKROOT="${location%/}/$rel"
+    fi
 fi
 if [[ ${1:-} == sweep ]]; then shift; exec python3 -B oracle/sweep.py "$@"; fi
 exec python3 -B oracle/check.py "$@"

@@ -1,0 +1,25 @@
+{
+  "groups": [
+    "controls",
+    "diagnostics",
+    "symbols",
+    "ordering",
+    "selection",
+    "seeds",
+    "catalogue_inputs",
+    "world",
+    "packages",
+    "haptics",
+    "devices",
+    "canvas",
+    "admission",
+    "catalogue",
+    "products"
+  ],
+  "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+  "sha256": "b7dd23d7f483ee788f3b3488ddeb954dd2068310e975a31e86e8d5f710b3350e",
+  "approved": 16803,
+  "residual": 9580,
+  "file_count": 508,
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}

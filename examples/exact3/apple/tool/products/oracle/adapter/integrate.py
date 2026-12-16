@@ -3,7 +3,8 @@ import os, re, shutil, subprocess, json, hashlib
 from collections import Counter
 
 def install(root, work):
-    from adapter import policy
+    from adapter import policy, providers
+    providers.install(root/"apple/tool")
     policy.install(root)
     lib=root/'apple/tool'
     source=Path('oracle/adapter')
@@ -44,6 +45,7 @@ def run(work):
         lib=root/'apple/tool'
         if mode=='stock':
             (lib/'build.rs').unlink(missing_ok=True)
+            (lib/'src/build/product_inputs.rs').unlink(missing_ok=True)
             for name in ['src/build/products.rs','src/build.rs']:
                 shutil.copyfile(tree/'apple/tool'/name,lib/name)
         else: install(root,work)
@@ -71,5 +73,8 @@ def run(work):
     for a,b in zip(results['stock'],results['linked']):
         assert (a['passed'],a['failed'],a['ignored'])==(b['passed'],b['failed'],b['ignored'])
         assert b['calls'],b
+        assert a['output']==b['output'] and a['exit']==b['exit']
+    for entry in ['at_build_at','at_products_inputs','at_world_contacts','at_recorded_canvas_check_plan']:
+        assert results['linked'][1]['calls'].get(entry,0)>0,entry
     Path('integration.json').write_text(json.dumps(results,indent=2)+'\n')
     return results
