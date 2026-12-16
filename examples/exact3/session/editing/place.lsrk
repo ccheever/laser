@@ -65,8 +65,8 @@ pub fn ses_edit_place(entry, path, before, after: Slice[u8], first, end: u32, ed
 	let name=ses_edit_display(path: path.tail(lo).take(as_u32(span)-lo),at: 0,edit dst:)
 	let row=candidate.edit_row
 	if name>dst.len or row.end-row.first>dst.len-name: return -1
-	for i in row.first..<row.end:
-		dst[name+(i-row.first)]=pool[row.before+i]
+	let used=ses_edit_copy(s: pool.tail(row.before+row.first).take(row.end-row.first),at: name,edit dst:)
+	if used==4294967295: return -1
 	fields[0]=name
 	fields[1]=row.first
 	fields[2]=row.end

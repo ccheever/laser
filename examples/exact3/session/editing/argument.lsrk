@@ -24,8 +24,7 @@ pub fn ses_edit_argument_view(p: Slice[u32], node, call: u32, edit view: Slice[u
 
 // A missing view is -1, a computed binding is zero and a single
 // authored alias is one. The view borrows the same pinned plan.
-@export_abi
-pub fn ses_edit_argument_origin(p, fields, origins: Slice[u32], bytes, written, names, property: Slice[u8], view: Slice[u32], edit dst: Slice[u32]) -> i64:
+fn ses_edit_argument_origin(p, fields, origins: Slice[u32], bytes, written, names, property: Slice[u8], view: Slice[u32], edit dst: Slice[u32]) -> i64:
 	facets fuel
 	if fields.len<4 or cli_use_views_new(p:)==0 or dst.len<2: return -1
 	let styles=fields.tail(4)
@@ -60,8 +59,7 @@ pub fn ses_edit_argument_origin(p, fields, origins: Slice[u32], bytes, written, 
 
 // One four-word row per argument. The name borrows the first two
 // words, and the next two describe the expression and its first child.
-@export_abi
-pub fn ses_edit_argument_pick(prop, names: Slice[u8], args: Slice[u32]) -> i64:
+fn ses_edit_argument_pick(prop, names: Slice[u8], args: Slice[u32]) -> i64:
 	facets fuel
 	if args.len%4!=0: return -1
 	for i in 0..<args.len/4:
@@ -100,6 +98,7 @@ pub fn ses_edit_argument_attribute(attrs: Slice[u32], names, property, root, pat
 		if attrs[a]!=line or attrs[a+1]!=col or attrs[a+2]==0: continue
 		if attrs[a+4]!=property.len or not names.eq_at(attrs[a+3],property): continue
 		if attrs[a+5]==4 or ses_edit_numeric(tag: attrs[a+5],child: attrs[a+6]): return 0
+		if base_compare(a: property,b: b"testId")==0: return 4294967297+as_i64(i)
 		return as_i64(i)+1
 	return 0
 
@@ -134,3 +133,68 @@ pub fn ses_edit_argument_error(reason: u32, property, prop: Slice[u8], edit dst:
 		return -2
 	if n==4294967295: return -1
 	return as_i64(n)
+
+// An argument projection contains one four-word name and expression
+// row per use argument, followed by its borrowed spelling and text.
+// info starts with two byte lengths, the rows, their concatenated
+// names, then one (first, end, text offset, text length) per row.
+// A missing extent is encoded with zero at both ends.
+fn ses_edit_arg_plan(info, prop, property, value, theme: Slice[u8], styles: Slice[u32], edit args, edit job: Slice[u32], edit token: Slice[u8]) -> i64:
+	facets fuel
+	if info.len<8: return 1
+	let n=info.read_u32_le(0)
+	let names=info.read_u32_le(4)
+	if n%16!=0 or n>info.len-8 or names>info.len-8-n: return 1
+	let data=8+n+names
+	if n>info.len-data: return 1
+	if args.len<n/4: return -1
+	for i in 0..<n/4: args[i]=info.read_u32_le(8+i*4)
+	let selected=ses_edit_argument_pick(prop:,names: info.tail(8+n).take(names),args: args.take(n/4))
+	if selected<=0: return 1
+	let ordinal=as_u32(selected)-1
+	let row=data+ordinal*16
+	let text=info.read_u32_le(row+8)
+	let len=info.read_u32_le(row+12)
+	if text>info.len or len>info.len-text: return 1
+	let count=ses_edit_argument_value(property:,value:,previous: info.tail(text).take(len),theme:,styles:,tag: args[ordinal*4+2],child: args[ordinal*4+3],edit dst: token)
+	if count== -2: return 6
+	if count<0: return -2
+	job[2]=ordinal
+	job[3]=info.read_u32_le(row)
+	job[4]=info.read_u32_le(row+4)
+	job[5]=as_u32(count)
+	return 0
+
+// The first two words borrow the alias in the plan. The next four
+// describe the selected argument, cut and replacement size. The
+// seventh records the candidate length. Only 9 requests syntax proof.
+// Positive refusals are the message codes, with 8 for an expectation.
+// Negative results request more argument, token or candidate scratch.
+@export_abi
+pub fn ses_edit_argument_prepare(p, fields, origins, view: Slice[u32], bytes, written, names, property, value, theme, info, source, expected: Slice[u8], setting, required: bool, edit job, edit args: Slice[u32], edit token, edit after: Slice[u8]) -> i64:
+	facets fuel
+	if job.len<7: return 1
+	let origin=ses_edit_argument_origin(p:,fields:,origins:,bytes:,written:,names:,property:,view:,edit dst: job)
+	if origin<0: return 1
+	if origin==0: return 4
+	if not setting: return 5
+	let prop=bytes.tail(job[0]).take(job[1])
+	let result=ses_edit_arg_plan(info:,prop:,property:,value:,theme:,styles: fields.tail(4),edit args:,edit job:,edit token:)
+	if result!=0: return result
+	let first=job[3]
+	let end=job[4]
+	if first>=end or not ses_edit_range(text: source,start: first,end:): return 1
+	if not ses_edit_expected(text: source,expected:,first:,end:,required:): return 8
+	let count=ses_edit_splice(text: source,replacement: token.take(job[5]),start: first,end:,edit dst: after)
+	if count<0: return -3
+	job[6]=as_u32(count)
+	let proof=ses_edit_proof(op: 0,original: source,candidate: after.take(job[6]),literal: token.take(job[5]),setting: true,present: false,first:,end:)
+	if proof!=1: return 7
+	return 9
+
+// A failed proof withholds all diff bytes.
+@export_abi
+pub fn ses_edit_argument_finish(source, token: Slice[u8], job: Slice[u32], proved: bool, edit diff: Slice[u8]) -> i64:
+	facets fuel
+	if not proved or job.len<7 or job[5]>token.len: return -7
+	return ses_edit_changed_lines(text: source,replacement: token.take(job[5]),start: job[3],end: job[4],edit dst: diff)

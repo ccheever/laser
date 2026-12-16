@@ -40,6 +40,7 @@ def compare(run,tree,target,dest):
     publish=publication((tree/"session/src/edit.rs").read_text(),False)
     (examples/"publication_projection.rs").write_text(publish)
     body+=calls+failure+choice+proof+publish
+    body+=Path("oracle/adapter/notice.rs").read_text()
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

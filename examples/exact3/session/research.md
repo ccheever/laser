@@ -834,3 +834,28 @@ The compiler refused two negative replay fixtures with LSR1003. A
 zero-length loan kept the original array shared while the test changed
 the next input. Separate empty storage permits the mutation without
 changing the production code.
+
+## Component replacement, diagnostic records and selected callers
+
+Use the CLI evaluator only after resolving an actual mounted node.
+The resolver borrows the same Plan projection as origin lookup. An
+empty static ID must survive the round trip, so a present value
+stores its length plus one in the high word. The engine's evaluator
+source also declares two tests. The standalone build keeps those
+files verbatim and stages just their implementation definitions.
+
+An origin lookup originally tested only whether a name started inside
+the pool and had the requested declared size. A truncated loan could
+still reach eq_at. Checking the size against the remaining pool fixes
+that case. Two of twenty sampled literal mutations escaped the first
+run. The new missing-origin and malformed instruction cases pass on
+the unchanged reader and reject the changed guards. Both replacements
+of an individual or in the name guard were tested.
+
+An argument edit borrows the full use and the authored declaration
+from one Plan. A candidate may be assembled before the caller proves
+the syntax, but the signed diff stays unpublished until proof succeeds.
+The selection protocol separately verifies the held declaration,
+revision, keys, use and caller. A held identity can legitimately have
+no caller even when the mapped instance has one. K preserves that
+distinction. The range loan on a refusal belongs to Diag.

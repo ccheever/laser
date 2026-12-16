@@ -14,6 +14,7 @@ def install(tree):
     edited=edited[:edited.index("fn apply_to(")]+Path("oracle/adapter/apply.rs").read_text()+edited[edited.index("fn expectation_refusal("):]
     edited=edited[:edited.index("fn expectation_refusal(")]+Path("oracle/adapter/spelling.rs").read_text()+edited[edited.index("use ses_bindings as k;"):]
     edited=edited[:edited.index("fn literal(")]+Path("oracle/adapter/value.rs").read_text()+edited[edited.index("fn style_text("):]
+    edited=edited[:edited.index("impl Refusal {")]+Path("oracle/adapter/notice.rs").read_text()+edited[edited.index("pub(crate) struct SelectedSite"): ]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
@@ -22,7 +23,7 @@ def install(tree):
     path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
-    src=src[:src.index("impl Compiled")] +src[src.index("pub(super) struct Compiled"):]
+    src=src[:src.index("fn same_start(")]+src[src.index("pub(super) struct Compiled"):]
     src=(src[:src.index("    fn nodes_at<")]+Path("oracle/adapter/nodes.rs").read_text()
          +Path("oracle/adapter/code.rs").read_text()+"}\n"+src[src.index("/// The compiler identifies which state"):])
     projection="".join(Path("oracle/adapter",name+".rs").read_text() for name in ("plan","domains_input","domains","calls","views","static_id","exclusion","theme","style","literal_input","literal","candidate_input","component_targets","arg_input","argument"))
@@ -44,6 +45,11 @@ def prepare(tree):
     prepare_publication(tree)
     examples=tree/"session/examples"
     (examples/"edit_private.rs").write_text(private(tree))
+    parent=(tree/"session/src/edit.rs").read_text()
+    (examples/"edit_refusal.rs").write_text(parent[parent.index("#[derive(Clone, Debug, PartialEq, Eq)]"):parent.index("impl Refusal {")])
+    (examples/"stock_notice.rs").write_text(parent[parent.index("impl Refusal {"):parent.index("pub(crate) struct SelectedSite")])
+    (examples/"notice_cases.rs").write_text(Path("oracle/notice_cases.rs").read_text())
+    (examples/"notice_adapter.rs").write_text(Path("oracle/adapter/notice.rs").read_text())
     (examples/"compiler.rs").write_text(Path("oracle/compiler.rs").read_text())
     (examples/"ranges.rs").write_text(Path("oracle/ranges.rs").read_text())
 

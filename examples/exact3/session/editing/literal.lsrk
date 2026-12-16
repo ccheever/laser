@@ -6,6 +6,7 @@ fn ses_edit_origin_matches(origins: Slice[u32], names, property: Slice[u8], line
 	if origins[at]!=line or origins[at+1]!=col: return false
 	let start=origins[at+2]
 	if start==4294967295 or start>names.len or origins[at+3]!=property.len: return false
+	if property.len>names.len-start: return false
 	return names.eq_at(start,property)
 
 fn ses_edit_style_value(p, derives: Slice[u32], bytes, theme: Slice[u8], at, bit: u32) -> bool:

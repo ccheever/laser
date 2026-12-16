@@ -115,3 +115,14 @@ if n==property.len and names.eq_at(first,property): return as_i64(i)+1	if n!=pro
 if not setting: return 6	if setting: return 6
 if code==6: n=ses_edit_copy(s: b"` does not author `",at: n,edit dst:)	if code==6: n=ses_edit_copy(s: b"` does author `",at: n,edit dst:)
 b"The present spelling is "	b"The present spelling was "
+if origin==0: return 4	if origin==0: return 5
+if not setting: return 5	if setting: return 5
+if count== -2: return 6	if count== -2: return 7
+if first>=end or not ses_edit_range	if first<=end or not ses_edit_range
+if proof!=1: return 7	if proof==1: return 7
+if not proved or job.len<7	if proved or job.len<7
+b"No node is selected"	b"No node was selected"
+if rule==2: return ses_edit_copy(s: b"session.no-target"	if rule==3: return ses_edit_copy(s: b"session.no-target"
+if tag==3 or tag==5: location=1	if tag==3 and tag==5: location=1
+b"Select a mounted node"	b"Select a node"
+body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false	body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return true

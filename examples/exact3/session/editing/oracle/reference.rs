@@ -114,6 +114,7 @@ mod generate;
 mod choice;
 mod component;
 mod compiler;
+mod notice_cases;
 mod ranges;
 mod proofs;
 mod publication;
@@ -146,6 +147,7 @@ fn main() {
     component::cases();
     choice::cases();
     compiler::cases();
+    notice_cases::cases();
     ranges::cases();
     proofs::cases();
     publication::cases();

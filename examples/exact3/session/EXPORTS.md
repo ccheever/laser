@@ -128,6 +128,9 @@ validates the location against the tag. Type, Target, TargetAt, Compile
 and Expectation use 1 through 5 respectively. ses_refusal_matches
 compares message bytes. ses_refusal_rule returns 1 for refused, 2 for
 no target or 3 for expectation. The diagnostic provider owns range data.
+Editing now uses ses_refusal_write and ses_refusal_rule for every
+Refusal diagnostic. The output borrows the message and returns the
+selected rule, loss and command arguments in the same call.
 
 ## Candidate edits
 

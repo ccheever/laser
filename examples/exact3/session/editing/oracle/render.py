@@ -17,6 +17,24 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="held":
+            _,tag,reason=row
+            s+=f"""
+pub fn test_ses_edit_held_{i}() -> bool:
+	return ses_edit_held_case(tag: {tag},expected: {lit(reason)})
+"""
+            continue
+        if row[0]=="notice":
+            _,tag,message,code,text,ranged,loss,title,argv=row
+            fields=[text,code,loss,title,*argv]
+            data="".join(fields).encode()
+            ends=[len("".join(fields[:j+1]).encode()) for j in range(len(fields))]
+            offsets=b"".join(v.to_bytes(4,"little") for v in ends)
+            s+=f"""
+pub fn test_ses_edit_notice_{i}() -> bool:
+	return ses_edit_notice_case(tag: {tag},text: {lit(message)},expected: {lit(data)},ends: {lit(offsets)},ranged: {b(ranged)},argc: {len(argv)})
+"""
+            continue
         if row[0]=="proof":
             _,original,text,a,z,literal,parsed,span,prior,equal,same,valid=row
             first,end=span or (0,0)
@@ -156,7 +174,7 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
             info+=data
             s+=f"""
 pub fn test_ses_edit_arg_{i}() -> bool:
-	return ses_edit_arg_case(source: {lit(source)},property: {lit(property)},plan: {lit(words(p))},bytes: {lit(raw)},node: {node},call: {call},line: {line},col: {col},ordinal: {which or 0},attrs: {lit(words(attrs))},attr_names: {lit(keys)},fields: {lit(words(fields))},origins: {lit(words(origins))},names: {lit(names)},written: {lit(written)},info: {lit(info)},theme: {lit(theme)},value: {lit(value)},after: {lit(after)},diff: {lit(diff)},reason: {lit(reason)},status: {status},start: {start},end: {end},setting: {b(change is not None)})
+	return ses_edit_arg_case(source: {lit(source)},property: {lit(property)},plan: {lit(words(p))},bytes: {lit(raw)},node: {node},call: {call},line: {line},col: {col},ordinal: {which or 0},attrs: {lit(words(attrs))},attr_names: {lit(keys)},fields: {lit(words(fields))},origins: {lit(words(origins))},names: {lit(names)},written: {lit(written)},info: {lit(info)},theme: {lit(theme)},value: {lit(value)},after: {lit(after)},diff: {lit(diff)},reason: {lit(reason)},status: {status},start: {start},end: {end},setting: {b(change is not None)},required: {b(expect is not None)},expected: {lit(expect)})
 """
             continue
         if row[0]=="format":

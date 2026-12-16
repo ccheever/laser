@@ -97,7 +97,7 @@ requests, public candidate coordinates, overlay ordering, mapped
 site exclusions, compiled literal admission, static test IDs, style
 lookup and ordinary property cuts now run in K. The adapter still
 relies on the parser, attribute removal and structural equality, CSS
-validation, component edit sequencing, compilation and live selection. Whole input replay for edit_tests.rs
+validation, compilation and live selection. Whole input replay for edit_tests.rs
 remains outstanding. The borrowed ABI limits a single image or
 projection to u32::MAX elements. The host cannot split a larger image
 across calls without retaining offsets and syntax leases across pages.
@@ -437,3 +437,15 @@ scan in ses_edit_test_buckets and advanced the cursor six words at a
 time. Both the 562-test and 745-test wasm32 replays then passed.
 I would prefer to keep the two loops beside the fixed scratch they
 read while retaining all span and bucket checks.
+
+Extending the editing build with SesRefusal exposed two cutpoint
+failures in previously accepted functions. The compiler reported
+`editing.function 450 failed Lean cutpoint check` for ses_edit_nodes
+and 461 for ses_edit_place. Splitting each traversal into a helper
+moved both errors to the helper. Iterating to a scalar row count and
+using the checked copy helper for the spelling removed both failures.
+I would prefer to keep the range on compiled.nodes and the candidate
+record fields directly. The shared refusal writer also needs a direct
+import of SesRefusal in the consumer as well as SesRefusalText.
+Omitting the direct import yielded LSR0203 even when the JSON
+lean_certify_ok flag was true. The check requires ok as well.

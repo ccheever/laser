@@ -84,16 +84,17 @@ impl Compiled<'_> {
         if ordinal == 0 {
             return Ok(None);
         }
-        let attr = attrs[usize::try_from(ordinal).unwrap() - 1];
+        let attr = attrs[ordinal as u32 as usize - 1];
+        let raw = ordinal >> 32 == 1;
         let owned;
-        let rows = if property == "testId" {
+        let rows = if raw {
             &[][..]
         } else {
             owned = edit_styles(property).ok_or_else(|| Refusal::Type(message(3, "")))?;
             owned.as_slice()
         };
         let replacement = match change {
-            StyleChange::Set(value) if property == "testId" => Some(value.to_owned()),
+            StyleChange::Set(value) if raw => Some(value.to_owned()),
             StyleChange::Set(value) => Some(literal(property, rows, value)?),
             StyleChange::Remove => None,
         };
@@ -107,88 +108,88 @@ impl Compiled<'_> {
         fields.extend(edit_tags(&attr.value));
         fields.extend(rows.iter().map(|r| r.bit()));
         let (origins, names) = edit_origin(self.map, index, rows);
-        let mut span = [0; 2];
-        let got = k::ses_edit_argument_origin(
-            &p,
-            &fields,
-            &origins,
-            &bytes,
-            &written,
-            &names,
-            property.as_bytes(),
-            &view,
-            &mut span,
-        )
-        .unwrap();
-        match got {
-            -1 => return Err(unavailable()),
-            0 => return Err(refusal(message(4, ""))),
-            1 => (),
-            _ => unreachable!(),
-        }
-        let prop =
-            std::str::from_utf8(&bytes[span[0] as usize..span[0] as usize + span[1] as usize])
-                .unwrap();
-        let Some(value) = replacement else {
-            return Err(refusal(message(5, prop)));
-        };
-        let (keys, labels) = edit_props(args);
-        let selected = k::ses_edit_argument_pick(prop.as_bytes(), &labels, &keys).unwrap();
-        if selected == 0 {
-            return Err(unavailable());
-        }
-        let arg = &args[usize::try_from(selected).unwrap() - 1];
-        let [tag, child] = edit_tags(&arg.value);
-        let previous = match &arg.value {
-            Expr::Str(s, _) => s.as_bytes(),
-            _ => &[][..],
-        };
+        let info = edit_argument_rows(file, text, args);
         let theme = edit_theme(self.plan);
-        let replacement = edit_arg_text(|out| {
-            k::ses_edit_argument_value(
+        let mut job = [0; 7];
+        let mut work = vec![0; args.len() * 4];
+        let mut token = vec![0; 128];
+        let mut after = vec![0; text.len() + 128];
+        let mut diff = vec![0; 256];
+        fn grow(dst: &mut Vec<u8>) {
+            assert!(dst.len() < u32::MAX as usize);
+            dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0);
+        }
+        let reply = loop {
+            match k::ses_edit_argument_prepare(
+                &p,
+                &fields,
+                &origins,
+                &view,
+                &bytes,
+                &written,
+                &names,
                 property.as_bytes(),
-                value.as_bytes(),
-                previous,
+                replacement.as_deref().unwrap_or_default().as_bytes(),
                 &theme,
-                &fields[4..],
-                tag,
-                child,
-                out,
+                &info,
+                text.as_bytes(),
+                expect.unwrap_or_default().as_bytes(),
+                replacement.is_some(),
+                expect.is_some(),
+                &mut job,
+                &mut work,
+                &mut token,
+                &mut after,
             )
             .unwrap()
-        })
-        .ok_or_else(|| refusal(message(6, prop)))?;
-        let (at, last) = file.names.expression(&arg.value).ok_or_else(unavailable)?;
-        let cut = byte_range(text, at, last);
-        if !k::ses_edit_expected(
-            text.as_bytes(),
-            expect.unwrap_or_default().as_bytes(),
-            cut.start.try_into().unwrap(),
-            cut.end.try_into().unwrap(),
-            expect.is_some(),
-        )
-        .unwrap()
-        {
-            return Err(expectation_refusal(name, text, cut));
+            {
+                -1 => {
+                    assert!(work.len() < u32::MAX as usize);
+                    work.resize(work.len().saturating_mul(2).min(u32::MAX as usize), 0);
+                }
+                -2 => grow(&mut token),
+                -3 => grow(&mut after),
+                1 => return Err(unavailable()),
+                n => break u32::try_from(n).unwrap(),
+            }
+        };
+        let prop = std::str::from_utf8(&bytes[job[0] as usize..job[0] as usize + job[1] as usize])
+            .unwrap();
+        let cut = job[3] as usize..job[4] as usize;
+        match reply {
+            8 => return Err(expectation_refusal(name, text, cut)),
+            9 => (),
+            reason => return Err(refusal(message(reason, prop))),
         }
-        let after = splice(text, cut.clone(), &replacement);
-        if !proves_edit(
-            text,
-            &after,
-            &cut,
+        let (at, _) = file.names.expression(&args[job[2] as usize].value).unwrap();
+        after.truncate(job[6] as usize);
+        let after = String::from_utf8(after).unwrap();
+        let replacement = std::str::from_utf8(&token[..job[5] as usize]).unwrap();
+        let proved = proof_requests(
+            1,
             &mut file.clone(),
+            &after,
             local_head,
             prop,
-            Some(&replacement),
-        ) {
-            return Err(refusal(message(7, prop)));
+            Some(replacement),
+        );
+        loop {
+            match k::ses_edit_argument_finish(text.as_bytes(), &token, &job, proved, &mut diff)
+                .unwrap()
+            {
+                -7 => return Err(refusal(message(7, prop))),
+                -1 => grow(&mut diff),
+                size => {
+                    diff.truncate(usize::try_from(size).unwrap());
+                    break;
+                }
+            }
         }
-        Ok(Some((
-            path.into(),
-            after,
-            changed_lines(text, cut.clone(), &replacement),
-            at,
-            cut,
-        )))
+        let lines = std::str::from_utf8(&diff)
+            .unwrap()
+            .split_terminator('\n')
+            .map(str::to_owned)
+            .collect();
+        Ok(Some((path.into(), after, lines, at, cut)))
     }
 }

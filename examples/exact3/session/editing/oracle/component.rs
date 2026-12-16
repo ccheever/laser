@@ -155,6 +155,9 @@ pub fn cases() {
                     rows.extend([f as u32, span.line, span.col]);
                     let (found, got) = calls.get(path, *span).unwrap();
                     assert_eq!(*span, found);
+                    assert!(same_start(*span, found));
+                    assert!(!same_start(*span, Span::point(found.line, found.col + 1)));
+                    assert!(!same_start(*span, Span::point(found.line + 1, found.col)));
                     assert!(std::ptr::eq(args.as_slice(), got));
                     queries.extend([f as u32, span.line, span.col, n as u32]);
                 }

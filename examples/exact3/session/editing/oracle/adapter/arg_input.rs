@@ -77,3 +77,42 @@ fn edit_origin(
     }
     (origins, names)
 }
+
+// The projection keeps the parsed file and every span alive until K
+// requests a syntax proof or refuses the edit.
+fn edit_argument_rows(file: &File, source: &str, args: &[Attr]) -> Vec<u8> {
+    fn word(n: usize) -> [u8; 4] {
+        u32::try_from(n).unwrap().to_le_bytes()
+    }
+    let (keys, labels) = edit_props(args);
+    let mut image = Vec::new();
+    image.extend(word(keys.len() * 4));
+    image.extend(word(labels.len()));
+    for key in keys {
+        image.extend(key.to_le_bytes());
+    }
+    image.extend(labels);
+    let mut start = image.len() + args.len() * 16;
+    for arg in args {
+        let span = file
+            .names
+            .expression(&arg.value)
+            .map(|(a, b)| byte_range(source, a, b))
+            .unwrap_or_default();
+        let size = match &arg.value {
+            Expr::Str(s, _) => s.len(),
+            _ => 0,
+        };
+        image.extend(word(span.start));
+        image.extend(word(span.end));
+        image.extend(word(start));
+        image.extend(word(size));
+        start += size;
+    }
+    for arg in args {
+        if let Expr::Str(s, _) = &arg.value {
+            image.extend(s.as_bytes());
+        }
+    }
+    image
+}

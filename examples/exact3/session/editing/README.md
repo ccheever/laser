@@ -330,8 +330,9 @@ The 22 argument captures include addressed uses, signed literals,
 alias chains, computed arguments, removals and changed preimages.
 K checks the declaration, reconciles authored style origins with
 binding names, selects one call argument, quotes its replacement and
-produces the refusal text. The adapter still sequences reads from the
-source map, syntax extents and proof operations. A caller compares the
+produces the refusal text. K decides whether to ask
+for proof and withholds the signed diff when that proof fails. The
+adapter lends the source map, syntax extents and parsed trees. A caller compares the
 cut, resulting bytes, ordered diff or refusal and diagnostic range.
 
 ## Literal spelling and ordinary edits
@@ -351,3 +352,30 @@ file, byte extent and character location from Diag. The 31 ordinary
 edit cases compare the resulting edit, location and signed diff or the
 complete refusal. The Rust adapter still lends syntax data and performs
 the requested parsing, structural equality and expression removal.
+
+## Selection and refusal diagnostics
+
+A mounted answer belongs to the caller. K selects the borrowed mount
+or a static reason for the four absence variants and stale identity.
+The adapter interns each static error once for the Rust return type.
+A refusal has one of the five tags in declaration order. The shared
+writer retains the message, validates the optional range and chooses
+the diagnostic rule. The sixth diagnostic input represents a missing
+selection. K emits the message, ID, loss, repair title and each command
+argument. The caller projects those slices to a Diag object and lends
+the exact range when requested. Twenty-four diagnostic captures include
+empty, multiline, non-ASCII and embedded NUL inputs. Six selection
+captures cover the mounted, absent and stale variants.
+
+## Component proof and publication
+
+The declaration lookup returns a one-based attribute ordinal, with
+bit 32 set when the property takes an unformatted test ID. The
+argument job borrows the alias from the plan. It stores the chosen
+argument ordinal, spelling extent, token length and candidate length.
+The adapter may grow scratch on -1, -2 or -3. K distinguishes missing
+data from a computed property, refuses removal after reconciling its
+origins, compares the present spelling and checks the untouched prefix
+and suffix. Only code 9 requests syntax proof. A failed proof returns
+-7 with no published diff. The two proof outcomes and retry on short
+diff storage are replayed with each accepted edit.

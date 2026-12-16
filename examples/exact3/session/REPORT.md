@@ -21,7 +21,7 @@ run the group checks in dependency order. The last aggregate in evidence.json pr
 ## Shared K interfaces
 
 [SEAMS.tsv](SEAMS.tsv) tracks 44 interfaces in descending order of
-affected lines. Fifteen have a production caller and 29 are published
+affected lines. Sixteen have a production caller and 28 are published
 for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
 139 functions across 43 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.

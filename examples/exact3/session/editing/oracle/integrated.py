@@ -18,7 +18,7 @@ def linked(tree, dest):
     def mark(match):
         entry=match[1]
         assert match[0].count("    Ok(out_ret)")==1,entry
-        return match[0].replace("    Ok(out_ret)",f'    note_edit_call("{entry}");\n    Ok(out_ret)')
+        return match[0].replace("    Ok(out_ret)",f'    crate::note_edit_call("{entry}");\n    Ok(out_ret)')
     source=re.sub(r"^pub fn (ses_edit_\w+)\(.*?\) -> Result<.*?> \{[^}]*?[\s\S]*?^}",mark,code,flags=re.M)
     assert source.count("note_edit_call(")==code.count("pub fn ses_edit_")>0
     source+="""
