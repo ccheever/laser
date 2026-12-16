@@ -26,13 +26,23 @@ consumers independently of a complete compiler port.
 
 ## Current implementation
 
-[Paths](paths/README.md) is complete through rung 2. Render, [agent](agent/README.md)
-and [grants](grants/README.md) are open for staffing.
-K implements the render sources, SDK checkout discovery, tool faces,
-agent manifests, their platform projections, grant readers, grant diagnostics,
-workspace budgets, directory walks, import resolution and package
-manifest reading. Other
-production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
+The lead checks [paths](paths/README.md), [command](command/README.md),
+the [Forma server](forma_server/README.md), and the test groups from
+corpus_cases through preflight_cases. Each group has its own coverage
+ledger. Run its check from that directory, for example
+`cd forma_server && ./check.sh`. The server compares recorded inputs
+and provider answers at the wire boundary. Command compares the K
+build and verification owners with observed tool invocations.
+
+The combined driver exercises shared interfaces, paths, render,
+[agent](agent/README.md) and [grants](grants/README.md). These include
+SDK discovery, tool faces, manifests, diagnostics, workspace budgets,
+directory walks and import resolution. The integrated render adapter
+covers only the excerpt and diff APIs described below. Consult
+[LEAD-NOTES.md](LEAD-NOTES.md) for the combined run and the separate
+crate and dependent results.
+
+The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 007](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
@@ -157,7 +167,7 @@ The table counts harness source lines separately from ported code.
 | Component cases | 265 | 0 |
 | Preflight cases | 307 | 0 |
 | Command | 2,203 | 0 |
-| Forma server | 2,945 | 0 |
+| Forma server | 3,188 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
