@@ -134,3 +134,25 @@ in params before staging the helper. No shared source has been edited.
 The test-only overlay reports a dead-code warning for the unused
 `Reply::limit` helper in the borrowed adapter. The instrumented tier
 fixture also leaves the original `lower_at_tier` import unused.
+
+## Results and coverage
+
+On Exact3 fa6a2bcc with Laser 3214567e and rustc 1.100.1, the reference
+and the disposable adapter both passed 205 contract-lower tests with
+three ignored and 177 exact-engine-origin tests with two ignored.
+The two integrated suites called the K preparation, revisit and finish
+functions on 791 and 332 lowerings respectively. The unmodified support
+test reported zero mismatches. Both fixture files matched the committed
+SHA-256 in [evidence.json](evidence.json). Only after the ordinary
+suites had completed did the harness append a separate control test.
+It passed normally and rejected 30 skipped or substituted replies
+across 15 ABI functions, including less common package and capture
+operations. The ordinary suites alone do not exercise every ABI call.
+
+The entry tests rejected 15 explicit changes. The independent sampled
+sweep rejected 206 of 211 changes with no timeouts. Its five equivalent
+changes are reviewed above. The three source rows remain partial at
+rung 3 for the integrated paths only. The three support test files
+are replayed at rung 3. Five cross-cutting test files stay at rung 0
+until the missing producers in [NOTES.md](NOTES.md) can supply all
+their inputs and outputs through K. No complete source row is claimed.

@@ -1,12 +1,12 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/cx.rs,153,src,partial,2,cx.lsrk,"Context creation, stop decisions and six handle transfers. Rust stores typed payloads."
-contract/lower/src/entry.rs,617,src,partial,2,tier.lsrk entry.lsrk refusals.lsrk,"Tier and pass choices, hole and provenance errors, refusal selection and checked job transitions. Rust still drives expansion and lowering."
-contract/lower/src/lib.rs,1273,src,partial,2,packages.lsrk elements.lsrk entry.lsrk,"Package lines and decisions, checked builder callbacks, binding and element contexts. Live traversal and Plan population pending."
+contract/lower/src/cx.rs,153,src,partial,3,cx.lsrk,K initializes option fields and evaluates stop policy. Capture drain has a direct adapter probe. Rust owns typed payloads.
+contract/lower/src/entry.rs,617,src,partial,3,tier.lsrk entry.lsrk refusals.lsrk,"K checks holes and provenance, selects passes and merges refusals. Rust still drives expansion and lowering. Checked job transitions have private replay only."
+contract/lower/src/lib.rs,1273,src,partial,3,packages.lsrk elements.lsrk entry.lsrk,"K selects row depth and description-list context. Package line has a direct adapter probe. Stack, package decisions and binding rows have private replay. Rust traverses and populates Plan."
 contract/lower/tests/attr_cuts.rs,548,test,untouched,0,,Mixed integration fixture captured. Full K element and checked-data producers pending.
 contract/lower/tests/attr_cuts/legacy.rs,190,test,untouched,0,,Mixed integration fixture captured. Full K element and checked-data producers pending.
 contract/lower/tests/attr_cuts/press.rs,172,test,untouched,0,,Mixed integration fixture captured. Full K element and checked-data producers pending.
 contract/lower/tests/llp1245_regressions.rs,544,test,untouched,0,,Mixed integration fixture captured. Full K element and checked-data producers pending.
 contract/lower/tests/llp1254_001_data_and_svg.rs,125,test,untouched,0,,Mixed integration fixture captured. Full K element and checked-data producers pending.
-contract/lower/tests/support/constant_compatibility.rs,50,test,untouched,0,,Constant compatibility inputs require the styles fold adapter.
-contract/lower/tests/support/fold_cases.rs,62,test,untouched,0,,Constant compatibility inputs require the styles fold adapter.
-contract/lower/tests/support/main_constant.rs,123,test,untouched,0,,Constant compatibility inputs require the styles fold adapter.
+contract/lower/tests/support/constant_compatibility.rs,50,test,replayed,3,styles/class_select.lsrk styles/fold_requests.lsrk styles/fold_link.lsrk styles/fold_budget.lsrk styles/fold_scope.lsrk styles/fold_math.lsrk styles/fold_values.lsrk styles/fold.lsrk,Unmodified test compared 1963 expressions to the test-local oracle. All projected graphs also replay in K.
+contract/lower/tests/support/fold_cases.rs,62,test,replayed,3,styles/class_select.lsrk styles/fold_requests.lsrk styles/fold_link.lsrk styles/fold_budget.lsrk styles/fold_scope.lsrk styles/fold_math.lsrk styles/fold_values.lsrk styles/fold.lsrk,All generated families enter the K evaluator in the original loop and in the recorded comparison.
+contract/lower/tests/support/main_constant.rs,123,test,replayed,3,styles/class_select.lsrk styles/fold_requests.lsrk styles/fold_link.lsrk styles/fold_budget.lsrk styles/fold_scope.lsrk styles/fold_math.lsrk styles/fold_values.lsrk styles/fold.lsrk,Rust remains the independent expected-value oracle for every K evaluation. No test source is replaced.

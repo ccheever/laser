@@ -78,7 +78,7 @@ The following scaffolding is excluded. Counts are physical lines.
 
 | Purpose | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Harness, tests and benchmark | 221 | 434 | 317 | 24 | 9 |
+| Harness, tests and benchmark | 221 | 436 | 317 | 24 | 9 |
 | Disposable adapter, including fault probes | 109 | 193 | 0 | 0 | 0 |
 
 The adapter also stages a 14-line pack fragment from the lead's

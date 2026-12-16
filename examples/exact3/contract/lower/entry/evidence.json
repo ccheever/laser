@@ -8,16 +8,133 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "289182c56c0002396dd54ef1c3b73f9ef555f8c63febafa924aedb4f221f84b7",
+  "source_sha256": "cb6fc29ead46799017f7e425a03392512d2679d57e6d5ca6fd99440128f3ea35",
   "rung1": {
-    "approved": 29,
-    "residual": 0
+    "approved": 235,
+    "residual": 99
   },
   "rung2": {
-    "tests": 27,
-    "wasm": 27,
-    "vectors": 52,
-    "refused": 6
+    "tests": 94,
+    "wasm": 94,
+    "vectors": 106,
+    "refused": 15,
+    "kmutate": {
+      "sha256": "5870e7abf4c252820ce1df616eb2c5953b1b3594d47726df27e2991101231b59",
+      "results": {
+        "tier.lsrk": {
+          "refused": 13
+        },
+        "cx.lsrk": {
+          "refused": 40
+        },
+        "packages.lsrk": {
+          "refused": 38,
+          "SURVIVED": 2
+        },
+        "refusals.lsrk": {
+          "refused": 38
+        },
+        "entry.lsrk": {
+          "refused": 37,
+          "SURVIVED": 3
+        },
+        "elements.lsrk": {
+          "refused": 40
+        }
+      },
+      "command": "kmutate FILE --root . --max 40 --jobs 2 --run \"python3 -B mutant.py\""
+    },
+    "constants": {
+      "expressions": 1963,
+      "tests": 31,
+      "wasm": 31,
+      "vectors_sha256": "acd7aeafe96dc9b03fa4a7a92b316d88712456a0b91ec55cac2392d32152488e",
+      "source_sha256": "16b4189816963edb260fb2361c8812c20a81ff2037b6a6d225234de03aa47a23",
+      "commands": [
+        "$LASER --version",
+        "rustc --version",
+        "cargo build --offline --locked --release -p contract-lower -p contract-syntax -p contract-types -p contract-analyze --message-format=json",
+        "$LASER build fold.lsrk --release --lean --static-lib libfold.a --emit-abi abi",
+        "rustc --edition=2024 -O -C panic=abort constants.rs [Cargo dependencies] -o constants",
+        "./constants",
+        "$LASER test constants.lsrk --json",
+        "$LASER build constants.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=524288 --wasm-export laser_test_cl_entry_constants_0 --wasm-export laser_test_cl_entry_constants_64 --wasm-export laser_test_cl_entry_constants_128 --wasm-export laser_test_cl_entry_constants_192 --wasm-export laser_test_cl_entry_constants_256 --wasm-export laser_test_cl_entry_constants_320 --wasm-export laser_test_cl_entry_constants_384 --wasm-export laser_test_cl_entry_constants_448 --wasm-export laser_test_cl_entry_constants_512 --wasm-export laser_test_cl_entry_constants_576 --wasm-export laser_test_cl_entry_constants_640 --wasm-export laser_test_cl_entry_constants_704 --wasm-export laser_test_cl_entry_constants_768 --wasm-export laser_test_cl_entry_constants_832 --wasm-export laser_test_cl_entry_constants_896 --wasm-export laser_test_cl_entry_constants_960 --wasm-export laser_test_cl_entry_constants_1024 --wasm-export laser_test_cl_entry_constants_1088 --wasm-export laser_test_cl_entry_constants_1152 --wasm-export laser_test_cl_entry_constants_1216 --wasm-export laser_test_cl_entry_constants_1280 --wasm-export laser_test_cl_entry_constants_1344 --wasm-export laser_test_cl_entry_constants_1408 --wasm-export laser_test_cl_entry_constants_1472 --wasm-export laser_test_cl_entry_constants_1536 --wasm-export laser_test_cl_entry_constants_1600 --wasm-export laser_test_cl_entry_constants_1664 --wasm-export laser_test_cl_entry_constants_1728 --wasm-export laser_test_cl_entry_constants_1792 --wasm-export laser_test_cl_entry_constants_1856 --wasm-export laser_test_cl_entry_constants_1920",
+        "node $ENTRY/oracle/constants.js test_cl_entry_constants_0 test_cl_entry_constants_64 test_cl_entry_constants_128 test_cl_entry_constants_192 test_cl_entry_constants_256 test_cl_entry_constants_320 test_cl_entry_constants_384 test_cl_entry_constants_448 test_cl_entry_constants_512 test_cl_entry_constants_576 test_cl_entry_constants_640 test_cl_entry_constants_704 test_cl_entry_constants_768 test_cl_entry_constants_832 test_cl_entry_constants_896 test_cl_entry_constants_960 test_cl_entry_constants_1024 test_cl_entry_constants_1088 test_cl_entry_constants_1152 test_cl_entry_constants_1216 test_cl_entry_constants_1280 test_cl_entry_constants_1344 test_cl_entry_constants_1408 test_cl_entry_constants_1472 test_cl_entry_constants_1536 test_cl_entry_constants_1600 test_cl_entry_constants_1664 test_cl_entry_constants_1728 test_cl_entry_constants_1792 test_cl_entry_constants_1856 test_cl_entry_constants_1920"
+      ]
+    }
+  },
+  "rung3": {
+    "fold_sha256": "7d7f26d59a22b0fc18c010d1360e2a4deab7565c72c981acc79a48643c927fc5",
+    "constant_inputs": 1963,
+    "contract-lower": {
+      "passed": 205,
+      "ignored": 3,
+      "calls": {
+        "cl_component_tier_compiles_defs": 6,
+        "cl_cx_open": 791,
+        "cl_cx_stops": 47488,
+        "cl_entry_child": 44076,
+        "cl_entry_gate": 2346,
+        "cl_entry_prepare": 791,
+        "cl_entry_revisit": 791,
+        "cl_finish_lower_result": 791,
+        "cl_styles_class_find": 1038,
+        "cl_styles_fold": 2050,
+        "cl_styles_fold_grow": 2,
+        "cl_styles_fold_next": 3037
+      }
+    },
+    "exact-engine-origin": {
+      "passed": 177,
+      "ignored": 2,
+      "calls": {
+        "cl_cx_open": 332,
+        "cl_cx_stops": 4931,
+        "cl_entry_child": 3271,
+        "cl_entry_gate": 997,
+        "cl_entry_prepare": 332,
+        "cl_entry_revisit": 332,
+        "cl_finish_lower_result": 332
+      }
+    },
+    "refused": [
+      "skip_cl_component_tier_compiles_defs",
+      "replace_cl_component_tier_compiles_defs",
+      "skip_cl_component_tier_compiles_frames",
+      "replace_cl_component_tier_compiles_frames",
+      "skip_cl_cx_drain",
+      "replace_cl_cx_drain",
+      "skip_cl_cx_open",
+      "replace_cl_cx_open",
+      "skip_cl_cx_stops",
+      "replace_cl_cx_stops",
+      "skip_cl_entry_child",
+      "replace_cl_entry_child",
+      "skip_cl_entry_gate",
+      "replace_cl_entry_gate",
+      "skip_cl_entry_prepare",
+      "replace_cl_entry_prepare",
+      "skip_cl_entry_revisit",
+      "replace_cl_entry_revisit",
+      "skip_cl_finish_lower_result",
+      "replace_cl_finish_lower_result",
+      "skip_cl_package_line",
+      "replace_cl_package_line",
+      "skip_cl_styles_class_find",
+      "replace_cl_styles_class_find",
+      "skip_cl_styles_fold",
+      "replace_cl_styles_fold",
+      "skip_cl_styles_fold_grow",
+      "replace_cl_styles_fold_grow",
+      "skip_cl_styles_fold_next",
+      "replace_cl_styles_fold_next"
+    ],
+    "fixtures": {
+      "cases": 34,
+      "inputs": 626,
+      "results": 485,
+      "sha256": "28a8d966aae1a1716f7c57132577d5c4820808881dd9507c8f7501dd0ab69d17"
+    }
   },
   "commands": [
     "$LASER --version",
@@ -28,13 +145,29 @@
     "$LASER verify entry.lsrk --lean",
     "$LASER build entry.lsrk --release --lean --static-lib libentry.a --emit-abi abi",
     "$LASER test test.lsrk --json",
-    "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_entry_cx_0 --wasm-export laser_test_cl_entry_drain_1 --wasm-export laser_test_cl_entry_drain_2 --wasm-export laser_test_cl_entry_cx_3 --wasm-export laser_test_cl_entry_drain_4 --wasm-export laser_test_cl_entry_cx_5 --wasm-export laser_test_cl_entry_drain_6 --wasm-export laser_test_cl_entry_cx_7 --wasm-export laser_test_cl_entry_drain_8 --wasm-export laser_test_cl_entry_cx_9 --wasm-export laser_test_cl_entry_cx_10 --wasm-export laser_test_cl_entry_cx_11 --wasm-export laser_test_cl_entry_cx_12 --wasm-export laser_test_cl_entry_cx_13 --wasm-export laser_test_cl_entry_cx_14 --wasm-export laser_test_cl_entry_cx_15 --wasm-export laser_test_cl_entry_cx_16 --wasm-export laser_test_cl_entry_cx_17 --wasm-export laser_test_cl_entry_cx_18 --wasm-export laser_test_cl_entry_cx_19 --wasm-export laser_test_cl_entry_cx_20 --wasm-export laser_test_cl_entry_default_21 --wasm-export laser_test_cl_entry_tier_22 --wasm-export laser_test_cl_entry_tier_23 --wasm-export laser_test_cl_entry_tier_24 --wasm-export laser_test_cl_entry_defaults --wasm-export laser_test_cl_entry_short",
-    "node $ENTRY/oracle/wasm.js test_cl_entry_cx_0 test_cl_entry_drain_1 test_cl_entry_drain_2 test_cl_entry_cx_3 test_cl_entry_drain_4 test_cl_entry_cx_5 test_cl_entry_drain_6 test_cl_entry_cx_7 test_cl_entry_drain_8 test_cl_entry_cx_9 test_cl_entry_cx_10 test_cl_entry_cx_11 test_cl_entry_cx_12 test_cl_entry_cx_13 test_cl_entry_cx_14 test_cl_entry_cx_15 test_cl_entry_cx_16 test_cl_entry_cx_17 test_cl_entry_cx_18 test_cl_entry_cx_19 test_cl_entry_cx_20 test_cl_entry_default_21 test_cl_entry_tier_22 test_cl_entry_tier_23 test_cl_entry_tier_24 test_cl_entry_defaults test_cl_entry_short",
+    "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_entry_cx_0 --wasm-export laser_test_cl_entry_drain_1 --wasm-export laser_test_cl_entry_drain_2 --wasm-export laser_test_cl_entry_cx_3 --wasm-export laser_test_cl_entry_drain_4 --wasm-export laser_test_cl_entry_cx_5 --wasm-export laser_test_cl_entry_drain_6 --wasm-export laser_test_cl_entry_cx_7 --wasm-export laser_test_cl_entry_drain_8 --wasm-export laser_test_cl_entry_cx_9 --wasm-export laser_test_cl_entry_cx_10 --wasm-export laser_test_cl_entry_cx_11 --wasm-export laser_test_cl_entry_cx_12 --wasm-export laser_test_cl_entry_cx_13 --wasm-export laser_test_cl_entry_cx_14 --wasm-export laser_test_cl_entry_cx_15 --wasm-export laser_test_cl_entry_cx_16 --wasm-export laser_test_cl_entry_cx_17 --wasm-export laser_test_cl_entry_cx_18 --wasm-export laser_test_cl_entry_cx_19 --wasm-export laser_test_cl_entry_cx_20 --wasm-export laser_test_cl_entry_line_21 --wasm-export laser_test_cl_entry_line_22 --wasm-export laser_test_cl_entry_line_23 --wasm-export laser_test_cl_entry_line_24 --wasm-export laser_test_cl_entry_line_25 --wasm-export laser_test_cl_entry_line_26 --wasm-export laser_test_cl_entry_line_27 --wasm-export laser_test_cl_entry_line_28 --wasm-export laser_test_cl_entry_line_29 --wasm-export laser_test_cl_entry_line_30 --wasm-export laser_test_cl_entry_line_31 --wasm-export laser_test_cl_entry_line_32 --wasm-export laser_test_cl_entry_line_33 --wasm-export laser_test_cl_entry_line_34 --wasm-export laser_test_cl_entry_line_35 --wasm-export laser_test_cl_entry_line_36 --wasm-export laser_test_cl_entry_line_37 --wasm-export laser_test_cl_entry_line_38 --wasm-export laser_test_cl_entry_line_39 --wasm-export laser_test_cl_entry_line_40 --wasm-export laser_test_cl_entry_line_41 --wasm-export laser_test_cl_entry_line_42 --wasm-export laser_test_cl_entry_line_43 --wasm-export laser_test_cl_entry_line_44 --wasm-export laser_test_cl_entry_line_45 --wasm-export laser_test_cl_entry_line_46 --wasm-export laser_test_cl_entry_line_47 --wasm-export laser_test_cl_entry_line_48 --wasm-export laser_test_cl_entry_line_49 --wasm-export laser_test_cl_entry_line_50 --wasm-export laser_test_cl_entry_line_51 --wasm-export laser_test_cl_entry_line_52 --wasm-export laser_test_cl_entry_line_53 --wasm-export laser_test_cl_entry_line_54 --wasm-export laser_test_cl_entry_line_55 --wasm-export laser_test_cl_entry_line_56 --wasm-export laser_test_cl_entry_scale_57 --wasm-export laser_test_cl_entry_limit_58 --wasm-export laser_test_cl_entry_gate_59 --wasm-export laser_test_cl_entry_gate_60 --wasm-export laser_test_cl_entry_gate_61 --wasm-export laser_test_cl_entry_gate_62 --wasm-export laser_test_cl_entry_gate_63 --wasm-export laser_test_cl_entry_gate_64 --wasm-export laser_test_cl_entry_gate_65 --wasm-export laser_test_cl_entry_gate_66 --wasm-export laser_test_cl_entry_gate_67 --wasm-export laser_test_cl_entry_gate_68 --wasm-export laser_test_cl_entry_gate_69 --wasm-export laser_test_cl_entry_gate_70 --wasm-export laser_test_cl_entry_gate_71 --wasm-export laser_test_cl_entry_gate_72 --wasm-export laser_test_cl_entry_gate_73 --wasm-export laser_test_cl_entry_gate_74 --wasm-export laser_test_cl_entry_default_75 --wasm-export laser_test_cl_entry_tier_76 --wasm-export laser_test_cl_entry_tier_77 --wasm-export laser_test_cl_entry_tier_78 --wasm-export laser_test_cl_entry_defaults --wasm-export laser_test_cl_entry_short --wasm-export laser_test_cl_entry_gate_short --wasm-export laser_test_cl_entry_order --wasm-export laser_test_cl_entry_packages --wasm-export laser_test_cl_entry_reference_flags --wasm-export laser_test_cl_entry_modes --wasm-export laser_test_cl_entry_fallback --wasm-export laser_test_cl_entry_lease --wasm-export laser_test_cl_entry_bindings --wasm-export laser_test_cl_entry_restore --wasm-export laser_test_cl_entry_depth --wasm-export laser_test_cl_entry_stale --wasm-export laser_test_cl_entry_passes --wasm-export laser_test_cl_entry_retry --wasm-export laser_cl_component_tier_compiles_defs --wasm-export laser_cl_component_tier_compiles_frames",
+    "node $ENTRY/oracle/wasm.js test_cl_entry_cx_0 test_cl_entry_drain_1 test_cl_entry_drain_2 test_cl_entry_cx_3 test_cl_entry_drain_4 test_cl_entry_cx_5 test_cl_entry_drain_6 test_cl_entry_cx_7 test_cl_entry_drain_8 test_cl_entry_cx_9 test_cl_entry_cx_10 test_cl_entry_cx_11 test_cl_entry_cx_12 test_cl_entry_cx_13 test_cl_entry_cx_14 test_cl_entry_cx_15 test_cl_entry_cx_16 test_cl_entry_cx_17 test_cl_entry_cx_18 test_cl_entry_cx_19 test_cl_entry_cx_20 test_cl_entry_line_21 test_cl_entry_line_22 test_cl_entry_line_23 test_cl_entry_line_24 test_cl_entry_line_25 test_cl_entry_line_26 test_cl_entry_line_27 test_cl_entry_line_28 test_cl_entry_line_29 test_cl_entry_line_30 test_cl_entry_line_31 test_cl_entry_line_32 test_cl_entry_line_33 test_cl_entry_line_34 test_cl_entry_line_35 test_cl_entry_line_36 test_cl_entry_line_37 test_cl_entry_line_38 test_cl_entry_line_39 test_cl_entry_line_40 test_cl_entry_line_41 test_cl_entry_line_42 test_cl_entry_line_43 test_cl_entry_line_44 test_cl_entry_line_45 test_cl_entry_line_46 test_cl_entry_line_47 test_cl_entry_line_48 test_cl_entry_line_49 test_cl_entry_line_50 test_cl_entry_line_51 test_cl_entry_line_52 test_cl_entry_line_53 test_cl_entry_line_54 test_cl_entry_line_55 test_cl_entry_line_56 test_cl_entry_scale_57 test_cl_entry_limit_58 test_cl_entry_gate_59 test_cl_entry_gate_60 test_cl_entry_gate_61 test_cl_entry_gate_62 test_cl_entry_gate_63 test_cl_entry_gate_64 test_cl_entry_gate_65 test_cl_entry_gate_66 test_cl_entry_gate_67 test_cl_entry_gate_68 test_cl_entry_gate_69 test_cl_entry_gate_70 test_cl_entry_gate_71 test_cl_entry_gate_72 test_cl_entry_gate_73 test_cl_entry_gate_74 test_cl_entry_default_75 test_cl_entry_tier_76 test_cl_entry_tier_77 test_cl_entry_tier_78 test_cl_entry_defaults test_cl_entry_short test_cl_entry_gate_short test_cl_entry_order test_cl_entry_packages test_cl_entry_reference_flags test_cl_entry_modes test_cl_entry_fallback test_cl_entry_lease test_cl_entry_bindings test_cl_entry_restore test_cl_entry_depth test_cl_entry_stale test_cl_entry_passes test_cl_entry_retry",
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
     "$LASER test fault.lsrk --json",
-    "$LASER test fault.lsrk --json"
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "$LASER test fault.lsrk --json",
+    "cargo test --offline --locked -p contract-lower --test capture_attr_cuts --test capture_llp1245_regressions --test capture_llp1254_001_data_and_svg -- --test-threads=1",
+    "$LASER build fold.lsrk --release --lean --static-lib libfold.a --emit-abi fold_abi",
+    "cargo test --offline --locked -p contract-lower -- --show-output",
+    "cargo test --offline --locked -p exact-engine-origin -- --show-output",
+    "cargo test --offline --locked -p contract-lower --lib --no-run --message-format=json",
+    "$CARGO_TARGET_DIR/entry-adapter/debug/build/contract-lower/d861e40fb0cddb9b/out/contract_lower-d861e40fb0cddb9b --exact entry_adapter_probes --nocapture",
+    "cargo test --offline --locked -p contract-lower --test capture_attr_cuts --test capture_llp1245_regressions --test capture_llp1254_001_data_and_svg -- --test-threads=1"
   ]
 }
