@@ -46,9 +46,9 @@ def libraries(s, log):
             if file.endswith(".rlib"):
                 paths.add(Path(file).parent)
                 name=entry["target"]["name"]
-                if name in ("ash","exact_gpu_device"):
+                if name in ("ash","exact_gpu_device","exact_gpu_manifest","rustix"):
                     libs[name]=file
-    assert len(libs)==2
+    assert {"ash","exact_gpu_device","exact_gpu_manifest","rustix"}<=libs.keys()
     response=s/"width-libs"
     response.write_text("".join(f"-Ldependency={p}\n" for p in sorted(paths))+
                         "".join(f"--extern\n{k}={v}\n" for k,v in sorted(libs.items())))

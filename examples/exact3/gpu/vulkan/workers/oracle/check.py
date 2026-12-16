@@ -205,10 +205,8 @@ if __name__=="__main__":
     if mode not in ("test","mutations"):
         integrated=threads()
         from cache import cache
-        output,integrated["registration_profiles"]=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip)
-        integrated["cache_and_launch_tests"]=int(re.search(r"test result: ok\. (\d+) passed",output)[1])
-        integrated["generated_pairs"]=int(re.search(r"cache pairs (\d+)",output)[1])
-        integrated.update(pipeline_capture=1,meter_capture=1,compiler_overlap_per_side=1,adapter_captures=2,early_returns_refused=skipped)
+        integrated.update(cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip))
+        integrated["early_returns_refused"]=skipped
         assert len(set(skipped))==12
         for stem in ("cache","launch","pipeline","meter"):
             name=stem+"-vectors"

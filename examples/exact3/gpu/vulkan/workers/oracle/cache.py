@@ -1,4 +1,4 @@
-import os,shutil,json
+import os,shutil,json,re
 from pathlib import Path
 
 def cache(s,run,bridge,oracle,skip,bench=False):
@@ -72,10 +72,8 @@ impl Compiler {
 
     binary=test_binary("gv_cache")
     if not bench:
-        import re
         widths=compare(s,run,bridge,crate,libraries(s,(s/"gv_cache-build.log").read_text()))
     if bench:
-        import re
         samples=[]
         for i in range(7):
             pair={}
@@ -88,8 +86,13 @@ impl Compiler {
             print(json.dumps(pair),flush=True)
         return samples
     output=run([binary,"--test-threads=1","--nocapture"],"cache-tests.log",
-               env={**os.environ,"GV_LAUNCH":str(s/"launch-vectors"),"GV_CACHE":str(s/"cache-vectors")})
-    assert "test cache_generated ... cache pairs 1000000" in output and "test launch_capture ... ok" in output
+               env={**os.environ,"GV_CASES":"1000000","GV_LAUNCH":str(s/"launch-vectors"),"GV_CACHE":str(s/"cache-vectors")})
+    pairs,reads=map(int,re.search(r"cache pairs (\d+) reads (\d+)",output).groups())
+    faults=int(re.search(r"reader faults (\d+)",output)[1])
+    assert min(pairs,reads)>=1_000_000 and faults>=78 and "test launch_capture ... ok" in output
+    stats=dict(generated_pairs=pairs,generated_reads=reads,reader_faults=faults,
+               registration_profiles=widths,cache_and_launch_tests=int(re.search(r"test result: ok\. (\d+) passed",output)[1]))
+    captures=[]
     for op in ("room","warm","seal","open","message","read"):
         skip(binary,"cache_capture","gv_cache_"+op,"GV_CACHE")
     for op in ("gv_launch_step","gv_warming_words","gv_warming_job"):
@@ -99,6 +102,9 @@ impl Compiler {
                env={**os.environ,"GV_PIPELINE":str(s/"pipeline-vectors"),"GV_METER":str(s/"meter-vectors")})
     assert "test pipeline_capture ... ok" in report
     assert "test meter_capture ... ok" in report and "test compiler_overlap ... ok" in report
+    for case in ("pipeline_capture","meter_capture"):
+        stats[case]=report.count("test "+case+" ... ok")
+    overlap=[report.count("test compiler_overlap ... ok")]
     skip(pipeline,"pipeline_capture","gv_pipeline_step","GV_PIPELINE")
     for test,kind in [("gv_hot","launch"),("gv_hotpipe","pipeline")]:
         app=test_binary(test)
@@ -106,6 +112,10 @@ impl Compiler {
                 env={**os.environ,"GV_"+kind.upper():str(s/(kind+"-adapter"))})
         if kind=="pipeline":
             assert "test compiler_overlap ... ok" in out
+            overlap.append(out.count("test compiler_overlap ... ok"))
         assert "test "+kind+"_capture ... ok" in out
         assert (s/(kind+"-adapter")).read_bytes()==(s/(kind+"-vectors")).read_bytes()
-    return output, widths
+        captures.append(kind)
+    assert min(overlap)>0 and len(set(overlap))==1
+    stats.update(compiler_overlap_per_side=overlap[0],adapter_captures=len(captures))
+    return stats

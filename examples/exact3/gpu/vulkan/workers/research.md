@@ -285,3 +285,17 @@ builds wrapped. An initial sweep missed the short-loan overflow path
 and changed a narrowing comparison at a value already clamped to
 itself. The narrowing boundary now uses the true signed width and
 tests it directly. All 40 changes were refused on rerun.
+
+## Cache loan boundaries
+
+A saved envelope can arrive as a borrowed slice larger than u32::MAX.
+The old adapter asked the generated slice binding to narrow the length
+before K could issue the ordinary oversized refusal. It now calls
+gv_cache_length first with the native byte count. Successful length
+checks still require the complete digest, identity and header check.
+The device's save path limits the driver allocation to the envelope
+room before the crate-private seal call. A Linux test lends a read-only
+anonymous mapping at 2^32 minus one, exactly 2^32, one byte over and
+72 bytes over. All four refusals matched the original. The development
+sample also compared 4,096 generated file reads with the unmodified
+read_within, alongside seal and open, and 78 scripted fault cases.
