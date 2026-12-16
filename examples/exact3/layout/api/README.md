@@ -1539,7 +1539,7 @@ counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
 The full gate runs the unmodified controls on every invocation. It keeps
-successful core and session fault results in
+successful core, typed storage, host and session fault results in
 `$CARGO_TARGET_DIR/layout-api/sweeps/`. Each record names the compiler
 and Exact3 pins, host platform, source and fault hashes, and the inputs
 read by that check. The session inputs include the focused entry and

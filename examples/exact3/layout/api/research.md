@@ -2479,3 +2479,31 @@ The refreshed evidence.json records only this joined replay. Separate
 suite issues in lists, graph, scene and txn remain in LEAD-NOTES.md.
 The coverage totals are unchanged. The build change edited no K file
 or vector, so the existing mutation results still apply.
+
+### Repeated core and session sweeps on 3214567e
+
+The full gate previously recompiled all 184 core seeds and 132 session
+seeds on every invocation. It also rebuilt 12 typed storage seeds and
+two host seeds. The gate now groups those checks by the K program and
+the streams the reader actually consumes. For example, changing only
+maps.bin invalidates the map faults and leaves the other groups alone.
+The session manifest follows sibling imports transitively from the
+focused source. A missing or corrupt result, a different compiler pin
+or a changed input causes a fresh sweep. Each result records its input
+hashes and the complete named rejections in the target directory.
+The normal native, sanitizer, Pilot and Wasm controls still run.
+
+Nine isolated tests used temporary files and stand-in faults to check
+cache misses, forced reruns, incomplete output and the control paths.
+The live checks ran the unmodified controls separately. A fresh reader
+matched 388,398 vectors, 83,218 marks, 1,753,581 page operations on
+1,631 tables and 44,440 map and set operations against the archived
+stock streams. All 34 private tests passed on three arms. The session
+entry and four imported modules matched the archived controls, with
+41 passes on each arm and Wasm. Fresh Rust output matched all 1,914
+typed rows and 1,320 host styles. The host replay passed 42 batches
+on three arms and the Wasm comparison.
+
+No K or vectors changed. This check measured no new fault rejections.
+The new cache starts empty and imports no historical counts. The
+first full gate records its own results after checking the controls.

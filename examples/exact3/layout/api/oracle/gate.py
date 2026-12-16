@@ -108,7 +108,7 @@ def core(e):
     assert e["typed_pages"]["sha256"]==e["combined"]["accepted_roots"]["sha256"]
     e["combined"]["commands"].extend([
         "rustc with the stock generator flags against oracle/storage/typed.rs -o typed_stock",
-        "compare ./typed_stock stdout with typed.bin and replay the control and each typed page seed in Wasm"])
+        "compare ./typed_stock stdout with typed.bin and replay the control and each uncached typed page seed in Wasm"])
     from storage.marks import tests as mark_tests
     run("rustc",*rust(),API/"oracle/storage/session.rs","-o",OUT/"session",cwd=RUST)
     run(OUT/"session",OUT)
@@ -225,7 +225,7 @@ def core(e):
         "./roots roots.bin",
         "laser test roots.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "node oracle/roots.mjs joined.wasm roots.bin",
-        "laser test mutant-roots.lsrk --target=native64 --native-timeout-ms 3600000 --json for both host seeds"])
+        "laser test mutant-roots.lsrk --target=native64 --native-timeout-ms 3600000 --json for uncached host seeds"])
     runs=integrated()
     assert runs[0]["passed"]==stock["passed"] and not any(r["ignored"] for r in runs)
     e["rung3"]={

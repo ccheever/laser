@@ -40,18 +40,28 @@ def check(data,digest):
         ("ignore comparison", "compare: src[0]!=0", "compare: false"),
         ("omit right padding", "padding=la_root_sides(src:, i: 11)", "padding=la_root_sides(src:, i: 51)"),
     ]
-    killed={}
-    mutant=OUT/"mutant-roots.lsrk"
+    from sweeps import sweep
     sample=batch(0,data[:STRIDE])+batch(1,data[792*STRIDE:824*STRIDE])
-    for name,old,new in mutants:
-        assert src.count(old)==1
-        mutant.write_text(src.replace(old,new)+"\n"+sample)
-        detail=laser_test(mutant, expect_failure=True)
-        assert detail["passed"]==detail["failed"]==1,(name,detail)
-        assert detail["arms"]==report["arms"]
-        killed[name]=detail["failed"]
+
+    def reject_seeds():
+        killed={}
+        mutant=OUT/"mutant-roots.lsrk"
+        for name,old,new in mutants:
+            assert src.count(old)==1
+            mutant.write_text(src.replace(old,new)+"\n"+sample)
+            detail=laser_test(mutant, expect_failure=True)
+            assert detail["passed"]==detail["failed"]==1,(name,detail)
+            assert detail["arms"]==report["arms"]
+            killed[name]=detail["failed"]
+        return killed
+
+    evidence = {}
+    files = ["oracle/roots.py", "oracle/roots.rs", "oracle/roots.lsrk",
+             "oracle/roots.sha256", "oracle/roots.mjs", "oracle/adapter/integrate.py",
+             "oracle/groups.py", OUT/"joined.lsrk", OUT/"roots.bin"]
+    killed = sweep("roots", mutants, src+"\n"+sample, files, reject_seeds, evidence)
     result=dict(cases=len(data)//STRIDE,sha256=digest,batches=len(tests),
-                arms=report["arms"],wasm32=True,mutations=killed)
+                arms=report["arms"],wasm32=True,mutations=killed,sweeps=evidence)
     print("joined host replay",result,flush=True)
     return result
 

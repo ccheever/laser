@@ -7,6 +7,8 @@ import unittest
 from unittest.mock import patch
 
 import mutate
+import roots
+from storage import typed
 import session
 import sweeps
 
@@ -16,7 +18,7 @@ class SweepTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(dir=sweeps.OUT)
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name)
-        for module in (sweeps, mutate, session):
+        for module in (sweeps, mutate, session, roots, typed):
             replacement = patch.object(module, "OUT", self.out)
             replacement.start()
             self.addCleanup(replacement.stop)
@@ -117,6 +119,42 @@ class SweepTests(unittest.TestCase):
             self.assertEqual(misses(), {"directory", "maps"})
             (self.out/"marks.bin").write_bytes(b"new")
             self.assertEqual(misses(), {"core", "directory", "maps"})
+
+    def test_typed_repeats_the_control_and_compares_stock(self):
+        from subprocess import CompletedProcess
+        wire = self.out/"typed.bin"
+        stock = bytes(40)
+        wire.write_bytes(stock)
+        control = CompletedProcess([], 0, '{"stock_rows": 1}', "")
+        refused = CompletedProcess([], 1, "", "AssertionError")
+        attempts = [control, *([refused]*len(typed.SEEDS)), control]
+        with patch.multiple(typed, run=lambda *a, **k: None, rust=lambda: [], build=lambda *a: None), \
+             patch.object(typed.subprocess, "check_output", return_value=stock), \
+             patch.object(typed.subprocess, "run", side_effect=attempts) as replay:
+            first = typed.check()
+            second = typed.check()
+            self.assertEqual(second["mutations"], first["mutations"])
+            self.assertTrue(second["sweeps"]["typed"]["reused"])
+            self.assertEqual(replay.call_count, len(typed.SEEDS)+2)
+            wire.write_bytes(b"mismatch")
+            with self.assertRaises(AssertionError):
+                typed.check()
+
+    def test_roots_keeps_native_and_wasm_controls(self):
+        (self.out/"joined.lsrk").write_text("compare: src[0]!=0\npadding=la_root_sides(src:, i: 11)")
+        data = bytes(roots.STRIDE)
+        (self.out/"roots.bin").write_bytes(data)
+        arms = ["native-o3", "native-asan-ubsan", "pilot"]
+        control = dict(ok=True, arms=arms, passed=1, failed=0)
+        refused = dict(ok=False, arms=arms, passed=1, failed=1)
+        with patch.object(roots, "laser_test", side_effect=[control, refused, refused, control]) as test, \
+             patch.object(roots, "run") as wasm:
+            first = roots.check(data, "fixture")
+            second = roots.check(data, "fixture")
+            self.assertEqual(second["mutations"], first["mutations"])
+            self.assertTrue(second["sweeps"]["roots"]["reused"])
+            self.assertEqual(test.call_count, 4)
+            self.assertEqual(wasm.call_count, 2)
 
     def test_session_keeps_controls_and_tracks_nested_imports(self):
         (self.out/"a.lsrk").write_text('from "b.lsrk" import b\n')
