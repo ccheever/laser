@@ -813,3 +813,16 @@ build or benchmark ran during the timed frames. These CPU readings
 do not measure browser startup or isolate the cost of the page
 transition. A later profiling pass should separate host dispatch,
 ABI crossing and record publication before attempting to batch them.
+
+## Source completion pass on 3214567e
+
+After merging 42c52d628e, I repeated the full gate before editing.
+Both 1,008/1,516 counts held. The 2,240 vectors, 283 permanent
+mutations and both per-case tables matched byte for byte. The
+address seed changed one captured line. All 257 primary and 94
+captured tests passed, as did the 269 combined Wasm tests. The
+unchanged suites passed 236 + 2 timing and 62 dependent cases.
+The compiler update did
+not supply a live renderer boundary. The provider at this merge
+reports partial clip, records, producer/sync, producer/registrar,
+batch, arrival and report rows in its group coverage tables.
