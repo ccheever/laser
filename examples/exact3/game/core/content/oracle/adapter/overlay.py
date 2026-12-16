@@ -135,12 +135,19 @@ replace('authoring.rs','            let mut d = self.clone();','\n        }',"""
             crate::content_k::gc_authoring_description_digest(&self.content_encoding(false)).unwrap()""")
 
 replace('authoring.rs','    fn eligible(listed:', '    pub(super) fn describe', (here/'eligible.rs').read_text())
-sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary,')
+sub('authoring.rs','pub use described::{','pub use described::{\n    describe_ordinary, describe_resources,')
 sub('authoring.rs','        let reg = G::registration();',"""
-        build::<G,A>(check, G::registration(), None)
+        build::<G,A>(check, G::registration(), None, None)
     }
 """ + (here/'registered.rs').read_text() + """
-    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>) -> Result<Description,String> {""")
+    fn build<G: Game,A: Authored>(check: bool, reg: crate::Registration, mut args: Option<Shape>, resources: Option<(&crate::List, &[u32])>) -> Result<Description,String> {""")
+sub('authoring.rs','            for r in list.resources {',"""
+            let bindings = resources.filter(|(bound, _)| std::ptr::eq(*bound, *list));
+            for (index,r) in list.resources.iter().enumerate() {""")
+sub('authoring.rs','                let node = d.node(&(r.shape)(), (r.about)());',"""
+                let node = if let Some((_, bodies)) = bindings {
+                    resource_node(&mut d, r.id, *bodies.get(index).ok_or("Missing resource body")?)?
+                } else { d.node(&(r.shape)(), (r.about)()) };""")
 sub('authoring.rs','            let node = d.node(&shape(), about());',"""
             let shape = if role == Role::Args { args.take().unwrap_or_else(shape) } else { shape() };
             let node = d.node(&shape, about());""")

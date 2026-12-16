@@ -340,3 +340,10 @@ faults.extend([
     ([seeds], 'let other=count-1-j', 'let other=count-1+j', 576),
     (['gc_content_command_text'], 'stack[j]>=nodes.len/6', 'false', 575),
 ])
+
+resource = 'gc_content_resource_info'
+faults.extend([
+    ([resource], 'if names.len<used:', 'if names.len<=used:', 578),
+    ([resource], 'info[3]=about.form', 'info[3]=0', 578),
+    ([resource], 'types[about.root.name+i]', 'types[4+i]', 578),
+])

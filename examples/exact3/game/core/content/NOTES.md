@@ -32,7 +32,13 @@ evolution and captured setup state. A list ID cannot distinguish
 Ordinary from a computed game that uses the same Blob declaration.
 Keep pending input and argument ranks paired in History.
 
-The authoring bridge now binds Ordinary using the originating list
+The authoring bridge now binds the lifecycle list's Blob and Seen to
+resourceinfo via explicit body keys 2 and 3. Shape, About, field and
+wire operations supply their nodes to the actual Description builder.
+The three published bodies do not cover content-test.Blob or the
+engine columns. Please add a per-list binding table for all compiled
+resources with field and default encoders and nested About children.
+The authoring bridge also binds Ordinary using the originating list
 module including its package prefix. K verifies the compiled IDs
 and member counts and writes the Args wire shape. Wire omits names.
 We still need the registration to expose the record and field names,

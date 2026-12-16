@@ -1,0 +1,33 @@
+// The caller binds a compiled resource declaration to its body key.
+// Keep tool names separate from the save header, which omits names.
+// Return the exact wire length or zero on rejection.
+@export_abi
+pub fn gc_content_resource_info(body: u32, id: u64, edit wire, edit names: Slice[u8], edit info: Slice[u32]) -> u32:
+	facets fuel
+	if info.len!=8: return 0
+	var graph=gds_graph()
+	var words: FixedArray[u64, 192]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let s=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body:, id:)
+	if s.code!=0: return 0
+	let shape=gds_shape_read(graph:, words: words.as_slice(), shape: s.shape)
+	let about=gc_resource_about(body:)
+	let field=gds_field(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: s.shape, i: 0)
+	let types=bytes.as_slice().tail(shape.types).take(shape.types_len)
+	let size=types.read_u32_le(0)
+	let used=size+about.short_len+field.name_len
+	if names.len<used: return 0
+	let n=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst: wire)
+	if n>wire.len: return 0
+	for i in 0..<size: names[i]=types[4+i]
+	for i in 0..<about.short_len: names[size+i]=types[about.root.name+i]
+	for i in 0..<field.name_len: names[size+about.short_len+i]=bytes[field.name+i]
+	info[0]=size
+	info[1]=size+about.short_len
+	info[2]=used
+	info[3]=about.form
+	info[4]=field.tag
+	info[5]=about.field.kind
+	info[6]=about.unit_len
+	info[7]=as_u32(about.defaulted)
+	return n

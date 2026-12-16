@@ -1,4 +1,9 @@
 pub fn harvest() {
+    #[cfg(not(content_adapter))]
+    let description = authoring::describe::<Supplied, ()>().unwrap();
+    #[cfg(content_adapter)]
+    let description = authoring::describe_resources::<Supplied>(list(), &[2, 3]).unwrap();
+    println!("resource_info {} {}", description.digest(), crate::hex(&description.export()));
     for size in [1, 8, 1024, 8192] {
         let (source, a, b) = source(size);
         let mut sim = start::<0>(&source, a);

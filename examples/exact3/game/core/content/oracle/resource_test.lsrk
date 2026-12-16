@@ -1,0 +1,19 @@
+pub fn test_gc_content_shared_resource() -> bool:
+	facets fuel
+	var header: FixedArray[u8, 19]=fixed_new()
+	var pool: FixedArray[u8, 27]=fixed_new()
+	var facts: FixedArray[u32, 8]=fixed_new()
+	let wire=header.as_mut_slice()
+	let names=pool.as_mut_slice()
+	let info=facts.as_mut_slice()
+	let id: u64=7398207432451092836
+	if gc_content_resource_info(body: 2, id: id+1, edit wire:, edit names:, edit info:)!=0: return false
+	if gc_content_resource_info(body: 1, id:, edit wire:, edit names:, edit info:)!=0: return false
+	if gc_content_resource_info(body: 2, id:, edit wire: wire.take_mut(18), edit names:, edit info:)!=0: return false
+	if gc_content_resource_info(body: 2, id:, edit wire:, edit names: names.take_mut(26), edit info:)!=0: return false
+	if gc_content_resource_info(body: 2, id:, edit wire:, edit names:, edit info: info.take_mut(7))!=0: return false
+	if gc_content_resource_info(body: 2, id:, edit wire:, edit names:, edit info:)!=19: return false
+	if wire[0]!=15 or wire[17]!=12 or wire[18]!=1: return false
+	if info[0]!=22 or info[1]!=26 or info[2]!=27 or info[3]!=1: return false
+	if info[4]!=0 or info[5]!=3 or info[6]!=0 or info[7]!=0: return false
+	return names.eq_at(0, b"content-lifecycle.BlobBlob0")
