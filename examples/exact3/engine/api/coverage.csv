@@ -14,7 +14,7 @@ engine/api/tests/completions/events.rs,371,test,replayed,2,engine.lsrk oracle/re
 engine/api/tests/completions/harness.rs,187,test,partial,2,oracle/fixtures.lsrk tests/fixtures.lsrk,K compares state and scene bytes and formats response bodies and fixed metrics. Rust constructs fixtures and snapshots and drives CoreEngine
 engine/api/tests/completions/image_scene.rs,462,test,partial,2,images.lsrk oracle/replay.lsrk,Scope and batch replay. Scene publisher and target resolution remain Rust
 engine/api/tests/completions/images.rs,451,test,replayed,2,engine.lsrk oracle/replay.lsrk,6 cases with image batches and receiver inputs. Companion publishes scenes
-engine/api/tests/completions/inventory.rs,483,test,untouched,0,,Rust source or compile probe. No runtime K input
+engine/api/tests/completions/inventory.rs,483,test,partial,2,types.lsrk inventory.lsrk inventory_tests.lsrk,K owns the typed row and family tables and all summary totals. Rust loads TOML and runs rustc configuration probes and formats diagnostics
 engine/api/tests/completions/lifecycle.rs,1177,test,replayed,2,engine.lsrk oracle/replay.lsrk,17 cases with activity and queue requests. CoreEngine implements suspension
 engine/api/tests/completions/native.rs,1465,test,replayed,2,engine.lsrk oracle/replay.lsrk,22 enabled cases plus two separately replayed ignored failures matching stock. CoreEngine consumes native input
 engine/api/tests/completions/private_fields.rs,147,test,partial,2,oracle/fixtures.lsrk tests/fixtures.lsrk,K alters identities and checks refusals and effects. Rust owns private capability access and engine delivery and replacement

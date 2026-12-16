@@ -111,6 +111,7 @@ rungs = {
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
                        'python3 oracle/pack.py --small','bash oracle/check.sh','bash oracle/generated.sh','python3 oracle/mutate.py'],
              nested_comparisons=int(re.search(r'nested (\d+)',generated)[1]),
+             inventory_tests=count(r'3-arm parity test [^\n]*inventory_tests.lsrk: (\d+)/'),
              linked_tests=count(r'3-arm parity test [^\n]*shared_tests.lsrk: (\d+)/'),
              fixture_tests=read('fixtures.lsrk').count('pub fn test_ea_'),
              declarations=read('names.lsrk').count('pub fn test_ea_names_'),

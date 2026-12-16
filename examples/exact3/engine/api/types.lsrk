@@ -626,3 +626,30 @@ pub record EaClockFields:
 	mask: u32
 	ingress: u64
 	observed: u64
+
+// Numeric input to the completion inventory census. Family is the
+// single-byte family name in the closed inventory.
+pub record EaInventoryRow:
+	family: u32
+	status: u32
+	session: u32
+	generation: u32
+	owner: u32
+	findings: u32
+	native: u32
+
+pub record EaFamily:
+	name: u32
+	sites: u32
+
+pub record EaSummary:
+	carried: u32
+	interface_count: u32
+	refused: u32
+	absent: u32
+	session: u32
+	generation: u32
+	owner: u32
+	findings: u64
+	native: u64
+	sites: u64

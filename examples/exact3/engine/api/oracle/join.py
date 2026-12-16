@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 def join():
-    for name in Path('order').read_text().splitlines()+['shared_tests.lsrk']+sorted(Path('tests').glob('*.lsrk')):
+    for name in Path('order').read_text().splitlines()+['shared_tests.lsrk','inventory_tests.lsrk']+sorted(Path('tests').glob('*.lsrk')):
         for line in Path(name).read_text().splitlines():
             if line.startswith('from '): continue
             prefix=len(line)-len(line.lstrip(' \t'))
