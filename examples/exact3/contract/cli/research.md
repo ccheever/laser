@@ -1189,3 +1189,15 @@ the original helper and its parameters intact. Each test still runs
 in a fresh process. Four extra probes exercise 50 calls beyond stock
 failures. The codec also reads the baked output when present, which
 keeps changes to either side of the bake visible.
+
+## Style and theme
+
+The theme test expects a particular debug panic. Unwinding alone
+cannot identify that result. The observer retains the original
+assertion and checks its string payload. The earlier failure in
+that body matches the unmodified suite. Additional probes run the
+remaining variants independently. The formatter check compares the
+output bytes of consecutive calls on the first result. The vocabulary
+tests reuse the group's own K source join and the lowerer's warning
+rank function. A second copy of cl_same in the join caused a
+duplicate declaration, so the existing joined definition supplies it.

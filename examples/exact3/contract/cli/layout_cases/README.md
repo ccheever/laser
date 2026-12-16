@@ -30,5 +30,5 @@ K validates the returned plan frames and drives the shared compilation
 and diagnostic records with observed errors and warnings. Rust still
 runs layout, the baker, the compiler and the original assertions.
 The checker also requires both a damaged lexer and a changed plan
-expectation to fail. The observation table pins the input and reply
+encoder to fail. The observation table pins the input and reply
 digests for each test.

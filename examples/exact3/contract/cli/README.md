@@ -149,6 +149,7 @@ The table counts harness source lines separately from ported code.
 | Route cases | 259 | 0 |
 | Media cases | 491 | 0 |
 | Layout cases | 209 | 0 |
+| Style cases | 327 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
