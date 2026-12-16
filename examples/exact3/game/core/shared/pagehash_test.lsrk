@@ -1,0 +1,88 @@
+from "pagehash_ops.lsrk" import GcPagedMap, GcPagesEdit, GcResourceHash, gc_pages_create, gc_pages_root, gc_pages_write, gc_pages_drop, gc_pages_put
+from "pagehash.lsrk" import GcPageHash, gc_pagehash_new, gc_pagehash_call, gc_pagehash_clear
+
+fn gc_pagehash_pair(kind: u32, edit p: Slice[u64], m: GcPagedMap, values: Slice[u32], value: u32, edit dst: Slice[u64]) -> bool:
+	var slot=gc_pagehash_new(id: 99, kind:)
+	var nested: FixedArray[u8,13]=fixed_new()
+	var pos: u32=1
+	if value%2==0:
+		nested[0]=1
+		pos=gc_pages_put(edit dst: nested.as_mut_slice(), pos:, word: value)
+	pos=gc_pages_put(edit dst: nested.as_mut_slice(), pos:, word: value%4)
+	if value%4!=3: pos=gc_pages_put(edit dst: nested.as_mut_slice(), pos:, word: value)
+	for pass in 0..<3:
+		if pass==1 and not gc_pagehash_clear(edit slot:): return false
+		let r=gc_pagehash_call(edit slot:, id: 99, kind:, cached: pass!=0, present: true, edit p:, m:, values:, value:, nested: nested.as_slice().take(pos))
+		if not r.valid or r.charged!=0 or not slot.known or r.digest!=slot.memo: return false
+		if pass==2:
+			if r.publish or r.digest!=dst[0]: return false
+		else:
+			if not r.publish: return false
+			dst[pass]=r.digest
+	return true
+
+@export_abi
+pub fn gc_pagehash_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=168 or dst.len!=59: return false
+	var p: FixedArray[u64,4096]=fixed_new()
+	var values: FixedArray[u32,80]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	if m.rows==0: return false
+	for i in 0..<8:
+		for j in 0..<2:
+			if not gc_pagehash_pair(kind: j+3, edit p: p.as_mut_slice(), m:, values: values.as_slice(), value: as_u32(src[i]), edit dst: dst.tail_mut(4*i+2*j)): return false
+	for i in 0..<81:
+		if i%16==0:
+			for j in 0..<2:
+				if not gc_pagehash_pair(kind: j+1, edit p: p.as_mut_slice(), m:, values: values.as_slice().take(i), value: 0, edit dst: dst.tail_mut(32+4*(i/16)+2*j)): return false
+		if i==80: break
+		let key=src[8+2*i]^2147483648
+		let value=as_u32(src[9+2*i])
+		let r=gc_pages_write(edit p: p.as_mut_slice(), m:, key:, value:, op: 0)
+		if r.status>1: return false
+		values[i]=value
+	let removed=gc_pages_write(edit p: p.as_mut_slice(), m:, key: src[12]^2147483648, value: 0, op: 1)
+	if removed.status!=1: return false
+	if not gc_pagehash_pair(kind: 1, edit p: p.as_mut_slice(), m:, values: values.as_slice(), value: 0, edit dst: dst.tail_mut(56)): return false
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m:): return false
+	var slot=gc_pagehash_new(id: 99, kind: 1)
+	let absent=gc_pagehash_call(edit slot:, id: 99, kind: 1, cached: true, present: false, edit p: p.as_mut_slice(), m:, values: values.as_slice(), value: 7, nested: b"")
+	dst[58]=absent.digest
+	return absent.valid and absent.publish and absent.charged==1
+
+@export_abi
+pub fn test_gc_pagehash_controls() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,512]=fixed_new()
+	var values: FixedArray[u32,1]=fixed_new()
+	let m=gc_pages_create(edit p: p.as_mut_slice(), set_only: true)
+	for i in 0..<6:
+		var kind=i
+		if i==2 or i==4: kind=3
+		var slot=gc_pagehash_new(id: 5, kind:)
+		var id: u64=5
+		if i==2: id=6
+		if i==4: kind=4
+		if i==3: continue
+		let r=gc_pagehash_call(edit slot:, id:, kind:, cached: true, present: true, edit p: p.as_mut_slice(), m:, values: values.as_slice(), value: 7, nested: b"x")
+		if r.valid or r.publish or slot.known: return false
+	var slot=gc_pagehash_new(id: 0, kind: 3)
+	for i in 0..<4:
+		if i==3:
+			if not gc_pagehash_clear(edit slot:): return false
+			if slot.known or slot.memo!=0: return false
+		let r=gc_pagehash_call(edit slot:, id: 0, kind: 3, cached: i!=2, present: true, edit p: p.as_mut_slice(), m:, values: values.as_slice(), value: i, nested: b"")
+		if i==1:
+			if r.publish or r.digest!=0: return false
+		else if not r.publish or r.digest!=as_u64(i): return false
+	if not gc_pages_drop(edit p: p.as_mut_slice(), m:): return false
+	let map=gc_pages_create(edit p: p.as_mut_slice(), set_only: false)
+	let a=gc_pages_root(p: p.as_slice(), h: map.rows)
+	if a==0: return false
+	p[a+4]=1
+	var busy=gc_pagehash_new(id: 5, kind: 1)
+	let stopped=gc_pagehash_call(edit slot: busy, id: 5, kind: 1, cached: true, present: true, edit p: p.as_mut_slice(), m: map, values: values.as_slice(), value: 7, nested: b"")
+	p[a+4]=0
+	if stopped.valid or stopped.publish or busy.known: return false
+	return gc_pages_drop(edit p: p.as_mut_slice(), m: map)

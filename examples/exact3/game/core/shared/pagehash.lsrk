@@ -1,0 +1,61 @@
+from "pagehash_ops.lsrk" import GcPagedMap, GcPagesRead, GcResourcePlan, GcResourceHash, gc_pages_root, gc_pages_put, gc_resource_digest, gc_paged_resource_paged_hash, gc_resource_hash_plan, gc_resource_hash_finish
+
+// Match a registration to a concrete callback. The borrowed row kind
+// must match even when the slot already has a cached digest.
+pub record GcPageHash:
+	id: u64
+	kind: u32
+	known: bool
+	memo: u64
+
+pub fn gc_pagehash_new(id: u64, kind: u32) -> GcPageHash:
+	return GcPageHash(id:, kind:, known: false, memo: 0)
+
+pub fn gc_pagehash_clear(edit slot: GcPageHash) -> bool:
+	let was=slot.known
+	slot.known=false
+	slot.memo=0
+	return was
+
+fn gc_pagehash_vec(values: Slice[u32]) -> u64:
+	facets fuel
+	var total: u64=0
+	var bytes: FixedArray[u8,8]=fixed_new()
+	for i in 0..<values.len:
+		let at=gc_pages_put(edit dst: bytes.as_mut_slice(), pos: 0, word: i)
+		let _=gc_pages_put(edit dst: bytes.as_mut_slice(), pos: at, word: values[i])
+		total=total+%gc_resource_digest(bytes.as_slice())
+	return total
+
+// 1 Map<i32,u32>, 2 Vec<u32>, 3 scalar Value, 4 ResourceNested.
+// Only the selected payload is borrowed. The nested argument is its
+// canonical Data encoding without the outer resource presence byte.
+pub fn gc_pagehash_call(edit slot: GcPageHash, id: u64, kind: u32, cached, present: bool, edit p: Slice[u64], m: GcPagedMap, values: Slice[u32], value: u32, nested: Slice[u8]) -> GcResourceHash:
+	facets fuel
+	let bad=gc_resource_hash_finish(source: 0, digest: 0, bytes: 0)
+	if slot.id!=id or slot.kind!=kind or kind==0 or kind>4: return bad
+	let plan=gc_resource_hash_plan(content: false, rehash: false, cached:, known: slot.known, paged: true, memo: slot.memo)
+	if plan.action!=3: return gc_resource_hash_finish(source: plan.action, digest: plan.digest, bytes: 0)
+	var digest: u64=0
+	var source: u32=3
+	var bytes: u64=0
+	if not present:
+		var none: FixedArray[u8,1]=fixed_new()
+		digest=gc_resource_digest(none.as_slice())
+		source=4
+		bytes=1
+	else if kind==1:
+		if gc_pages_root(p:, h: m.index)==0 or gc_pages_root(p:, h: m.rows)==0: return bad
+		let r=gc_paged_resource_paged_hash(edit p:, m:, layout: 1, cached:)
+		if r.kind!=0: return bad
+		digest=r.key
+	else if kind==2:
+		digest=gc_pagehash_vec(values)
+	else if kind==3:
+		digest=as_u64(value)
+	else:
+		digest=gc_resource_digest(nested)
+	let result=gc_resource_hash_finish(source:, digest:, bytes:)
+	slot.known=result.publish
+	slot.memo=result.digest
+	return result

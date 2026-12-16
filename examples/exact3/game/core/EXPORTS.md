@@ -1162,3 +1162,25 @@ cursor per pass and keep present_only fixed. For page spans use
 gc_marks_page with width 64 or 512. Code 1 carries a page number
 and a half-open range within that page. Code 0 ends a scan and
 3 refuses it. Refresh the read key at each access.
+
+## Paged hash dispatch
+
+Use shared/pagehash.lsrk and the sibling pagehash_ops.lsrk generated
+by oracle/base/pagehash_provider.py. The source join needs Pages
+and World and their Game Data dependencies. Enable pages and world
+in oracle/shared.py only when both manifests are present.
+
+After registration give each ordinary paged slot a GcPageHash from
+gc_pagehash_new with its u64 resource id and one concrete kind.
+Use kind 1 for the signed i32 to u32 map from tests/paged.rs, 2 for
+Values with its ordered u32 loan, 3 for the registration Value and
+4 for ResourceNested with its validated Data encoding. The map uses
+a live GcPagedMap and its pool. The other kinds ignore that loan.
+The nested bytes omit the resource presence byte. An absent value
+borrows no payload and charges one byte. A cached zero is a hit.
+
+Call gc_pagehash_clear before each mutable loan or replacement.
+The result says whether a cached digest was present. A valid
+gc_pagehash_call returns the slot digest and its publication and
+charge information. An invalid result leaves the slot unchanged.
+Continue to hold page and payload loans for the duration of a call.

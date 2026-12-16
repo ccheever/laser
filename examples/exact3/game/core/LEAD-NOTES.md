@@ -3505,3 +3505,20 @@ merging the sources. EXPORTS.md describes the read key and cursors.
 
 This replaces the transient merged index. Keep Store's source windows,
 page scheduling and entity generation checks with their owners.
+
+## Paged resource hash callbacks
+
+### Pages, World, History and Integration
+
+Use shared/pagehash.lsrk to bind paged::PagedHash for the four
+closed callbacks listed in EXPORTS.md. Pair the id with the typed
+registration, keep the memo on the resource slot and invalidate it
+on writes. gc_pagehash_call rejects mismatched bindings. It uses
+World's ordinary cache and absent-value rules and Pages' signed
+map digest. Supply the same slot state to Engine's cached and
+uncached requests. Keep sealed content on its own World path.
+
+The vector callback takes a contiguous view of the current values
+and hashes indexed rows in order. It retains a slot memo. Keep
+Store's leaf and spine caching, metering and typed page ownership
+separate. Additional concrete callbacks still need registration.

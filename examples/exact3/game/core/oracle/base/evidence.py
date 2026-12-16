@@ -207,6 +207,10 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('pagehash', 1, 'words', 59, 'pagehash observations')
+    assert digest(g/'oracle/base/pagehash-input.txt') == digest('pagehash-input.txt')
+    from pagehash_provider import source as pagehash_source
+    assert Path('shared/pagehash_ops.lsrk').read_text() == pagehash_source(g)
     verify_trace('markcache', 1, 'words', 42, 'markcache observations')
     assert digest(g/'oracle/base/markcache-input.txt') == digest('markcache-input.txt')
     verify_trace('capture', 1, 'words', 292, 'capture observations')

@@ -56,6 +56,8 @@ def internal(path):
                 assert (directory.parent/"saves/plan.lsrk").is_file()
             elif dependency == "capture_ops.lsrk":
                 assert (directory.parent/"history/resources.lsrk").is_file()
+            elif dependency == "pagehash_ops.lsrk":
+                assert (directory.parent/"pages/changes.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -84,7 +86,7 @@ def with_meter(world_types):
     return world_types.replace(original, '\n' * original.count('\n'), 1)
 
 
-def joined(*, history=False, views=False, frames=False, delivery=False, events=False, meter=False, wire=True, looks=False, content=False, loadhooks=False, reads=False, saves=False):
+def joined(*, history=False, views=False, frames=False, delivery=False, events=False, meter=False, wire=True, looks=False, content=False, loadhooks=False, reads=False, saves=False, pages=False, world=False):
     """Project shared sources into a standalone group with the given dependencies.
 
     The default group has Store's original GsPresentWork and History
@@ -92,6 +94,8 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     The root join reads the full manifest separately.
     """
     excluded = set()
+    if not pages or not world:
+        excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:
         excluded.add("prepare.lsrk")
     if not history:

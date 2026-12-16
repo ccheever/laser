@@ -56,7 +56,7 @@ save::migration::Migrations / Plan	map	game/core/src/save.rs,game/core/src/save/
 save::migration::Prepare / PrepareLoad	callback	game/core/src/save.rs,game/core/src/save/migration.rs	1872	published
 resources::ResourceCapture	storage	game/core/src/checkpoints.rs,game/core/src/content.rs,game/core/src/resources.rs,game/core/tests/declarations.rs	1749	published
 engine::effective mark cache	storage	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/dense.rs,game/core/tests/gather.rs	1724	published
-paged::PagedHash	callback	game/core/src/engine.rs,game/core/src/paged.rs,game/core/src/resources.rs,game/core/tests/cow_paging_020.rs	1672	open
+paged::PagedHash	callback	game/core/src/engine.rs,game/core/src/paged.rs,game/core/src/resources.rs,game/core/tests/cow_paging_020.rs	1672	published
 sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	open
 content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	open
 paged::typed block bindings	storage	game/core/src/paged.rs,game/core/src/paged_index.rs,game/core/tests/cow_paging_020.rs,game/core/tests/miri.rs	1570	open

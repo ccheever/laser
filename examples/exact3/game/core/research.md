@@ -3309,3 +3309,28 @@ calls failed the comparisons. Lean approved 46 of 101 sites on each
 target. The first sweep exposed missing stamp-length coverage. After
 adding both malformed sides, 39 of 40 faults were refused. An earlier
 equality return makes the remaining comparison equivalent.
+
+## Registered paged hashes
+
+The Rust client compiles the original map and vector callbacks in
+tests/paged.rs, Value in tests/paged/registration.rs and ResourceNested
+in tests/declarations.rs. The latter uses the Data encoding with no
+outer presence tag. The input exercises signed extrema, page splits,
+overwrites, removal, zero, all four enum variants, optional values and
+the absent resource digest. Each live value is compared cached and
+uncached. K clears the slot between the first two passes so the
+second pass reaches the page cache. A third pass requires a slot hit.
+
+The K callback uses the existing World decision and finish records.
+Signed keys use Pages' original sort bias. Indexed vectors sum
+canonical hashes using wrapping addition. Their current contiguous
+loan does not reproduce the Store tree's partial cache hits or work
+counters. The registered nested form borrows canonical bytes supplied
+by the record codec. This is a digest comparison only.
+
+One control test passed on all three native arms and Wasm. Both
+release clients matched 59 Rust observations and rejected the skip
+and replacement controls. Lean approved 404 of 944 sites on each
+target. The first 40 faults left three survivors. Testing a busy
+page, dispatching directly on the World action and retaining the
+publication bit eliminated them. The updated sweep refused all 40.
