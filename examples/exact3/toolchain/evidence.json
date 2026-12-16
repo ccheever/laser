@@ -3,7 +3,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
-  "source_sha256": "9c79c3def01eb1991036f3b98341bd28a1a0c5d42de55d9a008f17f3b70cb456",
+  "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
   "rungs": {
     "1": {
       "commands": [
@@ -146,10 +146,22 @@
         {
           "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
         }
       ],
-      "approved": 6510,
-      "residual": 3120
+      "approved": 6512,
+      "residual": 3116
     },
     "2": {
       "commands": [
@@ -262,6 +274,10 @@
           "exit": 0
         },
         {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle loan",
+          "exit": 0
+        },
+        {
           "command": "$CARGO_TARGET_DIR/release/xtc-oracle unicode",
           "exit": 0
         },
@@ -281,13 +297,13 @@
           "command": "node wasm.js fault.wasm",
           "seed": 0,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 1,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "directory 13"
         },
         {
           "command": "node wasm.js fault.wasm",
@@ -299,173 +315,191 @@
           "command": "node wasm.js fault.wasm",
           "seed": 3,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 4,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 5,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 6,
           "exit": 1,
-          "expected": "wrong result at 26"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 7,
           "exit": 1,
-          "expected": "wrong result at 6"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 8,
           "exit": 1,
-          "expected": "wrong result at 1"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 9,
           "exit": 1,
-          "expected": "wrong result at 4"
+          "expected": "wrong result at 26"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 10,
           "exit": 1,
-          "expected": "wrong result at 57"
+          "expected": "wrong result at 6"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 11,
           "exit": 1,
-          "expected": "wrong result at 45"
+          "expected": "wrong result at 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 12,
           "exit": 1,
-          "expected": "wrong result at 41"
+          "expected": "wrong result at 4"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 13,
           "exit": 1,
-          "expected": "wrong result at 181"
+          "expected": "wrong result at 57"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 14,
           "exit": 1,
-          "expected": "wrong result at 212"
+          "expected": "wrong result at 45"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 15,
           "exit": 1,
-          "expected": "wrong result at 235"
+          "expected": "wrong result at 41"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 16,
           "exit": 1,
-          "expected": "wrong result at 249"
+          "expected": "wrong result at 181"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 17,
           "exit": 1,
-          "expected": "wrong result at 348"
+          "expected": "wrong result at 212"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 18,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 235"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 19,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 249"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 20,
           "exit": 1,
-          "expected": "wrong result at 256"
+          "expected": "wrong result at 348"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 21,
           "exit": 1,
-          "expected": "directory 1"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 22,
           "exit": 1,
-          "expected": "directory 9"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 23,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 256"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 24,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "directory 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 25,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "directory 9"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 26,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "directory 2"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 27,
           "exit": 1,
-          "expected": "directory 3"
+          "expected": "directory 2"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 28,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 29,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 30,
           "exit": 1,
-          "expected": "directory 60"
+          "expected": "directory 3"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 31,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 32,
+          "exit": 1,
+          "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 33,
+          "exit": 1,
+          "expected": "directory 60"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 34,
           "exit": 1,
           "expected": "directory 5"
         }
@@ -475,7 +509,7 @@
         "stats": 1048576,
         "reads": 1032192,
         "link_refusals": 256,
-        "driver_sha256": "818cf0d9801667b20f6710a9de43f5db1594e63b81b81b66c767f66c02b528b3"
+        "driver_sha256": "ed53b1590bce474467667edf534e703a524583e7ad3d89238e73aacda91bb3f6"
       },
       "payload_impact": {
         "entries": [
@@ -493,7 +527,7 @@
           "verify_directory"
         ],
         "build": "cargo rustc --offline --locked --release --bin xtc-impact -- -L $WORK -l static=xtc",
-        "adapter_sha256": "567ee95d69f982f3e3ffbf03db403b5d795150d161ef2693c405fb2212c1d8b5",
+        "adapter_sha256": "8628f0d7dc60d14a7fe43b0606a535730637638dc80aaace7919a5cd35d2cf57",
         "driver_sha256": "0f09c6cc0977f3836f3341b5b3024164cfbad658d6e94115eb068a7b67b6176f"
       },
       "host_samples": [
@@ -549,6 +583,11 @@
       ],
       "native_adapter": 538,
       "host_pairs": 6,
+      "file_loan": {
+        "comparisons": 5,
+        "largest": 4294967295,
+        "driver_sha256": "f4ea9f82fadaa3466ac92f75e32e6dd90a3d70d5fb878ff022e3edb4a39fad6e"
+      },
       "unicode_debug": {
         "scalars": 1112064,
         "transitions": 1825
@@ -716,11 +755,10 @@
       "directories_sha256": "6e1a4b3ccd2e6a193d21afee87dd1fe174b129d1fc8fb7702833d869854622f0",
       "three_arm": 538,
       "wasm32": 538,
-      "mutations_refused": 32,
-      "mutations_sha256": "67cfc0615f4f9acab9bb6be9749b32a1a067a899d4b85d7acd88c8caac0e6cb1",
-      "mutation_inputs_sha256": "edd14b5dc6d6112051f5885cf18b7101f1e14c3403dbd62537057fbe6aef51c6",
-      "mutation_commands_sha256": "64a9fa43be10249fd7517a5ee8daad1cecdd8a8b879684008ca53e6451d5bdc6",
-      "cached_mutations": 32,
+      "mutations_refused": 35,
+      "mutations_sha256": "a675bbf5b7bf036f441c9745599673e8d68b9723cd944855510b157021e2916b",
+      "mutation_inputs_sha256": "eb8666d4ce9f65000c5e1f8e8f5b1f2ff3d6e59fd28deb0733032018031f0ca6",
+      "mutation_commands_sha256": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
       "passed": true
     },
     "3": {
@@ -761,7 +799,7 @@
           },
           "matches_stock": true,
           "failed_names": [],
-          "artifact_sha256": "734228cf42897e3f840fe8460c85e0a7395f293a2258ff4a944d8b9702f7492c",
+          "artifact_sha256": "a2f8fd73bc764e904ca0375656566cb58997236b6dd3b9175457f5900c6f18cc",
           "symbols": {
             "xtc_apart_step": 277,
             "xtc_archive_compress": 79,
@@ -784,7 +822,7 @@
             "xtc_backup_receipt": 1,
             "xtc_bootstrap": 22,
             "xtc_bundle_reason": 1,
-            "xtc_bundle_step": 46,
+            "xtc_bundle_step": 88,
             "xtc_cache_difference": 5,
             "xtc_cache_digest": 26,
             "xtc_cache_fast": 23,
@@ -885,9 +923,9 @@
             "xtc_transport_ca": 176,
             "xtc_transport_name": 193,
             "xtc_transport_policy": 131,
-            "xtc_transport_remaining": 488,
+            "xtc_transport_remaining": 502,
             "xtc_transport_route": 234,
-            "xtc_transport_step": 1038,
+            "xtc_transport_step": 1066,
             "xtc_transport_timeout": 80,
             "xtc_transport_url": 62,
             "xtc_trust_bridge_decode": 16,
@@ -3006,12 +3044,12 @@
               "calls": {
                 "http::tests::ca_bundle_fifo_reader_returns_by_its_deadline": {
                   "xtc_bundle_reason": 1,
-                  "xtc_bundle_step": 85,
+                  "xtc_bundle_step": 88,
                   "xtc_http_reason": 1,
                   "xtc_pem_certificates": 1,
                   "xtc_pem_error": 1,
-                  "xtc_transport_remaining": 26,
-                  "xtc_transport_step": 52
+                  "xtc_transport_remaining": 27,
+                  "xtc_transport_step": 54
                 },
                 "http::tests::timeout_overflow_refuses_without_panicking": {
                   "xtc_http_attempt": 3,
@@ -3306,7 +3344,7 @@
           "failed_names": [
             "every_cli_id_is_produced_by_its_fixture"
           ],
-          "artifact_sha256": "734228cf42897e3f840fe8460c85e0a7395f293a2258ff4a944d8b9702f7492c",
+          "artifact_sha256": "a2f8fd73bc764e904ca0375656566cb58997236b6dd3b9175457f5900c6f18cc",
           "symbols": {
             "xtc_archive_digest": 10,
             "xtc_archive_manifest": 3,
@@ -3476,7 +3514,7 @@
           "controls": 163,
           "output": "/k-port/lanes/toolchain-lead/scratch/target/debug/build/exact-cli/96863fe0daac400f/out/output-96863fe0daac400f)\n     Running tests/panic.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/1870f9067975e627/out/panic-1870f9067975e627)\n     Running tests/process.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cf261540923b7980/out/process-cf261540923b7980)\n     Running tests/render.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cdb242f3f7e12519/out/render-cdb242f3f7e12519)\n     Running tests/static_web.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/d62285c55ce025c1/out/static_web-d62285c55ce025c1)\n     Running tests/studio.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/05e062d6869d1738/out/studio-05e062d6869d1738)\n     Running tests/table.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/0998d257e55a73a8/out/table-0998d257e55a73a8)\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n   Doc-tests exact_cli\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (39634393) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (40658895) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -3506,7 +3544,7 @@
     "trust_role.lsrk": "eaa981e3df72911873409d480c39738746ced5854ddcffed07bcf06353982934",
     "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "9c79c3def01eb1991036f3b98341bd28a1a0c5d42de55d9a008f17f3b70cb456",
+    "xtc.lsrk": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
     "xtc_app.lsrk": "3a74ea2b9fe07fc82b84313aa1c1b690ee9f4f156ebdf0093bc8a254fa7f9759",
     "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
     "xtc_authenticated.lsrk": "ff6281bd86950395b27e7eedb097d47c1cb301acccbaa5559f1a5ced815744c3",
@@ -3577,61 +3615,61 @@
   },
   "payload": {
     "file": "payload/evidence.json",
-    "sha256": "f38fdbe89cc6dc9d9db72a8a317fd05472fea7d42ec2260849b2b3a2963816db",
+    "sha256": "332536abcebbeb81b0a0b5c0716270d3ca56da2957ff7a5d22232d532a6c239b",
     "passed": true,
     "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
   },
   "storage": {
     "file": "oracle/rechecks/storage/evidence.json",
-    "sha256": "221c32ac69305ef7e798e5c4e41a9bac2a462d1488cfda97fb33de3180f8ab06",
+    "sha256": "7d2d7a887fba2de38bad382a0232791e9e89244ba52a2e2c00a63f3e1a062621",
     "passed": true,
     "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
   },
   "transport": {
     "file": "oracle/rechecks/transport/evidence.json",
-    "sha256": "d429d8f1cc5b3ceda212039c899737447d0b2e9809c573c2076353fa5c81adf7",
+    "sha256": "2dca4ab3dd56ecc48d6a4f752543943af0fd1cfa7c47f6c0175b571f3a7872bc",
     "passed": true,
     "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
   },
   "signing": {
     "file": "oracle/rechecks/signing/evidence.json",
-    "sha256": "d3992729ec1005ea77736f69b8654fdecdfc95cfe816a85a6265dc151a242cb8",
+    "sha256": "11a6a7f2e25d1a0e72fd9f8e1301e9c5bf1978f8b6870786d957ea3b51ed6b3c",
     "passed": true,
     "coverage_sha256": "c6195ca318722385a47580d2c8317c073834122b259bd88626cf82364effed7a"
   },
   "archive": {
     "file": "oracle/rechecks/archive/evidence.json",
-    "sha256": "f9deebd9a9b4fa70df35a528a02328ab585ccebe140128c6a4a9df49bc94b02a",
+    "sha256": "f73202b11eaf7d536639f20585f2e5e89b59d2ce5a6cceacdc2eac82d9da16fd",
     "passed": true,
     "coverage_sha256": "45bc1ceec9cdf783e24e9ec2c6e5eb830c7edc64153028c025a44aedd276e9d2"
   },
   "client": {
     "file": "oracle/rechecks/client/evidence.json",
-    "sha256": "bda3c6d8abd746c0d3787f84f54592c8e5832f1ee4abb4b4d9c40219e3f0bbed",
+    "sha256": "437a983f9fafcce65dacdcf276f58c9950dbe705541c6652708192c21fc6db7d",
     "passed": true,
     "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
   },
   "catalog": {
     "file": "oracle/rechecks/catalog/evidence.json",
-    "sha256": "c769729140249d8634617c0945c58cdc11b9fdd6825fc9e7bf0f883d140130df",
+    "sha256": "834d8c6858feca54c32c2051beb95b5d24591f8ac9bf83de1a3016249e539e86",
     "passed": true,
     "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
   },
   "origin": {
     "file": "oracle/rechecks/origin/evidence.json",
-    "sha256": "16b63cfbfe2ce19fd4bcd1dcda25b06a22795080af1b48de65aceea209cd8382",
+    "sha256": "3284a193b22f8cf898b243f0a3089e18ead55cac80dfc80c60882e8b2e0a8354",
     "passed": true,
     "coverage_sha256": "97e7cc4cd342291c5df5474f25a73c1d5fb12972a6436ee3e5bdb71905d147b9"
   },
   "rotation": {
     "file": "rotation/evidence.json",
-    "sha256": "630277e946dd48948597c2176aee907398e9d78690d206f7c7a4169120995fe1",
+    "sha256": "98a64a79b9a692da042ef7c035b60162cd9738b3fcdb803e3e76c9b401b131c1",
     "passed": true,
     "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
   },
   "publish": {
     "file": "oracle/rechecks/publish/evidence.json",
-    "sha256": "28909f34d7bcfb065ea08324403e94682bd86a545801b6cfa975926336f89937",
+    "sha256": "86a64ddcf5eacdeba41a191a7620438660fee2f2e9c1fb8c432ae0f48b07c246",
     "passed": true,
     "coverage_sha256": "ca22c1eee338a4f2737ab9163cd5a70ce856b8ba4927d0b5c489212e862154a7"
   },

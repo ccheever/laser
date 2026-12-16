@@ -2511,3 +2511,17 @@ synthetic trees, 1,048,576 stat requests and 1,032,192 reads. Another
 256 cases rejected links or reparse points. The combined build also
 rejected all five public entry controls that called K and discarded
 its answer.
+
+### Joined checkout result
+
+All ten groups passed. The nine production groups agreed on 8,302
+fixed comparisons and 103 million generated inputs. The independent
+checks validated 1,437 saved Wasm refusal records. This cycle included
+fresh runs of the 35 payload, 279 archive and 52 signing edits. The
+linked build separately rejected all 35 payload edits. The rotation
+suite replayed 433 fixed and 433 fresh traces, with seven fresh edits.
+The [combined report](combined.json) still records a failed join.
+The CLI ran 166 passing cases and one common diagnostic fixture failure
+on both builds. Its names, exit status and failures matched stock. The
+original toolchain suite still lacks 25 calls. See LEAD-NOTES.md for the
+specific bindings and each owner's follow-up. No coverage row advanced.
