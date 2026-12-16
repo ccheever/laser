@@ -42,6 +42,8 @@ def audit(root,work,run,report,modules,selected=None):
             shutil.copyfile(p,stage/p.name)
         for p in (root/'oracle').glob('*_test.lsrk'):
             shutil.copyfile(p,stage/p.name)
+        from join import stage_shared
+        stage_shared(root,stage)
         shutil.copyfile(root/'payload_rows.lsrk',stage/'payload_rows.lsrk')
         for f in ('wasm.js','payload.js','pass_cases.py','audit_run.py','replay.py','join.py','vectors.tsv'):
             shutil.copyfile(root/'oracle'/f,stage/f)

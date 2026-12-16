@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+client.lsrk	9	1	supplied	true	refused	11	if supplied: op=11
+client.lsrk	22	1	or	and	refused	8	if op<10 or op==13 or op>15: return 3
+client.lsrk	22	1	op<10 or op==13 or op>15	false	refused	7	if op<10 or op==13 or op>15: return 3
+client.lsrk	26	1	line.stream==0	false	refused	10	if line.stream==0: return 2
+client.lsrk	35	1	!=	==	refused	14	if c.status!=0:
+client.lsrk	39	1	op==10	false	refused	11	if op==10:
+client.lsrk	67	1	or	and	refused	10	if at>dst.len or text.len>dst.len-at: return -1
+client.lsrk	67	1	>	>=	refused	10	if at>dst.len or text.len>dst.len-at: return -1
+client.lsrk	68	1	<	<=	refused	1	for i in 0..<text.len: dst[at+i]=text[i]
+client.lsrk	76	1	q.op!=13 or not ses_transport_delivered(q:,c:)	false	refused	6	if q.op!=13 or not ses_transport_delivered(q:,c:): return 4
+client.lsrk	77	1	==	!=	refused	12	if c.status<=1 and (c.status==1 or seq==line.seq) and checkpoint.len!=0:
+client.lsrk	97	1	or	and	refused	8	if code>8 or base_validate(s: text)!=as_u64(text.len): return 2
+client.lsrk	103	1	end<0	false	refused	8	if end<0: return 1
+client.lsrk	116	1	first>end or end>data.len	false	refused	11	if first>end or end>data.len: return -1
+client.lsrk	130	1	or	and	refused	8	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	130	1	op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20	false	refused	11	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	130	1	or	and	refused	10	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	130	1	==	!=	refused	10	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	130	1	or	and	refused	8	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	130	1	==	!=	refused	13	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	130	1	==	!=	refused	12	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+client.lsrk	131	1	answer==13 or (op==8 and answer==16)	true	refused	11	if answer==13 or (op==8 and answer==16): return 0
+client.lsrk	131	1	or	and	refused	8	if answer==13 or (op==8 and answer==16): return 0
+client.lsrk	131	1	==	!=	refused	7	if answer==13 or (op==8 and answer==16): return 0
+client.lsrk	131	1	==	!=	refused	11	if answer==13 or (op==8 and answer==16): return 0
+client.lsrk	131	1	answer==13 or (op==8 and answer==16)	false	refused	14	if answer==13 or (op==8 and answer==16): return 0
+client.lsrk	137	1	op==21	true	refused	8	if op==21:
+client.lsrk	140	1	op==15 or op==30	true	refused	11	if op==15 or op==30:
+client.lsrk	143	1	answer==18	false	refused	11	if answer==18: return 0
+client.lsrk	144	1	==	!=	refused	9	else if op==26:
+client.lsrk	146	1	==	!=	refused	12	else if op==27:
+client.lsrk	147	1	answer==23	true	refused	11	if answer==23: return 0
+client.lsrk	153	1	==	!=	refused	6	if kind==3: return ses_transport_copy(edit dst:,at: 0,text: b"the session refused the request")
+client.lsrk	153	1	kind==3	true	refused	7	if kind==3: return ses_transport_copy(edit dst:,at: 0,text: b"the session refused the request")
+client.lsrk	154	1	==	!=	refused	9	if kind==4: return ses_transport_copy(edit dst:,at: 0,text: b"Start the session again with `exact open`.")
+client.lsrk	155	1	==	!=	refused	14	if kind==1:
+client.lsrk	161	1	<	<=	SURVIVED	8	if mid<0: return -1
+client.lsrk	161	1	mid<0	true	refused	9	if mid<0: return -1
+client.lsrk	165	1	==	!=	refused	12	if kind==0:
+client.lsrk	167	1	kind==2	true	refused	9	else if kind==2:

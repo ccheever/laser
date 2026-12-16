@@ -1,0 +1,85 @@
+from "pages.lsrk" import LaPageSlot, la_value_grow, la_value_find, la_value_read, la_value_exchange
+
+// The live job owns one clock for all cache rows. Reusing an address
+// in the same generation never reissues the earlier lease.
+pub record LaCacheClock:
+	session: u64
+	generation: u64
+	serial: u64
+
+pub record LaCacheLease:
+	session: u64
+	generation: u64
+	node: u64
+	slot: u32
+	version: u64
+	observed: u32
+
+pub fn la_cache_clock(session,generation: u64) -> LaCacheClock:
+	return LaCacheClock(session:, generation:, serial: 0)
+
+pub fn la_cache_lease(clock: LaCacheClock, node: u64, slot: u32) -> LaCacheLease:
+	return LaCacheLease(session: clock.session, generation: clock.generation, node:, slot:, version: 0, observed: 0)
+
+// The four header words precede the graph's 132 cache words and the
+// observation group's 74 words. No Rust allocation holds either value.
+pub fn la_cache_reserve(edit slots: Arena[LaPageSlot], edit words: Arena[u64]) -> bool:
+	return la_value_grow(edit slots:, edit words:, width: 210)
+
+fn la_cache_current(row: Slice[u64], loan: LaCacheLease) -> bool:
+	requires row.len==210
+	return row[0]==loan.session and row[1]==loan.generation and row[2]!=0 and (loan.version==0 or loan.version==row[2])
+
+fn la_cache_unpack(row: Slice[u64], edit data: Slice[u64], edit obs: Slice[u64]) -> void:
+	requires row.len==210 and data.len==132 and obs.len==74
+	for i in 0..<132: data[i]=row[4+i]
+	for i in 0..<74: obs[i]=row[136+i]
+
+// A zero-version lease starts a read. A suspended reader presents the
+// exact nonzero version it received. A read takes no graph references.
+pub fn la_cache_find(slots: Arena[LaPageSlot], words: Arena[u64], edit loan: LaCacheLease, edit data: Slice[u64], edit obs: Slice[u64]) -> bool:
+	requires data.len==132 and obs.len==74
+	var row: FixedArray[u64, 210]=fixed_new()
+	if not la_value_read(slots:, words:, slot: loan.slot, lo: loan.node, hi: 0, edit dst: row.as_mut_slice()): return false
+	if not la_cache_current(row: row.as_slice(), loan:): return false
+	loan.version=row[2]
+	loan.observed=as_u32(row[3])
+	la_cache_unpack(row: row.as_slice(), edit data:, edit obs:)
+	return true
+
+// Transfer a complete draft after acquiring its holds. Return codes:
+// 0 stale or refused, 1 fresh insert, 2 displaced cache without an
+// observation, 3 displaced cache with an observation. On 2 or 3 the
+// caller owns the returned graph and observation planes. A take
+// invalidates the lease and hands both planes back to the caller.
+pub fn la_cache_exchange(edit slots: Arena[LaPageSlot], edit words: Arena[u64], edit clock: LaCacheClock, edit loan: LaCacheLease, take,observed: bool, edit data: Slice[u64], edit obs: Slice[u64]) -> u32:
+	requires data.len==132 and obs.len==74
+	if clock.session!=loan.session or clock.generation!=loan.generation: return 0
+	if loan.version>clock.serial: return 0
+	if not take and clock.serial==0xffffffffffffffff: return 0
+	var row: FixedArray[u64, 210]=fixed_new()
+	if loan.version==0:
+		if take or la_value_find(slots:, slot: loan.slot, lo: loan.node, hi: 0): return 0
+	else:
+		if not la_value_read(slots:, words:, slot: loan.slot, lo: loan.node, hi: 0, edit dst: row.as_mut_slice()): return 0
+		if not la_cache_current(row: row.as_slice(), loan:): return 0
+	if not take:
+		row[0]=clock.session
+		row[1]=clock.generation
+		row[2]=clock.serial+1
+		row[3]=0
+		if observed: row[3]=1
+		for i in 0..<132: row[4+i]=data[i]
+		for i in 0..<74:
+			row[136+i]=0
+			if observed: row[136+i]=obs[i]
+	let code=la_value_exchange(edit slots:, edit words:, slot: loan.slot, lo: loan.node, hi: 0, take:, edit value: row.as_mut_slice())
+	if code==0: return 0
+	loan.version=0
+	loan.observed=0
+	if not take:
+		clock.serial=clock.serial+1
+		loan.version=clock.serial
+		if observed: loan.observed=1
+	la_cache_unpack(row: row.as_slice(), edit data:, edit obs:)
+	return code+as_u32(row[3])

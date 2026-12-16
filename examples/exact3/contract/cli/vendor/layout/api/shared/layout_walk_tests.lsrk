@@ -1,0 +1,58 @@
+from "layout_walk.lsrk" import LaLayoutEdge, LaLayoutFragment, LaLayoutWalk, LaLayoutVisit, la_layout_place, la_layout_publish, la_layout_walk, la_layout_next, la_layout_visit
+
+pub fn test_la_walk_placements() -> bool:
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var stack: Arena[LaLayoutVisit]=arena_new(0)
+	var v=la_layout_visit()
+	if la_layout_publish(edit fragments:, edges:, node: 0, width: 0, height: 0, first: 1, count: 0)!=0xffffffff: return false
+	if la_layout_publish(edit fragments:, edges:, node: 0, width: 0, height: 0, first: 0, count: 1)!=0xffffffff: return false
+	if not la_layout_place(edit edges:, fragment: 0, x: 96, y: -16): return false
+	if la_layout_publish(edit fragments:, edges:, node: 1, width: 0, height: 0, first: 0, count: 1)!=0xffffffff: return false
+	if la_layout_publish(edit fragments:, edges:, node: 0x300000001, width: 65, height: 128, first: 0, count: 0)!=0: return false
+	if la_layout_publish(edit fragments:, edges:, node: 2, width: 256, height: 384, first: 0, count: 1)!=1: return false
+	if not la_layout_place(edit edges:, fragment: 1, x: -64, y: 32): return false
+	if not la_layout_place(edit edges:, fragment: 0, x: 256, y: 96): return false
+	if la_layout_publish(edit fragments:, edges:, node: 3, width: 800, height: 960, first: 1, count: 2)!=2: return false
+	var w: LaLayoutWalk=la_layout_walk(session: 9, job: 11, root: 2)
+	if la_layout_next(edit walk: w, session: 8, job: 11, fragments:, edges:, edit stack:, edit visit: v)!=0: return false
+	if la_layout_next(edit walk: w, session: 9, job: 12, fragments:, edges:, edit stack:, edit visit: v)!=0: return false
+	for i in 0..<4:
+		if la_layout_next(edit walk: w, session: 9, job: 11, fragments:, edges:, edit stack:, edit visit: v)!=1: return false
+		if i==0 and (v.node!=3 or v.width!=12.5 or v.height!=15.0 or v.x!=0.0 or v.y!=0.0 or v.fragment!=2): return false
+		if i==1 and (v.node!=2 or v.x!=-1.0 or v.y!=0.5 or v.width!=4.0 or v.height!=6.0): return false
+		if i==2 and (v.node!=0x300000001 or v.x!=0.5 or v.y!=0.25 or v.width!=1.015625 or v.height!=2.0): return false
+		if i==3 and (v.node!=0x300000001 or v.x!=4.0 or v.y!=1.5 or v.fragment!=0): return false
+	if la_layout_next(edit walk: w, session: 9, job: 11, fragments:, edges:, edit stack:, edit visit: v)!=2: return false
+	return stack.len==3 and w.depth==0 and w.started==1 and la_layout_next(edit walk: w, session: 9, job: 11, fragments:, edges:, edit stack:, edit visit: v)==2
+
+pub fn test_la_walk_refuses_broken_loans() -> bool:
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var stack: Arena[LaLayoutVisit]=arena_new(0)
+	var visit=la_layout_visit()
+	var walk=la_layout_walk(session: 0, job: 1, root: 0)
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=0: return false
+	if not fragments.push(LaLayoutFragment(node: 1, width: 0, height: 0, first: 0, count: 1)): return false
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=1: return false
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=0: return false
+	if not la_layout_place(edit edges:, fragment: 0, x: 0, y: 0): return false
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=0: return false
+	walk.depth=2
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=0: return false
+	walk.depth=1
+	let index: u32=0
+	let stale: u32=1
+	stack[index].fragment=stale
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=0: return false
+	return walk.depth==1
+
+pub fn test_la_walk_empty_ends() -> bool:
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var stack: Arena[LaLayoutVisit]=arena_new(1)
+	var visit=la_layout_visit()
+	if la_layout_publish(edit fragments:, edges:, node: 1, width: 0, height: 0, first: 0, count: 0)!=0: return false
+	var walk=la_layout_walk(session: 0, job: 1, root: 0)
+	if la_layout_next(edit walk:, session: 0, job: 1, fragments:, edges:, edit stack:, edit visit:)!=0: return false
+	return walk.depth==0 and walk.started==0

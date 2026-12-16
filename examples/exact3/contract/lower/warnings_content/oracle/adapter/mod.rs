@@ -67,7 +67,7 @@ pub(super) fn evaluate(mut t:Tree,op:u32)->Vec<LowerError>{
         let stop=word(&out,i);
         let row=word(&out,i+4);
         errors.push(LowerError{
-            span:t.sites[word(&t.data,row+16)],
+            span:t.sites[word(&t.data,row+if op==21{8}else{16})],
             id:IDS[word(&out,i+8)],
             message:String::from_utf8(out[i+12..stop].to_vec()).unwrap(),
         });

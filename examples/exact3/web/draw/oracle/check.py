@@ -224,6 +224,11 @@ def main():
     assert len(bulk)==4 and all(ok and err and ok+err>=1000000 for err,ok in bulk)
     for name,(err,ok) in zip(['layout','signature','module','selection'],bulk):
         stage[name+'_generated']=dict(success=ok,refused=err)
+    grammar=stage['module_grammar']=json.loads(run(work/'bulk','modules'))
+    print({k:v for k,v in grammar.items() if k!='first_difference'},flush=True)
+    assert grammar['compared']==1000000 and grammar['accepted'] and grammar['identical_refusals'], grammar
+    if grammar['different']:
+        raise RuntimeError('Generated drawer modules differ: '+json.dumps(grammar['first_difference'])[:3000])
     if mode=='vectors':
         return
     edited=stage['edited_signatures']=json.loads(run(work/'bulk','edited'))

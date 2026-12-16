@@ -117,6 +117,12 @@ def assemble(groups, dest, log):
         for path in sorted(folder.rglob('*.lsrk')):
             if path not in local and not (path.parts[0]=='records' and 'base' not in path.parts):
                 vendors[path.name].append(path)
+    # Shared files outside shared/order (file_map.lsrk) lend borrowed arenas,
+    # which a Wasm root cannot export: they join as side modules, as
+    # vendored modules do.
+    for path in sorted(Path('shared').glob('*.lsrk')):
+        if path not in local and 'tests' not in path.stem:
+            vendors[path.name].append(path)
     digests = set()
     joined = []
     for path in local:
@@ -198,7 +204,11 @@ def assemble(groups, dest, log):
     header = []
     staged = {path.name for path in local}
     for file, names in imports.items():
-        if file != 'types.lsrk' and (file in staged or (file not in vendors and names.keys() <= origin.keys())):
+        # A name the unit already declares needs no side module, even when
+        # an unrelated vendor file has the same basename (nodes stages
+        # images' paths.lsrk as images.lsrk; images vendors contract's
+        # images.lsrk).
+        if file != 'types.lsrk' and (file in staged or names.keys() <= origin.keys()):
             for name, consumer in names.items():
                 if name not in origin:
                     raise ValueError(f'{consumer}: missing {name} from {file}')

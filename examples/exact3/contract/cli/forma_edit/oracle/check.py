@@ -31,7 +31,7 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
         print(entry['output'])
         raise SystemExit(1)
     return t
-from replay import lit, quotes
+from replay import lit, quotes, seam_tests
 def main():
     import vendor
     ev['base']=vendor.verify_base()
@@ -54,6 +54,10 @@ def main():
     complete=not any(option in sys.argv for option in ['--group','--reuse','bench'])
     if complete:
         import audit
+        previous,_=audit.cached()
+        files=[n for n in Path('sources.txt').read_text().splitlines() if previous.get(n)!=audit.fingerprint(n)]
+        ev['mutation_files']=files
+        os.environ['FE_MUTATION_FILES']=' '.join(files)
         if '--record' not in sys.argv:
             with (work/'audit-all.log').open('w') as log:
                 checker=subprocess.Popen([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
@@ -161,6 +165,7 @@ def main():
     tests+=collect.comment_tests(comments.splitlines(),lit)
     ev['comment_vectors']=len(comments.splitlines())
     tests+=(here/'plan_guards.lsrk').read_text()
+    tests+=seam_tests()
     tests+=(here/'guards.lsrk').read_text()
     ev['state_vectors']=len(state_data.splitlines())
     (work/'replay.lsrk').write_text(source+'\n'+tests)

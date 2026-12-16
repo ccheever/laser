@@ -1,0 +1,13 @@
+from "types.lsrk" import SesHit
+
+pub fn ses_hit_append(edit hits: Arena[SesHit], event, work, reply: u32) -> bool:
+	if event==0 or event-1!=hits.len or work==0 or reply==0: return false
+	return hits.push(SesHit(work:,reply:))
+
+pub fn ses_hit_next(edit hits: Arena[SesHit], edit observed: Slice[u32], edit hit: SesHit) -> bool:
+	requires observed.len>0
+	let cursor=observed[0]
+	if cursor>=hits.len: return false
+	hit=hits[cursor]
+	observed[0]=cursor+1
+	return true

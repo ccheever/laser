@@ -1,0 +1,60 @@
+from "types.lsrk" import XtcSigner
+from "xtc_signer.lsrk" import xtc_signer_new, xtc_signer_find, xtc_signer_hold, xtc_signer_next
+
+pub fn test_signer() -> bool:
+	facets no_gc, fuel
+	var slots=xtc_signer_new()
+	for k in 1..<6:
+		if xtc_signer_find(row: slots,kind: k)!=0: return false
+		if k<5 and xtc_signer_hold(edit row: slots,kind: k+1,slot: 19): return false
+		if not xtc_signer_hold(edit row: slots,kind: k,slot: 10+k): return false
+		if xtc_signer_hold(edit row: slots,kind: k,slot: 2): return false
+		if xtc_signer_find(row: slots,kind: k)!=10+k: return false
+	var key: FixedArray[u8,33]=fixed_new()
+	let pin=key.as_slice().take(32)
+	for fault in 1..<10:
+		var row=xtc_signer_new()
+		for i in 0..<9:
+			let op=xtc_signer_next(edit row:,op: i,ok: i!=fault,public: pin,pin:)
+			if i==fault:
+				var expected: u32=10
+				if i==3: expected=11
+				if i==6: expected=12
+				if op!=expected: return false
+				break
+			if op!=i+1: return false
+		if (row.home==1)!=(fault>2): return false
+		if (row.key==2)!=(fault>6): return false
+		if (row.ledger==3)!=(fault>7): return false
+		if (row.floor==4)!=(fault>8) or row.backup!=0: return false
+	var row=xtc_signer_new()
+	if xtc_signer_next(edit row:,op: 6,ok: true,public: pin,pin:)!=255: return false
+	if xtc_signer_next(edit row:,op: 7,ok: true,public: pin,pin:)!=255: return false
+	if xtc_signer_next(edit row:,op: 8,ok: true,public: pin,pin:)!=255: return false
+	if not xtc_signer_hold(edit row:,kind: 1,slot: 1): return false
+	if xtc_signer_next(edit row:,op: 0,ok: true,public: pin,pin:)!=255: return false
+	if xtc_signer_next(edit row:,op: 2,ok: true,public: pin,pin:)!=255: return false
+	if xtc_signer_next(edit row:,op: 6,ok: true,public: key.as_slice(),pin:)!=13: return false
+	if xtc_signer_next(edit row:,op: 6,ok: true,public: pin,pin: pin.take(31))!=13: return false
+	var wrong: FixedArray[u8,32]=fixed_new()
+	for i in 0..<32:
+		wrong[i]=1
+		if xtc_signer_next(edit row:,op: 6,ok: true,public: wrong.as_slice(),pin:)!=13: return false
+		wrong[i]=0
+	return row.key==0
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_signer(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_signer_contract(op,k,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_signer_new()
+	if op==0: return xtc_signer_find(row:,kind: k)
+	if op==1:
+		if xtc_signer_hold(edit row:,kind: k,slot: n): return 1
+		return 0
+	return xtc_signer_next(edit row:,op: k,ok: true,public: b"",pin: b"")

@@ -1,0 +1,40 @@
+// One payload for the queue cell returned by ses_carrier_put.
+// Never retain the foreign reply after removal or channel reset.
+pub record SesNotice:
+	epoch: u64
+	ticket: u64
+	tag: u32
+	payload: u32
+
+sum SesNoticeKind:
+	Answered
+	WriteFailed
+	Ended
+
+fn ses_notice_kind(tag: u32) -> SesNoticeKind:
+	if tag==0: return SesNoticeKind.Answered
+	if tag==1: return SesNoticeKind.WriteFailed
+	return SesNoticeKind.Ended
+
+pub fn ses_notice_empty() -> SesNotice:
+	return SesNotice(epoch: 0,ticket: 0,tag: 0,payload: 0)
+
+pub fn ses_notice_bind(edit slot: SesNotice, epoch, ticket: u64, tag, payload: u32) -> bool:
+	requires tag<=2
+	if slot.payload!=0 or payload==0: return false
+	slot=SesNotice(epoch:,ticket:,tag:,payload:)
+	return true
+
+pub fn ses_notice_take(edit slot: SesNotice, epoch, ticket: u64, edit payload: Slice[u32]) -> u32:
+	requires payload.len>0
+	if slot.payload==0 or slot.epoch!=epoch: return 0
+	var action: u32=0
+	match ses_notice_kind(slot.tag):
+		SesNoticeKind.Answered:
+			if slot.ticket!=ticket: return 0
+			action=1
+		SesNoticeKind.WriteFailed: action=2
+		SesNoticeKind.Ended: action=3
+	payload[0]=slot.payload
+	slot=ses_notice_empty()
+	return action

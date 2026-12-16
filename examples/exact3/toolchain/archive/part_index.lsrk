@@ -1,0 +1,25 @@
+from "policy.lsrk" import xtc_component_id
+from "xtc_parts.lsrk" import XtcPartIndex, xtc_part_index, xtc_part_put, xtc_part_find
+
+// Return a one-based source row, zero for a missing name or 0xffffffff
+// for a malformed table. The last entry for a component replaces its
+// predecessor, as in the decoded manifest map.
+@export_abi
+pub fn xtc_part_lookup(keys: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// Each valid component consumes at least seven key bytes. No valid
+	// one-based row ID can reach the reserved malformed-table value.
+	var slots: FixedArray[u32,12]=fixed_new()
+	var index=xtc_part_index(edit slots: slots.as_mut_slice())
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>keys.len: return 0xffffffff
+		let key_id=xtc_component_id(keys.tail(start).take(end-start))
+		if key_id==0 or key_id>=12: return 0xffffffff
+		let _=xtc_part_put(edit row: index,edit slots: slots.as_mut_slice(),component: key_id,value: i+1)
+		start=end
+	if start!=keys.len: return 0xffffffff
+	let wanted=xtc_component_id(name)
+	if wanted==0 or wanted>=12: return 0
+	return xtc_part_find(row: index,slots: slots.as_slice(),component: wanted)

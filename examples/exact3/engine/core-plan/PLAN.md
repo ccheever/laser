@@ -246,7 +246,7 @@ executable bodies. The checks exercise ordinary cross-module calls
 as well as the owner projection. Published layouts stay fixed. Add
 a distinct record if a layout must change.
 
-`SEAMS.tsv` covers the 12 partial source files at 549c1a092f.
+`SEAMS.tsv` covers the 12 partial source files at e8e8008207.
 Each line counts the entire physical length of each waiting path
 once. Paths overlap between lines. Across the inventory they cover
 8,630 distinct lines still partial. The closed 169-line boot row

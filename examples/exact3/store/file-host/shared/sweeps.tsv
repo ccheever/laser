@@ -1,0 +1,8 @@
+file	sha256	seeded	refused	timed_out	survived	later_refused
+handles/directory.lsrk	24d6ecc165b5adda6655e1c26b717b3569b564c2259450882b389d16a2079102	40	38	0	2	0
+shared/failure_text.lsrk	2fdab143eecff232be3f2bb4b05e833386e290936afd3446e6112723fdd3baf4	40	40	0	0	0
+shared/lease_owner.lsrk	a2c5ffc4d1d8aef6b22cdd4008878511cbdd19d336d74edfe3011a36dc31471a	40	40	0	0	0
+shared/name_journal.lsrk	5a5ffb9a8859e5ef347a6cc56cbb6dd3e9ad6f92147819f324a1466844bd405f	40	40	0	0	0
+shared/name_ops.lsrk	26ae4de700f0db9392774b7dcbca1e87b0561bcef2660a7485a18472e6d2c4c9	40	38	0	2	2
+shared/name_session.lsrk	563d1665479c9d1bd31f65291a2f14c6b2c6fb723061c16f0288cbd2fd158f82	31	31	0	0	0
+shared/volume_owner.lsrk	1e4c0ae5f7be24fb196b1a60bb1f8e8c9d39955421a7d712bad1958b1c83e444	40	40	0	0	0
