@@ -1,0 +1,117 @@
+"""Install on the disposable test copy only. Test sources stay byte-identical."""
+import os
+from pathlib import Path
+
+oracle = Path(__file__).resolve().parents[1]
+src = Path(os.environ['RUST_TREE']) / 'contract/cli/src'
+
+
+def body(source, name, replacement):
+    pos = source.index('fn '+name)
+    start = source.index('{', pos)+1
+    end = source.index('\n}', start)
+    return source[:start]+'\n'+replacement.replace('ORIGINAL', source[start:end])+source[end:]
+
+
+def install(work, trace):
+    dest = work/'tree/contract/cli/src'
+    assert dest.resolve() != src.resolve()
+    files = {path: (src/path).read_text() for path in
+             ['lib.rs', 'module_targets.rs', 'preflight.rs', 'sources/preflight.rs']}
+    files['preflight.rs'] += '\npub(crate) mod transport {\n'+(oracle/'adapter/transport.rs').read_text()+'\n}\n'
+    if trace:
+        files["module_targets.rs"] += "\n#[cfg(test)]\n"+(oracle/"cases.rs").read_text()
+        instrument(files)
+        files['lib.rs'] += '\npub(crate) mod targets_trace {\n'+(oracle/'capture.rs').read_text()+'\n}\n'
+        files['preflight.rs'] = body(files['preflight.rs'], 'check_packages', """
+    let input = transport::packages(manifest, target, used, saved, complete);
+    let at = issues.diagnostics.len();
+    ORIGINAL
+    crate::targets_trace::record("packages", &input, &crate::targets_trace::findings(&issues.diagnostics[at..]));
+""")
+    else:
+        adapt(files)
+    for path, data in files.items():
+        (dest/path).write_text(data)
+
+
+def instrument(files):
+    source = files['sources/preflight.rs']
+    source = body(source, 'has_manifest_refusal', """
+    let input = crate::preflight::transport::findings(diagnostics);
+    let result = { ORIGINAL
+    };
+    crate::targets_trace::record("refusal", &input, &[u8::from(result)]);
+    result""")
+    # Methods end with an indented closing brace.
+    source = source.replace('fn primary_component_unit(&self) -> Option<usize> {', '''
+    fn primary_component_unit(&self) -> Option<usize> {
+        let input = self.units.iter().flat_map(|u| u32::try_from(u.file.components.len()).unwrap().to_le_bytes()).collect::<Vec<_>>();
+        let result = self.targets_original_primary();
+        let value = result.map(|i| i as u32).unwrap_or(u32::MAX);
+        crate::targets_trace::record("primary", &input, &value.to_le_bytes());
+        result
+    }
+
+    fn targets_original_primary(&self) -> Option<usize> {''')
+    files['sources/preflight.rs'] = source
+    target = files['module_targets.rs']
+    target = body(target, 'portable_relative', """
+    let mut input = vec![allow_parents.into()];
+    input.extend(path.as_bytes());
+    let result = { ORIGINAL
+    };
+    crate::targets_trace::record("portable", &input, &[u8::from(result)]);
+    result""")
+    target = body(target, 'implemented(', """
+    let result = { ORIGINAL
+    };
+    crate::targets_trace::record("implements", specifier.as_bytes(), &(result.0.len() as u32).to_le_bytes());
+    result""")
+    files['module_targets.rs'] = target
+    files['module_targets.rs'] = body(target, 'reached_module_slices', """
+    let input = crate::preflight::transport::slices(plan);
+    let result: Vec<(String, String)> = { ORIGINAL
+    };
+    let mut output = Vec::new();
+    for (a,b) in &result {
+        for x in [a,b] {
+            output.extend((x.len() as u32).to_le_bytes());
+            output.extend(x.as_bytes());
+        }
+    }
+    crate::targets_trace::record("slices", &input, &output);
+    result""")
+
+
+def adapt(files):
+    here = oracle/'adapter'
+    files['lib.rs'] += '\npub(crate) mod targets_binding {\n'+(here/'bridge.rs').read_text()+'\n}\n'
+    pf = body(files['preflight.rs'], 'check_packages', (here/'packages.rs').read_text())
+    files['preflight.rs'] = body(pf, 'segment(', '''
+    String::from_utf8(crate::targets_binding::write(key.as_bytes(), cli_k::cli_preflight_segment)).unwrap()''')
+    source = body(files['sources/preflight.rs'], 'has_manifest_refusal', '''
+    cli_k::cli_has_manifest_refusal(&crate::preflight::transport::findings(diagnostics)).unwrap()''')
+    start = source.index('        self.units\n', source.index('fn primary_component_unit'))
+    end = source.index('\n    }',start)
+    files['sources/preflight.rs'] = source[:start]+'''
+        let input = self.units.iter().flat_map(|u| u32::try_from(u.file.components.len()).unwrap().to_le_bytes()).collect::<Vec<_>>();
+        let i = cli_k::cli_primary_component_unit(&input).unwrap();
+        (i != u32::MAX).then_some(i as usize)'''+source[end:]
+    target = body(files['module_targets.rs'], 'reached_module_slices', '''
+    let input = crate::preflight::transport::slices(plan);
+    let bytes = crate::targets_binding::write(&input, cli_k::cli_reached_module_slices);
+    let mut fields = crate::targets_binding::Fields(&bytes);
+    let mut result = Vec::new();
+    while !fields.0.is_empty() {
+        result.push((fields.read(), fields.read()));
+    }
+    result''')
+    target = body(target, 'package_admission_path(', '''
+    use std::os::unix::ffi::{OsStrExt,OsStringExt};
+    std::ffi::OsString::from_vec(crate::targets_binding::write(plan.as_os_str().as_bytes(), cli_k::cli_package_admission_path)).into()''')
+    target = body(target, 'portable_relative', '''
+    cli_k::cli_targets_portable_relative(path.as_bytes(), allow_parents).unwrap()''')
+    files['module_targets.rs'] = body(target, 'implemented(', '''
+    let at = cli_k::cli_targets_implemented(specifier.as_bytes()).unwrap() as usize;
+    (&specifier[..at], specifier.get(at+1..).unwrap_or_default())''')

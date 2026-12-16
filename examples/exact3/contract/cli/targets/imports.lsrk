@@ -1,0 +1,10 @@
+from "text.lsrk" import base_validate, base_scalar, base_compare, base_whitespace
+from "number.lsrk" import base_digits
+from "shared.lsrk" import CliPackageUse, CliModuleRequirements, CliOperation, CliPackageStep
+
+const CS_NONE: u32=4294967295
+
+fn cs_invalid_utf8(src: Slice[u8]) -> u32:
+	let valid=base_validate(src)
+	if valid==as_u64(src.len): return CS_NONE
+	return as_u32(valid)

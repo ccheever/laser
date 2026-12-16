@@ -16,3 +16,29 @@ output allocation and destruction on each side, compare every result
 before timing and report raw wall times and output capacities. This
 does not measure manifest loading or prove a performance result for
 the CLI.
+
+## Package requirements
+
+The transport reuses the Exact3 module schema frame reader, slug
+validator and debug printer and the Contract syntax spelling step. These
+are vendored unchanged. Base 007 supplies text, decimal and hex support.
+The join expands tabs in scratch because the spelling port uses spaces
+and the schema uses tabs. A mixed join was rejected at line 430. The
+first implementation file imports the shared records directly.
+
+The two Rust test modules produced 504 observed calls. The capture inserts
+probes in a disposable copy around the original bodies and compares
+ordered results including repeated findings. Independent stock tests use
+an uninstrumented copy. The extra Rust driver varies missing properties,
+duplicate names, nested settings, aliases, scoped grants, unicode blanks,
+unavailable targets and active slices. A short buffer is retried in K
+tests for nonempty results. Nonzero package counts with zero output also
+matter. The checking adapter makes a second copy of strings for Rust
+and can be expensive. Timing this pass is still open.
+
+For paths, [raw pairs](oracle/bench.txt) show that the K call used 1,132
+bytes of output capacity summed over 39 calls versus Rust's 1,271.
+The K harness allocated exactly enough zeroed bytes and Rust grew the
+path on append. Counts exclude process and allocator overhead. The
+Rust repeat moved substantially on this shared machine. These samples
+include foreign-call costs and cannot establish integrated parity.

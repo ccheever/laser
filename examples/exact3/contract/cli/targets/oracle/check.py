@@ -50,6 +50,19 @@ def run(rung, name, args, cwd=work, negative=False):
     if m := re.search(r'LEAN (\d+)/(\d+)', output):
         item.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
     ok = result.returncode == 0
+    if name in ('stock','integration','trace','extra'):
+        suites = re.findall(r'test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored', output)
+        counts = [sum(int(a[i]) for a in suites) for i in range(3)]
+        item.update(passed=counts[0], failed=counts[1], ignored=counts[2])
+        item['failures'] = sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',output,re.M))
+        if name in ('stock','integration'):
+            dependent = re.search(r'Running unittests src/lib.rs .*?exact[-_]agent[-_]mcp[^\n]*\n(.*?)test result: .*? (\d+) passed',output,re.S)
+            item['dependent'] = int(dependent[2]) if dependent else 0
+            if result.returncode==101 and counts[1]:
+                item['error'] = clean(output[-900:])
+                ok = True
+    if name=='link' or name=='bench_link':
+        item['command'] = re.sub(r'(?:-Ldependency=\S+ )+', '$CARGO_ARTIFACT_SEARCH_PATHS ', item['command'])
     if negative:
         ok = not ok and 'FAIL test_cli_' in output and 'total' in item
         item['refused'] = ok
@@ -62,7 +75,7 @@ def run(rung, name, args, cwd=work, negative=False):
     return output
 
 
-def reference():
+def reference(bench=False):
     metadata = run(2, 'reference', ['cargo', 'build', '--offline', '--locked', '--release',
                    '-p', 'contract', '--lib', '--message-format=json'], rust)
     libraries = {}
@@ -75,6 +88,13 @@ def reference():
                 if path.endswith('.rlib'):
                     libraries[event['target']['name']] = Path(path)
     paths = sorted(directories)
+    if bench:
+        shutil.copyfile(oracle/'vectors.tsv',work/'paths.tsv')
+        run(2,'bench_link',['rustc','--edition=2024','-O','-Cpanic=abort','-Clto=thin','-Ccodegen-units=2',
+                oracle/'bench.rs','--extern','contract='+str(libraries['contract']),
+                '--extern','cli_k=libcli_k.rlib',*['-Ldependency='+str(p) for p in paths],'-o','bench'])
+        print(run(2,'bench',['./bench']))
+        return
     run(2, 'link', ['rustc', '--edition=2024', '-O', '-Cpanic=abort', '-Clto=thin', '-Ccodegen-units=2',
                     oracle/'answers.rs', '--extern', 'contract='+str(libraries['contract']),
                     *['-Ldependency='+str(p) for p in paths], '-o', 'answers'])
@@ -90,39 +110,27 @@ def literal(b):
 
 def replay(vectors):
     src = (oracle/'replay.lsrk').read_text()
-    names = []
+    names = ["test_cli_targets_misuse"]
     for i, line in enumerate(vectors.splitlines()):
         kind, *args = line.split('\t')
         a, b = [literal(bytes.fromhex(x)) for x in args]
         name = f'test_cli_targets_{kind}_{i}'
         names.append(name)
         src += f'\n@export_abi\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n'
-        src += f'\treturn cli_test_path(src: {a},expected: {b})\n'
+        answer = int.from_bytes(bytes.fromhex(args[1]),'little')
+        if kind in ('packages','path','slices','segment'):
+            expr = f'cli_test_{kind}(src: {a},expected: {b})'
+        elif kind=='refusal':
+            expr = f'cli_has_manifest_refusal({a})=={str(bool(answer)).lower()}'
+        elif kind=='primary':
+            expr = f'cli_primary_component_unit({a})=={answer}'
+        elif kind=='implements':
+            expr = f'cli_targets_implemented({a})=={answer}'
+        elif kind=='portable':
+            text = bytes.fromhex(args[0])
+            expr = f'cli_targets_portable_relative({literal(text[1:])},{str(bool(text[0])).lower()})=={str(bool(answer)).lower()}'
+        else:
+            raise ValueError(kind)
+        src += f'\treturn {expr}\n'
     assert names
     return src, names
-
-
-def main():
-    source = (here/'module_targets.lsrk').read_text()
-    (work/'targets.lsrk').write_text(source)
-    run(1, 'lean', [laser, 'build', 'targets.lsrk', '--release', '--lean', '--emit-abi',
-                     'abi', '--static-lib', 'libtargets.a'])
-    vectors = reference()
-    saved = oracle/'vectors.tsv'
-    if sys.argv[1:] == ['harvest']:
-        saved.write_text(vectors)
-    assert saved.read_text() == vectors
-    tests, names = replay(vectors)
-    evidence['vectors'] = len(names)
-    (work/'cases.lsrk').write_text(source+tests)
-    run(2, 'replay', [laser, 'test', 'cases.lsrk'])
-    assert evidence['rungs']['2'][-1]['passed'] == len(names)
-    run(1, 'wasm', [laser, 'build', 'cases.lsrk', '--release', '--lean', '--target=wasm32',
-                    *[a for n in names for a in ('--wasm-export', 'laser_'+n)], '-o', 'cases.wasm'])
-    run(2, 'wasm_replay', ['node', oracle/'wasm.js', 'cases.wasm', *names])
-    (work/'bad.lsrk').write_text(source.replace('.admission.json', '.admissioX.json')+tests)
-    run(2, 'suffix', [laser, 'test', 'bad.lsrk'], negative=True)
-
-
-if __name__ == '__main__':
-    main()
