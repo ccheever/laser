@@ -2449,3 +2449,60 @@ and num_utf8 differ. The join renames those four and every shared
 caller that depends on one. This keeps 26 helpers local to the Forma
 implementation. The unchanged generated forma_probe_kernel.lsrk keeps
 the final blank line emitted by the owner's vendor script.
+
+## Source expansion and guard names
+
+At 0648ddcc66 the 673-input library included the checked component
+lookup, Plan collection codec and Forma probe. It took 352.71 s to
+build cold and peaked at 1,880,704 KiB. Lean certified 43,856 of
+71,070 sites for both targets. The previous 668-input shared run
+passed 196 tests in 56 modules on each target, 141 contract guards,
+56 storage tests, 143 records and the CLI, style, dataset and joined
+probes. All five outputs matched the cold library.
+
+For syntax I kept the document, equality and expanded siblings
+already used by lower. The newer document schema adds serialized
+expansion rows. The live view uses its own arenas. The owner's
+source-vendor.py produced the grammar and source reader. The source
+suite ran 14 cases through Native, ASan/UBSan and Pilot and certified
+8,394 of 12,899 sites on both release targets. The Wasm probes
+covered 459 Rust projections, six refusal and component checks,
+six source expansions, 14 expanded operands, six ordered refusals,
+16 action hygiene cases and seven region visits. The 514 native
+results matched the complete Wasm buffers.
+
+The first flat join found two different CsAmbiguous records.
+The syntax consumer needs only cs_call_host from calls.lsrk.
+Keep the other declarations in that sibling out of the flat join.
+The complete expand_views.lsrk and the host classifier bring the
+library to 675 inputs. The cold run at ac9d3ac52d took 315.80 s
+and 1,897,636 KiB. Both targets certified 44,049 of 71,751 sites.
+The unsupported expansion cases in NEEDS.md still require the owner.
+
+The normalizer's guard reader operates on graph offsets. Its input
+translator cs_norm_read creates a row-to-offset list at the initial
+bump cursor. Lower now looks up the original expression in that list,
+calls cs_guard_root_resources and writes the sorted names as opaque
+attributes for cl_routes_guard_row. Admission rechecks the file and
+expression kinds, the generation and revision, the exact backing
+prefixes and the document index. The test passed the names directly
+to the group operation, which selected Plan positions 0 and 2 and
+the pending and hold fields. A duplicate available name did not
+produce another position.
+
+The guard vectors use a 117-row file produced by cs_source_read.
+The Rust pin returned z for a and b in a derive cycle, p and z
+for a repeated reference and an empty list for the unknown name.
+Three tests passed on all four arms. The first development Wasm
+fixture exceeded its stack limit with a 79,856-byte frame. A
+2,304-word workspace covers the full file, including the final
+name list. Reducing the fixture loan left the production allocation
+policy and all cases unchanged.
+
+The guard campaign initially caught 29 of 40 mutations. Replays
+added five refusals. Of the six equivalences, one comparison could
+refer to either of two positions. Both were replayed and the result
+is counted conservatively. Through this file the 46 shared campaigns
+cover 1,840 seeds, 1,571 initial refusals, 223 additional refusals,
+46 equivalents and zero timeouts. The fixture and guard results are
+separate from the groups' file-level status and the stock adapter.
