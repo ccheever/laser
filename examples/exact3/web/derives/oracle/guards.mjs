@@ -234,6 +234,10 @@ export function leafGuards(call,assert) {
     const missed=call('leaf_updates_emit',[3,0,near,u(),u(0)],8192)
     assert.equal(missed.n,-3)
     assert.equal(missed.issue,41)
+    const partial=Buffer.from('X*turn.validate*/prepared=view();')
+    const turn=call('leaf_updates_emit',[1,0,partial,u(),u(99)],128)
+    assert.equal(turn.n,-3)
+    assert.equal(turn.issue,0)
     for(const [inputs,ids] of [[u(),''],[u(0),'0'],[u(4294967295,10),'4294967295,10']]){
         const r=call('leaf_updates_emit',[3,0,src,inputs,u(0)],8192)
         assert(r.n>0)

@@ -1,28 +1,253 @@
-file	line	class	was	became	result	seconds	source
-call.lsrk	67	1	flags>31	true	refused	13	if flags>31: return -3
-call.lsrk	142	1	!=	==	refused	9	if (flags&32)!=0:
-call.lsrk	146	1	(flags&64)!=0	false	refused	79	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
-checks.lsrk	42	1	false	true	refused	7	var branch=false
-checks.lsrk	66	1	false	true	refused	8	var strings=false
-checks.lsrk	83	1	true	false	refused	8	if arg==49 or arg==57: checked_call=true
-graph.lsrk	225	1	id>=derives or aux>limit	true	refused	3	if id>=derives or aux>limit: return -3
-graph.lsrk	234	1	>=	>	refused	5	if not address and id>=derives: return -3
-graph.lsrk	305	1	false	true	refused	4	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
-inputs.lsrk	82	1	true	false	refused	3	while true:
-inputs.lsrk	87	1	op==41	false	refused	2	if op==41:
-inputs.lsrk	102	1	>	>=	refused	2	if start>facts.len/2 or count>facts.len/2-start: return -3
-leaf.lsrk	25	1	replacement.len>buf.len-hit-tail	true	refused	4	if replacement.len>buf.len-hit-tail: return -1
-leaf.lsrk	122	1	false	true	refused	3	n=web_derives_hook(edit buf:, size: n, needle: b"readers.add(identity);", replacement: b"if(!readers.has(identity)){cacheUndo?.push([leafRemove,readers,identity]);readers.add(identity);}", suffix: false, hook: 35)
-leaf.lsrk	150	1	==	!=	refused	4	if hook==12: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafCommit(){\" hook; restore the DOM attachment seam")
-runtime.lsrk	5	1	pos<0	false	refused	3	if pos<0: return pos
-runtime.lsrk	24	1	>	>=	refused	4	if scoped>1 or journal>1: return -3
-runtime.lsrk	28	1	==	!=	refused	5	if journal==1:
-selection.lsrk	101	1	id>=selected.len or selected[id]==0	false	refused	3	if id>=selected.len or selected[id]==0: continue
-selection.lsrk	101	1	id>=selected.len or selected[id]==0	true	refused	3	if id>=selected.len or selected[id]==0: continue
-selection.lsrk	136	1	!=	==	refused	4	if id<selected.len and selected[id]!=0: used[id]=1
-validation.lsrk	19	1	>=	>	refused	4	if slot>=start and slot<next: next=slot
-validation.lsrk	21	1	not	(removed)	refused	3	if not first: p=web_derives_put(edit dst:, pos: p, text: b",")
-validation.lsrk	97	1	mode==2 and (kind==1 or kind==3)	false	refused	3	if mode==2 and (kind==1 or kind==3):
-visit.lsrk	25	1	!=	==	refused	3	if base_validate(value)!=as_u64(value.len): return -2
-visit.lsrk	35	1	not	(removed)	refused	18	while pos<value.len and not web_derives_space(value[pos]): pos+=1
-visit.lsrk	78	1	>=	>	refused	3	if n>=dst.len: return -1
+seed	file	line	class	was	became	result	seconds	source
+1	call.lsrk	67	1	flags>31	true	refused	3	if flags>31: return -3
+1	call.lsrk	142	1	!=	==	refused	4	if (flags&32)!=0:
+1	call.lsrk	146	1	(flags&64)!=0	false	refused	5	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
+11	call.lsrk	17	1	==	!=	refused	3	return pages and not callback and op==33 and id==2
+11	call.lsrk	17	1	not	(removed)	refused	4	return pages and not callback and op==33 and id==2
+11	call.lsrk	31	1	op==43 or op==44	false	refused	4	if op==43 or op==44: return web_derives_put(edit dst:, pos: p, text: b"].pending")
+11	call.lsrk	32	1	op==45	true	refused	5	if op==45: return web_derives_put(edit dst:, pos: p, text: b"].failed")
+11	call.lsrk	32	1	==	!=	refused	4	if op==45: return web_derives_put(edit dst:, pos: p, text: b"].failed")
+11	call.lsrk	32	1	op==45	false	refused	3	if op==45: return web_derives_put(edit dst:, pos: p, text: b"].failed")
+11	call.lsrk	42	1	!=	==	refused	4	if ops.len%2!=0: return -3
+11	call.lsrk	45	1	and	or	refused	4	if value.len==3 and value.eq_at(0,b"nav") and ops.len>=2 and ops[0]==33 and ops[1]==16:
+11	call.lsrk	45	1	==	!=	refused	4	if value.len==3 and value.eq_at(0,b"nav") and ops.len>=2 and ops[0]==33 and ops[1]==16:
+11	call.lsrk	50	1	==	!=	refused	6	while i<ops.len and ops[i]==12:
+11	call.lsrk	68	1	base_validate(values)!=as_u64(values.len)	true	refused	4	if base_validate(values)!=as_u64(values.len): return -2
+11	call.lsrk	68	1	base_validate(values)!=as_u64(values.len)	false	refused	4	if base_validate(values)!=as_u64(values.len): return -2
+11	call.lsrk	73	1	(flags&1)==0	true	refused	5	if (flags&1)==0:
+11	call.lsrk	80	1	!=	==	refused	4	if (flags&4)!=0:
+11	call.lsrk	84	1	!=	==	refused	4	else if values.len!=0:
+11	call.lsrk	96	1	!=	==	refused	6	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(deps)!=as_u64(deps.len): return -2
+11	call.lsrk	96	1	or	and	refused	4	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(deps)!=as_u64(deps.len): return -2
+11	call.lsrk	98	1	(flags&9)==8	false	refused	5	if (flags&9)==8:
+11	call.lsrk	98	1	(flags&9)==8	true	refused	3	if (flags&9)==8:
+11	call.lsrk	113	1	(flags&4)!=0	false	refused	4	if (flags&4)!=0: p=web_derives_put(edit dst:, pos: p, text: b",indices")
+11	call.lsrk	113	1	!=	==	refused	4	if (flags&4)!=0: p=web_derives_put(edit dst:, pos: p, text: b",indices")
+11	call.lsrk	123	1	<	<=	refused	1	for i in 0..<locals.len:
+11	call.lsrk	142	1	(flags&32)!=0	false	refused	5	if (flags&32)!=0:
+11	call.lsrk	146	1	!=	==	refused	4	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
+11	call.lsrk	146	1	(flags&64)!=0	true	refused	5	if (flags&64)!=0: p=web_derives_put(edit dst:, pos: p, text: b")")
+1	checks.lsrk	42	1	false	true	refused	3	var branch=false
+1	checks.lsrk	66	1	false	true	refused	4	var strings=false
+1	checks.lsrk	83	1	true	false	refused	4	if arg==49 or arg==57: checked_call=true
+11	checks.lsrk	4	1	false	true	refused	4	if op!=0: return false
+11	checks.lsrk	6	1	not (n>=0.0 and n<=65536.0)	true	refused	4	if not (n>=0.0 and n<=65536.0): return false
+11	checks.lsrk	23	1	true	false	refused	5	found=true
+11	checks.lsrk	30	1	!=	==	refused	4	else if op!=0 and op!=6 and op!=7 and op!=12 and op!=40 and not (op==33 and arg==2):
+11	checks.lsrk	30	1	!=	==	refused	4	else if op!=0 and op!=6 and op!=7 and op!=12 and op!=40 and not (op==33 and arg==2):
+11	checks.lsrk	38	1	!=	==	refused	3	if init.len<3 or init.len%3!=0 or actions.len%3!=0: return false
+11	checks.lsrk	39	1	false	true	refused	4	if not web_derives_literal(op: init[0], arg: init[1]): return false
+11	checks.lsrk	42	1	false	true	refused	4	var branch=false
+11	checks.lsrk	49	1	==	!=	refused	3	else if op==29 or op==30 or op==31 or op==48 or op==49:
+11	checks.lsrk	51	1	==	!=	refused	4	else if op==34 and actions[i*3+1]==as_u64(slot):
+11	checks.lsrk	53	1	or	and	refused	3	if i==0 or not web_derives_literal(op: actions[i*3-3], arg: actions[i*3-2]): return false
+11	checks.lsrk	54	1	and	or	refused	5	if store and branch: return false
+11	checks.lsrk	55	1	true	false	refused	5	return true
+11	checks.lsrk	63	1	!=	==	refused	4	if mode>5 or flags>127 or ops.len%3!=0: return -3
+11	checks.lsrk	75	1	and	or	refused	3	if op!=0 and op!=1 and op!=2 and op!=3 and op!=5 and op!=40:
+11	checks.lsrk	75	1	and	or	refused	4	if op!=0 and op!=1 and op!=2 and op!=3 and op!=5 and op!=40:
+11	checks.lsrk	75	1	!=	==	refused	4	if op!=0 and op!=1 and op!=2 and op!=3 and op!=5 and op!=40:
+11	checks.lsrk	76	1	op!=7 and op!=13 and op!=14	true	refused	3	if op!=7 and op!=13 and op!=14: literal=false
+11	checks.lsrk	77	1	and	or	refused	3	if op!=10 and op!=47 and op!=12: trivial=false
+11	checks.lsrk	83	1	true	false	refused	4	if arg==49 or arg==57: checked_call=true
+11	checks.lsrk	84	1	or	and	refused	3	if arg==0 or arg==19 or arg==31 or arg==32 or (arg>=42 and arg<=44) or (arg>=59 and arg<=61): dynamic=true
+11	checks.lsrk	86	1	and	or	refused	5	if mode==0 and not literal:
+11	checks.lsrk	89	1	mode==2 and (strings or (flags&8)!=0 or checked_call)	false	refused	4	if mode==2 and (strings or (flags&8)!=0 or checked_call): return 1
+11	checks.lsrk	104	1	!=	==	refused	4	if (flags&8)!=0: return (flags&16)!=0
+11	checks.lsrk	110	1	or	and	refused	4	return (depends or initial) and ((numeric and guarded) or strings or ranges) and failed
+1	graph.lsrk	225	1	id>=derives or aux>limit	true	refused	3	if id>=derives or aux>limit: return -3
+1	graph.lsrk	234	1	>=	>	refused	3	if not address and id>=derives: return -3
+1	graph.lsrk	305	1	false	true	refused	3	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
+11	graph.lsrk	36	1	true	false	refused	4	return true
+11	graph.lsrk	42	1	not web_derives_edge(edit nodes:, edit edges:, clean:, src: b, dest:)	false	refused	4	if not web_derives_edge(edit nodes:, edit edges:, clean:, src: b, dest:): return WEB_DERIVES_NONE
+11	graph.lsrk	47	1	==	!=	refused	5	if stack.len==0: return WEB_DERIVES_NONE
+11	graph.lsrk	62	1	not pending.push(seed)	true	refused	4	if not pending.push(seed): return -1
+11	graph.lsrk	67	1	p!=0	false	refused	4	while p!=0:
+11	graph.lsrk	139	1	not	(removed)	refused	5	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
+11	graph.lsrk	168	1	op==62	true	refused	4	if op==62:
+11	graph.lsrk	185	1	<=	<	refused	5	if op<=4:
+11	graph.lsrk	193	1	<=	<	refused	4	else if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60):
+11	graph.lsrk	194	1	id>=arms-resources	false	refused	4	if id>=arms-resources: return -3
+11	graph.lsrk	199	1	op==10 or op==11 or op==47	true	refused	3	else if op==10 or op==11 or op==47:
+11	graph.lsrk	200	1	not address	true	refused	4	if not address: value=frame
+11	graph.lsrk	200	1	not address	false	refused	3	if not address: value=frame
+11	graph.lsrk	212	1	op==39	false	refused	4	else if op==39:
+11	graph.lsrk	219	1	>	>=	refused	2	if aux>stack.len: return -4
+11	graph.lsrk	229	1	not	(removed)	refused	4	if not address and not web_derives_edge(edit nodes:, edit edges:, clean:, src: control, dest: id): return -1
+11	graph.lsrk	234	1	not address and id>=derives	true	refused	4	if not address and id>=derives: return -3
+11	graph.lsrk	241	1	>	>=	refused	4	if sink>limit: return -3
+11	graph.lsrk	259	1	op==31 and not stack.push(v)	false	refused	4	if op==31 and not stack.push(v): return -1
+11	graph.lsrk	268	1	not	(removed)	refused	4	if branch.otherwise!=WEB_DERIVES_NONE and not stack.push(branch.otherwise): return -1
+11	graph.lsrk	271	1	not locals.push(branch.last)	false	refused	4	if not locals.push(branch.last): return -1
+11	graph.lsrk	281	1	not	(removed)	refused	4	if not locals.push(list) or not locals.push(index): return -1
+11	graph.lsrk	288	1	or	and	refused	4	else if (op>=15 and op<=19) or op==28 or (op>=21 and op<=26):
+11	graph.lsrk	305	1	false	true	refused	4	if not nodes.push(WebDerivesVertex(head: 0, marked: false)): return -1
+11	graph.lsrk	309	1	value>=nodes.len	false	refused	4	if value>=nodes.len: return -3
+1	inputs.lsrk	82	1	true	false	refused	4	while true:
+1	inputs.lsrk	87	1	op==41	false	refused	4	if op==41:
+1	inputs.lsrk	102	1	>	>=	refused	5	if start>facts.len/2 or count>facts.len/2-start: return -3
+11	inputs.lsrk	30	1	base_validate(value)!=as_u64(count)	true	refused	3	if base_validate(value)!=as_u64(count): return -2
+11	inputs.lsrk	34	1	lo<hi	false	refused	4	while lo<hi:
+11	inputs.lsrk	44	1	exists	true	refused	4	if exists: continue
+11	inputs.lsrk	45	1	n>=indices.len	true	refused	3	if n>=indices.len: return -1
+11	inputs.lsrk	47	1	j>lo	false	refused	3	while j>lo:
+11	inputs.lsrk	63	1	<	<=	refused	4	while pos<writes.len and writes[pos]<id: pos+=1
+11	inputs.lsrk	64	1	pos<writes.len and writes[pos]==id	false	refused	3	if pos<writes.len and writes[pos]==id: return false
+11	inputs.lsrk	73	1	or	and	refused	3	if mutations.len%3!=0 or facts.len%2!=0 or initial>facts.len/2: return -3
+11	inputs.lsrk	73	1	>	>=	refused	3	if mutations.len%3!=0 or facts.len%2!=0 or initial>facts.len/2: return -3
+11	inputs.lsrk	73	1	mutations.len%3!=0 or facts.len%2!=0 or initial>facts.len/2	true	refused	4	if mutations.len%3!=0 or facts.len%2!=0 or initial>facts.len/2: return -3
+11	inputs.lsrk	77	1	not seen.push(0)	false	refused	4	if not seen.push(0): return -1
+11	inputs.lsrk	83	1	<	<=	refused	1	for i in 0..<count:
+11	inputs.lsrk	91	1	not work.push(id)	false	refused	3	if not work.push(id): return -1
+11	inputs.lsrk	91	1	not work.push(id)	true	refused	4	if not work.push(id): return -1
+11	inputs.lsrk	91	1	not	(removed)	refused	3	if not work.push(id): return -1
+11	inputs.lsrk	93	1	op!=34	true	refused	4	else if op!=34: continue
+11	inputs.lsrk	94	1	>=	>	refused	4	if id>=slots.len: return -3
+11	inputs.lsrk	114	1	<	<=	SURVIVED	42	if op>1 or buckets==0 or store.len<3 or buckets>(store.len-3)/3: return -3
+11	inputs.lsrk	114	1	or	and	refused	4	if op>1 or buckets==0 or store.len<3 or buckets>(store.len-3)/3: return -3
+11	inputs.lsrk	117	1	>	>=	refused	4	if depth>(store.len-base)/2: return -3
+11	inputs.lsrk	118	1	op==0	false	refused	4	if op==0:
+11	inputs.lsrk	119	1	depth==(store.len-base)/2	true	refused	4	if depth==(store.len-base)/2: return -1
+11	inputs.lsrk	134	1	store[at]==0	true	refused	4	if store[at]==0:
+11	inputs.lsrk	134	1	==	!=	refused	3	if store[at]==0:
+11	inputs.lsrk	142	1	store[at+1]==start and store[at+2]==count	false	refused	4	if store[at+1]==start and store[at+2]==count:
+1	leaf.lsrk	25	1	replacement.len>buf.len-hit-tail	true	refused	4	if replacement.len>buf.len-hit-tail: return -1
+1	leaf.lsrk	122	1	false	true	refused	4	n=web_derives_hook(edit buf:, size: n, needle: b"readers.add(identity);", replacement: b"if(!readers.has(identity)){cacheUndo?.push([leafRemove,readers,identity]);readers.add(identity);}", suffix: false, hook: 35)
+1	leaf.lsrk	150	1	==	!=	refused	3	if hook==12: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafCommit(){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	13	1	and	or	refused	3	while j<needle.len and buf[at+j]==needle[j]:
+11	leaf.lsrk	16	1	hit!=n	false	refused	4	if hit!=n: return -4-as_i64(hook)
+11	leaf.lsrk	21	1	hit==n	false	refused	4	if hit==n: return -4-as_i64(hook)
+11	leaf.lsrk	48	1	false	true	refused	4	n=web_derives_hook(edit buf:, size: n, needle: b"bindingCache.set(identity,{inputs,value,scope:captured.scope});", replacement: b"bindingCache.set(identity,{inputs,value,scope:captured.scope});leafLinks('b|'+identity,value);", suffix: false, hook: 1)
+11	leaf.lsrk	126	1	false	true	refused	4	n=web_derives_hook(edit buf:, size: n, needle: b"if(!value?.tag)continue;", replacement: b"if(!leafRows.has(value))continue;", suffix: false, hook: 39)
+11	leaf.lsrk	127	1	false	true	refused	4	n=web_derives_hook(edit buf:, size: n, needle: b"leafOwners.set(owner,links);", replacement: b"if(links.length)leafOwners.set(owner,links);else leafOwners.delete(owner);", suffix: false, hook: 40)
+11	leaf.lsrk	146	1	hook==8	true	refused	3	if hook==8: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafReplace(old,value){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	147	1	hook==9	true	refused	4	if hook==9: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leaf(id,key,version,compute,slots){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	147	1	==	!=	refused	3	if hook==9: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leaf(id,key,version,compute,slots){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	149	1	==	!=	refused	3	if hook==11: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafAttach(node,row){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	153	1	hook==15	true	refused	3	if hook==15: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(let at=0;at<rows.length;at++){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	154	1	hook==16	true	refused	3	if hook==16: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const link of parents.values()){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	154	1	hook==16	false	refused	4	if hook==16: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const link of parents.values()){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	156	1	hook==18	true	refused	3	if hook==18: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const slot of leafInputs){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	159	1	hook==21	true	refused	4	if hook==21: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const [node,row]of rows){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	160	1	hook==22	true	refused	4	if hook==22: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"for(const readers of leafSlots.values()){\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	174	1	hook==36	true	refused	3	if hook==36: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"function leafClear(){leafParents=new WeakMap();leafRows=new WeakMap();leafOwners.clear();leafNodes.clear();leafSlots.clear();leafPaint.clear();}\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	176	1	==	!=	refused	4	if hook==38: return web_derives_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"leafLinks('root',rows);\" hook; restore the DOM attachment seam")
+11	leaf.lsrk	189	1	!=	==	refused	4	if (flags&4)!=0: n=web_derives_instrument(edit buf:, size: n)
+11	leaf.lsrk	193	1	(flags&32)!=0	false	refused	6	if (flags&32)!=0: n=web_derives_journal(edit buf:, size: n)
+11	leaf.lsrk	204	1	j==cache.len	true	refused	4	if j==cache.len:
+11	leaf.lsrk	210	1	found==src.len	true	refused	4	if found==src.len: return -45-as_i64(flags>>5)
+11	leaf.lsrk	231	1	mode>4 or flags>63 or problem.len==0	false	refused	4	if mode>4 or flags>63 or problem.len==0: return -3
+11	leaf.lsrk	231	1	>	>=	refused	4	if mode>4 or flags>63 or problem.len==0: return -3
+11	leaf.lsrk	234	1	mode==3	false	refused	4	if mode==3:
+1	runtime.lsrk	5	1	pos<0	false	refused	4	if pos<0: return pos
+1	runtime.lsrk	24	1	>	>=	refused	4	if scoped>1 or journal>1: return -3
+1	runtime.lsrk	28	1	==	!=	refused	4	if journal==1:
+11	runtime.lsrk	5	1	pos<0	false	refused	5	if pos<0: return pos
+11	runtime.lsrk	7	1	>	>=	refused	3	if text.len>dst.len-start: return -1
+11	runtime.lsrk	7	1	text.len>dst.len-start	false	refused	3	if text.len>dst.len-start: return -1
+11	runtime.lsrk	14	1	span.start>text.len or span.count>text.len-span.start	false	refused	6	if span.start>text.len or span.count>text.len-span.start: return -3
+11	runtime.lsrk	14	1	>	>=	refused	5	if span.start>text.len or span.count>text.len-span.start: return -3
+11	runtime.lsrk	14	1	>	>=	refused	3	if span.start>text.len or span.count>text.len-span.start: return -3
+11	runtime.lsrk	14	1	span.start>text.len or span.count>text.len-span.start	true	refused	3	if span.start>text.len or span.count>text.len-span.start: return -3
+11	runtime.lsrk	24	1	scoped>1 or journal>1	false	refused	4	if scoped>1 or journal>1: return -3
+11	runtime.lsrk	24	1	scoped>1 or journal>1	true	refused	3	if scoped>1 or journal>1: return -3
+11	runtime.lsrk	24	1	>	>=	refused	4	if scoped>1 or journal>1: return -3
+11	runtime.lsrk	24	1	>	>=	refused	5	if scoped>1 or journal>1: return -3
+11	runtime.lsrk	24	1	or	and	refused	3	if scoped>1 or journal>1: return -3
+11	runtime.lsrk	25	1	and	or	refused	4	if scoped==0 and journal==0:
+11	runtime.lsrk	25	1	==	!=	refused	4	if scoped==0 and journal==0:
+11	runtime.lsrk	25	1	scoped==0 and journal==0	true	refused	4	if scoped==0 and journal==0:
+11	runtime.lsrk	25	1	==	!=	refused	4	if scoped==0 and journal==0:
+11	runtime.lsrk	25	1	scoped==0 and journal==0	false	refused	3	if scoped==0 and journal==0:
+11	runtime.lsrk	28	1	journal==1	true	refused	3	if journal==1:
+11	runtime.lsrk	28	1	==	!=	refused	5	if journal==1:
+11	runtime.lsrk	33	1	==	!=	refused	3	if scoped==1:
+11	runtime.lsrk	44	1	>	>=	SURVIVED	60	while start>0:
+11	runtime.lsrk	44	1	start>0	false	refused	3	while start>0:
+11	runtime.lsrk	48	1	n==0	false	refused	3	if n==0: break
+11	runtime.lsrk	48	1	==	!=	refused	3	if n==0: break
+11	runtime.lsrk	48	1	n==0	true	refused	3	if n==0: break
+1	selection.lsrk	101	1	id>=selected.len or selected[id]==0	false	refused	3	if id>=selected.len or selected[id]==0: continue
+1	selection.lsrk	101	1	id>=selected.len or selected[id]==0	true	refused	4	if id>=selected.len or selected[id]==0: continue
+1	selection.lsrk	136	1	!=	==	refused	3	if id<selected.len and selected[id]!=0: used[id]=1
+11	selection.lsrk	10	1	or	and	refused	4	if (facts&639)!=64 or nodes.len%3!=0 or arms.len%3!=0: return false
+11	selection.lsrk	11	1	<	<=	refused	1	for s in 0..<slots.len:
+11	selection.lsrk	14	1	!=	==	refused	4	if arms[a*3+2]!=0: return false
+11	selection.lsrk	28	1	arms[index+2]!=0	true	refused	4	if arms[index+2]!=0: repeated=1
+11	selection.lsrk	47	1	!=	==	refused	5	if nodes.len%3!=0 or arms.len%3!=0 or reads.len%4!=0: return -3
+11	selection.lsrk	47	1	!=	==	refused	4	if nodes.len%3!=0 or arms.len%3!=0 or reads.len%4!=0: return -3
+11	selection.lsrk	53	1	or	and	refused	4	if (flags&12)==8 and (kind==1 or (flat and kind>=2)): selected[i]=1
+11	selection.lsrk	67	1	!=	==	refused	5	let copied=flat and parent!=0 and (nodes[(parent-1)*3+2]&1)!=0
+11	selection.lsrk	72	1	or	and	refused	5	let direct=(shape&1)!=0 and ((shape>>2)==1 or (flat and shape==11))
+11	selection.lsrk	73	1	or	and	refused	5	if copied or not leaf or not direct or not plain:
+11	selection.lsrk	76	1	>=	>	refused	4	if selected[s]!=0 and (repeated==1 or (flat and (slots[s]&3)>=2)):
+11	selection.lsrk	76	1	and	or	refused	3	if selected[s]!=0 and (repeated==1 or (flat and (slots[s]&3)>=2)):
+11	selection.lsrk	101	1	id>=selected.len or selected[id]==0	true	refused	3	if id>=selected.len or selected[id]==0: continue
+11	selection.lsrk	102	1	<	<=	refused	4	while next<reached.len and reached[next]<id: next+=1
+11	selection.lsrk	102	1	and	or	refused	3	while next<reached.len and reached[next]<id: next+=1
+11	selection.lsrk	103	1	next==reached.len or reached[next]!=id	false	refused	5	if next==reached.len or reached[next]!=id: return -3
+11	selection.lsrk	113	1	ops.len%2!=0	true	refused	4	if ops.len%2!=0: return 0
+11	selection.lsrk	116	1	<	<=	refused	1	for i in 0..<ops.len/2:
+11	selection.lsrk	120	1	and	or	refused	4	if n==1 and op==33 and ops[2*i+1]==4: flags+=2
+11	selection.lsrk	122	1	n>2	true	refused	4	if n>2: return 0
+11	selection.lsrk	133	1	not used.push(0)	false	refused	4	if not used.push(0): return -1
+11	selection.lsrk	133	1	not used.push(0)	true	refused	5	if not used.push(0): return -1
+11	selection.lsrk	136	1	<	<=	refused	3	if id<selected.len and selected[id]!=0: used[id]=1
+11	selection.lsrk	141	1	<	<=	refused	4	while next<reached.len and reached[next]<id: next+=1
+11	selection.lsrk	141	1	and	or	refused	4	while next<reached.len and reached[next]<id: next+=1
+1	validation.lsrk	19	1	>=	>	refused	4	if slot>=start and slot<next: next=slot
+1	validation.lsrk	21	1	not	(removed)	refused	4	if not first: p=web_derives_put(edit dst:, pos: p, text: b",")
+1	validation.lsrk	97	1	mode==2 and (kind==1 or kind==3)	false	refused	3	if mode==2 and (kind==1 or kind==3):
+11	validation.lsrk	6	1	<	<=	refused	1	for i in 0..<edges.len/2:
+11	validation.lsrk	8	1	false	true	refused	4	return false
+11	validation.lsrk	19	1	slot>=start and slot<next	true	refused	32	if slot>=start and slot<next: next=slot
+11	validation.lsrk	20	1	next==4294967296	true	refused	3	if next==4294967296: break
+11	validation.lsrk	22	1	false	true	refused	3	first=false
+11	validation.lsrk	27	1	==	!=	refused	4	if as_u64(edges[2*i])==next:
+11	validation.lsrk	43	1	not first	true	refused	3	if not first: p=web_derives_put(edit dst:, pos: p, text: b",")
+11	validation.lsrk	44	1	false	true	refused	4	first=false
+11	validation.lsrk	50	1	<	<=	refused	1	for rank in 0..<rows.len/4:
+11	validation.lsrk	56	1	development	false	refused	3	if development: p=web_derives_put(edit dst:, pos: p, text: b"$work.rangeEdges=($work.rangeEdges||0)+1;")
+11	validation.lsrk	58	1	development	false	refused	3	if development:
+11	validation.lsrk	70	1	!=	==	refused	3	if mode>2 or rows.len%4!=0 or edges.len%2!=0: return -3
+11	validation.lsrk	71	1	base_validate(text)!=as_u64(text.len)	true	refused	3	if base_validate(text)!=as_u64(text.len): return -2
+11	validation.lsrk	73	1	<	<=	refused	1	for i in 0..<rows.len/4:
+11	validation.lsrk	75	1	>	>=	refused	3	if kind>3: return -3
+11	validation.lsrk	75	1	kind>3	true	refused	3	if kind>3: return -3
+11	validation.lsrk	79	1	>	>=	refused	4	if start>text.len or size>text.len-start: return -3
+11	validation.lsrk	79	1	start>text.len or size>text.len-start	false	refused	3	if start>text.len or size>text.len-start: return -3
+11	validation.lsrk	83	1	rank>=rows.len/4 or rows[4*rank+1]<2	false	refused	2	if rank>=rows.len/4 or rows[4*rank+1]<2: return -3
+11	validation.lsrk	84	1	and	or	refused	3	if i>0 and edges[2*i-1]>rank: return -3
+11	validation.lsrk	84	1	i>0 and edges[2*i-1]>rank	true	refused	3	if i>0 and edges[2*i-1]>rank: return -3
+11	validation.lsrk	88	1	!=	==	refused	3	if mode==1 and edges.len!=0: return web_derives_put(edit dst:, pos: 0, text: b"validateRanges();")
+11	validation.lsrk	89	1	not	(removed)	refused	3	if mode==2 and not boot: return 0
+11	validation.lsrk	91	1	<	<=	refused	1	for rank in 0..<rows.len/4:
+11	validation.lsrk	94	1	mode==1 and kind==1	false	refused	3	if mode==1 and kind==1:
+1	visit.lsrk	25	1	!=	==	refused	4	if base_validate(value)!=as_u64(value.len): return -2
+1	visit.lsrk	35	1	not	(removed)	refused	32	while pos<value.len and not web_derives_space(value[pos]): pos+=1
+1	visit.lsrk	78	1	>=	>	refused	3	if n>=dst.len: return -1
+11	visit.lsrk	24	1	autocomplete>1 or sensitive>1	false	refused	3	if autocomplete>1 or sensitive>1: return -3
+11	visit.lsrk	25	1	base_validate(value)!=as_u64(value.len)	true	refused	3	if base_validate(value)!=as_u64(value.len): return -2
+11	visit.lsrk	25	1	base_validate(value)!=as_u64(value.len)	false	refused	3	if base_validate(value)!=as_u64(value.len): return -2
+11	visit.lsrk	35	1	<	<=	refused	5	while pos<value.len and not web_derives_space(value[pos]): pos+=1
+11	visit.lsrk	35	1	and	or	refused	3	while pos<value.len and not web_derives_space(value[pos]): pos+=1
+11	visit.lsrk	36	1	web_derives_private_token(s: value.tail(start).take(pos-start), sensitive: sensitive==1)	false	refused	2	if web_derives_private_token(s: value.tail(start).take(pos-start), sensitive: sensitive==1): return 1
+11	visit.lsrk	46	1	!=	==	refused	3	if credential>1 or rows.len%4!=0: return -3
+11	visit.lsrk	49	1	<	<=	refused	1	for i in 0..<rows.len/4:
+11	visit.lsrk	55	1	>	>=	refused	3	if site>=kinds.len or prop>3 or first>text.len or count>text.len-first: return -3
+11	visit.lsrk	55	1	>	>=	refused	3	if site>=kinds.len or prop>3 or first>text.len or count>text.len-first: return -3
+11	visit.lsrk	55	1	or	and	refused	3	if site>=kinds.len or prop>3 or first>text.len or count>text.len-first: return -3
+11	visit.lsrk	60	1	kind==0 or (kind==2 and (prop&1)==0)	true	refused	3	if kind==0 or (kind==2 and (prop&1)==0): continue
+11	visit.lsrk	61	1	>=	>	refused	4	if prop>=2:
+11	visit.lsrk	89	1	actions.len%4!=0	false	refused	4	if actions.len%4!=0: return -3
+11	visit.lsrk	95	1	<	<=	refused	1	for i in 0..<handlers.len:
+11	visit.lsrk	105	1	>	>=	refused	5	if params>frame or first>writes.len or count>writes.len-first: return -3
+11	visit.lsrk	105	1	>	>=	refused	3	if params>frame or first>writes.len or count>writes.len-first: return -3
+11	visit.lsrk	113	1	>=	>	refused	3	if slot>=roots.len: return -1
+11	visit.lsrk	113	1	slot>=roots.len	false	refused	2	if slot>=roots.len: return -1
+11	visit.lsrk	135	1	child+1<end and web_derives_sink_cmp(rows:, a: order.at(child), b: order.at(child+1))<0	true	refused	3	if child+1<end and web_derives_sink_cmp(rows:, a: order.at(child), b: order.at(child+1))<0: child+=1
+11	visit.lsrk	135	1	and	or	refused	3	if child+1<end and web_derives_sink_cmp(rows:, a: order.at(child), b: order.at(child+1))<0: child+=1
+11	visit.lsrk	135	1	child+1<end and web_derives_sink_cmp(rows:, a: order.at(child), b: order.at(child+1))<0	false	refused	3	if child+1<end and web_derives_sink_cmp(rows:, a: order.at(child), b: order.at(child+1))<0: child+=1
+11	visit.lsrk	137	1	web_derives_sink_cmp(rows:, a: item, b: order.at(child))>=0	false	refused	3	if web_derives_sink_cmp(rows:, a: item, b: order.at(child))>=0: break
+11	visit.lsrk	156	1	start>0	false	refused	3	while start>0:
+11	visit.lsrk	169	1	count>=dst.len	true	refused	2	if count>=dst.len: return -1

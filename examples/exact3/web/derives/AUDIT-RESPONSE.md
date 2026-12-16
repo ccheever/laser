@@ -73,8 +73,43 @@ operations. Real exhaustion of host memory is outside this experiment.
 The [isolated replay](oracle/k-replay.json) ran with neither RUST_TREE
 nor LANE_ROOT set. It passed 692 cases on each arm, 18 negative
 controls and 65 refusal-image calls. Both standalone and joined wasm
-made 13,181 ordinary calls. All 34 individual skips in the core failed
+made 13,190 ordinary calls. All 34 individual skips in the core failed
 a check. The joined probes detected both omission and replacement of
 all six new answers. The full driver started before the last graph
 and hook probes landed. Its initial replay therefore records the
 earlier call counts. No production source changed between those runs.
+
+
+### What each run proved
+
+* [Routine check](mutation-results.tsv) rejected 250 of 252 edits.
+  The two equivalent edits change the lower bound on pending storage
+  and the final guard in decimal conversion. With only three words
+  there is no room for even one required bucket. All u32 digits have
+  already been written by the tenth iteration.
+* [Core sweep](mutation-sweep.tsv) enumerated every edit kmutate
+  offered for the nine unchanged production files at seed 11. The
+  first development wasm build and replay rejected 2,906 of 4,042
+  edits. It used 644 vectors and the audit probes. I retained that
+  result for each edit. A rejection here means the command failed,
+  which can include a build error. It does not identify the cause.
+  I replayed all 1,136 accepted edits against additional tests. Those
+  rejected 1,094 more. One of these changes the cursor increment in
+  selection.lsrk to zero. When the required key is larger than the
+  first reached key the loop cannot advance. Its exact edit timed
+  out after 20 seconds. The [rechecker](oracle/triage.py) flags any
+  other timeout for inspection. I classified the remaining 42 edits
+  individually in the equivalence table. [The manifest](mutation-sweep.json)
+  records hashes of the production sources, initial tests and final
+  tests. Rechecks were incremental as cases were added. Only the
+  routine sample used the full release command with Rust generators.
+* [Shared sources](oracle/sweeps/shared.json) use the actual shared
+  modules in a separate wasm check. The final sweeps rejected 43 of
+  43 resource edits, 105 of 105 visit edits and 97 of 97 child edits.
+  Width changes that escaped the first attempt now fail on longer
+  input tables. The six new entries also have omission and answer
+  replacement tests.
+
+These are finite fault sets. Neither an accepted edit nor a failed
+command establishes correctness for arbitrary programs. The three
+Rust source rows still need the owners listed in [NOTES.md](NOTES.md).
