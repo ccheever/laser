@@ -13,15 +13,15 @@ controls={
  "gwn_take":("0u32","match step {0=>3,1=>4,_=>status}"),
  "gwn_admit":("true","s.world().is_some()"),
  "gwn_count":("v^1","x.counts.get(i as usize).copied().unwrap_or(u64::MAX)"),
- "gwn_words":("v^1","5*x.ledger.keys().len() as u32"),
- "gwn_length":("v^1","x.output.len() as u32"),
+ "gwn_ledger":("v^1","u64::from(5*x.ledger.keys().len() as u32)"),
+ "gwn_abi_len":("v^1","x.output.len() as u32"),
  "gwn_hold":("0u32","1u32"),"gwn_rewind":("0u32","2u32"),"gwn_confirm":("0u32","3u32"),
  "gaw_held":("!v","held!=0"),"gaw_pause":("v^1","bits"),
  "gaw_resize":("{p.input[old as usize..].fill(165);v}","{p.input[old as usize..].fill(0);len}"),
  "gaw_volume":("v^1","u32::from(failed)"),
  "$choice":("0u32","if cfg!(plain){2u32}else{1u32}"),
- "gaw_words":("v^1","5*p.ledger.keys().len() as u32"),
- "gaw_length":("v^1","p.receipt.bytes.len() as u32"),
+ "gaw_ledger":("v^1","u64::from(5*p.ledger.keys().len() as u32)"),
+ "gaw_abi_len":("v^1","p.receipt.bytes.len() as u32"),
  "gaw_count":("v^1","p.all().get(which as usize).copied().unwrap_or(u64::MAX)"),
  "painter_steps":("v+1","steps::law(rows).submissions"),
  "gas_game":("{v.digest=!v.digest;v}","{let g=GAMES.get(i as usize);ffi::GasGame{factory:g.map_or(0,|g|g.hosted),digest:g.is_some_and(|g|g.bundle_sha256.is_some()),assets:g.is_some_and(|g|g.hosted_with_assets.is_some())}}"),
@@ -30,10 +30,11 @@ controls={
  "gnp_fault":("v^1","event(site,during,limit,losses,attach,shown,interleaved)"),
  "gn_vulkan_due":("v^1","result"),
  "gwf_setup":("{v.bodies=if v.bodies==0 {1}else{0};v}","k::GwfArgs{bodies:args.bodies,rest:args.rest,panic_at:args.panic_at}"),
- "gwf_tick":("0u32","if args.panic_at==u32::MAX as u64 {1} else if args.panic_at!=0 && w.tick().0+1==args.panic_at {2} else {0}"),
+ "gwf_tick_mode":("0u32","if args.panic_at==u32::MAX as u64 {1} else if args.panic_at!=0 && w.tick().0+1==args.panic_at {2} else {0}"),
  "gwf_identity":("v^1","IDENTITY.logic"),
  "gwf_panic":("v-1",'{let s=format!("fixture panic at tick {}",args.panic_at);msg[..s.len()].copy_from_slice(s.as_bytes());s.len() as u32}'),
  "gwf_inspect":("v-1",r'{let s=format!("{{\"x\":{},\"pointer\":{:?}}}",f32::from_bits(x.unwrap_or_default()),[a,b]);dst[..s.len()].copy_from_slice(s.as_bytes());s.len() as u32}'),
+ "gwf_insert":("{v.refused=1;v}","{let found=self.rows.iter().position(|(id,_)|id==&key).map_or(0,|i|i as u32+1);let new=u32::from(found==0);k::GwfIndex{count:self.index.count+new,used:self.index.used+new*key.len() as u32,found,refused:0}}"),
  "gwf_compact":("!v","true"),
  "gwf_schema":("v^1","exact_game_drift::SEED")
 }
@@ -121,9 +122,13 @@ def audit(g):
             compare(exe,ids,P("oracle/"+("plain" if i else "vectors")+".lsrk").read_bytes())
         if name=="fixture":
             p,ids=make("schema.rs")
-            for f in ("page.rs","names.rs"):shutil.copyfile(source/f,w/f)
+            shutil.copyfile(source/"page.rs",w/"page.rs")
+            names=(source/"names.rs").read_text()
+            call=re.search(r"k::gwf_insert[^;]+;",names)[0]
+            control,more=generate(call)
+            (w/"names.rs").write_text(names.replace(call,control))
             g["rustc"](p,w/"page",libs)
-            compare(w/"page",ids[:1],g["run"](g["work"]/"stock").encode())
+            compare(w/"page",ids[:1]+more,g["run"](g["work"]/"stock").encode())
             # Drift currently has no single scoped map. Also observe the
             # request at render_page, where the policy is distinguishable.
             interface="""use exact_game_web_fixture::{Args,Drift,k};

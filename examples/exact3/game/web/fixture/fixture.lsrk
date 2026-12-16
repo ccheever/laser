@@ -29,7 +29,14 @@ pub fn gwf_compact() -> bool:
 // The atlas probe has precedence even if the failing tick coincides.
 @export_abi
 pub fn gwf_tick(now, at: u64) -> u32:
+	return gwf_tick_mode(now:,at:,checked: true)
+
+@export_abi
+pub fn gwf_tick_mode(now,at: u64, checked: bool) -> u32:
 	if at==4294967295: return 1
+	if now==18446744073709551615:
+		if at!=0 and checked: return 3
+		return 0
 	if at!=0 and now+1==at: return 2
 	return 0
 

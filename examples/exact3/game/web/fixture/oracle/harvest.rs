@@ -31,7 +31,7 @@ fn main(){
     println!("pub fn test_identity() -> bool:");
     println!("\treturn gwf_identity(false)=={} and gwf_identity(true)=={} and gwf_schema()=={SEED} and gwf_compact()",id.logic,id.content);
     let mut seed=0x243089u32;
-    for (i,bits) in [17,0,0x80000000,1,0x7f7fffff,0xff800000,0x7fc00000,0x3dcccccd,0x40000000]
+    for (i,bits) in [17,0,0x80000000,1,0x7f7fffff,0xff800000,0x7f800000,0x7fc00000,0x3dcccccd,0x40000000]
         .into_iter().chain((0..8).map(|_|{seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);seed})).enumerate(){
         let pointer=if i==0 {[i32::MIN,i32::MAX]} else {[bits as i32,!(bits as i32)]};
         inspect(i,u32::from(i!=0),bits,pointer);
@@ -67,6 +67,8 @@ fn main(){
     println!("pub fn test_unsigned() -> bool:");
     println!("\tvar dst: FixedArray[u8, 64]=fixed_new()");
     println!("\treturn gwf_panic(at: {},edit dst: dst.as_mut_slice())=={} and dst.as_slice().eq_at(0,b{msg:?})",u64::MAX,msg.len());
+    println!("pub fn test_tick_limit() -> bool:");
+    println!("\treturn gwf_tick_mode(now: 18446744073709551615,at: 1,checked: true)==3 and gwf_tick_mode(now: 18446744073709551615,at: 1,checked: false)==0");
     println!("pub fn test_precedence() -> bool:");
     println!("\treturn gwf_tick(now: 4294967294,at: 4294967295)==1 and gwf_tick(now: 18446744073709551615,at: 0)==0");
 }

@@ -69,6 +69,17 @@ pub fn test_inspect_5() -> bool:
 pub fn test_inspect_6() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(44))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(45))!=45: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":inf,\"pointer\":[2139095040, -2139095041]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":2139095040,\"pointer\":[2139095040,-2139095041]}"): return false
+	return true
+pub fn test_inspect_7() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(44))!=0 or dst[0]!=77: return false
 	if gwf_inspect(delivery: false, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(45))!=45: return false
 	if not dst.as_slice().eq_at(0,b"{\"x\":NaN,\"pointer\":[2143289344, -2143289345]}"): return false
@@ -77,7 +88,7 @@ pub fn test_inspect_6() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":2143289344,\"pointer\":[2143289344,-2143289345]}"): return false
 	return true
-pub fn test_inspect_7() -> bool:
+pub fn test_inspect_8() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 1036831949, a: as_i32(1036831949), b: as_i32(3258135346), edit dst: dst.as_mut_slice().take_mut(44))!=0 or dst[0]!=77: return false
@@ -88,7 +99,7 @@ pub fn test_inspect_7() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 1036831949, a: as_i32(1036831949), b: as_i32(3258135346), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1036831949,\"pointer\":[1036831949,-1036831950]}"): return false
 	return true
-pub fn test_inspect_8() -> bool:
+pub fn test_inspect_9() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 1073741824, a: as_i32(1073741824), b: as_i32(3221225471), edit dst: dst.as_mut_slice().take_mut(42))!=0 or dst[0]!=77: return false
@@ -99,7 +110,7 @@ pub fn test_inspect_8() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 1073741824, a: as_i32(1073741824), b: as_i32(3221225471), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1073741824,\"pointer\":[1073741824,-1073741825]}"): return false
 	return true
-pub fn test_inspect_9() -> bool:
+pub fn test_inspect_10() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 1727856724, a: as_i32(1727856724), b: as_i32(2567110571), edit dst: dst.as_mut_slice().take_mut(65))!=0 or dst[0]!=77: return false
@@ -110,7 +121,7 @@ pub fn test_inspect_9() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 1727856724, a: as_i32(1727856724), b: as_i32(2567110571), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1727856724,\"pointer\":[1727856724,-1727856725]}"): return false
 	return true
-pub fn test_inspect_10() -> bool:
+pub fn test_inspect_11() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 1302163363, a: as_i32(1302163363), b: as_i32(2992803932), edit dst: dst.as_mut_slice().take_mut(50))!=0 or dst[0]!=77: return false
@@ -121,7 +132,7 @@ pub fn test_inspect_10() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 1302163363, a: as_i32(1302163363), b: as_i32(2992803932), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1302163363,\"pointer\":[1302163363,-1302163364]}"): return false
 	return true
-pub fn test_inspect_11() -> bool:
+pub fn test_inspect_12() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 3469971622, a: as_i32(3469971622), b: as_i32(824995673), edit dst: dst.as_mut_slice().take_mut(50))!=0 or dst[0]!=77: return false
@@ -132,7 +143,7 @@ pub fn test_inspect_11() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 3469971622, a: as_i32(3469971622), b: as_i32(824995673), edit dst: dst.as_mut_slice().take_mut(54))!=54: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":3469971622,\"pointer\":[-824995674,824995673]}"): return false
 	return true
-pub fn test_inspect_12() -> bool:
+pub fn test_inspect_13() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 688222157, a: as_i32(688222157), b: as_i32(3606745138), edit dst: dst.as_mut_slice().take_mut(62))!=0 or dst[0]!=77: return false
@@ -143,7 +154,7 @@ pub fn test_inspect_12() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 688222157, a: as_i32(688222157), b: as_i32(3606745138), edit dst: dst.as_mut_slice().take_mut(53))!=53: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":688222157,\"pointer\":[688222157,-688222158]}"): return false
 	return true
-pub fn test_inspect_13() -> bool:
+pub fn test_inspect_14() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 1732660936, a: as_i32(1732660936), b: as_i32(2562306359), edit dst: dst.as_mut_slice().take_mut(65))!=0 or dst[0]!=77: return false
@@ -154,7 +165,7 @@ pub fn test_inspect_13() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 1732660936, a: as_i32(1732660936), b: as_i32(2562306359), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1732660936,\"pointer\":[1732660936,-1732660937]}"): return false
 	return true
-pub fn test_inspect_14() -> bool:
+pub fn test_inspect_15() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 804037511, a: as_i32(804037511), b: as_i32(3490929784), edit dst: dst.as_mut_slice().take_mut(58))!=0 or dst[0]!=77: return false
@@ -165,7 +176,7 @@ pub fn test_inspect_14() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 804037511, a: as_i32(804037511), b: as_i32(3490929784), edit dst: dst.as_mut_slice().take_mut(53))!=53: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":804037511,\"pointer\":[804037511,-804037512]}"): return false
 	return true
-pub fn test_inspect_15() -> bool:
+pub fn test_inspect_16() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 3972664122, a: as_i32(3972664122), b: as_i32(322303173), edit dst: dst.as_mut_slice().take_mut(68))!=0 or dst[0]!=77: return false
@@ -176,7 +187,7 @@ pub fn test_inspect_15() -> bool:
 	if gwf_inspect(delivery: true, present: true, x: 3972664122, a: as_i32(3972664122), b: as_i32(322303173), edit dst: dst.as_mut_slice().take_mut(54))!=54: return false
 	if not dst.as_slice().eq_at(0,b"{\"x_bits\":3972664122,\"pointer\":[-322303174,322303173]}"): return false
 	return true
-pub fn test_inspect_16() -> bool:
+pub fn test_inspect_17() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	dst[0]=77
 	if gwf_inspect(delivery: false, present: true, x: 3688145233, a: as_i32(3688145233), b: as_i32(606822062), edit dst: dst.as_mut_slice().take_mut(58))!=0 or dst[0]!=77: return false
@@ -436,5 +447,7 @@ pub fn test_tick_9() -> bool:
 pub fn test_unsigned() -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	return gwf_panic(at: 18446744073709551615,edit dst: dst.as_mut_slice())==42 and dst.as_slice().eq_at(0,b"fixture panic at tick 18446744073709551615")
+pub fn test_tick_limit() -> bool:
+	return gwf_tick_mode(now: 18446744073709551615,at: 1,checked: true)==3 and gwf_tick_mode(now: 18446744073709551615,at: 1,checked: false)==0
 pub fn test_precedence() -> bool:
 	return gwf_tick(now: 4294967294,at: 4294967295)==1 and gwf_tick(now: 18446744073709551615,at: 0)==0

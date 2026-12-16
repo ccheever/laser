@@ -13,7 +13,7 @@ impl Game for Drift {
         interactive::Drift::setup(w,&Args{bodies:a.bodies,rest:a.rest,panic_at:a.panic_at});
     }
     fn tick(w:&mut World,input:&Input,args:&Args) {
-        match k::gwf_tick(w.tick().0,args.panic_at).unwrap() {
+        match k::gwf_tick_mode(w.tick().0,args.panic_at,env!("TINY_OVERFLOW")=="yes").unwrap() {
             0=>interactive::Drift::tick(w,input,args),
             1=>{exact_game_2d::Atlas::new([2,3],[1,1],Vec::new());}
             2=>{
@@ -21,6 +21,7 @@ impl Game for Drift {
                 let n=k::gwf_panic(args.panic_at,&mut msg).unwrap();
                 panic!("{}",std::str::from_utf8(&msg[..n as usize]).unwrap());
             }
+            3=>panic!("attempt to add with overflow"),
             _=>unreachable!()
         }
     }

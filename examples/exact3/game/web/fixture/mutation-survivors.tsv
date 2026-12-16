@@ -1,2 +1,0 @@
-file	line	was	became	reason
-fixture.lsrk	53	is_signed: false	is_signed: true	Zero-extending a u32 sets bit 63 to zero. base_digits uses the same magnitude and no sign.

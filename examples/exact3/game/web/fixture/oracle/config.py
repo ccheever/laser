@@ -22,7 +22,7 @@ def prefix(read):
         read("data/escape"),view[view.index("fn gd_escapes"):view.index("fn gd_escape_scalar")],
         data[:data.index("fn gd_digits")],data[data.index("fn gd_copy"):data.index("@export_abi\npub fn gd_text")],
         web[:web.index("@export_abi\npub fn gw_size")],web[web.index("@export_abi\npub fn gw_extent"):],
-        read("web/names"),read("web/page"),read("web/diagnostics"),
+        Path("registry.lsrk").read_text(),read("web/names"),read("web/page"),read("web/diagnostics"),
         "@export_abi\npub fn gw_payload"+read("web/schema").split("pub fn gw_payload")[1]])
 tests=["game/web/fixture/tests/native.rs","game/hosted/tests/contract.rs"]
 skip=("        let w=sim.world();","        return \"{}\".into(); let w=sim.world();")
@@ -31,12 +31,21 @@ seeds=[("bits: at, is_signed: false","bits: at, is_signed: true"),("4294967295",
        ("if present:","if not present:"),("if not delivery:","if delivery:"),("n: pointer.a","n: pointer.b"),
        ("if dst.len<n:","if dst.len<=n:"),("return true","return false"),("647269667401","647269667400")]
 def stock(g,libs):
+    for checked,debug in [("yes","no"),("no","yes")]:
+        exe=g["work"]/"tick"
+        g["rustc"]("oracle/tick.rs",exe,flags=["-O","-C","debug-assertions="+debug,"-C","overflow-checks="+checked],link=True)
+        g["counts"]["ticks_checked_"+checked]=int(g["run"](exe,checked))
     g["tests"]("stock fixture",g["cargo"]("test",["exact-game-web-fixture"],"--lib","--test","native","--example","schema"))
     g["rustc"](g["root"]/"game/web/fixture/examples/schema.rs",g["work"]/"stock",libs)
     g["page"]=g["run"](g["work"]/"stock")
 def extra(g,libs):
     import shutil
     w=g["work"]
+    g["env"]["N"]="1000000"
+    g["rustc"]("oracle/registry.rs",w/"registry",flags=["-O"],link=True)
+    outcomes=list(map(int,g["run"](w/"registry").split()))
+    assert sum(outcomes)==1000000 and all(outcomes)
+    g["evidence"]["registry"]=dict(zip(["inserted","existing","refused"],outcomes))
     src=g["root"]/"game/web/fixture"
     for f in ("schema","page","names"):
         shutil.copyfile("oracle/adapter/"+f+".rs",w/(f+".rs"))

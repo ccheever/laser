@@ -2,9 +2,9 @@ type Names = Vec<(String, (&'static str, Option<Shape>))>;
 #[derive(Default)]
 struct Registry {
     keys: Vec<u8>,
-    ends: Vec<u32>,
+    index: k::GwfIndex,
     rows: Names,
-    sorted: Vec<u32>,
+    slots: Vec<k::GwfSlot>,
 }
 
 fn path(owner: &str, id: u64, variant: bool) -> Result<String, String> {
@@ -23,22 +23,26 @@ impl Registry {
         name: &'static str,
         shape: Option<&Shape>,
     ) -> Result<(), String> {
-        extent(self.rows.len(), 3)?;
-        let row = extent(self.rows.len(), 1)?;
-        let count = extent(self.sorted.len(), 0)?;
-        let end = extent(self.keys.len(), key.len())?;
-        extent(name.len(), 0)?;
-        self.keys.extend(key.as_bytes());
-        self.ends.push(end);
-        self.sorted.push(0);
-        let at = k::gw_index(&self.keys, &self.ends, &mut self.sorted, count, row).unwrap();
-        if at == u32::MAX {
-            self.rows.push((key, (name, shape.cloned())));
+        // Loans can grow to the binding limit. K owns publication and
+        // collision detection, including when both loans are already full.
+        fn loan<T: Default + Clone>(v: &mut Vec<T>, need: usize) -> Result<(), String> {
+            if need > v.len() {
+                let size=need.max(v.len().saturating_mul(2)).min(u32::MAX as usize);
+                v.try_reserve_exact(size-v.len()).map_err(|_| TOO_LARGE.to_owned())?;
+                v.resize(size,T::default());
+            }
+            Ok(())
+        }
+        extent(key.len(),0)?;
+        loan(&mut self.keys,(self.index.used as usize).saturating_add(key.len()))?;
+        loan(&mut self.slots,(self.index.count as usize).saturating_add(1))?;
+        self.index=k::gwf_insert(self.index,&mut self.slots,&mut self.keys,key.as_bytes()).unwrap();
+        if self.index.refused!=0 { return Err(TOO_LARGE.to_owned()); }
+        let at=self.index.found;
+        if at==0 {
+            self.rows.push((key,(name,shape.cloned())));
             return Ok(());
         }
-        self.sorted.pop();
-        self.ends.pop();
-        self.keys.truncate(*self.ends.last().unwrap() as usize);
         let (held, was) = &mut self.rows[at as usize - 1].1;
         match k::gw_collision(
             held.as_bytes(),
@@ -174,7 +178,6 @@ impl<'a> Loan<'a> {
 }
 fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String> {
     let mut registry = Registry {
-        ends: vec![0],
         ..Default::default()
     };
     for list in registration.lists().iter().copied().map(Some).chain([None]) {
@@ -223,8 +226,9 @@ fn sidecar(registration: &Registration, more: &[Shape]) -> Result<Names, String>
     }
     let mut rows: Vec<_> = registry.rows.into_iter().map(Some).collect();
     Ok(registry
-        .sorted
+        .slots
         .into_iter()
-        .map(|i| rows[i as usize - 1].take().unwrap())
+        .take(registry.index.count as usize)
+        .map(|i| rows[i.handle as usize - 1].take().unwrap())
         .collect())
 }
