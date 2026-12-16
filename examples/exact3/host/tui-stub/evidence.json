@@ -119,6 +119,176 @@
       "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
+        "path": "reload/native.lsrk",
+        "before": "b\"tui.hot.dispose(cb) requires a function\"",
+        "after": "b\"tui.hot.dispose(cb) requires an object\""
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/native.lsrk",
+        "before": "if available: return 0",
+        "after": "if not available: return 0"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/native.lsrk",
+        "before": "if active: return tui_native_text",
+        "after": "if not active: return tui_native_text"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/status.lsrk",
+        "before": "if arg>=3: words",
+        "after": "if arg>3: words"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/status.lsrk",
+        "before": "words[i]=packet[i]",
+        "after": "words[i]=packet[0]"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/shape.lsrk",
+        "before": "name: b\"state\"",
+        "after": "name: b\"State\""
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/shape.lsrk",
+        "before": "if cursor==5 and (mask&8)==0:",
+        "after": "if cursor==5 and (mask&8)!=0:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/hot.lsrk",
+        "before": "if s[0]==0 or s[2]==0:",
+        "after": "if s[0]!=0 or s[2]==0:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/hot.lsrk",
+        "before": "if role==6:",
+        "after": "if role==5:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/hot.lsrk",
+        "before": "ticket: s[4]+1",
+        "after": "ticket: s[4]+2"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/hot.lsrk",
+        "before": "if interval: return 2",
+        "after": "if interval: return 1"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/hot.lsrk",
+        "before": "if migrate_object: return 3",
+        "after": "if migrate_object: return 2"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/metrics.lsrk",
+        "before": "return (upper+u32_to_f64(as_u32(us)))/1000.0",
+        "after": "return (upper+u32_to_f64(as_u32(us)))/100.0"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/metrics.lsrk",
+        "before": "if cmp<0: lo=mid+1",
+        "after": "if cmp>0: lo=mid+1"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/metrics.lsrk",
+        "before": "ends[at]=start+key.len",
+        "after": "ends[at]=start"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/metrics.lsrk",
+        "before": "if step==2:",
+        "after": "if step==3:"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
+        "path": "reload/metrics.lsrk",
+        "before": "cell[0]=value\n\t\treturn 6",
+        "after": "cell[0]=value\n\t\treturn 3"
+      },
+      "expected": "test failure"
+    },
+    {
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
+      "exit": 1,
+      "mutation": {
         "path": "reload/ring.lsrk",
         "before": "count>=2",
         "after": "count>2"
@@ -222,176 +392,6 @@
         "path": "reload/labels.lsrk",
         "before": "if (mask&4)!=0:",
         "after": "if (mask&4)==0:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/metrics.lsrk",
-        "before": "return (upper+u32_to_f64(as_u32(us)))/1000.0",
-        "after": "return (upper+u32_to_f64(as_u32(us)))/100.0"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/metrics.lsrk",
-        "before": "if cmp<0: lo=mid+1",
-        "after": "if cmp>0: lo=mid+1"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/metrics.lsrk",
-        "before": "ends[at]=start+key.len",
-        "after": "ends[at]=start"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/metrics.lsrk",
-        "before": "if step==2:",
-        "after": "if step==3:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/hot.lsrk",
-        "before": "if s[0]==0 or s[2]==0:",
-        "after": "if s[0]!=0 or s[2]==0:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/hot.lsrk",
-        "before": "if role==6:",
-        "after": "if role==5:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/hot.lsrk",
-        "before": "ticket: s[4]+1",
-        "after": "ticket: s[4]+2"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/hot.lsrk",
-        "before": "if interval: return 2",
-        "after": "if interval: return 1"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/hot.lsrk",
-        "before": "if migrate_object: return 3",
-        "after": "if migrate_object: return 2"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/shape.lsrk",
-        "before": "name: b\"state\"",
-        "after": "name: b\"State\""
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/shape.lsrk",
-        "before": "if cursor==5 and (mask&8)==0:",
-        "after": "if cursor==5 and (mask&8)!=0:"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/status.lsrk",
-        "before": "if arg>=3: words",
-        "after": "if arg>3: words"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/status.lsrk",
-        "before": "words[i]=packet[i]",
-        "after": "words[i]=packet[0]"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/metrics.lsrk",
-        "before": "cell[0]=value\n\t\treturn 6",
-        "after": "cell[0]=value\n\t\treturn 3"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/native.lsrk",
-        "before": "b\"tui.hot.dispose(cb) requires a function\"",
-        "after": "b\"tui.hot.dispose(cb) requires an object\""
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/native.lsrk",
-        "before": "if available: return 0",
-        "after": "if not available: return 0"
-      },
-      "expected": "test failure"
-    },
-    {
-      "command": "laser test $TMPDIR/mutant.lsrk --json",
-      "exit": 1,
-      "mutation": {
-        "path": "reload/native.lsrk",
-        "before": "if active: return tui_native_text",
-        "after": "if not active: return tui_native_text"
       },
       "expected": "test failure"
     },
@@ -727,6 +727,12 @@
       "host/terminal/image.lsrk": "../../host/terminal/image.lsrk",
       "host/terminal/shared.lsrk": "../../host/terminal/shared.lsrk",
       "host/terminal/surface.lsrk": "../../host/terminal/surface.lsrk",
+      "num/decimal.lsrk": "../../num/decimal.lsrk",
+      "num/digits.lsrk": "../../num/digits.lsrk",
+      "num/lib.lsrk": "../../num/lib.lsrk",
+      "num/records.lsrk": "../../num/records.lsrk",
+      "num/text.lsrk": "../../num/text.lsrk",
+      "num/writer.lsrk": "../../num/writer.lsrk",
       "plan/kernel-helpers/debug.lsrk": "../../plan/kernel-helpers/debug.lsrk",
       "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk",
       "plan/reader.lsrk": "../../plan/reader.lsrk",
@@ -779,8 +785,8 @@
     "residual": 546
   },
   "groups": {
-    "joint_wasm": 111,
-    "joint_native": 111,
+    "joint_wasm": 133,
+    "joint_native": 133,
     "siblings": 61,
     "order": [
       "reload",
@@ -802,6 +808,14 @@
     ],
     "absent": [],
     "additional_sources": [
+      "surface/events.lsrk",
+      "surface/creation.lsrk",
+      "surface/captions.lsrk",
+      "surface/route.lsrk",
+      "surface/walk.lsrk",
+      "surface/notes.lsrk",
+      "surface/describe.lsrk",
+      "surface/registration.lsrk",
       "serve/../vendor/base/text.lsrk",
       "serve/../vendor/grants/text.lsrk",
       "serve/serve.lsrk",
@@ -825,12 +839,12 @@
     "coverage": {
       "2": {
         "complete": {
-          "files": 4,
-          "lines": 1617
+          "files": 6,
+          "lines": 2659
         },
         "partial": {
-          "files": 11,
-          "lines": 9793
+          "files": 9,
+          "lines": 8751
         }
       },
       "0": {
@@ -840,8 +854,8 @@
         }
       }
     },
-    "approved": 1667,
-    "residual": 661
+    "approved": 2099,
+    "residual": 850
   },
   "shared": {
     "text": {
@@ -912,6 +926,990 @@
       "residual": 101
     }
   },
+  "seeded_faults": {
+    "reload/native.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "2c07e02c10b47c3a2ffb7bcfc733de32760bdb128d458bd5048ff19f6df631f5",
+        "joined": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+        "tests": "9a04f36e2370e79e7fd8141fac277a74a97be5e51987171f2238ad1d49c898a6",
+        "edits": [
+          [
+            "b\"tui.hot.dispose(cb) requires a function\"",
+            "b\"tui.hot.dispose(cb) requires an object\""
+          ],
+          [
+            "if available: return 0",
+            "if not available: return 0"
+          ],
+          [
+            "if active: return tui_native_text",
+            "if not active: return tui_native_text"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "b\"tui.hot.dispose(cb) requires a function\"",
+            "b\"tui.hot.dispose(cb) requires an object\""
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if available: return 0",
+            "if not available: return 0"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if active: return tui_native_text",
+            "if not active: return tui_native_text"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/status.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "e2c1d62779369a9e2aa9badafe8ee746e145a938bd40573d3f54db42884d15e4",
+        "joined": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+        "tests": "e7099858c446ec2efe2ded076715b6a0093a209adb63f56aa3ef0d5ad73d84cf",
+        "edits": [
+          [
+            "if arg>=3: words",
+            "if arg>3: words"
+          ],
+          [
+            "words[i]=packet[i]",
+            "words[i]=packet[0]"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "if arg>=3: words",
+            "if arg>3: words"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "words[i]=packet[i]",
+            "words[i]=packet[0]"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/shape.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "9139dcbb0fa2c98059af4d0fac9c5b9a6a2d173e8e0647e90f36e8335a9ba2ff",
+        "joined": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+        "tests": "22a6378e0b8d83ee1c5fe160b32aee65036c3367ca45cafc76fa07b7d606bb80",
+        "edits": [
+          [
+            "name: b\"state\"",
+            "name: b\"State\""
+          ],
+          [
+            "if cursor==5 and (mask&8)==0:",
+            "if cursor==5 and (mask&8)!=0:"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "name: b\"state\"",
+            "name: b\"State\""
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if cursor==5 and (mask&8)==0:",
+            "if cursor==5 and (mask&8)!=0:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/hot.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "590571c88e2635455d63a8b5b2063f7b50fee19760c7ae59ac150453a0e08eb5",
+        "joined": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests": "d61c31e41dae4d6fb090ed9ac0f44242794a345a16715c9491ea1cc5dd9e676d",
+        "edits": [
+          [
+            "if s[0]==0 or s[2]==0:",
+            "if s[0]!=0 or s[2]==0:"
+          ],
+          [
+            "if role==6:",
+            "if role==5:"
+          ],
+          [
+            "ticket: s[4]+1",
+            "ticket: s[4]+2"
+          ],
+          [
+            "if interval: return 2",
+            "if interval: return 1"
+          ],
+          [
+            "if migrate_object: return 3",
+            "if migrate_object: return 2"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "if s[0]==0 or s[2]==0:",
+            "if s[0]!=0 or s[2]==0:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if role==6:",
+            "if role==5:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "ticket: s[4]+1",
+            "ticket: s[4]+2"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if interval: return 2",
+            "if interval: return 1"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if migrate_object: return 3",
+            "if migrate_object: return 2"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/metrics.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "64267f44cdffd29a47f2d886be9b269359602d56991c0d91800676c3611f339f",
+        "joined": "b34e6bbd0b360e29e1b58b9dd834e64930e92ca4d8d873676e8d145f72ea8103",
+        "tests": "2c6b5aa7bb0f58f9fbb2af3ea62887c90fc27938360950ed2e8f2c16cb3aee48",
+        "edits": [
+          [
+            "return (upper+u32_to_f64(as_u32(us)))/1000.0",
+            "return (upper+u32_to_f64(as_u32(us)))/100.0"
+          ],
+          [
+            "if cmp<0: lo=mid+1",
+            "if cmp>0: lo=mid+1"
+          ],
+          [
+            "ends[at]=start+key.len",
+            "ends[at]=start"
+          ],
+          [
+            "if step==2:",
+            "if step==3:"
+          ],
+          [
+            "cell[0]=value\n\t\treturn 6",
+            "cell[0]=value\n\t\treturn 3"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "return (upper+u32_to_f64(as_u32(us)))/1000.0",
+            "return (upper+u32_to_f64(as_u32(us)))/100.0"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if cmp<0: lo=mid+1",
+            "if cmp>0: lo=mid+1"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "ends[at]=start+key.len",
+            "ends[at]=start"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if step==2:",
+            "if step==3:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "cell[0]=value\n\t\treturn 6",
+            "cell[0]=value\n\t\treturn 3"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/ring.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "b85418712dade3f5e26cb83f1fdd853bc7e5b7cb830dfde39c723a23b7ca98b2",
+        "joined": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+        "tests": "35ae1a5dc5ff19df2d8ce813b5d2c074c83482b19cc403f5e40aa68ff4bbeddf",
+        "edits": [
+          [
+            "count>=2",
+            "count>2"
+          ],
+          [
+            "if count==cap:",
+            "if count!=cap:"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "count>=2",
+            "count>2"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if count==cap:",
+            "if count!=cap:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/wake.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "0156321017d9a5715aefcf46c03fe4c9a49d076061f63eb8ab5f465c340c9216",
+        "joined": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+        "tests": "66b784f10caa6ebb4b607ffccee9ee288835413b65a6956e1b889a62464c3e67",
+        "edits": [
+          [
+            "op==7 and reply>0",
+            "op==7 and reply>=0"
+          ],
+          [
+            "0x100000006",
+            "0x200000006"
+          ],
+          [
+            "if reply<0: return 8",
+            "if reply<0: return 10"
+          ],
+          [
+            "|as_u64(mask)",
+            "&as_u64(mask)"
+          ],
+          [
+            "if op==14: return 15",
+            "if op==14: return 0"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "op==7 and reply>0",
+            "op==7 and reply>=0"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "0x100000006",
+            "0x200000006"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if reply<0: return 8",
+            "if reply<0: return 10"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "|as_u64(mask)",
+            "&as_u64(mask)"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if op==14: return 15",
+            "if op==14: return 0"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "reload/labels.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "42590bd60c0bfdc4960ae366b5359e2b4ca93c41984d27b0b250df3f420a7839",
+        "joined": "f95e1f87db9d11a9a99909235c2f9a7a41e9e4147923796fa6cfdedf0e6e0d93",
+        "tests": "8732717c852e4e28dc6e076d4af5e9b53dd6deff08f14ce185f92bb52a4e3669",
+        "edits": [
+          [
+            "b\"waiting_for_match\"): return 3",
+            "b\"waiting_for_match\"): return 1"
+          ],
+          [
+            "b\"errors-only\"): return 1",
+            "b\"errors-only\"): return 0"
+          ],
+          [
+            "if sqlite: return 2",
+            "if sqlite: return 1"
+          ],
+          [
+            "if (mask&4)!=0:",
+            "if (mask&4)==0:"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "b\"waiting_for_match\"): return 3",
+            "b\"waiting_for_match\"): return 1"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "b\"errors-only\"): return 1",
+            "b\"errors-only\"): return 0"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if sqlite: return 2",
+            "if sqlite: return 1"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if (mask&4)!=0:",
+            "if (mask&4)==0:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "surface/signature.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "c9b69d6330c465d787fb6101487e96961d1d800cc60e053dac73f81124bd205b",
+        "joined": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests": "2fc5e109ce5d9ed797c4310c9f36115ab891b0e25131b3c18fbf9f5fc8f271ef",
+        "edits": [
+          [
+            "name.len==key.len",
+            "name.len!=key.len"
+          ],
+          [
+            "dst[0]=sig.ret_ty",
+            "dst[0]=sig.param_count"
+          ],
+          [
+            "dst[j+1]=params[sig.first_param+j]",
+            "dst[j+1]=sig.ret_ty"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "name.len==key.len",
+            "name.len!=key.len"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "dst[0]=sig.ret_ty",
+            "dst[0]=sig.param_count"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "dst[j+1]=params[sig.first_param+j]",
+            "dst[j+1]=sig.ret_ty"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "surface/frames.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "764f8d0f66d7f0d5aaa52d87cb5a13476a07a4a7869823bab736831d21904834",
+        "joined": "45df49d0f8de8a1ca989caaf5d215e1d83b6bcf6816bef14415d96a9a4e47534",
+        "tests": "6270179ada70ba4af89ea445524672161cffe00aafc2d18defeef54a769b4797",
+        "edits": [
+          [
+            "stride=f+2",
+            "stride=f+3"
+          ],
+          [
+            "if (mask&2)!=0:\n\t\t\tif base_validate(raster)",
+            "if (mask&2)==0:\n\t\t\tif base_validate(raster)"
+          ],
+          [
+            "not (n>=0.0)",
+            "not (n>0.0)"
+          ],
+          [
+            "frame[4]=as_u64(s)",
+            "frame[4]=as_u64(f)"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "stride=f+2",
+            "stride=f+3"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if (mask&2)!=0:\n\t\t\tif base_validate(raster)",
+            "if (mask&2)==0:\n\t\t\tif base_validate(raster)"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "not (n>=0.0)",
+            "not (n>0.0)"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "frame[4]=as_u64(s)",
+            "frame[4]=as_u64(f)"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "surface/session.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "087f60524ebabc8e43d09f31f88d91686cf0d61d6f093db2cc1f23ac09e8765d",
+        "joined": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests": "4db6621fb7fe502efb19fb5857401cbac3ed071be089e307e4dd67d0e4b90c10",
+        "edits": [
+          [
+            "if state[1]==0: return 4",
+            "if state[1]!=0: return 4"
+          ],
+          [
+            "if x!=y: return 1",
+            "if x==y: return 1"
+          ],
+          [
+            "keys[keys.len-1]=event.generation",
+            "keys[keys.len-1]=0"
+          ],
+          [
+            "if keys[i]==target:",
+            "if keys[i]!=target:"
+          ],
+          [
+            "b\"surface listener requires a function\"",
+            "b\"invalid surface listener\""
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "if state[1]==0: return 4",
+            "if state[1]!=0: return 4"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if x!=y: return 1",
+            "if x==y: return 1"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "keys[keys.len-1]=event.generation",
+            "keys[keys.len-1]=0"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if keys[i]==target:",
+            "if keys[i]!=target:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "b\"surface listener requires a function\"",
+            "b\"invalid surface listener\""
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "surface/conversion.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "2a14ac6ab1009a6bc8025912105ceab8cbfb7b0472bf2894dfc658645661af0c",
+        "joined": "f11e861092036c58730d2cf09dfc510b801a1fb6dfb7ce7a9a39d5e1731d9ff4",
+        "tests": "a960a00d19fa9c839ad317a3e4aeea0541ac9bcfecd73d0c2968bd598a3c3c8f",
+        "edits": [
+          [
+            "if depth>64:",
+            "if depth>=64:"
+          ],
+          [
+            "if kind==4 and tag==4:",
+            "if kind==4 and tag==3:"
+          ],
+          [
+            "if kind==6 and tag==7:",
+            "if kind==5 and tag==7:"
+          ],
+          [
+            "==0x7ff0000000000000:",
+            "!=0x7ff0000000000000:"
+          ],
+          [
+            "if not plan_writer_f64(edit dst: buf,v: payload)",
+            "if not plan_writer_f64(edit dst: buf,v: 0)"
+          ],
+          [
+            "v: as_u32(payload)",
+            "v: as_u32(payload)+1"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "if depth>64:",
+            "if depth>=64:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if kind==4 and tag==4:",
+            "if kind==4 and tag==3:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if kind==6 and tag==7:",
+            "if kind==5 and tag==7:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "==0x7ff0000000000000:",
+            "!=0x7ff0000000000000:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if not plan_writer_f64(edit dst: buf,v: payload)",
+            "if not plan_writer_f64(edit dst: buf,v: 0)"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "v: as_u32(payload)",
+            "v: as_u32(payload)+1"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "surface/properties.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "41cbf0b2cc2b26859f40d6517083e91909d2ce45357848fbe35bb0b640d8ef92",
+        "joined": "087f60524ebabc8e43d09f31f88d91686cf0d61d6f093db2cc1f23ac09e8765d",
+        "tests": "ece7f7711f5a160f8221a10f3b88b333a25caa2592f2b81717571cba2fd2321d",
+        "edits": [
+          [
+            "b\"onCapabilitiesChange\"",
+            "b\"onCapabilities\""
+          ],
+          [
+            "b\"presentPixels\",slot: 5",
+            "b\"presentPixels\",slot: 6"
+          ],
+          [
+            "b\"mountGen\"",
+            "b\"generation\""
+          ],
+          [
+            "b\"dropped\"",
+            "b\"drop\""
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "b\"onCapabilitiesChange\"",
+            "b\"onCapabilities\""
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "b\"presentPixels\",slot: 5",
+            "b\"presentPixels\",slot: 6"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "b\"mountGen\"",
+            "b\"generation\""
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "b\"dropped\"",
+            "b\"drop\""
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
+    "surface/args.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "12abf8c8f411b4eaa4f3c0cf7ec400b3eeabfb303abdb41a928fa0894c13c261",
+        "joined": "02b0d019147be2f791103cdd5298437248a860f53fe490d05d2db76e9a2bcaeb",
+        "tests": "c36e1f10c8d8b21713e29842228067f0fb3432126561efcfad82f77322ac42fd",
+        "edits": [
+          [
+            "if arity!=count:",
+            "if arity==count:"
+          ],
+          [
+            "let list=plan_values_wire_tag(root)==6",
+            "let list=plan_values_wire_tag(root)==7"
+          ],
+          [
+            "if tag==2:",
+            "if tag==3:"
+          ],
+          [
+            "else if tag>=5:",
+            "else if tag>5:"
+          ],
+          [
+            "progress[1]=err.x",
+            "progress[1]=err.y"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/check.py": "cd8b70a7627c5f14cc5776152e68aed0d41d970377518402b28a348769816b7e",
+          "oracle/sources.py": "a313ec0c465e724d54da23668dbdc69e0e3bda18b674cfb033f1d388892e441a",
+          "oracle/faults.py": "8185524437aec5d9a84bcc8ca6d47a18b162d81b2696b97c1cb8188697060a59"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "if arity!=count:",
+            "if arity==count:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "let list=plan_values_wire_tag(root)==6",
+            "let list=plan_values_wire_tag(root)==7"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if tag==2:",
+            "if tag==3:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "else if tag>=5:",
+            "else if tag>5:"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "progress[1]=err.x",
+            "progress[1]=err.y"
+          ],
+          "command": "laser test $TMPDIR/mutant.lsrk --json",
+          "exit": 1
+        }
+      ]
+    }
+  },
   "rung2": {
     "tests_per_arm": 78,
     "arms": [
@@ -953,11 +1951,13 @@
     "runtime": {
       "calls": [
         "tui_admit",
+        "tui_args",
         "tui_boot",
         "tui_capacity",
         "tui_diagnostic",
         "tui_diags",
         "tui_dispatch",
+        "tui_frame",
         "tui_hot_state",
         "tui_hot_step",
         "tui_hot_take",
@@ -977,14 +1977,40 @@
         "tui_retire_message",
         "tui_ring",
         "tui_shape",
+        "tui_signature",
         "tui_snapshot",
         "tui_status",
-        "tui_vm_text"
+        "tui_surface_add",
+        "tui_surface_boot",
+        "tui_surface_buffer",
+        "tui_surface_context",
+        "tui_surface_entry",
+        "tui_surface_event",
+        "tui_surface_field",
+        "tui_surface_label",
+        "tui_surface_list",
+        "tui_surface_mount",
+        "tui_surface_option",
+        "tui_surface_route",
+        "tui_surface_step",
+        "tui_surface_take",
+        "tui_surface_text",
+        "tui_vm_text",
+        "tui_wire_action",
+        "tui_wire_batch",
+        "tui_wire_debug",
+        "tui_wire_emit",
+        "tui_wire_note",
+        "tui_wire_walk"
       ],
       "controls": [
         {
           "command": "TUI_BYPASS=tui_admit $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_args $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
         },
         {
           "command": "TUI_BYPASS=tui_boot $CARGO_TARGET_DIR/debug/examples/harvest",
@@ -1005,6 +2031,10 @@
         {
           "command": "TUI_BYPASS=tui_dispatch $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_frame $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
         },
         {
           "command": "TUI_BYPASS=tui_hot_state $CARGO_TARGET_DIR/debug/examples/harvest",
@@ -1083,6 +2113,10 @@
           "exit": 101
         },
         {
+          "command": "TUI_BYPASS=tui_signature $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
           "command": "TUI_BYPASS=tui_snapshot $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
@@ -1091,12 +2125,100 @@
           "exit": 101
         },
         {
+          "command": "TUI_BYPASS=tui_surface_add $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_boot $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_buffer $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_context $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_entry $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_event $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_field $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_label $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_list $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_mount $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_option $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_route $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_step $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_take $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_surface_text $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
           "command": "TUI_BYPASS=tui_vm_text $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_wire_action $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_wire_batch $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_wire_debug $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_wire_emit $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_wire_note $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_wire_walk $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
         {
           "command": "TUI_SUBSTITUTE=tui_admit $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_args $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
         },
         {
           "command": "TUI_SUBSTITUTE=tui_boot $CARGO_TARGET_DIR/debug/examples/harvest",
@@ -1117,6 +2239,10 @@
         {
           "command": "TUI_SUBSTITUTE=tui_dispatch $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_frame $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
         },
         {
           "command": "TUI_SUBSTITUTE=tui_hot_state $CARGO_TARGET_DIR/debug/examples/harvest",
@@ -1195,6 +2321,10 @@
           "exit": 101
         },
         {
+          "command": "TUI_SUBSTITUTE=tui_signature $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
           "command": "TUI_SUBSTITUTE=tui_snapshot $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         },
@@ -1203,7 +2333,91 @@
           "exit": 101
         },
         {
+          "command": "TUI_SUBSTITUTE=tui_surface_add $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_boot $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_buffer $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_context $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_entry $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_event $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_field $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_label $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_list $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_mount $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_option $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_route $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_step $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_take $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_surface_text $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
           "command": "TUI_SUBSTITUTE=tui_vm_text $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_action $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_batch $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_debug $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_emit $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_note $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_wire_walk $CARGO_TARGET_DIR/debug/examples/harvest",
           "exit": 101
         }
       ]
@@ -1453,14 +2667,26 @@
         "tui_snapshot",
         "tui_status",
         "tui_surface_add",
+        "tui_surface_boot",
+        "tui_surface_buffer",
+        "tui_surface_context",
+        "tui_surface_entry",
+        "tui_surface_event",
         "tui_surface_field",
         "tui_surface_label",
+        "tui_surface_list",
+        "tui_surface_option",
+        "tui_surface_route",
         "tui_surface_step",
         "tui_surface_take",
+        "tui_surface_text",
         "tui_vm_text",
         "tui_wake",
         "tui_wire_action",
+        "tui_wire_batch",
         "tui_wire_emit",
+        "tui_wire_note",
+        "tui_wire_walk",
         "tui_worker_query",
         "tui_worker_settle",
         "tui_worker_step"
@@ -1520,16 +2746,29 @@
         "tui_snapshot",
         "tui_status",
         "tui_surface_add",
+        "tui_surface_boot",
+        "tui_surface_buffer",
+        "tui_surface_context",
+        "tui_surface_entry",
+        "tui_surface_event",
         "tui_surface_field",
         "tui_surface_label",
+        "tui_surface_list",
         "tui_surface_mount",
+        "tui_surface_option",
+        "tui_surface_route",
         "tui_surface_step",
         "tui_surface_take",
+        "tui_surface_text",
         "tui_vm_text",
         "tui_wake",
         "tui_wake_fd",
         "tui_wire_action",
+        "tui_wire_batch",
+        "tui_wire_debug",
         "tui_wire_emit",
+        "tui_wire_note",
+        "tui_wire_walk",
         "tui_worker_query",
         "tui_worker_settle",
         "tui_worker_step"
@@ -1562,12 +2801,12 @@
         "tui_shape": "process failure",
         "tui_signature": "answer mismatch",
         "tui_status": "process failure",
-        "tui_surface_add": "answer mismatch",
+        "tui_surface_add": "process failure",
         "tui_surface_field": "process failure",
         "tui_surface_label": "process failure",
         "tui_surface_mount": "answer mismatch",
         "tui_surface_step": "process failure",
-        "tui_surface_take": "answer mismatch",
+        "tui_surface_take": "process failure",
         "tui_wake": "process failure",
         "tui_wake_fd": "missing K call",
         "tui_wire_action": "process failure",
