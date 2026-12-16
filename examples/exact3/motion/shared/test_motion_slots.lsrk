@@ -45,6 +45,8 @@ pub fn test_motion_slots_words() -> bool:
 	if first!=0x01000001: return false
 	if motion_slots_take(state: first, word: b"1.2.3s")!=1: return false
 	if motion_slots_take(state: first, word: b"\xff")!=1: return false
+	if motion_slots_take(state: 0, word: b"'\xf4\x8f\xbf\xbf'")!=0x07002000: return false
+	if motion_slots_take(state: 0, word: b"'\xf4\x90\x80\x80'")!=0: return false
 	if motion_slots_take(state: 0, word: b"inherit")!=0: return false
 	if motion_slots_take(state: 0, word: b"'none'")!=0x07002000: return false
 	if not motion_animation_parse_is_easing(b"StEpS(?, end)"): return false

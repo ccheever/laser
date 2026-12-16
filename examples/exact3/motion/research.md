@@ -423,3 +423,54 @@ The median paired time increase for K was 69.32%. Work ran on a shared
 machine. All 78 inputs, generated module hashes and adapter sources were
 compared with the benchmark copy. This workload measures velocity
 tracking. It does not measure the cost of a timeline edit or clock join.
+
+## Contract parser publication on 3214567e
+
+[observed] The merge at 03cc742837 brought the two consumer requests
+and compiler update 7. All 14 base dependencies match snapshot 007
+byte for byte. [SEAMS.tsv](SEAMS.tsv) records the 761-line dataset.rs
+request and the 156-line scope/motion.rs request. These belong to the
+consumers. Motion has no remaining partial row of its own.
+
+[observed] I published the style API in c92d2e78ca and the typed slot
+edits in 0c79edf329. The [vendor instructions](EXPORTS.md) give the
+import paths. Both examples compiled on native64 and wasm32 with just
+the listed dependencies. The style graph used four modules including
+its consumer. The syntax graph used two. The animation parser emits a
+name span. Property IDs come from matching that span against the
+caller's named keyframe property rows. Lower retains its own checks on
+control characters and other unsafe characters in literals.
+
+[observed] The [first extraction](oracle/parser-preflight.log) cut off
+num_inverse at a blank line. The generator now retains interior blank
+lines. The first style tests assumed spring() was an accepted timing
+value. The Rust grammar recognizes the bare prefix during slot analysis
+and accepts -exact-spring() as the transition timing. The tests now
+check both forms and their different diagnostic codes in an animation.
+An unparenthesized shift failed with LSR0010. The first capture link
+used a single library path and failed with E0463. I now read all library
+directories from Cargo's locked offline artifact report. A scratch
+attempt to decode the compressed captures as lines raised UnicodeDecodeError.
+The [projection](oracle/parser_vectors.py) reads their length-prefixed
+binary format and preserves the original floating-point bits.
+
+[observed] The [first sample](oracle/kmutate-3214567e-first.tsv) used
+seed 1 and two faults per new K implementation. Four survived. I added
+checks for a malformed linear stop suffix and a third stop position,
+the Unicode maximum and the first scalar above it, and binary64 inputs
+that leave the decimal fast path. A [private spring test](oracle/parser_private.lsrk)
+uses an extreme displacement and zero initial velocity. The validation
+calls use equal magnitudes and cannot distinguish which magnitude wins.
+The new test compares the result with a unit displacement on the same
+overdamped curve. It failed for the substituted scale and passed on
+the original.
+
+[observed] The [repeat sample](oracle/kmutate-3214567e.tsv) rejected
+all eight substitutions under the same seed. The sample ran the K
+consumer tests without comparing the implementation text. A separate
+standalone check verified the generated files, reproduced the 2,467
+slot and number observations with the stock Rust library, and replayed
+them with 365 projections from the motion captures. All ten tests
+passed under native optimization, ASan and UBSan, Pilot and Node wasm32.
+The two published consumer examples covered seven of those tests.
+The other three checked the vectors and the private spring calculation.

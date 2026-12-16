@@ -82,6 +82,8 @@ pub fn test_motion_style_diagnostics() -> bool:
 	if exact.code!=9 or exact.first!=10 or exact.count!=15: return false
 	let z=motion_style_parse(kind: 2, s: b"  steps(bad) ", edit items: items.as_mut_slice())
 	if z.code!=11 or z.first!=2 or z.count!=10: return false
+	if motion_style_parse(kind: 2, s: b"linear(0 25, 1 100%)", edit items: items.as_mut_slice()).code!=12: return false
+	if motion_style_parse(kind: 2, s: b"linear(0 10% 20% 30%, 1)", edit items: items.as_mut_slice()).code!=12: return false
 	let p=motion_style_parse(kind: 3, s: b"  nosuch ", edit items: items.as_mut_slice())
 	if p.code!=2 or p.first!=2 or p.count!=6: return false
 	if motion_style_parse(kind: 0, s: b"\xff", edit items: items.as_mut_slice()).code!=4294967295: return false
