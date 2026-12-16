@@ -800,3 +800,21 @@ without a slot, and an absent ticket at maximal depth rejected earlier
 survivors. The other 17 files retain their prior samples with source,
 fixture and compiler provenance. The native diagnostic entered all 175
 group functions across 292 cases. The same cases passed on Wasm.
+
+[observed] The full gate ran in 554.88 seconds. On each target Lean
+approved 8,027 of 14,231 sites with 6,204 residual. The detached build
+with no Rust checkout produced the same K source, Wasm bytes and native
+archive. Only the command path differed in the generated Rust bindings.
+Both snapshot checks passed. The parent joined check passed 66 shared
+tests and 822 stock page operations with compiler 3214567e.
+
+[observed] Each overlay passed 115 layout and 65 grid tests, with none
+ignored, and matched five product outputs. The mixed fixture agreed on
+100 rounds and 219 rollback polls. It checked whole-tree restoration
+in each job. The private comparisons also matched 44 rows and three
+panic messages. All 87 skips and 134 substitutions were detected.
+The six source changes failed 20, 1, 1, 1, 1 and 26 cases respectively.
+The percentage check compared 1,000,144 inputs and separately rejected
+128 invalid byte strings in K. The calculation replay matched 1,048,576
+insertions. The field and removal operations introduce no parser.
+The exact limits of the single-slice representation remain in NOTES.md.
