@@ -1,0 +1,25 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "samples": {
+    "shared/model_protocol.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "tsv_sha256": "acb741a69ff52324288b344f36bec2fc5102d5588e6053154c73f2928e0b5eb3"
+    },
+    "shared/model_session_view.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "tsv_sha256": "0510af05e057bd02814049ec2e316006ff12536d703d60b2a233f1098cc378ae"
+    }
+  },
+  "sha256": {
+    "shared/model_protocol.lsrk": "4913b6a0f7a56e9182998df45170c0c2a665ce2c7155d4b29b438bc21e3aed8e",
+    "shared/model_session_view.lsrk": "ec2b231c337107cf2fb1607c28c2b7e3c164dd97f4376aadf69e7c53567300e9",
+    "shared/tests/client.lsrk": "5db13c39bcb9dd0cea5e4aed0c5a6cc2331c47cc639d9c85bf7170dd0f332401",
+    "shared/tests/verdicts.tsv": "f5a80fdd98e05eeb04ad758b92cfae5d6b7578d674ed59b44da6090ab0f5c75a",
+    "oracle/shared.js": "c49c2a8175c5d2d3f74eb6186296c5fa1ac531b72e4f2bd5b2d6ef9a8a0f1697",
+    "oracle/shared-mutation.sh": "e060ef2e6ee3c0adcb23809573b6fe902f93334bd8866e2ca4a7e8cfa6d2fc2f"
+  }
+}
