@@ -1,0 +1,221 @@
+build	modal	modal-control	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-control.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-control.app
+build	modal	dialog-control	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-control.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-control.app
+build	modal	cross-control	CrossPresenterProbe	3	NAVIGATION	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	CrossPresenterProbe	-D	NAVIGATION	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift	-o	modal/CrossPresenterProbe-cross-control.app/CrossPresenterProbe
+sign	--force	--sign	-	modal/CrossPresenterProbe-cross-control.app
+build	modal	modal-present-race-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-present-race-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-present-race-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-present-race-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-present-race-seed.app
+build	modal	modal-cancel-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-cancel-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-cancel-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-cancel-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-cancel-seed.app
+build	modal	modal-guard-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/modal-guard-seed-nav.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/modal-guard-seed-nav.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-guard-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-guard-seed.app
+build	modal	modal-reorder-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-reorder-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-reorder-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-reorder-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-reorder-seed.app
+build	modal	modal-resize-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-resize-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-resize-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-resize-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-resize-seed.app
+build	modal	modal-retiring-presenter-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/modal-retiring-presenter-seed-nav.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/modal-retiring-presenter-seed-nav.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-retiring-presenter-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-retiring-presenter-seed.app
+build	modal	modal-dispose-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-dispose-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-dispose-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-dispose-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-dispose-seed.app
+build	modal	modal-dispose-order-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-dispose-order-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-dispose-order-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-dispose-order-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-dispose-order-seed.app
+build	modal	modal-non-contig-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-non-contig-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-non-contig-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-non-contig-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-non-contig-seed.app
+build	modal	modal-fs-retire-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-fs-retire-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/Navigation.swift	modal/modal-fs-retire-seed-modal.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-fs-retire-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-fs-retire-seed.app
+build	modal	modal-lower-retain-seed	ModalRacesProbe	2	NAVIGATION	BACK_GUARDS	modal/AnimHelpers.swift	modal/modal-lower-retain-seed-nav.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	ModalRacesProbe	-D	NAVIGATION	-D	BACK_GUARDS	modal/AnimHelpers.swift	modal/modal-lower-retain-seed-nav.swift	modal/ModalPresent.swift	modal/SceneContent.swift	modal/ModalRacesHarness.swift	-o	modal/ModalRacesProbe-modal-lower-retain-seed.app/ModalRacesProbe
+sign	--force	--sign	-	modal/ModalRacesProbe-modal-lower-retain-seed.app
+build	modal	dialog-retain-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-retain-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-retain-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-retain-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-retain-seed.app
+build	modal	dialog-present-race-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-present-race-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-present-race-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-present-race-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-present-race-seed.app
+build	modal	dialog-race-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-race-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-race-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-race-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-race-seed.app
+build	modal	dialog-close-retire-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-close-retire-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-close-retire-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-close-retire-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-close-retire-seed.app
+build	modal	dialog-inflight-close-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-inflight-close-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-inflight-close-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-inflight-close-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-inflight-close-seed.app
+build	modal	dialog-dispose-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-dispose-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-dispose-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-dispose-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-dispose-seed.app
+build	modal	dialog-deferred-reopen-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-deferred-reopen-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-deferred-reopen-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-deferred-reopen-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-deferred-reopen-seed.app
+build	modal	dialog-fifo-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-fifo-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-fifo-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-fifo-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-fifo-seed.app
+build	modal	dialog-reentrant-close-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-reentrant-close-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-reentrant-close-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-reentrant-close-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-reentrant-close-seed.app
+build	modal	dialog-queue-jump-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-queue-jump-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-queue-jump-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-queue-jump-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-queue-jump-seed.app
+build	modal	dialog-parent-retire-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-parent-retire-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-parent-retire-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-parent-retire-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-parent-retire-seed.app
+build	modal	dialog-middle-req-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-middle-req-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-middle-req-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-middle-req-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-middle-req-seed.app
+build	modal	dialog-inflight-barrier-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-inflight-barrier-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-inflight-barrier-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-inflight-barrier-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-inflight-barrier-seed.app
+build	modal	dialog-pending-owner-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-pending-owner-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-pending-owner-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-pending-owner-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-pending-owner-seed.app
+build	modal	dialog-posted-barrier-seed	DialogRacesProbe	2	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-posted-barrier-seed-dialogs.swift	modal/DialogRacesHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	DialogRacesProbe	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/dialog-posted-barrier-seed-dialogs.swift	modal/DialogRacesHarness.swift	-o	modal/DialogRacesProbe-dialog-posted-barrier-seed.app/DialogRacesProbe
+sign	--force	--sign	-	modal/DialogRacesProbe-dialog-posted-barrier-seed.app
+build	modal	cross-nav-seed	CrossPresenterProbe	3	NAVIGATION	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/cross-nav-seed-nav.swift	modal/ModalPresent.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	CrossPresenterProbe	-D	NAVIGATION	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/cross-nav-seed-nav.swift	modal/ModalPresent.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift	-o	modal/CrossPresenterProbe-cross-nav-seed.app/CrossPresenterProbe
+sign	--force	--sign	-	modal/CrossPresenterProbe-cross-nav-seed.app
+build	modal	cross-dialog-seed	CrossPresenterProbe	3	NAVIGATION	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/cross-dialog-seed-dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	CrossPresenterProbe	-D	NAVIGATION	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/cross-dialog-seed-dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift	-o	modal/CrossPresenterProbe-cross-dialog-seed.app/CrossPresenterProbe
+sign	--force	--sign	-	modal/CrossPresenterProbe-cross-dialog-seed.app
+build	modal	cross-displaced-seed	CrossPresenterProbe	3	NAVIGATION	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/cross-displaced-seed-modal.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	CrossPresenterProbe	-D	NAVIGATION	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/cross-displaced-seed-modal.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift	-o	modal/CrossPresenterProbe-cross-displaced-seed.app/CrossPresenterProbe
+sign	--force	--sign	-	modal/CrossPresenterProbe-cross-displaced-seed.app
+build	modal	cross-modal-dismiss-seed	CrossPresenterProbe	3	NAVIGATION	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/cross-modal-dismiss-seed-dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	CrossPresenterProbe	-D	NAVIGATION	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/Navigation.swift	modal/ModalPresent.swift	modal/cross-modal-dismiss-seed-dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift	-o	modal/CrossPresenterProbe-cross-modal-dismiss-seed.app/CrossPresenterProbe
+sign	--force	--sign	-	modal/CrossPresenterProbe-cross-modal-dismiss-seed.app
+build	modal	cross-fs-seed	CrossPresenterProbe	3	NAVIGATION	ALERTS	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/cross-fs-seed-nav.swift	modal/ModalPresent.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-swift-version	5	-module-name	CrossPresenterProbe	-D	NAVIGATION	-D	ALERTS	-D	DIALOG_COMMANDS	modal/AnimHelpers.swift	modal/DepartingMethods.swift	modal/cross-fs-seed-nav.swift	modal/ModalPresent.swift	modal/Dialogs.swift	modal/SceneContent.swift	modal/CrossPresenterHarness.swift	-o	modal/CrossPresenterProbe-cross-fs-seed.app/CrossPresenterProbe
+sign	--force	--sign	-	modal/CrossPresenterProbe-cross-fs-seed.app
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=gating
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=gating
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=reorder_revert_race
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=reorder_revert_race
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=present_dismiss_race
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=present_dismiss_race
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=cancelled_swipe
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=cancelled_swipe
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=retry_back_guards
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=retry_back_guards
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=compact_to_regular_resize
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=compact_to_regular_resize
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=retiring_modal_presenter
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=retiring_modal_presenter
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=dispose_modal_chain
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=dispose_modal_chain
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=non_contiguous_retire
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=non_contiguous_retire
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-control	modal-races.json	--only=stacked_fullscreen_retire
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-control	--only=stacked_fullscreen_retire
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=retain_content
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=retain_content
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=present_dismiss_race
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=present_dismiss_race
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=close_toggle_races
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=close_toggle_races
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=deferred_cascade_reopen
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=deferred_cascade_reopen
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=close_retire_during_present
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=close_retire_during_present
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=retire_during_inflight_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=retire_during_inflight_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=dispose_retiring_during_present
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=dispose_retiring_during_present
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=pending_shows_fifo
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=pending_shows_fifo
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=reentrant_cascading_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=reentrant_cascading_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=pending_shows_no_queue_jump
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=pending_shows_no_queue_jump
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=retire_parent_keeps_cascade_guard
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=retire_parent_keeps_cascade_guard
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=pending_middle_request_cascade_order
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=pending_middle_request_cascade_order
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-control	dialog-races.json	--only=pending_middle_inflight_upper_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-control	--only=pending_middle_inflight_upper_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.cross-control	cross-presenter.json	
+launch	simctl	launch	--stderr=Documents/cross-presenter.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.cross-control
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-present-race-seed	modal-races.json	--only=present_dismiss_race
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-present-race-seed	--only=present_dismiss_race
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-cancel-seed	modal-races.json	--only=cancelled_swipe
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-cancel-seed	--only=cancelled_swipe
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-guard-seed	modal-races.json	--only=retry_back_guards
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-guard-seed	--only=retry_back_guards
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-reorder-seed	modal-races.json	--only=reorder_revert_race
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-reorder-seed	--only=reorder_revert_race
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-resize-seed	modal-races.json	--only=compact_to_regular_resize
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-resize-seed	--only=compact_to_regular_resize
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-retiring-presenter-seed	modal-races.json	--only=retiring_modal_presenter
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-retiring-presenter-seed	--only=retiring_modal_presenter
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-dispose-seed	modal-races.json	--only=dispose_modal_chain
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-dispose-seed	--only=dispose_modal_chain
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-dispose-order-seed	modal-races.json	--only=dispose_modal_chain
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-dispose-order-seed	--only=dispose_modal_chain
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-non-contig-seed	modal-races.json	--only=non_contiguous_retire
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-non-contig-seed	--only=non_contiguous_retire
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-fs-retire-seed	modal-races.json	--only=stacked_fullscreen_retire
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-fs-retire-seed	--only=stacked_fullscreen_retire
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.modal-lower-retain-seed	modal-races.json	--only=stacked_fullscreen_retire
+launch	simctl	launch	--stderr=Documents/modal-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.modal-lower-retain-seed	--only=stacked_fullscreen_retire
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-retain-seed	dialog-races.json	--only=retain_content
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-retain-seed	--only=retain_content
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-present-race-seed	dialog-races.json	--only=present_dismiss_race
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-present-race-seed	--only=present_dismiss_race
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-race-seed	dialog-races.json	--only=close_toggle_races
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-race-seed	--only=close_toggle_races
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-close-retire-seed	dialog-races.json	--only=close_retire_during_present
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-close-retire-seed	--only=close_retire_during_present
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-inflight-close-seed	dialog-races.json	--only=retire_during_inflight_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-inflight-close-seed	--only=retire_during_inflight_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-dispose-seed	dialog-races.json	--only=dispose_retiring_during_present
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-dispose-seed	--only=dispose_retiring_during_present
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-deferred-reopen-seed	dialog-races.json	--only=deferred_cascade_reopen
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-deferred-reopen-seed	--only=deferred_cascade_reopen
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-fifo-seed	dialog-races.json	--only=pending_shows_fifo
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-fifo-seed	--only=pending_shows_fifo
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-reentrant-close-seed	dialog-races.json	--only=reentrant_cascading_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-reentrant-close-seed	--only=reentrant_cascading_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-queue-jump-seed	dialog-races.json	--only=pending_shows_no_queue_jump
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-queue-jump-seed	--only=pending_shows_no_queue_jump
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-parent-retire-seed	dialog-races.json	--only=retire_parent_keeps_cascade_guard
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-parent-retire-seed	--only=retire_parent_keeps_cascade_guard
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-middle-req-seed	dialog-races.json	--only=pending_middle_request_cascade_order
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-middle-req-seed	--only=pending_middle_request_cascade_order
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-inflight-barrier-seed	dialog-races.json	--only=pending_middle_inflight_upper_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-inflight-barrier-seed	--only=pending_middle_inflight_upper_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-pending-owner-seed	dialog-races.json	--only=pending_middle_inflight_upper_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-pending-owner-seed	--only=pending_middle_inflight_upper_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.dialog-posted-barrier-seed	dialog-races.json	--only=pending_middle_inflight_upper_close
+launch	simctl	launch	--stderr=Documents/dialog-races.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.dialog-posted-barrier-seed	--only=pending_middle_inflight_upper_close
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.cross-nav-seed	cross-presenter.json	--only=modal_skips_retiring_dialog
+launch	simctl	launch	--stderr=Documents/cross-presenter.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.cross-nav-seed	--only=modal_skips_retiring_dialog
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.cross-dialog-seed	cross-presenter.json	--only=dialog_skips_retiring_modal
+launch	simctl	launch	--stderr=Documents/cross-presenter.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.cross-dialog-seed	--only=dialog_skips_retiring_modal
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.cross-displaced-seed	cross-presenter.json	--only=dialog_skips_displaced_modal
+launch	simctl	launch	--stderr=Documents/cross-presenter.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.cross-displaced-seed	--only=dialog_skips_displaced_modal
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.cross-modal-dismiss-seed	cross-presenter.json	--only=modal_retire_with_child_dialog_retire
+launch	simctl	launch	--stderr=Documents/cross-presenter.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.cross-modal-dismiss-seed	--only=modal_retire_with_child_dialog_retire
+request	DIALOG-UDID	Documents	org.exact.modal-dialog-anim.cross-fs-seed	cross-presenter.json	--only=fullscreen_retire_dialog_preserves_pending_animated
+launch	simctl	launch	--stderr=Documents/cross-presenter.json.stderr	DIALOG-UDID	org.exact.modal-dialog-anim.cross-fs-seed	--only=fullscreen_retire_dialog_preserves_pending_animated
+build	anchor	dialog_anchor		0		anchor/AnimHelpers.swift	anchor/Dialogs.swift	anchor/Harness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios16.0-simulator	-swift-version	5	@ROOT/apple/swift/FieldCommands.swift	@ROOT/apple/swift/ShareRequest.swift	@ROOT/apple/swift/Share.swift	anchor/AnimHelpers.swift	anchor/Dialogs.swift	anchor/Harness.swift	-o	anchor/dialog_anchor
+build	anchor	dialog_anchor_sheet_seed		0		anchor/AnimHelpers.swift	anchor/DialogsSheetSeed.swift	anchor/Harness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios16.0-simulator	-swift-version	5	@ROOT/apple/swift/FieldCommands.swift	@ROOT/apple/swift/ShareRequest.swift	@ROOT/apple/swift/Share.swift	anchor/AnimHelpers.swift	anchor/DialogsSheetSeed.swift	anchor/Harness.swift	-o	anchor/dialog_anchor_sheet_seed
+build	anchor	dialog_anchor_clip_seed		0		anchor/AnimHelpers.swift	anchor/DialogsClipSeed.swift	anchor/Harness.swift
+compile	swiftc	-parse-as-library	-sdk	@SDK	-target	arm64-apple-ios16.0-simulator	-swift-version	5	@ROOT/apple/swift/FieldCommands.swift	@ROOT/apple/swift/ShareRequest.swift	@ROOT/apple/swift/Share.swift	anchor/AnimHelpers.swift	anchor/DialogsClipSeed.swift	anchor/Harness.swift	-o	anchor/dialog_anchor_clip_seed
+spawn	simctl	spawn	DIALOG-UDID	anchor/dialog_anchor
+spawn	simctl	spawn	DIALOG-UDID	anchor/dialog_anchor_sheet_seed
+spawn	simctl	spawn	DIALOG-UDID	anchor/dialog_anchor_clip_seed

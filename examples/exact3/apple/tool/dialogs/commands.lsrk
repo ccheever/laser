@@ -1,0 +1,81 @@
+// The caller owns both buffers and reads only the returned prefix on success.
+// All command words carry a final NUL, including the last argument.
+fn at_dialog_valid(s: Slice[u8]) -> bool:
+	facets fuel
+	return s.len!=0 and at_devices_arg(s)
+
+fn at_dialog_words(words: Slice[u8], defines: bool, edit d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var at: u32=0
+	var p=start
+	for i in 0..<words.len:
+		if words[i]!=0: continue
+		let word=words.take(i).tail(at)
+		if not at_dialog_valid(word): return at_devices_bad
+		if defines: p=at_devices_put(edit d:, p:, s: b"-D\x00")
+		p=at_devices_put(edit d:, p:, s: words.take(i+1).tail(at))
+		at=i+1
+	if at!=words.len: return at_devices_bad
+	return p
+
+fn at_dialog_bundle(dir,tag,module: Slice[u8], edit d: Slice[u8], start: u32) -> u32:
+	var p=at_devices_put(edit d:, p: start, s: dir)
+	p=at_devices_put(edit d:, p:, s: b"/")
+	if module.len==0: return at_devices_put(edit d:, p:, s: tag)
+	p=at_devices_put(edit d:, p:, s: module)
+	p=at_devices_put(edit d:, p:, s: b"-")
+	p=at_devices_put(edit d:, p:, s: tag)
+	return at_devices_put(edit d:, p:, s: b".app")
+
+@export_abi
+pub fn at_dialog_sign(dir,tag,module: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_dialog_valid(dir) or not at_dialog_valid(tag) or not at_dialog_valid(module): return at_devices_bad
+	let p=at_devices_put(edit d:, p: 0, s: b"--force\x00--sign\x00-\x00")
+	let end=at_dialog_bundle(dir:, tag:, module:, edit d:, start: p)
+	return at_devices_put(edit d:, p: end, s: b"\x00")
+
+@export_abi
+pub fn at_dialog_swift(sdk,root,dir,tag,module,defines,files: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_dialog_valid(sdk) or not at_dialog_valid(dir) or not at_dialog_valid(tag) or files.len==0: return at_devices_bad
+	var p: u32=0
+	if module.len==0:
+		if defines.len!=0 or not at_dialog_valid(root): return at_devices_bad
+		p=at_devices_args(pattern: b"swiftc\x00-parse-as-library\x00-sdk\x00\x01\x00-target\x00arm64-apple-ios16.0-simulator\x00-swift-version\x005\x00\x02/apple/swift/FieldCommands.swift\x00\x02/apple/swift/ShareRequest.swift\x00\x02/apple/swift/Share.swift\x00", a: sdk, b: root, c: b"", e: b"", edit d:)
+	else:
+		if not at_devices_arg(module): return at_devices_bad
+		p=at_devices_args(pattern: b"swiftc\x00-parse-as-library\x00-sdk\x00\x01\x00-target\x00arm64-apple-ios17.0-simulator\x00-swift-version\x005\x00-module-name\x00\x02\x00", a: sdk, b: module, c: b"", e: b"", edit d:)
+		p=at_dialog_words(words: defines, defines: true, edit d:, start: p)
+	p=at_dialog_words(words: files, defines: false, edit d:, start: p)
+	p=at_devices_put(edit d:, p:, s: b"-o\x00")
+	p=at_dialog_bundle(dir:, tag:, module:, edit d:, start: p)
+	if module.len!=0:
+		p=at_devices_put(edit d:, p:, s: b"/")
+		p=at_devices_put(edit d:, p:, s: module)
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+@export_abi
+pub fn at_dialog_spawn(id,binary: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_dialog_valid(id) or not at_dialog_valid(binary): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00spawn\x00\x01\x00\x02\x00", a: id, b: binary, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_dialog_launch(id,docs,identifier,report,only: Slice[u8], edit scratch: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if id.len==0 or identifier.len==0 or not at_dialog_valid(docs) or not at_dialog_valid(report) or not at_devices_arg(only): return at_devices_bad
+	let n=at_simulator_launch(id:, identifier:, tree: b"", request_tree: false, edit d: scratch)
+	let prefix=b"simctl\x00launch\x00"
+	if n==at_devices_bad or n<prefix.len or not scratch.eq_at(0,prefix): return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: scratch.take(prefix.len))
+	p=at_devices_put(edit d:, p:, s: b"--stderr=")
+	p=at_devices_put(edit d:, p:, s: docs)
+	if docs[docs.len-1]!=47: p=at_devices_put(edit d:, p:, s: b"/")
+	p=at_devices_put(edit d:, p:, s: report)
+	p=at_devices_put(edit d:, p:, s: b".stderr\x00")
+	p=at_devices_put(edit d:, p:, s: scratch.take(n).tail(prefix.len))
+	if only.len==0: return p
+	p=at_devices_put(edit d:, p:, s: b"--only=")
+	p=at_devices_put(edit d:, p:, s: only)
+	return at_devices_put(edit d:, p:, s: b"\x00")
