@@ -207,5 +207,17 @@ pub fn run() {
         permission_reference::acyclic(&graph),
         || generated_shapes::acyclic(&graph),
     );
+    let sample =
+        json!({"name":"local/p","schemaVersion":1,"operations":[{"name":"f","slice":"hi"}]});
+    compare(
+        "cli_package_project_17",
+        answer(6, &sample.to_string(), "dg"),
+        || typed_generate::schema(&sample, "dg"),
+    );
+    compare(
+        "cli_package_project_18",
+        generate::request("hi", "dg"),
+        || generated_shapes::request("hi", "dg"),
+    );
     include!("probe_plan.rs");
 }

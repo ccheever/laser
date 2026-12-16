@@ -405,7 +405,17 @@ fn readers(s: &mut Seed, i: u32, ty: &str, d: &mut [u64], b: &mut [u8], out: &mu
         _ => {}
     }
     let raw = schema.to_string();
-    query(6, i, &raw, &other, answer(6, &raw, &other), d, b, out);
+    let expected = answer(6, &raw, &other);
+    assert_eq!(
+        typed_generate::schema(&schema, &other),
+        expected,
+        "typed schema {i} {raw}"
+    );
+    assert_eq!(
+        generated_shapes::request(&name, &other),
+        request(&name, &other)
+    );
+    query(6, i, &raw, &other, expected, d, b, out);
     assert_eq!(
         generated_shapes::extension(&name),
         views::extension(&name),

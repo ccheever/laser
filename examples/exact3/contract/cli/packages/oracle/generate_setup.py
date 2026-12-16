@@ -37,6 +37,10 @@ pub(super) fn candidate(key:&str,path:&str)->Result<Option<String>,String>{
     Ok(None)
 }
 ''')
+    schema=(src/'declaration/schema.rs').read_text()
+    expr=schema.split('module.request = ',1)[1].split(';',1)[0]
+    with (work/'generated_ref.rs').open('a') as f:
+        f.write('pub(super) fn request(slice:&str,digest:&str)->String{'+expr+'}\n')
     shutil.copyfile(src/'declaration/permissions.rs',work/'permissions_ref.rs')
     shutil.copyfile(src/'declaration/json.rs',work/'json.rs')
     for file in ['typed_generate.rs','boundaries.rs','capture_generate.rs','generate.rs']:
@@ -90,7 +94,7 @@ def measure(work):
         def visit(m):
             name=m[1]
             if name in ('cli_package_query','cli_package_project'):
-                ids=range(10) if name=='cli_package_query' else [0,1,4,5,7,8,9,10,11,12,13,14,15,16]
+                ids=range(10) if name=='cli_package_query' else [0,1,4,5,7,8,9,10,11,12,13,14,15,16,17,18]
                 arms=[]
                 for op in ids:
                     arms.append(f'{op}=>{len(keys)}')

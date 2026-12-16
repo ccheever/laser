@@ -33,7 +33,7 @@ def reader(repo,parts=reader_files):
     types=(repo/'json_types.lsrk').read_text().split('\n',1)[1].replace('@export_abi\n','')
     return deps.replace('import base_compare','import base_compare, base_scalar, base_whitespace, base_validate, base_encode_scalar').replace('import base_unquote','import base_unquote, base_quote\nfrom "number.lsrk" import base_digits, base_display\n'+types)
 
-typed_files=['values','signature','typed']
+typed_files=['values','signature','schema_steps','typed']
 def typed(repo):
-    parts=['declaration','shapes','permissions','implementation','package_views']+typed_files
+    parts=['declaration','shapes','permissions','implementation','package_views','schema']+typed_files
     return 'from "frames.lsrk" import CliValueFrame, CliBare\n'+reader(repo,parts)

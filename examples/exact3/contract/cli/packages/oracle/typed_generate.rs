@@ -144,3 +144,14 @@ pub fn cases() {
         }
     }
 }
+pub fn schema(doc: &Value, digest: &str) -> Result<String, String> {
+    let mut rows = Vec::new();
+    let (pkg, local) = generated_shapes::schema(doc, digest, |entry, pkg, extension, request| {
+        let _ = declaration::schema_entry(entry, pkg, doc, Span::default())?;
+        rows.push(json!([entry, extension, request]));
+        Ok(())
+    })?;
+    assert_eq!(pkg, doc["name"].as_str().unwrap());
+    assert_eq!(local, pkg.starts_with("local/"));
+    Ok(Value::Array(rows).to_string())
+}

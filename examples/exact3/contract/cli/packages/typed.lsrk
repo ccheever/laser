@@ -54,6 +54,10 @@ pub fn cli_package_project(op: u32, events: Slice[u64], strings, arg: Slice[u8],
 		let message=cli_perm_check(edit d:, edit b:, items: obj)
 		if message==CLI_M_NONE: id=obj
 		else: d[4]=as_u64(message)
+	else if op==17:
+		id=cli_schema_steps(edit d:, edit b:, obj:, digest: arg)
+	else if op==18 and tag==0:
+		id=cli_schema_request(edit d:, edit b:, part: obj, digest: arg)
 	else if op==16 and tag==1:
 		id=cli_package_names(edit d:, b:, items: obj)
 		if d[3]==0 and id==CLI_M_NONE: return -2

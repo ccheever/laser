@@ -115,3 +115,23 @@ if 'pub mod providers;' in (w/'link.rs').read_text():
     code=code.replace('    out.sort_by(|a, b| a.subpath.cmp(&b.subpath));\n','')
     assert 'sort_by' not in code and 'plan_digest' not in code
     path.write_text(code)
+
+if 'pub mod typed;' in (w/'link.rs').read_text():
+    path=dst/'declaration/schema.rs'
+    code=(src/'declaration/schema.rs').read_text()
+    start=code.index('    if json["schemaVersion"]')
+    end=code.index('    let mut add =')
+    code=code[:start]+'''    let (package,local)=crate::pkg_types::schema(json,digest,|entry,package,extension,request| {
+        let mut module=super::module(entry,package,json,span)?;
+        module.extension=extension;
+        module.request=request;
+        file.modules.push(module);
+        Ok(())
+    })?;
+    let package=package.as_str();
+'''+code[end:]
+    start=code.index('    for op in json["operations"]')
+    end=code.index('    if local {',start)
+    code=code[:start]+code[end:]
+    code=code.replace('format!("schema:{slice}:{digest}")','crate::pkg_types::request(slice,digest)')
+    path.write_text(code)

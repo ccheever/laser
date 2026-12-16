@@ -28,6 +28,10 @@ fn cli_project_compare(d: Slice[u64], b: Slice[u8], op: u32, status: i64, expect
 	facets fuel
 	let root=as_u32(d[4])
 	if status!=0: return cli_project_text(d:, b:, id: root, text: expect)
+	if op==17:
+		if d[7]!=4294967295: return cli_project_text(d:, b:, id: as_u32(d[7]), text: expect)
+		if d[6]!=meta: return false
+		return cli_project_text(d:, b:, id: as_u32(d[5]), text: expect)
 	if d[5]!=meta: return false
 	if op==13 or op==15: return true
 	if op==4 or op==12 or op==16:
@@ -73,3 +77,43 @@ pub fn test_cli_project_capacity() -> bool:
 	if cli_package_project(op: 7, events: events.as_slice().take(1), strings: b"x", arg: b"", edit d: words, edit b: buf)!= -2: return false
 	if cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"\xff", edit d: words, edit b: buf)!= -2: return false
 	return cli_package_project(op: 7, events: events.as_slice(), strings: b"x", arg: b"", edit d: words, edit b: buf)==0
+
+pub fn test_cli_project_schema_prefix() -> bool:
+	facets fuel
+	var events: FixedArray[u64,48]=fixed_new()
+	// {schemaVersion:1, name:"app", operations:[{name:"a",slice:"s"},{}]}
+	events[0]=3
+	events[2]=5
+	events[3]=13
+	events[4]=9
+	events[5]=1
+	events[6]=5
+	events[7]=4
+	events[8]=6
+	events[9]=3
+	events[10]=5
+	events[11]=10
+	events[12]=1
+	events[14]=3
+	events[16]=5
+	events[17]=4
+	events[18]=6
+	events[19]=1
+	events[20]=5
+	events[21]=5
+	events[22]=6
+	events[23]=1
+	events[24]=4
+	events[26]=3
+	events[28]=4
+	events[30]=2
+	events[32]=4
+	var d: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	let status=cli_package_project(op: 17, events: events.as_slice().take(34), strings: b"schemaVersionnameappoperationsnameaslices", arg: b"d", edit d: d.as_mut_slice(), edit b: b.as_mut_slice())
+	if status!=0: return false
+	let rows=d.as_slice()
+	let first=cli_project_item(d: rows, id: as_u32(rows[4]), i: 0)
+	let request=cli_project_item(d: rows, id: first, i: 2)
+	if not cli_project_text(d: rows, b: b.as_slice(), id: request, text: b"schema:s:d"): return false
+	return cli_project_text(d: rows, b: b.as_slice(), id: as_u32(rows[7]), text: b"operation missing `name`")

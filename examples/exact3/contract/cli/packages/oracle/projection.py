@@ -44,7 +44,17 @@ pub fn test_cli_project_{op}_{len(lines)}() -> bool:
 ''')
     for line in (oracle/'readers.tsv').read_text().split('\n')[:-1]:
         op,src,arg,status,value=json.loads(line)
-        if op in (2,3,6):continue
+        if op==6:
+            obj=json.loads(src)
+            if status and value.startswith("operation"):
+                case(17,obj,arg,0,value)
+            elif status:case(17,obj,arg,status,value)
+            else:
+                case(17,obj,arg,0,obj["name"],int(obj["name"].startswith("local/")))
+                for item,entry in zip(obj.get("operations",[]),json.loads(value)):
+                    case(18,item["slice"],arg,0,entry[2])
+            continue
+        if op in (2,3):continue
         obj=json.loads(src)
         if op==5:obj,arg=[obj,json.loads(arg)],''
         if op==4:value=json.loads(value)
@@ -55,6 +65,7 @@ pub fn test_cli_project_{op}_{len(lines)}() -> bool:
     for op,src,arg,status,value,meta in map(json.loads,(oracle/'signature.tsv').read_text().split('\n')[:-1]):
         if not status and op in (10,11):value=bytes(value)
         case(op,src,arg,status,value,meta)
+    case(18,None,status=-2)
     for tags in [[], ["x"], ["a","a"], ["z","b","a"], ["é","a","a","","b","π","a","é","a"]]:
         case(16,tags,expected=sorted(set(tags)))
     case(16,[None],status=-2)

@@ -343,3 +343,68 @@ pub(crate) fn ordered<'a>(tags: impl Iterator<Item = &'a str>) -> Vec<String> {
     })
     .unwrap()
 }
+
+impl Doc<'_> {
+    fn json(&self, id: u64) -> Value {
+        if id == u32::MAX as u64 {
+            return Value::Null;
+        }
+        let tag = self.slot(id)[1];
+        match tag {
+            0 => Value::String(self.text(id)),
+            1 => Value::Array(
+                self.data(id, 201, 1)
+                    .iter()
+                    .map(|&v| self.json(v))
+                    .collect(),
+            ),
+            3 => Value::Object(
+                self.data(id, 201, 3)
+                    .iter()
+                    .map(|&pair| {
+                        let &[key, value] = self.data(pair, 0, 3) else {
+                            panic!("pair arity")
+                        };
+                        (self.text(key), self.json(value))
+                    })
+                    .collect(),
+            ),
+            7 => Value::Null,
+            8 | 12 => Value::Bool(tag == 8),
+            9 => Value::from(self.data(id, 201, 9)[0]),
+            10 => Value::from(self.data(id, 201, 10)[0] as i64),
+            11 => Value::from(f64::from_bits(self.data(id, 201, 11)[0])),
+            _ => panic!("value tag"),
+        }
+    }
+}
+
+pub(crate) fn schema(
+    json: &Value,
+    digest: &str,
+    mut publish: impl FnMut(&Value, &str, String, String) -> Result<(), String>,
+) -> Result<(String, bool), String> {
+    Tape::one(json).project(17, digest, Span::default(), |doc, id| {
+        let package = doc.text(doc.rows[5]);
+        for &row in doc.data(id, 201, 1) {
+            let &[entry, extension, request] = doc.data(row, 201, 1) else {
+                panic!("schema arity")
+            };
+            publish(
+                &doc.json(entry),
+                &package,
+                doc.text(extension),
+                doc.text(request),
+            )?;
+        }
+        if doc.rows[7] != u32::MAX as u64 {
+            return Err(doc.text(doc.rows[7]));
+        }
+        Ok((package, doc.rows[6] != 0))
+    })?
+}
+pub(crate) fn request(slice: &str, digest: &str) -> String {
+    Tape::string(slice)
+        .project(18, digest, Span::default(), |doc, id| doc.text(id))
+        .unwrap()
+}
