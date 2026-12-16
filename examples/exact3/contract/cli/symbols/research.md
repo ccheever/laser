@@ -148,3 +148,17 @@ and sorts absent file IDs first. The 60 fixed and 1,280 generated
 comparisons passed. Keeping sorted arena rows means reverse-order
 insertion can move a quadratic number of rows. Measure the entire
 graph before choosing a persistent representation.
+
+## Declaration retries
+
+[observed] The retry operation compares the complete error ID, message
+and span. It chooses keep, restore and retry without routes, or restore
+and stop. A Rust callback still runs the checker and edits its own file.
+The reduced run compared 1,280 generated cases and 40 fixed inputs.
+A directed 60-byte packet rejected the remaining length mutation.
+
+[observed] The earlier six files still have their original mutation
+fingerprints. Each new sweep has a fast Wasm comparison and a second
+run over the boundary assertions. Separate directed probes cover
+surviving message and retry mutations. Fingerprints include the pin,
+the joined sources and the actual vectors and scripts used by the run.

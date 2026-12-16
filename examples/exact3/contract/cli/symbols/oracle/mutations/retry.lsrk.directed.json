@@ -1,0 +1,15 @@
+{
+  "scope": "a1b3cec22adb21b71bd015756f90a3ef478ccba2974d073244c6f7066c77fb72",
+  "command": "python3 fault.py then node extra.js",
+  "file": "retry.lsrk",
+  "extra_sha256": "3abe283ef9d7a4be5e94f82685b851c323fa67e1f86350371ee3b0c9bf4437ff",
+  "tested": [
+    [
+      "retry.lsrk",
+      "15",
+      "<",
+      "<="
+    ]
+  ],
+  "remaining": []
+}

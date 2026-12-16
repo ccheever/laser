@@ -38,6 +38,7 @@ def vectors(work,rust,run,report,trials=1_000_000):
 
     src+=Path('oracle/adapter/message.rs').read_text().split('fn wording(')[0].replace('super::Pack','Pack')
     src+=Path('oracle/adapter/shape_index.rs').read_text().split('impl Graph')[0]
+    src+=Path('oracle/adapter/retry.rs').read_text().replace('super::Pack','Pack')
     for f in additions():
         src+=Path('oracle/'+Path(f).stem+'.rs').read_text()+'\n'
     src+='\nfn main(){\n'+''.join(Path(f).stem+'('+str(trials)+');\n' for f in additions())+'}\n'

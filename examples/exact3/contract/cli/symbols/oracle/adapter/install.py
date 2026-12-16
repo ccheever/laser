@@ -18,7 +18,9 @@ def install(work,tree,rust,live):
         subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','cli_k','-O','abi/symbols.rs','-L','native=.','-lstatic=symbols','-o','libcli_k.rlib'],cwd=work,check=True)
         os.environ.update(RUSTDOCFLAGS=f'-L dependency={work} --extern cli_k={work}/libcli_k.rlib',
                           RUSTC_WRAPPER=str(wrapper),CLI_WORK=str(work))
-        text=namespace(text)
+        text=namespace(text).replace('    collections::{BTreeMap, BTreeSet},','')
+        packet=dest/'symbols/pack.rs'
+        packet.write_text(packet.read_text().split('    pub fn offsets(')[0]+'}\n')
         text=text[:text.index('    fn json(')]+'}\n'+text[text.index('/// The JSON object'):]
         text=text[:text.index('fn write_symbol(')]+text[text.index('/// What [`symbols_json`]'):]
         text=text.replace('mod elements;','').replace('use elements::Element;','').replace('    elements: Vec<Element>,','').replace('    io::Write,','')
@@ -29,7 +31,7 @@ def install(work,tree,rust,live):
     if live:
         text=text.replace('type Shapes = BTreeMap<(Option<u32>, String), (Option<String>, String)>;', 'type Shapes = Vec<((Option<u32>, String), (Option<String>, String))>;')
         graph=graph.replace('p.count(self.shapes.len());','''let order=self.shape_index(None);
-        let mut rows=order.split_terminator(',').map(|s|&self.shapes[s.parse::<usize>().unwrap()]);
+        let rows=order.split_terminator(',').map(|s|&self.shapes[s.parse::<usize>().unwrap()]);
         p.count(rows.clone().count());''').replace('in &self.shapes {','in rows {')
         graph+='\n'+(here/'shape_index.rs').read_text()
     text+='\n'+graph+'\n'+(here/('live.rs' if live else 'capture.rs')).read_text()
@@ -41,12 +43,16 @@ def install(work,tree,rust,live):
         if live and name=='types':
             txt=txt.replace('self.graph.shapes.contains_key(&key)','self.graph.shape_index(Some(&key))=="1"')
             txt=txt[:txt.index('/// `shapes`:')]
+            txt=txt.replace('use super::{Resolver, Shapes};','use super::Resolver;')
+            txt=txt.replace('use crate::sources::Sources;','').replace('use serde_json::json;','')
         if live and name=='partial':
-            txt=txt.replace('graph.index.clear();','graph.scope_first=graph.definitions.len();')
+            txt=txt.replace('collections::BTreeSet, ','').replace('graph.index.clear();','graph.scope_first=graph.definitions.len();')
             txt=txt.replace('graph.ids.clear();','').replace('graph.ambiguous.clear();','')
-        if live and name=='hints': txt=message(txt)
+        if live and name=='hints': txt=message(txt).replace('scope::STATUS_CALLS, ','')
         from .hooks import patch
-        b.write_text(patch(name,txt,live)+"\n"+(here/(name+".rs")).read_text())
+        txt=patch(name,txt,live)
+        if live and name=='partial': txt=retry(txt)
+        b.write_text(txt+"\n"+(here/(name+".rs")).read_text())
     original=(source/'lib.rs').read_text()
     if not live:
         for sig in ('pub fn compile(src:', 'pub fn compile_path_source_all('):
@@ -93,3 +99,15 @@ def message(t):
     t=t[:a]+'error.message=wording(1,&error.message,Some(candidate));\n                    '+t[t.index('let mut related',a):]
     assert 'did you mean' not in t and 'wording(0' in t
     return t+'\n'+(here/'message.rs').read_text()
+
+def retry(t):
+    a=t.index('        if let Some(out) = out {')
+    b=t.index('                left_out.push',a)
+    t=t[:a]+'''        let again=out.as_ref().and_then(|_|contract_types::check_declarations(&file,strings.clone()).err());
+        let packet=retry_packet(out.is_some(),file.routes.is_some(),&error,again.as_ref());
+        let choice=super::project(packet,cli_k::cli_symbol_retry);
+        if let Some(out)=out {
+            if choice=="K" {
+'''+t[b:]
+    t=t.replace('if file.routes.is_none() {','if choice=="S" {')
+    return t+'\n'+(here/'retry.rs').read_text()
