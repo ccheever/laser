@@ -3,7 +3,7 @@ import json, os, platform, re, shutil, subprocess, sys
 
 root = Path.cwd()
 work = Path(os.environ["ORIGIN_WORK"])
-tree = Path(os.getenv("RUST_TREE","."))
+tree = Path(os.getenv("RUST_TREE","UNAVAILABLE_RUST_TREE"))
 tool = work / "overlay/apple/tool"
 env = dict(os.environ)
 laser = env["LASER"]
@@ -36,10 +36,11 @@ def install():
             if entry.name in ('.git','target') or dest.exists() or dest.is_symlink(): continue
             if dest==tool/'src/build.rs' or dest==tool/'src/lib.rs': continue
             dest.symlink_to(entry)
-    for filename in ('lib.rs','build.rs'):
+    for filename in ('lib.rs','build.rs','build/origin_product.rs'):
         target=tool/'src'/filename
         body=(tree/'apple/tool/src'/filename).read_text()
-        if filename=='build.rs': body+='\n#[cfg(test)]\n'+(root/'oracle/harvest.rs').read_text()
+        if target.is_symlink(): target.unlink()
+        if filename=='build/origin_product.rs': body+='\n#[cfg(test)]\n'+(root/'oracle/harvest.rs').read_text()
         if not target.exists() or target.read_text()!=body: target.write_text(body)
 
 def harvest():
@@ -57,18 +58,19 @@ def harvest():
     assert rows==json.loads(Path('oracle/vectors.json').read_text())
     return rows
 
-def replay(rows):
-    tests=''
-    for i,(op,a,b,result) in enumerate(rows):
-        assert op=='transport'
-        tests+=f'\npub fn test_origin_{i}() -> bool:\n\treturn at_origin_transport(enabled: {json.dumps(a)}, account: {json.dumps(b)})=={json.dumps(result)}\n'
-    return tests
+from replay import replay
 
 def main():
+    if "linked" in sys.argv:
+        from integration import integrated
+        result=integrated(root,work,tree,env)
+        if any("error" in s for s in result["suites"]): sys.exit(1)
+        return
     if 'harvest' in sys.argv:
         harvest()
         return
-    src='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
+    from assemble import join
+    src=join(root,work)
     (work/'group.lsrk').write_text(src)
     version=run([laser,'--version']).strip()
     ev=dict(host=platform.platform(),compiler_pin=re.search(r'git=(\w+)',version)[1],runs=runs)
@@ -85,12 +87,18 @@ def main():
         print(raw)
         Path('benchmark.csv').write_text(raw)
         return
-    rows=harvest()
-    tests=src+replay(rows)
+    rows=json.loads(Path("oracle/vectors.json").read_text()) if "quick" in sys.argv else harvest()
+    tests=src+replay(rows,src)+Path('oracle/state.lsrk').read_text()
     (work/'cases.lsrk').write_text(tests)
-    run([laser,'test','cases.lsrk'],settings=native)
-    (work/'fault.lsrk').write_text(tests.replace('enabled and not account','enabled and account'))
+    report=run([laser,'test','cases.lsrk'],settings=native)
+    ev['three_arm_passed']=int(re.search(r'(\d+)/\d+ passed',report)[1])
+    if "quick" in sys.argv: return
+    faults=[('transport','enabled and not account','enabled and account'),('account','if base_control(c)','if c==255'),('dispatch','if line==0','if line==1'),('product','if kind==1: n=ks_append','if kind==0: n=ks_append'),('startup','if clock: n=ks_append','if not clock: n=ks_append'),('link','if not account: return 0','if account: return 0'),('assets','exact_session_resize','exact_session_resizx')]
+    for _,a,b in faults:
+        assert a in tests
+        tests=tests.replace(a,b,1)
+    (work/'fault.lsrk').write_text(tests)
     run([laser,'test','fault.lsrk'],settings=native,refuse=True)
-    ev['rung2']=dict(rows=len(rows),mutants_refused=1)
+    ev['rung2']=dict(rows=len(rows),combined_seed=[op for op,_,_ in faults])
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 if __name__=='__main__': main()

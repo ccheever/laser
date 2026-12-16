@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/account_origin.rs,286,src,partial,2,transport.lsrk,Request carrier decision only
+apple/tool/src/build/account_origin.rs,286,src,partial,1,transport.lsrk account.lsrk assets.lsrk startup.lsrk link.lsrk,K record and selection over provider replies. Linked checks pending.
 apple/tool/src/build/account_origin_tests.rs,572,test,untouched,0,,Pending
-apple/tool/src/build/origin.rs,216,src,untouched,0,,Pending
-apple/tool/src/build/origin_product.rs,376,src,untouched,0,,Pending
+apple/tool/src/build/origin.rs,216,src,partial,1,dispatch.lsrk,K admission and UTF-8 bounds. Provider integration pending.
+apple/tool/src/build/origin_product.rs,376,src,partial,1,product.lsrk assets.lsrk startup.lsrk link.lsrk,K recipes and Swift emission. Host effects pending.
 apple/tool/src/build/origin_product_tests.rs,954,test,untouched,0,,Pending
 apple/tool/src/build/origin_tests.rs,656,test,untouched,0,,Pending
 apple/tool/tests/account_origin.rs,126,test,untouched,0,,Pending

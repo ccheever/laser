@@ -1,0 +1,114 @@
+use super::origin_k as k;
+
+fn facts(plan:&exact_plan::Plan)->u32 {
+    use crate::selection;
+    use exact_plan::EventKind;
+    let loans=[
+        swift_hooks::needs_gesture_bridge(plan),swift_hooks::plan_uses_gesture_commits(plan),
+        selection::native(plan,"Image"),selection::native(plan,"Svg"),selection::alerts(plan),
+        exact_core_plan::dialog_commands_required(plan),exact_core_plan::back_guards_required(plan),
+        selection::field_submit(plan),selection::separator_keys(plan),selection::field_handles(plan,EventKind::Key),
+        selection::field_completion(plan),selection::field_policy(plan),
+        plan.handlers.iter().any(|h|h.event==EventKind::Hover),
+    ];
+    loans.into_iter().enumerate().fold(0,|mask,(i,b)|mask|((b as u32)<<i))
+}
+
+pub(super) fn record(auth:&contract::AuthManifest,kept:&[String])->std::result::Result<String,String>{
+    let mut data=Vec::new();
+    let mut cuts=vec![0];
+    for field in [&auth.issuer,&auth.authorization_endpoint,&auth.token_endpoint,&auth.client_id,&auth.callback,&auth.secret]
+        .into_iter().chain(&auth.scopes).chain(kept) {
+        data.extend_from_slice(field.as_bytes());
+        cuts.push(u32::try_from(data.len()).unwrap());
+    }
+    let emit=|dst:&mut[u8]| k::at_origin_record(&data,&cuts,auth.scopes.len().try_into().unwrap(),dst);
+    if emit(&mut []).unwrap()==-9223372036854775806 {
+        return Err(k::text(|b|k::at_origin_account_message(6,0,b"",b"",b)));
+    }
+    Ok(k::text(emit))
+}
+
+#[cfg(test)]
+pub(super) fn unsupported(plan:&exact_plan::Plan)->Vec<&'static str>{
+    let mask=k::at_origin_unsupported(facts(plan),false).unwrap();
+    let labels=["gestures, drag handles or reorder lists", "images", "vector drawings (`svg`)", "alerts, dialogs or back guards", "a field's `submit` handler", "a separator's `keydown` handler", "a field's `key` handler", "a field with both `input` and `change`", "a field other than `value` with one `input`", "a `hover` handler", "bundled `app.ibc`"];
+    (0..10).map(|i|k::text(|b|k::at_origin_lacking(mask&(1<<i),b))).filter(|s|!s.is_empty()).map(|s|labels.into_iter().find(|v|*v==s).unwrap()).collect()
+}
+
+#[cfg(test)]
+pub(super) fn select(manifest:std::result::Result<contract::Manifest,String>, kept:&[String], plan:&CollectionPlan)
+    ->std::result::Result<Option<String>,String>{ select_in(manifest,kept,plan,false) }
+
+pub(super) fn select_in(manifest:std::result::Result<contract::Manifest,String>, kept:&[String], plan:&CollectionPlan, ibc:bool)
+    ->std::result::Result<Option<String>,String>{
+    let partition=plan.account_partition().is_some();
+    if k::at_origin_select_in(partition,0,0).unwrap()==0{return Ok(None)}
+    let (status,auth,why)=match manifest {
+        Err(e)=>(1,None,e),
+        Ok(m)=>match m.auth(){
+            Err(e)=>(2,None,e),Ok(None)=>(3,None,String::new()),Ok(Some(a))=>(0,Some(a),String::new()),
+        }
+    };
+    let mask=if auth.is_some(){k::at_origin_unsupported(facts(plan.plan()),ibc).unwrap()}else{0};
+    let code=k::at_origin_select_in(partition,status,mask).unwrap();
+    match code {
+        1=>record(&auth.unwrap(),kept).map(Some),
+        _=>Err(k::text(|b|k::at_origin_account_message(code,mask,plan.declaration().name.as_bytes(),why.as_bytes(),b))),
+    }
+}
+
+pub fn selected(dir:&Path)->std::result::Result<Option<String>,String>{
+    let mut compiled=None;
+    let mut kept=Vec::new();
+    let mut manifest=None;
+    let mut carrier=false;
+    let mut state=0;
+    let mut code=0;
+    loop {
+        state=k::at_selected(state,code).unwrap();
+        match state {
+            0=>return Ok(None),
+            1=>match contract::compile_path_ported_for_target(&dir.join("app.contract"),"ios"){
+                Err(e)=>return Err(format!("{e:?}")),
+                Ok(contract::PortCompiled::Ordinary(..))=>code=0,
+                Ok(contract::PortCompiled::Collection(c))=>{compiled=Some(c);code=1;}
+            },
+            2=>kept=contract::kept_secret_names(dir),
+            3=>manifest=Some(contract::Manifest::read(dir)),
+            4=>carrier=dir.join("app.ibc").is_file(),
+            5=>return select_in(manifest.unwrap(),&kept,&compiled.unwrap().plan,carrier),
+            _=>unreachable!(),
+        }
+    }
+}
+
+pub(super) fn archive(target:&str)->Result<PathBuf>{delivery::build_archive(&root(),target,&k::asset(8))}
+pub(super) fn link(args:&mut Vec<String>,auth:bool,origin:Option<&origin::Origin>,simulator:bool)->Result<()>{
+    let argv=k::words(k::text(|b|k::at_origin_auth_link(origin.is_some_and(|o|o.account.is_some()),b)));
+    if argv.is_empty(){return super::auth::link(args,auth,simulator)}
+    args.extend(argv);
+    Ok(())
+}
+pub(super) fn transport(enabled:bool, origin:Option<&origin::Origin>)->bool{
+    k::at_origin_transport(enabled,origin.is_some_and(|o|o.account.is_some())).unwrap()
+}
+
+pub(super) fn entitle(args:&mut Vec<String>,bundle:&Path,id:&str)->Result<()>{
+    let parent=bundle.parent();
+    let mut op=k::at_origin_entitle(0,id.as_bytes(),parent.is_some(),false).unwrap();
+    if op!=1{return Err(k::text(|b|k::at_origin_entitlement(op,id.as_bytes(),b"",b"",b)).into())}
+    let file=|part|parent.unwrap().join(k::text(|b|k::at_origin_entitlement(part,id.as_bytes(),b"",b"",b)));
+    let (xml,der)=(file(7),file(8));
+    let part=|op|k::text(|b|k::at_origin_entitlement(op,id.as_bytes(),xml.to_string_lossy().as_bytes(),der.to_string_lossy().as_bytes(),b));
+    loop {
+        let result:Result<()>=match op {
+            1=>fs::write(&xml,part(op)).map_err(|e|format!("{}: {e}",xml.display()).into()),
+            2=>{let parts=k::words(part(op));run(&parts[0],&parts[1..]).map(drop)},
+            3=>{args.extend(k::words(part(op)));return Ok(())},
+            _=>unreachable!(),
+        };
+        op=k::at_origin_entitle(op,id.as_bytes(),true,result.is_err()).unwrap();
+        result?;
+    }
+}
