@@ -17,23 +17,25 @@ The ledgers report 2 complete sources, 28 partial sources, 2 replayed test files
 
 ## Current integrated checkpoint
 
-On compiler `335a4d45` the [inventory](SEAMS.tsv) ranks outstanding shared work by Rust lines at the start of this pass. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The [K page loan](shared/loan.lsrk) allowed the 82-line paged_cursor.rs to join present_work.rs as complete. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
+On compiler `3214567e` the [inventory](SEAMS.tsv) ranks shared work by Rust lines. The store inventory uses the original file lengths. Waiting paths for other crates come from their requests at 03cc742837. Waiting sets overlap. [Exports](EXPORTS.md) gives the contracts. [Requests to game/data](NEEDS.md) cover types that belong to the dependency. The [K page loan](shared/loan.lsrk) allowed the 82-line paged_cursor.rs to join present_work.rs as complete. This includes the cursor's lazy write, span validation and marks. The underlying PagedVec still uses Rust for generic leaf storage, allocation and the typed borrow at the ABI.
 
 | Check | Result |
 |---|---|
 | Portable replay | 6,808 vectors across 55 families with 55 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 84 main, 36 bounded and 11 shared client entries |
+| Optimized native, sanitizers and Pilot | 84 main, 36 bounded and 14 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 120 exports including 29 dynamic owner tests, plus 39 record round trips and 11 shared client tests |
+| Wasm in Node | 120 exports including 29 dynamic owner tests, plus 39 record round trips and 14 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 290 targeted K mutations, 128 skipped calls and 7 replaced results detected |
+| Deliberate faults | 290 targeted K mutations, 128 skipped calls and 8 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 497 declarations with 24 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 502 declarations with 25 imports. Lean approved 518 of 711 sites in that entry and 458 of 616 on portable native, 458 of 616 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.27% and a Rust repeat change of -0.53%. Peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -18.52% and a Rust repeat change of -0.80%. Peak RSS was 1,982,464 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-The first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
+On Update 7, `npm run check` passed in 30.34 seconds. All seven budget categories, 22 cap tests, issue format and 2,305 references in 337 LLP documents passed with no unchecked references.
+
+On Update 6 the first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
 
 ## Consumer publication
 
@@ -48,11 +50,17 @@ The six requests cover 25 distinct game/core paths. Their line counts come from 
 | `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,222 |
 | `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,162 |
 
-The full store rerun included 20 consumer tests. Four more checks were added during the run. The expanded [consumer graph](shared/core/evidence.json) was then verified separately with `./check.sh providers` and passed 24 tests on each of optimized native, ASan/UBSan, Pilot and freestanding Wasm. It includes a single restore, lookup, mark scan, query and work-accounting scenario using all six modules. The graph also compares bank epochs, restore charges, canonical row hashes, sparse stamps, dense runs, all 77 fault controls and the presentation snapshot against the existing store entry points. The [stock Rust oracle](oracle/clients.rs) supplied order-sensitive results for 204 edits and 1,128 planned or committed reads across 12 epochs, plus 3,840 typed decodes. The map uses projected ordered keys, immutable key bytes and versioned value handles. Registered compound payloads require their owner’s decoder. A host visitor that can unwind can use the detached read path. A live mutable foreign callback still needs a host scope guard.
+The [consumer graph](shared/core/evidence.json) passed all 24 tests on each of optimized native, ASan/UBSan, Pilot and freestanding Wasm. It includes a single restore, lookup, mark scan, query and work-accounting scenario using all six modules. The graph also compares bank epochs, restore charges, canonical row hashes, sparse stamps, dense runs, all 77 fault controls and the presentation snapshot against the existing store entry points. The [stock Rust oracle](oracle/clients.rs) supplied order-sensitive results for 204 edits and 1,128 planned or committed reads across 12 epochs, plus 3,840 typed decodes. The map uses projected ordered keys, immutable key bytes and versioned value handles. Registered compound payloads require their owner’s decoder. A host visitor that can unwind can use the detached read path. A live mutable foreign callback still needs a host scope guard.
 
 The [provider mutation audit](shared/core/mutations.json) seeded 40 changes per implementation. The initial clients rejected 198 of 240. Additional boundary tests rejected 39 more on isolated reruns of surviving changes. The [three remaining cases](mutation-survivors.tsv) cover two equivalent bounds and a redundant break in a failed read batch. The last can change temporary work before rollback. No store coverage row was promoted by the consumer graph.
 
-The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. Among the 60 store interfaces in SEAMS.tsv, two are adopted, one is published and 57 remain open. The new complete store row in this pass is paged_cursor.rs at 82 lines. The two completed sources together hold 182 lines.
+The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. Among the 60 store interfaces in SEAMS.tsv, two are adopted, two are published and 56 remain open. The completed paged_cursor.rs accounts for 82 lines. The two completed sources together hold 182 lines.
+
+### Component::LISTED for game/render-core
+
+[shared/listed.lsrk](shared/listed.lsrk) supplies the registered witness and listed query requested for the 16 lines of game/render-core/src/looks.rs. The [import instructions](EXPORTS.md#componentlisted-for-gamerender-core) identify the single file to vendor. The Rust observer matched the list, id, class and index of Place to the test declaration. The store ABI now delegates its list lookup to this provider. An omitted call and an incorrect returned answer each failed the existing tools test. The store retains Rust TypeId and the typed marker. The render crate owns downstream adoption.
+
+All three new K tests passed on optimized native, ASan/UBSan, Pilot and Wasm. The [seeded checks](shared/mutations.json) caught 40/40 edits to the provider. The initial component sweep caught 37/40. Two stronger replay checks raised that to 39/40 with no timeouts. The remaining repeated read preserves the observed values after an early failure. See [mutation-survivors.tsv](mutation-survivors.tsv). The [proof comparison](BLOCKERS.md#fewer-proofs-in-the-root-after-moving-list-lookup) accounts for the five approvals and two residual checks that moved into the provider.
 
 ## Results by group
 
@@ -69,7 +77,7 @@ All eight groups remain assigned to the lead. Each has passed its integrated che
 | [query](query/coverage.csv) | 3 of 6 | 5 | 281 | 8 |
 | [paged](paged/coverage.csv) | 3 of 8 | 6 | 1,997 | 10 |
 
-Store and save both exercise the same 316 allocator vectors. The integrated totals count that family once. The group tables count portable families separately from native owner checks. The shared build also verifies the three files copied from base snapshot 006 against their published bytes before running the checks.
+Store and save both exercise the same 316 allocator vectors. The integrated totals count that family once. The group tables count portable families separately from native owner checks. The three vendored files from snapshot 006 also match the latest base snapshot, 007, byte for byte.
 
 ## Earlier coordinated port
 
