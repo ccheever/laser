@@ -590,3 +590,33 @@ The consumer log collector accepted these counts and the ledger
 rejoined 152 K sources. Controls, operand, error and action counts
 are unchanged from ed81f7fca5. These comparisons cover the fields
 selected in oracle/source.rs and the first diagnostic on rejection.
+
+## Route, resource, source and region additions
+
+Through 466fea2ea1 the reader consumes route tables, resource clauses
+and typed sources. Use the vendor script to pick up source_routes,
+source_resources and source_endpoints. The source_lines map in
+SEAMS.tsv remains the parser's input line index. In the 104-file
+Wasm sample, larger test loans left 26 pending declarations. The
+first pending heads were 13 components, five keyframes, four styles,
+three collections and one function. See research.md. Keep the
+separate compiled document and source-generation checks.
+
+Use cs_expand_checked_regions for the instance behind a conditional
+or keyed loop tag. It has a final empty edit Arena[u32]. Read index
+tag minus one only on success. A route table is now readable but
+its expansion still returns 4. Pending lifting, slot projection
+and capture across a loop binder must not silently publish an
+expanded component. Keep the earlier calls and layouts intact.
+
+## Consumer checks through 466fea2ea1
+
+The seven source tests passed on all three execution paths. The
+release replay now requires at least 339 source projections and
+394 native results, including seven region comparisons. Keep the
+host counts in oracle/evidence.py and oracle/source_native.rs in
+sync with the JS driver. All nine reductions and the single-byte
+negative trace were rejected in scratch/fresh/log-audit. The
+published layouts and signatures stayed stable through this update.
+The separate 152-source ledger check passed. A current combined
+evidence.json is still missing, as described above.

@@ -2172,3 +2172,50 @@ disabled lines, duplicate names, unsupported profiles, empty blocks
 and inferred resource shapes on both sides of their declaration.
 The source_lines seam for parser and migration is about the line
 index of the entire input. It stays open independently of SourceLine.
+
+## Caller capacity on the larger files
+
+Repeated the larger sample with the same production sources as
+466fea2ea1. The experimental Wasm probe in scratch/fresh/wider
+moves 15 fixed test arrays into editable caller slices. With
+16,384 elements each, 75 results matched, three needed more room
+and 26 reported a pending production. max.js additionally lends
+65,536 elements each for raw, tokens, rows, cells, dst and payload
+and 60,000 normalization scratch words. Two runs produced the same
+log. All 104 input paths and byte strings were checked against
+every .contract file under the pinned contract tree strictly over
+480 and under 3,584 bytes. All completed projections matched Rust.
+These are exploratory Wasm results, separate from the release
+native replay. The 26 pending files returned status 4.
+
+| First pending declaration | Files |
+|---|---:|
+| Component | 13 |
+| Keyframes | 5 |
+| Style | 4 |
+| Collection | 3 |
+| Function | 1 |
+
+A pending declaration identifies where the reader stopped. It does
+not count further unsupported declarations in the same file.
+
+## Release replay through 466fea2ea1
+
+On compiler 3214567e and Exact3 fa6a2bcc the shared/source-check.sh
+run in scratch/fresh/source9.log passed 7/7 tests on optimized
+native, ASan/UBSan and Pilot. Both release builds reported 7,580
+of 11,254 sites Lean certified. The fail-closed mask retained the
+runtime checks. The builds reported 1,628 checks elided and 3,597
+emitted. The Wasm probe was 907,329 bytes.
+
+The 339 source projections plus six refusal and component checks,
+six expansion controls, 14 operand paths, six ordered errors, 16
+action and hygiene checks and seven region cases gave 394 results.
+The native replay matched the Wasm status, all 36 summary words
+and all 1,024 output bytes each time. The consumer log audit in
+scratch/fresh/log-audit accepted the complete logs, including 19
+equality probes and five expanded handle probes. It refused all
+nine independently shortened source counts. In a separate trace
+copy one flipped final bit was detected at case 393, output byte
+1023, mode 22. The 152-source ledger agreed with the README.
+No group or caller rows were promoted for these focused checks.
