@@ -225,3 +225,46 @@ One survivor computes zero from a zero-sized basis. The other maps
 the legacy -1 return through the following length conversion to
 the same unsigned sentinel. The direct negative runs use the
 lead's refusal checker with separate controls for each nested fixture.
+
+## Joined replay and standalone build
+
+[observed] The lead's KS_JOINED_CHECK entry in a scratch copy ran
+the same replay bytes as the full check. It passed 152 cases on
+native O3, ASan with UBSan and Pilot. The Wasm negative records
+cover 142 named faults. The fresh three-arm controls caught nine
+dispatch, four borrow, two palette, four render, three nested and
+five grid edits, for 169 named faults in all.
+
+[observed] With RUST_TREE pointing at a nonexistent directory,
+`./check.sh build` produced byte-identical K source, a 1,709,902-byte
+archive and a 1,526,356-byte Wasm library. The native archive SHA-256
+is `5d7d6e665d3ca622dae14157da99fd277b3b3fbc925b3b08d5a30551b97aabde`.
+The Wasm SHA-256 is `944e3fbce6cebaaca96806adac0e24dafdcb18c552bd2098517cc9fa04d4f373`.
+
+[observed] The current stock example emitted 2,329 records and the
+integrated example reproduced them exactly. The grid assertions also
+round trip all six grid fields and reject every shorter prefix of the
+example message. All 152 cases ran in Node on the release replay.
+The stock grammar and projection comparison exercised 1,000,152
+inputs in each of thirteen streams. It also checked 4,515 mask
+replays. The Rust UTF-8 conversion excluded 128 malformed byte strings
+before comparison. These do not count as K test cases.
+
+## Current integration result
+
+[observed] The [group evidence](evidence.json) was produced on the
+merged 6af607bf61 integration base with compiler 3214567e and rustc
+1.100.1. Lean approved 9,388 sites on each target and left 4,213
+runtime checks. Stock and integrated builds each passed 153 style
+tests and 30 tests in exact-svg-file. Their integrated traces
+contain 47 and 9 distinct rows bindings respectively. The broader
+oracle and constant generator exposed 71 individual omissions and
+71 answer substitutions. A different byte stream or a failed
+assertion refuses a control. The substitution preserves the actual
+K buffer edits. The complete run reported zero failures.
+
+[design] The four CSS functions now publish K-selected bytes or an
+index into static strings projected from K. The provider lends a
+registered tree or the already authored comparison text. It still
+owns the lifetime of those inputs. The CSS adapter converts unit
+tags, lends buffers and returns the successful output.
