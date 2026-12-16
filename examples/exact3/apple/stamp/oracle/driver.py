@@ -19,8 +19,9 @@ if mode!='replay':
 evidence=dict(compiler=env['K_PIN'],reference=env['EXACT3_PIN'],host=platform.platform(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),checks=[])
 if mode=='check':
-    from mutation_inputs import verify
+    from mutation_inputs import verify, verify_loans
     evidence['mutation_history']=verify(root,env['K_PIN'])
+    evidence['loan_mutation_history']=verify_loans(root,env['K_PIN'])
 snapshots=sorted((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
 assert snapshots  # check.sh verifies file contents against the newest published snapshot.
 evidence['base']=dict(snapshot=snapshots[-1].name,files=sorted(p.name for p in (root/'vendor/base').glob('*.lsrk')))
@@ -75,6 +76,9 @@ run('rustc','--edition=2021','--crate-name','ast','--crate-type=rlib',work/'watc
 evidence['checks'].append(dict(rung=1,command='laser build ast.lsrk --release --lean --emit-abi . --static-lib libast.a',libraries=1))
 if mode=='build':
     sys.exit()
+if mode=='check':
+    from loan_check import check_loans, compare_loans
+    evidence['shared']=check_loans(root,work)
 if mode!='portable':
     rust=Path(env['RUST_TREE']).resolve()
     env['AST_CASES']=str(rust/'apple/stamp/tests/stamp_tests.rs')
@@ -124,6 +128,8 @@ if mode!='portable':
         return libs,deps
     exe=work/'harvest'
     rust_libs,rust_deps=link(artifacts,exe)
+    if mode=='check':
+        evidence['shared']['rust_comparisons']=compare_loans(root,work,rust_deps,run)
     if mode=='bench':
         import resource
         pairs=[]

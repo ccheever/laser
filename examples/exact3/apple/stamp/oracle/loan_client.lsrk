@@ -1,0 +1,231 @@
+from "stamp_loans.lsrk" import AstStampSpan, AstSdkTarget, AstHostPartPin, AstPlanFormatContract, AstSdkMetadata, AstHostTemplate, AstHostPackManifest, AstStampRequest, AstStampError
+from "stamp_loans.lsrk" import ast_stamp_none, ast_stamp_absent, ast_stamp_fits, ast_stamp_sdk, ast_stamp_label, ast_stamp_pin, ast_stamp_find_pin, ast_stamp_manifest, ast_stamp_select, ast_stamp_request, ast_stamp_request_valid, ast_stamp_options, ast_stamp_error, ast_stamp_error_reason, ast_stamp_error_display
+
+fn span(start,length: u32) -> AstStampSpan:
+	return AstStampSpan(start:,length:)
+
+fn row(id: AstStampSpan) -> AstHostTemplate:
+	let empty=span(start: 0,length: 0)
+	let none=ast_stamp_none()
+	return AstHostTemplate(id:,flavor: empty,engine: empty,style_column: empty,bundle_dir: empty,executable_name: empty,executable_sha256: empty,host_bytes: 4294967297,core_admission_digest: none,surface_set: 7,required_privacy_apis: empty,ledger_path: none,symbols_id: none)
+
+fn manifest(target,hosts: AstStampSpan) -> AstHostPackManifest:
+	let a=span(start: 0,length: 0)
+	let c=AstPlanFormatContract(format_version: 7,core_digest: a,admitted_tables_mask: a,optional_table_digests: a)
+	let m=AstSdkMetadata(name: a,build: a,platform_name: a,platform_version: a,minimum_os_version: a,xcode: a,xcode_build: a)
+	return ast_stamp_manifest(schema_version: 1,commit: a,target:,plan_format_version: 7,plan_format_contract: c,kernel_schema_digest: a,sdk: m,hosts:)
+
+@export_abi
+pub fn test_ast_loan_span() -> bool:
+	let max: u32=4294967295
+	if not ast_stamp_absent(ast_stamp_none()) or ast_stamp_absent(span(start: max,length: 0)) or ast_stamp_absent(span(start: 0,length: max)): return false
+	if ast_stamp_fits(span: ast_stamp_none(),limit: max): return false
+	if not ast_stamp_fits(span: span(start: max,length: 0),limit: max) or not ast_stamp_fits(span: span(start: 0,length: max),limit: max): return false
+	if ast_stamp_fits(span: span(start: max,length: 1),limit: max) or ast_stamp_fits(span: span(start: 4,length: 0),limit: 3): return false
+	return ast_stamp_fits(span: span(start: 2,length: 1),limit: 3) and not ast_stamp_fits(span: span(start: 2,length: 2),limit: 3)
+
+@export_abi
+pub fn test_ast_loan_sdk() -> bool:
+	facets fuel
+	let invalid=ast_stamp_sdk(3)
+	if invalid.kind!=0 or ast_stamp_sdk(0).kind!=0: return false
+	if ast_stamp_label(sdk: invalid,field: 0)!=4294967295: return false
+	for i in 0..<3:
+		if ast_stamp_label(sdk: ast_stamp_sdk(1),field: i)!=i*2: return false
+		if ast_stamp_label(sdk: ast_stamp_sdk(2),field: i)!=i*2+1: return false
+	return ast_stamp_label(sdk: ast_stamp_sdk(2),field: 3)==4294967295
+
+@export_abi
+pub fn test_ast_loan_pins() -> bool:
+	facets fuel
+	let pool: Slice[u8]=b"ios-sim-hostios-dev-hostsha"
+	let device=ast_stamp_sdk(1)
+	let sim=ast_stamp_sdk(2)
+	var pins: FixedArray[AstHostPartPin,3]=fixed_new()
+	pins[0]=ast_stamp_pin(part: span(start: 0,length: 12),sha256: span(start: 24,length: 3),archive_bytes: 4294967297)
+	pins[1]=ast_stamp_pin(part: span(start: 12,length: 12),sha256: span(start: 24,length: 3),archive_bytes: 18446744073709551615)
+	pins[2]=pins[1]
+	if ast_stamp_find_pin(sdk: device,pool:,pins: pins.as_slice())!=1: return false
+	if ast_stamp_find_pin(sdk: sim,pool:,pins: pins.as_slice())!=0: return false
+	let first=pins[0]
+	let second=pins[1]
+	if first.archive_bytes!=4294967297 or second.archive_bytes!=18446744073709551615: return false
+	if second.sha256.start!=24 or second.sha256.length!=3: return false
+	var one: FixedArray[AstHostPartPin,1]=fixed_new()
+	one[0]=first
+	if ast_stamp_find_pin(sdk: device,pool:,pins: one.as_slice())!=-1: return false
+	if ast_stamp_find_pin(sdk: ast_stamp_sdk(9),pool:,pins: pins.as_slice())!=-2: return false
+	if ast_stamp_find_pin(sdk: sim,pool: pool.take(26),pins: pins.as_slice())!=-2: return false
+	return ast_stamp_find_pin(sdk: device,pool: pool.take(11),pins: pins.as_slice())==-2
+
+@export_abi
+pub fn test_ast_loan_manifest() -> bool:
+	facets fuel
+	let pool: Slice[u8]=b"aarch64-apple-ios-simdev-simdev-device"
+	let device=ast_stamp_sdk(1)
+	let sim=ast_stamp_sdk(2)
+	var rows: FixedArray[AstHostTemplate,3]=fixed_new()
+	rows[0]=row(span(start: 28,length: 10))
+	rows[1]=row(span(start: 21,length: 7))
+	rows[2]=row(span(start: 28,length: 10))
+	var pack=manifest(target: span(start: 0,length: 17),hosts: span(start: 1,length: 2))
+	if pack.schema_version!=1 or pack.plan_format_version!=7 or pack.plan_format_contract.format_version!=7: return false
+	if ast_stamp_select(pack:,sdk: device,pool:,templates: rows.as_slice())!=2: return false
+	if ast_stamp_select(pack:,sdk: sim,pool:,templates: rows.as_slice())!=-2: return false
+	pack.hosts=span(start: 1,length: 1)
+	if ast_stamp_select(pack:,sdk: device,pool:,templates: rows.as_slice())!=1: return false
+	pack.target=span(start: 0,length: 21)
+	pack.hosts=span(start: 0,length: 3)
+	if ast_stamp_select(pack:,sdk: sim,pool:,templates: rows.as_slice())!=1: return false
+	if ast_stamp_select(pack:,sdk: ast_stamp_sdk(0),pool:,templates: rows.as_slice())!=-3: return false
+	if ast_stamp_select(pack:,sdk: sim,pool: pool.take(20),templates: rows.as_slice())!=-3: return false
+	pack.hosts=span(start: 3,length: 0)
+	if ast_stamp_select(pack:,sdk: sim,pool:,templates: rows.as_slice())!=-1: return false
+	if ast_stamp_select(pack:,sdk: device,pool:,templates: rows.as_slice())!=-2: return false
+	pack.hosts=span(start: 2,length: 2)
+	if ast_stamp_select(pack:,sdk: sim,pool:,templates: rows.as_slice())!=-3: return false
+	pack.hosts=span(start: 2,length: 1)
+	return ast_stamp_select(pack:,sdk: sim,pool: pool.take(37),templates: rows.as_slice())==-3
+
+@export_abi
+pub fn test_ast_loan_request() -> bool:
+	let none=ast_stamp_none()
+	let empty=span(start: 9,length: 0)
+	let bad=span(start: 9,length: 1)
+	var r=ast_stamp_request(app_dir: span(start: 0,length: 3),host_pack_dir: span(start: 3,length: 2),out_dir: span(start: 5,length: 4),sdk: ast_stamp_sdk(2),host_target: 3,host_env: 15)
+	if not ast_stamp_request_valid(request: r,bytes: 9,pins: 0) or r.part_pin!=4294967295: return false
+	if r.app_dir.length!=3 or r.host_pack_dir.start!=3 or r.out_dir.start!=5 or r.sdk.kind!=2: return false
+	if r.host_env!=15 or r.host_target!=3 or r.allow_unpinned_host_pack!=0: return false
+	if not ast_stamp_options(edit request: r,expected_commit: empty,allow_unpinned: true,bundle_id: span(start: 1,length: 3),version: span(start: 3,length: 1),build_number: none,part_pin: 1,bytes: 9,pins: 2): return false
+	if r.expected_commit.start!=9 or ast_stamp_absent(r.expected_commit) or r.bundle_id_override.start!=1 or r.version_override.start!=3: return false
+	if not ast_stamp_absent(r.build_number_override) or r.part_pin!=1 or r.allow_unpinned_host_pack!=1: return false
+	if ast_stamp_options(edit request: r,expected_commit: none,allow_unpinned: false,bundle_id: none,version: none,build_number: bad,part_pin: 0,bytes: 9,pins: 2): return false
+	if r.part_pin!=1 or r.allow_unpinned_host_pack!=1 or r.expected_commit.start!=9: return false
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 1): return false
+	if not ast_stamp_options(edit request: r,expected_commit: none,allow_unpinned: false,bundle_id: none,version: none,build_number: empty,part_pin: 4294967295,bytes: 9,pins: 0): return false
+	if r.allow_unpinned_host_pack!=0 or r.part_pin!=4294967295 or ast_stamp_absent(r.build_number_override): return false
+	r.app_dir=bad
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 0): return false
+	r.app_dir=empty
+	r.host_pack_dir=bad
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 0): return false
+	r.host_pack_dir=empty
+	r.out_dir=bad
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 0): return false
+	r.out_dir=empty
+	r.host_target=4
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 0): return false
+	r.host_target=0
+	r.host_env=16
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 0): return false
+	r.host_env=0
+	r.allow_unpinned_host_pack=2
+	if ast_stamp_request_valid(request: r,bytes: 9,pins: 0): return false
+	r.allow_unpinned_host_pack=1
+	r.sdk=ast_stamp_sdk(0)
+	return not ast_stamp_request_valid(request: r,bytes: 9,pins: 0)
+
+@export_abi
+pub fn test_ast_loan_error() -> bool:
+	facets fuel
+	let pool: Slice[u8]=b"stamp.compile-failedstamp.signingbad"
+	let msg=span(start: 33,length: 3)
+	let compile=ast_stamp_error(code: span(start: 0,length: 20),message: msg)
+	let sign=ast_stamp_error(code: span(start: 20,length: 13),message: msg)
+	if ast_stamp_error_reason(error: compile,pool:,phase: 4)!=8 or ast_stamp_error_reason(error: sign,pool:,phase: 6)!=9: return false
+	if ast_stamp_error_reason(error: compile,pool:,phase: 6)!=6 or ast_stamp_error_reason(error: sign,pool:,phase: 4)!=4: return false
+	if ast_stamp_error_reason(error: sign,pool: pool.take(35),phase: 6)!=0: return false
+	if ast_stamp_error_reason(error: ast_stamp_error(code: span(start: 35,length: 2),message: msg),pool:,phase: 4)!=0: return false
+	return ast_stamp_error_reason(error: ast_stamp_error(code: span(start: 20,length: 12),message: span(start: 36,length: 0)),pool:,phase: 6)==6
+
+@export_abi
+pub fn test_ast_loan_display() -> bool:
+	facets fuel
+	let err=ast_stamp_error(code: span(start: 3,length: 13),message: span(start: 0,length: 3))
+	let text: Slice[u8]=b"badstamp.signing"
+	let expected: Slice[u8]=b"stamp.signing: bad"
+	var short: FixedArray[u8,17]=fixed_new()
+	var exact: FixedArray[u8,18]=fixed_new()
+	if ast_stamp_error_display(error: err,pool: text,edit dst: short.as_mut_slice())!=18: return false
+	for i in 0..<17:
+		if short[i]!=0: return false
+	if ast_stamp_error_display(error: err,pool: text.take(15),edit dst: exact.as_mut_slice())!=-1: return false
+	if ast_stamp_error_display(error: err,pool: text,edit dst: exact.as_mut_slice())!=18: return false
+	for i in 0..<18:
+		if exact[i]!=expected[i]: return false
+	let empty=ast_stamp_error(code: span(start: 0,length: 0),message: span(start: 0,length: 0))
+	if ast_stamp_error_display(error: empty,pool: b"",edit dst: exact.as_mut_slice())!=2: return false
+	return exact[0]==58 and exact[1]==32
+
+// Thin projections for the independent Rust comparison. The caller gives
+// byte ranges for the target and up to three consecutive template names.
+@export_abi
+pub fn ast_loan_select_case(tag: u32,pool: Slice[u8],ends: Slice[u32]) -> i64:
+	facets fuel
+	if ends.len<1 or ends.len>4: return -3
+	var rows: FixedArray[AstHostTemplate,3]=fixed_new()
+	for i in 1..<ends.len:
+		if ends[i]<ends[i-1]: return -3
+		rows[i-1]=row(span(start: ends[i-1],length: ends[i]-ends[i-1]))
+	let pack=manifest(target: span(start: 0,length: ends[0]),hosts: span(start: 0,length: ends.len-1))
+	return ast_stamp_select(pack:,sdk: ast_stamp_sdk(tag),pool:,templates: rows.as_slice())
+
+@export_abi
+pub fn ast_loan_error_case(pool: Slice[u8],split,phase: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if split>pool.len: return 0
+	let error=ast_stamp_error(code: span(start: 0,length: split),message: span(start: split,length: pool.len-split))
+	if ast_stamp_error_display(error:,pool:,edit dst:)!=as_i64(dst.len): return 0
+	return ast_stamp_error_reason(error:,pool:,phase:)
+
+@export_abi
+pub fn ast_loan_pin_case(tag,part_len: u32,pool: Slice[u8],size: u64,edit result_size: Slice[u64]) -> bool:
+	facets fuel
+	if part_len>pool.len or result_size.len==0: return false
+	let sdk=ast_stamp_sdk(tag)
+	let part=span(start: 0,length: part_len)
+	let digest=span(start: part_len,length: pool.len-part_len)
+	var pins: FixedArray[AstHostPartPin,1]=fixed_new()
+	pins[0]=ast_stamp_pin(part:,sha256: digest,archive_bytes: size)
+	let index=ast_stamp_find_pin(sdk:,pool:,pins: pins.as_slice())
+	if index<0: return false
+	let path=span(start: 0,length: 0)
+	let none=ast_stamp_none()
+	var r=ast_stamp_request(app_dir: path,host_pack_dir: path,out_dir: path,sdk:,host_target: 2,host_env: 1)
+	if not ast_stamp_options(edit request: r,expected_commit: none,allow_unpinned: false,bundle_id: none,version: none,build_number: none,part_pin: as_u32(index),bytes: pool.len,pins: 1): return false
+	let resolved=pins[r.part_pin]
+	result_size[0]=resolved.archive_bytes
+	return true
+
+@export_abi
+pub fn test_ast_loan_boundaries() -> bool:
+	facets fuel
+	let none=ast_stamp_none()
+	let bad=span(start: 3,length: 1)
+	let path=span(start: 0,length: 3)
+	var r=ast_stamp_request(app_dir: path,host_pack_dir: path,out_dir: path,sdk: ast_stamp_sdk(1),host_target: 0,host_env: 0)
+	if not ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.expected_commit=bad
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.expected_commit=none
+	r.bundle_id_override=bad
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.bundle_id_override=none
+	r.version_override=bad
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.version_override=none
+	r.part_pin=2
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 1): return false
+	let pool: Slice[u8]=b"aarch64-apple-iosdev-devicXdev-device"
+	var rows: FixedArray[AstHostTemplate,2]=fixed_new()
+	rows[0]=row(span(start: 17,length: 10))
+	rows[1]=row(span(start: 27,length: 10))
+	let pack=manifest(target: span(start: 0,length: 17),hosts: span(start: 0,length: 2))
+	if ast_stamp_select(pack:,sdk: ast_stamp_sdk(1),pool:,templates: rows.as_slice())!=1: return false
+	let typo=ast_stamp_error(code: span(start: 0,length: 13),message: path)
+	if ast_stamp_error_reason(error: typo,pool: b"stamp.signinX",phase: 6)!=6: return false
+	var buf: FixedArray[u8,8]=fixed_new()
+	let err=ast_stamp_error(code: path,message: bad)
+	if ast_stamp_error_display(error: err,pool: b"abc",edit dst: buf.as_mut_slice())!=-1: return false
+	if ast_stamp_error_display(error: err,pool: b"abcd",edit dst: buf.as_mut_slice())!=6: return false
+	return buf[0]==97 and buf[5]==100 and buf[6]==0

@@ -59,3 +59,29 @@ def verify(root, compiler):
     return dict(samples=len(samples),modules=len(pins),pins=history,
                 current_compiler=compiler,manifest_sha256=digest((root/'oracle/mutation-inputs.json').read_bytes()),
                 scope='Historical sweeps. No current sweep claimed for changed peers or compiler.')
+
+
+def loan_inputs(root, initial_lines):
+    paths = ['shared/stamp_loans.lsrk', 'oracle/loan_client.lsrk', 'oracle/loan_check.py',
+             'oracle/run.js', 'oracle/loan-mutations.tsv']
+    inputs = {name: digest((root / name).read_bytes()) for name in paths}
+    client = (root / 'oracle/loan_client.lsrk').read_bytes().splitlines(keepends=True)
+    inputs['initial_client'] = digest(b''.join(client[:initial_lines]))
+    return inputs
+
+
+def verify_loans(root, compiler):
+    # The first sweep used the client up to the appended boundary test.
+    # Keep the initial verdicts intact and track the exact survivor separately.
+    manifest = json.loads((root / 'oracle/loan-inputs.json').read_text())
+    assert manifest['inputs'] == loan_inputs(root, manifest['initial_lines'])
+    with (root / 'oracle/loan-mutations.tsv').open() as f:
+        rows = list(csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE))
+    assert len(rows) == 40 and sum(r['result'] == 'refused' for r in rows) == 39
+    survivor, = [r for r in rows if r['result'] == 'SURVIVED']
+    assert (survivor['line'], survivor['was'], survivor['became']) == ('157', 'or', 'and')
+    source = (root / 'shared/stamp_loans.lsrk').read_text().splitlines()
+    assert source[156].strip() == survivor['source']
+    return dict(samples=len(rows), first_refused=39, replay=manifest['replay'],
+                compiler=manifest['compiler'], current_compiler=compiler,
+                manifest_sha256=digest((root / 'oracle/loan-inputs.json').read_bytes()))
