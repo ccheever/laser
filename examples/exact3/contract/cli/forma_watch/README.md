@@ -32,3 +32,43 @@ Names describe the target. See coverage.csv and NOTES.md for implemented
 boundaries. All unported operations remain with Rust. The five integration
 files stay unchanged in Rust. Use RUST_TREE pointing at the pinned workspace
 and run ./check.sh with the lane tools and caches exported.
+
+## Running and current limits
+
+From the group directory run `./check.sh` for the full gate. The script
+uses LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN and RUST_TREE. In this lane it defaults RUST_TREE to the
+disposable reference. All builds go in scratch, including the isolated
+copy of Contract used for stock and adapter measurements. The original
+test inputs, assertions and filters are unchanged. A comparison runs the
+nine private tests and all five assigned integration files, then the
+full Contract and exact-agent-mcp suites. New failures are errors. An
+existing stock failure still prevents a claim that the suite passes.
+
+* `./check.sh --k-only` builds the joined library, replays fixed vectors
+  and checks Wasm without reading the Rust workspace.
+* `./check.sh core` also compares the original Rust methods with K,
+  writing core.json in the forma-watch build directory.
+* `./check.sh bench` prints optimized Rust, K and repeated Rust times in
+  nanoseconds for each rotated triple. See research.md for interpretation.
+* `python3 -Bu oracle/sweep.py checker names walk scrub retention fingerprint`
+  runs only the mutation stage with the lane environment active. The
+  compiler, staged code, tests and replay command determine cache reuse.
+
+K implements the interned verdict cache, file observation decisions,
+SHA-256, fact and fingerprint lines, directory identity and order, slot
+name scanning, retention classification, stale and touched sets, and
+write-check dispatch. Rust still owns the server, channels, job payloads,
+value interning, filesystem calls and path conversions, graph and
+compilation, structured design serialization, the actual plans, retained
+snapshot values and reply JSON. The local experiment leaves shipping
+Rust in place. The status of each row and the last completed gates are
+in coverage.csv and REPORT.md.
+
+Scaffolding comprises 222 Rust oracle lines, 285 Rust adapter lines
+under oracle/adapter, Python staging and check code, and the Wasm
+driver. It receives no port credit. The producer's request shims are
+read from forma_edit at build time. Generated FFI and test files are
+build output. The standalone private-method probes use verbatim source
+ranges because the CLI methods are private to a binary. The Cargo suites
+are the crate-level oracle. The reference and adapters run sequentially.

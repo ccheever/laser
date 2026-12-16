@@ -46,3 +46,20 @@ Around 20:09 Pacific new native processes including a dependent test,
 two K test arms and clang all stopped advancing concurrently. A separate
 `node --version` was also pending. No evidence of a K source failure
 from that stall. Any timed out sweep needs a fresh run.
+
+The subsequent replay exited 1 with test statuses `invalidated` after the
+300-second native timeout. The optimized Rust suite reached the dependent
+eval test and printed `test seeded_eval_harness_verifies_workflow_and_byte_budgets has been running for over 60 seconds`.
+Its manifest subprocess, the second native test compile and npm still
+showed no progress after several minutes. The lane stopped those runs by
+PID. Fresh `laser --version` and `rustc --version` probes also timed out.
+The interrupted scrub sweep has no valid result. Do not count the stalled
+executables as rejected mutations. The updated walk needs a new sweep.
+
+## Friction with capacity proofs
+
+Moving the key and line bounds to a shared scalar capacity check made
+u32::MAX and the next byte testable without a 4 GiB fixture. Lean totals
+went from 665/1052 to 662/1049. Both builds retained 387 runtime sites.
+The three-site difference accompanied a source change. No proof bypass
+was used. Preserve the checked conversion and runtime checks.

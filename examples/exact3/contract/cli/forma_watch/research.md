@@ -82,3 +82,37 @@ and request modules from forma_edit, using its window helper and adapter.
 Those sources belong to their producer. No K parser or complete graph
 has been copied into this group. Tests that need those results consume
 the existing Rust producers as stand-ins.
+
+## Evidence limits and next comparison
+
+[observed] See [evidence.json](evidence.json) for the boundary between
+the last full replay and the capacity refactor. The refactor lets a
+scalar test cover 4294967295 and 4294967296. It built with Lean, with
+387 residual sites in both versions. The later native replay was
+invalidated. The 25 earlier tests include the Rust checker events,
+reference spans, classifier vectors and private-state guards. The
+fingerprint filesystem and stamp comparisons were native only.
+
+[observed] The first stock run and first checker/name adapter each
+passed 56 selected tests. The later [optimized stock run](oracle/stock.json)
+has 117 failures in Contract before any K substitution. It did not
+finish the dependent. Data on this host give no integrated speed or
+memory comparison. No other group can assume this code has replaced
+a complete Rust file.
+
+[inferred] Profile the interner, scanning of pin lists, repeated graph
+observations, and validating already-admitted row text individually.
+Test a generation-bound UTF-8 view in the library before considering
+new syntax. Keep the original scanner, matched adapted Rust and K in
+the comparison, include peak live bytes and allocations, alternate
+order, and repeat under lower load. Neither faster source authoring
+nor noisy timing differences justify adoption.
+
+## Language decision and review
+
+[inferred] Keep K unchanged for this experiment. Scalars and slice loans
+can express the cursor, authorization of a write and the pending job.
+The missing components are producers and host integration. A new syntax
+proposal would not supply the graph or a complete plan. No sub-RFC.
+This is the author's assessment. The brief excluded agents, reviewers
+and remote commands. Astra 6.3, Fable and Neon seats remain open.

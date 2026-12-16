@@ -16,7 +16,8 @@ def call(args,rung=0):
     command=shlex.join(args).replace(laser,'$LASER')
     r=subprocess.run(args,cwd=work,text=True,capture_output=True)
     output=r.stdout+r.stderr
-    if mode!='replay' or r.returncode: print(command,output[-1100:])
+    if mode!='replay' or r.returncode:
+        print(command,output[:900] if r.returncode else output[-1100:])
     row=dict(command=command,exit=r.returncode,rung=rung)
     lean=re.search(r'LEAN (\d+)/(\d+)',output)
     if lean: row.update(approved=int(lean[1]),residual=int(lean[2])-int(lean[1]))
@@ -98,9 +99,11 @@ if mode!='replay':
     if mode=='bench': sys.exit()
 test=tests()
 (work/'tests.lsrk').write_text(source+'\n'+test)
-result=json.loads(call([laser,'test','tests.lsrk','--json'],2))
+result=json.loads(call([laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000'],2))
 names=re.findall(r'^pub fn (test_cli_\w+)\(\)',test,re.M)
-assert result['ok'] and result['passed']==len(names) and [e['status'] for e in result['entries']]==['complete']
+assert result['ok'] and result['passed']==len(names)
+assert [(e['path'],e['status']) for e in result['entries']]==[('tests.lsrk','complete')]
+assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 runs[-1].update(passed=len(names),arms=['O3','ASan/UBSan','Pilot'])
 if mode=='replay': sys.exit()
 driver='\n@export_abi\npub fn cli_fw_run() -> u32:\n'
@@ -125,6 +128,8 @@ try:
     for group in evidence['source_files']:
         result=sweep.sweep(Path(group).stem)
         evidence['mutations'].append(result)
+        if result['refused']!=result['seeded']:
+            errors.append('surviving mutations in '+group)
 except Exception as e:
     errors.append(str(e))
 try:
