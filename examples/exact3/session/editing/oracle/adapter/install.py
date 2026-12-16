@@ -86,6 +86,7 @@ def prepare_calls(tree):
     helpers+="#[cfg(not(adapted))]\n"+parent[parent.index("fn nodes("):parent.index("struct Target {")]
     helpers+="#[cfg(adapted)]\n"+Path("oracle/adapter/walk.rs").read_text()
     helpers+=Path("oracle/walk_cases.rs").read_text()
+    helpers+=Path("oracle/rank_cases.rs").read_text()
     helpers+=parent[parent.index("type SourceFiles"):parent.index("fn apply_to(")]
     helpers+="fn fixture(count:usize)->String {\n"
     helpers+=source[source.index("            let mut source ="):source.index("            std::fs::write(&path,")]

@@ -1,0 +1,52 @@
+// Inputs are the ordered keys of the source map. Unix Path compares
+// components. A root sorts before a leading dot, then a parent, then
+// ordinary names in byte order. A noninitial dot is skipped.
+fn ses_edit_part(value: Slice[u8]) -> u32:
+	if value.len==1 and value[0]==47: return 0
+	if value.len==1 and value[0]==46: return 1
+	if value.len==2 and value.eq_at(0,b".."): return 2
+	return 3
+
+fn ses_edit_path_cmp(left, right: Slice[u8]) -> i32:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let a=ses_component(path: left,cursor: i)
+		let b=ses_component(path: right,cursor: j)
+		let x=as_u32(a>>32)
+		let y=as_u32(b>>32)
+		i=as_u32(a)
+		j=as_u32(b)
+		if i==x:
+			if j==y: return 0
+			return -1
+		if j==y: return 1
+		let first=left.tail(x).take(i-x)
+		let next=right.tail(y).take(j-y)
+		let f=ses_edit_part(value: first)
+		let g=ses_edit_part(value: next)
+		if f<g: return -1
+		if f>g: return 1
+		let order=base_compare(a: first,b: next)
+		if order!=0: return order
+	return 0
+
+// A positive result is one plus the zero-based file index used by
+// the call table. Zero means absent, -1 a malformed path loan.
+@export_abi
+pub fn ses_edit_rank(keys: Slice[u32], bytes, key: Slice[u8]) -> i64:
+	facets fuel
+	if keys.len%2!=0: return -1
+	var lo: u32=0
+	var hi=keys.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let start=keys[2*mid]
+		let size=keys[2*mid+1]
+		if start>bytes.len or size>bytes.len-start: return -1
+		let order=ses_edit_path_cmp(left: bytes.tail(start).take(size),right: key)
+		if order==0: return as_i64(mid)+1
+		if order<0: lo=mid+1
+		else: hi=mid
+	return 0

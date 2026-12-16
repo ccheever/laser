@@ -308,6 +308,21 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="rank":
+            _,keys,query,rank=row
+            names=bytearray()
+            spans=bytearray()
+            for key in keys:
+                spans.extend(len(names).to_bytes(4,"little")+len(key).to_bytes(4,"little"))
+                names.extend(key)
+            s+=f"""
+pub fn test_ses_edit_rank_{i}() -> bool:
+	var keys: FixedArray[u32,64]=fixed_new()
+	let packed={lit(spans)}
+	for i in 0..<packed.len/4: keys[i]=packed.read_u32_le(i*4)
+	return ses_edit_rank(keys: keys.as_slice().take(packed.len/4),bytes: {lit(names)},key: {lit(query)})=={0 if rank is None else rank+1}
+"""
+            continue
         if row[0]=="walk":
             _,text,moved,members,roots,edges,order=row
             pack=lambda seq:b"".join(x.to_bytes(4,"little") for x in seq)

@@ -88,6 +88,6 @@ fn skip()->&'static str {
     generated=json.loads(run(exe,"generate",env={**os.environ,"SKIP":""}))
     assert generated["iterations"]>=1_000_000 and generated["invalid_utf8"]>0
     assert generated["headers"]>=1_000_000 and generated["instructions"]>=1_000_000 and generated["invalid_instructions"]>0
-    assert all(generated[name]>=1_000_000 for name in ("compiler_diagnostics","input_diagnostics","names","publication","style_reads","spellings","values"))
+    assert all(generated[name]>=1_000_000 for name in ("compiler_diagnostics","input_diagnostics","names","publication","ranks","style_reads","spellings","values"))
     print(generated,flush=True)
     return dict(**generated,adapter_vectors=len(actual.rstrip("\n").split("\n")),adapter_skips_rejected=entries,adapter_replacements_rejected=entries)

@@ -177,3 +177,5 @@ line: last,col: end_col	line: line,col: end_col
 stack[i]=roots-1-(i-members)	stack[i]=i
 stack[top+i]=first+(size-1-i)	stack[top+i]=first+i
 if node>=end or edges[node*2]!=end	if node>end or edges[node*2]!=end
+if f<g: return -1	if f<g: return 1
+if order==0: return as_i64(mid)+1	if order==0: return as_i64(mid)

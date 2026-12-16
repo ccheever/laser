@@ -212,6 +212,11 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The path search build matched 1,153 answers through 73 entries
+  and passed 1,232 K tests under O3, ASan/UBSan, Pilot and wasm32.
+  All 73 omissions and 73 substitutions changed the result. Eleven
+  generated families each matched a million inputs including file
+  order on paths containing non-UTF-8 bytes.
 * The walker build matched 1,121 answers through 72 entries and
   passed all 1,199 K tests on four builds. The preceding preflight
   snapshot passed 31 unmodified tests with calls into K in each

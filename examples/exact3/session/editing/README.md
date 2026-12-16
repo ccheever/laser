@@ -564,3 +564,12 @@ Tests compare pointer identity and order with Node::walk. Five probes
 move the final component to the members field to exercise nonempty
 views there, which the current source grammar disallows in a members
 block. A sixth fixture uses a real members declaration with no view.
+
+## Call file keys
+
+K searches the ordered path loan for the source rank used by the
+call and mounted target indexes. A leading dot, a root and a parent
+are distinct Unix components. Other separators and interior dots
+follow the source index reader. A positive reply encodes rank plus
+one. The 32 captures include absolute, relative, empty and non-UTF-8
+names. A million generated lookups agreed with Rust binary search.
