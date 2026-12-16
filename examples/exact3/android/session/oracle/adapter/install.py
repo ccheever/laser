@@ -5,15 +5,29 @@ def install(crate,work):
     worker.install(work/"workspace",work,Path(os.environ["RUST_TREE"]).resolve())
     src=crate/'src'
     (crate/"examples/harvest.rs").unlink(missing_ok=True)
-    os.environ['ANDROID_OWNER']=str(work/'appabi/app.rs')
     abi=work/'abi/android_session.rs'
     from adapter.trace import trace
+    for name in ('queue','packet','registry'):
+        os.environ['ANDROID_'+name.upper()]=str(trace(work/(name+'abi')/(name+'.rs'),work,prefix=name+'_'))
+    os.environ['ANDROID_OWNER']=str(trace(work/'appabi/app.rs',work,owner=True))
     os.environ['ANDROID_BINDINGS']=str(trace(abi,work))
     os.environ['ANDROID_LIB']=str(work)
+    os.environ['ANDROID_VERIFY']=str(Path('oracle/adapter/dependence.py').resolve())
+    os.environ['ANDROID_COMMIT_ROW']=str(Path('vendor/motion/oracle/commit_rows.rs').resolve())
     (crate/'build.rs').write_text("""fn main() {
+    let verify=std::env::var("ANDROID_VERIFY").unwrap();
+    println!("cargo:rerun-if-changed=src");
+    println!("cargo:rerun-if-changed={verify}");
+    assert!(std::process::Command::new("python3").args(["-B",&verify]).status().unwrap().success());
     println!("cargo:rustc-link-search=native={}",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rustc-link-lib=static=android_session");
     println!("cargo:rustc-link-lib=static=app");
+    println!("cargo:rustc-link-lib=static=packet");
+    println!("cargo:rerun-if-changed={}/libpacket.a",std::env::var("ANDROID_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=registry");
+    println!("cargo:rustc-link-lib=static=queue");
+    println!("cargo:rerun-if-changed={}/libqueue.a",std::env::var("ANDROID_LIB").unwrap());
+    println!("cargo:rerun-if-changed={}/libregistry.a",std::env::var("ANDROID_LIB").unwrap());
     println!("cargo:rerun-if-env-changed=ANDROID_LIB");
     println!("cargo:rerun-if-changed={}/libandroid_session.a",std::env::var("ANDROID_LIB").unwrap());
 }""")
@@ -24,18 +38,18 @@ def install(crate,work):
         return s[:start]+body+s[s.index(b,start+len(a)):]
     save('lib.rs',read('lib.rs')+'\ninclude!(env!("ANDROID_BINDINGS"));\n')
     ranges=read('ranges.rs')
-    ranges=ranges.replace('Header::LENT_EXTENT','crate::ffi::and_range(u32::MAX, 1).unwrap() as usize')
+    ranges=ranges.replace('Header::LENT_EXTENT','usize::try_from(crate::ffi::and_range(u32::MAX, 1).unwrap()).unwrap()')
     ranges=chunk(ranges,'        let byte_len = match array','        BorrowedRange {',
-                 '        let byte_len = crate::ffi::and_range(array as u32, count as u64).unwrap() as usize;\n')
+                 '        let byte_len = usize::try_from(crate::ffi::and_range(array as u32, count as u64).unwrap()).unwrap();\n')
     save('ranges.rs',ranges.split('// The generated')[0].replace('each_side, Array, Header, Revision, Side, Visit','Array, Revision'))
     adapter=Path('oracle/adapter')
     def code(name):return (adapter/name).read_text()
     runtime=read('runtime_vector.rs').split('fn resolve_paint')[0]
     save('runtime_vector.rs',runtime.replace('use exact_vector::record::{decode_runtime, Geometry, Paint, Record};','')+code('tape.rs')+code('runtime.rs'))
     s='use crate::ffi;\n'+read('session.rs')
-    s=chunk(s,'    ticket_key:','    snapshot:', '    k: [u64;3],\n')
+    s=chunk(s,'    ticket_key:','    snapshot:', '    k: ffi::AndroidState,\n')
     s=chunk(s,'                ticket_key:','                snapshot:','                k,\n')
-    s=s.replace('let worker = Worker::start(INPUT_CAPACITY + 1,','let mut k=[0;3];\n        let cap=ffi::and_start(&key,&mut k).unwrap();\n        let worker = Worker::start(cap as usize,')
+    s=s.replace('let worker = Worker::start(INPUT_CAPACITY + 1,','let mut k=ffi::AndroidState::default();\n        let cap=ffi::and_start(&key,&mut k).unwrap();\n        let worker = Worker::start(cap as usize,')
     s=s.replace('(thread::current().id() == self.owner)','(ffi::and_gate(thread::current().id() == self.owner,self.state.is_some()).unwrap()==0)')
     s=chunk(s,'        (ffi::and_gate','    fn open(','''        match ffi::and_gate(thread::current().id()==self.owner,self.state.is_some()).unwrap() {
             0 => Ok(()),
@@ -63,7 +77,7 @@ def install(crate,work):
     }
 
     fn ticket(&self,revision:u64)->u128 {
-        (u128::from(self.k[1])<<64)|u128::from(ffi::and_ticket(&self.k,revision).unwrap())
+        (u128::from(self.k.high)<<64)|u128::from(ffi::and_ticket(&self.k,revision).unwrap())
     }
 
 ''')
@@ -71,7 +85,7 @@ def install(crate,work):
     s=s.replace('if (header.revision, header.generation) != (revision, generation) {','let action=ffi::and_settle(header.revision,header.generation,revision,generation,ok).unwrap();\n    if action==0 {')
     s=s.replace('state.post_settlement(header, ok)?','state.post_settlement(header, action==1)?')
     s=chunk(s,'    pub fn control_record','/// One kind byte',code('control.rs'))
-    s=chunk(s,'    let input = match bytes','            let shown =','''    let request=ffi::and_input(bytes,&state.k).unwrap();
+    s=chunk(s,'    let input = match bytes','            let shown =','''    let request=ffi::and_input(&bytes[..bytes.len().min(6)],&state.k).unwrap();
     let input = match request>>32 {
         0 => {
             let node=request as u32;

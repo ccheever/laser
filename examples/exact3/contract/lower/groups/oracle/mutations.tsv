@@ -7,8 +7,8 @@ cells.lsrk	14	1	kind==1 or kind==8 or kind==10	true	refused	22	if kind==1 or kin
 cells.lsrk	21	1	"grouped or not cl_g_tag(x:, p: node, s: b""list"")"	true	refused	24	"if grouped or not cl_g_tag(x:, p: node, s: b""list""): return false"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 column.lsrk	101	1	not stack.push(fallback)	false	refused	14	if not stack.push(fallback): return CL_NONE-2	3214567e49a7c269f30b969994aa3e2fde1541a2
 column.lsrk	131	1	pos==CL_NONE	false	SURVIVED	15	if pos==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-disabled.lsrk	52	1	==	!=	refused	14	if i-a==n and names.eq_at(a,x.tail(p+9).take(n)): return true	3214567e49a7c269f30b969994aa3e2fde1541a2
-disabled.lsrk	84	1	cl_g_member(x:, p: a, names: CL_GROUPS_PAINT)	true	refused	16	if cl_g_member(x:, p: a, names: CL_GROUPS_PAINT):	3214567e49a7c269f30b969994aa3e2fde1541a2
+disabled.lsrk	52	1	==	!=	refused	13	if i-a==n and names.eq_at(a,x.tail(p+9).take(n)): return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+disabled.lsrk	84	1	cl_g_member(x:, p: a, names: CL_GROUPS_PAINT)	true	refused	12	if cl_g_member(x:, p: a, names: CL_GROUPS_PAINT):	3214567e49a7c269f30b969994aa3e2fde1541a2
 dispatch.lsrk	26	1	==	!=	refused	14	if op==25 or op==26 or op==27 or op==28: return cl_grouped_mark(button: op>=27, acting: op==26 or op==28, edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
 dispatch.lsrk	72	1	or	and	refused	17	if op==78 or op==79 or op==80 or op==81: return cl_grouped_row(x:, separated: op>=80, swiped: op==79 or op==81, edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
 grouped.lsrk	44	1	pos<dst.len	false	refused	12	if pos<dst.len: dst[pos]=action	3214567e49a7c269f30b969994aa3e2fde1541a2

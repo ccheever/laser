@@ -1,0 +1,4 @@
+gm_test_view(view: false, restore: false, a: 1637, b: 1638, c: 1639, d: 1640, e: 1641, f: 1642)
+gm_test_view(view: false, restore: true, a: 1639, b: 1640, c: 1641, d: 1642, e: 1638, f: 1637)
+gm_test_view(view: true, restore: false, a: 1643, b: 1639, c: 1640, d: 1641, e: 1642, f: 1637)
+gm_test_view(view: true, restore: true, a: 1637, b: 1639, c: 1640, d: 1641, e: 1642, f: 1643)

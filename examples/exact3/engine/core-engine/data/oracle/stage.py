@@ -16,4 +16,4 @@ def patch(tree,rust,tmp):
     os.environ['CE_DATA_LIB']=str(tmp)
 if __name__=='__main__':
     target=Path(os.environ['CARGO_TARGET_DIR'])
-    patch(target/'data-tree',Path(os.environ['LANE_ROOT'])/'rust',target/'ce-data')
+    patch(target/'data-tree',Path(os.environ['RUST_TREE']),target/'ce-data')

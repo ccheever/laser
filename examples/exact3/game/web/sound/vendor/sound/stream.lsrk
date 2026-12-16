@@ -1,0 +1,13 @@
+// The stream is a nine-word audio state plus placed entities. K asks for
+// space before passing each borrowed batch to the vendored audio producer.
+@export_abi
+pub fn snd_begin(s,counts: Slice[u64], edit stream: Slice[u64]) -> u32:
+	return ga_stream_begin(edit state: stream, history: counts[1], origin: s[8], rate: as_u32(s[1]), hz: as_u32(s[9]))
+
+@export_abi
+pub fn snd_room(stream: Slice[u64], count: u32, edit request: Slice[u64]) -> bool:
+	return ga_stream_room(state: stream, count:, edit request:)
+
+@export_abi
+pub fn snd_batch(edit stream: Slice[u64], edit places: Slice[u64], edit undo: Slice[u64], rows: Slice[u64], edit header: Slice[u64], edit prefix: Slice[u64]) -> u32:
+	return ga_batch_finish(edit state: stream, edit places:, edit undo:, rows:, edit header:, edit prefix:)

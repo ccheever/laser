@@ -1,0 +1,38 @@
+// Join with the plan provider. Keep its original table descriptors,
+// owned strings and wire data alive until local resolution finishes.
+// A row index is always relative to its module or view table.
+record AtPackagePlan:
+	modules: PlanTable
+	views: PlanTable
+
+fn at_package_plan_local(text: PlanText, owned: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let prefix=b"local/"
+	if text.len<prefix.len: return false
+	for i in 0..<prefix.len:
+		if plan_text_byte(text:, owned:, data:, i:)!=prefix[i]: return false
+	return true
+
+// Only call on the plan reader's validated rows. Keep a single
+// traversal for each role. Module references are independent of views.
+fn at_package_plan_first(plan: AtPackagePlan, views: bool, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], owned: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var count=plan.modules.rows
+	if views: count=plan.views.rows
+	for i in 0..<count:
+		var slot: u32=0
+		if views:
+			let view=plan_views_read(t: plan.views, cells:, data:, id: i)
+			slot=view.package.index
+		else:
+			let item=plan_modules_read(t: plan.modules, cells:, data:, id: i)
+			slot=item.package.index
+		if at_package_plan_local(text: spans.at(slot), owned:, data:): return i
+	return PLAN_NONE
+
+fn at_package_plan_flags(plan: AtPackagePlan, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], owned: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var flags: u32=0
+	if at_package_plan_first(plan:, views: false, cells:, data:, spans:, owned:)!=PLAN_NONE: flags=1
+	if at_package_plan_first(plan:, views: true, cells:, data:, spans:, owned:)!=PLAN_NONE: flags+=2
+	return flags

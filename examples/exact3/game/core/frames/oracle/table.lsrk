@@ -1,0 +1,30 @@
+// The Shrinking fixture removes the seven trailing eighths. Keep empty
+// storage for the seed, but always skip a page that lost its last member.
+fn gc_frames_shrinking(n: u32, retained: bool, pages, live, peak: u32, full: u64) -> bool:
+	facets fuel
+	var cells: Arena[u64]=arena_new(0)
+	let meter=gs_meter_open(edit cells:, counted: true, limit: 54)
+	var counts: Arena[u32]=arena_new(0)
+	for page in 0..<n/512:
+		if not counts.push(512): return false
+		if not gs_meter_add(bank: meter, edit cells:, index: 49, n: 512): return false
+	if gs_meter_present(bank: meter, edit cells:).full_slots!=as_u64(n): return false
+	for i in n/8..<n:
+		let page=i/512
+		let before=counts.at(page)
+		counts[page]=before-1
+	if not retained:
+		while counts.len>0 and counts.at(counts.len-1)==0: counts.pop()
+	if not gs_meter_reset(bank: meter, edit cells:, presentation_only: true): return false
+	var active: u32=0
+	var members: u32=0
+	for i in 0..<counts.len:
+		if counts.at(i)==0: continue
+		active+=1
+		members+=counts.at(i)
+		if not gs_meter_add(bank: meter, edit cells:, index: 49, n: 512): return false
+	let work=gs_meter_present(bank: meter, edit cells:)
+	if work.full_slots!=full or active!=pages or members!=live: return false
+	// The two fixture sizes align to complete pages. Compare their
+	// peak law only, without inferring allocator bytes from row counts.
+	return (counts.len*512<=4*members)==(peak<=4*live)

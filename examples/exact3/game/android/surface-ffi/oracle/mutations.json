@@ -1,1 +1,1 @@
-[["digit>5", "digit>4"], ["rc<0", "rc<=0"], ["frames<=0", "frames<1+1"], ["return 2", "return 1"], ["rc==0", "rc!=0"], ["requestStop", "requestPause"]]
+[["digit>5", "digit>4"], ["rc<0", "rc<=0"], ["frames<=0", "frames<1+1"], ["return 2", "return 1"], ["rc==0", "rc!=0"], ["requestStop", "requestPause"], ["job.code=rc", "job.code=0"], ["job.step=2", "job.step=1"], ["value.len<92", "value.len<93"]]

@@ -1,0 +1,72 @@
+from "load_routes.lsrk" import GcSavesHead, gc_saves_head, gc_saves_accepts, gc_saves_target
+
+// A hook borrows one registration's flattened paths, ordered as saved
+// (logic, content) pairs. The same index selects the game's ordered
+// migration steps. An empty step list is still a continuation.
+pub record GcLoadHook:
+	installed: bool
+	logic: u64
+	content: u64
+	invalid: bool
+	invalid_chain: bool
+	fault: u32
+
+pub record GcLoadStep:
+	stage: u32
+	code: u32
+	at: u32
+	logic: u64
+	content: u64
+	path: u32
+	fault: u32
+	continued: bool
+	report: bool
+
+// Direct errors take precedence over chain errors at registration.
+pub fn gc_load_check(hook: GcLoadHook) -> u32:
+	if not hook.installed: return 0
+	if hook.invalid: return 138
+	if hook.invalid_chain: return 139
+	return 0
+
+pub fn gc_load_accepts(hook: GcLoadHook, paths: Slice[u64], logic, content, current_logic, current_content: u64) -> bool:
+	facets no_gc, fuel
+	let invalid=not hook.installed or gc_load_check(hook:)!=0
+	return gc_saves_accepts(paths:, invalid:, logic:, content:, current_logic:, current_content:, build_logic: hook.logic, build_content: hook.content)
+
+// Mode 0 is an ordinary load, 1 collects the report and 2 counts work
+// without collecting fields. Stage 1 dispatches prepare. Stage 2 goes
+// directly to load_ready with the original input. Stage 0 is a refusal.
+pub fn gc_load_select(hook: GcLoadHook, paths: Slice[u64], src: Slice[u8], mode: u32) -> GcLoadStep:
+	facets no_gc, fuel
+	var step=GcLoadStep(stage: 0, code: gc_load_check(hook:), at: 0, logic: 0, content: 0, path: 0, fault: 0, continued: false, report: mode==1)
+	if step.code!=0: return step
+	let head=gc_saves_head(src:)
+	if head.code!=0:
+		step.code=head.code
+		step.at=head.at
+		return step
+	step.logic=head.logic
+	step.content=head.content
+	if hook.installed:
+		step.fault=hook.fault
+		step.path=gc_saves_target(paths:, logic: head.logic, content: head.content, invalid: false)
+		step.continued=step.path!=0
+	step.stage=2
+	if step.continued or mode!=0: step.stage=1
+	return step
+
+// Let prepare finish before switching to the migrated loan. A failure
+// consumes the request and never exposes a partially rewritten save.
+pub fn gc_load_prepared(hook: GcLoadHook, edit step: GcLoadStep, code, at: u32) -> bool:
+	if step.stage!=1: return false
+	if code!=0:
+		step.stage=0
+		step.code=code
+		step.at=at
+		return true
+	if step.continued and step.fault!=11:
+		step.logic=hook.logic
+		step.content=hook.content
+	step.stage=3
+	return true

@@ -1,0 +1,230 @@
+// Expand against the unchanged action table. The staged statement
+// list reserves the leading parameter slots, which are outside the
+// callee's lexical scope until its own names have been rewritten.
+fn cs_su_body(edit cx: CsSuCalls, action, target, args, span: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  let empty=cs_su_list(n: 0, edit x:, edit g:, edit h:, edit e:)
+  if empty==CS_NONE: return CS_NONE
+  if action==CS_NONE:
+    if not cs_su_refuse(edit cx:, reason: 1, target:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    return empty
+  if cx.over: return empty
+  var node=cx.path
+  var start=CS_NONE
+  var step=cx.depth
+  while node!=CS_NONE:
+    step=step-1
+    let name=w[node+1]
+    if cs_su_eq(a: name, z: target, g:, b:): start=step
+    node=w[node]
+  if start!=CS_NONE:
+    let saved=x
+    let write=cs_su_recursive_write(cx:, start:, edit x:, edit r:, edit c:, edit g:, edit h:, e:, b:, w:)
+    x=saved
+    if write.status!=0: return CS_NONE
+    if write.value!=CS_NONE:
+      if not cs_su_refuse(edit cx:, reason: 4, target:, span: write.value, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    else:
+      if not cs_su_refuse(edit cx:, reason: 2, target:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    return empty
+  let params=cs_su_field(id: action, i: 1, r:, c:)
+  let n=cs_walk_len(id: params, ranges: g)
+  if cs_walk_len(id: args, ranges: g)!=n: return empty
+  let original=cs_su_field(id: action, i: 3, r:, c:)
+  let counts=cs_su_size(body: original, actions: CS_NONE, local: false, hygiene: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+  if x.fault!=0: return CS_NONE
+  if as_u64(cx.size)+as_u64(n)+as_u64(counts.size)>as_u64(CS_SU_LIMIT):
+    cx.over=true
+    if not cs_su_refuse(edit cx:, reason: 3, target:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit b:, w:): return CS_NONE
+    return empty
+  cx.size+=n+counts.size
+  x.fresh+=1
+  let serial=x.fresh
+  let m=cs_walk_len(id: original, ranges: g)
+  let list=cs_su_list(n: n+m, edit x:, edit g:, edit h:, edit e:)
+  if list==CS_NONE: return CS_NONE
+  let offset=g[list*2]
+  g[list*2]+=n
+  for j in 0..<m:
+    let stmt=cs_su_clone(id: e[g[original*2]+j], edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if stmt==CS_NONE: return CS_NONE
+    e[g[list*2]+j]=stmt
+  if n==0 and counts.locals==0: return list
+  var parameter: u32=115
+  var binder: u32=118
+  if not cx.local:
+    parameter=116
+    binder=117
+  let map=cs_su_parameters(params:, letter: parameter, serial:, caller: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:)
+  if map==CS_NONE: return CS_NONE
+  let env=cs_su_env(map:, calls: false)
+  if not cs_subst_stmts(body: list, env:, names: CS_NONE, letter: 0, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return CS_NONE
+  let blank=cs_su_env(map: CS_NONE, calls: false)
+  if not cs_subst_stmts(body: list, env: blank, names: CS_NONE, letter: binder, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return CS_NONE
+  g[list*2]=offset
+  for j in 0..<n:
+    let param=e[g[params*2]+j]
+    let pair=e[g[map*2]+j]
+    let ty=cs_su_field(id: param, i: 1, r:, c:)
+    let source=e[g[args*2]+j]
+    var arg=cs_su_clone(id: source, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if arg==CS_NONE: return CS_NONE
+    if ty!=CS_NONE and cs_su_mentions(root: source, name: CS_NONE, mode: CS_SU_LEAF, edit x:, r:, c:, g:, e:, b:, edit w:):
+      let typed=cs_su_row(kind: 58, tag: 23, len: 3, edit x:, edit r:, edit c:)
+      if typed==CS_NONE: return CS_NONE
+      let copy=cs_su_clone(id: ty, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+      if copy==CS_NONE: return CS_NONE
+      c[r[typed*4+2]]=as_u64(arg)
+      c[r[typed*4+2]+1]=as_u64(copy)
+      c[r[typed*4+2]+2]=as_u64(as_u32(c[r[source*4+3]-1]))
+      arg=typed
+    let stmt=cs_su_row(kind: 51, tag: 0, len: 3, edit x:, edit r:, edit c:)
+    if stmt==CS_NONE: return CS_NONE
+    c[r[stmt*4+2]]=c[r[pair*4+2]+1]
+    c[r[stmt*4+2]+1]=as_u64(arg)
+    c[r[stmt*4+2]+2]=as_u64(span)
+    e[g[list*2]+j]=stmt
+  return list
+
+fn cs_su_call(edit cx: CsSuCalls, id, target: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let args=cs_su_field(id: id, i: 1, r:, c:)
+  let span=as_u32(c[r[id*4+3]-1])
+  let action=cs_su_first(actions: cx.actions, name: target, r:, c:, g:, e:, b:)
+  var authored=cs_walk_len(id: args, ranges: g)
+  var binding=CS_NONE
+  if r[id*4+1]==10:
+    authored=cs_su_field(id: id, i: 3, r:, c:)
+    binding=cs_su_field(id: id, i: 5, r:, c:)
+  var captures: u32=0
+  if action!=CS_NONE:
+    let params=cs_su_field(id: action, i: 1, r:, c:)
+    while captures<cs_walk_len(id: params, ranges: g):
+      let param=e[g[params*2]+captures]
+      if not cs_su_prefix(name: cs_su_field(id: param, i: 0, r:, c:), prefix: b"@capture:", g:, b:): break
+      captures+=1
+  var curried: u32=0
+  if cs_walk_len(id: args, ranges: g)-authored>captures:
+    curried=cs_walk_len(id: args, ranges: g)-authored-captures
+    for j in 0..<curried:
+      let arg=e[g[args*2]+captures+j]
+      if r[arg*4+1]==7:
+        let name=cs_su_field(id: arg, i: 0, r:, c:)
+        if not cs_su_seen(head: cx.curried, name:, r:, c:, g:, b:):
+          cx.curried=cs_su_cons(head: cx.curried, value: name, edit x:, edit r:, edit c:)
+          if cx.curried==CS_NONE: return false
+  let body=cs_su_body(edit cx:, action:, target:, args:, span:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+  if body==CS_NONE: return false
+  let call=cs_su_row(kind: 51, tag: 10, len: 7, edit x:, edit r:, edit c:)
+  if call==CS_NONE: return false
+  let s=r[call*4+2]
+  c[s]=as_u64(target)
+  c[s+1]=as_u64(args)
+  c[s+2]=as_u64(body)
+  c[s+3]=as_u64(authored)
+  c[s+4]=as_u64(curried)
+  c[s+5]=as_u64(binding)
+  c[s+6]=as_u64(span)
+  cs_su_repoint(id:, other: call, edit r:)
+  return true
+
+// A block frame restores both traversal and path, since a branch
+// does not add a call step. Already expanded calls are opaque locally.
+fn cs_su_expand_body(edit cx: CsSuCalls, action: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  if w.len-base<2: return false
+  w[base]=CS_NONE
+  w[base+1]=cs_su_field(id: action, i: 0, r:, c:)
+  x.top+=2
+  cx.path=base
+  cx.depth=1
+  var frame=CS_NONE
+  var list=cs_su_field(id: action, i: 3, r:, c:)
+  var at: u32=0
+  var child: u32=0
+  while true:
+    if at>=cs_walk_len(id: list, ranges: g):
+      if frame==CS_NONE: break
+      x.top=frame
+      list=w[frame]
+      at=w[frame+1]
+      child=w[frame+2]
+      cx.path=w[frame+3]
+      cx.depth=w[frame+4]
+      frame=w[frame+5]
+      continue
+    let id=e[g[list*2]+at]
+    let tag=r[id*4+1]
+    if child==0 and (tag==2 or tag==10):
+      let key=cs_su_field(id: id, i: 0, r:, c:)
+      var target=CS_NONE
+      if tag==2 and cx.local and not cs_su_host(name: key, g:, b:):
+        if cs_su_first(actions: cx.actions, name: key, r:, c:, g:, e:, b:)!=CS_NONE: target=key
+      if tag==10 and cs_su_prefix(name: key, prefix: CS_SU_MARK, g:, b:):
+        target=cs_su_strip(key:, edit x:, edit g:, edit h:, b:)
+        if target==CS_NONE: return false
+      if target!=CS_NONE:
+        if not cs_su_call(edit cx:, id:, target:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+      else:
+        if tag==10 and cx.local:
+          at+=1
+          continue
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    if w.len-x.top<8: return false
+    w[x.top]=list
+    w[x.top+1]=at
+    w[x.top+2]=child+1
+    w[x.top+3]=cx.path
+    w[x.top+4]=cx.depth
+    w[x.top+5]=frame
+    frame=x.top
+    x.top+=6
+    if r[id*4+1]==10:
+      w[x.top]=cx.path
+      w[x.top+1]=cs_su_field(id: id, i: 0, r:, c:)
+      cx.path=x.top
+      cx.depth+=1
+      x.top+=2
+    list=item.value
+    at=0
+    child=0
+  x.top=base
+  return x.fault==0
+
+pub fn cs_su_resolve(actions: u32, edit cx: CsSuCalls, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: actions, ranges: g)
+  let originals=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if originals==CS_NONE: return false
+  for j in 0..<n: e[g[originals*2]+j]=e[g[actions*2]+j]
+  cx.actions=originals
+  x.fresh=0
+  for i in 0..<n:
+    let action=e[g[originals*2]+i]
+    let body=cs_su_field(id: action, i: 3, r:, c:)
+    let counts=cs_su_size(body:, actions: originals, local: cx.local, hygiene: false, edit x:, r:, c:, g:, e:, b:, edit w:)
+    if x.fault!=0: return false
+    if not counts.expand: continue
+    cx.size=counts.size
+    cx.over=false
+    cx.changed=true
+    let copy=cs_su_clone(id: action, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if copy==CS_NONE: return false
+    if not cs_su_expand_body(edit cx:, action: copy, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    e[g[actions*2]+i]=copy
+  return true
+
+pub fn cs_expand_file(file: u32, edit cx: CsSuCalls, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let components=cs_su_field(id: file, i: 26, r:, c:)
+  let n=cs_walk_len(id: components, ranges: g)
+  for j in 0..<n:
+    let component=e[g[components*2]+j]
+    let actions=cs_su_field(id: component, i: 10, r:, c:)
+    if not cs_su_resolve(actions:, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  return true

@@ -32,3 +32,33 @@ pub fn entry<T>(name: &'static str, body: impl FnOnce() -> T) -> T {
     }
     answer
 }
+
+// In the disposable adapter, perturb only a completed binding's result.
+// A discarded call still increments CALLS, but cannot satisfy these probes.
+thread_local! { static PERTURB: Cell<bool> = const { Cell::new(false) }; }
+pub fn perturb() -> bool {
+    PERTURB.with(Cell::get)
+}
+fn altered<T>(body: impl FnOnce() -> T) -> T {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            PERTURB.with(|flag| flag.set(false));
+        }
+    }
+    PERTURB.with(|flag| assert!(!flag.replace(true)));
+    let _reset = Reset;
+    body()
+}
+pub fn require_place() {
+    let place = crate::time::Place::default();
+    if altered(|| place.validate()).is_ok() {
+        panic!("{}", "K answer ignored in Place::validate");
+    }
+}
+pub fn require_wall() {
+    let wall = crate::time::WallTime::default();
+    if altered(|| wall.field("utcOffset")).is_some() {
+        panic!("{}", "K answer ignored in WallTime::field");
+    }
+}

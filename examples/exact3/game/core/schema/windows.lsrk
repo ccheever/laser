@@ -1,0 +1,62 @@
+// Each side transports column newest, page newest, floor, two recent
+// boundaries, their masks and the live word. Presence is independent
+// of the age of the marks on that side.
+record GcEngineWindow:
+	changed: u64
+	present: u64
+	pages: u64
+	probes: u64
+
+fn gc_engine_probe(meta, stamps: Slice[u64], since: u64, excess, every: bool, edit visits: GsMarkVisits) -> u64:
+	facets no_gc, fuel
+	if meta.len!=8 or stamps.len!=64: return 0
+	if not gs_marks_page(edit visits:, column_newest: meta[0], page_newest: meta[1], since:, excess:): return 0
+	let window=GsMarkWindow(now: meta[5], before: meta[6], start: meta[3], prior: meta[4], floor: meta[2], presence: meta[7])
+	return gs_marks_probe(edit visits:, window:, stamps:, since:, every:)
+
+@export_abi
+pub fn gc_engine_window(a, b, left, right: Slice[u64], since: u64, first, excess, every: bool) -> GcEngineWindow:
+	facets no_gc, fuel
+	var visits=gs_visits_new()
+	let primary=gc_engine_probe(meta: a, stamps: left, since:, excess:, every:, edit visits:)
+	let fallback=gc_engine_probe(meta: b, stamps: right, since:, excess:, every:, edit visits:)
+	if not first: visits.pages=0
+	let word=gs_marks_merge(primary:, fallback:, primary_live: a[7], fallback_live: b[7], members: 18446744073709551615)
+	return GcEngineWindow(changed: word.changed, present: word.present, pages: visits.pages, probes: visits.rows)
+
+// Detached dense reads for registered byte payloads only. Neither typed
+// references nor uninitialized page padding cross this boundary.
+@export_abi
+pub fn gc_engine_fetch(start, len, rows, width: u32, kind: u64, mask: Slice[u64], src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not gs_loan_contains(start:, len:): return 0
+	if rows!=64 and rows!=512: return 4294967295
+	var loan=gs_loan_open(start:, len:, rows:)
+	if not gs_loan_find(edit loan:, mask:): return loan.count
+	if as_u64(width)*as_u64(loan.count)!=as_u64(src.len) or dst.len<src.len: return 4294967295
+	var bytes: Arena[u8]=arena_new(0)
+	let slot=gs_slot_claim(edit bytes:, id: 0, rows:, stride: width, limit: 4294967295)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	if gs_column_allocate(edit pages:, edit values:, column: 0, page: start/rows, rows:, kind:, version: 0, limit: rows)!=0: return 4294967295
+	for i in 0..<loan.count:
+		let row=loan.first+i
+		if not gs_slot_write(edit bytes:, slot:, row:, value: src.tail(i*width).take(width)): return 4294967295
+		var value=gs_column_zero()
+		value.present=1
+		value.start=row
+		if not gs_column_write(edit pages:, edit values:, id: 0, row:, value:): return 4294967295
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var observed: FixedArray[u64, 1]=fixed_new()
+	if not terms.push(gs_fetch_term(page: pages.at(0), id: 0, write: 0, filter: 0)): return 4294967295
+	var scope=gs_fetch_open(edit pages:, edit stack:, edit terms:, readonly: true, observe: true, edit observed: observed.as_mut_slice())
+	if scope.open!=1: return 4294967295
+	var ok=observed[0]==kind
+	for i in 0..<loan.count:
+		let at=gs_fetch_find(scope:, edit stack:, edit pages:, edit values:, term: 0, row: loan.first+i, write: false)
+		if at>=values.len or not gs_slot_read(edit bytes:, slot:, row: values.at(at).start, edit dst: dst.tail_mut(i*width).take_mut(width)):
+			ok=false
+			break
+	if not gs_fetch_close(edit scope:, edit stack:) or not ok: return 4294967295
+	return loan.count

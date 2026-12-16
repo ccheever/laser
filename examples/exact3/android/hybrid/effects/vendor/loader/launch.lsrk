@@ -1,0 +1,264 @@
+// Plan projection. Guards are (route, resource) edges. A sentinel
+// resource records the existence of an empty guard. Guards on one route
+// take the union. A pre-URL request must pass every guarded route.
+fn loader_guard(v, guards: Slice[u32], route, resource: u32, pre: bool) -> bool:
+	facets no_gc, fuel
+	let n=guards.len/2
+	if n==0: return true
+	if pre:
+		if resource==4294967295: return false
+		for i in 0..<n:
+			var allowed=false
+			for j in 0..<n:
+				if guards[2*i]==guards[2*j] and resource==guards[2*j+1]: allowed=true
+			if not allowed: return false
+		return true
+	var r=route
+	var guarded=false
+	let count=v[0]
+	for k in 0..<count:
+		if r>=count: break
+		for i in 0..<n:
+			if guards[2*i]==r:
+				guarded=true
+				if guards[2*i+1]==resource and resource!=4294967295: return true
+		r=v[8+9*r]
+	return not guarded
+
+// Postorder nodes use 12 words. Zero is absent. Fields are tag, three
+// operands, name start/end, sibling, evaluated kind, expansion, JSON,
+// literal bit and structural comparison key. Inactive branches can
+// produce an absent value without poisoning their selected sibling.
+@export_abi
+pub fn loader_guard_safe(v, guards, nodes: Slice[u32], gate, args, resource: u32) -> bool:
+	facets no_gc, fuel
+	if nodes[gate]!=1 or nodes[gate+1]!=1: return false
+	let n=nodes.len/12
+	for i in 1..<n:
+		let p=12*i
+		if p>gate and p<args and nodes[p]>=10 and nodes[p]<20: return false
+	return loader_guard(v:, guards:, route: 0, resource:, pre: true)
+
+fn loader_quote(text: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let dst=rtNew(kind: RT_TEXT, edit h:)
+	let _=rtAdd(a: dst, v: 34, edit h:)
+	let n=rtLen(a: text, h:)
+	for i in 0..<n:
+		let c=rtAt(a: text, i:, h:)
+		if c==34 or c==92 or c<32:
+			let _=rtAdd(a: dst, v: 92, edit h:)
+			var escaped=c
+			if c==8: escaped=98
+			if c==12: escaped=102
+			if c==10: escaped=110
+			if c==13: escaped=114
+			if c==9: escaped=116
+			if escaped<32:
+				let _=rtWrite(dst:, s: b"u00", edit h:)
+				let _=rtAdd(a: dst, v: 48+c/16, edit h:)
+				escaped=48+c%16
+				if escaped>57: escaped+=39
+			let _=rtAdd(a: dst, v: escaped, edit h:)
+		else:
+			let _=rtAdd(a: dst, v: c, edit h:)
+	return rtAdd(a: dst, v: 34, edit h:)
+
+fn loader_object(s: Slice[u8], x: Slice[u32], first: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let obj=rtNew(kind: RT_MAP, edit h:)
+	var i=first
+	while i!=0 and h[5]==0:
+		if x[i+9]==0: return 0
+		let k=loader_rt_text(s:, v: x, p: i+4, edit h:)
+		let _=rtInsert(a: obj, key: k, v: x[i+9], edit h:)
+		i=x[i+6]
+	let dst=rtStr(s: b"{", edit h:)
+	let n=rtLen(a: obj, h:)/2
+	for j in 0..<n:
+		if j!=0:
+			let _=rtAdd(a: dst, v: 44, edit h:)
+		let key=rtAt(a: obj, i: j*2, h:)
+		let str=loader_quote(text: key, edit h:)
+		let _=rtAppend(dst:, a: str, edit h:)
+		let _=rtAdd(a: dst, v: 58, edit h:)
+		let _=rtAppend(dst:, a: rtAt(a: obj, i: j*2+1, h:), edit h:)
+	return rtAdd(a: dst, v: 125, edit h:)
+
+fn loader_number(lo, hi: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let bits=as_u64(lo)|(as_u64(hi)<<32)
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let written=num_js(edit dst: dst.as_mut_slice(), bits:)
+	return rtStr(s: dst.as_slice().take(written.end), edit h:)
+
+fn loader_term(s: Slice[u8], edit x, edit h: Slice[u32], p: u32) -> bool:
+	facets no_gc, fuel
+	let tag=x[p]
+	let a=x[p+1]
+	let b=x[p+2]
+	let c=x[p+3]
+	let entry=h[9]
+	var kind=tag
+	var text: u32=0
+	var json: u32=0
+	var truth=a
+	var nan=false
+	if tag==10 or tag==11 or tag==12:
+		kind=3
+		if tag==11:
+			let names=rtAt(a: h[8], i: 2, h:)
+			if a>=rtLen(a: names, h:): return false
+			let key=rtAt(a: names, i: a, h:)
+			text=rtParam(a: rtParams(e: entry, h:), key:, h:)
+			if text==0: text=rtStr(s: b"", edit h:)
+		else:
+			if entry==0: return false
+			if tag==10:
+				text=rtName(row: entry, h:)
+			else:
+				let key=rtStr(s: s.take(b).tail(a), edit h:)
+				text=rtSearch(a: rtUrl(e: entry, h:), key:, edit h:)
+	if tag==13:
+		if x[a+7]==0 or x[b+7]==0: return false
+		kind=1
+		truth=0
+		if x[a+11]!=0 and x[b+11]!=0 and rtEq(a: x[a+11], b: x[b+11], h:): truth=1
+	if tag==14 or tag==15:
+		if x[a+7]!=1: return false
+		let yes=rtIs(a: x[a+8], s: b"true", h:)
+		if tag==15:
+			var chosen=b
+			if not yes: chosen=c
+			x[p+7]=x[chosen+7]
+			x[p+8]=x[chosen+8]
+			x[p+9]=x[chosen+9]
+			x[p+11]=x[chosen+11]
+			return x[p+7]!=0
+		kind=1
+		truth=1
+		if yes: truth=0
+	if kind==1:
+		if truth==1:
+			text=rtStr(s: b"true", edit h:)
+		else:
+			text=rtStr(s: b"false", edit h:)
+		json=text
+	if kind==2:
+		text=loader_number(lo: a, hi: b, edit h:)
+		if (b&2146435072)!=2146435072:
+			json=text
+		else:
+			nan=(b&1048575)!=0 or a!=0
+	if kind==3:
+		if tag==3: text=rtStr(s: s.take(b).tail(a), edit h:)
+		json=loader_quote(text:, edit h:)
+	if kind==4: json=rtStr(s: b"null", edit h:)
+	if tag==20: kind=7
+	if tag==21: kind=5
+	let key=rtNew(kind: RT_LIST, edit h:)
+	let _=rtAdd(a: key, v: kind, edit h:)
+	if kind==5:
+		if x[a+7]==0: return false
+		json=x[a+9]
+		if x[a+11]==0: nan=true
+		let _=rtAppend(dst: key, a: x[a+11], edit h:)
+	if kind==7 or kind==8:
+		var j=a
+		while j!=0:
+			if x[j+7]==0: return false
+			let sub=x[j+11]
+			if sub==0: nan=true
+			let _=rtAdd(a: key, v: rtLen(a: sub, h:), edit h:)
+			let _=rtAppend(dst: key, a: sub, edit h:)
+			j=x[j+6]
+		if tag==20: json=loader_object(s:, x:, first: a, edit h:)
+	if text!=0:
+		let _=rtAppend(dst: key, a: text, edit h:)
+	x[p+7]=kind
+	x[p+8]=text
+	x[p+9]=json
+	if not nan: x[p+11]=key
+	return true
+
+fn loader_expand(dst, text: u32, edit h: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if text==0: return false
+	let n=rtLen(a: text, h:)
+	for i in 0..<n:
+		let c=rtAt(a: text, i:, h:)
+		if (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==46 or c==95 or c==126:
+			let _=rtAdd(a: dst, v: c, edit h:)
+		else:
+			let _=rtAdd(a: dst, v: 37, edit h:)
+			let _=rtAdd(a: dst, v: rtDigit(n: c/16), edit h:)
+			let _=rtAdd(a: dst, v: rtDigit(n: c%16), edit h:)
+	return true
+
+fn loader_template(url, s: Slice[u8], x: Slice[u32], first: u32, edit h: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let dst=rtNew(kind: RT_TEXT, edit h:)
+	var i: u32=0
+	while i<url.len and h[5]==0:
+		if url[i]!=123:
+			let _=rtAdd(a: dst, v: as_u32(url[i]), edit h:)
+			i+=1
+		else:
+			i+=1
+			let begin=i
+			while i<url.len and url[i]!=125: i+=1
+			if i==url.len: return 0
+			let name=rtStr(s: url.take(i).tail(begin), edit h:)
+			var j=first
+			while j!=0:
+				if rtIs(a: name, s: s.take(x[j+5]).tail(x[j+4]), h:): break
+				j=x[j+6]
+			if j==0 or not loader_expand(dst:, text: x[j+8], edit h:): return 0
+			i+=1
+	return dst
+
+// Result 0 suppressed, 1 request published, 2 retry from a new region.
+@export_abi
+pub fn loader_resolve(s, url, method, doc: Slice[u8], v, guards: Slice[u32], gate, args, resource, mode: u32, edit x, edit h, edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not loader_guard(v:, guards:, route: h[10], resource:, pre: false): return 0
+	let n=x.len/12
+	for i in 1..<n:
+		let ok=loader_term(s:, edit x:, edit h:, p: 12*i)
+		if h[5]!=0: return 2
+	if x[gate+7]!=1 or not rtIs(a: x[gate+8], s: b"true", h:): return 0
+	let path=loader_template(url:, s:, x:, first: x[args+1], edit h:)
+	if h[5]!=0: return 2
+	if path==0: return 0
+	var body: u32=0
+	if mode!=0:
+		body=x[args+9]
+		if body==0: return 0
+		if mode==2:
+			let dst=rtStr(s: b"{\"query\":", edit h:)
+			let query=rtStr(s: doc, edit h:)
+			let _=rtAppend(dst:, a: loader_quote(text: query, edit h:), edit h:)
+			let _=rtWrite(dst:, s: b",\"variables\":", edit h:)
+			let _=rtAppend(dst:, a: body, edit h:)
+			body=rtAdd(a: dst, v: 125, edit h:)
+	let verb=rtStr(s: method, edit h:)
+	var cacheable: u32=0
+	if (rtIs(a: verb, s: b"GET", h:) and mode==0) or (rtIs(a: verb, s: b"POST", h:) and mode==2): cacheable=1
+	result[0]=rtFlat(s: path, edit h:)
+	result[1]=rtFlat(s: body, edit h:)
+	result[2]=cacheable
+	if h[5]!=0: return 2
+	return 1
+
+@export_abi
+pub fn loader_resource(s, name: Slice[u8], resources: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=resources.len/2
+	for i in 0..<count:
+		let start=resources[i*2]
+		if resources[i*2+1]-start!=name.len: continue
+		var same=true
+		for j in 0..<name.len:
+			if s[start+j]!=name[j]: same=false
+		if same: return i
+	return 4294967295

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	7	3	1	0	refused	1	var digits: u32=1
+names.lsrk	8	1	<	<=	refused	0	for i in 0..<9:
+names.lsrk	8	3	9	10	SURVIVED	1	for i in 0..<9:
+names.lsrk	9	1	<	<=	refused	1	if q<10: break
+names.lsrk	9	1	q<10	false	refused	1	if q<10: break
+names.lsrk	9	1	q<10	true	refused	1	if q<10: break
+names.lsrk	9	3	10	9	refused	1	if q<10: break
+names.lsrk	9	3	10	11	refused	1	if q<10: break
+names.lsrk	11	3	1	2	refused	1	digits+=1
+names.lsrk	11	3	1	0	refused	1	digits+=1
+names.lsrk	12	1	or	and	refused	1	if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+names.lsrk	12	1	>=	>	SURVIVED	1	if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+names.lsrk	12	1	name.len>=dst.len or digits>=dst.len-name.len	false	refused	1	if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+names.lsrk	12	1	name.len>=dst.len or digits>=dst.len-name.len	true	refused	1	if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+names.lsrk	12	1	>=	>	refused	1	if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+names.lsrk	12	2	-	+	refused	1	if name.len>=dst.len or digits>=dst.len-name.len: return CS_NONE
+names.lsrk	13	1	<	<=	refused	0	for i in 0..<name.len: dst[i]=name[i]
+names.lsrk	16	2	+	-	refused	1	let end=name.len+1+digits
+names.lsrk	16	2	+	-	refused	1	let end=name.len+1+digits
+names.lsrk	17	1	<	<=	refused	0	for i in 0..<digits:
+names.lsrk	18	2	-	+	refused	1	dst[end-1-i]=as_u8(48+q%10)
+names.lsrk	18	2	-	+	refused	1	dst[end-1-i]=as_u8(48+q%10)
+names.lsrk	18	2	+	-	refused	1	dst[end-1-i]=as_u8(48+q%10)
+names.lsrk	18	3	10	11	refused	1	dst[end-1-i]=as_u8(48+q%10)
+names.lsrk	25	1	name.len>=dst.len or component.len>=dst.len-name.len	true	refused	1	if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+names.lsrk	25	1	name.len>=dst.len or component.len>=dst.len-name.len	false	refused	1	if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+names.lsrk	25	1	>=	>	refused	1	if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+names.lsrk	25	1	or	and	refused	1	if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+names.lsrk	25	1	>=	>	SURVIVED	1	if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+names.lsrk	25	2	-	+	refused	1	if name.len>=dst.len or component.len>=dst.len-name.len: return CS_NONE
+names.lsrk	26	1	<	<=	refused	0	for i in 0..<name.len: dst[i]=name[i]
+names.lsrk	27	3	64	65	refused	1	dst[name.len]=64
+names.lsrk	28	1	<	<=	refused	0	for i in 0..<component.len: dst[name.len+1+i]=component[i]
+names.lsrk	28	2	+	-	refused	1	for i in 0..<component.len: dst[name.len+1+i]=component[i]
+names.lsrk	28	2	+	-	refused	1	for i in 0..<component.len: dst[name.len+1+i]=component[i]
+names.lsrk	28	3	1	2	refused	1	for i in 0..<component.len: dst[name.len+1+i]=component[i]
+names.lsrk	28	3	1	0	refused	1	for i in 0..<component.len: dst[name.len+1+i]=component[i]
+names.lsrk	29	2	+	-	refused	1	return name.len+1+component.len
+names.lsrk	29	2	+	-	refused	1	return name.len+1+component.len
+names.lsrk	29	3	1	0	refused	1	return name.len+1+component.len

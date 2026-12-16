@@ -1,0 +1,516 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "ae825448e96fae3f5ab81a9ac3be805f72fe6de8ff2f93c884b807910924088f",
+  "commands": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test '*' --no-fail-fast -- --test-threads=2",
+      "exit": 101,
+      "suites": [
+        {
+          "target": "tests/accessibility.rs",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 9
+        },
+        {
+          "target": "tests/account_origin.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/account_simulator.rs",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/alerts.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 4
+        },
+        {
+          "target": "tests/appearance.rs",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 11
+        },
+        {
+          "target": "tests/box_shadow.rs",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/build_record.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/canvas_2d.rs",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/canvas_registry.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/carrier.rs",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 8
+        },
+        {
+          "target": "tests/clipboard.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/clock_selection.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 3
+        },
+        {
+          "target": "tests/compile_products.rs",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 55
+        },
+        {
+          "target": "tests/core_decoupling.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/coretext_measure_parity.rs",
+          "passed": 2,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/counted_loader.rs",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/date_picker.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/delivery_simulator.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/dialog_access.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/dialog_popover_anchor.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fields.rs",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 13
+        },
+        {
+          "target": "tests/gestures.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/haptic_playback.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/hourly_prebuild.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 4
+        },
+        {
+          "target": "tests/image_load.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/image_resident.rs",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/images.rs",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 8
+        },
+        {
+          "target": "tests/ios_keyboard_resize.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/launch.rs",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/list.rs",
+          "passed": 3,
+          "failed": 1,
+          "ignored": 6
+        },
+        {
+          "target": "tests/modal_dialog_animations.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/motion_ios.rs",
+          "passed": 3,
+          "failed": 1,
+          "ignored": 1
+        },
+        {
+          "target": "tests/native_bar_identifiers.rs",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/native_callbacks.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 3
+        },
+        {
+          "target": "tests/native_input_links.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/native_views.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 9
+        },
+        {
+          "target": "tests/navigation.rs",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 14
+        },
+        {
+          "target": "tests/navigation_phase.rs",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 36
+        },
+        {
+          "target": "tests/nested_paging.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/open_url.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/origin_prelayout_parked.rs",
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/origin_startup.rs",
+          "passed": 9,
+          "failed": 1,
+          "ignored": 2
+        },
+        {
+          "target": "tests/plan_bytes.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/plant_life_world.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/product_paths.rs",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 5
+        },
+        {
+          "target": "tests/pull_to_refresh.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/ratchets.rs",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 6
+        },
+        {
+          "target": "tests/resident.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/resident_sources.rs",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 3
+        },
+        {
+          "target": "tests/row_raster_host_sim.rs",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/row_raster_link.rs",
+          "passed": 0,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/row_raster_runtime.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/s1_fold_host.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/s2_textarea.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/scene_admission.rs",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 19
+        },
+        {
+          "target": "tests/scroll_edge.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/sign_in.rs",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/simulator.rs",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 24
+        },
+        {
+          "target": "tests/slider.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/tab_observation.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/test_identifiers.rs",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/text_styles.rs",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 10
+        },
+        {
+          "target": "tests/vectors.rs",
+          "passed": 5,
+          "failed": 1,
+          "ignored": 8
+        },
+        {
+          "target": "tests/video_object_fit.rs",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/wave1_host_fixes.rs",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/wave2_host_fixes.rs",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        }
+      ],
+      "diagnostics": [
+        {
+          "target": "tests/compile_products.rs",
+          "messages": [
+            "test caltrain_release_names_the_missing_app_source_carrier ... FAILED",
+            "thread 'caltrain_release_names_the_missing_app_source_carrier' (2771323) panicked at apple/tool/tests/compile_products.rs:26:9:",
+            "test caltrain_release_names_the_missing_app_source_carrier ... FAILED",
+            "thread 'caltrain_release_names_the_missing_app_source_carrier' (2771325) panicked at apple/tool/tests/compile_products.rs:78:6:",
+            "called `Result::unwrap()` on an `Err` value: \"unexpected release diagnostic: iOS release cannot answer app-source calls from board, defaultLocation, nearest, search, station, stations. Bundle app.ibc beside app.contract or build without app sources.\"",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test compile_products`"
+          ]
+        },
+        {
+          "target": "tests/coretext_measure_parity.rs",
+          "messages": [
+            "test coretext_single_line_fast_path_matches_uilabel_across_adversarial_matrix ... FAILED",
+            "thread 'coretext_single_line_fast_path_matches_uilabel_across_adversarial_matrix' (2771576) panicked at apple/tool/tests/coretext_measure_parity.rs:334:5:",
+            "Child process terminated with signal 9: Killed",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test coretext_measure_parity`"
+          ]
+        },
+        {
+          "target": "tests/list.rs",
+          "messages": [
+            "test row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources ... FAILED",
+            "thread 'row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources' (2825241) panicked at apple/tool/tests/list/row_recycle.rs:111:9:",
+            "xcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test list`"
+          ]
+        },
+        {
+          "target": "tests/motion_ios.rs",
+          "messages": [
+            "test ios_linked_products_verify_p9_motion_symbol_isolation ... FAILED",
+            "thread 'ios_linked_products_verify_p9_motion_symbol_isolation' (2826388) panicked at apple/tool/tests/motion_ios.rs:182:10:",
+            "link apps/hello core product: Internal(\"cargo rustc --locked --offline --message-format=json-render-diagnostics -p exact-apple-session --release --lib --target aarch64-apple-ios-sim --crate-type staticlib --target-dir $CARGO_TARGET_DIR/canvas-work/workspace/target/skelios/simulator-hello-p9-motion-core-release/rust-core --config toolchain/device/re ... error[E0463]: can't find crate for `core`\\n  |\\n  = note: the `aarch64-apple-ios-sim` target may not be installed\\n  = help: consider downloading the target with `rustup target add aarch64-app",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test motion_ios`"
+          ]
+        },
+        {
+          "target": "tests/origin_prelayout_parked.rs",
+          "messages": [
+            "test origin_startup_parks_ready_session_before_layout_and_frees_on_disconnect ... FAILED",
+            "thread 'origin_startup_parks_ready_session_before_layout_and_frees_on_disconnect' (2894534) panicked at apple/tool/tests/origin_prelayout_parked.rs:464:5:",
+            "Child process terminated with signal 9: Killed",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test origin_prelayout_parked`"
+          ]
+        },
+        {
+          "target": "tests/origin_startup.rs",
+          "messages": [
+            "test all_origin_seed_anchors_resolve_exactly_once ... FAILED",
+            "Error: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test origin_startup`"
+          ]
+        },
+        {
+          "target": "tests/row_raster_host_sim.rs",
+          "messages": [
+            "test row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator ... FAILED",
+            "Error: Internal(\"swiftc failed:\\n$CARGO_TARGET_DIR/canvas-work/workspace/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$CARGO_TARGET_DIR/canvas-work/workspace/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test row_raster_host_sim`"
+          ]
+        },
+        {
+          "target": "tests/row_raster_link.rs",
+          "messages": [
+            "test row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected ... FAILED",
+            "Error: Internal(\"swiftc (row_raster=false) failed:\\n$CARGO_TARGET_DIR/canvas-work/workspace/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$CARGO_TARGET_DIR/canvas-work/workspace/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test row_raster_link`"
+          ]
+        },
+        {
+          "target": "tests/vectors.rs",
+          "messages": [
+            "test arguments::argument_fixture_has_an_executed_scene_reference ... FAILED",
+            "thread 'arguments::argument_fixture_has_an_executed_scene_reference' (2949716) panicked at apple/tool/tests/vectors/arguments.rs:64:172:",
+            "called `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"",
+            "error: test failed, to rerun pass `-p exact-apple-tool --test vectors`"
+          ]
+        }
+      ],
+      "failure": "d ... ok\ntest style_hittest_respects_layer_zposition_and_refuses_unsorted_seed ... ok\ntest tab_bar_host_propagates_accent_color_and_refuses_seed ... ok\ntest viewport_cover_applies_keyboard_avoidance_and_refuses_bypass_seed ... ok\n\ntest result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 150.97s\n\n     Running tests/wave2_host_fixes.rs ($CARGO_TARGET_DIR/canvas-work/linked/debug/build/exact-apple-tool/100b45f59fa1c8fa/out/wave2_host_fixes-100b45f59fa1c8fa)\n\nrunning 7 tests\ntest detail_search_keeps_a_push_visible_across_result_replacement ... ok\ntest chrome_projects_header_bar_buttons_and_refuses_drop_seed has been running for over 60 seconds\ntest native_appearance_respects_header_search_and_removed_nodes has been running for over 60 seconds\ntest chrome_projects_header_bar_buttons_and_refuses_drop_seed ... ok\ntest native_appearance_respects_header_search_and_removed_nodes ... ok\ntest nonfinite_rect_json_guard_and_live_region_debounce_pass_with_w1_seeds ... ok\ntest spring_link_rechecks_the_window_hit_and_presented_destination ... ok\ntest style_rounded_corner_clipping_on_scene_scroll_and_box_with_w1_seed ... ok\ntest text_measurement_resolves_family_stretch_optical_variations_and_features ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 175.05s\n\nerror: 9 targets failed:\n    `-p exact-apple-tool --test compile_products`\n    `-p exact-apple-tool --test coretext_measure_parity`\n    `-p exact-apple-tool --test list`\n    `-p exact-apple-tool --test motion_ios`\n    `-p exact-apple-tool --test origin_prelayout_parked`\n    `-p exact-apple-tool --test origin_startup`\n    `-p exact-apple-tool --test row_raster_host_sim`\n    `-p exact-apple-tool --test row_raster_link`\n    `-p exact-apple-tool --test vectors`\n"
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --bins --no-fail-fast -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "target": "unittests src/main.rs",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --doc --no-fail-fast -- --test-threads=2",
+      "exit": 0,
+      "suites": [
+        {
+          "target": "doctests",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    }
+  ]
+}

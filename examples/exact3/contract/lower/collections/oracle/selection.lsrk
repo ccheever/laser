@@ -1,0 +1,19 @@
+pub fn test_cl_col_attribute() -> bool:
+  facets no_gc, fuel
+  var ids: FixedArray[u32,6]=fixed_new()
+  ids[0]=3
+  ids[1]=7
+  ids[2]=3
+  ids[3]=3
+  ids[4]=1
+  ids[5]=3
+  let first=b"\x00\x01\x02\x01\x01\x05\x01"
+  let final_pos=b"\x00\x01\x02\x01\x03\x05\x04"
+  for i in 0..<7:
+    let names=ids.as_slice().take(i)
+    if cl_col_attribute(names:, last: false)!=as_u32(first[i]): return false
+    if cl_col_attribute(names:, last: true)!=as_u32(final_pos[i]): return false
+  ids[5]=1
+  if cl_col_attribute(names: ids.as_slice(), last: true)!=5: return false
+  ids[5]=7
+  return cl_col_attribute(names: ids.as_slice(), last: false)==2

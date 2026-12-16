@@ -9,16 +9,23 @@ The Rust inline size excludes tree nodes. No shipping parity inference.
 
 The first slice exercises retry after refusal, interleaved tickets, overflow,
 retirement and disabled data. The harness controls the session responses.
-The K pair table spends space by largest resource index. A sparse plan
-can therefore cost more than the Rust tree. The harness grants storage.
+The audited dense layout had a memory debt. At resource index
+3,000,000 it required 48,000,016 bytes in 6,000,002 words. Rust held
+11 map entries. K now scans sparse triples in 64-entry pages and
+requests another page only after a full scan. Lookup is linear and
+the last page can have 63 unused slots. The Rust Vec retains capacity
+on clear. The 11-entry rerun used 1,536 bytes of live page data,
+excluding unused Vec capacity. The 308-step comparison also visits
+usize::MAX, crosses page boundaries, retries refusals and checks the
+whole published map against Rust after every proposal.
 
 The carrier comparison uses the unmodified driver against controlled
 DataPath and JS providers. Each trace records fence reads, drained counts,
 capability positions, calls, deliveries and returned verdict order.
-The 65-batch case stops after 64. One mutation at the exact end of
-the subscription table survived the first test because the replay stored
-its independent counter in a seventh word. A two-word exact-fit test
-now exercises that edge directly.
+The 65-batch case stops after 64. Rust forwards open to JS. K keeps
+the full batch count and cursor and accesses the unpublished suffix
+of the verdict loan. Its offset is checked before narrowing. The
+boundary replay supplies a cursor and batch count above 2^32.
 
 ## Data decisions
 
@@ -100,7 +107,7 @@ Rust still performs the transaction in run_due_at and deliver_answer_at,
 page demands, decoding, key derivation, image edits, write and refusal
 formatting, developer details, routing and API payload projection. See
 BLOCKERS.md for the remaining owner and slice limits.
-Other limits include OOM, very large resource IDs and cross-process
+Other limits include OOM, aggregate u32 loans and cross-process
 cancellation. No pointer or JS reference is stored in K.
 
 ## Differential coverage and limits
@@ -134,7 +141,12 @@ for each of publication, carrier driving, conditional binding, surface
 validation and reply classification. Four more controls skip the clock
 step, header fold, message append and drain. The shared interfaces add
 controls for dispatch, turn append, conditional removal and all three
-phases of the host exchange.
+phases of the host exchange. A separate generated binding probe reads
+the installed symbol list. For each binding it first asserts the
+ordinary return and the success trace, then substitutes the expected
+answer in Rust and requires the missing witness to identify that entry.
+The 72 entries include operations absent from the selected engine
+traces. A binding probe alone establishes no end-to-end coverage.
 
 A second native generator starts at 0x65a97f342. One million put and
 take operations compare every row, order and returned value with the
@@ -150,7 +162,10 @@ and extract_validators. The million message submissions include 71,424
 invalid UTF-8 inputs checked against Rust from_utf8. The original pop
 and take methods check the contents of successful transfers. Generated
 cases include empty strings, Unicode, validator lengths 511 through 513,
-batch crossings and growth after partial drains.
+batch crossings and growth after partial drains. A separate stream
+seeded at 54321 generates one million haptic byte strings and one
+million resource and key comparisons. The reference uses the pinned
+plan vocabulary, Rust UTF-8 validation and array equality.
 
 For 812 clock batches the reference runs the pinned visit_due_bounded
 with controlled due heads and effects. The test checks completion, operation
@@ -158,11 +173,23 @@ order, exact time bits, deferrals and live rescheduling. The 4,095 to
 4,097 boundaries include a final change from +0 to -0. A separate
 1,000-triple comparison exercises each clock input with both zeros,
 infinities, a NaN and a subnormal. It uses the original deadline block
-and scalar Rust expressions for the smaller operations. The first run
-found a real difference in max(+0, -0). Rust returned the second zero
-with its sign set. K had retained the first. The new seek, live and
-armed operations reproduce the observed tie and NaN rules. Tests compare
-the bits for this corpus. Arbitrary NaN payloads remain untested.
+and scalar Rust expressions for the smaller operations. The audit found
+different results on the two targets for signed-zero ties.
+The host supplies separate max and min policies measured with fixed
+zero operands. On ordered ties K uses the intersection of equal
+operands' sign bits for max and their union for min. All other
+non-NaN values are compared bit for bit. NaNs are compared by class.
+The live replay preflight consumes endpoint bits and the full u64
+sample count. It rejects a truncated live recording before touching
+the session. K sees the unfiltered due head and the recorded deadline.
+
+A maximum visit count originally produced a K arithmetic trap. The
+new call metric operation computes two wrapped values and flags each
+overflow before publication. Rust triggers its compilation policy for
+each flagged store in order. With overflow checks enabled and debug
+assertions disabled the 72-input comparison caught 32 panics. Reversing
+both settings produced no panics. Both resulting cells matched Rust in
+every case, including a committed first store and failed second store.
 
 ## Dependency selection and friction
 
@@ -181,36 +208,35 @@ core-plan session to this group.
 
 The subscription table replaces the Rust ordered map locally. The
 conditional table, FIFO transfer and checked scalar clock operations are
-also local. Dense indices avoid per-sample heap calls once storage is
-granted. The conditional scan scales with active requests and popping a
-single message shifts the queue. The microbenchmark does not measure
+also local. Published slots reuse the existing page. The conditional scan
+scales with active requests and popping a single message shifts the queue. The microbenchmark does not measure
 those costs. Mutable zero-length tests needed take_mut instead of take,
 and an attempted variable named out collided with a keyword. See
 BLOCKERS.md for the examples.
 
 ## Results
 
-The run on compiler 3214567e passes 80 tests on optimized native,
-ASan/UBSan, Pilot and Wasm32. Both main Lean builds report 275 approved
-and 201 residual sites. The previous run at 335a4d45 had 220 approved
+The run on compiler 3214567e passes 92 tests on optimized native,
+ASan/UBSan, Pilot and Wasm32. Both main Lean builds report 300 approved
+and 198 residual sites. The previous run at 335a4d45 had 220 approved
 and 153 residual on a smaller graph. The three separately imported
 modules pass seven tests. The header batch also passes its three tests
 with a local array of imported rows. The isolated client now has 36
 approved and 30 residual sites after moving the map out of kept.lsrk.
 The controlled rebuild in BLOCKERS.md accounts for the decrease.
 
-The 15 directed mutations failed their tests. Only kept, paths, turns
-and conditional_map were swept again, retaining the 11 other ledgers
-under their earlier pin. Of 586 seeded edits, 578 were refused.
-mutation-survivors.tsv explains the eight equivalents. Two edits alter
+The 15 directed mutations failed their tests. The sweeps for clock, facts,
+subscriptions, ibex_carrier and replies were refreshed. The ten other
+ledgers retained their original pins. Of 586 seeded edits, 579 were
+refused. mutation-survivors.tsv explains the seven equivalents. Two edits alter
 unused service constructor fields on the same line. A one-byte arena
 test catches a lost allocation refusal. An invalid operation check
 covers the first number beyond the trait and the maximum u32.
 
 Across nine paired 100,000-commit samples, median elapsed time was
-2,389,507 ns in Rust and 5,659,967 ns in K. The run had wide variation
-on the shared machine. See oracle/baseline.txt. The K loan was 128
-bytes with no Rust allocator requests in the measured loop. The Rust
+1,451,980 ns in Rust and 3,882,549 ns in K. The run had wide variation
+on the shared machine. See oracle/baseline.txt. The benchmark used
+an exact eight-triple loan of 192 bytes with no Rust allocator requests in the measured loop. The Rust
 tree held 24 bytes inline and requested 280 bytes of heap storage.
 The allocator counter measures requested bytes. This workload does
 not measure the conditional map or journal.
@@ -226,10 +252,12 @@ See BLOCKERS.md for all stock failures. No no_std result is claimed.
 ## Joining the group
 
 The lead assembly for data and state includes each shared provider
-once. It checked with zero diagnostics and eliminated 1,068 of 2,157
-checks. The full assembly at 03cc742837 reports CeProjection in both
-types.lsrk and snapshot/mount.lsrk. The full check records the
-independent results before returning that error. The lead installer
+once. It checked with zero diagnostics and eliminated 1,081 of 2,176
+checks. At 03cc742837 the private owner in snapshot/mount.lsrk has the
+same name as CeProjection in types.lsrk. The data runner stages a
+scratch copy with the private owner named CeSnapshotProjection. It runs
+the original lead assembler on that entire manifest and records the
+rename alongside the hash. The lead installer
 also ran in a separate scratch package with the state journal and
 its own facts_update.rs replacement. That check confirms source
 installation only.

@@ -1,0 +1,157 @@
+// The rename pass owns view structure and binder scope. It schedules
+// expression replacements against immutable scopes for substitute.
+// A job is (parent object, payload index, name map).
+fn cs_in_expr_job(edit a: Slice[u64], jobs, parent, slot, map: u32) -> unit:
+  if cs_norm_get(a:, x: parent, i: slot)!=0: cs_norm_push(edit a:, x: jobs, value: cs_norm_row3(edit a:, k: 0, t: 0, f0: parent, f1: slot, f2: map))
+  return
+
+fn cs_in_rename_reply(edit a: Slice[u64], task, value: u32) -> unit:
+  cs_norm_set(edit a:, x: cs_in_first(a:, x: task), i: cs_in_second(a:, x: task), v: value)
+  return
+
+fn cs_in_positional(a: Slice[u64], tag, expr: u32) -> bool:
+  if cs_norm_tag(a:, x: expr)!=7: return true
+  let word=cs_in_first(a:, x: expr)
+  if cs_norm_word(a:, x: tag, s: b"input"): return not cs_norm_word(a:, x: word, s: b"switch") and not cs_norm_word(a:, x: word, s: b"multiple")
+  return not cs_norm_word(a:, x: tag, s: b"scroll") or not cs_norm_word(a:, x: word, s: b"document")
+
+fn cs_in_node_span(a: Slice[u64], node: u32) -> u32:
+  if cs_norm_tag(a:, x: node)==0: return cs_norm_get(a:, x: node, i: 4)
+  return cs_norm_last(a:, x: node)
+
+fn cs_in_attrs(edit a: Slice[u64], attrs, map, jobs: u32, raw: bool) -> unit:
+  for i in 0..<cs_norm_len(a:, x: attrs):
+    let item=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: attrs, i:))
+    cs_norm_set(edit a:, x: attrs, i:, v: item)
+    var mode: u32=1
+    if not raw: mode=cs_attribute_values(a:, attr: item)
+    if mode==0: continue
+    if mode==1:
+      cs_in_expr_job(edit a:, jobs:, parent: item, slot: 1, map:)
+      continue
+    let value=cs_norm_copy(edit a:, x: cs_in_second(a:, x: item))
+    cs_norm_set(edit a:, x: item, i: 1, v: value)
+    if mode==2:
+      cs_in_expr_job(edit a:, jobs:, parent: value, slot: 0, map:)
+      continue
+    let args=cs_norm_copy(edit a:, x: cs_in_second(a:, x: value))
+    cs_norm_set(edit a:, x: value, i: 1, v: args)
+    let transfer=cs_norm_word(a:, x: cs_in_first(a:, x: item), s: b"dataTransfer")
+    for j in 0..<cs_norm_len(a:, x: args):
+      let arg=cs_norm_get(a:, x: args, i: j)
+      if transfer and cs_norm_tag(a:, x: arg)==11:
+        let field=cs_norm_copy(edit a:, x: arg)
+        cs_norm_set(edit a:, x: args, i: j, v: field)
+        cs_in_expr_job(edit a:, jobs:, parent: field, slot: 1, map:)
+      else: cs_in_expr_job(edit a:, jobs:, parent: args, slot: j, map:)
+  return
+
+// Section and Use arguments are ordinary expressions. Element and
+// WithStyle contain class and surface syntax which must survive edits.
+fn cs_in_fields(edit a: Slice[u64], x, map, jobs: u32) -> unit:
+  let t=cs_norm_tag(a:, x:)
+  if t==0:
+    let pos=cs_norm_copy(edit a:, x: cs_in_second(a:, x:))
+    cs_norm_set(edit a:, x:, i: 1, v: pos)
+    for j in 0..<cs_norm_len(a:, x: pos):
+      if cs_in_positional(a:, tag: cs_in_first(a:, x:), expr: cs_norm_get(a:, x: pos, i: j)): cs_in_expr_job(edit a:, jobs:, parent: pos, slot: j, map:)
+  if t==0 or t==1 or t==10 or t==11:
+    var slot: u32=1
+    if t==0: slot=2
+    if t==10: slot=0
+    let attrs=cs_norm_copy(edit a:, x: cs_norm_get(a:, x:, i: slot))
+    cs_norm_set(edit a:, x:, i: slot, v: attrs)
+    cs_in_attrs(edit a:, attrs:, map:, jobs:, raw: t==1 or t==11)
+    if t==11: cs_in_expr_job(edit a:, jobs:, parent: x, slot: 2, map:)
+  if t==3 or t==5 or t==6 or t==9: cs_in_expr_job(edit a:, jobs:, parent: x, slot: 1, map:)
+  if t==4: cs_in_expr_job(edit a:, jobs:, parent: x, slot: 3, map:)
+  if t==6 and cs_norm_get(a:, x:, i: 2)!=0:
+    let outcome=cs_norm_copy(edit a:, x: cs_norm_get(a:, x:, i: 2))
+    cs_norm_set(edit a:, x:, i: 2, v: outcome)
+    cs_in_expr_job(edit a:, jobs:, parent: outcome, slot: 2, map:)
+  return
+
+fn cs_in_clone_map(edit a: Slice[u64], map: u32) -> u32:
+  let scope=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: map): cs_norm_push(edit a:, x: scope, value: cs_norm_copy(edit a:, x: cs_norm_get(a:, x: map, i:)))
+  return scope
+
+fn cs_in_bind(edit a: Slice[u64], parent, slot, scope, n: u32) -> unit:
+  let name=cs_norm_get(a:, x: parent, i: slot)
+  if name==0: return
+  let fresh=cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: name, y: cs_norm_text(edit a:, s: b"#view")), y: cs_norm_number(edit a:, value: n))
+  cs_norm_set(edit a:, x: parent, i: slot, v: fresh)
+  cs_in_put_map(edit a:, map: scope, key: name, value: fresh)
+  return
+
+fn cs_in_rename_arm(edit a: Slice[u64], arm, scope, n: u32) -> u32:
+  let pattern=cs_in_first(a:, x: arm)
+  if cs_norm_tag(a:, x: pattern)!=0: return scope
+  let inner=cs_in_clone_map(edit a:, map: scope)
+  let bindings=cs_norm_copy(edit a:, x: cs_norm_pattern(a:, x: pattern))
+  let fresh=cs_norm_copy(edit a:, x: pattern)
+  cs_norm_set(edit a:, x: arm, i: 0, v: fresh)
+  cs_norm_set(edit a:, x: fresh, i: 2, v: bindings)
+  for i in 0..<cs_norm_len(a:, x: bindings):
+    if not cs_norm_word(a:, x: cs_norm_get(a:, x: bindings, i:), s: b"_"): cs_in_bind(edit a:, parent: bindings, slot: i, scope: inner, n:)
+  return inner
+
+fn cs_in_rename_kids(edit a: Slice[u64], todo, parent, slot, map: u32) -> unit:
+  let children=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: parent, i: slot))
+  cs_norm_set(edit a:, x: parent, i: slot, v: children)
+  cs_norm_push(edit a:, x: todo, value: children)
+  cs_norm_push(edit a:, x: todo, value: map)
+  return
+
+fn cs_in_rename_step(edit a: Slice[u64], todo, node, scope, n, discarded, jobs: u32) -> unit:
+  let t=cs_norm_tag(a:, x: node)
+  cs_in_fields(edit a:, x: node, map: scope, jobs:)
+  if t==0 or t==11: cs_in_rename_kids(edit a:, todo:, parent: node, slot: 3, map: scope)
+  if t==10: cs_in_rename_kids(edit a:, todo:, parent: node, slot: 1, map: scope)
+  if t==1:
+    if cs_norm_has(a:, xs: discarded, name: cs_in_first(a:, x: node)):
+      let children=cs_norm_ls0(edit a:)
+      let first=cs_in_first(a:, x: cs_norm_get(a:, x: node, i: 2))
+      if first!=0: cs_norm_push(edit a:, x: children, value: cs_norm_row1(edit a:, k: 54, t: 2, f0: cs_in_node_span(a:, node: first)))
+      cs_norm_set(edit a:, x: node, i: 2, v: children)
+    else: cs_in_rename_kids(edit a:, todo:, parent: node, slot: 2, map: scope)
+  if t==3:
+    cs_in_rename_kids(edit a:, todo:, parent: node, slot: 3, map: scope)
+    cs_in_rename_kids(edit a:, todo:, parent: node, slot: 2, map: scope)
+  if t==4:
+    let inner=cs_in_clone_map(edit a:, map: scope)
+    cs_in_bind(edit a:, parent: node, slot: 1, scope: inner, n:)
+    cs_in_bind(edit a:, parent: node, slot: 2, scope: inner, n:)
+    cs_in_expr_job(edit a:, jobs:, parent: node, slot: 4, map: inner)
+    cs_in_rename_kids(edit a:, todo:, parent: node, slot: 5, map: inner)
+  if t==5:
+    let inner=cs_in_clone_map(edit a:, map: scope)
+    let some=cs_norm_get(a:, x: node, i: 2)
+    cs_in_bind(edit a:, parent: some, slot: 0, scope: inner, n:)
+    cs_in_rename_kids(edit a:, todo:, parent: node, slot: 3, map: scope)
+    cs_in_rename_kids(edit a:, todo:, parent: some, slot: 1, map: inner)
+  if t==6:
+    let arms=cs_norm_get(a:, x: node, i: 3)
+    for i in 0..<cs_norm_len(a:, x: arms):
+      let arm=cs_norm_get(a:, x: arms, i:)
+      let inner=cs_in_rename_arm(edit a:, arm:, scope:, n:)
+      cs_in_rename_kids(edit a:, todo:, parent: arm, slot: 1, map: inner)
+  if t==9:
+    let inner=cs_in_clone_map(edit a:, map: scope)
+    cs_in_bind(edit a:, parent: node, slot: 0, scope: inner, n:)
+    cs_in_rename_kids(edit a:, todo:, parent: node, slot: 2, map: inner)
+  return
+
+fn cs_in_rename(edit a: Slice[u64], nodes, map, n, discarded: u32) -> u32:
+  facets fuel
+  let result=cs_norm_copy(edit a:, x: nodes)
+  let todo=cs_norm_ls2(edit a:, f0: result, f1: map)
+  let jobs=cs_norm_ls0(edit a:)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let scope=cs_norm_pop(edit a:, x: todo)
+    let list=cs_norm_pop(edit a:, x: todo)
+    for i in 0..<cs_norm_len(a:, x: list):
+      let node=cs_norm_copy_node(edit a:, node: cs_norm_get(a:, x: list, i:))
+      cs_norm_set(edit a:, x: list, i:, v: node)
+      cs_in_rename_step(edit a:, todo:, node:, scope:, n:, discarded:, jobs:)
+  return cs_norm_ls2(edit a:, f0: result, f1: jobs)

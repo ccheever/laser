@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 layout/flex/examples/share_edges.rs,100,example,complete,3,edges.lsrk,K owns the table bytes and field parsing through factory selection and comparison. The adapter lends typed API storage and invokes the requested factory.
-layout/flex/src/lib.rs,287,src,partial,3,state.lsrk,Rust retains a child factory pointer between K frame transitions.
+layout/flex/src/lib.rs,287,src,complete,3,state.lsrk ../shared/factory.lsrk,K stores the child factory tag in FxFrame and opens the selected API cursor when a question starts.
 layout/flex/tests/flex_parity.rs,1273,test,replayed,3,state.lsrk,The full solver runs every case including two sideways offers through the vendored K job admission rule.
 layout/flex/tests/share_edges.rs,57,test,replayed,3,edges.lsrk state.lsrk,Both native examples and the ignored Wasm run under Bun execute K.
 layout/flex/tests/support/mod.rs,70,test,replayed,3,state.lsrk edges.lsrk,Unmodified test support builds the inputs and drives both factories in the linked solver.

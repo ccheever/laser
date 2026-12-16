@@ -4,6 +4,7 @@ use exact_game_core::*;
 use signed::{Lopsided, Signed, Uneven};
 
 fn main() {
+    cap_cases();
     let reason = Sim::new::<unread::Blind>((), 0, Identity::default()).err().unwrap();
     assert_eq!(reason, SimError::DerivedReadsNothing { name: "Cache" });
     print!("unread ");

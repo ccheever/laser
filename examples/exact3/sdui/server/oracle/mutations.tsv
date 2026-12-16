@@ -206,3 +206,30 @@ hints	spans[2]=72+as_u64(field)	spans[2]=72	styleguard_0
 widget	data[0]=key	data[0]=0	exprguard_0
 hints	spans[2]=80	spans[2]=81	exprguard_0
 hints	if field==2: return ss_hint	if field!=2: return ss_hint	styleguard_1
+sdk	i-start>=4	i-start>4	url_97
+sdk	i-start>=4	i-start>=3	url_95
+sdk	if c==64: return 3	if c==0: return 3	url_102
+diagram	v>u	v>=u	diagram_26
+diagram	v>u	v<u	diagram_25
+expr_parser	(b[i]==43 or b[i]==45)	(b[i]==45)	formula_98
+contract_screen	x>=20.0	x>20.0	plan_10
+contract_screen	x>=20.0	x>=19.0	plan_9
+contract_screen	x>=600.0	x>600.0	plan_13
+contract_screen	x>=600.0	x>=599.0	plan_12
+hints	spans[2]=82	spans[2]=83	exprguard_1
+hints	spans[2]=83	spans[2]=82	exprguard_3
+node	if j<2 or j==16:	if j<1 or j==16:	exprguard_2
+widget	as_u64(field+4)	as_u64(field+3)	exprguard_9
+contract_screen	x<=12.0: row[8]	x<12.0: row[8]	plan_16
+contract_screen	x<=12.0: row[8]	x<=13.0: row[8]	plan_17
+contract_screen	x<=0.0: return ss_append	x<0.0: return ss_append	plan_22
+contract_screen	x<=0.0: return ss_append	x<=1.0: return ss_append	plan_23
+contract_screen	x<=4.0: return ss_append	x<4.0: return ss_append	plan_24
+contract_screen	x<=4.0: return ss_append	x<=5.0: return ss_append	plan_25
+contract_screen	x<=8.0: return ss_append	x<8.0: return ss_append	plan_26
+contract_screen	x<=8.0: return ss_append	x<=9.0: return ss_append	plan_27
+contract_screen	x<=12.0: return ss_append	x<12.0: return ss_append	plan_28
+contract_screen	x<=12.0: return ss_append	x<=13.0: return ss_append	plan_29
+contract_screen	x<=16.0: return ss_append	x<16.0: return ss_append	plan_30
+contract_screen	x<=16.0: return ss_append	x<=17.0: return ss_append	plan_31
+hints	if c.err==0: return c.p	if true: return c.p	hintguard_0

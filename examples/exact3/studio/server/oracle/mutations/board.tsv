@@ -1,0 +1,42 @@
+c6635640c55984483e179bc0d8f88454f3a1764148efd272c8d85a870c710728
+file	line	class	was	became	result	seconds	source
+board.lsrk	5	1	not post and (method.len!=3 or not method.eq_at(0,b"GET"))	true	refused	7	if not post and (method.len!=3 or not method.eq_at(0,b"GET")): return 405
+board.lsrk	5	1	not post and (method.len!=3 or not method.eq_at(0,b"GET"))	false	refused	4	if not post and (method.len!=3 or not method.eq_at(0,b"GET")): return 405
+board.lsrk	8	1	and	or	refused	8	if path.len>=6 and path.eq_at(0,b"/board") and (path.len==6 or path[6]==47): return 2
+board.lsrk	23	1	text[i+1]==43	true	refused	10	if text[i+1]==43: a=0
+board.lsrk	36	1	<	<=	refused	2	for step in 0..<n:
+board.lsrk	37	1	i>=n	false	refused	5	if i>=n: break
+board.lsrk	54	1	<	<=	refused	9	if span.len<2 or key.len<pointer.len or not st_valid(doc): return false
+board.lsrk	54	1	not	(removed)	refused	12	if span.len<2 or key.len<pointer.len or not st_valid(doc): return false
+board.lsrk	54	1	false	true	refused	4	if span.len<2 or key.len<pointer.len or not st_valid(doc): return false
+board.lsrk	54	1	span.len<2 or key.len<pointer.len or not st_valid(doc)	true	refused	14	if span.len<2 or key.len<pointer.len or not st_valid(doc): return false
+board.lsrk	57	1	<	<=	refused	15	while i<pointer.len:
+board.lsrk	58	1	pointer[i]!=47	true	refused	10	if pointer[i]!=47: return false
+board.lsrk	61	1	<	<=	refused	9	while i<pointer.len and pointer[i]!=47:
+board.lsrk	64	1	==	!=	refused	9	if c==126 and i<pointer.len and (pointer[i]==48 or pointer[i]==49):
+board.lsrk	64	1	c==126 and i<pointer.len and (pointer[i]==48 or pointer[i]==49)	false	refused	4	if c==126 and i<pointer.len and (pointer[i]==48 or pointer[i]==49):
+board.lsrk	64	1	==	!=	refused	5	if c==126 and i<pointer.len and (pointer[i]==48 or pointer[i]==49):
+board.lsrk	64	1	<	<=	refused	4	if c==126 and i<pointer.len and (pointer[i]==48 or pointer[i]==49):
+board.lsrk	71	1	p<2	false	refused	4	if p<2: return false
+board.lsrk	72	1	doc[p]==91	true	refused	4	else if doc[p]==91:
+board.lsrk	73	1	n==0 or key[0]==43 or (n>1 and key[0]==48)	false	refused	5	if n==0 or key[0]==43 or (n>1 and key[0]==48): return false
+board.lsrk	73	1	==	!=	refused	5	if n==0 or key[0]==43 or (n>1 and key[0]==48): return false
+board.lsrk	75	1	base_integer(s:key.take(n),is_signed:false,edit dst:idx.as_mut_slice())!=0	false	refused	4	if base_integer(s:key.take(n),is_signed:false,edit dst:idx.as_mut_slice())!=0: return false
+board.lsrk	79	1	or	and	equivalent	4	if p>=doc.len or doc[p]==93: return false
+board.lsrk	79	1	p>=doc.len or doc[p]==93	true	refused	5	if p>=doc.len or doc[p]==93: return false
+board.lsrk	81	1	false	true	refused	5	if p>=doc.len or doc[p]!=44: return false
+board.lsrk	81	1	!=	==	refused	6	if p>=doc.len or doc[p]!=44: return false
+board.lsrk	84	1	p>=doc.len or doc[p]==93	true	refused	11	if p>=doc.len or doc[p]==93: return false
+board.lsrk	84	1	==	!=	refused	5	if p>=doc.len or doc[p]==93: return false
+board.lsrk	96	1	path.len==0 or path[0]!=47	false	refused	12	if path.len==0 or path[0]!=47: return SS_BAD
+board.lsrk	96	1	==	!=	refused	7	if path.len==0 or path[0]!=47: return SS_BAD
+board.lsrk	99	1	>	>=	refused	6	let payload=body.len>0 or end<rest.len
+board.lsrk	99	1	<	<=	refused	11	let payload=body.len>0 or end<rest.len
+board.lsrk	101	1	payload	false	refused	7	if payload: n=ss_put(edit dst:,pos:0,s:b"{")
+board.lsrk	102	1	n==SS_BAD	true	refused	13	if n==SS_BAD: return SS_BAD
+board.lsrk	104	1	<	<=	equivalent	3	if q<0: return SS_BAD
+board.lsrk	113	1	count==SS_BAD	true	refused	10	if count==SS_BAD: return SS_BAD
+board.lsrk	113	1	count==SS_BAD	false	refused	15	if count==SS_BAD: return SS_BAD
+board.lsrk	127	1	ok	false	refused	8	if ok:
+board.lsrk	132	1	not ok	false	refused	4	if not ok: n=ss_put(edit dst:,pos:n,s:b",\x22said\x22:null")
+board.lsrk	132	1	not ok	true	refused	6	if not ok: n=ss_put(edit dst:,pos:n,s:b",\x22said\x22:null")

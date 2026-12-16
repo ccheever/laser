@@ -1,0 +1,12 @@
+pub fn test_sounding_schema() -> bool:
+	facets fuel
+	var b:FixedArray[u8,2746]=fixed_new()
+	b[0]=42
+	if sounding_schema(edit dst:b.as_mut_slice().take_mut(2745))!=0 or b[0]!=42: return false
+	if sounding_schema(edit dst:b.as_mut_slice())!=2746: return false
+	return gd_fnv1a(b.as_slice())==1109416890490051675
+
+pub fn test_sounding_resume() -> bool:
+	if sounding_resume(kind:0,completed:0,failed:false,poisoned:false)!=0xffffffff: return false
+	if sounding_resume(kind:1,completed:0,failed:false,poisoned:false)!=3: return false
+	return sounding_resume(kind:2,completed:1,failed:true,poisoned:false)==4

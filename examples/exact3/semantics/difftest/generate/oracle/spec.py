@@ -128,6 +128,8 @@ def reference(run,work,src,dest,info):
     for fault in faults:
         run(work/'ref',fault,reject=b'assertion `left == right` failed')
         run(work/'ref',fault,'reply',reject=b'assertion `left == right` failed',witness=('changed dt_gen_'+fault).encode())
+        assert run(work/'ref',fault,'substitute')==f'detected {fault}\n'.encode()
+    info['rust_substitutions']=faults
     info['reply_controls']=faults
     out=run(work/'ref')
     first,out=out.split(b'\n',1)
@@ -215,9 +217,9 @@ fn dt_gen_replay(s: Slice[u8]) -> u32:
 
 faults=[('b"routes nav:', 'b"routes van:'),('i>2 and not dt_rng_chance','i>1 and not dt_rng_chance'),
         ('job[4]=2','job[4]=1'),('job[1]=7','job[1]=6'),('s.len==3 and s.eq_at','s.len==5 and s.eq_at'),
-        ('length > 40','length > 41'),('item/%7e','item/%7f'),('b"navUrls"','b"navURLx"'),
+        ('if not dt_gen_emit(edit dst:, edit at:, text: b").length > 40','if not dt_gen_emit(edit dst:, edit at:, text: b").length > 41'),('item/%7e','item/%7f'),('b"navUrls"','b"navURLx"'),
         ('not bypass and dt_gen_stale','bypass and dt_gen_stale'),
-        ('dot]!=46','dot]==46'),('b"Was = "','b"Was : "'),('used=0','used=1'),
+        ('while dot<path.len and path[dot]!=46:\n\t\tdot+=1\n\tlet root=path.take(dot)','while dot<path.len and path[dot]==46:\n\t\tdot+=1\n\tlet root=path.take(dot)'),('b"Was = "','b"Was : "'),('used=0','used=1'),
         ('if k.len==name.len','if k.len!=name.len'),
         ('let more=dt_gen_lookup(table:, name: word)','let more=dt_strings_new(0)'),
         ('if dt_strings_find(data: written, rows: writes, value: s)!=','if dt_strings_find(data: written, rows: writes, value: s)=='),

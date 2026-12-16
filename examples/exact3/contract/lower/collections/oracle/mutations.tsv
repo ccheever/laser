@@ -359,86 +359,86 @@ symbols.lsrk	89	1	ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n
 symbols.lsrk	89	1	>=	>	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
 symbols.lsrk	89	1	or	and	refused	1	if ordinal>=slots[2] or ordinal>=(statuses.len-3)/2 or ordinal>=n: return false
 symbols.lsrk	94	1	true	false	refused	1	return true
-session.lsrk	16	1	!=	==	refused	16	if meta.len%6!=0: return CL_NONE
-session.lsrk	24	1	end<start or end>tuples.len or meta[p+3]>8 or meta[p+4]>1	true	refused	10	if end<start or end>tuples.len or meta[p+3]>8 or meta[p+4]>1: return CL_NONE
-session.lsrk	25	1	==	!=	refused	12	if meta[p]==CL_NONE or meta[p+2]==CL_NONE: return CL_NONE
-session.lsrk	25	1	meta[p]==CL_NONE or meta[p+2]==CL_NONE	false	refused	25	if meta[p]==CL_NONE or meta[p+2]==CL_NONE: return CL_NONE
-session.lsrk	27	1	cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: meta[p+4]!=0, name: meta[p], role: meta[p+1], value: meta[p+2], kind:, span: i, tuples: tuples.take(end).tail(start))!=i	true	refused	10	if cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: meta[p+4]!=0, name: meta[p], role: meta[p+1], value: meta[p+2], kind:, span: i, tuples: tuples.take(end).tail(start))!=i: return CL_NONE
-session.lsrk	29	1	start!=tuples.len	false	refused	20	if start!=tuples.len: return CL_NONE
-session.lsrk	30	1	dst.len==0	false	refused	19	if dst.len==0: return store.modes
-session.lsrk	30	1	dst.len==0	true	refused	16	if dst.len==0: return store.modes
-session.lsrk	31	1	>	>=	refused	17	if rows.len>dst.len/2/store.modes: return CL_NONE
-session.lsrk	32	1	<	<=	refused	2	for i in 0..<rows.len:
-session.lsrk	48	1	<	<=	refused	12	if paired>ends.len or pair.len<2: return CL_NONE
-session.lsrk	50	1	not	(removed)	refused	11	if not cl_fn_index(rows:, generation: 1, names: text, edit slots:): return CL_NONE
-session.lsrk	54	1	end<start or end>text.len	false	refused	12	if end<start or end>text.len: return CL_NONE
-session.lsrk	54	1	end<start or end>text.len	true	refused	21	if end<start or end>text.len: return CL_NONE
-session.lsrk	57	1	cl_fn_add(edit rows:, generation: 1, names: text, start:, length: end-start, declaration: i, body: i, shared_body: shared, edit slots:)==CL_NONE	false	refused	11	if cl_fn_add(edit rows:, generation: 1, names: text, start:, length: end-start, declaration: i, body: i, shared_body: shared, edit slots:)==CL_NONE: return CL_NONE
-session.lsrk	73	1	not	(removed)	refused	11	if not cl_bind_push(edit batch:, edit cells:, generation: 1, kind: 0, id: prop, offset:, length:, written:, limit: CL_NONE): return CL_NONE
-session.lsrk	83	1	or	and	refused	12	if decls.len%5!=0 or inline>names.len or index.len<3: return CL_NONE
-session.lsrk	83	1	or	and	refused	12	if decls.len%5!=0 or inline>names.len or index.len<3: return CL_NONE
-session.lsrk	83	1	!=	==	refused	11	if decls.len%5!=0 or inline>names.len or index.len<3: return CL_NONE
-session.lsrk	93	1	not cl_col_declaration(text:, decls:, ids:, i:, start:, first:, edit sources:, edit attrs:, edit slots:, edit index:, edit arena:)	false	refused	10	if not cl_col_declaration(text:, decls:, ids:, i:, start:, first:, edit sources:, edit attrs:, edit slots:, edit index:, edit arena:): return CL_NONE
-session.lsrk	93	1	not	(removed)	refused	15	if not cl_col_declaration(text:, decls:, ids:, i:, start:, first:, edit sources:, edit attrs:, edit slots:, edit index:, edit arena:): return CL_NONE
-session.lsrk	97	1	false	true	refused	10	let handle=cl_styles_class_read(name: text.tail(start), omitted: false, index:, arena:)
-session.lsrk	98	1	==	!=	refused	14	if handle==CL_NONE: return CL_NONE
-session.lsrk	112	1	or	and	refused	11	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
-session.lsrk	112	1	<	<=	refused	12	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
-session.lsrk	112	1	>	>=	refused	16	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
-session.lsrk	114	1	id==CL_NONE	true	refused	18	if id==CL_NONE: return false
-session.lsrk	115	1	==	!=	refused	12	if decls[p+4]==0:
-session.lsrk	115	1	decls[p+4]==0	false	refused	14	if decls[p+4]==0:
-session.lsrk	116	1	<	<=	refused	17	let handle=cl_styles_class_store(name: text.take(end).tail(start), action: 1+as_u32(b<c), edit index:, edit arena:)
-session.lsrk	117	1	false	true	refused	10	if not cl_classes_bind(sources:, edit slots:, generation: 1, handle:, id:): return false
-session.lsrk	117	1	not cl_classes_bind(sources:, edit slots:, generation: 1, handle:, id:)	true	refused	24	if not cl_classes_bind(sources:, edit slots:, generation: 1, handle:, id:): return false
-session.lsrk	121	1	or	and	refused	22	return cl_same(a: name, b: b"margin") or cl_same(a: name, b: b"margin-left") or cl_same(a: name, b: b"margin-right") or cl_same(a: name, b: b"margin-top") or cl_same(a: name, b: b"margin-bottom")
-session.lsrk	128	1	==	!=	refused	11	if inline>ends.len or scope==CL_NONE: return CL_NONE
-session.lsrk	133	1	end<start or end>text.len	false	refused	11	if end<start or end>text.len: return CL_NONE
-session.lsrk	133	1	<	<=	refused	21	if end<start or end>text.len: return CL_NONE
-session.lsrk	135	1	==	!=	refused	10	if id==CL_NONE: return CL_NONE
-session.lsrk	137	1	not cl_occ_resolve(edit rows: visits, generation: 1, scope:, id:, kind: as_u32(i>=inline), target: i, type_id: CL_NONE)	false	refused	17	if not cl_occ_resolve(edit rows: visits, generation: 1, scope:, id:, kind: as_u32(i>=inline), target: i, type_id: CL_NONE): return CL_NONE
-session.lsrk	143	1	i<inline	false	refused	10	if i<inline: id=inline-1-i
-session.lsrk	146	1	==	!=	refused	13	if at==CL_NONE: return CL_NONE
-bodies.lsrk	11	1	<	<=	SURVIVED	5	requires scope<CL_NONE and locals<=65535
-bodies.lsrk	11	1	and	or	SURVIVED	5	requires scope<CL_NONE and locals<=65535
-bodies.lsrk	11	1	<=	<	refused	5	requires scope<CL_NONE and locals<=65535
-bodies.lsrk	16	1	false	true	SURVIVED	5	let frame=cl_locals_push(edit frames:, edit names:, generation:, parent: CL_NONE, scope:, base: locals, mode: 0, motion: false, pairs: empty.as_slice().take(0))
-bodies.lsrk	24	1	generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8	true	refused	4	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
-bodies.lsrk	24	1	==	!=	refused	4	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
-bodies.lsrk	24	1	==	!=	refused	4	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
-bodies.lsrk	24	1	or	and	refused	5	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
-bodies.lsrk	24	1	or	and	refused	5	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
-bodies.lsrk	25	1	rows.len==0 or rows.len%5!=0	false	refused	4	if rows.len==0 or rows.len%5!=0: return CL_NONE
-bodies.lsrk	25	1	!=	==	refused	4	if rows.len==0 or rows.len%5!=0: return CL_NONE
-bodies.lsrk	25	1	or	and	refused	4	if rows.len==0 or rows.len%5!=0: return CL_NONE
-bodies.lsrk	25	1	rows.len==0 or rows.len%5!=0	true	refused	4	if rows.len==0 or rows.len%5!=0: return CL_NONE
-bodies.lsrk	37	1	==	!=	refused	5	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
-bodies.lsrk	37	1	rows[p+3]==CL_NONE or rows[p+4]==CL_NONE	true	refused	4	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
-bodies.lsrk	37	1	rows[p+3]==CL_NONE or rows[p+4]==CL_NONE	false	refused	5	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
-bodies.lsrk	37	1	==	!=	refused	5	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
-bodies.lsrk	37	1	or	and	refused	5	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
-bodies.lsrk	38	1	not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty)	true	refused	4	if not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
-bodies.lsrk	38	1	not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty)	false	refused	4	if not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
-bodies.lsrk	41	1	found==CL_NONE	true	refused	4	if found==CL_NONE: return CL_NONE
-bodies.lsrk	56	1	receipt.len!=8 or scope==CL_NONE	false	refused	4	if receipt.len!=8 or scope==CL_NONE: return CL_NONE
-bodies.lsrk	56	1	or	and	refused	5	if receipt.len!=8 or scope==CL_NONE: return CL_NONE
-bodies.lsrk	57	1	==	!=	refused	5	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
-bodies.lsrk	57	1	==	!=	refused	5	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
-bodies.lsrk	57	1	receipt[4]!=generation or generation==0 or generation==CL_NONE	true	refused	5	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
-bodies.lsrk	57	1	receipt[4]!=generation or generation==0 or generation==CL_NONE	false	refused	4	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
-bodies.lsrk	58	1	receipt[3]!=length or length==0 or receipt[7]>65535	true	refused	4	if receipt[3]!=length or length==0 or receipt[7]>65535: return CL_NONE
-bodies.lsrk	58	1	==	!=	refused	5	if receipt[3]!=length or length==0 or receipt[7]>65535: return CL_NONE
-bodies.lsrk	58	1	or	and	refused	5	if receipt[3]!=length or length==0 or receipt[7]>65535: return CL_NONE
-bodies.lsrk	58	1	or	and	refused	6	if receipt[3]!=length or length==0 or receipt[7]>65535: return CL_NONE
-bodies.lsrk	59	1	receipt[2]==CL_NONE	true	refused	5	if receipt[2]==CL_NONE: return CL_NONE
-bodies.lsrk	59	1	receipt[2]==CL_NONE	false	refused	5	if receipt[2]==CL_NONE: return CL_NONE
-bodies.lsrk	64	1	!=	==	refused	5	if region!=receipt[5]: return CL_NONE
-bodies.lsrk	64	1	region!=receipt[5]	false	refused	5	if region!=receipt[5]: return CL_NONE
-bodies.lsrk	71	1	not cl_checked_admit(edit state:, regions:, edit bodies:, generation: g, builder: 0, region:, visit: 0, body: 0, code_id: offset)	true	refused	5	if not cl_checked_admit(edit state:, regions:, edit bodies:, generation: g, builder: 0, region:, visit: 0, body: 0, code_id: offset): return CL_NONE
-bodies.lsrk	71	1	not	(removed)	refused	5	if not cl_checked_admit(edit state:, regions:, edit bodies:, generation: g, builder: 0, region:, visit: 0, body: 0, code_id: offset): return CL_NONE
-bodies.lsrk	72	1	not	(removed)	refused	5	if not cl_checked_leave(edit state:, regions:, generation: g, region:): return CL_NONE
-bodies.lsrk	72	1	not cl_checked_leave(edit state:, regions:, generation: g, region:)	false	SURVIVED	5	if not cl_checked_leave(edit state:, regions:, generation: g, region:): return CL_NONE
-bodies.lsrk	72	1	not cl_checked_leave(edit state:, regions:, generation: g, region:)	true	refused	5	if not cl_checked_leave(edit state:, regions:, generation: g, region:): return CL_NONE
+session.lsrk	28	1	<	<=	refused	38	if end<start or end>tuples.len or meta[p+3]>8 or meta[p+4]>1: return CL_NONE
+session.lsrk	28	1	end<start or end>tuples.len or meta[p+3]>8 or meta[p+4]>1	false	refused	41	if end<start or end>tuples.len or meta[p+3]>8 or meta[p+4]>1: return CL_NONE
+session.lsrk	29	1	meta[p]==CL_NONE or meta[p+2]==CL_NONE	true	refused	29	if meta[p]==CL_NONE or meta[p+2]==CL_NONE: return CL_NONE
+session.lsrk	29	1	==	!=	refused	45	if meta[p]==CL_NONE or meta[p+2]==CL_NONE: return CL_NONE
+session.lsrk	31	1	cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: meta[p+4]!=0, name: meta[p], role: meta[p+1], value: meta[p+2], kind:, span: i, tuples: tuples.take(end).tail(start))!=i	true	refused	36	if cl_theme_add(edit store:, edit rows:, edit values:, generation: 1, inherited: meta[p+4]!=0, name: meta[p], role: meta[p+1], value: meta[p+2], kind:, span: i, tuples: tuples.take(end).tail(start))!=i: return CL_NONE
+session.lsrk	41	1	id==CL_NONE	false	SURVIVED	66	if id==CL_NONE: return CL_NONE
+session.lsrk	44	1	!=	==	refused	98	dst[at+1]=as_u32(count!=0)
+session.lsrk	52	1	or	and	refused	57	if paired>ends.len or pair.len<2: return CL_NONE
+session.lsrk	52	1	paired>ends.len or pair.len<2	false	refused	41	if paired>ends.len or pair.len<2: return CL_NONE
+session.lsrk	52	1	>	>=	refused	39	if paired>ends.len or pair.len<2: return CL_NONE
+session.lsrk	60	1	i<paired	false	refused	75	if i<paired: shared=i
+session.lsrk	61	1	cl_fn_add(edit rows:, generation: 1, names: text, start:, length: end-start, declaration: i, body: i, shared_body: shared, edit slots:)==CL_NONE	false	refused	42	if cl_fn_add(edit rows:, generation: 1, names: text, start:, length: end-start, declaration: i, body: i, shared_body: shared, edit slots:)==CL_NONE: return CL_NONE
+session.lsrk	73	1	not cl_bind_keep_mounted(list: item!=0, item:)	false	refused	40	if not cl_bind_keep_mounted(list: item!=0, item:): return 0
+session.lsrk	74	1	==	!=	refused	41	if generation==0 or generation==CL_NONE or row.len<5 or prop>65535: return CL_NONE
+session.lsrk	74	1	or	and	refused	40	if generation==0 or generation==CL_NONE or row.len<5 or prop>65535: return CL_NONE
+session.lsrk	80	1	<	<=	refused	2	for i in 0..<pool.len:
+session.lsrk	81	1	not code.push(pool[i])	false	refused	46	if not code.push(pool[i]): return CL_NONE
+session.lsrk	91	1	part.start==CL_NONE	false	refused	27	if part.start==CL_NONE: return CL_NONE
+session.lsrk	106	1	<	<=	SURVIVED	28	if decls.len%5!=0 or inline>names.len or index.len<3: return CL_NONE
+session.lsrk	116	1	not cl_col_declaration(text:, decls:, ids:, i:, start:, first:, edit sources:, edit attrs:, edit slots:, edit index:, edit arena:)	false	refused	42	if not cl_col_declaration(text:, decls:, ids:, i:, start:, first:, edit sources:, edit attrs:, edit slots:, edit index:, edit arena:): return CL_NONE
+session.lsrk	119	1	first!=ids.len	true	refused	37	if first!=ids.len: return CL_NONE
+session.lsrk	119	1	first!=ids.len	false	refused	49	if first!=ids.len: return CL_NONE
+session.lsrk	120	1	false	true	refused	63	let handle=cl_styles_class_read(name: text.tail(start), omitted: false, index:, arena:)
+session.lsrk	121	1	handle==CL_NONE	false	SURVIVED	39	if handle==CL_NONE: return CL_NONE
+session.lsrk	122	1	==	!=	refused	28	if handle==0: return 0
+session.lsrk	124	1	==	!=	refused	75	if count==CL_NONE: return CL_NONE
+session.lsrk	129	1	<	<=	SURVIVED	60	requires i<decls.len
+session.lsrk	135	1	>	>=	refused	83	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
+session.lsrk	135	1	false	true	refused	68	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
+session.lsrk	135	1	>	>=	refused	72	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
+session.lsrk	135	1	end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1	true	refused	36	if end<start or end>text.len or first>a or a>b or b>c or c>ids.len or decls[p+4]>1: return false
+session.lsrk	137	1	==	!=	refused	35	if id==CL_NONE: return false
+session.lsrk	138	1	==	!=	refused	33	if decls[p+4]==0:
+session.lsrk	140	1	not cl_classes_bind(sources:, edit slots:, generation: 1, handle:, id:)	true	refused	25	if not cl_classes_bind(sources:, edit slots:, generation: 1, handle:, id:): return false
+session.lsrk	141	1	true	false	refused	45	return true
+session.lsrk	144	1	or	and	refused	38	return cl_same(a: name, b: b"margin") or cl_same(a: name, b: b"margin-left") or cl_same(a: name, b: b"margin-right") or cl_same(a: name, b: b"margin-top") or cl_same(a: name, b: b"margin-bottom")
+session.lsrk	158	1	==	!=	refused	37	if id==CL_NONE: return CL_NONE
+session.lsrk	162	1	start!=text.len	true	refused	49	if start!=text.len: return CL_NONE
+session.lsrk	166	1	<	<=	refused	29	if i<inline: id=inline-1-i
+session.lsrk	172	1	>=	>	refused	38	if used>=order.len: return CL_NONE
+bodies.lsrk	13	1	<	<=	SURVIVED	19	requires scope<CL_NONE and locals<=65535
+bodies.lsrk	18	1	false	true	SURVIVED	25	let frame=cl_locals_push(edit frames:, edit names:, generation:, parent: CL_NONE, scope:, base: locals, mode: 0, motion: false, pairs: empty.as_slice().take(0))
+bodies.lsrk	26	1	==	!=	refused	17	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
+bodies.lsrk	26	1	==	!=	refused	16	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
+bodies.lsrk	26	1	generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8	false	refused	27	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
+bodies.lsrk	26	1	or	and	refused	26	if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
+bodies.lsrk	27	1	rows.len==0 or rows.len%5!=0	false	refused	23	if rows.len==0 or rows.len%5!=0: return CL_NONE
+bodies.lsrk	27	1	==	!=	refused	31	if rows.len==0 or rows.len%5!=0: return CL_NONE
+bodies.lsrk	38	1	==	!=	refused	15	if rows[p]==7:
+bodies.lsrk	38	1	rows[p]==7	false	refused	19	if rows[p]==7:
+bodies.lsrk	39	1	==	!=	refused	23	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
+bodies.lsrk	39	1	rows[p+3]==CL_NONE or rows[p+4]==CL_NONE	false	refused	29	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
+bodies.lsrk	39	1	rows[p+3]==CL_NONE or rows[p+4]==CL_NONE	true	refused	21	if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
+bodies.lsrk	40	1	not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty)	false	refused	17	if not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
+bodies.lsrk	40	1	not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty)	true	refused	20	if not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
+bodies.lsrk	40	1	not	(removed)	refused	24	if not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
+bodies.lsrk	43	1	found==CL_NONE	true	refused	25	if found==CL_NONE: return CL_NONE
+bodies.lsrk	59	1	receipt[4]!=generation or generation==0 or generation==CL_NONE	true	refused	20	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
+bodies.lsrk	59	1	!=	==	refused	19	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
+bodies.lsrk	59	1	receipt[4]!=generation or generation==0 or generation==CL_NONE	false	refused	20	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
+bodies.lsrk	59	1	==	!=	refused	25	if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
+bodies.lsrk	60	1	parts.len%2!=0	false	refused	20	if parts.len%2!=0: return CL_NONE
+bodies.lsrk	61	1	!=	==	refused	24	if receipt[3]!=input.len or input.len==0 or receipt[7]>65535: return CL_NONE
+bodies.lsrk	61	1	or	and	refused	22	if receipt[3]!=input.len or input.len==0 or receipt[7]>65535: return CL_NONE
+bodies.lsrk	61	1	==	!=	refused	27	if receipt[3]!=input.len or input.len==0 or receipt[7]>65535: return CL_NONE
+bodies.lsrk	61	1	or	and	refused	25	if receipt[3]!=input.len or input.len==0 or receipt[7]>65535: return CL_NONE
+bodies.lsrk	62	1	receipt[2]==CL_NONE	true	refused	20	if receipt[2]==CL_NONE: return CL_NONE
+bodies.lsrk	62	1	==	!=	refused	19	if receipt[2]==CL_NONE: return CL_NONE
+bodies.lsrk	62	1	receipt[2]==CL_NONE	false	refused	28	if receipt[2]==CL_NONE: return CL_NONE
+bodies.lsrk	67	1	region!=receipt[5]	false	refused	21	if region!=receipt[5]: return CL_NONE
+bodies.lsrk	73	1	not bodies.push(row)	true	refused	19	if not bodies.push(row): return CL_NONE
+bodies.lsrk	80	1	<	<=	refused	2	for i in 0..<input.len:
+bodies.lsrk	81	1	not	(removed)	refused	24	if not bytes.push(input[i]): return CL_NONE
+bodies.lsrk	82	1	<	<=	refused	1	for i in 0..<pool.len:
+bodies.lsrk	83	1	not	(removed)	refused	23	if not code.push(pool[i]): return CL_NONE
+bodies.lsrk	87	1	at>pool.len or size==0 or size>pool.len-at	false	SURVIVED	18	if at>pool.len or size==0 or size>pool.len-at: return CL_NONE
+bodies.lsrk	87	1	>	>=	SURVIVED	27	if at>pool.len or size==0 or size>pool.len-at: return CL_NONE
+bodies.lsrk	87	1	or	and	refused	21	if at>pool.len or size==0 or size>pool.len-at: return CL_NONE
+bodies.lsrk	90	1	==	!=	refused	27	if admitted.offset==CL_NONE: return CL_NONE
+bodies.lsrk	91	1	not	(removed)	refused	18	if not cl_checked_leave(edit state:, regions:, generation: g, region:): return CL_NONE
 margin.lsrk	9	1	<	<=	refused	3	if scope==CL_NONE or attr==CL_NONE or symbols.len<2: return CL_NONE
 margin.lsrk	9	1	or	and	refused	3	if scope==CL_NONE or attr==CL_NONE or symbols.len<2: return CL_NONE
 margin.lsrk	9	1	scope==CL_NONE or attr==CL_NONE or symbols.len<2	false	refused	3	if scope==CL_NONE or attr==CL_NONE or symbols.len<2: return CL_NONE
@@ -639,3 +639,101 @@ field_facts.lsrk	50	1	ty.tag==1	true	refused	10	if ty.tag==1: dst[at+2]=ty.first
 field_facts.lsrk	51	1	not ct_checked_release(edit file: file.as_mut_slice(), generation:)	false	SURVIVED	7	if not ct_checked_release(edit file: file.as_mut_slice(), generation:): return CL_NONE
 field_facts.lsrk	51	1	not	(removed)	refused	2	if not ct_checked_release(edit file: file.as_mut_slice(), generation:): return CL_NONE
 field_facts.lsrk	51	1	not ct_checked_release(edit file: file.as_mut_slice(), generation:)	true	refused	1	if not ct_checked_release(edit file: file.as_mut_slice(), generation:): return CL_NONE
+selection.lsrk	8	1	==	!=	refused	2	if names.len==0: return 0
+selection.lsrk	8	1	names.len==0	false	refused	3	if names.len==0: return 0
+selection.lsrk	8	1	names.len==0	true	refused	2	if names.len==0: return 0
+selection.lsrk	8	3	0	1	refused	2	if names.len==0: return 0
+selection.lsrk	8	3	0	1	refused	2	if names.len==0: return 0
+selection.lsrk	9	2	-	+	refused	4	let end=names.len-1
+selection.lsrk	9	3	1	0	refused	3	let end=names.len-1
+selection.lsrk	9	3	1	2	refused	3	let end=names.len-1
+selection.lsrk	11	1	<	<=	refused	2	for i in 0..<end:
+selection.lsrk	12	1	names[i]!=names[end]	false	refused	2	if names[i]!=names[end]: continue
+selection.lsrk	12	1	names[i]!=names[end]	true	refused	3	if names[i]!=names[end]: continue
+selection.lsrk	12	1	!=	==	refused	3	if names[i]!=names[end]: continue
+selection.lsrk	13	2	+	-	refused	2	position=i+1
+selection.lsrk	13	3	1	0	refused	2	position=i+1
+selection.lsrk	13	3	1	2	refused	1	position=i+1
+selection.lsrk	14	1	not	(removed)	refused	2	if not last: break
+selection.lsrk	14	1	not last	true	refused	2	if not last: break
+selection.lsrk	14	1	not last	false	refused	3	if not last: break
+metrics.lsrk	8	1	>=	>	refused	30	if column>=5 or dst.len<8: return CL_NONE
+metrics.lsrk	8	1	<	<=	refused	59	if column>=5 or dst.len<8: return CL_NONE
+metrics.lsrk	9	1	==	!=	refused	22	if terminal!=(column==4): return 0
+metrics.lsrk	9	1	terminal!=(column==4)	false	refused	38	if terminal!=(column==4): return 0
+metrics.lsrk	9	1	!=	==	refused	47	if terminal!=(column==4): return 0
+metrics.lsrk	16	1	or	and	refused	46	if number.len==0 or column>=5: return CL_NONE
+metrics.lsrk	18	1	==	!=	refused	42	if unit==CL_NONE: return 0
+metrics.lsrk	18	1	unit==CL_NONE	false	refused	38	if unit==CL_NONE: return 0
+metrics.lsrk	21	1	column==4	true	refused	33	if column==4: return 2
+metrics.lsrk	25	1	or	and	refused	39	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	and	or	refused	45	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	>=	>	refused	31	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	>=	>	refused	25	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	==	!=	refused	34	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	<=	<	refused	56	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	and	or	refused	47	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	or	and	refused	38	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	==	!=	refused	34	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	25	1	==	!=	refused	42	return (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45
+metrics.lsrk	34	1	i<text.len	false	refused	32	while i<text.len:
+metrics.lsrk	35	1	cl_col_word_char(text[i])	false	refused	46	if cl_col_word_char(text[i]):
+metrics.lsrk	35	1	cl_col_word_char(text[i])	true	refused	44	if cl_col_word_char(text[i]):
+metrics.lsrk	38	1	i<text.len and cl_col_word_char(text[i])	false	refused	27	while i<text.len and cl_col_word_char(text[i]):
+metrics.lsrk	40	1	ks_scale_lookup(name: text.take(i).tail(start), column:, edit number: number.as_mut_slice())!=CL_NONE	true	refused	29	if ks_scale_lookup(name: text.take(i).tail(start), column:, edit number: number.as_mut_slice())!=CL_NONE:
+metrics.lsrk	40	1	!=	==	refused	45	if ks_scale_lookup(name: text.take(i).tail(start), column:, edit number: number.as_mut_slice())!=CL_NONE:
+metrics.lsrk	40	1	ks_scale_lookup(name: text.take(i).tail(start), column:, edit number: number.as_mut_slice())!=CL_NONE	false	refused	58	if ks_scale_lookup(name: text.take(i).tail(start), column:, edit number: number.as_mut_slice())!=CL_NONE:
+metrics.lsrk	56	1	c==CL_NONE	true	refused	20	if c==CL_NONE: return false
+metrics.lsrk	57	1	c==40	false	refused	32	if c==40: depth+=1
+metrics.lsrk	57	1	c==40	true	refused	65	if c==40: depth+=1
+metrics.lsrk	58	1	!=	==	refused	49	if c==41 and depth!=0: depth-=1
+metrics.lsrk	58	1	and	or	refused	24	if c==41 and depth!=0: depth-=1
+metrics.lsrk	58	1	c==41 and depth!=0	true	refused	51	if c==41 and depth!=0: depth-=1
+metrics.lsrk	59	1	depth==0 and base_whitespace(c)	false	refused	30	if depth==0 and base_whitespace(c): return true
+metrics.lsrk	59	1	true	false	refused	28	if depth==0 and base_whitespace(c): return true
+metrics.lsrk	71	1	!=	==	refused	37	if value.status!=0: return 0
+metrics.lsrk	81	1	not ks_style_value_set(edit value:, tag:, bits:, text: 0, x:, y:)	true	refused	20	if not ks_style_value_set(edit value:, tag:, bits:, text: 0, x:, y:): return 0
+metrics.lsrk	81	1	not	(removed)	refused	35	if not ks_style_value_set(edit value:, tag:, bits:, text: 0, x:, y:): return 0
+metrics.lsrk	83	1	false	true	SURVIVED	44	let result=ks_style_validate(id:, value:, text:, linked: false, edit motion: motion.as_mut_slice())
+metrics.lsrk	84	1	or	and	refused	34	if result.status!=0 or result.tag!=1: return 0
+metrics.lsrk	84	1	!=	==	refused	48	if result.status!=0 or result.tag!=1: return 0
+assembly.lsrk	13	1	==	!=	refused	6	if command==33:
+assembly.lsrk	13	1	command==33	true	refused	6	if command==33:
+assembly.lsrk	13	1	command==33	false	refused	6	if command==33:
+assembly.lsrk	14	1	not plan_asm_call(state:, edit dst: bytes, value: conversion)	true	refused	6	if not plan_asm_call(state:, edit dst: bytes, value: conversion): return 0
+assembly.lsrk	15	1	command==37	true	refused	8	else if command==37:
+assembly.lsrk	16	1	not plan_asm_bind_local(state:, edit dst: bytes)	true	refused	7	if not plan_asm_bind_local(state:, edit dst: bytes): return 0
+assembly.lsrk	16	1	not	(removed)	refused	7	if not plan_asm_bind_local(state:, edit dst: bytes): return 0
+assembly.lsrk	18	1	==	!=	refused	7	else if (command&255)==38:
+assembly.lsrk	18	1	(command&255)==38	true	refused	7	else if (command&255)==38:
+assembly.lsrk	18	1	(command&255)==38	false	refused	6	else if (command&255)==38:
+assembly.lsrk	19	1	not plan_asm_load_local(state:, edit dst: bytes, value: command>>8)	true	refused	7	if not plan_asm_load_local(state:, edit dst: bytes, value: command>>8): return 0
+assembly.lsrk	21	1	not	(removed)	refused	5	if not plan_asm_drop_local(state:, edit dst: bytes): return 0
+assembly.lsrk	21	1	not plan_asm_drop_local(state:, edit dst: bytes)	false	refused	7	if not plan_asm_drop_local(state:, edit dst: bytes): return 0
+assembly.lsrk	24	1	bytes.len>dst.len	true	refused	5	if bytes.len>dst.len: return 0
+assembly.lsrk	35	1	==	!=	refused	7	if ty==CL_NONE or fixups.len%2!=0 or parts.len%2!=0: return 0
+assembly.lsrk	35	1	or	and	refused	5	if ty==CL_NONE or fixups.len%2!=0 or parts.len%2!=0: return 0
+assembly.lsrk	35	1	ty==CL_NONE or fixups.len%2!=0 or parts.len%2!=0	true	refused	5	if ty==CL_NONE or fixups.len%2!=0 or parts.len%2!=0: return 0
+assembly.lsrk	41	1	not body.push(prefix[i])	true	refused	6	if not body.push(prefix[i]): return 0
+assembly.lsrk	42	1	<	<=	refused	2	for i in 0..<positions.len:
+assembly.lsrk	44	1	p>as_u64(prefix.len)+1 or not labels.push(p)	false	refused	10	if p>as_u64(prefix.len)+1 or not labels.push(p): return 0
+assembly.lsrk	44	1	or	and	refused	5	if p>as_u64(prefix.len)+1 or not labels.push(p): return 0
+assembly.lsrk	44	1	>	>=	refused	7	if p>as_u64(prefix.len)+1 or not labels.push(p): return 0
+assembly.lsrk	44	1	not	(removed)	refused	5	if p>as_u64(prefix.len)+1 or not labels.push(p): return 0
+assembly.lsrk	44	1	p>as_u64(prefix.len)+1 or not labels.push(p)	true	refused	6	if p>as_u64(prefix.len)+1 or not labels.push(p): return 0
+assembly.lsrk	45	1	<	<=	refused	1	for i in 0..<fixups.len/2:
+assembly.lsrk	47	1	<	<=	refused	7	if at>prefix.len or prefix.len-at<4: return 0
+assembly.lsrk	47	1	or	and	refused	7	if at>prefix.len or prefix.len-at<4: return 0
+assembly.lsrk	47	1	at>prefix.len or prefix.len-at<4	true	refused	6	if at>prefix.len or prefix.len-at<4: return 0
+assembly.lsrk	48	1	not patches.push(PlanCodePatch(at:, label: fixups[2*i+1]))	true	refused	6	if not patches.push(PlanCodePatch(at:, label: fixups[2*i+1])): return 0
+assembly.lsrk	51	1	not plan_asm_record(state:, edit dst: body, value: ty)	false	refused	7	if not plan_asm_record(state:, edit dst: body, value: ty): return 0
+assembly.lsrk	52	1	not plan_asm_finish(edit state:, edit dst: body, labels:, patches:)	true	refused	7	if not plan_asm_finish(edit state:, edit dst: body, labels:, patches:): return 0
+assembly.lsrk	53	1	dst.len<body.len	false	refused	6	if dst.len<body.len: return 0
+assembly.lsrk	57	1	<	<=	refused	1	for i in 0..<pool.len:
+assembly.lsrk	62	1	>	>=	SURVIVED	6	if at>pool.len or n==0 or n>pool.len-at: return 0
+assembly.lsrk	62	1	==	!=	refused	7	if at>pool.len or n==0 or n>pool.len-at: return 0
+assembly.lsrk	62	1	at>pool.len or n==0 or n>pool.len-at	true	refused	6	if at>pool.len or n==0 or n>pool.len-at: return 0
+assembly.lsrk	63	1	not index.push(PlanText(offset: at, len: n, lent: false))	true	refused	6	if not index.push(PlanText(offset: at, len: n, lent: false)): return 0
+assembly.lsrk	63	1	not	(removed)	refused	6	if not index.push(PlanText(offset: at, len: n, lent: false)): return 0
+assembly.lsrk	65	1	==	!=	refused	5	if value.offset==CL_NONE: return 0
+assembly.lsrk	66	1	<	<=	refused	1	for i in 0..<body.len:

@@ -1,0 +1,14 @@
+// The recorder preserves all nine original stream observations.
+fn sh_stream(op: u32,id,epoch: u64,edit s: Slice[u64]) -> u32:
+	if s.len<9: return 5
+	var p=ShPush(active: s[0],generation: s[1],closed: s[2],rejected: s[3],refused: s[4],epoch: s[5],staged: s[6],reset: s[8])
+	let rc=sh_connect(op:,id:,epoch:,active: s[0],generation: s[1],staged: s[6]!=0,owner: s[7],edit p:)
+	s[0]=p.active
+	s[1]=p.generation
+	s[2]=p.closed
+	s[3]=p.rejected
+	s[4]=p.refused
+	s[5]=p.epoch
+	s[6]=p.staged
+	s[8]=p.reset
+	return rc

@@ -26,13 +26,19 @@ P("names.txt").write_text(answers)
 assert answers==(oracle/"names.txt").read_text()
 tests=["pub fn test_cs_su_names() -> bool:"]
 for line in answers.splitlines():
-    count,_,data=line.partition(" ")
+    count,data=line.split("|")
     word="".join(f"\\x{x:02x}" for x in bytes.fromhex(data))
     tests.append(f'  if cs_su_shown(b"{word}")!={count}: return false')
 tests.append("  return true")
 import prepare, replay
 run("rustc","--edition","2024","-C","panic=abort","vectors.rs",*flags)
-vectors=run("./vectors")
+capture=subprocess.run(["./vectors"],text=True,capture_output=True,check=True)
+vectors=capture.stdout
+limits=capture.stderr.splitlines()
+assert limits==["caller 1024 errors 0","caller 1025 errors 1",
+    "derive depth 100 list 0 reply 0","derive depth 101 list 0 reply 53",
+    "derive depth 0 list 4095 reply 0","derive depth 0 list 4096 reply 54"],limits
+print(*limits,sep="\n")
 P("vectors.txt").write_text(vectors)
 assert vectors==(oracle/"vectors.txt").read_text()
 tests.append(replay.tests())
@@ -43,21 +49,25 @@ assert parity["ok"] and parity["passed"]>0 and [x["status"] for x in parity["ent
 run(laser,"build","cases.lsrk","--release","--lean","--target=wasm32","--wasm-export","laser_cs_su_shown","--wasm-export","laser_cs_su_replay","--wasm-ld-arg","-zstack-size=524288")
 wasm=int(run("node",oracle/"wasm.js"))
 assert wasm==len(answers.splitlines())+len(vectors.splitlines())
-mutations=[("name[i]==35","name[i]!=35"),("if found.status==1:","if found.status==0:"),("w[k+14]>=2","w[k+14]>=3")]
+mutations=[("name[i]==35","name[i]!=35"),("if found.status==1:","if found.status==0:"),("w[k+14]>=2","w[k+14]>=3"),("if summary!=6","if summary!=5"),("if tag==2 and local:","if tag==2 and not local:")]
 for old,new in mutations:
     assert k.count(old)==1
     P("bad.lsrk").write_text(k.replace(old,new))
     bad=subprocess.run([laser,"test","bad.lsrk","--json"],stdout=subprocess.PIPE)
     assert bad.returncode==1 and json.loads(bad.stdout)["failed"]>0
+    assert [x["status"] for x in json.loads(bad.stdout)["entries"]]==["complete"]
 native=P("native.log").read_text()
 a,t=map(int,re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean",native).groups())
 r=t-a
 assert a+r==t and f"LEAN {a}/{t}" in P("wasm.log").read_text()
+assert os.environ["K_PIN"][:12] in P("abi/su.rs").read_text()
+joined,total=map(int,re.search(r"LEAN (\d+)/(\d+)",P("graph.native").read_text()).groups())
+assert f"LEAN {joined}/{total}" in P("graph.wasm.log").read_text()
 report=dict(host=platform.platform(),rustc=run("rustc","--version").strip(),
     compiler_pin=os.environ["K_PIN"],exact3_pin=os.environ["EXACT3_PIN"],
     compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
-    rungs={1:dict(approved=a,total=t,residual=r,commands=[s.split(" >")[0] for s in (group/"check.sh").read_text().splitlines() if s.startswith('"$LASER"')]),
-    2:dict(commands=["cargo build --offline --locked --release -p contract-syntax --message-format=json","./names","laser test cases.lsrk --json","laser test bad.lsrk --json"],
-           names=len(answers.splitlines()),vectors=len(vectors.splitlines()),wasm=wasm,passed=parity["passed"],refused=mutations)})
+    rungs={1:dict(graph=dict(approved=joined,total=total,residual=total-joined,join=P("join.log").read_text().splitlines()),approved=a,total=t,residual=r,commands=[s.split(" >")[0] for s in (group/"check.sh").read_text().splitlines() if s.strip().startswith('"$LASER"')]),
+    2:dict(commands=["cargo build --offline --locked --release -p contract-syntax --message-format=json","./names","./vectors","laser build cases.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown --wasm-export laser_cs_su_replay --wasm-ld-arg -zstack-size=524288","node oracle/wasm.js","laser test cases.lsrk --json","laser test bad.lsrk --json"],
+           names=len(answers.splitlines()),vectors=len(vectors.splitlines()),wasm=wasm,native_limits=limits,passed=parity["passed"],refused=mutations)})
 P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 print("Passed",parity["passed"],"three-arm tests and",wasm,"Wasm vectors")
