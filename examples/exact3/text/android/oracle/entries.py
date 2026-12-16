@@ -1,7 +1,7 @@
 """Observe the generated K bindings beneath each public adapter entry."""
 from pathlib import Path
 import hashlib, json, os, re, subprocess
-import integrate
+import integrate, source
 
 def public_entries():
     names=[]
@@ -43,6 +43,53 @@ pub fn calls() -> usize { CALLS.load(Relaxed) }
 pub fn checked_len(n:usize) -> u32 { length(n) }
 """)
 
+def hashes():
+    actual={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(Path('oracle/adapter').glob('*.rs'))}
+    assert actual==json.loads(Path('oracle/adapter-hashes.json').read_text()),'adapter source differs from reviewed files'
+    return actual
+
+def challenge(src,out,run,flags,client,exe):
+    # Link a second copy of the actual K owner with one valid mark removed.
+    # Both requests still complete. The unmodified adapter must expose the
+    # change, while an adapter that independently sorts the input cannot.
+    assert run(exe,'boundaries').strip()=='[0, 1, 2]'
+    alt=src/'changed'
+    alt.mkdir(exist_ok=True)
+    needle='if marks[i]!=0 and not reply.push(i)'
+    code=source.owner()
+    assert code.count(needle)==1
+    path=alt/'owned.lsrk'
+    path.write_text(code.replace(needle,'if i!=1 and marks[i]!=0 and not reply.push(i)'))
+    run(os.environ['LASER'],'build',path,'--owner','TaSession','--release','--lean','--emit-abi',alt,'--static-lib',alt/'libowned.a')
+    import shutil
+    for name in ['android.rs','jni_owner.rs','jni.rs','lib.rs','boundary.rs']:
+        shutil.copyfile(src/name,alt/name)
+    binding=alt/'owned.rs'
+    binding.write_text(binding.read_text().replace('status((pair >> 32) as u32)?;', 'status((pair >> 32) as u32)?; crate::tick();'))
+    def answer():
+        lib=alt/'libta_adapter.rlib'
+        run(*flags,'--crate-type=rlib','--crate-name=ta_adapter',alt/'lib.rs','-Awarnings',
+            '-Lnative='+str(alt),'-Lnative='+str(out),'-lstatic=android','-lstatic=owned','-lstatic=jni_owner','-o',lib,
+            env=dict(os.environ,TA_ABI=str(alt)))
+        run(*flags,'--extern=ta_adapter='+str(lib),client,'-Awarnings','-o',alt/'probe')
+        return run(alt/'probe','boundaries').strip()
+    changed=answer()
+    assert changed=='[0, 2]',('adapter did not return altered K boundaries',changed)
+    path=alt/'lib.rs'
+    code=path.read_text()
+    before='let mut v = vec![17,'
+    result='boundaries: r[end..].iter().map(|&i| i as usize).collect(),'
+    assert code.count(before)==code.count(result)==1
+    path.write_text(code.replace(before,"""let mut stock = ans.clone().unwrap_or_default();
+        stock.retain(|&i| text.is_char_boundary(i));
+        stock.sort_unstable();
+        stock.dedup();
+        """+before).replace(result,'boundaries: stock,'))
+    bypass=answer()
+    assert bypass=='[0, 1, 2]' and bypass!=changed
+    return dict(changed=changed,independent_rust_answer_refused=bypass)
+
 def compare(tree,out,run,flags):
     src=out/'entries'
     src.mkdir(exist_ok=True)
@@ -77,7 +124,9 @@ def compare(tree,out,run,flags):
         assert r.stdout==result+stock,entry
         assert r.returncode==42 and re.findall(r'^no K binding returned for (.+)$',r.stderr,re.M)==[entry],entry
         refused.append(entry)
-    return dict(entries=len(observed),binding_calls=observed,stock_substitutions_refused=len(refused),
+    perturbation=challenge(src,out,run,flags,client,exe)
+    hashes()
+    return dict(boundary_challenge=perturbation,entries=len(observed),binding_calls=observed,stock_substitutions_refused=len(refused),
                 host_unwinds=stock.count('recovered '),transcript=hashlib.sha256(stock.encode()).hexdigest())
 
 def coverage(tree):

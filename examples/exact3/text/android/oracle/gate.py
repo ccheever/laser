@@ -42,7 +42,7 @@ def suite():
 def test(code):
     src=out/'replay.lsrk'
     src.write_text(code)
-    r=json.loads(run(laser,'test',src,'--pilot-fuel','200000000','--json'))
+    r=json.loads(run(laser,'test',src,'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json'))
     assert r['ok'] and r['passed'] and r['entry_errors']==0 and len(r['entries'])==1
     assert r['entries'][0]['path']==str(src) and not r['failed'] and not r['fuel_exhausted']
     assert all(t['status']=='passed' for t in r['entries'][0]['tests'])
@@ -101,8 +101,6 @@ def main():
     assert e['rustc'].split()[1]==toolchain
     assert run('cargo','--version',cwd=tree).split()[1]==toolchain
     e['coverage']=entries.coverage(tree)
-    e['adapter_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                         for p in sorted(Path('oracle/adapter').glob('*.rs'))}
     if mode=='bench':
         flags=native.compile_adapter(tree,out,run,rust())
         print(run(native.binary('bench',flags,out,run)),end='')
@@ -137,7 +135,7 @@ def main():
     e['rung2']['commands']+=['rustc -O oracle/fixtures.rs && ./fixtures','laser test mut.lsrk --json']
     print('Checking native generated inputs and bypasses')
     e['rung2']['native']=native.generated(tree,out,run,rust())
-    e['rung2']['commands']+=['rustc -O oracle/generated.rs && ./generated','rustc -O oracle/fixtures.rs against adapter and bypass builds']
+    e['rung2']['commands']+=['rustc -O oracle/scale.rs && ./scale','rustc -O oracle/generated.rs && ./generated','rustc -O oracle/fixtures.rs against adapter and bypass builds']
     print(e['rung2']['native'])
     print('Checking JNI table requests, completions and bypasses')
     e['rung2']['jni']=dict(**test(jni.replay()),**jni.comparison(tree,out,run,rust(),1000000))
@@ -156,6 +154,7 @@ def main():
     e['rung3']=integrate.integration(tree,out)
     e['rung3']['public_api']=entries.compare(tree,out,run,rust(True))
     e['rung3']['public_api']['command']='cargo build --offline --locked -p exact-text-android -p exact-text, rustc -Cpanic=unwind oracle/entries.rs with instrumented bindings'
+    e['adapter_hashes']=entries.hashes()
     print('Public API',e['rung3']['public_api'])
     fault=out/'faults'
     fault.mkdir(exist_ok=True)

@@ -3,7 +3,7 @@ import source,fixtures,subprocess,os
 
 def compile_wasm(out,laser,code,release):
     src=out/'trace.lsrk'
-    src.write_text(source.checks(code)+source.join('oracle/audit')+'\n@export_abi\npub '+Path('oracle/sessions.lsrk').read_text())
+    src.write_text(source.checks(code)+source.private(source.join('oracle/recovery'))+source.join('oracle/audit')+'\n@export_abi\npub '+Path('oracle/sessions.lsrk').read_text())
     args=[laser,'build',src,'--target=wasm32','--lean','-o',out/'trace.wasm']
     if release: args.append('--release')
     return subprocess.check_output(args,text=True)

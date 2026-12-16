@@ -3,7 +3,7 @@ use exact_layout::{
     FontId, FontMetrics, FontStyle, Glyph, Lang, Segmentation, ShapeRequest, ShapedRun, Shaper,
     ShaperCapabilities,
 };
-use std::{cell::RefCell, ops::Range};
+use std::{cell::RefCell, ops::Range, rc::Rc};
 mod k {
     include!(concat!(env!("TA_ABI"), "/android.rs"));
 }
@@ -93,7 +93,7 @@ fn project_run(bytes: &[u8], data: &[u32]) -> HostShapedRun {
 }
 
 pub struct AndroidFonts {
-    session: RefCell<Session>,
+    session: Rc<RefCell<Session>>,
     // Read-only projections for methods returning references into self.
     faces: Vec<(String, u16)>,
     langs: Vec<String>,
@@ -127,7 +127,7 @@ impl AndroidFonts {
     }
     pub fn new() -> Self {
         let mut f = Self {
-            session: new_session(),
+            session: Rc::new(new_session()),
             faces: vec![],
             langs: vec![String::new()],
         };
@@ -178,27 +178,40 @@ impl AndroidFonts {
 pub struct AndroidShaper<B: AndroidShaperBridge> {
     pub bridge: B,
     pub fonts: AndroidFonts,
-    runs: RefCell<Session>,
+    runs: Rc<RefCell<Session>>,
 }
 impl<B: AndroidShaperBridge> AndroidShaper<B> {
     pub fn new(bridge: B) -> Self {
+        let fonts = AndroidFonts::new();
         Self {
             bridge,
-            fonts: AndroidFonts::new(),
-            runs: new_session(),
+            runs: Rc::clone(&fonts.session),
+            fonts,
         }
     }
     pub fn reset_session_caches(&mut self) {
-        AndroidFonts::invoke(&self.runs, &[9], "", &[]);
-        self.fonts.clear_environment_caches();
+        self.bind();
+        self.fonts.step(&[9], "", &[]);
     }
-    fn transfer(src: &mut Session, dst: &mut Session) {
-        let n = src.catalogue(0).unwrap();
+    // Normally both handles point to one owner. On a user-initiated
+    // exchange leave both originals intact for the other shaper.
+    fn bind(&mut self) {
+        if Rc::ptr_eq(&self.runs, &self.fonts.session) {
+            return;
+        }
+        let mut next = new_session();
+        Self::transfer(&mut self.runs.borrow_mut(), next.get_mut(), true);
+        Self::transfer(&mut self.fonts.session.borrow_mut(), next.get_mut(), false);
+        self.runs = Rc::new(next);
+        self.fonts.session = Rc::clone(&self.runs);
+    }
+    fn transfer(src: &mut Session, dst: &mut Session, runs: bool) {
+        let n = src.catalogue(0, runs).unwrap();
         let mut data = vec![0; n as usize];
         assert!(src.read(0, &mut data).unwrap());
-        assert!(dst.attach(0, &data).unwrap());
+        assert!(dst.attach(0, runs, &data).unwrap());
     }
-    fn callback<T>(&mut self, run: bool, body: impl FnOnce(&mut B) -> T) -> T {
+    fn callback<T>(&mut self, body: impl FnOnce(&mut B) -> T) -> T {
         use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
         match catch_unwind(AssertUnwindSafe(|| body(&mut self.bridge))) {
             Ok(value) => value,
@@ -206,23 +219,18 @@ impl<B: AndroidShaperBridge> AndroidShaper<B> {
                 // The stock caller can catch this panic and reuse the shaper.
                 // Cancel the outstanding request, then refresh the borrowed
                 // catalogue view, including faces resolved before calling out.
-                if run {
-                    assert!(self.runs.get_mut().cancel(0).unwrap());
-                    Self::transfer(self.runs.get_mut(), self.fonts.session.get_mut());
-                } else {
-                    assert!(self.fonts.session.get_mut().cancel(0).unwrap());
-                }
+                assert!(self.fonts.session.borrow_mut().cancel(0).unwrap());
                 self.fonts.sync();
                 resume_unwind(payload)
             }
         }
     }
     fn run(&mut self, mut v: Vec<u32>, text: &str) -> Vec<u32> {
-        Self::transfer(self.fonts.session.get_mut(), self.runs.get_mut());
-        let mut r = AndroidFonts::invoke(&self.runs, &v, text, &[]);
+        self.bind();
+        let mut r = self.fonts.step(&v, text, &[]);
         if r[0] == 1 {
             let end = 8 + r[7] as usize;
-            let host = self.callback(true, |bridge| {
+            let host = self.callback(|bridge| {
                 bridge.shape_run(&HostShapeRequest {
                     context: &text[r[1] as usize..r[2] as usize],
                     target_utf16_start: r[3] as usize,
@@ -247,8 +255,7 @@ impl<B: AndroidShaperBridge> AndroidShaper<B> {
                 ]);
                 keys.extend_from_slice(g.face_key.as_bytes());
             }
-            r = AndroidFonts::invoke(&self.runs, &v, text, &keys);
-            Self::transfer(self.runs.get_mut(), self.fonts.session.get_mut());
+            r = self.fonts.step(&v, text, &keys);
         }
         self.fonts.sync();
         r
@@ -309,7 +316,7 @@ impl<B: AndroidShaperBridge> Shaper for AndroidShaper<B> {
         let mut v = vec![14, font.0, font.size().to_bits()];
         let mut r = self.fonts.step(&v, "", &[]);
         if r[0] == 2 {
-            let m = self.callback(false, |bridge| {
+            let m = self.callback(|bridge| {
                 bridge.font_metrics(&string(&r[2..]), font.size(), u16::try_from(r[1]).unwrap())
             });
             v[0] = 15;
@@ -341,7 +348,7 @@ impl<B: AndroidShaperBridge> Shaper for AndroidShaper<B> {
     }
     fn word_boundaries(&mut self, text: &str, lang: Lang) -> Option<Segmentation> {
         let q = self.fonts.step(&[16, lang.0], text, &[]);
-        let ans = self.callback(false, |bridge| {
+        let ans = self.callback(|bridge| {
             bridge.word_boundaries(text, &string(&q[1..]))
         });
         let mut v = vec![17, lang.0, ans.is_some() as u32];

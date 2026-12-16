@@ -36,6 +36,13 @@ macro_rules! client {
             };
             use $bridge::JniAndroidShaperBridge as Jni;
 
+            pub fn boundaries() {
+                let mut s = AndroidShaper::new(Failing(false));
+                let value = observe("AndroidShaper.word_boundaries", || {
+                    s.word_boundaries("ab", Lang(0)).unwrap()
+                });
+                println!("{:?}", value.boundaries);
+            }
             pub fn run() {
                 let mut m = observe("Utf16Map.default", Utf16Map::default);
                 observe("Utf16Map.fill", || m.fill("é🌍x"));
@@ -194,7 +201,7 @@ macro_rules! client {
                 }
                 fn word_boundaries(&mut self, _: &str, _: &str) -> Option<Vec<usize>> {
                     self.check();
-                    Some(vec![1, 2])
+                    Some(vec![2, 1, 0, 2, 3])
                 }
                 fn provider_version(&self) -> String {
                     "version".into()
@@ -258,6 +265,10 @@ fn main() {
     }
     let mode = std::env::args().nth(1).unwrap();
     match mode.as_str() {
+        "boundaries" => {
+            REQUIRED.set(Some("*".into()));
+            subject::boundaries();
+        }
         "stock" => reference::run(),
         "adapter" => {
             REQUIRED.set(Some("*".into()));
