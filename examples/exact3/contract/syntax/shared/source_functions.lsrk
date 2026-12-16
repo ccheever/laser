@@ -1,13 +1,12 @@
 // The declaration parser's temporary type rows are not document IDs.
 // Walk the type chain and publish its children before their parents.
-fn cs_source_type(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit a: Slice[u32]) -> u32:
+fn cs_source_type(edit msg: Slice[u8], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit a: Slice[u32]) -> u32:
   if a.len<12: return cs_ex_full(edit x:)
   a[0]=12
   for i in 1..<7: a[i]=0
   for i in 7..<12: a[i]=CS_NONE
   let parsed=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies: stack.take(0))
-  if parsed.status==CS_STACK_FULL: return cs_ex_full(edit x:)
-  if parsed.status!=0: return CS_NONE
+  if parsed.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r: parsed, edit msg:)
   return cs_source_publish_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a:, root: parsed.value)
 
 fn cs_source_publish_type(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit a: Slice[u32], root: u32) -> u32:
@@ -103,7 +102,7 @@ fn cs_source_function(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     if request.status!=CS_SIG_TYPED and request.status!=CS_SIG_RETURN:
       return cs_source_signature_error(p:, tokens:, text:, edit x:, head:, action: false, r: request, edit msg:)
     x.top=count*2
-    let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return CS_NONE
     if request.status==CS_SIG_RETURN:
       result=ty

@@ -55,6 +55,26 @@ const cases = [
   'component App:\n  /- fragment title(foo):\n    text foo\n  fragment title:\n    div\n',
   'component App:\n  fragment title:\n    text value\n  /- fragment title(foo):\n    text foo\n',
   'component App:\n  fragment title:\n    text value\n  view:\n    title()\n',
+  ...['ready()', 'submit(name: string)', 'pick(number, string,)', 'pick(item: User, cb: action(number))',
+      'pick(rows: Item[], index: number, done: action())', 'tick', 'tick(', 'tick(string', 'tick() more', '()'
+  ].map(event=>'component App:\n  event '+event+'\n'),
+  ...['in name: string','in name: string = "x"','in cb: action(number)','in-out x: string','out old: string',
+      'in', 'in name','in count: number =', 'in count: number extra',
+      'inject:\n    title: string = "text"', 'props:\n    title: string = "text"',
+      'props:\n    first: number = 1\n    second: number = 2',
+      'in name: string; event go(string)', 'in z: number = 0\n  event call()\n  in a: number = 1',
+      '/- in name: string = "x"\n  event next()', '/- event foo(number)\n  in title: string',
+      'in name: string where !isEmpty = "ok"\n  state age: number where -4..9 = 2 persist'
+  ].map(body=>'component App:\n  '+body+'\n'),
+  ...['0..1', '-0..1', '-2.25..0', '-8..-4.5','!isEmpty', '9..-1','!empty', 'low..1','1..high','3'].flatMap(
+    rule=>['component A:\n  in size: number where '+rule+' = 0\n',
+      'component A:\n  props:\n    size: number where '+rule+' = 0\n',
+      'component A(size: number where '+rule+' = 0):\n  view:\n    div\n',
+      'component A:\n  state size: number where '+rule+' = 0\n',
+      'data count: number where '+rule+' = 0\n']),
+  ...['', 'action(number','action(string,', 'action(number string)', 'number??', 'number['].flatMap(
+    ty=>['component C:\n  in price: '+ty+'\n', 'component C:\n  event price(value: '+ty+'\n',
+      'component C:\n  state price: '+ty+' = 0\n','component C:\n  fragment price(value: '+ty+'):\n    div\n']),
   ...sections,
   ...['mount','when ready','when true','key=revision','when open key=track.id'].flatMap(
     gate=>['play(tracks)', 'play(tracks, bpm=120, ended=done)', 'play([track], swing=n+1, loop=true)',

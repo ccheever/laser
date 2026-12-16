@@ -30,7 +30,7 @@ fn cs_source_slate(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x
       x=initial
       fields=x.top
     else if op==4:
-      ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return CS_NONE
     else if op==5:
       if cs_p_at_ident(p:, tokens:, text:, word: b"where"): return CS_NONE

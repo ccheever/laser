@@ -330,6 +330,11 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
     }
     for component in &file.components {
         for prop in &component.props {
+            add(48);
+            word(add, &prop.name);
+            add(prop.span.line);
+            add(prop.span.col);
+            add(prop.ty.as_ref().map_or(0, |ty| 1 + tag(ty)));
             if let Some(TypeExpr::Action(Some(args), span)) = &prop.ty {
                 add(38);
                 add(span.line);
@@ -364,6 +369,37 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
                 for n in [site.line, site.col, site.end_col, site.source_id] {
                     add(n);
                 }
+            }
+        }
+        for rule in &v.refinements {
+            use contract_syntax::{RefinementKind, RefinementTarget};
+            add(90);
+            add(rule.span.line);
+            add(rule.span.col);
+            match &rule.target {
+                RefinementTarget::Prop { component, prop } => {
+                    add(1);
+                    word(add, component);
+                    word(add, prop);
+                }
+                RefinementTarget::State { component, state } => {
+                    add(2);
+                    word(add, component);
+                    word(add, state);
+                }
+                RefinementTarget::Data { name } => {
+                    add(6);
+                    word(add, name);
+                }
+                other => panic!("{other:?}"),
+            }
+            match rule.kind {
+                RefinementKind::Range { min, max } => {
+                    add(0);
+                    number(add, min);
+                    number(add, max);
+                }
+                RefinementKind::NonEmpty => add(1),
             }
         }
         for ((component, name), expr) in &v.prop_defaults {

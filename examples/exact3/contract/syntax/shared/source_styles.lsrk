@@ -137,7 +137,7 @@ fn cs_source_style_params(edit p: CsParser, tokens: Slice[u32], text: Slice[u8],
     if header.status!=CS_VIEW_TYPE:
       let failed=cs_source_view_error(edit x:, tokens:, r: header, n: h[3])
       return false
-    let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return false
     let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: header.value)
     let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: header.value))

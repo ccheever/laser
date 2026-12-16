@@ -2978,3 +2978,12 @@ the body. Separating the argument conversion from the request loop
 resolved a Lean cutpoint failure. The 38 new source projections
 matched Rust. All 69 tests passed on three engines and 2854 native
 responses matched Wasm.
+
+The shared type reader now forwards declaration diagnostics to all
+callers. Event parameters, directional props, block defaults and
+where constraints on props, states and data share the component
+and VNextSyntax tables. The richer projection includes prop names,
+type tags and sites. The independent Rust reader updated three of
+the 33 literal expectations. All 101 new cases matched Rust,
+including 24 truncated or malformed types. All 71 tests passed on
+three engines and 2955 native results matched Wasm.

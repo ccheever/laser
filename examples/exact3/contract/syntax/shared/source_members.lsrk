@@ -1,6 +1,6 @@
 // States and derives share a Binding. A declared state type wraps the
 // expression at the declaration site, keeping the initializer's extent.
-fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool, edit persist: u32) -> u32:
+fn cs_source_binding(component: u32, discard: bool, edit bindings: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32], typed: bool, edit persist: u32) -> u32:
   let head=p.pos
   let keyword=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
@@ -10,8 +10,9 @@ fn cs_source_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: keyword.span)
   var ty=CS_NONE
   if typed and cs_p_eat_punct(edit p:, tokens:, text:, word: b":"):
-    ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return CS_NONE
+    if not cs_source_refine(tag: 2, owner: component, name:, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return CS_NONE
   if not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return CS_NONE
   var expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
   if expr==CS_NONE: return CS_NONE
@@ -43,7 +44,7 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     var ty=CS_NONE
     if request.status==CS_SIG_TYPED:
       x.top=count*2
-      ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return CS_NONE
     let placed=cs_p_signature_add(request:, type_id: ty, count:, edit params: stack)
     if placed.status!=0: return cs_ex_full(edit x:)
@@ -152,16 +153,20 @@ fn cs_source_inputs(component: u32, edit p: CsParser, tokens: Slice[u32], text: 
       id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 41, tag: 0, n: 3, a: name, b: value, c: span, d: 0, e: 0, g: 0)
     else:
       if not cs_p_eat_punct(edit p:, tokens:, text:, word: b":"): return false
-      let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
       if ty==CS_NONE: return false
-      if inline and cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
+      if field==1 and not cs_source_refine(tag: 1, owner: component, name:, discard:, edit items: bindings, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit msg:): return false
+      if field==2 and cs_p_at_punct(p:, tokens:, text:, word: b"="):
+        let t=cs_token_at(tokens:, idx: key.value)
+        var n=cs_bytes(edit dst: msg, pos: 0, src: b"an inject has no default: a component above \x60provide\x60s \x60")
+        n=cs_bytes(edit dst: msg, pos: n, src: text.tail(t.text.start).take(t.text.end-t.text.start))
+        n=cs_bytes(edit dst: msg, pos: n, src: b"\x60")
+        let failed=cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+        return false
+      if field==1 and cs_p_eat_punct(edit p:, tokens:, text:, word: b"="):
         let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
         if value==CS_NONE: return false
-        let pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, n: 2, a: component, b: name, c: 0, d: 0, e: 0, g: 0)
-        let item=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 187, tag: 0, n: 2, a: pair, b: value, c: 0, d: 0, e: 0, g: 0)
-        if item==CS_NONE or not bindings.push(CsSourceItem(field: CS_SOURCE_VNEXT, row: item, head: key.value)):
-          let failed=cs_ex_full(edit x:)
-          return false
+        if not discard and not cs_source_default(component:, name:, key: key.value, value:, edit bindings:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:): return false
       id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: name, b: ty, c: span, d: 0, e: 0, g: 0)
     if id==CS_NONE: return false
     if not discard and not bindings.push(CsSourceItem(field:, row: id, head: key.value)):

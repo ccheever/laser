@@ -350,7 +350,7 @@ grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
-shared/source_members.lsrk, shared/source_sections.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
+shared/source_members.lsrk, shared/source_inputs.lsrk, shared/source_sections.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
 shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_api.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
@@ -494,8 +494,13 @@ adapter, fixture or host parsing callback enters the module.
   stores the named-slot map, sorted by component with slot names in
   declaration order. It includes inline @name declarations and slot
   members. Field 10 lists hole spans in source order for expressions
-  and views. A hole node uses tag 8. Inline prop defaults live in
-  VNextSyntax field 0. Keys are component and prop name pairs,
+  and views. A hole node uses tag 8.
+  Directional in and event members contribute type 48 parameters
+  to Component field 1. Events use type 38 action signatures.
+  VNextSyntax field 2 lists type 90 refinements in source order.
+  A target of type 89 identifies a prop, state or data declaration.
+  The type 91 range holds two f64 cells. NonEmpty has no payload.
+  Prop defaults live in VNextSyntax field 0. Keys are component and prop name pairs,
   sorted first by component and then by prop.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and

@@ -100,7 +100,7 @@ fn cs_source_fragment(component, empty: u32, discard: bool, edit items, edit bin
     let r=cs_p_parse_fragment_member(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: q, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
     if r.status==CS_VIEW_CHILDREN: break
     if r.status!=CS_VIEW_TYPE: return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
-    let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    let ty=cs_source_type(edit msg:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
     if ty==CS_NONE: return CS_NONE
     q[2*f[11]-1]=ty
   let params=cs_source_fragment_params(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, q:, count: f[11])

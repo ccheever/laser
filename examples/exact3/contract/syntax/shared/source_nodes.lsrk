@@ -522,6 +522,16 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
       let start=p.pos
       let skipped=cs_p_skip_member(edit p:, tokens:, start:)
       continue
+    if cs_p_at_ident(p:, tokens:, text:, word: b"in") or cs_p_at_ident(p:, tokens:, text:, word: b"event") or cs_p_at_ident(p:, tokens:, text:, word: b"out") or cs_p_at_ident(p:, tokens:, text:, word: b"in-out"):
+      let param=cs_source_directional(component: name, discard:, edit bindings:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:)
+      if param==CS_NONE: return CS_NONE
+      if discard:
+        let pos=p.pos
+        p=saved
+        p.pos=pos
+        x=before
+      else if not bindings.push(CsSourceItem(field: 1, row: param, head: saved.pos)): return cs_ex_full(edit x:)
+      continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"fragment"):
       let pair=cs_source_fragment(component: name, empty:, discard:, edit items:, edit bindings:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit q:, edit msg:)
       if pair==CS_NONE: return CS_NONE
@@ -589,7 +599,7 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
       else if field==10:
         id=cs_source_action(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, empty:)
       else:
-        id=cs_source_binding(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, typed: field==5, edit persist:)
+        id=cs_source_binding(component: name, discard:, edit bindings:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, typed: field==5, edit persist:)
       if id==CS_NONE: return CS_NONE
       if discard:
         let end=p.pos
@@ -640,7 +650,7 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
   if not disabled:
     for i in 0..<total:
       let item=bindings.at(i)
-      if (item.field==CS_SOURCE_VNEXT or item.field==CS_SOURCE_FRAGMENTS) and not items.push(item): return cs_ex_full(edit x:)
+      if (item.field==CS_SOURCE_VNEXT or item.field==CS_SOURCE_FRAGMENTS or item.field==CS_SOURCE_REFINEMENTS) and not items.push(item): return cs_ex_full(edit x:)
   for field in 1..<16:
     if field==4: continue
     for i in 0..<total:

@@ -1448,8 +1448,13 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
     let props=as_u32(payload[component.start+1])
     for i in spans[2*props]..<spans[2*props+1]:
       let prop=right.at(items[i])
+      h=cs_probe_word(hash: h*%257+%48, id: as_u32(payload[prop.start]), spans:, bytes:)
+      let place=right.at(prop.site)
+      h=(h*%257+%as_u32(payload[place.start]))*%257+%as_u32(payload[place.start+1])
+      h=h*%257
       if payload[prop.start+1]==4294967295: continue
       let action=right.at(as_u32(payload[prop.start+1]))
+      h=h+%(action.tag+1)
       if action.tag!=6 or payload[action.start]==4294967295: continue
       let site=right.at(as_u32(payload[action.start+1]))
       h=(h*%257+%38)*%257+%as_u32(payload[site.start])
@@ -1462,6 +1467,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
   h=cs_probe_app(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
+  h=cs_probe_refinements(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_defaults(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_fragments(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_slots(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
@@ -1550,7 +1556,7 @@ fn cs_probe_guard(b: CsAstLease, mode: u32, edit right: Arena[CsAstEntry], edit 
   return 47
 
 fn test_cs_read_action_arguments() -> bool:
-  return cs_probe_view_fields(src: b"component C(p: action(number, string, bool)):\n  view:\n    div\n", digest: 2170134623)
+  return cs_probe_view_fields(src: b"component C(p: action(number, string, bool)):\n  view:\n    div\n", digest: 652565268)
 
 fn test_cs_read_preview() -> bool:
   return cs_probe_view_fields(src: b"preview \x22Panel\x22(width=80, height=40):\n  provide:\n    x = 1\n    y = true\n  text 1\n", digest: 4246064188)
@@ -1581,6 +1587,24 @@ fn cs_probe_app(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payloa
     let site=right.at(as_u32(payload[field]))
     for j in 0..<4:
       h=h*%257+%as_u32(payload[site.start+j])
+  return h
+
+fn cs_probe_refinements(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let rules=as_u32(payload[v.start+2])
+  for i in spans[2*rules]..<spans[2*rules+1]:
+    let rule=right.at(items[i])
+    let at=right.at(rule.site)
+    h=((h*%257+%90)*%257+%as_u32(payload[at.start]))*%257+%as_u32(payload[at.start+1])
+    let target=right.at(as_u32(payload[rule.start]))
+    h=h*%257+%target.tag
+    for j in target.start..<target.end:
+      h=cs_probe_word(hash: h, id: as_u32(payload[j]), spans:, bytes:)
+    let kind=right.at(as_u32(payload[rule.start+1]))
+    h=h*%257+%kind.tag
+    for j in kind.start..<kind.end:
+      let bits=payload[j]
+      h=(h*%257+%as_u32(bits&4294967295))*%257+%as_u32(bits>>32)
   return h
 
 fn cs_probe_defaults(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
@@ -1869,8 +1893,8 @@ fn test_cs_read_holes() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  /- state a = ?\n  view:\n    ?\n", digest: 1350789201)
 
 fn test_cs_read_defaults() -> bool:
-  if not cs_probe_view_fields(src: b"component Card(x: number = 2+3, @name, a: string = \x22title\x22):\n  view:\n    @name\n", digest: 1321664329): return false
-  return cs_probe_view_fields(src: b"component Card(x: string? = none):\n  view:\n    text x\n", digest: 2592587674)
+  if not cs_probe_view_fields(src: b"component Card(x: number = 2+3, @name, a: string = \x22title\x22):\n  view:\n    @name\n", digest: 2285696962): return false
+  return cs_probe_view_fields(src: b"component Card(x: string? = none):\n  view:\n    text x\n", digest: 1348568919)
 
 fn test_cs_missing_prop() -> bool:
   var scratch: FixedArray[u64,4096]=fixed_new()
@@ -2003,3 +2027,9 @@ fn test_cs_lifted_write_shadow() -> bool:
 
 fn test_cs_read_fragment() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  fragment label(title: string, count, cb: action,):\n    text title\n  view:\n    div\n", digest: 486245602)
+
+fn test_cs_read_event() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  event pick(item: User, cb: action(number))\n", digest: 3627403714)
+
+fn test_cs_read_refinements() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  in name: string where !isEmpty = \x22ok\x22\n  state age: number where -4..9 = 2 persist\n", digest: 2008746227)
