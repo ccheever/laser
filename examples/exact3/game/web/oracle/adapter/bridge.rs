@@ -148,7 +148,6 @@ fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> 
     }
     code
 }
-type TakeMessages = fn(&mut Session, &Reader, &mut Batch) -> u32;
 fn live<T>(result: Result<T, exact_game_session::Refusal>) -> T {
     let mut bytes = [0; 25];
     let len = k::gw_reader(&mut bytes, result.is_err()).unwrap();
@@ -161,7 +160,7 @@ fn live<T>(result: Result<T, exact_game_session::Refusal>) -> T {
 #[derive(Default)]
 pub struct Bridge {
     publications: Option<PublicationReader>,
-    messages: Option<(Reader, TakeMessages)>,
+    messages: Option<Reader>,
     pending: Batch,
     held: Held,
     omitted: Vec<u8>,
@@ -300,8 +299,8 @@ impl Bridge {
                     }));
                 }
                 16 => {
-                    let (reader, take) = self.messages.as_ref().unwrap();
-                    code = take(s, reader, &mut rows);
+                    let reader = self.messages.as_ref().unwrap();
+                    code = take_messages(s, reader, &mut rows);
                 }
                 32 => failure = rows.push(5, "", &[]).err(),
                 64 => {
@@ -314,9 +313,9 @@ impl Bridge {
         }
     }
 }
-/// Attaches confirmed events. A publication-only export never links this function.
+/// Attaches confirmed events. K requests event delivery only for an attached reader.
 pub fn bridge_messages(s: &mut Session, bridge: &mut Bridge) -> u32 {
-    bridge.messages = Some((s.reader(), take_messages));
+    bridge.messages = Some(s.reader());
     0
 }
 fn take_messages(s: &mut Session, reader: &Reader, rows: &mut Batch) -> u32 {
