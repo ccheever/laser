@@ -29,6 +29,7 @@ def audit(names=()):
         'diff':'small','requests':'request','selection':'selection','comments':'comments','owned':'request','spelling':'ops',
     }
     shutil.copy(here/'wasm.js',loc)
+    shutil.copy(here/'history_budget.py',loc)
     command=('cat $(cat sources.txt) cases.k > all_tests.lsrk && '
              '"$LASER" build all_tests.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm '
              '-o tests.wasm && node wasm.js')
@@ -43,11 +44,15 @@ def audit(names=()):
         tests=replay.selected(groups[key]) if key in groups else (here/(key+'_tests.lsrk')).read_text()
         extra=here/(key+'_tests.lsrk')
         if key in groups and extra.exists():tests+=extra.read_text()
+        run=command
+        if key=='compare':
+            tests+=(here/'history_budget.lsrk').read_text()
+            run='python3 -B history_budget.py > limited.k && '+command.replace(' cases.k >',' limited.k cases.k >')
         assert tests
         tests+=(here/'guards.lsrk').read_text()
         (loc/'cases.k').write_text(tests+verify.wasm_driver(tests)[1])
         dest=work/(name+'.tsv')
-        args=['kmutate',name,'--root','.','--jobs','1','--max',str(SAMPLE),'--seed',str(SEED),'--timeout','180','--out',str(dest),'--run',command]
+        args=['kmutate',name,'--root','.','--jobs','1','--max',str(SAMPLE),'--seed',str(SEED),'--timeout','180','--out',str(dest),'--run',run]
         dest.unlink(missing_ok=True)
         result=subprocess.run(args,cwd=loc,env=env,capture_output=True,text=True)
         if result.returncode not in (0,1) or not dest.exists():

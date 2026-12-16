@@ -277,3 +277,48 @@ modules. Removing the stack-size override allowed the unmodified replay
 to pass. The graph's first monolithic loop failed the Lean cutpoint
 check. Splitting ingestion and selection at the published graph ranges
 kept the same predicates and certified the build.
+
+## Shared selections, parameters and history
+
+A coordinate can appear twice in an invalid batch. Admission first
+checks every digest, so a stale third selection takes precedence over
+two identical coordinates. K hashes the file once and interns the
+matching digest as zero. The shared permutation returns original
+operation positions. The typed syntax loan keeps its original order.
+
+The original attribute table is ordered by syntax, while a JSON object
+arrives in map order. Invalid keys are diagnosed before any attribute
+value is examined. K inserts each key ordinal and the corresponding
+packet position, then serializes the sorted range. The result stays
+encoded until the edit or a Debug request. For removal the parsed
+declaration lends only a name and line. The lookup therefore uses
+absent IDs for fields outside that projection.
+
+History needs two identities. Numeric zero and negative zero compare
+equal, while the first source occurrence determines which spelling
+is returned. Literal IDs implement equality. Lookup by key supplies
+the source index. A later multiline occurrence can prevent a revert
+even if the first literal is single-line. A separate spread lookup
+preserves that case. The code outside the editable rows is interned
+per pair, and common-border order uses two order handles per block.
+Read and edit arenas live for the K call. Only the encoded result and
+source projections survive for serialization and revert.
+
+The initial linked history probe was built before the continuation
+binding was added. Its binding inventory check correctly failed. A
+fresh build exercised that binding and matched all 63 answers at that
+stage. The full run also includes parameter and split probes. The
+first parameter implementation failed Lean cutpoint checking inside
+cli_fe_param_line. Separating the attribute insertion loop into
+cli_fe_param_attrs preserved the checks and passed certification.
+
+The first parameter sample missed two internal Boolean returns. The
+caller also checks the writer status, so an end-to-end error vector
+alone could miss the wrong return. Focused tests now check both the
+Boolean and writer status, as well as a missing view and deletion
+without a final newline. History had a similar gap at a failed push.
+The audit keeps the original helper and its vectors, then instantiates
+the same trial's helper under a different name with a one-byte budget
+for the right-hand order. That budget cannot hold one u32. Success,
+a published edit or a partial write in that copy fails the audit.
+The production allocator and its limits are unchanged.

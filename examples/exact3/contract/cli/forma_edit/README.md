@@ -13,15 +13,15 @@ planned interface, including the shared records that await a full store pass.
 | | split, string_literal | cli_split, cli_string_literal | Edit store owns disjoint op lists and literal bytes. |
 | | inverse, restore, depth | cli_inverse, cli_restore, cli_depth | Edit owns original line ranges and newline flags. History retains a copied inverse. |
 | | edit, file_of, files, plan | cli_edit, cli_file_of, cli_edit_files, cli_edit_plan | Edit owns pending overlays, ordered refusals, diff and inverses. Only publish changed files after compile approval or undo. |
-| forma_param_lines | ParamLine, line_of | CliParamLine (38), cli_line_of | Request owns strings and ordered attribute pairs. |
-| | add, remove | cli_param_change with adding true or false | Edit owns line selection and scratch until replacement succeeds. |
+| forma_param_lines | ParamLine, line_of | CliParamLine (38), cli_line_of, cli_param_line_add, cli_attribute_insert | Request owns strings and ordered attribute pairs. |
+| | add, remove | cli_fe_add_line, cli_param_line_find, cli_param_change | Edit owns line selection and scratch until replacement succeeds. |
 | forma_rows | AtRow, Refusal, From&lt;String&gt; | CliAtRow (41), CliRowRefusal (42), cli_row_refusal | Request owns row and digest. Refusal owns message and one-based location, default 1,1. |
 | | paint_row, check, value_range | cli_paint_row, cli_row_check, cli_value_range | Borrow lowering IDs and syntax spans from pinned input. Return disposition and half-open replacement offsets. |
-| | splice, style_row | cli_splice, cli_style_row | Edit owns digest check, duplicate detection, descending order and replacement. |
+| | splice, style_row | cli_splice, cli_at_row_order, cli_style_row | Edit owns digest check, duplicate detection, descending order and replacement. |
 | forma_ops | parse_ops, optional, required | cli_parse_ops, cli_optional, cli_required | Request owns decoded fields. Edit owns operation order, default path selection and first error. |
 | | params, param_names, param_values | cli_edit_params, cli_param_names, cli_param_values | App index owns identity and vocab. Transaction owns per-file spelling, range checks and ordered diagnostics. |
 | | seen_files, files_json | cli_seen_files, cli_files_json | Snapshot owns digests. Request owns sorted result. |
-| forma_history | edit_json, compare, revert_plan | cli_edit_json, cli_history_compare, cli_revert_plan | History owns ordered pairs, key union, edits, moved files, conflicts and delayed unsets. It borrows current versions. |
+| forma_history | edit_json, compare, revert_plan | cli_edit_json, cli_history_read, cli_state_edits, cli_history_compare, cli_history_context, cli_revert_plan | History owns ordered pairs, key union, edits, moved files, conflicts and delayed unsets. It borrows current versions. |
 
 ## What runs
 
@@ -38,6 +38,13 @@ the providers once and use the group's order after shared.lsrk.
   preserves its spelling. The vendored lowerer resolves declarations,
   selects fold inputs and substitutes names from its retained index.
   Rust supplies the loaded token and component metadata.
+* cli_at_row_add freezes a selected coordinate and cli_at_row_find
+  checks the payload index. cli_at_row_order admits the whole batch
+  and returns the descending permutation. No payload moves. K uses
+  cli_param_word and cli_param_line_add for new declarations. The
+  attribute list uses the eight Contract syntax ordinals. The adapter
+  carries the encoded line until add. Remove looks up a borrowed
+  declaration by name with cli_param_line_find.
 * K selects written attributes, combines expression tags,
   orders row edits, validates digests and finds replacement ranges. It
   rewrites state blocks and parameter sections over parsed declarations.
@@ -47,7 +54,11 @@ the providers once and use the group's order after shared.lsrk.
   It chooses Contract files, schedules placed rows before named edits and
   restores, then reports the first absent operation target. Rust supplies
   payloads, applies each command, and submits changed files for approval.
-* K compares ordered history keys and finds current and overlapping rows,
+* A CliHistoryRead range holds each version’s literal and spread
+  membership. K compares rest IDs and uses cli_state_edits for the
+  first literal per key. cli_state_order adds changes to the common
+  border order. The caller decodes a single edit at a time. K finds
+  current and overlapping rows with cli_state_find and cli_history_find,
   checks comments before unsets, chooses revert dispositions, and computes
   inverses, restored bytes and unified diffs. The combined adapter uses
   the Forma group's K design parser and design history. Rust still reads
@@ -126,11 +137,11 @@ and build output.
 
 | Source | Lines |
 |---|---:|
-| Production K in sources.txt | 2,281 |
-| Rust adapters | 1,168 |
-| Other Rust oracle code | 875 |
-| Python harness | 1,480 |
-| K guards and tests | 590 |
+| Production K in sources.txt | 2,346 |
+| Rust adapters | 1,215 |
+| Other Rust oracle code | 888 |
+| Python harness | 1,524 |
+| K guards and tests | 710 |
 | Node harness | 8 |
 | Shell entry | 39 |
 | Provider probes | 47 |

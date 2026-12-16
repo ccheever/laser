@@ -126,7 +126,33 @@
     "steps/fonts.lsrk",
     "steps/blocks.lsrk",
     "steps/entry.lsrk",
-    "cursor/assembly.lsrk"
+    "scope/common.lsrk",
+    "scope/clock.lsrk",
+    "scope/names.lsrk",
+    "scope/summary.lsrk",
+    "scope/agenda.lsrk",
+    "scope/slots.lsrk",
+    "scope/motion.lsrk",
+    "scope/animation.lsrk",
+    "scope/scope.lsrk",
+    "scope/notfound.lsrk",
+    "normalize/store.lsrk",
+    "normalize/root.lsrk",
+    "normalize/objects.lsrk",
+    "normalize/document.lsrk",
+    "normalize/outcome.lsrk",
+    "normalize/normalize.lsrk",
+    "normalize/entry.lsrk",
+    "normalize/vocab.lsrk",
+    "normalize/inheritance.lsrk",
+    "normalize/component.lsrk",
+    "normalize/splits.lsrk",
+    "normalize/style.lsrk",
+    "normalize/view.lsrk",
+    "normalize/sections.lsrk",
+    "cursor/assembly.lsrk",
+    "shared/document.lsrk",
+    "cursor/inspection.lsrk"
   ],
   "cli": [
     "shared.lsrk"
@@ -173,6 +199,10 @@
     "shared/source_graph.lsrk",
     "shared/source_table.lsrk",
     "shared/diagnostics.lsrk",
-    "shared/app_params.lsrk"
+    "shared/app_params.lsrk",
+    "shared/at_rows.lsrk",
+    "shared/param_lines.lsrk",
+    "shared/history_read.lsrk",
+    "shared/history_edits.lsrk"
   ]
 }

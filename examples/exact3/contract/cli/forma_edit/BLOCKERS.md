@@ -35,11 +35,19 @@ arena loans. Removing that option was sufficient on this compiler.
 A native import through a symlink also failed sibling validation. The
 stager now places hard links in scratch without writing through them.
 
+A second parameter cutpoint failure followed the shared attribute
+import. The original cli_fe_param_line loop called cli_attribute_insert
+and then emitted the sorted list in the same function. The release
+build reported 752 residual sites and rejected cli_fe_param_line and
+three callers. Moving the insertion loop into cli_fe_param_attrs passed
+the Lean gate. A diagnostic identifying the rejected loop and carry
+values would help keep the two traversals together.
+
 ## Unavailable providers
 
 The five small consumers in examples/exact3/contract/cli/forma_edit/repro
 test the public names against the merged production sets. Run python3 -B
-repro/providers.py from forma_edit. The syntax group's join selected 126
+repro/providers.py from forma_edit. The syntax group's join selected 152
 files. Session publishes a request for compilation. The driver that
 would answer it and the complete params_of loader are still absent.
 All five imports produced LSR0203. See repro/providers.json. These are
