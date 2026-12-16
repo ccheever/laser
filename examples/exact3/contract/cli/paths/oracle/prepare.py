@@ -199,8 +199,13 @@ registry='let n = cli_k::cli_registry_path('
 assert adapted.count(registry)==1
 adapted=adapted.replace(registry,'if crate::skip("skip_registry_call"){return PathBuf::new();}'+registry)
 adapted=adapted.replace('path(&dst[..usize::try_from(n).expect("registry loan")])', 'path(&dst[..if crate::skip("replace_registry_answer"){0}else{usize::try_from(n).expect("registry loan")}])')
+loan='let needed = -cli_k::cli_builtin_bytes(ordinal, &mut []).unwrap();'
+returned='String::from_utf8(bytes).unwrap()'
+assert adapted.count(loan)==1 and adapted.count(returned)==1
+adapted=adapted.replace(loan,'if crate::skip("skip_builtin_call"){return String::new();}'+loan)
+adapted=adapted.replace(returned,'if crate::skip("replace_builtin_answer"){bytes[0]=65;}'+returned)
 Path('resolver_fault.rs').write_text(adapted.replace('fn missing_file_key(', 'pub(crate) fn missing_file_key('))
-Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\nskip_key_call\nreplace_key_answer\nskip_overlay_call\nreplace_overlay_answer\nskip_local_call\nreplace_local_answer\nskip_registry_call\nreplace_registry_answer\n')
+Path('resolve_entries.txt').write_text('\n'.join(stubs)+'\nskip_key_call\nreplace_key_answer\nskip_overlay_call\nreplace_overlay_answer\nskip_local_call\nreplace_local_answer\nskip_registry_call\nreplace_registry_answer\nskip_builtin_call\nreplace_builtin_answer\n')
 
 # Reuse the pinned schema test app, including a type-only module import.
 cases=(src.parents[2]/'modules/schema/src/local/tests.rs').read_text()

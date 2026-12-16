@@ -163,6 +163,18 @@ pub(crate) fn resolve_reading_in(
         false, inputs, spec, dir, from, app, consulted, bounded, unreadable,
     )
 }
+// Rust needs a static loan. Each cell materializes one K result once.
+fn builtin(ordinal: u32) -> &'static str {
+    static BODIES: [std::sync::OnceLock<String>; 2] = [const { std::sync::OnceLock::new() }; 2];
+    BODIES[ordinal as usize - 1].get_or_init(|| {
+        let needed = -cli_k::cli_builtin_bytes(ordinal, &mut []).unwrap();
+        let mut bytes = vec![0; usize::try_from(needed).unwrap()];
+        let n = cli_k::cli_builtin_bytes(ordinal, &mut bytes).unwrap();
+        assert_eq!(n, needed);
+        String::from_utf8(bytes).unwrap()
+    })
+}
+
 fn dispatch(
     view: bool,
     inputs: ResolveInputs<'_>,
@@ -181,14 +193,11 @@ fn dispatch(
     let mut policy = inputs.policy;
     let policy_root = policy.as_ref().map(|p| p.root.clone()).unwrap_or_default();
     match n {
-        1 | 2 => {
-            let (name, body) = BUILTINS[n as usize - 1];
-            Ok(Resolved {
-                key: name.into(),
-                builtin: Some(body),
-                origin: Origin::Builtin,
-            })
-        }
+        1 | 2 => Ok(Resolved {
+            key: spec.into(),
+            builtin: Some(builtin(n as u32)),
+            origin: Origin::Builtin,
+        }),
         3 => {
             let mut state = [0; 5];
             let mut status = 0;

@@ -216,3 +216,16 @@ no_alloc proof. After both targets run the harness restores the base
 unit before sampling the production modules. This replay covers the
 path decisions. The full parser, SVG document construction, inlining,
 compilation and Cargo output formatting still run in Rust.
+
+## Built-in source lifetime
+
+builtins.lsrk holds the full text of the two Contract library modules
+at the pin. The build consumes these committed bytes directly. After
+cli_specifier chooses an ordinal, cli_builtin_bytes returns the
+negative required length for a short buffer and the copied length
+on success. Invalid ordinals return zero. Neither failure writes.
+The Rust signature lends static text. One OnceLock per ordinal
+retains the UTF-8 conversion of the K result for that lifetime.
+The test generator reads the original library files independently
+and challenges every payload byte, retry, end sentinel and invalid
+ordinal on both targets.

@@ -11,6 +11,9 @@ use std::{
 extern crate self as cli_k;
 #[path = "abi/exports.rs"]
 mod exports;
+#[path = "abi/builtins.rs"]
+mod builtins;
+use builtins::cli_builtin_bytes;
 #[path = "abi/overlay_lookup.rs"]
 mod overlay_lookup;
 use overlay_lookup::cli_overlay_lookup;
@@ -398,6 +401,16 @@ macro_rules! probe {
     }};
 }
 fn probe_entry(entry: &str, app: &Path) {
+    if matches!(entry, "skip_builtin_call" | "replace_builtin_answer") {
+        let want = query!(resolver_ref, 0, "exact:motion", app, app, 0, false, None);
+        let got = query!(resolver_fault, 0, "exact:motion", app, app, 0, false, None);
+        assert!(want.0.is_ok());
+        if want != got {
+            println!("mismatch {entry}");
+            std::process::exit(7);
+        }
+        return;
+    }
     if matches!(entry, "skip_local_call" | "replace_local_answer") {
         let local = local_fixture::fixture();
         let want = query!(resolver_ref, 0, "local/scanner", &local, &local, 0, false, None);
