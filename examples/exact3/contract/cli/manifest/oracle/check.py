@@ -104,10 +104,12 @@ def stage():
     for path in (repo.parent/'paths/exports.lsrk',repo.parent/'paths/workspace_policy.lsrk',
                  repo.parent/'vendor/plan/entry.lsrk'):
         shutil.copyfile(path,work/path.name)
+    from grdeps import grants
+    grants(repo.parent/'vendor',work)
     modules = (repo/'order').read_text().split()
     imports, body = [], []
     for module in modules:
-        for line in (repo/(module+'.lsrk')).read_text().splitlines():
+        for line in (work/(module+'.lsrk')).read_text().splitlines():
             (imports if line.startswith('from ') else body).append(line)
         body.append('')
     (work/'entries.lsrk').write_text('\n'.join(imports+body))
@@ -138,8 +140,6 @@ def main():
     table = run(2,"schema_data",["python3",oracle/"schema_data.py"])
     assert table == (repo/"schema_data.lsrk").read_text()
     from native import frames
-    from grdeps import grants
-    grants(repo.parent/"vendor",work)
     for path in (oracle/"compare.rs",oracle/"native.py",repo/"order"):
         shutil.copyfile(path, work/path.name)
     here=Path.cwd()
@@ -149,6 +149,11 @@ def main():
     run(2,"native_cases",["python3","native.py"])
     build('entries')
     replay('entries',entries,('serde_json',))
+    shutil.copyfile(oracle/"generated.rs",work/"generated.rs")
+    rustc("entries","generated","--cfg","sweep","-Lnative=.","-lstatic=entries","-lstatic=grant_text",deps=("serde_json",))
+    output=run(2,"generated",["./generated"])
+    assert output.startswith("1000000 JSON inputs")
+    evidence["rungs"]["2"][-1].update(summary=output.strip(),seed=0x82213647)
     from mutations import sweep
     sweep()
     if not sys.argv[1:]:

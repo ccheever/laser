@@ -19,7 +19,7 @@ fn main() {
         let input = rest.split_off(..len).unwrap();
         let wanted = rest.split_off(..size).unwrap();
         let mut b = vec![0; len];
-        let mut d = vec![0; size.max(128)];
+        let mut d = vec![0; size];
         let n = cli_manifest_query(op, input, a, c, b"", false, &mut b, &mut d).unwrap();
         assert_eq!(
             n,

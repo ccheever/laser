@@ -2,7 +2,7 @@ use super::*;
 use serde_json::Value;
 
 use manifest_k::{bindings, grant};
-fn call(op: u32, input: &Value) -> Result<Value, String> {
+pub(super) fn call(op: u32, input: &Value) -> Result<Value, String> {
     request(op, input, "", "", None)
 }
 pub(super) fn request(
@@ -185,4 +185,122 @@ pub(super) fn placement(m: &Manifest, lang: &str, platform: &str) -> Result<&'st
 pub(super) fn channel(m: &Manifest) -> Result<(String, Option<String>), String> {
     let r = request(16, &m.json, "", "", Some("EXACT_APPDROP_ORIGIN"))?;
     Ok((text(&r[0]), optional(&r[1])))
+}
+
+pub(super) fn configuration_json(c: &Configuration) -> Value {
+    let params = c
+        .parameters
+        .iter()
+        .map(|p| {
+            let values = p
+                .values
+                .iter()
+                .map(|(value, title)| serde_json::json!({"value":value,"title":title}))
+                .collect::<Vec<_>>();
+            serde_json::json!({"name":p.name,"title":p.title,"default":p.default,"values":values})
+        })
+        .collect::<Vec<_>>();
+    call(
+        25,
+        &serde_json::json!({"title":c.title,"description":c.description,"parameters":params}),
+    )
+    .unwrap()
+}
+
+pub(super) fn diagnostics(v: &Value, path: &Path) -> Vec<crate::PreflightDiagnostic> {
+    array(v)
+        .iter()
+        .map(|d| crate::PreflightDiagnostic {
+            code: text(&d[0]),
+            file: path.into(),
+            pointer: text(&d[1]),
+            name: optional(&d[2]),
+            remedy: text(&d[3]),
+        })
+        .collect()
+}
+
+type Input = Result<Option<Vec<u8>>, String>;
+fn capture(input: &Input) -> (&[u8], u32) {
+    match input {
+        Ok(Some(bytes)) => (bytes, 1),
+        Ok(None) => (b"", 0),
+        Err(why) => (why.as_bytes(), 2),
+    }
+}
+pub(super) fn inspect_bytes(dir: &Path, path: std::path::PathBuf, input: Input) -> Inspected {
+    let canonical = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
+    let folder = canonical
+        .file_name()
+        .map_or(&b"app"[..], |s| s.as_encoded_bytes());
+    let (source, status) = capture(&input);
+    let mut scratch = vec![0; source.len()];
+    let mut out = vec![0; source.len().saturating_add(256).min(u32::MAX as usize)];
+    loop {
+        let n = bindings::cli_inspect(source, folder, status, &mut scratch, &mut out).unwrap();
+        if n == -1 {
+            let size = out.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(size > out.len());
+            out.resize(size, 0);
+            continue;
+        }
+        assert!(n > 0, "invalid inspection reply {n}");
+        let mut v: Value = serde_json::from_slice(&out[..n as usize]).unwrap();
+        let m = Manifest {
+            json: v[0].take(),
+            id: text(&v[1]),
+            name: text(&v[2]),
+            declared: v[3].as_bool().unwrap(),
+        };
+        let errors = diagnostics(&v[4], &path);
+        return (m, path, errors, input.ok().flatten().unwrap_or_default());
+    }
+}
+
+fn lookup(
+    dir: &Path,
+    step: u32,
+    input: &Input,
+    generated: bool,
+    receipt: &[u8],
+) -> Option<std::path::PathBuf> {
+    let (s, status) = capture(input);
+    let mut path = [0u8; 64]; // only the three static relative names
+    let size =
+        bindings::cli_read_with_source_in(step, status, generated, s, receipt, &mut path).unwrap();
+    assert!(size >= 0);
+    (size > 0).then(|| dir.join(std::str::from_utf8(&path[..size as usize]).unwrap()))
+}
+
+pub(super) fn inspect_in(
+    dir: &Path,
+    mut policy: Option<&mut crate::workspace_policy::ActivePolicy>,
+) -> Inspected {
+    let mut read = |path: &Path| read_manifest(policy.as_deref_mut(), dir, path);
+    let path = lookup(dir, 0, &Ok(None), false, &[]).unwrap();
+    let input = read(&path);
+    let generated = lookup(dir, 1, &input, false, &[]).is_some_and(|p| p.is_file());
+    if let Some(record) = lookup(dir, 2, &input, generated, &[]) {
+        let receipt = read(&record).ok().flatten().unwrap_or_default();
+        if let Some(selected) = lookup(dir, 3, &input, generated, &receipt) {
+            let contents = read(&selected);
+            return Manifest::inspect_bytes(dir, selected, contents);
+        }
+    }
+    Manifest::inspect_bytes(dir, path, input)
+}
+
+pub(super) fn borrowed<'a>(m: &'a Manifest, op: u32, platform: &str) -> Option<&'a str> {
+    let v = request(op, &m.json, platform, "", None).unwrap();
+    let wanted = v.as_str()?;
+    // Reborrow the string from the original serde store with the K-selected value.
+    let from_app = &m.json["app"];
+    [
+        &from_app["version"],
+        &from_app["buildNumber"],
+        &m.json["host"][platform]["buildNumber"],
+    ]
+    .into_iter()
+    .filter_map(Value::as_str)
+    .find(|&s| s == wanted)
 }

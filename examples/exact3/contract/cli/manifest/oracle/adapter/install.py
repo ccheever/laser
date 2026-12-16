@@ -12,7 +12,7 @@ with (src/'manifest.rs').open('a') as f:
 def replace(path,name,body):
     file=src/(path+'.rs')
     text=file.read_text()
-    m=re.search(r'(?m)^([ \t]*)pub(?:\(crate\))? fn '+name+r'\([^{}]*?\{',text)
+    m=re.search(r'(?m)^([ \t]*)(?:pub(?:\(crate\))? )?fn '+name+r'\([^{}]*?\{',text)
     assert m, name
     # Match the end of this item at the declaration's indentation.
     stop=text.index('\n'+m[1]+'}',m.end())
@@ -52,3 +52,9 @@ for name,body in {
     'store':'bridge::text(&bridge::request(19,&self.json,platform,"",None).unwrap())',
 }.items():
     replace('manifest',name,body)
+replace('manifest/widgets','json','super::bridge::configuration_json(self)')
+replace('manifest','version','bridge::borrowed(self,11,"")')
+replace('manifest','build_number','bridge::borrowed(self,12,platform)')
+replace('manifest','inspect_bytes','bridge::inspect_bytes(app_dir,path,input)')
+replace('manifest','inspect_in','bridge::inspect_in(app_dir,policy)')
+replace('manifest','generated_matches','!manifest_k::bindings::cli_manifest_generated_stale(authored.unwrap_or_default(),record.unwrap_or_default(),authored.is_some(),true).unwrap()')

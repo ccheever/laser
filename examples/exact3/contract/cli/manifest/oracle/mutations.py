@@ -10,7 +10,7 @@ def sweep():
         shutil.copyfile(path,folder/path.name)
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; exec python3 native.py'
     for name in (folder/'order').read_text().split():
-        if name=="schema_data": continue  # Constant bytes checked in full against the schema.
+        if name in ("schema_data","messages"): continue  # Constant bytes checked in full against the schema.
         dest=work/(name+'-sample.tsv')
         args=['kmutate',name+'.lsrk','--root','.', '--max','3','--jobs','2',
               '--seed','1','--timeout','180','--out',dest,'--run',cmd]

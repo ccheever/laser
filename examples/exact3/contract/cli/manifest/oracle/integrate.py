@@ -2,7 +2,6 @@
 import os
 import re
 import shutil
-import subprocess as sp
 from pathlib import Path
 from group_runner import run, evidence, failures, work, rust, oracle, target, clean
 
@@ -10,9 +9,9 @@ def summarize(output):
     totals=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output,re.M)
     return dict(zip(('passed','failed','ignored'),(sum(map(int,col)) for col in zip(*totals))))
 
-def integrate():
-    tree=target.parent/'manifest-suite'
-    fixtures=target.parent/'manifest-fixtures'
+def integrate(ready=None):
+    tree=target/'manifest-suite'
+    fixtures=target/'manifest-fixtures'
     fixtures.mkdir(exist_ok=True)
     env=dict(TMPDIR=str(fixtures),CARGO_TARGET_DIR=str(tree/'target'),MF_WORK=str(work))
     if tree.exists():
@@ -25,13 +24,14 @@ def integrate():
                     ignore=lambda p,names:['target','.git'] if Path(p)==rust else [])
     (tree/'.mf-copy').touch()
     run(3,'index_init',['git','init','-q'],cwd=tree)
-    run(3,'index_files',['git','add','-f','.'],cwd=tree)
+    run(3,'index_files',['git','add','-f','.',':!target',':!.mf-copy'],cwd=tree)
     # Force Cargo to rebuild the original bodies after a previous overlay.
     (tree/'contract/cli/src/manifest.rs').touch()
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
     outcomes={}
     for name in ['stock','adapter']:
         if name=='adapter':
+            if ready: ready()
             run(3,'install',['python3',oracle/'adapter/install.py'],cwd=tree,**env)
             env.update(RUSTC_WRAPPER=str(oracle/'adapter/compiler.py'),RUSTDOCFLAGS='-L dependency='+str(work)+' --extern manifest_k='+str(work/'libmanifest_k.rlib'))
         output=run(3,name,cmd,cwd=tree,exits=(0,101),**env)
@@ -49,3 +49,6 @@ def integrate():
     evidence['new_failures']=delta
     if delta or outcomes['adapter']['focused']!=outcomes['stock']['focused']:
         failures.append('integration delta')
+    for name in outcomes:
+        if outcomes[name]['exit']!=0:
+            failures.append(name+' exited '+str(outcomes[name]['exit']))

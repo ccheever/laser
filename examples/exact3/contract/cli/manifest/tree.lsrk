@@ -83,13 +83,18 @@ fn cli_mf_link(edit t: Arena[CliMfNode], b: Slice[u8], id: u32) -> bool:
 fn cli_mf_parse(s: Slice[u8], edit t: Arena[CliMfNode], edit b: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if b.len<s.len: return -1
+	return cli_mf_parse_at(s:, start: 0, edit t:, edit b:, edit d:)
+
+fn cli_mf_parse_at(s: Slice[u8], start: u32, edit t: Arena[CliMfNode], edit b: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>b.len or s.len>b.len-start: return -1
 	let none=CliMfNode(tag: 0,parent: 0,k: 0,v: 0,size: 0,bits: 0,first: 0,last: 0,next: 0,count: 0,index: 0)
 	if not t.push(none): return -1
 	var st: FixedArray[u32,135]=fixed_new()
 	var end: FixedArray[u32,1]=fixed_new()
 	var parent: u32=0
-	var key: u32=0
-	var used: u32=0
+	var key=start
+	var used=start
 	while true:
 		let event=base_pull(s:, edit state: st.as_mut_slice())
 		if event==0: return 0

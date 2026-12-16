@@ -4,6 +4,18 @@
 pub fn cli_manifest_query(op: u32, s, platform, lang, env: Slice[u8], present: bool, edit b: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if base_validate(platform)!=as_u64(platform.len) or base_validate(lang)!=as_u64(lang.len): return -2
+	if op==22:
+		var status: u32=1
+		if lang.len!=0: status=0
+		return cli_inspect(s:, folder: platform, status:, edit b:, edit d:)
+	if op==23:
+		var size: u32=0
+		if cli_manifest_generated_stale(s:, receipt: platform, exists: lang.len==0, generated: true):
+			size=cli_mf_put(s: b"true", p: 0, edit d:)
+		else:
+			size=cli_mf_put(s: b"false", p: 0, edit d:)
+		if size==CLI_MF_FULL: return -1
+		return as_i64(size)
 	var t: Arena[CliMfNode]=arena_new(0)
 	let parsed=cli_mf_parse(s:, edit t:, edit b:, edit d:)
 	if parsed!=0: return parsed
@@ -36,6 +48,9 @@ pub fn cli_manifest_query(op: u32, s, platform, lang, env: Slice[u8], present: b
 	else if op==19: n=cli_manifest_store(t:, b:, platform:, edit d:)
 	else if op==20: n=cli_manifest_linked_locals(t:, b:, edit d:)
 	else if op==21: n=cli_mf_diagnostics(t:, b:, edit d:)
+	else if op==24: n=cli_strings_load_with_manifest(t:, b:, edit d:)
+	else if op==25: n=cli_configuration_json(t:, b:, id: 1, p: 0, edit d:)
+	else if op==27: n=cli_mf_value(t:, b:, id: 1, p: 0, edit d:)
 	if n==CLI_MF_FULL: return -1
 	if n==0: return -2
 	return as_i64(n)

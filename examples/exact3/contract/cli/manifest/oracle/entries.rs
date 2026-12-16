@@ -87,6 +87,7 @@ fn answer(op: u32, input: Value, platform: &str, lang: &str) -> Result<Value, St
         17 => json!(m.appdrop_origin()?),
         18 => json!(m.activate()),
         19 => json!(m.store(platform)),
+        24 => strings_case(m.json)?,
         21 => {
             let root = std::env::temp_dir().join(format!("manifest-check-{}", std::process::id()));
             std::fs::create_dir_all(&root).unwrap();
@@ -123,7 +124,10 @@ fn change(op: u32, input: &Value, path: &str, values: Vec<Value>) {
     }
 }
 
+#[cfg(not(sweep))]
 fn main() {
+    captured();
+    strings_cases();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let caltrain: Value =
         serde_json::from_slice(&std::fs::read(root.join("../../apps/caltrain/app.json")).unwrap())
@@ -639,6 +643,17 @@ fn main() {
 
     schema_cases();
     for v in [
+        json!({"background_color":"#1Af","verify":{"accept":[{"node":"a*b"},{"node":"*"}]}}),
+        json!({"link":[1.25,2.5],"hatches":null,"packages":false,"host":{"web":{"csp":true}}}),
+        json!({"env":["a","A",{"key":"foo"}],"launch_handler":{"client_mode":false}}),
+    ] {
+        case(21, v);
+    }
+    case(
+        21,
+        json!({"name":"A","app":{"id":"a.b.c","name":"A"},"watch":watch}),
+    );
+    for v in [
         caltrain.clone(),
         web.clone(),
         account.clone(),
@@ -811,3 +826,130 @@ fn schema_cases() {
         case(21, text(a, b));
     }
 }
+
+fn captured() {
+    use std::fs;
+    let parent = std::env::temp_dir().join(format!("mf-files-{}", std::process::id()));
+    for folder in ["ßeta", "ǳone", "a\"b", "アプリ"] {
+        let path = parent.join(folder);
+        fs::create_dir_all(&path).unwrap();
+        for src in [
+            None,
+            Some(r#"{"name":"Hi","app":{"name":"Hi","id":"com.hi.app"}}"#),
+        ] {
+            if let Some(s) = src {
+                fs::write(path.join("app.json"), s).unwrap();
+            }
+            let m = Manifest::read(&path).unwrap();
+            let encoded = json!([m.json, m.id, m.name, m.declared, []]).to_string();
+            println!(
+                "22:{folder}:{}\t{}\t{}",
+                if src.is_none() { "absent" } else { "" },
+                src.unwrap_or(""),
+                json!(encoded)
+            );
+        }
+    }
+    let path = parent.join("gen");
+    fs::create_dir_all(path.join(".shells")).unwrap();
+    fs::write(path.join(".shells/app.json"), "{}").unwrap();
+    for src in [None, Some("{}")] {
+        if let Some(s) = src {
+            fs::write(path.join("app.json"), s).unwrap();
+        }
+        for receipt in [
+            "",
+            "none",
+            " none\u{3000}",
+            "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "wrong",
+        ] {
+            fs::write(path.join(".shells/app-source.sha256"), receipt).unwrap();
+            println!(
+                "23:{receipt}:{}\t{}\t{}",
+                if src.is_none() { "absent" } else { "" },
+                src.unwrap_or(""),
+                json!(Manifest::generated_stale(&path).to_string())
+            );
+        }
+    }
+    fs::remove_dir_all(&parent).unwrap();
+    for name in ["", "a", "a/b", "\n"] {
+        let c = contract::Configuration {
+            title: name.into(),
+            description: None,
+            parameters: vec![contract::Parameter {
+                name: name.into(),
+                title: "One".into(),
+                values: vec![("a".into(), "title".into())],
+                default: "a".into(),
+            }],
+        };
+        let v = json!({"title":name,"description":null,"parameters":[{"name":name,"title":"One","values":[{"value":"a","title":"title"}],"default":"a"}]});
+        println!("25::\t{v}\t{}", json!(c.json().to_string()));
+    }
+}
+fn strings_case(input: Value) -> Result<Value, String> {
+    use std::fs;
+    let path = std::env::temp_dir().join(format!("mf-strings-{}", std::process::id()));
+    fs::create_dir_all(&path).unwrap();
+    if let Some(base) = input.get("base") {
+        fs::write(
+            path.join("app.json"),
+            json!({"name":"A","app":{"id":"a.b.c","name":"A"},"strings":{"base":base}}).to_string(),
+        )
+        .unwrap();
+    }
+    if let Some(files) = input["files"].as_object() {
+        fs::create_dir_all(path.join("strings")).unwrap();
+        for (name, data) in files {
+            assert!(!name.contains('/'));
+            fs::write(path.join("strings").join(name), data.as_str().unwrap()).unwrap();
+        }
+    }
+    let answer = contract::strings_tables(&path)
+        .map(|v| v.map_or(Value::Null, |a| json!([a.base, a.tables])))
+        .map_err(|s| s.replace(&format!("{}/", path.display()), ""));
+    fs::remove_dir_all(&path).unwrap();
+    answer
+}
+
+fn strings_cases() {
+    for v in [
+        json!({}),
+        json!({"files":{}}),
+        json!({"base":"en"}),
+        json!({"files":{"pt.json":"{}"}}),
+        json!({"files":{"de.json":"{}","fr.json":"{}","bad_1.json":"[]"}}),
+        json!({"files":{"en.json":"{}","EN.json":"{}","other.txt":"xx",".json":"bad"}}),
+        json!({"files":{"en.json":"true","fr.json":"{","fr-CA.json":"null","bad_locale.json":"{}"}}),
+        json!({"base":"pt-BR","files":{"en.json":"{}","pt-br.json":"{}"}}),
+    ] {
+        case(24, v)
+    }
+    for text in [
+        "ok",
+        "hello {$name}",
+        "{#hello}",
+        "{{bad}}",
+        "bad\\",
+        "{name",
+        "}",
+        ".match a",
+        "{case,plural}",
+        "{name :fn}",
+        "{a @b}",
+        "{123}",
+        "a {who} {who}",
+        "\\{yes\\}",
+        "\u{0}",
+    ] {
+        let base = json!({"aa":"hello {name}","bb":"ok"}).to_string();
+        let other = json!({"aa":text,"other":"x"}).to_string();
+        case(24, json!({"files":{"en.json":base,"es.json":other}}));
+        case(24, json!({"files":{"en.json":other}}));
+    }
+}
+
+#[cfg(sweep)]
+include!("generated.rs");

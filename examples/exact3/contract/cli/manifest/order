@@ -8,4 +8,7 @@ policy
 schema_data
 patterns
 schema
+inspect
+messages
+strings
 query
