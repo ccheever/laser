@@ -147,7 +147,7 @@
         "cwd": "$WORK",
         "command": "$LASER build graph_tail.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_asset_order --wasm-export laser_test_cli_graph_tail_exhaustion --wasm-export laser_test_cli_graph_facts --wasm-export laser_test_cli_graph_walk_limits --wasm-export laser_test_cli_graph_walk_local --wasm-export laser_test_cli_graph_bad_edge --wasm-export laser_test_cli_graph_tail_0_false --wasm-export laser_test_cli_graph_tail_0_true --wasm-export laser_test_cli_graph_tail_1_false --wasm-export laser_test_cli_graph_tail_1_true --wasm-export laser_test_cli_graph_tail_2_false --wasm-export laser_test_cli_graph_tail_2_true --wasm-export laser_test_cli_graph_tail_3_false --wasm-export laser_test_cli_graph_tail_3_true --wasm-export laser_test_cli_graph_tail_4_false --wasm-export laser_test_cli_graph_tail_4_true --wasm-export laser_test_cli_graph_tail_5_false --wasm-export laser_test_cli_graph_tail_5_true --wasm-export laser_test_cli_graph_tail_6_false --wasm-export laser_test_cli_graph_tail_6_true -o graph_tail.wasm",
         "exit": 0,
-        "approved": 346,
+        "approved": 347,
         "residual": 130
       }
     ],

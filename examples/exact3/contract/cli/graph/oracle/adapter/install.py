@@ -50,7 +50,8 @@ def install(modules):
     };
     let ts = dir.join("app.ts").is_file();
     let cargo = !ts && dir.join("data/Cargo.toml").is_file();
-    cli_k::sources::cli_code_beside(ts,cargo,count("modules").try_into().unwrap(),count("hatches").try_into().unwrap()).unwrap()''')
+    cli_k::sources::cli_code_beside(ts,cargo,u32::from(count("modules")!=0),u32::from(count("hatches")!=0)).unwrap()''')
+    replace('sources.rs','        let faces = |font:', '        macro_rules! all', (adapter/'media.rs').read_text())
     with (src/'sources.rs').open('a') as out:
         out.write(f'\n// K archive {digest}\n')
     path = 'sources/static_data.rs'

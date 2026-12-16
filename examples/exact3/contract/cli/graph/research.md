@@ -260,3 +260,23 @@ or work. The nine entry probes exercise generated bindings, and each
 probe catches a matching answer returned without a native call. They
 cannot establish use of the result at every caller. The missing live
 producers and failing reference suite preclude rung 3.
+
+## Second ownership pass
+
+[observed] The unchanged check on 3214567e gave the same test counts
+and failure sets. The media merge now receives typed arrays, with
+a borrowed byte range per family name, source and sound. K owns
+equality, multiplicity and first occurrence. A family keeps its
+original face order and remains visible when its definition differs.
+The first version used an allocation per comparison. The exhaustion
+branch survived mutation, so the revised version compares occurrence
+counts with constant scratch. This has quadratic cost per family pair.
+The drop filter in Rust only moves the selected syntax values.
+Partial coverage continues until the live syntax and scope join exists.
+
+[inferred] For this pass compare the Rust section with the generated
+K binding on preassembled inputs over 21 alternating pairs with Rust
+repeats. Use duplicate families with reversed faces, module import
+flags, table order, repeated cache hits and public-path replacement.
+Report timing ranges and payload costs. Retain Rust in every case
+until the full consumer path is comparable. No language change proposed.

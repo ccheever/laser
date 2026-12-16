@@ -1,0 +1,47 @@
+"""Build just one new module for iteration. The full check always uses 10**6."""
+import json
+import shutil
+import sys
+from group_runner import evidence, laser, oracle, repo, run, rust, work, wasm_replay
+
+sections = dict(media='sources.rs')
+size = 1_000_000
+
+
+def stage(name):
+    src = (rust / 'contract/cli/src' / sections[name]).read_text()
+    if name == 'media':
+        src = src[src.index('        let faces = |font:'):src.index('        macro_rules! all')]+'(fonts,sounds)'
+    (work/(name+'_pin.in')).write_text('{\n'+src+'\n}\n')
+    shutil.copyfile(oracle/(name+'_tests.lsrk'),work/(name+'_test.lsrk'))
+    shutil.copyfile(oracle/(name+'_oracle.rs'),work/(name+'_oracle.rs'))
+
+
+def compare(name, count):
+    stage(name)
+    run(2,'compile_'+name+'_oracle',['rustc','--edition=2024','-O',name+'_oracle.rs',
+        '-L','native=.','-l','static='+name,'-o',name+'_oracle'])
+    results = json.loads(run(2,name+'_oracle',['./'+name+'_oracle',str(count)]))
+    assert results and all(n==count for n in results.values())
+    evidence['rungs']['2'][-1]['comparisons'] = results
+
+
+def iterate(name, count):
+    from audit import section_sample
+    from group_runner import failures
+    evidence["rustc"]=run(2,"rustc",["rustc","--version"]).strip()
+    for entry in dict.fromkeys(['media',name]):
+        shutil.copyfile(repo/(entry+'.lsrk'),work/(entry+'.lsrk'))
+    run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])
+    run(1,'build_'+name,[laser,'build',name+'.lsrk','--release','--lean',
+                         '--static-lib','lib'+name+'.a','--emit-abi','abi'])
+    compare(name,count)
+    print(run(2,'direct_'+name,[laser,'test',name+'_test.lsrk']))
+    wasm_replay('graph_'+name,[name])
+    if 'sweep' in sys.argv:
+        section_sample(name)
+        assert not failures, failures
+
+
+if __name__=='__main__':
+    iterate(sys.argv[1],4096)

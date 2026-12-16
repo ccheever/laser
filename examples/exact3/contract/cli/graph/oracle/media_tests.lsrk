@@ -1,0 +1,62 @@
+from "media.lsrk" import CliGraphWord, CliGraphFamily, CliGraphFace, cli_graph_media, cli_graph_word_cmp
+
+pub fn test_cli_graph_words() -> bool:
+	let a=CliGraphWord(first: 0,last: 1)
+	let b=CliGraphWord(first: 1,last: 2)
+	let c=CliGraphWord(first: 0,last: 2)
+	let s=b"ab"
+	let bad=CliGraphWord(first: 1,last: 3)
+	if cli_graph_word_cmp(bytes: s,a: bad,b:)!= -2: return false
+	if cli_graph_word_cmp(bytes: s,a:,b: bad)!= -2: return false
+	if cli_graph_word_cmp(bytes: s,a:,b:)!= -1: return false
+	if cli_graph_word_cmp(bytes: s,a: b,b: a)!=1: return false
+	if cli_graph_word_cmp(bytes: s,a:,b: c)!= -1: return false
+	if cli_graph_word_cmp(bytes: s,a: c,b: a)!=1: return false
+	return cli_graph_word_cmp(bytes: s,a: c,b: c)==0
+
+fn cli_graph_media_case(mode: u32) -> bool:
+	var fonts: FixedArray[CliGraphFamily,6]=fixed_new()
+	var faces: FixedArray[CliGraphFace,10]=fixed_new()
+	var sounds: FixedArray[CliGraphWord,3]=fixed_new()
+	let a=CliGraphWord(first: 0,last: 1)
+	let b=CliGraphWord(first: 1,last: 2)
+	let bad=CliGraphWord(first: 0,last: 3)
+	let x=CliGraphFace(source: a,weight: 400,italic: 0)
+	let y=CliGraphFace(source: b,weight: 400,italic: 0)
+	faces[0]=x
+	faces[1]=y
+	faces[2]=y
+	faces[3]=x
+	faces[4]=x
+	faces[5]=x
+	faces[6]=CliGraphFace(source: b,weight: 400,italic: 1)
+	faces[7]=x
+	faces[8]=CliGraphFace(source: b,weight: 500,italic: 0)
+	faces[9]=x
+	for i in 0..<5:
+		fonts[i]=CliGraphFamily(name: a,first: i*2,count: 2)
+	fonts[5]=CliGraphFamily(name: b,first: 10,count: 0)
+	sounds[0]=b
+	sounds[1]=a
+	sounds[2]=b
+	var cap: u32=9
+	if mode==1: cap=5
+	if mode==2: cap=8
+	if mode==3: faces[9]=CliGraphFace(source: bad,weight: 0,italic: 0)
+	if mode==4: sounds[2]=bad
+	if mode==5: fonts[5]=CliGraphFamily(name: bad,first: 0,count: 0)
+	if mode==6: fonts[5]=CliGraphFamily(name: b,first: 11,count: 0)
+	if mode==7: fonts[5]=CliGraphFamily(name: b,first: 9,count: 2)
+	if mode==8: sounds[1]=CliGraphWord(first: 2,last: 1)
+	if mode==9: fonts[5]=CliGraphFamily(name: a,first: 0,count: 1)
+	if mode==10: fonts[5]=CliGraphFamily(name: b,first: 0,count: 2)
+	var keep: FixedArray[u8,9]=fixed_new()
+	let status=cli_graph_media(bytes: b"ab",fonts: fonts.as_slice(),faces: faces.as_slice(),sounds: sounds.as_slice(),edit keep: keep.as_mut_slice().take_mut(cap))
+	if mode>=1 and mode<=2: return status== -1
+	if mode>=3 and mode<=8: return status== -2 and keep[0]==0
+	return status==0 and keep.as_slice().eq_at(0,b"\x01\x00\x01\x01\x01\x01\x01\x01\x00")
+
+pub fn test_cli_graph_media() -> bool:
+	for i in 0..<11:
+		if not cli_graph_media_case(mode: i): return false
+	return true
