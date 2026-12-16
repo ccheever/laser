@@ -40,7 +40,8 @@ def main():
     report['compiler_pin']=c.run('git','rev-parse',os.environ['LASER_PIN']+'^{commit}').strip()
     report['rustc']=c.run('rustc','--version').strip()
     report['base']=validate()
-    source=runpy.run_path(str(here/'run.py'))['code'](bench=True)
+    import join
+    source=join.prepare(c.work,c)
     c.abi.mkdir(exist_ok=True,parents=True)
     file=c.work/'style.lsrk'
     file.write_text(source)
@@ -58,6 +59,7 @@ def main():
         if folder=='integrated':
             env=dict(RUSTFLAGS=flags)
             runpy.run_path(str(here/'overlay.py'))['apply'](w)
+            runpy.run_path(str(here/'observe.py'))['install'](w/'kernel/style',True)
             shutil.copyfile('oracle/adapter/position_try.rs',w/'kernel/style/src/position_try.rs')
         original=Path('oracle/bench.rs').read_text()
         (ex/'ordered_fallback.rs').write_text(original)

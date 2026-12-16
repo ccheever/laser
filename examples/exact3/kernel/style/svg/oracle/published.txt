@@ -33,3 +33,9 @@ published filter None
 published live "var(--exact-canvas-text, #429acdff)" "#429acdff" Some(Color(1117441535))
 published reports Some(Color(269488383)) Some(Color(538976511))
 published moving "color(srgb-linear -0.048828125 0.09765625 1.46484375 / 0.3568627450980392)" Some(Color(5832539))
+published viewport 1086324736 Some(1086324736) 1086324736
+published viewport 1096810496 Some(1096810496) 1096810496
+published viewport 1115684864 Some(1115684864) 1115684864
+published viewport 0 None 1103495168
+published viewport 1082130432 Some(1082130432) 1082130432
+published viewport 1099431936 Some(1099431936) 1099431936

@@ -129,9 +129,20 @@ impl Viewport<'_> {
         let e=k::KsEnv{topBits:fields[0],rightBits:fields[1],bottomBits:fields[2],leftBits:fields[3],
             cols:fields[4],rows:fields[5],regions:if self.env.regions.is_some(){12}else{u32::MAX},
             segments:36,..Default::default()};
+        let mut raw=project(d.as_ref());
+        // Constructed segment indices use the full u8 grid, even when
+        // they exceed the narrower authored dimension wire format.
+        if raw.tag==7 {
+            let mut sample=[0];
+            match k::ks_env_measure(&e,&fields,&raw,crate::style::env::linked(),false,&mut sample).unwrap() {
+                0=>{raw.tag=2;raw.aBits=sample[0] as u32;}
+                1=>raw.tag=0,
+                _=>unreachable!(),
+            }
+        }
         let mut projection=vec![0;tree.len()];
         let mut stack=vec![0;(tree.len()/2).max(1)];
-        let op=k::ks_svg_viewport(vp,mode,d.is_some(),basis,default,&e,&project(d.as_ref()),key,pool,&data,&ctx,&fields,&mut projection,&mut stack).unwrap();
+        let op=k::ks_svg_viewport(vp,mode,d.is_some(),basis,default,&e,&raw,key,pool,&data,&ctx,&fields,&mut projection,&mut stack).unwrap();
         match op>>32 {0=>None,1=>Some(f32::from_bits(op as u32)),_=>unreachable!()}
     }
     /// Normalized diagonal.

@@ -5,6 +5,7 @@ here=Path(__file__).parent
 def apply(dest):
     root=dest/'kernel/style/src/svg'
     import runpy
+    runpy.run_path(str(here.parents[1]/'calc/oracle/overlay.py'))['apply'](dest)
     runpy.run_path(str(here/'registry.py'))['install'](root.parent)
     (root/'session.rs').write_text((here/'adapter/session.inc').read_text())
     (root/'bridge.rs').write_text((here/'bridge.inc').read_text().replace("use exact_kernel_style::{","use crate::{"))

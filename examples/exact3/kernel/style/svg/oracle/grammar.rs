@@ -173,7 +173,7 @@ impl G {
 fn main() {
     let mut g = G(495158);
     let env = Env::default();
-    let mut counts = [0usize; 15];
+    let mut counts = [0usize; 16];
     let mut transforms = G(495158);
     let n = 1_000_000;
     for i in 0..n {
@@ -213,7 +213,7 @@ fn main() {
         cmp!(6, Paint::parse(s), c::paint(s));
         cmp!(7, MarkerRef::parse(s), c::marker(s));
         cmp!(8, ks_filter(s), c::filters(s));
-        assert_eq!(filter::FilterList::parse(s), c::filter_rows(s, Some((false,false))), "public filter {i} {s:?}");
+        cmp!(15, filter::FilterList::parse(s), c::filter_rows(s, Some((false,false))));
         let rect = |v: ViewBox| [v.x, v.y, v.width, v.height].map(f32::to_bits);
         cmp!(9, view(s).map(rect), c::view_box(s).map(rect));
         let path = |p: exact_motion::PathValue| {

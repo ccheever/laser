@@ -1,0 +1,199 @@
+from "api.lsrk" import ks_dimension_new, ks_environment_new
+// Compare the projected forms with the authored defaults and optional
+// fallback cases. Include transport tags the Rust enum cannot express.
+@export_abi
+fn test_ks_svg_snapshot_values() -> bool:
+	facets fuel
+	var p=KsPaint(tag: 0,color: 0,url: 0,fallback: 0)
+	var f=KsPaintFallback(tag: 0,color: 0)
+	for i in 0..<5:
+		p.tag=i
+		for j in 0..<5:
+			f.tag=j
+			let n=ks_svg_paint_snapshot(p:,f:)
+			if i<=2 and n!=i+1: return false
+			if i==3 and j<4 and n!=4+j: return false
+			if (i==4 or (i==3 and j==4)) and n!=0: return false
+	if ks_svg_marker_snapshot(KsMarkerRef(text: 0xffffffff))!=1: return false
+	if ks_svg_marker_snapshot(KsMarkerRef(text: 0))!=4: return false
+	if ks_svg_order_snapshot(a: 2,b: 0,c: 1).packed!=0x10002: return false
+	if ks_svg_order_snapshot(a: 0,b: 1,c: 2).packed!=0x20100: return false
+	if ks_svg_dash_snapshot(count: 64,available: 63).count!=0xffffffff: return false
+	let dash=ks_svg_dash_snapshot(count: 64,available: 64)
+	return dash.count==64 and dash.first==0
+
+@export_abi
+fn test_ks_svg_snapshot_color() -> bool:
+	facets fuel
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	let none=KsPackedColor(tag: 7,bits: 0)
+	let pair=ks_svg_pack_color(KsColorValue(tag: 1,a: 9,b: 10,c: 0,d: 0))
+	let fixed=KsPackedColor(tag: 0,bits: 7)
+	for i in 0..<3:
+		let value=ks_svg_appearance(receiver: i,current: pair,stored: fixed,accent: none,rows: rows.as_slice(),dark: true,neutral: false)
+		if i==0 and value!=0: return false
+		if i==1 and value!=0x10000000a: return false
+		if i==2 and value!=0x100000007: return false
+	var dst: FixedArray[u8,64]=fixed_new()
+	var args: FixedArray[u32,6]=fixed_new()
+	let role=ks_svg_authored(table: KsThemeTable(handle: 0,count: 0),rows: args.as_slice(),pool: b"",query: b"AccentColor",profiles: b"",inside: false,edit scratch: dst.as_mut_slice())
+	if role.tag!=2: return false
+	let v=KsPackedColor(tag: role.tag,bits: role.bits)
+	let css=ks_svg_color_text(v:,rows: rows.as_slice(),pool: b"",neutral: false,live: false,wire: false,edit dst: dst.as_mut_slice())
+	if css!=32 or not dst.as_slice().eq_at(0,b"var(--exact-accent, AccentColor)"): return false
+	let wire=ks_svg_color_text(v:,rows: rows.as_slice(),pool: b"",neutral: false,live: false,wire: true,edit dst: dst.as_mut_slice())
+	return wire==11 and dst.as_slice().eq_at(0,b"AccentColor")
+
+@export_abi
+fn test_ks_svg_effect_link() -> bool:
+	facets fuel
+	var words: FixedArray[u32,7]=fixed_new()
+	let text=b"url(#a)"
+	if ks_svg_effect_list(css: text,web: true,linked: false,edit rows: words.as_mut_slice()).count!=0xffffffff: return false
+	if ks_svg_effect_list(css: text,web: true,linked: true,edit rows: words.as_mut_slice().take_mut(5)).count!=0xfffffffe: return false
+	let list=ks_svg_effect_list(css: text,web: true,linked: true,edit rows: words.as_mut_slice())
+	if list.first!=0 or list.count!=1: return false
+	if ks_svg_effect_list(css: b"bad",web: false,linked: true,edit rows: words.as_mut_slice()).count!=0xffffffff: return false
+	if ks_svg_effect_list(css: b"none",web: false,linked: false,edit rows: words.as_mut_slice()).count!=0: return false
+	return ks_svg_effect_list(css: b"\xff",web: false,linked: false,edit rows: words.as_mut_slice()).count==0xffffffff
+
+@export_abi
+fn test_ks_svg_effect_rows() -> bool:
+	var words: FixedArray[u32,7]=fixed_new()
+	var v=KsFilterFn(tag: 0,url: 3,aBits: 4,bBits: 5,cBits: 6,color: 2)
+	if ks_svg_filter_row(v:,end: 4,edit words: words.as_mut_slice().take_mut(5)): return false
+	if ks_svg_filter_row(v:,end: 2,edit words: words.as_mut_slice()): return false
+	words[6]=37
+	for i in 0..<11:
+		v.tag=i
+		if not ks_svg_filter_row(v:,end: 3,edit words: words.as_mut_slice().take_mut(6)): return false
+		if words[0]!=1+i or words[1]!=4 or words[2]!=5 or words[3]!=6: return false
+		if words[5]!=3 or words[6]!=37: return false
+		if i==4 and words[4]!=2: return false
+		if i!=4 and words[4]!=3: return false
+	if not ks_svg_filter_row(v:,end: 7,edit words: words.as_mut_slice()): return false
+	if words[4]!=7: return false
+	v.tag=0
+	if not ks_svg_filter_row(v:,end: 7,edit words: words.as_mut_slice()) or words[4]!=3: return false
+	v.tag=4
+	v.color=0xffffffff
+	if not ks_svg_filter_row(v:,end: 7,edit words: words.as_mut_slice()) or words[4]!=7: return false
+	v.tag=11
+	return not ks_svg_filter_row(v:,end: 7,edit words: words.as_mut_slice())
+
+@export_abi
+fn test_ks_svg_property_storage() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=255
+	ids[1]=0
+	ids[2]=9
+	var style=KsStyleProps(mask: 0,written: 0,ordinary: 7,rare: 0,cold: 0,animation: 0,relative: 0,kept: 0)
+	for i in 0..<5:
+		let h=ks_svg_style_input(style:,ids: ids.as_slice(),field: i)
+		if (i==0 or i==4) and h!=0: return false
+		if i>=1 and i<=3 and h!=7+i: return false
+	ids[0]=256
+	if ks_svg_style_input(style:,ids: ids.as_slice(),field: 2)!=0: return false
+	ids[0]=255
+	style.ordinary=0xfffffffd
+	if ks_svg_style_input(style:,ids: ids.as_slice(),field: 3)!=0: return false
+	style.ordinary=0xfffffffc
+	return ks_svg_style_input(style:,ids: ids.as_slice(),field: 3)==0xffffffff
+
+@export_abi
+fn test_ks_svg_prop_range() -> bool:
+	facets fuel
+	var v: FixedArray[KsPropValue,3]=fixed_new()
+	v[1]=KsPropValue(tag: 0,bits: 0,text: 23)
+	v[2]=KsPropValue(tag: 3,bits: f64_to_bits(2.0),text: 0)
+	var p=KsPropList(first: 1,count: 2)
+	if ks_svg_prop_text(list: p,position: 0x100000000,values: v.as_slice())!=0x100000017: return false
+	for i in 0..<4:
+		if i!=1 and ks_svg_prop_text(list: p,position: as_u64(i)<<32,values: v.as_slice())!=0: return false
+	if ks_svg_prop_text(list: p,position: 0x100000001,values: v.as_slice())!=0: return false
+	if ks_svg_prop_text(list: p,position: 0x100000002,values: v.as_slice())!=0: return false
+	var rows: FixedArray[u32,14]=fixed_new()
+	rows[0]=1
+	rows[7]=2
+	rows[12]=f32_to_bits(6.0)
+	if ks_svg_path_scale(list: p,position: 0x100000001,values: v.as_slice(),rows: rows.as_slice())!=3.0: return false
+	if ks_svg_path_scale(list: p,position: 0,values: v.as_slice(),rows: rows.as_slice())!=1.0: return false
+	p.count=3
+	if ks_svg_prop_text(list: p,position: 0x100000000,values: v.as_slice())!=0: return false
+	p.first=4
+	return ks_svg_prop_text(list: p,position: 0x100000000,values: v.as_slice())==0
+
+@export_abi
+fn test_ks_svg_attribute_ranges() -> bool:
+	for i in 0..<6:
+		let v=ks_svg_attribute_snapshot(i)
+		if i==0 and v.first!=0xffffffff: return false
+		if i==2 and v.list!=1: return false
+		if i!=2 and v.list!=0: return false
+		if i==3 or i==5:
+			if v.count!=3: return false
+			if i==3 and v.first!=0: return false
+			if i==5 and v.first!=3: return false
+		else if v.count!=0: return false
+	return true
+
+@export_abi
+fn test_ks_svg_axis_range() -> bool:
+	facets fuel
+	var axes: FixedArray[KsDimension,2]=fixed_new()
+	var origin=KsTransformOrigin(x: 0,y: 1)
+	for i in 0..<11:
+		axes[0]=ks_dimension_new()
+		axes[0].tag=i
+		let inf: u32=0x7f800000
+		axes[0].bBits=inf
+		let b=ks_svg_origin_snapshot(origin:,axes: axes.as_slice())
+		if b!=(i!=4 and i<10): return false
+		let neg: u32=0xff800000
+		axes[0].aBits=neg
+		let a=ks_svg_origin_snapshot(origin:,axes: axes.as_slice())
+		if a!=(i<2 or i==9): return false
+	axes[0]=ks_dimension_new()
+	let kind: u32=2
+	axes[1].tag=kind
+	let nan: u32=0x7fc00000
+	axes[1].aBits=nan
+	if ks_svg_origin_snapshot(origin:,axes: axes.as_slice()): return false
+	axes[1]=ks_dimension_new()
+	origin.y=2
+	if ks_svg_origin_snapshot(origin:,axes: axes.as_slice()): return false
+	origin.x=2
+	origin.y=1
+	return not ks_svg_origin_snapshot(origin:,axes: axes.as_slice())
+
+@export_abi
+fn test_ks_svg_view_registration() -> bool:
+	facets fuel
+	let vp=KsViewport(env: 0,widthBits: 0x42c80000,heightBits: 0x42000000)
+	let env=ks_environment_new(top: 0x40800000,right: 0,bottom: 0,left: 0)
+	var pool=KsComparisonPool(used: 0,count: 0)
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var fields: FixedArray[u32,36]=fixed_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	var projection: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var d=ks_dimension_new()
+	d.tag=5
+	d.aBits=0x40000000
+	data[0]=9
+	data[1]=2
+	data[2]=256
+	data[3]=f64_to_bits(50.0)
+	for i in 0..<4:
+		if i==1:
+			d.tag=9
+			d.comparison=1
+			pool.used=5
+		if i==2: pool.used=4
+		if i==3: pool.count=1
+		let r=ks_svg_viewport(vp:,mode: 0,present: true,basis: 3.0,fraction: 0.0,e: env,value: d,key: 9,pool:,data: data.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())
+		if i==0 and r!=0x140c00000: return false
+		if (i==1 or i==2) and r!=0x400000000: return false
+		if i==3 and r!=0x142480000: return false
+	return true

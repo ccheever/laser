@@ -35,4 +35,17 @@ fn published() {
     roles::set_reported([]);
     let moving=Paint::Color(ColorValue::Moving([-100,200,3000],91));
     println!("published moving {:?} {:?}",moving.css(),moving.resolve(role,true));
+    use exact_kernel_style::style::env::{self,Edge,Rect,Region,SegmentVar};
+    env::link();
+    let mut env=Env::new(4.,3.,2.,1.).with_segments(2,1,vec![Rect::new(0.,0.,20.,10.),Rect::new(40.,0.,23.,10.)]);
+    env.regions=Some([[13.,14.,15.,16.];5]);
+    env.local=Some([17.,18.,19.,20.]);
+    let vp=Viewport{width:93.,height:38.,env:&env};
+    for d in [D::Env(Edge::Top,2.), D::Region(Region::LayoutMargins,Edge::Bottom,-1.),
+              D::Segment(SegmentVar::Right,1,0,1.), D::Segment(SegmentVar::Width,5,0,0.),
+              D::parse_calc("min(50%, env(safe-area-inset-top))").unwrap(),
+              D::parse_calc("max(5%, var(--exact-safe-area-inset-top))").unwrap()] {
+        println!("published viewport {:?} {:?} {:?}",vp.x(d.clone()).to_bits(),
+                 vp.resolve(d.clone(),33.).map(f32::to_bits),vp.coord(Some(d),0.25,99.).to_bits());
+    }
 }

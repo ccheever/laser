@@ -282,6 +282,30 @@ fn main() {
     geometry_values();
     provider_values();
     published();
+    let mut width=exact_kernel_style::StyleProps::default();
+    let set=|style:&mut exact_kernel_style::StyleProps, s:&str| style.set_dynamic(exact_kernel_style::StyleId::Width,&exact_kernel_style::StyleValue::Text(s.into()));
+    assert!(set(&mut width,"-1px").is_err());
+    set(&mut width,"calc(-1px)").unwrap();
+    assert_eq!(width.width,D::Points(0.));
+    assert_eq!(exact_kernel_style::style::calc::narrow(23.25),23.25);
+    // A Comparison backed by authored text needs the calc owner's
+    // substitution service before it has a numeric tree.
+    let env=Env::new(4.,3.,2.,1.);
+    let vp=Viewport{width:93.,height:38.,env:&env};
+    for (text,expected) in [("env(safe-area-inset-top, 19px)",4.),("env(viewport-segment-width 2 0, 25%)",23.25),("calc(var(--exact-keyboard-inset-bottom) + 10px)",10.)] {
+        let mut style=exact_kernel_style::StyleProps::default();
+        style.set_dynamic(exact_kernel_style::StyleId::Rx,&exact_kernel_style::StyleValue::Text(text.into())).unwrap();
+        assert!(matches!(&style.rx,D::Compare(c) if c.node().is_none()));
+        let mut again=exact_kernel_style::StyleProps::default();
+        again.set_dynamic(exact_kernel_style::StyleId::Rx,&exact_kernel_style::StyleValue::Text(text.into())).unwrap();
+        let (D::Compare(a),D::Compare(b))=(&style.rx,&again.rx) else {unreachable!()};
+        assert_eq!(a.identity(),b.identity());
+        if text.starts_with("calc") { assert!(a.owner_expression().is_some()); }
+        assert_eq!(vp.x(style.rx.clone()),expected);
+        style.ry=D::Points(3.);
+        let ellipse=exact_kernel_style::svg::shape::geometry(exact_kernel_style::NodeType::SvgEllipse,&Default::default(),&style,vp).unwrap();
+        assert!(matches!(ellipse.0[0],exact_kernel_style::svg::path::Seg::Move(x,_) if x==expected));
+    }
 }
 
 fn viewport_cases() {

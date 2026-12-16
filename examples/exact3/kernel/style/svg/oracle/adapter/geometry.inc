@@ -53,10 +53,12 @@ fn radius(mut d: Dimension, vp: Viewport, basis: f32) -> u64 {
                 let Dimension::Compare(c) = d else {
                     unreachable!()
                 };
-                let Some(next) = c.substituted(vp.env) else {
-                    return 0;
+                d = if c.node().is_some() {
+                    Dimension::Compare(c)
+                } else {
+                    let Some(next) = c.substituted(vp.env) else { return 0 };
+                    next
                 };
-                d = next;
                 stage = 1;
             }
             3 => {
