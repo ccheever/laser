@@ -91,3 +91,18 @@ can still discard staged outputs on failure.
 The four vendor files and the lead's label match snapshot 007. The
 byte check runs before compilation. This group has no floating min/max
 tie, platform math, serde decoder or failing stock test to normalize.
+
+## A nonterminating mutant
+
+During the first sweep of this revision, removing the failure decoder's
+zero-width guard left the mutated loop on the same invalid input byte.
+I stopped that sweep and discarded its counts. The decoder now bounds
+the number of attempts by the number of input bytes. The unmodified
+standalone suite passed 41 of 41 cases. Removing the same guard failed
+step_capacity and step_fragment by result, with 39 of 41 passing.
+This exact change is also one of the 51 targeted faults.
+
+The joined verification at 702d3e607a keeps one more runtime check
+than the earlier while loop at 2052e0c1ce. At test_steps.lsrk line 74
+Lean retains the slice tail check for the byte offset advanced by the
+decoded scalar width. The compiler notes identify the site.

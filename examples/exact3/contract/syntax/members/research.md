@@ -259,9 +259,9 @@ on Linux. The new round of changes was exercised here on macOS arm64.
 All four previously thin mutations failed their old test and an
 independent new test when applied separately to the joined K.
 The final replay has 596 cases and the negative suite has 92 cases.
-The group join approved 977 of 1,548 sites with 571 checks remaining.
-The lead's Rust-free build joined 152 sources. Lean approved 11,922
-of 17,122 sites in the standalone join and 11,728 of 16,674 in the
+The group join approved 976 of 1,548 sites with 572 checks remaining.
+The lead's Rust-free build joined 152 sources. Lean approved 11,921
+of 17,122 sites in the standalone join and 11,727 of 16,674 in the
 graph before its five imports. Both native64 and wasm32 built.
 
 The checked profile raises the Rust overflow panic for a free function
@@ -274,6 +274,6 @@ of that logical length.
 
 [The paired benchmark](oracle/round3-bench.csv) linked against the
 clean run's release artifacts. The median for 100,000 Tool::derive
-results was 5,695,625 ns in Rust and 4,535,667 ns through K. All nine
+results was 7,951,916 ns in Rust and 4,504,125 ns through K. All nine
 pairs had equal checksums. Cumulative result capacities were 2,100,000
 and 1,550,000 bytes respectively, excluding internal scratch.
