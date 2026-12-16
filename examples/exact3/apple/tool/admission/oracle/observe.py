@@ -1,5 +1,5 @@
 """Differential checks of the host-independent portions of the scene tests."""
-import os,sys,hashlib,json,re
+import platform,os,sys,hashlib,json,re
 from pathlib import Path
 if os.environ.get("KMUTATE_ROOT"):
     os.environ["AT_WORK"]=os.environ["KMUTATE_ROOT"]
@@ -73,9 +73,10 @@ def check_line(name,v):
         return f"if at_admission_scope_work(scroll: {flag(scroll)}, {params})!={flag(answer)}: return false"
     if name=="safe_area":
         padded,bits,answer=v
+        arm=platform.machine() in ("arm64","aarch64")
         lines=[f"frame[{i}]={x}" for i,x in enumerate(bits)]
-        lines.append(f"if not at_admission_marker(frame: frame.as_slice(), padded: {flag(padded)}, edit out: out.as_mut_slice()): return false")
-        lines.extend(f"if out[{i}]!={x}: return false" for i,x in enumerate(answer))
+        lines.append(f"if not at_admission_marker(frame: frame.as_slice(), padded: {flag(padded)}, arm: {flag(arm)}, edit dst: dst.as_mut_slice()): return false")
+        lines.extend(f"if dst[{i}]!={x}: return false" for i,x in enumerate(answer))
         return "\n\t".join(lines)
     if v[0]=="edge":
         _,a,b,wa,wb,answer=v
@@ -93,7 +94,7 @@ def source(name):
     for i in range(0,len(vectors),12):
         src+=f"\npub fn test_{name}_{i}() -> bool:\n\tfacets fuel\n"
         if name=="safe_area":
-            src+="\tvar frame: FixedArray[u64,8]=fixed_new()\n\tvar out: FixedArray[u64,4]=fixed_new()\n"
+            src+="\tvar frame: FixedArray[u64,8]=fixed_new()\n\tvar dst: FixedArray[u64,4]=fixed_new()\n"
         for line in vectors[i:i+12]:
             src+="\t"+check_line(name,json.loads(line))+"\n"
         src+="\treturn true\n"

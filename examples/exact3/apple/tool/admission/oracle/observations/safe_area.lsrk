@@ -1,0 +1,36 @@
+// Laser canonicalizes floating NaNs. Preserve the quieted operand bits
+// from the Rust target before converting any word to a float.
+fn at_admission_coordinate(a,b: u64, subtract,arm: bool) -> u64:
+	let x=a&0x7fffffffffffffff
+	let y=b&0x7fffffffffffffff
+	let inf: u64=0x7ff0000000000000
+	let quiet: u64=0x0008000000000000
+	if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet
+	if x>inf: return a|quiet
+	if y>inf: return b|quiet
+	if x==inf and y==inf and ((a==b)==subtract):
+		if arm: return inf|quiet
+		return 0xfff8000000000000
+	if subtract: return f64_to_bits(f64_from_bits(a)-f64_from_bits(b))
+	return f64_to_bits(f64_from_bits(a)+f64_from_bits(b))
+
+// check_padding computes ((width - left) - right), likewise for height.
+@export_abi
+pub fn at_admission_marker(frame: Slice[u64], padded,arm: bool, edit dst: Slice[u64]) -> bool:
+	if frame.len!=8 or dst.len<4: return false
+	var top: u64=0
+	var right: u64=0
+	var bottom: u64=0
+	var left: u64=0
+	if padded:
+		top=frame[4]
+		right=frame[5]
+		bottom=frame[6]
+		left=frame[7]
+	dst[0]=at_admission_coordinate(a: frame[0], b: left, subtract: false, arm:)
+	dst[1]=at_admission_coordinate(a: frame[1], b: top, subtract: false, arm:)
+	let w=at_admission_coordinate(a: frame[2], b: left, subtract: true, arm:)
+	let h=at_admission_coordinate(a: frame[3], b: top, subtract: true, arm:)
+	dst[2]=at_admission_coordinate(a: w, b: right, subtract: true, arm:)
+	dst[3]=at_admission_coordinate(a: h, b: bottom, subtract: true, arm:)
+	return true

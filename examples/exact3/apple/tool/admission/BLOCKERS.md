@@ -50,3 +50,8 @@ The third run passed budgets, cap tests and issues before the reference step tim
 ## Scene replay on a leased device
 
 * `tests/scene_admission/cases.rs` (1,472 lines) needs mounted UIKit publications from the leased iPhone, including changed-scope counters after an appearance switch. `repro/cases.lsrk` checks the missing publication against K's work predicate. Run `python3 -B oracle/observe.py quick cases` in the check environment. Generated counter readings exercise the original Rust closure but cannot measure a paint.
+* `tests/scene_admission/safe_area.rs` (882 lines) needs UIKit window and inset observations through rotation, including resident viewport updates. `repro/safe_area.lsrk` exercises absent and truncated readings. Run `python3 -B oracle/observe.py quick safe_area`. Raw marker comparisons cannot produce window geometry from the host.
+
+### Floating-point friction
+
+On arm64, adding an inset with bits 0x7ff2cecbcba31b0e to a finite coordinate yielded 0x7ff8000000000000 from K and 0x7ffacecbcba31b0e from Rust. The first 4,096-frame run stopped on this case. The K test now retains the payload and quiets the operand using integer masks before doing arithmetic. I would prefer a target-native floating addition and subtraction that can retain the payload. This only affects the offline check. The minimal file also checks infinities and competing NaNs.
