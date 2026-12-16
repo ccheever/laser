@@ -1,10 +1,14 @@
 use laser_style as k;
-static LINKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+use std::sync::OnceLock;
+static LINKED: OnceLock<k::KsGrammar> = OnceLock::new();
 pub fn link() {
-    let _ = LINKED.set(());
+    let _ = LINKED.set(k::ks_time_publish().unwrap());
+}
+fn session() -> k::KsGrammar {
+    LINKED.get().copied().unwrap_or_default()
 }
 pub fn is_linked() -> bool {
-    LINKED.get().is_some()
+    k::ks_timeline_is_linked(session()).unwrap()
 }
 type Words = [u64; 5];
 fn convert(mut f: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
@@ -14,17 +18,20 @@ fn convert(mut f: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
         return None;
     }
     if n < -1 {
-        bytes.resize((-2 - n) as usize, 0);
-        n = f(&mut bytes)
+        let needed = u32::try_from(-2 - n).ok()?;
+        bytes.resize(usize::try_from(needed).ok()?, 0);
+        n = f(&mut bytes);
+        assert_eq!(n, i64::from(needed));
     }
-    bytes.truncate(n.try_into().unwrap());
+    let end = usize::try_from(n).ok()?;
+    assert!(end <= bytes.len());
+    bytes.truncate(end);
     Some(String::from_utf8(bytes).unwrap())
 }
 fn read(mode: u32, s: &str) -> Option<(Words, String)> {
+    u32::try_from(s.len()).ok()?;
     let mut v = [0; 5];
-    let text = convert(|dst| {
-        k::ks_timeline_parse(mode, s.as_bytes(), mode == 6 || is_linked(), &mut v, dst).unwrap()
-    })?;
+    let text = convert(|dst| k::ks_time_read(session(), mode, s.as_bytes(), &mut v, dst).unwrap())?;
     Some((v, text))
 }
 fn write_css(mode: u32, v: Words, s: &str) -> String {
@@ -50,10 +57,11 @@ fn name(n: u64) -> Option<RangeName> {
 impl DragTimeline {
     pub fn parse(css: &str) -> Option<Self> {
         let (v, mut text) = read(0, css)?;
-        text.truncate(v[2] as usize);
+        let drag = k::ks_drag_timeline(&v).unwrap();
+        text.truncate(usize::try_from(v[2]).ok()?);
         Some(Self {
-            name: (v[0] != 0).then_some(text),
-            axis: [Axis::X, Axis::Y][v[1] as usize],
+            name: (drag.name != u32::MAX).then_some(text),
+            axis: [Axis::X, Axis::Y][drag.axis as usize],
         })
     }
     pub fn css(&self) -> String {
@@ -67,27 +75,33 @@ impl DragTimeline {
 impl AnimationTimeline {
     pub fn parse(css: &str) -> Option<Self> {
         let (v, t) = read(1, css)?;
-        Some(Self((v[0] != 0).then_some(t)))
+        let row = k::ks_animation_timeline(&v).unwrap();
+        Some(Self((row.text != u32::MAX).then_some(t)))
     }
     pub fn name(&self) -> Option<&str> {
-        self.0
-            .as_deref()
-            .filter(|s| k::ks_animation_timeline_name(s.as_bytes()).unwrap())
+        let s = self.0.as_deref().unwrap_or("");
+        u32::try_from(s.len()).ok()?;
+        k::ks_animation_timeline_name(s.as_bytes())
+            .unwrap()
+            .then_some(s)
     }
     pub fn clock(&self) -> Option<&str> {
-        let s = self.0.as_deref()?;
+        let s = self.0.as_deref().unwrap_or("");
+        u32::try_from(s.len()).ok()?;
         let b = k::ks_animation_timeline_clock(s.as_bytes()).unwrap();
         (b.count != 0).then(|| &s[b.first as usize..][..b.count as usize])
     }
     pub fn anonymous(&self) -> Option<Anonymous> {
-        let (v, _) = read(6, self.0.as_deref()?)?;
-        let axis = crate::TimelineAxis::ALL[v[1] as usize];
-        Some(match v[0] {
-            3 => Anonymous::Scroll {
+        let (v, _) = read(6, self.0.as_deref().unwrap_or(""))?;
+        let row = k::ks_anonymous(&v).unwrap();
+        let axis = crate::TimelineAxis::ALL[row.axis as usize];
+        Some(match row.tag {
+            0 => Anonymous::Scroll {
                 axis,
-                scroller: [Scroller::Nearest, Scroller::Root, Scroller::Itself][v[2] as usize],
+                scroller: [Scroller::Nearest, Scroller::Root, Scroller::Itself]
+                    [row.scroller as usize],
             },
-            4 => Anonymous::View {
+            1 => Anonymous::View {
                 axis,
                 inset: scroll::unpack(v),
             },
@@ -105,7 +119,7 @@ impl AnimationTimeline {
 impl TimelineScope {
     pub fn parse(css: &str) -> Option<Self> {
         let (v, t) = read(2, css)?;
-        Some(match v[0] {
+        Some(match k::ks_timeline_scope(&v).unwrap().tag {
             0 => Self::None,
             1 => Self::All,
             2 => Self::Names(t),

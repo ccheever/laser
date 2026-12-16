@@ -18,7 +18,8 @@ impl Offset {
 }
 impl RangeName {
     pub fn name(self) -> &'static str {
-        Self::NAMES[self as usize].0
+        let part = k::ks_range_name_name(self as u32 + 1).unwrap();
+        &SPELLINGS[part.first as usize..][..part.count as usize]
     }
     pub fn offsets(self, start: f64, size: f64, port: f64, inset: [f64; 2]) -> [f64; 2] {
         let mut result = [0; 2];
