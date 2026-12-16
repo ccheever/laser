@@ -1,0 +1,44 @@
+from "types.lsrk" import RcOrderEntry
+from "rows.lsrk" import rc_order_rows
+from "directory.lsrk" import rc_order_bytes
+
+@export_abi
+pub fn rc_storage_edit(edit sizes: Slice[u32], edit left: Slice[RcOrderEntry], edit right: Slice[RcOrderEntry], i, j, verb, at: u32, value: RcOrderEntry) -> u64:
+	facets no_gc, fuel
+	// Lengths are indexed by physical backing id. A second id is used only
+	// by split and join. Publish the sizes and the suffix to project after
+	// the move succeeds. The low word returns a retired payload id or NONE.
+	if i>=sizes.len: return 0xffffffffffffffff
+	let pair=verb==2 or verb==9
+	let n=sizes[i]
+	var m: u32=0
+	if pair:
+		if i==j or j>=sizes.len: return 0xffffffffffffffff
+		m=sizes[j]
+	var retired: u32=0xffffffff
+	if verb==7:
+		if at>=left.len: return 0xffffffffffffffff
+		retired=left[at].owner
+		if retired==0xffffffff: return 0xffffffffffffffff
+	let result=rc_order_rows(edit left:,edit right:,n:,m:,verb:,at:,value:)
+	if result==0xffffffffffffffff: return result
+	sizes[i]=as_u32(result>>32)
+	if pair: sizes[j]=as_u32(result&0xffffffff)
+	var first=at
+	if verb==9: first=n
+	return (as_u64(first)<<32)|as_u64(retired)
+
+fn rc_storage_suffix(used, first, capacity: u32) -> bool:
+	return used<=512 and used<=capacity and first<=used
+
+@export_abi
+pub fn rc_storage_publish(edit rows: Slice[RcOrderEntry], used, first: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	// The writer consumes a single suffix of the authoritative K rows.
+	// Neither the observer projection nor an intermediate Rust slot list
+	// participates in producing the mirror bytes.
+	if not rc_storage_suffix(used:,first:,capacity: rows.len): return false
+	var slots: FixedArray[u32,512]=fixed_new()
+	for i in first..<used:
+		slots[i-first]=rows[i].slot
+	return rc_order_bytes(slots: slots.as_slice().take(used-first),edit dst:)
