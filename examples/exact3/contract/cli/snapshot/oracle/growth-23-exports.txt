@@ -1,0 +1,28 @@
+Unchanged growth executables from the full 23-export comparison
+Each uses --nocapture --test-threads=2 and all nine tests.
+stock sha256 7e15f42d55e81fd54f60fffa5aafcf54ac4b124dd1226386f3d0e6bead4c8416
+adapted sha256 3a91abdada5ba673bfddd8236922032cb7736f3a0d24ed0fb3797d476bd355f2
+pair 1 stock exit 0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+clock advice: 300 declarations 45.75µs, 1200 222.209µs: 4.9x
+clock advice: 50 declarations 6.583µs, 200 27.791µs: 4.2x
+pair 1 adapted exit 0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+clock advice: 300 declarations 43.542µs, 1200 215.792µs: 5.0x
+clock advice: 50 declarations 6.417µs, 200 26.417µs: 4.1x
+pair 2 adapted exit 0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+clock advice: 300 declarations 50.75µs, 1200 248.959µs: 4.9x
+clock advice: 50 declarations 6.292µs, 200 28.292µs: 4.5x
+pair 2 stock exit 0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+clock advice: 300 declarations 44.541µs, 1200 215.625µs: 4.8x
+clock advice: 50 declarations 5.959µs, 200 25.5µs: 4.3x
+pair 3 stock exit 0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+clock advice: 300 declarations 48.709µs, 1200 232.75µs: 4.8x
+clock advice: 50 declarations 6.125µs, 200 26.667µs: 4.4x
+pair 3 adapted exit 0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+clock advice: 300 declarations 45.25µs, 1200 215.875µs: 4.8x
+clock advice: 50 declarations 5.834µs, 200 26.125µs: 4.5x

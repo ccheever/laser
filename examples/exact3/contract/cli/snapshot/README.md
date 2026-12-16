@@ -70,7 +70,7 @@ brief, including RUST_TREE, CARGO_TARGET_DIR and the pinned toolchain.
 Build output, generated tests, the scratch Cargo copy and logs use
 `$CARGO_TARGET_DIR/cli-snapshot`. The check imports the group's shared
 schema, agent/values.lsrk and unchanged files from the CLI base vendor.
-It checks the shared plan identifier source against the plan checkout.
+It compares the shared plan identifier source with the plan checkout.
 Stage entry before named, inline before preview, the shared schema before
 paragraph, and text and number before images
 and payload, and the base JSON and SHA dependencies before values and
@@ -102,4 +102,6 @@ call for every snapshot case, including the embedded paragraph test.
 Scaffolding counts exclude generated code, shared runners and vector data.
 There are 1,996 lines of group Rust and Python oracle code, 107 lines of
 private K tests and 712 lines under oracle/adapter (401 Rust and 311
-Python). None of these lines count toward the Rust coverage total.
+Python). The seven minimal dependency callers add 21 K lines with a
+28-line Python availability check. None of this scaffolding counts
+toward the Rust coverage total.

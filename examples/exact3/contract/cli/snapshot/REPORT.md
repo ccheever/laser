@@ -1,67 +1,96 @@
 # Snapshot group report
 
-**Partial.** None of the seven production files has a complete K
-replacement. The stock CLI has persistent failures and the two required
-producer groups still contain only assignment ledgers. No claim of
-crate-wide rung 3 or shipping readiness is made.
+The port is partial. All three Rust test files now reach K in every case.
+Seven source files still require Rust. No source row is complete and
+there is no crate-wide or shipping readiness claim.
 
-| Highest rung | Rows | Physical Rust lines | Scope |
+| Highest evidence rung | Files | Physical Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 2 | 1,953 | Two test files each have cases that exit before K |
-| 1 | 0 | 0 | No rows stop at build evidence alone |
-| 2 | 7 | 2,791 | All seven production files are partial |
-| 3 | 1 | 74 | The single publication test reaches K and fails both closure controls |
-| Total | 10 | 4,818 | Physical line counts from the lane brief |
+| 0 and 1 | 0 | 0 | No rows remain at these rungs |
+| 2 | 7 | 2,791 | Partial implementations with differential evidence |
+| 3 | 3 | 2,027 | Replayed Rust test files |
+| Total | 10 | 4,818 | Assigned files only |
 
-The lines measure assigned files, not the amount of Rust replaced.
-Eleven K modules implement admission, image alternatives, component
-reachability, paragraph and link counts, inline leaf and proposal
-rules, refresh answer policy and messages, activity size bounds,
-placement roots, canonical schema, digest and declaration writing.
-The K batch and refresh machines use supplied completions. There is
-no integrated producer for those machines yet.
+These are whole-file counts. They do not measure lines replaced.
 
-## Checks
+## Rows raised
 
-* Lean approved 229 of 422 sites. The 193 residual checks remain active.
-* All 271 predicates passed on native optimized, sanitizer, Pilot and
-  wasm32. The oracle recorded 1,210 Rust vector rows. Three independent
-  native sweeps compared one million trees, image expressions and
-  payloads each.
-* Seeded faults totaled 414. Tests refused 402, with 12 equivalent changes
-  justified in mutation-survivors.tsv and no timeouts.
-* The adapted CLI passed all 38 snapshot cases and 19 exact-agent-mcp
-  cases. Tracing attributed calls to 33 of the 38 snapshot cases.
-  All 14 installed exports were reached. All 28 skip and answer
-  substitution controls caused snapshot failures.
-* The nine alternating benchmark pairs each agreed on 224,000 admissions.
-  Median times were 1.26 ms for K and 11.45 ms for Rust. The Rust
-  allocator recorded zero incremental bytes after warmup. Initialization,
-  retained cache memory and the integrated pipeline were not measured.
+* tests.rs moved from rung 0 to 3. All 26 cases reach K. Standalone
+  member diagnostics, manifest identifiers and labels, and the watch
+  recommendation product limit cover the three earlier exits.
+* activity_tests.rs moved from rung 0 to 3. All ten cases reach K,
+  including the earlier standalone member and manifest refusals.
+  The integrated Caltrain publication now writes K TypeScript bytes.
+* publication_tests.rs remains at rung 3. Its single case exercises
+  name interning and transitive component closure. The embedded
+  paragraph test is the 38th case and belongs to a partial source file.
 
-## Blockers and next join
+## Changes to partial sources
 
-The driver and manifest groups have no published implementations at
-this integration head. The compiler path also needs fully parsed,
-expanded and checked syntax, resolved style and paint rows, lowered
-plans and sites. Bake needs real VM trees, typed data replies and
-source leases. The plan builder and basic row operations already exist.
-Rust still owns entry compilation, configuration and previews, mapping,
-source-plan merging, typed value checks, artifact registry and publication.
-NOTES.md lists the remaining operations in each file and the exact
-provider requests. The two uncounted test files include five early
-manifest and standalone-source refusals. A connected entry compile
-is needed before replacing their Rust paths and retesting the full suite.
+K now owns the component symbol table and visited flags, referenced
+style selection, live time decisions, stable diagnostic order and
+adjacent deduplication, affine gradient stop interpolation, greedy
+refresh record matching, family selection, preview subtree pruning and
+the complete inline refusal message. The new K operations run in the
+scratch copy of the real CLI. The separate batch and bake state machines
+still take synthetic completions. The manifest and source stand-ins are
+local to this group. No files in those groups are counted here.
 
-## Full comparison
+## Verification
 
-The final ./check.sh exited 0. Both Cargo runs exited 101 with the
-same cases and outcomes. The contract totals were 2,275 passed, 117
-failed and two ignored on each side. The 117 failures comprise
-compile_cost (1), growth (1), it (107), llp1248_wave1 (1), pages (1),
-ported (2) and vnext (4). The dependent had 19 passes with no failures.
-The stock and adapted tests, counts, controls and pins are in evidence.json.
-The previous comparison failed on a different stock-only growth timing
-case. The original stock debug test also overflowed its stack. See
-BLOCKERS.md for the output. No ignored or timing case was dropped from
-the comparison. Repository checks also passed.
+* Compiler 3214567e and Exact3 fa6a2bcc. The pre-edit full comparison
+  at 4dea47ef67 showed 33 of 38 cases reaching 14 installed exports.
+* Lean approved 390 of 668 sites in 18 implementation modules. The
+  remaining 278 checks are active.
+* The check compared 1,510 transcript rows and replayed 613 tests
+  each on native optimized, native sanitizer, Pilot and wasm32.
+  Seeded native comparisons accounted for 16 million cases.
+* The 18 mutation samples contain 694 changes. Tests rejected 678.
+  All 16 survivors have equivalence arguments and no run timed out.
+  The 11 unchanged modules retained their samples. The seven new
+  modules used two jobs and the fast predicate check.
+* The original nine paired runs of the warmed admission benchmark
+  matched on 224,000 admissions per arm. Median elapsed time was
+  1.26 ms in K and 11.45 ms in Rust. Rust recorded zero incremental
+  heap bytes. The measurement excludes setup and retained caches.
+  No time or memory claim is made for the full port.
+
+## Remaining dependency calls
+
+| Partial file | Unavailable K operation | Original Rust lines retained / assigned |
+|---|---|---:|
+| entry.rs | cli_manifest_widgets | 1,172 / 1,191 |
+| activities.rs | cli_manifest_live_activities | 272 / 428 |
+| values.rs | ks_background_image_check | 309 / 361 |
+| snapshot.rs | cs_parse | 259 / 329 |
+| refresh.rs | cli_bake_with_warnings | 225 / 265 |
+| paragraphs.rs | cs_expand_checked_for_verification | 127 / 148 |
+| inline.rs | cli_boot | 22 / 69 |
+
+The minimal callers in repro/ report the missing provider definitions.
+BLOCKERS.md includes the diagnostics, retained-line calculation and
+earlier test failures. NOTES.md requests complete source and plan
+leases from the lead. The driver and manifest groups still have only
+assignment ledgers. Rust also owns the large-loan boundary, parts of
+diagnostic rendering, artifact serialization and filesystem effects.
+Inputs larger than a u32-indexed tape remain unverified and can exceed
+the current adapters' capacity. The schema tools assume validated plans.
+
+## Full comparison and controls
+
+The final unchanged ./check.sh exited 0. Both Cargo commands exited
+101 with the same 2,276 CLI passes, 116 failures and two ignored cases.
+The failures span compile_cost (1), it (107), llp1248_wave1 (1),
+pages (1), ported (2) and vnext (4). Both runs passed 19 exact-agent-mcp
+tests. All 38 snapshot cases passed. The trace counted 4,323 calls
+across those 38 cases and all 23 installed K exports. Each of the 23
+skips and 23 overwritten answers caused failures. All 23 test-only
+Rust-answer substitutions restored passing tests despite a corrupt
+K answer, so the required-failure gate rejects every bypass.
+
+Two earlier full comparisons failed on different clock advice growth
+cases on the adapted side, at 7.1x and 6.4x. Their evidence is retained
+at 69874a3e91 and 852b93fbc8. No case was omitted or threshold changed.
+The final stock and adapted growth binaries each passed all nine tests
+in three alternating pairs. See oracle/growth-23-exports.txt for hashes
+and results. No integrated performance conclusion follows from them.

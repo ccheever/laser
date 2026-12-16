@@ -170,3 +170,60 @@ of all nine adapted growth tests, the result was `8 passed; 1 failed`
 with `250 uses took 80.85475ms and 1000 took 381.308416ms: 4.7x for 4x the uses`.
 See oracle/growth-repeats.txt for additional paired observations with
 the exact executables from the final run.
+
+## First 23-export full comparison
+
+The baseline on the current compiler had 116 failures in both Cargo
+runs. On the first full comparison after the ownership changes, the
+stock run again had 116 failures. Adapted had one extra failure in
+tests/growth.rs. All 38 snapshot cases and 19 MCP cases passed on each
+side. The equality assertion failed as required. The evidence at
+69874a3e91 retains this run. The failing output was
+
+~~~text
+resource_clock_advice_grows_with_derives
+clock advice: 300 declarations 56.792µs, 1200 405.583µs: 7.1x
+clock advice grew 7.1x for 4x the declarations
+AssertionError: {'only_stock': ['resource_clock_advice_grows_with_derives'], 'only_adapted': ['resource_clock_advice_grows_with_derives']}
+~~~
+
+Three direct executions of that test on the same adapted binary,
+each using --exact --nocapture --test-threads=2, reported
+
+~~~text
+clock advice: 300 declarations 46.5µs, 1200 216.917µs: 4.7x
+clock advice: 300 declarations 47.167µs, 1200 222.833µs: 4.7x
+clock advice: 300 declarations 47µs, 1200 220.25µs: 4.7x
+~~~
+
+These diagnostic passes do not replace any suite outcome. The full
+comparison still includes the case with its original limit of 6.
+
+## Second 23-export full comparison
+
+The same checks on the same source passed the derive timing case and
+failed the other clock advice ratio on the adapted side. Stock had 116
+failures and adapted had 117. The evidence at 852b93fbc8 retains this
+comparison. The test runs contract_analyze::resource_clock_warnings on
+two parsed files. No snapshot operation occurs in its measured section.
+
+~~~text
+resource_clock_advice_grows_with_functions
+clock advice: 50 declarations 11.834µs, 200 75.833µs: 6.4x
+clock advice grew 6.4x for 4x the declarations
+AssertionError: {'only_stock': ['resource_clock_advice_grows_with_functions'], 'only_adapted': ['resource_clock_advice_grows_with_functions']}
+~~~
+
+The adapted growth executable reran all nine tests with --nocapture.
+One test thread gave 4.7x for derives and 4.3x for functions but failed
+the separate uses case, with `250 uses took 84.015584ms and 1000 took
+392.28375ms: 4.7x for 4x the uses`. Two test threads gave 4.9x and
+4.3x for the two clock cases and passed all nine. The full comparisons
+keep two test threads and every original assertion.
+
+## Final 23-export full comparison
+
+The unchanged comparison passed with the same 116 failures in both
+runs. Both growth executables passed all nine cases in the full suites
+and on three additional paired runs. See oracle/growth-23-exports.txt.
+The earlier timing failures above remain part of the record.
