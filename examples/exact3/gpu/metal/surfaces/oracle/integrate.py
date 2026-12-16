@@ -93,6 +93,9 @@ def main():
         tree=work/"gpu"
         if tree.exists(): shutil.rmtree(tree)
         shutil.copytree(src,tree,ignore=shutil.ignore_patterns("target",".git"))
+        # copytree preserves the original timestamp. A cached Cargo build
+        # script can otherwise keep the previous overlay on the stock run.
+        (tree/"metal/build.rs").touch()
         rows,observed=probe(tree,group,work,run,"record" in sys.argv)
         if (work/"stock").exists(): shutil.rmtree(work/"stock")
         integration.overlay(tree,["joined"])
