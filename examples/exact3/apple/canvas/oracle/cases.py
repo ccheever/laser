@@ -33,3 +33,27 @@ def commands(cases):
 def replay(names):
     lines=[f'if apple_canvas_supported({i})!={n}: return false' for i,n in enumerate(names+[0])]
     return case('supported',lines)
+
+def shapes(rows):
+    for i,row in enumerate(rows):
+        n=len(row['bytes'])+1
+        lines=[f'var runs: FixedArray[AppleSpan,{len(row["runs"])}]=fixed_new()',
+               f'var bounds: FixedArray[u32,{n}]=fixed_new()',
+               'var jobs: FixedArray[AppleCanvasShape,65]=fixed_new()',
+               'var parts: FixedArray[AppleCanvasPart,65]=fixed_new()']
+        for k,(start,size) in enumerate(row['runs']):
+            lines.append(f'runs[{k}]=AppleSpan(start: {start}, len: {size})')
+        lines.append(f'let n=apple_canvas_width(bytes: {data(row["bytes"])}, runs: runs.as_slice(), mode: {row["mode"]}, anywhere: {str(row["anywhere"]).lower()}, edit bounds: bounds.as_mut_slice(), edit jobs: jobs.as_mut_slice(), edit parts: parts.as_mut_slice())')
+        if row['mode'] in (1,2):
+            assert row['width']==0x7f800000 and not row['events']
+            lines.append(f'if n!=-3 or apple_canvas_offer()!={row["width"]}: return false')
+        else:
+            expect=[]
+            for hyphen,fields,answer in row['events']:
+                expect += [int(hyphen),len(fields)]
+                expect.extend(v for f in fields for v in f)
+            lines+=array('expected',expect)+array('answers',[e[2] for e in row['events']])
+            lines+=['if n<0 or n>65: return false',
+                    f'if not apple_canvas_check_parts(jobs: jobs.as_slice(), limit: as_u32(n), parts: parts.as_slice(), expected: expected.as_slice().take({len(expect)}), repeats: {row["repeats"]}, calls: {row["calls"]}): return false',
+                    f'if apple_canvas_finish(jobs: jobs.as_slice(), limit: as_u32(n), answers: answers.as_slice().take({len(row["events"])}))!={row["width"]}: return false']
+        yield case('shape_'+str(i),lines)

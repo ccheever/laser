@@ -24,7 +24,7 @@ def run(cmd,cwd=work,fail=False,log=None):
 def prepare():
     if not tree.exists():
         shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    for name in ['apple/src/lib.rs','apple/build.rs','apple/canvas/commands.rs','apple/canvas/session.rs','apple/canvas/min_content.rs']:
+    for name in ['canvas/src/list.rs','apple/tool/src/lib.rs','apple/tool/build.rs','apple/tool/src/build/canvas.rs','apple/src/lib.rs','apple/build.rs','apple/canvas/commands.rs','apple/canvas/session.rs','apple/canvas/min_content.rs']:
         dst=tree/name
         if not (src/name).exists():dst.unlink(missing_ok=True)
         elif not dst.exists() or dst.read_bytes()!=(src/name).read_bytes():shutil.copyfile(src/name,dst)
@@ -46,10 +46,12 @@ def build():
         Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libapple_canvas.a')+'\n')
     return dict(approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'])
 
-from cases import commands, replay
+from cases import commands, replay, shapes
 
 def tests(rows):
-    return replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()
+    text=''.join(shapes(x for x in rows if isinstance(x,dict)))
+    rows=[x for x in rows if isinstance(x,list)]
+    return text+replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()
 
 def exercise(rows):
     body=tests(rows)
@@ -69,4 +71,19 @@ def exercise(rows):
 if __name__=='__main__':
     if mode=='build': print(build())
     elif mode=='quick':exercise(list(map(json.loads,Path('oracle/stock.jsonl').read_text().splitlines())))
-    else: exercise(prepare())
+    else:
+        import integration
+        from check_native import native
+        rows=prepare()
+        report=json.loads(Path('evidence.json').read_text())
+        report['native'].pop('entries',None)
+        version=run([laser,'--version'])
+        report['compiler']=re.search('git=([0-9a-f]+)',version)[1]
+        report['full_lean']=build()
+        report['extended']=exercise(rows)
+        report['generated']['sealed_lists']=native(run,tree,work)
+        report['commands']+=events
+        report['integration']=integration.suite(src,tree,work,flags)
+        Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+        Path('feature-evidence.json').write_text(json.dumps(report['integration'],indent=2)+'\n')
+        integration.validate(report['integration'])

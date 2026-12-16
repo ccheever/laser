@@ -134,17 +134,8 @@ def install(tree):
     loan=(adapter/'record.rs').read_text()
     if loan not in provider.read_text():
         with provider.open('a') as f:f.write('\n'+loan)
-    text=m.read_text()
-    text=text.replace('if matches!(ws, WhiteSpace::Nowrap | WhiteSpace::Pre) {','''if !crate::k_canvas::apple_canvas_wrap(match ws {
-        WhiteSpace::Nowrap=>1, WhiteSpace::Pre=>2,_=>0
-    }).unwrap() {''')
-    m.write_text(text.replace(portion(text,'            let hard =','            let seg_w'),r'''            let field=|n|crate::k_canvas::apple_canvas_segment(
-                segment.as_bytes(),preserve,forced('\n'),end<text.len(),n).unwrap();
-            let content_start=start+field(0) as usize;
-            let content_end=start+field(1) as usize;
-            let hyphen=field(2)!=0;
-            let content=&text[content_start..content_end];
-'''))
+    original=m.read_text()
+    m.write_text((adapter/'measure.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
     text=s.read_text()
     a=text.index('        *ran = false;')
     b=text.index('\n    }',a)

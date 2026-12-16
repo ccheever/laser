@@ -23,3 +23,15 @@ six operand bit patterns, zero padding and complete diagnostics. The host
 lends the wire buffer. K allocates a private command arena and publishes
 only on success. The scratch adapter adds a constructor for the private
 Record.raw field. It lends K-checked bytes without decoding the list again.
+
+The minimum-content replay uses the exact-text engine grapheme and
+line-break scanners, exact-text-tables Unicode data and snapshot 007 UTF-8
+validation. The 74 cases compare callback order, each style and byte span,
+the count including doubled callbacks, and width bits. There are six
+original word workloads and 68 cases for multiple runs, empty strings,
+nonbreaking or forced breaks, emoji, soft hyphens and invalid answers.
+The Rust host resolves style indices and executes the platform callback.
+The input contract follows the only production caller in apple/src/text.rs,
+where the run offsets name the corresponding request strings in the slab.
+The first run on record slices failed with LSR0107 on take. Passing a
+checked job limit separately restored all 182 tests on four targets.
