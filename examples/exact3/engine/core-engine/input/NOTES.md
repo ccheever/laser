@@ -30,7 +30,13 @@ these operations on shared handles when the corresponding groups land.
   bytes and comparison latch. It needs a Session shown_target lookup
   and a tables operation to publish the overlay without a Rust loop.
   Leave the overlay intact until successful publication.
-* A window measurement transfer taking the slot, target and offset
+* For src/input_scroll.rs, CeCoverStore lacks a live Session ancestor
+  query or an operation to remove the leaving headers from the native
+  covered_headers set. K selects the leaving slots by generation from
+  a reader loan. The Rust session still updates its own headers. The
+  refusal indices use CeTurnStore, which cannot carry the ActionError
+  or write a Value. We also need a window measurement transfer taking
+  the slot, target and offset
   and returning corrected position, maximum, measured and edge bits.
   Supply the session after any reach action. The edge journal uses a
   separate short-lived CeInputHolds instance.

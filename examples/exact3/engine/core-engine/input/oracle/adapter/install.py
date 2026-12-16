@@ -144,7 +144,7 @@ def install(rust,tree,abi):
     write(tree/'Cargo.lock',lock[:at]+'\n "input-k",'+lock[at:]+'\n[[package]]\nname = "input-k"\nversion = "0.1.0"\n')
     for file,patch in [('input',inputs),('host_commands',host),('input_scroll',scroll),('reorder',reorder),('submit',submit),('gesture_commit',lambda s:part('gesture')+'\n'+s[s.index('#[cfg(test)]'):])]:
         path=pkg/'src'/(file+'.rs')
-        write(tree/path,patch((rust/path).read_text()) if file!="input_scroll" else seams.receiver(patch((rust/path).read_text())))
+        write(tree/path,patch((rust/path).read_text()))
     for name,fn in [('state',seams.state),('publish',seams.publish),('dialogs',seams.dialogs),('publisher',seams.publisher),('covered',seams.covered)]:
         path=pkg/'src'/(name+'.rs')
         write(tree/path,seams.receiver(fn((rust/path).read_text(),body,span,part)))
@@ -207,6 +207,22 @@ def reorder(text):
     return text.replace('exact_scene::parse_reorder_drop_payload(value)','crate::input::ce_reorder_parse(value)')
 
 def scroll(text):
+    text=text.replace('self.recorded()', 'self.log.next_index()')
+    text=span(text,'            let mut leaving = Vec::new();','            if !leaving.is_empty()', """
+            let key=|s:exact_core::SlotId|(u64::from(s.generation)<<32)|u64::from(s.slot);
+            let held:Vec<_>=self.view.covered_headers.iter().copied().map(key).collect();
+            let mut sorted=vec![0;3+held.len()];
+            assert!(input_k::ce_input_coverage(&[],&held,&mut sorted).unwrap());
+            let mut slots=Vec::new();
+            let mut cur=Some(id);
+            while let Some(slot)=cur{
+                slots.push(slot);
+                cur=reader.get(slot).and_then(|n|n.layout).and_then(|l|l.parent);
+            }
+            let path:Vec<_>=slots.iter().copied().map(key).collect();
+            let mut found=vec![0;path.len()];
+            let n=input_k::ce_input_covered_path(&sorted[3..],&path,&mut found).unwrap();
+            let leaving:Vec<_>=found[..n as usize].iter().map(|&i|slots[i as usize]).collect();""")
     text=body(text,'list_placement','''
         let session=self.session.as_ref();
         let id=session.and_then(|s|self.view.numbers.resolve(&s.reader(),node));
@@ -363,7 +379,7 @@ def scroll(text):
             34=>self.back(writes),35=>self.report_scroll(record,text,writes),
             code=>Verdict::ALL[code as usize],
         }''')
-    return text
+    return seams.receiver(text)
 
 def host(text):
     text=span(text,'            if !margin &&','        }\n    }','''

@@ -853,3 +853,19 @@ pub fn test_ce_input_denied() -> bool:
 	if ce_scroll_quiet_interval(scroll:true,handler:true,windows:false,position:false)!=0: return false
 	var short:FixedArray[u64,2]=fixed_new()
 	return not ce_native_decision(request:1,node:1,generation:1,allowed:1,edit dst:short.as_mut_slice())
+
+@export_abi
+pub fn test_ce_input_covered_path() -> bool:
+	var nodes:FixedArray[u64,3]=fixed_new()
+	nodes[1]=7
+	nodes[2]=4294967303
+	var path:FixedArray[u64,4]=fixed_new()
+	path[0]=4294967303
+	path[1]=8589934599
+	path[2]=7
+	var small:FixedArray[u32,2]=fixed_new()
+	var indices:FixedArray[u32,4]=fixed_new()
+	if ce_input_covered_path(nodes:nodes.as_slice(),path:path.as_slice(),edit matches:small.as_mut_slice())!=4294967295: return false
+	if ce_input_covered_path(nodes:nodes.as_slice(),path:path.as_slice(),edit matches:indices.as_mut_slice())!=3: return false
+	if indices[0]!=0 or indices[1]!=2 or indices[2]!=3: return false
+	return ce_input_covered_path(nodes:nodes.as_slice().take(0),path:path.as_slice(),edit matches:indices.as_mut_slice())==0

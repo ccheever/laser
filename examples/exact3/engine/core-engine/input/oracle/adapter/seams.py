@@ -87,6 +87,14 @@ def dialogs(text,body,span,part):
         }).collect();''')
 
 def covered(text,body,span,part):
+    text=span(text,'        let covers = |nodes: &[u64]|', '        if let Some(covered) = self.view.covered.read', '''
+        let mut path=Vec::new();
+        session.reader().ancestor(id,|at|{path.push(number(at));false});
+        let covers=|nodes:&[u64]|{
+            let mut found=vec![0;path.len()];
+            input_k::ce_input_covered_path(nodes,&path,&mut found).unwrap()!=0
+        };''')
+    text=span(text,'        let covered = |at| nodes.contains(&at);','\n    }','        self.view.covered.read(&moved,covers).unwrap()','fn judged(')
     return span(text,'pub(super) struct Covered(', '/// The nodes of the entries',part('covered'))
 
 def receiver(text):

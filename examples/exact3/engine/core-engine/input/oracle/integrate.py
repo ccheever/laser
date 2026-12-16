@@ -189,6 +189,7 @@ def bypass(work,flags,stage):
         ('ce_native_local_drop','5','local_card_drop'),
         ('ce_input_project_reorder','0','reorder_drop_validates'),
         ('ce_dispatch_native_reorder_drop','4','reorder_drop_validates'),
+        ('ce_input_covered_path','0','a_list_mounted_under_a_covered_entry'),
         ('ce_report_scroll','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_input_scroll_call','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_collect_host_commands','0','reveal_spacing_follows'),
