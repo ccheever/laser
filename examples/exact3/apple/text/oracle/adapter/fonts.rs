@@ -52,4 +52,3 @@
 
     #[derive(Clone, Default)]
     pub struct DrawFonts(Arc<Catalogue>);
-

@@ -13,10 +13,11 @@ No source file is complete. Do not promote the matched red suite to rung 3.
   210 cache observations and 2,599 AppKit width queries. Two additional
   native ASCII predicates each matched one million generated inputs.
   Each of the font map, reflow and EXGL record comparisons also ran one
-  million generated cases. The latter two exposed signaling NaN viewport
+  million generated cases. The styled comparison exercised one million
+  requests against PlatformStyledMeasure. Reflow and glyph output exposed signaling NaN viewport
   and glyph offset payload differences. Both fixes are covered.
 * Lean approved and residual sites respectively were 1/0 for scalar,
-  144/111 for styled, 139/119 for bucket, 148/66 for Tier-2, 46/9 for flow,
+  153/115 for styled, 139/119 for bucket, 148/66 for Tier-2, 46/9 for flow,
   13/6 for fonts and 13/9
   for ASCII. The native link force-loaded all six integration archives.
 * The paired CoreText probe matched three revisions, two preparation

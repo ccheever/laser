@@ -7,6 +7,12 @@ suite=['cargo','test','--offline','--locked','--no-fail-fast','-p','exact-apple-
 spec=runpy.run_path(str(root/'oracle/unit.py'))
 
 def reset():
+    # Recheck every byte of a warm disposable tree and remove stale examples.
+    # The checksum pass avoids recopying an entire workspace on a loaded host.
+    if tree.is_dir() and not tree.is_symlink() and shutil.which('rsync'):
+        assert tree.parent==work and tree.name=='ref' and tree.resolve()!=src
+        run(['rsync','-a','--checksum','--delete','--delete-excluded','--exclude=.git','--exclude=target',str(src)+'/',str(tree)+'/'])
+        return
     if tree.exists():shutil.rmtree(tree)
     shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
 

@@ -126,11 +126,16 @@ def install(tree):
     s=p.read_text()
     a=s.index('fn bytes(')
     b=s.index('#[cfg(not(exact_core_product))]\nimpl Session')
-    canvas=s[s.index('        #[cfg(exact_apple_canvas)]'):s.index('        let mut result')]
-    canvas=canvas.replace('r.width == MinContent','r.width == AxisOffer::MinContent')
-    canvas+="""
+    canvas="""
         #[cfg(exact_apple_canvas)]
-        if width.is_nan() {
+        let width=if action==2 {
+            let unwrapped=unsafe { *loan.as_ptr().add(1).cast::<MeasureParagraph>() };
+            min_content::width(r,runs,&arena,|parts,bytes| {
+                min_content::advance(self.0,parts,&unwrapped,bytes)
+            })
+        } else {width};
+        #[cfg(exact_apple_canvas)]
+        if action==3 || width.is_nan() {
             assert!(call.finish(0,-1).unwrap());
             return unsafe { *result.as_ptr().cast::<Metrics>() };
         }"""

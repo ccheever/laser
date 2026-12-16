@@ -9,7 +9,7 @@ commands=[]
 def run(args,negative=False,cwd=work):
     args=list(map(str,args))
     p=subprocess.run(args,cwd=cwd,capture_output=True,text=True)
-    cmd=' '.join(args).replace(laser,'$LASER').replace(str(root),'$TEXT').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR')
+    cmd=' '.join(args).replace(laser,'$LASER').replace(str(root),'$TEXT').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(os.environ['RUST_TREE'],'$RUST_TREE')
     commands.append(dict(command=cmd,exit=p.returncode))
     if (p.returncode!=0)!=negative:
         print(p.stderr[-2000:],p.stdout[:1200:],file=sys.stderr)

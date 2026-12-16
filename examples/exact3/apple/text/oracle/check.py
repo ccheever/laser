@@ -1,6 +1,6 @@
 import ascii as glyph
 from replay import *
-import integrate, probe, mutate, wire
+import integrate, probe, mutate, wire, differential
 
 def main():
     file=root/'evidence.json'
@@ -17,6 +17,7 @@ def main():
     stock=integrate.results('stock')
     report['styled_vectors']=len(probe.capture())
     report['cache_observations']=probe.cache_capture()
+    report['generated_styled']=differential.paired('paired',1000000)
     wire.capture_wire()
     report['generated_records']=wire.records(1000000)
     report['wire']=check('wire',tier_source()+wire.wire_tests())

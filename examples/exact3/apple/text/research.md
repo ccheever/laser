@@ -120,3 +120,21 @@ the driver. The separate Cargo trace records actual suite call counts.
 Each sampled mutation ledger carries the compiler pin and a hash of its
 join. Historical samples for unchanged files also check the individual
 file, targeted tests, vectors and vendored content when a sibling changes.
+
+## Styled publication
+
+The same publication that writes the slab now chooses width and dispatch.
+The original paragraph stays intact. Only a min-content canvas request
+lends an unwrapped copy. Operation 401 still owns the callback lifetime.
+The live trace therefore counts one publication and one finish for each
+measurement. The nested width conversion no longer crosses the ABI.
+
+The native generator compares the original PlatformStyledMeasure with
+the actual candidate adapter before installation. Its observer copies
+the words and bytes during the loan. Width and every initial metric are
+compared by bits. Cases include empty and multibyte text, embedded control
+characters, feature and variation rows, signed zero, infinities, NaNs
+and subnormal values. The Rust API requires valid UTF-8. Invalid bytes
+are a private owner refusal test. The generated owner binding limits a
+single borrowed slice to i32::MAX elements. Oversized styled slabs and
+live engine dispatch remain outside the claim.

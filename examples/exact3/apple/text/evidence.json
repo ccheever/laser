@@ -125,9 +125,21 @@
       "exit": 0
     },
     {
+      "command": "rsync -a --checksum --delete --delete-excluded --exclude=.git --exclude=target $RUST_TREE/ $WORK/ref/",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-session -p exact-apple-origin",
       "exit": 101,
       "workspace": "stock"
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-apple-session --example trace_paired -- -O -Lnative=$WORK",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/trace_paired 1000000",
+      "exit": 0
     },
     {
       "command": "cargo run --offline --locked -p exact-apple-session --example trace_wire",
@@ -653,7 +665,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 1687.465,
+    "elapsed_ms": 1158.217,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -2139,8 +2151,8 @@
       "residual": 119
     },
     "styled": {
-      "approved": 144,
-      "residual": 111
+      "approved": 153,
+      "residual": 115
     }
   },
   "generated_owners": {
@@ -2149,6 +2161,7 @@
   },
   "styled_vectors": 55,
   "cache_observations": 210,
+  "generated_styled": 1000000,
   "generated_records": 1000000,
   "wire": {
     "arms": [
@@ -2328,7 +2341,6 @@
         "append": 31,
         "size": 15,
         "publish": 15,
-        "apple_text_offer": 15,
         "finish": 15
       }
     },
@@ -2382,7 +2394,7 @@
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "inputs_sha256": "9e1f98375e9ee00e978a17a888d984f4cba10c467480760cd13b7574f19a64e8",
-        "isolated_sha256": "fed9f3683646b3350de4601c81da736f14c0002ae1053ee9e85a18ef67610c8a",
+        "isolated_sha256": "f3295f493c44deaa5f8bbc7b526268a2ea75ee5ca5d8231158e347346e80c886",
         "scope": "historical join, unchanged file and targeted tests"
       },
       "seeded": 4,
@@ -2401,9 +2413,8 @@
     "callback.lsrk": {
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "18bbdf38ee67ba4c35db7f98367bc16e435f3a183d7d689115c70e84e7659773",
-        "isolated_sha256": "bb116bf967012eb4d956258fb6fef84a160c40e9943af272cf0a30471310fc57",
-        "scope": "historical join, unchanged file and targeted tests"
+        "inputs_sha256": "1c3937d96cdfe7bafb748d86801c8cbf5bfd384ac2189b1fa7d3156cddb91fc7",
+        "scope": "entire join"
       },
       "seeded": 12,
       "refused": 12
@@ -2456,7 +2467,7 @@
       "refused": 11
     }
   },
-  "sources_and_vectors_sha256": "868a9d2686b967f239d3ca97329cbea00d1e0dc3576ca54dde3200da3f50999d",
+  "sources_and_vectors_sha256": "07f5d351a5b35f9eef31eca621f32652ce6b6b9c183e001343192d1ba40c5a75",
   "scaffold_lines": {
     "flow.rs": 73,
     "fonts.rs": 40,
@@ -2468,7 +2479,8 @@
     "cache.rs": 34,
     "capture.rs": 70,
     "million.rs": 53,
-    "owner.rs": 46,
+    "owner.rs": 69,
+    "paired.rs": 64,
     "record.rs": 36,
     "wire.rs": 47
   }

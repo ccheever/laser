@@ -42,7 +42,10 @@ describe exercised work. The lead owns the shared types in ../types.lsrk.
 ## Implemented boundaries
 
 AppleStyled owns the UTF-8 text, generated CSS, offsets, row order, initial
-metric bits, callback phase and rollback. The ABI copies out 18 words per
+metric bits, width selection, canvas paragraph and callback phase. The
+publication operation reads the saved whitespace field. On a canvas
+min-content request it emits a second paragraph with preformatted
+whitespace and a zero clamp. The ABI copies out 18 words per
 run and 28 for the paragraph into caller-lent storage. A failed append
 leaves the prior spans intact. The adapter projects typed attributes and
 keeps the final aligned buffers alive through the foreign call. Session
@@ -59,7 +62,7 @@ JSON or the session's output buffer.
 
 The ASCII test replays raw slices and the three Swift files through K.
 AppKit still generates advances. The tests run in their original languages.
-The local scaffold includes 499 Rust oracle lines and 229 Rust adapter
-lines. The 1,106 lines of Python include the Tier-2 installation script.
+The local scaffold includes 586 Rust oracle lines and 228 Rust adapter
+lines. The 1,145 lines of Python include the Tier-2 installation script.
 They drive generation, builds, installation and comparison.
 Generated bindings, scaffolding and vendored providers earn no port credit.

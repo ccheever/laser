@@ -29,7 +29,8 @@ def isolated(name):
     h=hashlib.sha256(os.environ['K_PIN'].encode())
     h.update(library(name).encode())
     paths=sorted((root/'vendor').rglob('*.lsrk'))+[root.parent/'types.lsrk',root.parent/'oracle/wasm.js']
-    if name in ('bucket','callback'):paths.append(root/'oracle/owner.rs')
+    if name=='bucket':h.update((root/'oracle/owner.rs').read_text().split('let mut b=bucket::')[1].encode())
+    elif name=='callback':paths.append(root/'oracle/owner.rs')
     elif name=='styled':h.update((mutate.tests()+(root/'oracle/private.lsrk').read_text()).encode())
     elif name=='cache':h.update((mutate.cache()+(root/'oracle/private.lsrk').read_text()).encode())
     elif name=='corpus':

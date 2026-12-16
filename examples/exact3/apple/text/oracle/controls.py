@@ -29,13 +29,13 @@ def cases():
         if answer:samples[name]=('',f'unit::{name}({args})',str(answer).lower())
     create='let mut a=styled::host::Session::new(1).unwrap();a.create(0).unwrap();'
     append='assert!(a.append(0,b"",&[0;26],true).unwrap());'
-    publish='a.publish(0,&mut [0;28],&mut [0;12],&mut [0;3])'
+    publish='a.publish(0,1,0,false,&mut [0;28],&mut [0;12],&mut [0;3],&mut [0;29])'
     bucket='let mut b=bucket::host::Session::new(1).unwrap();b.create(0).unwrap();'
     commit='b.commit(0,b"x",&[0;26],2,0,1,2,3)'
     samples.update({
         'append':(create,'a.append(0,b"x",&[0;14],false)','true'),
         'size':(create+append,'a.size(0)','12'),
-        'publish':(create+append,publish,'true'),
+        'publish':(create+append,publish,'1'),
         'finish':(create+append+publish+'.unwrap();','a.finish(0,0)','true'),
         'commit':(bucket,commit,'true'),
         'hit':(bucket+commit+'.unwrap();','b.hit(0,b"x",&[0;26],2,0,&mut [0;3])','true')})
@@ -122,13 +122,16 @@ def live_trace():
     try:
         target.write_text(staged)
         for scope,package,args,required in [
-            ('styled','session',['--test','styled'],{'append','publish','finish','size','apple_text_offer'}),
+            ('styled','session',['--test','styled'],{'append','publish','finish','size'}),
             ('cache','session',['--lib','mac_text::tests'],{'hit','commit','apple_text_label','apple_text_for_plan'}),
             ('dependent','origin',['--lib'],set())]:
             log=run(['cargo','test','--offline','--locked','-p','exact-apple-'+package,*args,
                      '--','--nocapture','--test-threads=1'],cwd=tree)
             entries=Counter(re.findall(r'entered (\w+)',log))
             assert required<=set(entries),(scope,entries)
+            if scope=='styled':
+                # Width is now produced by publish, inside the same K owner call.
+                assert entries['publish']==entries['finish']==entries['size']
             passed=int(re.search(r'test result: ok\. (\d+) passed',log)[1])
             assert passed>0
             traces[scope]=dict(passed=passed,calls=dict(entries))

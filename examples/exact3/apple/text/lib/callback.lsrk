@@ -19,15 +19,30 @@ owner AppleStyled:
 	fn size() -> u32:
 		return data.len
 
-	fn publish(edit rows: Slice[u32], edit bytes: Slice[u8], edit metrics: Slice[u32]) -> bool:
+	fn publish(kind, bits: u32, canvas: bool, edit rows: Slice[u32], edit bytes: Slice[u8], edit metrics: Slice[u32], edit loan: Slice[u32]) -> u32:
 		facets fuel
-		if phase!=1: return false
-		if not apple_text_publish(request:, words:, data:, edit rows:, edit bytes:, edit metrics:): return false
+		if phase!=1 or kind>2 or loan.len<29: return 0
+		if not apple_text_publish(request:, words:, data:, edit rows:, edit bytes:, edit metrics:): return 0
 		let op=apple_shared_hook_styled_measure()
 		let job=AppleRequest(operation: op, session: 1, generation: 1, ticket: 1, handle: request.callback, start: 0, len: data.len, flags: 0)
-		if not apple_shared_hook_begin(edit pending:, request: job, capacity: bytes.len): return false
+		if not apple_shared_hook_begin(edit pending:, request: job, capacity: bytes.len): return 0
 		phase=2
-		return true
+		request.width_kind=kind
+		request.width=bits
+		let base=request.paragraph
+		let whitespace=words.at(base+22)
+		var space: u32=0
+		if whitespace==2: space=1
+		if whitespace==4: space=2
+		loan[0]=apple_text_offer(kind:, bits:, whitespace: space)
+		if canvas and kind==1:
+			for i in 0..<28:
+				loan[1+i]=words.at(base+i)
+			loan[1+19]=0
+			loan[1+22]=4
+			return 2
+		if canvas and (loan[0]&0x7fffffff)>0x7f800000: return 3
+		return 1
 
 	fn finish(status: i32) -> bool:
 		let reply=AppleCompletion(operation: 401, session: 1, generation: 1, ticket: 1, status:, handle: 0, count: 0)
