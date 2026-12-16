@@ -1,0 +1,3 @@
+// Step 32 must produce a real plan with warnings from a checked file.
+pub fn cli_repro_snapshot(checked, root: u32) -> u32:
+	return cl_lower_all(checked:, root:)

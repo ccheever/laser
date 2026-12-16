@@ -1,0 +1,4 @@
+// At stage 11 the driver needs the plan, map and ordered diagnostics.
+pub fn cli_repro_lower(path, source: u32) -> u32:
+	let call=cli_compile_path_source(path:, source:)
+	return cli_compile_path_warned_in(call)
