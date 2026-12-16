@@ -133,3 +133,10 @@ pub fn test_ce_fields_grid_min_negative_zero() -> bool:
 	var tint: FixedArray[u32,1]=fixed_new()
 	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:0xbff0000000000000,display:3,direction:0,gap_tags:26,row_gap:0x80000000,column_gap:0,interactive:0,tint:tint.as_slice(),edit row:row.as_mut_slice())!=0: return false
 	return row[3]==0x80000000
+
+@export_abi
+pub fn test_ce_fields_grid_zero_and_positive() -> bool:
+	var row: FixedArray[u32,9]=fixed_new()
+	var tint: FixedArray[u32,1]=fixed_new()
+	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:0xbff0000000000000,display:3,direction:0,gap_tags:26,row_gap:0x3f800000,column_gap:0,interactive:0,tint:tint.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	return row[3]==0

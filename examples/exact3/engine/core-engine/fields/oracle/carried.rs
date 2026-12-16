@@ -124,6 +124,8 @@ fn carried() {
         ("bad", "5"),
         ("1e4", "1000"),
         ("0.9999995", "1"),
+        ("1e39", "2"),
+        ("1", "1e39"),
     ] {
         let row = node(&[(StringProperty::Value, v)], &[(PropId::Max, max)]);
         println!(
