@@ -1,19 +1,30 @@
 # Apple snapshot group
 
-The lead owns the three published snapshot paths. This group consumes
+This group owns the three snapshot paths in GROUPS.tsv. This group consumes
 the same frozen types.lsrk as the other groups. Table numbers, IDs, ranks,
 lengths and byte offsets use u32. Position and parent answers use signed
 64-bit values with -1 for absence. A zero or maximum node ID is valid.
 
-| Rust boundary | K operation | Storage and lifetime |
+The names below omit the Rust prefix `exact_snapshot_` and the K prefix
+`apple_snapshot_` except for revision functions, records and provider calls.
+The table gives the interface plan. The ledger records the tested subset.
+
+| Rust item | K counterpart | Owner |
 |---|---|---|
-| Held, create, apply, seed_base, wrong_base, whole, free | apple_snapshot_apply, apple_snapshot_base | The consumer owns the accepted forest and side projections. A failed stage leaves the prior publication intact. |
-| header, node, parent, children, font, text, name, role, inert, accepts_target | apple_snapshot_parent, apple_snapshot_children, scene_item, scene_inert, scene_resolve_entries | Typed scene loans expire on apply. The name loan also expires on the next name request. |
-| all, place, order, apply_measured, has_modal, entries, error | apple_snapshot_walk, apple_snapshot_place, apple_snapshot_modal | Cache slots belong to the consumer. Publication invalidates both orders. |
-| scroll_extent, grid_update, pixel_rect | apple_snapshot_extent, scene_sparse_update, scene_sparse_frame | The grid owns sparse slots and changed rows. A frame result is a value. |
-| row, side_text, node_table_mask, title, admits_canvas | apple_snapshot_mask and the scene catalogue | Side row and text loans belong to the consumer. |
-| visit_reorders | apple_snapshot_reorder | Borrow AppleReorderRow and the corresponding UTF-8 bytes for one callback. |
-| revision_fixture, observe | apple_snapshot_observe | The consumer publishes a complete output only when the caller lends enough space. |
+| Held, create, free | AppleHeld, install, release | Consumer retains one accepted scene and drops its slabs together |
+| ExactPixelRect, grid_update, pixel_rect | ApplePixelRect, scene_sparse_update, scene_sparse_frame | Grid owns slots and update loan, rectangle returned by value |
+| apply, apply_measured | presentation, apply, install, measure | Candidate publishes after validation, invalidating both cached orders |
+| header, node, parent, children | AppleRevision, index, parent, children | Held scene lends rows until next apply |
+| font, text, row, side_text | side, side_text | Scene catalogue owns typed row and UTF-8 storage |
+| name, role, inert, accepts_target | name, role, scene_inert, scene_resolve_entries | Consumer owns the name until next request, other results are values |
+| all, place, order, has_modal | walk, place, walk, modal | Consumer owns two lazy lists and modal membership |
+| entries, error | entries, error | Ordered entries and last failure bytes belong to consumer |
+| seed_base, exact_revision_wrong_base, whole | base, base, whole | Caller releases each independent revision loan |
+| exact_revision_fixture | fixture | Decoder owns staging and transfers a valid revision |
+| node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
+| scroll_extent | extent | Reader lends path scratch and receives f32 words |
+| visit_reorders | visit_reorders, visit | One pending request per synchronous row and full string loan |
+| observe | observe, hit, accessible, publish | Observer owns scratch until complete JSON fits the output loan |
 
 The table describes intended boundaries. See coverage.csv for implemented
 portions. Typed scene storage, side catalogue and platform calls still
