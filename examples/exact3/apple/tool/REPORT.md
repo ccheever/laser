@@ -1830,3 +1830,16 @@ lines. It uses UI accessibility, popover and presentation race fixtures.
 I am separating their app, compiler and launch inputs from observations
 that require UIKit on an isolated simulator. The full crate check was
 started on the pre-dialogs catalogue graph.
+
+## Catalogue publication comparison completed
+
+Both arms ran 39 original cases and six additional child-toolchain
+invocations. All 45 outcomes matched, with 38 successes and seven
+failures per arm. This includes the original pinned device failures and
+the two ignored same-size library and environment-stamp failures. The
+supplemental stable child finished device publication. Both helper runs
+matched on all four cache outcomes. See catalogue/oracle/catalogue-cases.json
+for names, causes, hashes and the exact graph from joined-handover.json.
+This receipt predates the new read cursors. The linked publisher used
+independent verified copies of 100 stock entries. Its restoration time
+is not a cold build measurement.

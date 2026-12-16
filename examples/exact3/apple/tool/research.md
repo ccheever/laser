@@ -761,3 +761,15 @@ adapter produced all 115 exact traces. Four skip and discard probes
 changed the trace or the returned error. All 20 sampled mutations in
 the two new functions failed. One older release-suffix mutation in the
 40-sample read suite is equivalent. See mutation-survivors.tsv.
+
+### Final paired archive replay
+
+The handover graph completed both simulator and supplemental device
+publication. The linked run used a separate store. The seeding step
+checked the directory key, SHA-256 of every archive, matching digest file
+and distinct file identity for each of 100 entries. The capture-reuse
+case also compared the seven named outputs directly. See
+catalogue/oracle/catalogue-cases.json for all 45 paired outcomes and
+four helper results. Keep the pinned failures when reproducing with
+AT_CATALOGUE_DEVICE_TOOLCHAIN=stable. It affects supplemental child
+processes only.
