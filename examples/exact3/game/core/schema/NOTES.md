@@ -36,6 +36,21 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+**Data after the shared publication.** The alternate Rust entry now
+routes all ten aggregate calls from data and both derive_names calls
+through the registered graph reader and writer, installing canonical
+spans in a detached column before hydration. Declaration refusal alone
+selects the earlier K reader (Opt65). The scalar bodies remain separate.
+Supply typed constructors and inverse field accessors for derived
+Fighter, Stance, Pack, Shared<Table>, owned Vec/String and nested
+entities. The original Data API accepts and returns actual T. The
+published event writer needs a caller to extract fields and its
+reader cannot create those objects. Keep the claim alive through
+World rollback and restore, bind the migration Wire to typed callbacks
+and supply actual Sim saves and hashes for the Camp scenario. Whole
+aggregate encoding still runs in Rust. Re-encoding a decoded span
+does not establish the inverse typed entry.
+
 **Declarations after the shared publication.** The added Rust probe
 captures the actual before/after values of the Nested edit. K pins a
 directory, restores a replacement column, compares graph events on

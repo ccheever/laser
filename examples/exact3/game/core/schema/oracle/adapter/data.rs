@@ -64,18 +64,63 @@ pub mod data {
         let mut caps = Vec::new();
         capacities(&shape, &mut caps);
         let mut scratch = vec![0; bytes.len()];
-        let r = crate::gc::gc_registration_read_rows(
-            header.as_bytes(),
-            &caps,
-            1,
-            bytes,
-            false,
-            0,
-            0,
-            &mut vec![0; 8 * caps.len()],
-            &mut scratch,
-        )
-        .unwrap();
+        let wire = header.as_bytes();
+        let id = match &shape {
+            Shape::Record(r) => r.id,
+            Shape::Enum(e) => e.id,
+            _ => 0,
+        };
+        // One private column of canonical spans (two u32s per row).
+        // The compatibility run also exercises the former K reader.
+        let mut graph = None;
+        if std::env::var_os("SCHEMA_STRUCTURAL").is_none() {
+            let got = crate::gc::gc_schema_declared(
+                wire,
+                &caps,
+                bytes,
+                id,
+                8,
+                &[8, 64, 576],
+                1,
+                &mut vec![0; 12 + 8 * wire.len()],
+                &mut scratch,
+            )
+            .unwrap();
+            eprintln!("schema graph code {}", got.code);
+            if discard("declared") {
+                return original_core::data::decode(bytes);
+            }
+            if got.code != 10 {
+                graph = Some(got);
+            }
+        }
+        let r = match graph {
+            Some(got) => got,
+            None => {
+                // Rust's type declaration may exceed the wire depth.
+                // Only declaration refusal selects this reader.
+                let old = crate::gc::gc_registration_read_rows(
+                    wire,
+                    &caps,
+                    1,
+                    bytes,
+                    false,
+                    0,
+                    0,
+                    &mut vec![0; 8 * caps.len()],
+                    &mut scratch,
+                )
+                .unwrap();
+                crate::gc::GcSchemaDecoded {
+                    code: old.code,
+                    at: old.at,
+                    why: old.why,
+                    tag: old.tag,
+                    ty: old.ty,
+                    written: old.written,
+                }
+            }
+        };
         eprintln!("schema row code {}", r.code);
         if discard("rows") {
             return original_core::data::decode(bytes);

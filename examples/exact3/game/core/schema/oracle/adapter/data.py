@@ -12,8 +12,8 @@ def check_data():
     # Corrupt a successful typed return in the generated binding. The
     # alternate entry must actually propagate it to the caller.
     abi = (work/"abi/schema.rs").read_text()
-    for operation, fault in [("decode","out_ret.code=1; out_ret.at=37;"), ("encode","out_ret=0;")]:
-        start = abi.index("pub fn gc_schema_"+operation+"_args(")
+    for operation, fault in [("declared","out_ret.code=1; out_ret.at=37;"), ("decode","out_ret.code=1; out_ret.at=37;"), ("encode","out_ret=0;")]:
+        start = abi.index("pub fn gc_schema_"+operation+("(" if operation=="declared" else "_args("))
         end = abi.index("Ok(out_ret)", start)
         begin = abi.index("{",start)+1
         abi = abi[:end]+"""
@@ -70,6 +70,9 @@ def check_data():
         assert passed==stock and codes and not skipped, (name,codes,skipped)
         stats[name] = dict(passed=passed, accepted=codes.count("0"), rejected=len(codes)-codes.count("0"),
                            fallback_passed=stock, fallback_calls=len(skipped))
+        graph = re.findall("schema graph code ([0-9]+)",Path(name+"-entry.log").read_text())
+        assert graph==codes and "10" not in graph,(name,graph,codes)
+        stats[name]["declared"]=len(graph)
         if name=="data":
             normal = Path("data-entry.log").read_text()
             reads = re.findall("schema scalar read ([0-9]+) (true|false)",normal)
@@ -81,10 +84,12 @@ def check_data():
             assert previous==passed and len(old_codes)==len(codes)+len(reads)
             refused = []
             discards = []
-            for op in ("decode","encode"):
+            for op in ("decode","encode","declared"):
+                case = ("a_derived_value_round_trips_with_no_tags_on_the_wire" if op=="declared" else
+                        "a_float_is_its_bits_with_one_nan_and_a_kept_negative_zero")
                 for action, marker in [("skip","skipped"),("alter","altered")]:
                     key = action+"-"+op
-                    trial = subprocess.run(command+["a_float_is_its_bits_with_one_nan_and_a_kept_negative_zero"],
+                    trial = subprocess.run(command+[case],
                                            env=dict(env,SCHEMA_SCALAR_CONTROL=key),text=True,
                                            stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
                     Path(key+".log").write_text(trial.stdout)
@@ -108,7 +113,7 @@ def check_data():
                           "-lstatic=schema",here.parent/"limits.rs","-o",binary],cwd=game,env=env,check=True)
     run = subprocess.run([binary],env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
     assert run.stdout==Path("stock.log").read_text()
-    assert "schema row code 0" in run.stderr
+    assert "schema graph code 10" in run.stderr and "schema row code 0" in run.stderr
     stats["depth65_returns"]=run.stderr.count("schema row code 0")
     fault = subprocess.run([binary],env=dict(env,SCHEMA_ALTER_DATA="1"),text=True,
                            stdout=subprocess.PIPE,stderr=subprocess.PIPE)
