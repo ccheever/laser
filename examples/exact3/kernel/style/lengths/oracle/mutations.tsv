@@ -142,3 +142,10 @@ wireFirstOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 and dst.len<6 or
 identity	state[1]=pool.count	state[1]=pool.count+1
 projection	v.bits=f64_to_bits(f32_to_f64(px))	v.bits=0
 heightTag	KsLineHeight(tag: 1,valueBits: f32_to_bits(v[0]))	KsLineHeight(tag: 0,valueBits: f32_to_bits(v[0]))
+nameOrder	dst[i]=ids[i]	dst[i]=0
+references	if used<=dst.len:	if used<dst.len:
+shadowText	pos: 0,s: b"calc("	pos: 0,s: b"Calc("
+emptyStart	at!=0 or n!=0 or not num_utf8(s)	at!=0 and n!=0 or not num_utf8(s)
+emptyBytes	at!=0 or n!=0 or not num_utf8(s)	at!=0 or n!=0 and not num_utf8(s)
+replyBytes	if not num_utf8(value): return 0	if false: return 0
+terminalUnit	if column!=5: return ks_scale_substitute	if column==5: return ks_scale_substitute

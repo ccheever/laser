@@ -137,20 +137,13 @@ pub fn members(mut s: &str) -> Vec<(bool, String)> {
 pub fn key(family: bool, comma: bool, s: &str) -> String {
     output(|dst| k::ks_len_key(s.as_bytes(), family, comma, dst).unwrap())
 }
-pub fn names(mut s: &str) -> Vec<&'static str> {
-    let mut result = vec![];
-    let mut seen = 0;
-    loop {
-        let mut span = [0; 2];
-        let id = k::ks_len_scan(s.as_bytes(), 0, seen, &mut span).unwrap();
-        if id == u32::MAX {
-            return result;
-        }
-        assert!(span[0] < span[1], "empty K scale request");
-        result.push(scale::SCALE[id as usize].name);
-        seen |= 1 << id;
-        s = &s[span[1] as usize..];
-    }
+pub fn names(s: &str) -> Vec<&'static str> {
+    let mut ids = [0; 32];
+    let n = k::ks_len_references(s.as_bytes(), &mut ids).unwrap();
+    ids[..n as usize]
+        .iter()
+        .map(|&id| scale::SCALE[id as usize].name)
+        .collect()
 }
 fn compose(s: &str, mode: u32, mut submit: impl FnMut(&str) -> Option<String>) -> Option<String> {
     let mut dst = vec![0; s.len()];
@@ -194,7 +187,8 @@ pub fn rewrite(s: &str, math: bool, lookup: impl FnMut(&str) -> Option<String>) 
 pub fn fold(s: &str, mut lookup: impl FnMut(&str) -> Option<String>) -> Option<String> {
     compose(s, 2, |item| {
         let expr = rewrite(item, false, &mut lookup)?;
-        let n = scale::fold(&format!("calc({expr})"))?;
+        let text = output(|b| k::ks_len_shadow(expr.as_bytes(), b).unwrap());
+        let n = scale::fold(&text)?;
         Some(output(|b| k::ks_len_css(3, n as f64, b).unwrap()))
     })
 }
@@ -266,7 +260,8 @@ pub fn source(cell: scale::ScaleCell) -> String {
         Full => (4, "", ""),
         Terminal => (5, "", ""),
     };
-    output(|b| k::ks_len_source(tag, name.as_bytes(), why.as_bytes(), b).unwrap())
+    let pool = [name.as_bytes(), why.as_bytes()].concat();
+    output(|b| k::ks_len_source(tag, name.len() as u32, &pool, b).unwrap())
 }
 pub fn folded(text: &str, linked: bool) -> Option<f32> {
     let mut cap = 64;
@@ -277,7 +272,6 @@ pub fn folded(text: &str, linked: bool) -> Option<f32> {
             &mut vec![0; cap],
             &mut vec![0; 4 * cap + 4],
             &mut vec![0; cap],
-            &mut vec![0; cap / 2],
         )
         .unwrap();
         if v != u64::MAX {

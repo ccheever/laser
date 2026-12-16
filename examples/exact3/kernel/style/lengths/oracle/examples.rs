@@ -571,6 +571,7 @@ fn expressions() {
             for (_, c) in scale::COLUMNS {
                 w.push((scale::cell(row, c) == scale::cell(row, col)) as u32)
             }
+            assert_eq!(scale::substitute(name, col), Some(scale::css(v)));
             words(12, name, &scale::css(v), &w);
         }
     }

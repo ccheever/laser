@@ -1,3 +1,6 @@
+from "records.lsrk" import KsScaleOrigin, KsMetricColumn
+from "api.lsrk" import ks_scale_substitute, ks_scale_lookup, ks_calc_parse_dimension, ks_calc_parsed_dimension, ks_theme_scan, ks_theme_insert
+
 // Scale names are case sensitive. Do not confuse the neutral
 // column used by the web with the separate web metrics column.
 @export_abi
@@ -126,7 +129,8 @@ fn ks_len_insert(s: Slice[u8],math: bool,edit dst: Slice[u8]) -> u64:
 @export_abi
 fn ks_len_scale(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
 	if number.len==0 or column>5 or not num_utf8(name): return SC_NONE
-	let col=ks_len_cell(column)-1
+	let setting=KsMetricColumn(column:)
+	let col=ks_len_cell(setting.column)-1
 	let tag=ks_scale_lookup(name:,column: col,edit number:)
 	if tag==SC_NONE: return SC_NONE
 	if col==4: return 1
@@ -134,8 +138,12 @@ fn ks_len_scale(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
 	return tag
 
 @export_abi
-fn ks_len_source(tag: u32,name,why: Slice[u8],edit dst: Slice[u8]) -> u64:
-	if tag==4: return num_bytes(edit dst:,pos: 0,s: b"full")
+fn ks_len_source(tag,split: u32,pool: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if split>pool.len: return ~as_u64(0)
+	let origin=KsScaleOrigin(kind: tag,name: 0,why: split)
+	let name=pool.take(origin.why).tail(origin.name)
+	let why=pool.tail(origin.why)
+	if origin.kind==4: return num_bytes(edit dst:,pos: 0,s: b"full")
 	if tag==5: return num_bytes(edit dst:,pos: 0,s: b"terminal cells")
 	if tag>5 or not num_utf8(name) or not num_utf8(why): return ~as_u64(0)
 	var pos: u64=0
@@ -152,13 +160,13 @@ fn ks_len_source(tag: u32,name,why: Slice[u8],edit dst: Slice[u8]) -> u64:
 // Use the public calc grammar after substitution, including its limit
 // on authored terms and its canonical simplification of mixed units.
 @export_abi
-fn ks_len_fold(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64],edit levels: Slice[u32]) -> u64:
+fn ks_len_fold(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64]) -> u64:
 	facets fuel
-	let read=ks_calc_build(s: text,mode: 5,linked:,edit raw:,edit work:,edit dst: tree,edit levels:)
+	let read=ks_calc_parse_dimension(text:,linked:,edit raw:,edit work:,edit tree:)
 	if read==0xffffffff: return ~as_u64(0)
 	let n=as_u32(read>>32)
 	if n==0: return 0
-	let value=ks_calc_as_dimension(tree.take(2*n))
+	let value=ks_calc_parsed_dimension(tree.take(2*n))
 	if value.tag!=2 or (value.aBits&0x7fffffff)>=0x4c000000: return 0
 	return 0x100000000|as_u64(value.aBits)
 
@@ -191,11 +199,11 @@ fn ks_len_step(s: Slice[u8],mode,reply: u32,value: Slice[u8],edit state: Slice[u
 			else:
 				var offset=dst.len
 				if n<as_u64(dst.len): offset=as_u32(n)
-				n+=ks_len_insert(s: value,math: mode==1,edit dst: dst.tail_mut(offset))
+				n+=ks_theme_insert(s: value,math: mode==1,edit dst: dst.tail_mut(offset))
 			any=true
 		at=end
 	var span: FixedArray[u32,2]=fixed_new()
-	let more=ks_len_scan(s: s.tail(at),mode:,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE
+	let more=ks_theme_scan(s: s.tail(at),mode:,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE
 	if not more:
 		if mode==1 and not any: return 0
 		n=num_bytes(edit dst:,pos: n,s: s.tail(at))
@@ -215,3 +223,56 @@ fn ks_len_step(s: Slice[u8],mode,reply: u32,value: Slice[u8],edit state: Slice[u
 @export_abi
 fn ks_len_names() -> u32:
 	return sc_len(sc_group(b"scale"))
+
+// Return each base once, preserving first use. Stage the whole set
+// so a short result buffer can be retried without a published prefix.
+@export_abi
+fn ks_len_references(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if not num_utf8(s) or ks_len_names()>32: return SC_NONE
+	var ids: FixedArray[u32,32]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	var seen: u32=0
+	var used: u32=0
+	var at: u32=0
+	while at<s.len:
+		let id=ks_len_find(s: s.tail(at),math: false,seen:,edit dst: span.as_mut_slice())
+		if id==SC_NONE: break
+		if id>=32 or used==32 or span[1]==0: return SC_NONE
+		ids[used]=id
+		used+=1
+		seen=seen|(as_u32(1)<<id)
+		at+=span[1]
+	if used<=dst.len:
+		for i in 0..<used: dst[i]=ids[i]
+	return used
+
+@export_abi
+fn ks_len_shadow(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var n=num_bytes(edit dst:,pos: 0,s: b"calc(")
+	n=num_bytes(edit dst:,pos: n,s:)
+	return num_bytes(edit dst:,pos: n,s: b")")
+
+// Arithmetic lookup normalizes a terminal radius to 0px, whereas
+// authored substitution preserves 0ch. Use the same scan for this
+// column with the authored cell projection.
+@export_abi
+fn ks_len_substitute(s: Slice[u8],column: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if column!=5: return ks_scale_substitute(expr: s,column: ks_len_cell(column)-1,edit dst:)
+	if not num_utf8(s): return ~as_u64(0)
+	var pos: u64=0
+	var at: u32=0
+	var span: FixedArray[u32,2]=fixed_new()
+	var v: FixedArray[f64,1]=fixed_new()
+	var css: FixedArray[u8,48]=fixed_new()
+	while at<s.len:
+		let part=s.tail(at)
+		if ks_theme_scan(s: part,mode: 0,seen: 0,edit dst: span.as_mut_slice())==SC_NONE: break
+		let tag=ks_len_scale(name: part.take(span[1]).tail(span[0]),column:,edit number: v.as_mut_slice())
+		if tag==SC_NONE: return ~as_u64(0)
+		let n=ks_len_css(tag:,value: v[0],edit dst: css.as_mut_slice())
+		pos=num_bytes(edit dst:,pos:,s: part.take(span[0]))
+		pos=num_bytes(edit dst:,pos:,s: css.as_slice().take(as_u32(n)))
+		at+=span[1]
+	return num_bytes(edit dst:,pos:,s: s.tail(at))

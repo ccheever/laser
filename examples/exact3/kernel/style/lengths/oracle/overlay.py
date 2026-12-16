@@ -51,6 +51,7 @@ def apply(dest):
         ('css(','''let (t,n)=match value{ScaleValue::Px(v)=>(0,v),ScaleValue::Cells(v)=>(1,v),ScaleValue::Full=>(2,0.)};
     crate::ln::output(|b|laser_style::ks_len_css(t,n,b).unwrap())'''),
         ('named_in(', 'crate::ln::names(expr)'),
+        ('substitute(', 'Some(crate::ln::output(|b|laser_style::ks_len_substitute(expr.as_bytes(),column as u32,b).unwrap()))'),
         ('substitute_with(', 'crate::ln::rewrite(expr,false,base)'),
         ('is_length_item(', 'laser_style::ks_len_item(item.as_bytes(),false).unwrap()'),
         ('fold_lengths(', 'crate::ln::fold(text,base)'),

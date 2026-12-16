@@ -108,3 +108,12 @@ with retain and release on replacement, plus conversion of the three
 live row blocks to KsPropertySnapshot. A projection of one borrowed
 row cannot replace the lifetime of those owners. The focused bridge
 continues to use the calc interner for live Comparison handles.
+
+For scale.rs the variables entry handles authored substitution
+except for terminal radius cells. Please let ks_scale_substitute
+preserve 0ch there. The scale evaluator rejects a bare 4px at
+depth zero, which scale::fold accepts. The overlay therefore uses
+ks_calc_parse_dimension for the complete grammar after substitution.
+Static references to caller-supplied ScaleRow and ScaleCell remain
+with the schema owner. Add a public indexed ScaleSource borrow to
+its published table to retire the two argument strings.
