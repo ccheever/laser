@@ -79,6 +79,9 @@ pub fn run() {
     if mode == "ids" {
         return ids();
     }
+    if mode == "payload" {
+        return payload();
+    }
     let a = FragmentArena::default();
     let key = (node(1), 0);
     if mode == "bad-canonical" {
@@ -329,6 +332,194 @@ fn ids() {
     let mut keys: Vec<_> = boxes.keys().copied().collect();
     keys.sort();
     println!("canonical={} fresh={} boxes={:?}", canonical.to_bytes().len(), fresh.records.len(), keys);
+}
+
+fn provisional(_: &FragmentArena, _: &ConstraintSpace) -> Vec<PublishedBox> {
+    vec![
+        PublishedBox { fragment: leaf(1), origin: [LayoutPos::default(); 2], parent: None },
+        PublishedBox {
+            fragment: Fragment { provisional: Some(EstimateRevision(3)), ..leaf(2) },
+            origin: [LayoutPos::from_raw(5); 2],
+            parent: Some(0),
+        },
+    ]
+}
+
+// Paths the other modes did not reach when seeded K faults were run
+// through this audit: payload words of canonical form, interned values
+// whose words are a prefix of another's, an interim job's reuse refusal
+// and release, patched consumption, a step after a kept receipt, an
+// unfinished deep diff's drop, and shared child chunks past the first.
+fn payload() {
+    let a = FragmentArena::default();
+    let u = LayoutUnit::from_raw;
+    let ex = |x: i32| {
+        a.intern_exclusions(ExclusionSpace {
+            rects: vec![ExclusionRect { rect: LayoutRect { x: u(x), y: u(-x), width: u(3), height: u(4) }, side: FloatSide::Left }]
+                .into(),
+        })
+        .unwrap()
+    };
+    // Prefixes of one another, so equal leading words must not make them equal.
+    let breaks: Vec<_> = (1..=8u8).map(|k| a.intern_break((1..=k).collect())).collect();
+    let line = |k: i32| LineRecord { bytes: 0..k as usize, origin: LayoutPoint { x: u(k), y: u(2 * k) }, height: u(7), used: u(k), ..Default::default() };
+    let lines: Vec<_> = [vec![line(1)], vec![line(1), line(2)]]
+        .into_iter()
+        .map(|records| {
+            let mut lookup = LineIntern::of(records);
+            loop {
+                if let Some(id) = a.poll_lines(&mut lookup, &mut Budget::new(u32::MAX)) {
+                    break id;
+                }
+            }
+        })
+        .collect();
+    let root_space = ConstraintSpace::root([Available::Definite(u(50)), Available::MaxContent], EnvRevision(3));
+    let spaces: Vec<_> = (0..2)
+        .map(|i| {
+            let s = ConstraintSpace { incoming_break: Some(breaks[i + 2]), exclusions: Some(ex(i as i32)), ..root_space.clone() };
+            a.intern_space(&s, &SubtreeDeps::default())
+        })
+        .collect();
+    let kids: Vec<_> = (0..8)
+        .map(|i| {
+            a.insert(Fragment {
+                key: (spaces[i % 2], Epoch(0)),
+                lines: Some(lines[i % 2]),
+                exclusions_out: Some(ex(10 + i as i32)),
+                break_token: Some(breaks[7 - i]),
+                ..leaf(10 + i as u32)
+            })
+        })
+        .collect();
+    // Every optional space and out-of-flow field, present and absent.
+    let full = ConstraintSpace {
+        fixed: [Some((u(4), Definite(true))), None],
+        percent_basis: [None, Some(u(6))],
+        bfc_offset: Some(LayoutPoint { x: u(1), y: u(-2) }),
+        clearance_floor: Some(u(8)),
+        fragmentainer: Some(Fragmentainer { available_block: u(30), break_rules: BreakRules::COLUMN_CONTENT }),
+        ..root_space.clone()
+    };
+    let flow = |i: i32| OutOfFlow {
+        node: node(40 + i as u32),
+        static_position: LayoutPoint { x: u(i), y: u(-i) },
+        static_writing: Writing::default(),
+        static_rect: (i > 0).then_some(StaticPositionRect { size: LayoutSize { width: u(3), height: u(5) }, align: [StaticAlignment::Far, StaticAlignment::Near] }),
+        containing_block: (i > 0).then_some(PositioningContainer {
+            padding_box: LayoutRect { x: u(1), y: u(2), width: u(3), height: u(4) },
+            writing: Writing::default(),
+        }),
+    };
+    let mut kids = kids;
+    kids.push(a.insert(Fragment {
+        // Every dependency read, so normalization keeps every field.
+        key: (a.intern_space(&full, &SubtreeDeps { percentage: [1; 2], calc: [1; 2], available_block: 1, viewport: 1, clearance: 1, nan_lengths: 0 }), Epoch(0)),
+        out_of_flow: vec![flow(0), flow(1)].into(),
+        ..leaf(30)
+    }));
+    let root = branch(&a, 1, kids);
+    let tree = canonicalize_fragment_tree(&a, root);
+    println!("canonical {tree:?}");
+    println!("bytes {:?}", tree.to_bytes());
+
+    // A lone leaf gets four slots per domain. Words [1] and [1, 1] start at
+    // the same slot, so the longer one is compared with the shorter.
+    let short = a.intern_break(vec![1]);
+    let s = ConstraintSpace { incoming_break: Some(short), ..root_space.clone() };
+    let lone = a.insert(Fragment { key: (a.intern_space(&s, &SubtreeDeps::default()), Epoch(0)), break_token: Some(a.intern_break(vec![1, 1])), ..leaf(5) });
+    let tree = canonicalize_fragment_tree(&a, lone);
+    println!("prefix {:?} {:?} {:?}", tree.breaks, tree.spaces[0].incoming_break, tree.fragments[0].break_token);
+
+    // An empty receipt on an empty scene lends no rows.
+    let mut empty = SceneModel::default();
+    let applied = apply_receipt(&mut empty, &LayoutReceipt { base_root: None, new_root: FragmentId(7), ops: vec![] });
+    println!("empty {applied:?} {empty:?}");
+
+    // A provisional fragment is never reused, and a dropped job releases
+    // the root it accepted.
+    let env = EnvRevision(14);
+    let space = ConstraintSpace::root([Available::Definite(u(-123)), Available::MaxContent], env);
+    let mut first = InterimJob::new(&a, None, node(1), node(1), space.clone(), env, provisional).unwrap();
+    let Poll::Done(one) = first.step(&mut Budget::new(1)) else { panic!() };
+    let mut second = InterimJob::new(&a, Some(one.root), node(1), node(1), space, env, provisional).unwrap();
+    let Poll::Done(two) = second.step(&mut Budget::new(1)) else { panic!() };
+    let child = |id| a.get(id).children.iter().next().unwrap().fragment;
+    println!("provisional {:?} {:?} {:?} {:?}", one.root, two.root, child(one.root), child(two.root));
+    drop(first);
+    drop(second);
+    a.release_queue().drain(10000);
+    println!("released {} {}", a.contains(one.root), a.contains(two.root));
+
+    // A step after a kept receipt.
+    let (x, y) = (a.insert(leaf(1)), a.insert(leaf(2)));
+    let mut job = ReceiptDiffJob::new(&a, Some(x), y);
+    let receipt = loop {
+        if let Some(r) = job.step(&mut Budget::new(64)) {
+            break r;
+        }
+    };
+    job.keep(receipt);
+    println!("kept {:?}", job.kept());
+    println!("after {:?} {:?}", job.step(&mut Budget::new(64)), job.kept());
+    drop(job);
+    println!("drained {}", a.release_queue().drain(10000));
+
+    // An unfinished diff of a deep chain is dropped mid-path.
+    let mut deep = [a.insert(leaf(100)), a.insert(leaf(200))];
+    // A charge admits 256 visits, so three charges stop well inside it.
+    for level in 0..1500 {
+        for (side, id) in deep.iter_mut().enumerate() {
+            *id = branch(&a, 2 + level, [*id, a.insert(leaf(300 + 2 * level + side as u32))]);
+        }
+    }
+    let mut job = ReceiptDiffJob::new(&a, Some(deep[0]), deep[1]);
+    let mut spent = vec![];
+    for _ in 0..3 {
+        let mut b = Budget::new(1);
+        assert!(job.step(&mut b).is_none());
+        spent.push(b.spent);
+    }
+    drop(job);
+    println!("deep {spent:?} drained {}", a.release_queue().drain(100000));
+
+    // Shared chunks of a wide child list after the first: only the first changes.
+    let wide = branch(&a, 1, (0..6400).map(|i| a.insert(leaf(1000 + i))));
+    let mut list = a.get(wide).children.clone();
+    list.replace(&a, 0, PlacedChild { fragment: a.insert(leaf(999)), offset: LayoutPoint::default() });
+    let edited = a.insert(Fragment { children: list, ..leaf(1) });
+    let mut job = ReceiptDiffJob::new(&a, Some(wide), edited);
+    let mut spent = vec![];
+    let receipt = loop {
+        let mut b = Budget::new(1);
+        let r = job.step(&mut b);
+        spent.push(b.spent);
+        if let Some(r) = r {
+            break r;
+        }
+    };
+    println!("chunks {} {spent:?} {:?}", receipt.ops.len(), receipt.to_bytes());
+
+    // A patched child is consumed.
+    let mut owner = LayoutJob::new(1, 2, SimpleTree::default(), SolverRegistry::new(|_, _| Err(LayoutRefusal::UnlinkedSolver("audit"))));
+    let (old, new, patch) = {
+        let o = owner.arena();
+        let old = branch(o, 1, [o.insert(leaf(2)), o.insert(leaf(3))]);
+        let new = branch(o, 1, [o.insert(Fragment { size: LayoutSize { width: u(7), ..Default::default() }, ..leaf(2) }), o.insert(leaf(3))]);
+        (old, new, o.insert(Fragment { size: LayoutSize { width: u(9), ..Default::default() }, ..leaf(2) }))
+    };
+    owner.state.patched_live.insert(node(2), (patch, vec![]));
+    let slices = LayoutCheckpoints::default();
+    let mut pending = std::pin::pin!(ReceiptDiffJob::diff_with_patches(
+        owner.arena(),
+        Some(old),
+        new,
+        &owner.state.patched_live,
+        &owner.state.patched_above,
+        &slices,
+    ));
+    let result = slices.poll(pending.as_mut(), &mut Budget::new(64));
+    println!("consumed {result:?}");
 }
 
 fn dag(mode: &str) {

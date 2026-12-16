@@ -303,6 +303,20 @@ def exercise(tmp, labels, guarded):
             data = data[header.end():]
             comparisons[mode] = dict(ops=int(header[1]), bytes=len(data),
                 budgets=header[0].decode().splitlines()[:-1], sha256=hashlib.sha256(data).hexdigest())
+    # Paths that seeded K faults reached unobserved by the modes above:
+    # canonical payload words, prefix-equal interned values, reuse refusal,
+    # interim release, patched consumption, a step after kept, a deep drop
+    # and shared chunks past the first (audit.rs payload()).
+    stock, adapted = invoke("stock", "payload"), invoke("adapted", "payload")
+    assert stock.returncode == adapted.returncode == 0, ("payload", stock.stderr[-2000:], adapted.stderr[-2000:])
+    assert stock.stdout == adapted.stdout, "payload first difference " + next(
+        f"stock {x[:300]} adapted {y[:300]}" for x, y in zip(stock.stdout.splitlines() + [""], adapted.stdout.splitlines() + [""]) if x != y)
+    for entry in ("la_canonicalize_fragment_tree", "la_canonical_tree_to_bytes", "la_interim_reuse",
+                  "la_interim_job_drop", "la_scene_poll", "la_scene_job/1", "la_scene_job/2",
+                  "la_scene_patch_table", "la_apply_receipt"):
+        assert entry in hits(adapted), ("payload", entry)
+    comparisons["payload"] = dict(lines=[l.split(" ", 1)[0] for l in stock.stdout.splitlines()],
+                                  sha256=hashlib.sha256(stock.stdout.encode()).hexdigest())
     # Finding 1 of the third audit: 8.4 million other live leaves of node
     # index 255 next to a two-node tree. Run the two builds one at a time.
     env = dict(os.environ, SCENE_SKIP="", SCENE_IDS_KEY="255", SCENE_IDS="8400000")
