@@ -51,6 +51,9 @@ seeds = [
     ("split", "return dual or width>=minimum", "return width>=minimum"),
 ]
 seeds += [
+    ("M5", "if prior==0:", "if prior==0 or j>0:"),
+    ("direct-lookup", "if rtAt(a: t, i: 8, h: h)==0:\n      let indexed=", "if false:\n      let indexed="),
+    ("reader-127", "if depth>=127: return 0", "if depth>=126: return 0"),
     ("A1", "h: h)<=32: return false", "h: h)<32: return false"),
     ("A2", "j==1 or c<48 or c>57", "j==1 or c<48 or c>56"),
     ("A3", "c==123 or c==125 or c==43", "c==123 or c==43"),

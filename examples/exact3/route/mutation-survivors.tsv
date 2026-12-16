@@ -17,7 +17,7 @@ project.lsrk	142	==	!=	A stored owner is followed by a column increment. Revisit
 project.lsrk	191	>	>=	At equality this assignment stores the existing maximum.
 project.lsrk	204	>	>=	At equality col + 1 already equals the maximum, so the extra assignment is idempotent.
 router.lsrk	147	>	>=	Equal ranks require identical tab names. A retained tab with that name already returned at the start of rtSeat, before insertion.
-runner.lsrk	68	h[5]!=0	false	With refusal latched, rtJson cannot allocate or enter its body. The final latch check still returns zero before writing any destination byte.
+runner.lsrk	72	h[5]!=0	false	With refusal latched, rtJson cannot allocate or enter its body. The final latch check still returns zero before writing any destination byte.
 vendor/location/store.lsrk	63	<=	<	When end equals i both paths allocate one empty buffer. The copy loop has zero iterations.
 table.lsrk	142	symbolic and rtWild(part: value, h: h)	false	In this branch seg is literal. A wildcard value starts with a colon and cannot be equal to seg, so the following equality check rejects it.
 table.lsrk	246	false	true	The literal set is used only after pattern validation on tables without captures. Domains are absent and no value is a wildcard, so symbolic and concrete comparison agree.
@@ -52,3 +52,6 @@ vendor/location/url.lsrk	5	true	false	Only typed query encoding uses mode zero. 
 vendor/location/url.lsrk	63	>	>=	The changed byte limit is guarded by decode mode zero. Route only uses fragment decoding in mode one and lossy decoding in mode two.
 vendor/location/url.lsrk	96	left	true	All calls reachable from route pass left=true. The sole false call is in the unused loc_encode_fragment helper.
 values.lsrk	213	<	<=	At the end of the array rtAt returns zero. Even if that compares equal to an empty key, the following value read also returns zero, the same absent result.
+runner.lsrk	85	<	<=	A successful publication needs the 16-word header plus at least a table value. No valid published image fits in exactly 16 words.
+shared/route_table.lsrk	76	>=	>	At lo equal to hi the key is absent. An extra probe within the array repeats an unequal comparison. Beyond the end rtAt returns null, which compares below every nonempty key. An empty key sorts before every checked name, so it cannot reach the end of a nonempty checked table. After 32 probes both paths return RT_NONE.
+shared/route_table.lsrk	103	>=	>	At route equal to the row count rtKeys reads one past the key list through rtAt, which returns zero. Its length is zero, so every unsigned position still returns RT_NONE.

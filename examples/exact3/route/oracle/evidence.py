@@ -62,7 +62,7 @@ assert n == count("wasm-run","Wasm32 responses") == count("asan","forced respons
 assert "refusal and retry passed" in log("compare")
 batches=[list(map(int,line.split()[3:])) for line in log("sample").splitlines() if line.startswith("laser test vectors ")]
 samples=[i for batch in batches for i in batch]
-assert len(set(samples))==len(samples) and (set(range(5315,5325)) | {5609}) <= set(samples)
+assert len(set(samples))==len(samples) and (set(range(5315,5325)) | set(range(5609,5623))) <= set(samples)
 parity=re.findall(r"(\d+)/(\d+) passed", log("sample"))
 private=sum(len(re.findall("^pub fn test_",src.read_text(),re.M)) for src in (S/"route.lsrk",Path("tests.lsrk")))
 assert len(parity)==len(batches)
@@ -73,6 +73,18 @@ ops=collections.Counter(json.loads(json.loads(v)[0])["op"] for v in vectors.spli
 assert {json.loads(json.loads(vectors.splitlines()[i])[0])["op"] for i in samples}==set(ops)
 killed=count("mutations","mutations refused")
 assert killed==log("mutations").count("mismatch vector")
+for name in ("M5","direct-lookup","reader-127"):
+    assert name+" mismatch vector " in log("mutations")
+assert "S2 rejected by test_route_shared_prefix" in log("shared")
+assert "S4 rejected by test_route_text_header" in log("shared")
+assert "3/3 passed" in log("guards")
+grammar=re.search(r"(\d+) grammar cases per entry, (\d+) envelope refusals, seed (\d+)",log("grammar"))
+generated,refusals,seed=map(int,grammar.groups())
+assert generated>=1000000 and 0<refusals<generated
+manifest=Path("oracle/sweeps/manifest.json")
+sweep=json.loads(manifest.read_text())
+assert pin==sweep["compiler_pin"] and "hashes verified" in log("km-verified")
+assert sum(r["initial_refusals"]+r["followup_refusals"]+r["equivalent"] for r in sweep["files"].values())==count("km-verified","seeded")
 audit_seeds = {f"A{i}" for i in range(1,16) if i!=8} | {"A8a","A8b"}
 assert audit_seeds==set(re.findall(r"^(A\d+[ab]?) mismatch vector",log("mutations"),re.M))
 shared=(S/"shared/route.lsrk").read_bytes()
@@ -113,16 +125,21 @@ packed_cert = re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) resi
 pa,pt,pr=map(int,packed_cert.groups())
 assert pa+pr==pt and packed_cert[0] in log("pforced")
 assert "test result: ok. 1 passed" in log("capacity")
-boundary = re.search(r"chain check passed at (\d+) rows and refused at (\d+) rows",log("capacity"))
-last,first=map(int,boundary.groups())
-assert first==last+1
+boundary=re.search(r"chain checked at (\d+) and (\d+) rows, published and searched at (\d+)",log("capacity"))
+before,after,published=map(int,boundary.groups())
+assert before+1==after==published==218304
+controls=count("controls","adapter answers matched and early returns refused, including AF1")
+names=re.findall(r'^discarded K result refused (.+)$',log("controls"),re.M)
+assert controls==len(names)==len(set(names)) and "canonical" in names
+assert (S/"stock-probes.txt").read_bytes()==(S/"adapter-probes.txt").read_bytes()
+assert set(names)=={line.split()[0] for line in (S/"stock-probes.txt").read_text().splitlines()}
 coverage=collections.Counter(row["status"] for row in rows)
 report={
     "crate":"exact-route", "exact3_pin":reference, "compiler_pin":pin,
     "rustc":rustc, "host":platform.platform(), "command":"bash check.sh",
     "coverage":{"complete_source_files":coverage["complete"],"partial_source_files":coverage["partial"],"replayed_rust_test_files":coverage["replayed"],
                 "lines":sum(int(r["rust_lines"]) for r in rows),"cumulative_rung":min(int(r["rung"]) for r in rows)},
-    "shared_table":{"command":"bash oracle/shared.sh","three_arm_tests":shared_counts,
+    "shared_table":{"command":"bash oracle/shared.sh --verified","three_arm_tests":shared_counts,
                     "mutations_refused":shared_mutations,
                     "module_sha256":hashlib.sha256(shared).hexdigest(),
                     "lean_approved":sa,"lean_total":st,"lean_residual":st-sa},
@@ -133,10 +150,17 @@ report={
         "2":{"passed":True,"commands":[
             "cargo test --offline --locked --release -p exact-route -- --test-threads=3",
             "bash oracle/reference.sh","HARVEST_ONLY=1 python3 oracle/compare.py",
-            "python3 oracle/compare.py","node oracle/wasm.js","bash oracle/forced.sh",
+            "python3 oracle/compare.py","bash oracle/grammar.sh","bash oracle/guards.sh","node oracle/wasm.js","bash oracle/forced.sh",
             "python3 oracle/replay.py "+" ".join(map(str,samples)),
             "python3 oracle/pieces.py","bash oracle/packed.sh",
-            "bash oracle/pilot.sh","python3 oracle/mutate.py"],
+            "bash oracle/pilot.sh","python3 oracle/km-report.py"],
+            "grammar":{"seed":seed,"cases_per_operation":generated,"envelope_refusals_per_entry":refusals,
+                       "operations":"canonical component location fragment fragment_id segment search protocol check lookup match pattern chain".split(),
+                       "json_entries":["route_run","route_again"],"source_sha256":hashlib.sha256(Path("oracle/grammar.rs").read_bytes()).hexdigest()},
+            "named_mutations":{"mode":"verified recorded refusals","route":killed,"shared":shared_mutations,
+                "record_commands":["python3 oracle/mutate.py","bash oracle/shared.sh"]},
+            "verified_sweeps":{"manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest(),"files":sweep["files"]},
+            "three_arm_guard_module":3,
             "rust_tests":original,"vector_seed":1038,"operations":ops,
             "vectors_sha256":hashlib.sha256(vectors).hexdigest(),"rust_vectors":n,
             "native_optimized":n,"forced_asan_ubsan":n,"wasm32":n,
@@ -156,7 +180,9 @@ report={
             "packed_source_sha256":hashlib.sha256((S/"packed.lsrk").read_bytes()).hexdigest(),
             "oversize_words":over},
         "3":{"commands":["bash oracle/adapter/run.sh"],"integrated_tests":integrated,
-             "capacity_probe":{"last_success":last,"first_refusal":first},"integration_passed":True,"credited":True},
+             "capacity_probe":{"successful_checks":[before,after],"published_and_searched":published},
+             "adapter_probes":{"entries":controls,"early_returns_refused":controls,"discarded_results_refused_by_source_review":len(names),
+                               "transcript_sha256":hashlib.sha256((S/"stock-probes.txt").read_bytes()).hexdigest()},"integration_passed":True,"credited":True},
         "4":{"commands":[],"reviews":0,"credited":False}
     }
 }

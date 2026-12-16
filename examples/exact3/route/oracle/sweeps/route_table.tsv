@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/route_table.lsrk	24	1	!=	==	refused	1	if h.len<16 or h[5]!=0 or h[6]!=0 or h[4]>h.len: return RT_NONE
+shared/route_table.lsrk	24	1	or	and	SURVIVED	4	if h.len<16 or h[5]!=0 or h[6]!=0 or h[4]>h.len: return RT_NONE
+shared/route_table.lsrk	25	1	t<16 or t>=h[4] or h[4]-t<4 or h[t]!=RT_LIST or rtLen(a: t, h: h)!=12	false	refused	1	if t<16 or t>=h[4] or h[4]-t<4 or h[t]!=RT_LIST or rtLen(a: t, h: h)!=12: return RT_NONE
+shared/route_table.lsrk	25	1	!=	==	refused	1	if t<16 or t>=h[4] or h[4]-t<4 or h[t]!=RT_LIST or rtLen(a: t, h: h)!=12: return RT_NONE
+shared/route_table.lsrk	25	1	t<16 or t>=h[4] or h[4]-t<4 or h[t]!=RT_LIST or rtLen(a: t, h: h)!=12	true	refused	2	if t<16 or t>=h[4] or h[4]-t<4 or h[t]!=RT_LIST or rtLen(a: t, h: h)!=12: return RT_NONE
+shared/route_table.lsrk	25	1	!=	==	refused	2	if t<16 or t>=h[4] or h[4]-t<4 or h[t]!=RT_LIST or rtLen(a: t, h: h)!=12: return RT_NONE
+shared/route_table.lsrk	36	1	h.len<16 or h[5]!=0 or h[4]>h.len	true	refused	1	if h.len<16 or h[5]!=0 or h[4]>h.len: return empty
+shared/route_table.lsrk	36	1	>	>=	SURVIVED	5	if h.len<16 or h[5]!=0 or h[4]>h.len: return empty
+shared/route_table.lsrk	36	1	h.len<16 or h[5]!=0 or h[4]>h.len	false	refused	1	if h.len<16 or h[5]!=0 or h[4]>h.len: return empty
+shared/route_table.lsrk	38	1	t<16 or t>=h[4] or h[4]-t<4	true	refused	1	if t<16 or t>=h[4] or h[4]-t<4: return empty
+shared/route_table.lsrk	38	1	or	and	SURVIVED	4	if t<16 or t>=h[4] or h[4]-t<4: return empty
+shared/route_table.lsrk	45	1	and	or	refused	1	return table.handle!=0 and h.len>=16 and h[6]==table.handle and h[5]==0 and table.words<=h[4] and h[4]<=h.len
+shared/route_table.lsrk	45	1	<=	<	refused	1	return table.handle!=0 and h.len>=16 and h[6]==table.handle and h[5]==0 and table.words<=h[4] and h[4]<=h.len
+shared/route_table.lsrk	45	1	and	or	refused	1	return table.handle!=0 and h.len>=16 and h[6]==table.handle and h[5]==0 and table.words<=h[4] and h[4]<=h.len
+shared/route_table.lsrk	49	1	>=	>	refused	1	if id>=table.routes or not rtBorrowLive(table: table, h: h):
+shared/route_table.lsrk	60	1	<	<=	refused	0	for i in 0..<n:
+shared/route_table.lsrk	61	1	i>=name.len	false	refused	2	if i>=name.len: return 2
+shared/route_table.lsrk	61	1	>=	>	refused	1	if i>=name.len: return 2
+shared/route_table.lsrk	61	1	i>=name.len	true	refused	2	if i>=name.len: return 2
+shared/route_table.lsrk	63	1	c<as_u32(name[i])	true	refused	1	if c<as_u32(name[i]): return 0
+shared/route_table.lsrk	65	1	n<name.len	true	refused	1	if n<name.len: return 0
+shared/route_table.lsrk	70	1	not rtBorrowLive(table: table, h: h)	true	refused	1	if not rtBorrowLive(table: table, h: h): return RT_NONE
+shared/route_table.lsrk	75	1	<	<=	refused	0	for probe in 0..<32:
+shared/route_table.lsrk	76	1	>=	>	SURVIVED	4	if lo>=hi: break
+shared/route_table.lsrk	79	1	==	!=	refused	1	if cmp==1: return rtInt(a: rtAt(a: index, i: mid*2+1, h: h), h: h)
+shared/route_table.lsrk	80	1	cmp==0	true	refused	1	if cmp==0:
+shared/route_table.lsrk	80	1	==	!=	refused	1	if cmp==0:
+shared/route_table.lsrk	93	1	not rtBorrowLive(table: table, h: h)	false	SURVIVED	4	if not rtBorrowLive(table: table, h: h): return RT_NONE
+shared/route_table.lsrk	103	1	>=	>	SURVIVED	4	if route>=table.routes or not rtBorrowLive(table: table, h: h): return RT_NONE
+shared/route_table.lsrk	103	1	route>=table.routes or not rtBorrowLive(table: table, h: h)	true	refused	1	if route>=table.routes or not rtBorrowLive(table: table, h: h): return RT_NONE
+shared/route_table.lsrk	108	1	<	<=	refused	0	for i in 0..<table.params:
+shared/route_table.lsrk	115	1	not rtBorrowLive(table: table, h: h) or text<16 or text>=table.words	true	refused	2	if not rtBorrowLive(table: table, h: h) or text<16 or text>=table.words: return RT_NONE
+shared/route_table.lsrk	115	1	<	<=	SURVIVED	4	if not rtBorrowLive(table: table, h: h) or text<16 or text>=table.words: return RT_NONE
+shared/route_table.lsrk	115	1	not	(removed)	refused	1	if not rtBorrowLive(table: table, h: h) or text<16 or text>=table.words: return RT_NONE
+shared/route_table.lsrk	116	1	table.words-text<4 or h[text]!=RT_TEXT	true	refused	2	if table.words-text<4 or h[text]!=RT_TEXT: return RT_NONE
+shared/route_table.lsrk	116	1	!=	==	refused	2	if table.words-text<4 or h[text]!=RT_TEXT: return RT_NONE
+shared/route_table.lsrk	122	1	n==RT_NONE or n>dst.len	false	refused	1	if n==RT_NONE or n>dst.len: return RT_NONE
+shared/route_table.lsrk	122	1	>	>=	refused	2	if n==RT_NONE or n>dst.len: return RT_NONE
+shared/route_table.lsrk	122	1	==	!=	refused	1	if n==RT_NONE or n>dst.len: return RT_NONE
+shared/route_table.lsrk	123	1	<	<=	refused	0	for i in 0..<n:

@@ -15,8 +15,9 @@ fn forwarding() {
             #[cfg(route_trace)]
             {
                 trace_begin($name);
-                let _ = $call;
+                let bypass = $call;
                 assert!(!trace_end(), "early return missed {}", $name);
+                assert_eq!(format!("{bypass:?}"), format!("{result:?}"), "{}", $name);
             }
         }};
     }

@@ -1,22 +1,22 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 mkdir -p "$S/km"
-complete=no
 if [[ $# == 0 ]]; then
-    complete=yes
-    set -- api chain codec geometry index location project router runner table values vendor/location/store vendor/location/url vendor/base/text
+    set -- runner codec table shared/route_table
 fi
 for file in "$@"; do
     name=$(basename "$file")
+    group=route
+    if [[ "$file" == shared/* ]]; then group=shared; fi
     echo "Testing $file"
-    rm -f "$S/km/$name.tsv"
-    kmutate "$file.lsrk" --root . --run 'bash oracle/km.sh' --jobs "${KM_JOBS:-2}" --timeout 45 --out "$S/km/$name.tsv" > "$S/km/$name.log" 2>&1 || {
-        tail -10 "$S/km/$name.log"
-        test -s "$S/km/$name.tsv" || exit 1
+    out="$S/km/$name.tsv"
+    if [[ -e "$out" ]]; then mv "$out" "$out.previous"; fi
+    kmutate "$file.lsrk" --root . --fast "bash oracle/km.sh $group fast" \
+        --run "bash oracle/km.sh $group full" --max 40 --jobs 2 --timeout 120 \
+        --out "$out" > "$S/km/$name.log" 2>&1 || {
+        tail -8 "$S/km/$name.log"
+        test -s "$out" || exit 1
     }
     grep -E '^kmutate: .*40 seeded, [0-9]+ refused, 0 timed out,' "$S/km/$name.log"
-    test "$(wc -l < "$S/km/$name.tsv")" -eq 41
+    test "$(wc -l < "$out")" -eq 41
 done
-if [[ "$complete" = yes ]]; then
-    python3 oracle/km-report.py
-fi

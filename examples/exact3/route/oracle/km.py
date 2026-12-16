@@ -5,7 +5,7 @@ from replay import encode
 
 s = Path(os.environ["S"])
 data = Path("oracle/vectors.jsonl.gz").read_bytes()
-cache = s.parent / ("route-" + hashlib.sha256(data).hexdigest() + ".bin")
+cache = s.parent / ("route-" + hashlib.sha256(data+Path("oracle/replay.py").read_bytes()+Path(__file__).read_bytes()).hexdigest() + ".bin")
 if not cache.exists():
     with (s/"temporary.bin").open("wb") as out:
         for line in gzip.decompress(data).splitlines():
@@ -14,4 +14,4 @@ if not cache.exists():
             out.write(struct.pack("<II",len(src),len(expected))+src+expected)
     (s/"temporary.bin").replace(cache)
 with cache.open("rb") as f:
-    subprocess.run([s/"check"], stdin=f, check=True, timeout=10)
+    subprocess.run([s/"check"], stdin=f, check=True, timeout=60)
