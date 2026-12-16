@@ -193,3 +193,70 @@ The slot's pose subscription is read from RcRegistry with the renderer
 identity and producer index via selector 2. The joined suites passed
 500 and 236 tests. All 82 observed bypasses and 12 substituted answers
 failed a previously passing test. Motion refused 40 mutations.
+
+## Registered listeners and restart order in renderer/world.rs
+
+RcRegistry remembers a listener when a registration sets selector 2
+or installs a pose order rule. The world read asks for that aggregate
+by renderer identity. It no longer scans Rust registrations on every
+read. Subscriptions remain an independent reason to observe changes.
+
+RcOrder borrows the published RcLookRow declaration from types.lsrk.
+K stores the identity bytes beside the input index for this pass.
+The row's owner and value refer to the input position, never to a host
+pointer. K sorts a permutation by entity or instance, scope, bytes and
+look id, then by changed before known and finally by input position.
+The last comparison makes equal changes stable. K compacts equal keys.
+For breaks the same operation emits distinct entity indices directly.
+The comparator uses unsigned words and lexicographic bytes. Heap descent
+takes at most 32 levels for the u32 length. A parent below floor(n/2)
+has a left child and a representable right child index, possibly n.
+A short destination refuses before the first write. A failed arena push
+aborts the host request. The next begin clears both scratch arenas.
+
+The generator compares with exact_game_core::Owner and Rust's stable
+sort and deduplication. It includes binary keys, long shared prefixes,
+empty inputs in the directed checks, and u64::MAX scopes. The first
+sweep let two tie mutations through at lines 35 and 36. Explicitly
+checking both directions of equal-key comparisons, including the
+reflexive case, closed both gaps. All 40 seeded edits then failed.
+
+Rust retains the typed LookChange borrows, marshals keys, supplies
+the destination slice and gathers the resulting row references. There
+is no API to keep a borrowed component behind the RcLookRow index
+through a producer callback. The native owner ABI bounds each slice
+and the total arena byte address space. A larger aggregate of instance
+keys could still fail even if Rust would accept it.
+
+The first full Cargo run reported
+`tick_and_sync_sorts_allocate_nothing_after_warmup ... FAILED` and
+`break sorts allocated 16 times` at 1,000 entities. The fresh Rust
+destination allocated once per tick. Reusing the existing scratch
+Vec as the output slice for both break keys and look indices removed
+those allocations. The isolated unmodified test then reported zero
+allocations in step and sync at both 1,000 and 8,000 entities. The
+Rust allocator observes host allocations. This check does not count
+native K arena growth. The ordering code and mutation inputs were
+unchanged. The adapter no longer calls LookRow.order, which Cargo
+reports as unused in the overlay.
+
+The generated RcOrder.add and RcOrder.finish bindings check key.len()
+and dst.len() against i32::MAX. Larger slices return Error::Bounds.
+No new constant caps individual producer counts or truncates an owner
+key. The allocator, offset and generated binding bounds are still a
+restriction relative to native Rust usize. The ledger stays partial.
+
+The next full pass then caught
+`seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance ... FAILED`
+with `called Result::unwrap_err() on an Ok value: 0`. The old sort
+helper discarded its scratch only under the AllocateSort debug fault
+and only for two or more keys. The new adapter now follows that same
+rule for the K output slice, using the renderer's existing K fault
+selector. All 16 steady_alloc cases then passed together. Break sync
+allocated zero times normally and 16 times with the renderer fault
+at each size. The tests and their allocation counters stayed unchanged.
+
+The full rerun passed the 500 render-core and 236 game-2d tests.
+All 85 bypasses and 15 substituted answers were detected, including
+all three ordering methods. The generated replay compared one million
+look keys and one million break indices.

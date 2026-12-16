@@ -121,6 +121,7 @@ for entry in sorted(entries):
 assert set(probes)==entries, entries-set(probes)
 replaced={}
 preferred={
+    'rc_order_finish':'render_lens::a_break_adds_only_its_pose_when_another_pose_changed',
     'rc_deadline_admit':'producer_time::ticks_and_deadlines_reach_the_producer_and_report',
     'rc_uniform_publish':'displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild',
     'rc_motion_probe':'pose_filter::seeded_probe_of_every_mover_is_refused',

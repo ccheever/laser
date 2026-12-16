@@ -2,10 +2,8 @@
 
 ## For the lead
 
-The production join currently selects shared/sources.order, which omits
-shared/contracts/seats.lsrk and shared/contracts/passes.lsrk. Please stage
-both before sync and make them available to oracle/group.py for the sync
-replay. No types.lsrk change is requested. game/core/shared now has
+The native build stages the published seat and pass modules separately.
+game/core/shared now has
 owner.lsrk, simread.lsrk, camera.lsrk and change.lsrk. Please include the
 live pool and Sim loan providers when the combined renderer can receive
 them from the actual game/core adapter. A host Rc key cannot be passed
@@ -55,7 +53,7 @@ append the following tab-separated row to the root mutation-survivors.tsv.
 sync/marks.lsrk	37	<	<=	SURVIVED	When the next break equals end, assigning that break leaves end unchanged and it cannot equal first after the nonempty guard.
 ```
 
-## For the lead
+### Route arena
 
 The route arena uses the exact RcSlotRoute declaration from shared/slots.lsrk.
 The lead's rc_slot_find and rc_slot_bind receive a transient two-row window
@@ -85,3 +83,12 @@ renderer files can give up the corresponding Rust fields.
 | renderer::Seat | A view payload loan bound to the reservation generation for world cursor, settings, camera pair, schedule, frame stamp, pixel state and presentation lifetime. RcSeatSlot owns the transaction and visibility. |
 | post::PostHooks and layers::LayerHooks | Give RcPassHooks an installed producer id and dispatch requests for filter, check, schedule, forget, layer admission and device replay. Hook eligibility and installation already execute in K. |
 | time::Uniform, arrival::Pending, producer::Deadline and renderer::producer_of | The closed decisions already use the published APIs. Keep the live producer and Records arguments with their existing owners until the scoped request interface lands. |
+
+### World reads
+
+The world adapter now reads the pose listener latch directly and uses
+the published RcLookRow for the sorted restart permutation. Please
+provide a scoped resolver for RcLookRow.value tied to the borrowed
+LookChange page, including the lifetime of the matching camera and
+WorldPose slice. The current index is only valid during one pass over
+the input. A persistent slot number alone cannot keep this loan alive.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	14	1	a.instance!=b.instance	false	refused	1	if a.instance!=b.instance:
+mutant.lsrk	14	1	!=	==	refused	1	if a.instance!=b.instance:
+mutant.lsrk	15	1	a.instance	true	refused	1	if a.instance: return 2
+mutant.lsrk	17	1	<	<=	refused	1	if a.scope<b.scope: return 0
+mutant.lsrk	17	1	a.scope<b.scope	false	refused	1	if a.scope<b.scope: return 0
+mutant.lsrk	18	1	a.scope>b.scope	true	refused	1	if a.scope>b.scope: return 2
+mutant.lsrk	19	1	<	<=	refused	0	for i in 0..<a.size:
+mutant.lsrk	20	1	i==b.size	true	refused	1	if i==b.size: return 2
+mutant.lsrk	23	1	x<y	false	refused	1	if x<y: return 0
+mutant.lsrk	24	1	>	>=	refused	1	if x>y: return 2
+mutant.lsrk	24	1	x>y	false	refused	1	if x>y: return 2
+mutant.lsrk	25	1	<	<=	refused	1	if a.size<b.size: return 0
+mutant.lsrk	26	1	a.row.look<b.row.look	true	refused	1	if a.row.look<b.row.look: return 0
+mutant.lsrk	26	1	a.row.look<b.row.look	false	refused	1	if a.row.look<b.row.look: return 0
+mutant.lsrk	35	1	!=	==	refused	1	if order!=1: return order==0
+mutant.lsrk	35	1	order!=1	true	refused	1	if order!=1: return order==0
+mutant.lsrk	35	1	order!=1	false	refused	1	if order!=1: return order==0
+mutant.lsrk	36	1	!=	==	refused	1	if a.row.known!=b.row.known: return b.row.known!=0
+mutant.lsrk	36	1	a.row.known!=b.row.known	true	refused	1	if a.row.known!=b.row.known: return b.row.known!=0
+mutant.lsrk	43	1	<	<=	refused	0	for step in 0..<32:
+mutant.lsrk	44	1	>=	>	refused	1	if top>=n/2: break
+mutant.lsrk	44	1	top>=n/2	true	refused	1	if top>=n/2: break
+mutant.lsrk	44	1	top>=n/2	false	refused	1	if top>=n/2: break
+mutant.lsrk	47	1	not	(removed)	refused	1	if not rc_world_before(keys:,bytes:,left: dst[top],right: dst[child]): break
+mutant.lsrk	47	1	not rc_world_before(keys:,bytes:,left: dst[top],right: dst[child])	true	refused	1	if not rc_world_before(keys:,bytes:,left: dst[top],right: dst[child]): break
+mutant.lsrk	57	1	<	<=	refused	0	for i in 0..<key.len:
+mutant.lsrk	58	1	not bytes.push(key[i])	true	refused	1	if not bytes.push(key[i]): return false
+mutant.lsrk	58	1	not	(removed)	refused	1	if not bytes.push(key[i]): return false
+mutant.lsrk	58	1	false	true	refused	1	if not bytes.push(key[i]): return false
+mutant.lsrk	60	1	known	true	refused	1	if known: row.known=1
+mutant.lsrk	81	1	dst.len<n	false	refused	1	if dst.len<n: return 4294967296
+mutant.lsrk	81	1	dst.len<n	true	refused	0	if dst.len<n: return 4294967296
+mutant.lsrk	81	1	<	<=	refused	1	if dst.len<n: return 4294967296
+mutant.lsrk	83	1	<	<=	refused	0	for i in 0..<n/2:
+mutant.lsrk	85	1	<	<=	refused	0	for i in 0..<n:
+mutant.lsrk	93	1	<	<=	refused	0	for i in 0..<n:
+mutant.lsrk	96	1	==	!=	refused	1	if used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1: continue
+mutant.lsrk	96	1	used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1	false	refused	1	if used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1: continue
+mutant.lsrk	96	1	used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1	true	refused	1	if used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1: continue
+mutant.lsrk	96	1	!=	==	refused	1	if used!=0 and rc_world_order(bytes:,a: keys.at(last),b: key)==1: continue
