@@ -18,6 +18,7 @@ IDs. The caller must pass the same backing arenas on every access.
 | text/engine | 9,172 | ShapeParagraph | shared/paragraph_loans.lsrk, exchange.lsrk, text/paragraph.lsrk |
 | text/engine | 8,007 | Shaper, ShapeRequest, ShapeTicket, ShaperCapabilities, ShapeFailure | shared/engine_shaping.lsrk, shared/postings.lsrk, shared/shape_dispatch.lsrk, exchange.lsrk |
 | text/engine | 6,468 | Glyph, FontMetrics, ShapedRun | shared/run_pages.lsrk, shared/postings.lsrk, shared/resolved_text.lsrk, exchange.lsrk |
+| layout/corpus | 6,184 | BoxStyle, TextStyle, CalcTable, AuthoredPercentage | shared/corpus_style.lsrk, shared/calculations.lsrk, shared/calc_values.lsrk, shared/paragraph_loans.lsrk, exchange.lsrk |
 | gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
 | layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
 | gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
@@ -121,6 +122,27 @@ metrics and each safety flag as absent (0), safe (1) or unsafe (2).
 Use la_shape_dispose once per hold. On its final 2, retire the pages
 and call la_face_release. One publication or cancellation consumes
 the outstanding request through the batch protocol above.
+
+### Corpus declarations and authored math
+
+Vendor shared/corpus_style.lsrk and shared/calculations.lsrk beside
+exchange.lsrk. Start LaCorpusStyle at revision zero for a fresh slot,
+or copy the live row before a change. la_corpus_inherit checks the
+parent revision, copies the inherited text style and writing context,
+and preserves the child's box and source. Apply property overrides
+to that value, then call la_corpus_declare with the track arena.
+It checks both spans, rejects stale revisions and publishes the
+complete new row. Check la_corpus_style_has before reading a view.
+Access the provider's source through shared/paragraph_loans.lsrk.
+
+Use la_corpus_literal to preserve both authored coefficient halves,
+the signed exponent and both floating-point encodings. Pass its
+LaCalcBits to la_calcs_linear or as a LaCalcInstruction literal to
+la_calcs_encode. Use shared/calc_values.lsrk and the lengths module
+for comparisons and resolution. A grid span names LaGridTrackSize
+values, including the pair of indices for minmax. Freeze referenced
+tables throughout a borrow. A declaration cannot replace a row
+while an older borrowed view remains in use.
 
 ## LayoutJob for contract/cli
 

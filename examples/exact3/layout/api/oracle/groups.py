@@ -89,10 +89,11 @@ def production(group, *, with_owners=False):
 
 
 def shared_services():
-    # These private implementations call declarations in the joined entry.
-    # Shared public modules stay separate and are discovered from imports.
+    # Join the live services and the external reader implementations.
+    # The published sibling check compiles their original import boundaries.
     names = ["glyph_hash", "line_holds", "inline_cache", "writes", "cold_context",
-             "shape_dispatch", "paged_text", "style_debug"]
+             "shape_dispatch", "paged_text", "style_debug",
+             "resolved_text", "paragraph_loans", "engine_shaping", "run_pages", "corpus_style"]
     names.extend(Path("txn/live/SHARED").read_text().split())
     paths = []
     for name in dict.fromkeys(names):
@@ -183,6 +184,11 @@ def link(sources,folder):
                 ("LaOverlayCursor","la_overlay_begin","la_overlay_next"))
             text=text.replace("var cursor=", "var cursor: LaOverlayCursor=")
         for file,symbols in IMPORT.findall(text):
+            # The joined entry already declares these records. Its exchange
+            # import is generated from the entire body below. The independent
+            # sibling tests retain the external consumer's original imports.
+            if file=="exchange.lsrk" or "shared/"+file in sources:
+                continue
             imports.setdefault(file,set()).update(symbols.split(", "))
         if path!=sources[0]:
             parts.append(IMPORT.sub("",text))

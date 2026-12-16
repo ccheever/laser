@@ -1,0 +1,54 @@
+from "corpus_style.lsrk" import LaCorpusStyle, la_corpus_style_has, la_corpus_inherit, la_corpus_declare, la_corpus_literal
+from "calculations.lsrk" import LaCalculationStore, LaCalcBits, la_calcs_new, la_calcs_zero, la_calcs_linear, la_calcs_read
+
+pub fn test_la_corpus_declarations() -> bool:
+	facets fuel
+	var rows: Arena[LaCorpusStyle]=arena_new(0)
+	var tracks: Arena[LaGridTrackSize]=arena_new(0)
+	let owner: u64=0x100000008
+	let initial=LaCorpusStyle(owner:, revision: 0, box_style: la_tree_init_box_style(), text_style: la_tree_init_text_style(), source: LaOptionalId(present: false, id: 0))
+	var parent=initial
+	parent.text_style.white_space=3
+	parent.box_style.writing.direction=1
+	parent.box_style.order=9
+	parent.box_style.grid.columns=LaSpan(start: 0, count: 1)
+	if la_corpus_declare(edit rows:, tracks:, id: 0, value: parent): return false
+	var track=la_tree_init_grid_track_size()
+	track.tag=3
+	track.fr=1.5
+	if not tracks.push(track): return false
+	parent.box_style.grid.rows=LaSpan(start: 1, count: 1)
+	if la_corpus_declare(edit rows:, tracks:, id: 0, value: parent): return false
+	parent.box_style.grid.rows.count=0
+	if not la_corpus_declare(edit rows:, tracks:, id: 0, value: parent): return false
+	if not la_corpus_style_has(rows:, owner:, revision: 1, id: 0): return false
+	if la_corpus_declare(edit rows:, tracks:, id: 0, value: parent): return false
+	if la_corpus_declare(edit rows:, tracks:, id: 2, value: initial): return false
+	var child=initial
+	child.source=LaOptionalId(present: true, id: 5)
+	if la_corpus_inherit(rows:, parent: 1, revision: 1, edit child:): return false
+	if la_corpus_inherit(rows:, parent: 0, revision: 0, edit child:): return false
+	child.owner=8
+	if la_corpus_inherit(rows:, parent: 0, revision: 1, edit child:): return false
+	child.owner=owner
+	if not la_corpus_inherit(rows:, parent: 0, revision: 1, edit child:): return false
+	if child.text_style.white_space!=3 or child.box_style.writing.direction!=1 or child.box_style.order!=0 or child.source.id!=5: return false
+	if not la_corpus_declare(edit rows:, tracks:, id: 1, value: child): return false
+	child=rows.at(1)
+	if la_corpus_declare(edit rows:, tracks:, id: 2, value: child): return false
+	child.text_style.lang=22
+	if not la_corpus_declare(edit rows:, tracks:, id: 1, value: child) or rows.at(1).revision!=2 or rows.at(1).text_style.lang!=22: return false
+	child.revision=0xffffffffffffffff
+	rows[1]=child
+	if la_corpus_declare(edit rows:, tracks:, id: 1, value: child): return false
+	var expression=la_tree_init_calc_expression()
+	expression.px=2.25
+	expression.fraction=0.25
+	expression.percent=LaAuthoredPercentage(coeff_lo: 0x80000007, coeff_hi: 0x50000009, exponent: -8)
+	let value: LaCalcBits=la_corpus_literal(expression)
+	var store: LaCalculationStore=la_calcs_new(owner)
+	var words: FixedArray[u32, 7]=fixed_new()
+	if la_calcs_linear(edit store:, edit rows: words.as_mut_slice(), session: owner, value:, intern: false)!=0: return false
+	var result=la_calcs_zero()
+	if not la_calcs_read(store:, rows: words.as_slice(), session: owner, id: 0, edit value: result): return false
+	return result.exponent== -8 and result.coefficient==0x5000000980000007 and result.px==0x4002000000000000 and result.fraction==0x3fd0000000000000

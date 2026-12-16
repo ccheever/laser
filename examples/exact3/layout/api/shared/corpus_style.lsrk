@@ -1,0 +1,48 @@
+from "exchange.lsrk" import LaOptionalUnit, LaIndexPair, LaSpan, LaOptionalId, LaLayoutSides, LaWriting, LaCounts, LaSubtreeDeps, LaAspectRatio, LaLeafSizing, LaAuthoredPercentage, LaLengthValue, LaLengthPair, LaLengthSides, LaCalcExpression, LaGridTrackSize, LaGridStyle, LaGridAutoFlow, LaGridLine, LaGridAlignment, LaGridFlowTolerance, LaGridContainerStyle, LaGridItemStyle, LaFlexItemKeywords, LaHostStyle, LaBoxStyle, LaVerticalAlign, LaFontInstance, LaFontStyle, LaTextStyle
+from "calculations.lsrk" import LaCalcBits
+
+// Session-local IDs name live declarations. A replacement needs the
+// current revision and publishes the whole computed row in one write.
+pub record LaCorpusStyle:
+	owner: u64
+	revision: u64
+	box_style: LaBoxStyle
+	text_style: LaTextStyle
+	source: LaOptionalId
+
+pub fn la_corpus_style_has(rows: Arena[LaCorpusStyle], owner,revision: u64, id: u32) -> bool:
+	if id>=rows.len: return false
+	let row=rows.at(id)
+	return row.owner==owner and row.revision==revision
+
+// Seed inherited fields before applying declarations in source order.
+// Non-inherited box properties and the child's text allocation stay put.
+pub fn la_corpus_inherit(rows: Arena[LaCorpusStyle], parent: u32, revision: u64, edit child: LaCorpusStyle) -> bool:
+	if not la_corpus_style_has(rows:, owner: child.owner, revision:, id: parent): return false
+	let inherited=rows.at(parent)
+	child.text_style=inherited.text_style
+	child.box_style.writing=inherited.box_style.writing
+	return true
+
+fn la_corpus_tracks(span: LaSpan, length: u32) -> bool:
+	return span.start<=length and span.count<=length-span.start
+
+pub fn la_corpus_declare(edit rows: Arena[LaCorpusStyle], tracks: Arena[LaGridTrackSize], id: u32, value: LaCorpusStyle) -> bool:
+	if id>rows.len or value.revision==0xffffffffffffffff: return false
+	if id==rows.len:
+		if value.revision!=0: return false
+	else if not la_corpus_style_has(rows:, owner: value.owner, revision: value.revision, id:): return false
+	let grid=value.box_style.grid
+	if not la_corpus_tracks(span: grid.columns, length: tracks.len) or not la_corpus_tracks(span: grid.rows, length: tracks.len): return false
+	var next=value
+	next.revision+=1
+	if id==rows.len: return rows.push(next)
+	rows[id]=next
+	return true
+
+// The two authored coefficient halves are never converted to a float.
+// This is the literal used by la_calcs_linear and la_calcs_encode.
+pub fn la_corpus_literal(value: LaCalcExpression) -> LaCalcBits:
+	let p=value.percent
+	let coefficient=as_u64(p.coeff_lo)|(as_u64(p.coeff_hi)<<32)
+	return LaCalcBits(px: f64_to_bits(value.px), fraction: f64_to_bits(value.fraction), coefficient:, exponent: p.exponent)

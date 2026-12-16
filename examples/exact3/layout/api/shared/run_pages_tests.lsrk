@@ -59,6 +59,14 @@ pub fn test_la_run_pages() -> bool:
 	if dst.glyph.id!=22 or dst.glyph.advance!=0x80000000 or dst.glyph.x_offset!=0x7fc00003 or dst.glyph.y_offset!=0xbf800000 or dst.glyph.cluster!=5: return false
 	if dst.metrics.ascent!=6.0 or dst.break_flag!=2 or dst.concat_flag!=1: return false
 	var row=rows.at(0)
+	row.input.font.size_bits=0x41800000
+	rows[0]=row
+	if la_run_live(rows:, faces:, key:): return false
+	row.input=input
+	row.run.font.index=8
+	rows[0]=row
+	if la_run_live(rows:, faces:, key:): return false
+	row.run=run
 	row.run.unsafe_to_break.present=false
 	rows[0]=row
 	if not la_run_read(rows:, faces:, key:, index: 1, words: words.as_slice(), flags: flags.as_slice(), edit dst:) or dst.break_flag!=0: return false
