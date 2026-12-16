@@ -697,3 +697,12 @@ to its selector and public operation.
   CSS. `ks_wire_color_form` maps missing registry IDs to fixed transparent
   before binary encoding. The registry and profile hosts keep ownership
   of their entries.
+
+The projection selector also exports `ks_storage_capture`,
+`ks_storage_project`, `ks_storage_inherit` and `ks_style_props_get`.
+Capture stores the 256 source columns in four borrowed blocks of
+128, 69, 58 and 1 rows. Project takes those blocks, the payload slice,
+both masks and 520 output words. A zero width refuses the loan and
+leaves the previous snapshot available. Scope all payload handles to
+the pinned source. Publish a replacement only after its children
+have been acquired.

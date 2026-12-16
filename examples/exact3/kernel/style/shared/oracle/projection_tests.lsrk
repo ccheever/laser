@@ -1,4 +1,4 @@
-from "api.lsrk" import ks_props_new, ks_props_set, ks_props_remove, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_style_props_row_projection
+from "api.lsrk" import KsStyleProps, KsRows, ks_style_props_get, ks_storage_capture, ks_storage_project, ks_props_find, ks_props_new, ks_props_set, ks_props_remove, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_style_props_row_projection
 
 @export_abi
 pub fn test_projection() -> bool:
@@ -22,3 +22,42 @@ pub fn test_projection() -> bool:
 	if unset.payload!=29 or unset.tag!=34 or unset.bits!=981: return false
 	if not ks_props_remove(edit table:,edit data: data.as_mut_slice(),id: 255): return false
 	return ks_style_props_row_projection(table:,data: data.as_slice(),id: 255).tag==0xffffffff
+
+@export_abi
+pub fn test_projection_storage() -> bool:
+	facets fuel
+	var pool: FixedArray[KsRowValue,256]=fixed_new()
+	let style=ks_ps_capture(edit pool: pool.as_mut_slice())
+	return ks_ps_loans(style:,pool: pool.as_slice())
+
+fn ks_ps_capture(edit pool: Slice[KsRowValue]) -> KsStyleProps:
+	facets fuel
+	var source: FixedArray[u64,256]=fixed_new()
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	for i in 0..<256: source[i]=as_u64(i)
+	return ks_storage_capture(raw: source.as_slice(),edit blocks: blocks.as_mut_slice(),edit pool:)
+
+fn ks_ps_loans(style: KsStyleProps,pool: Slice[KsRowValue]) -> bool:
+	facets fuel
+	var blocks: FixedArray[KsRows,4]=fixed_new()
+	blocks[0]=KsRows(first: 0,count: 128,refs: 1)
+	blocks[1]=KsRows(first: 128,count: 69,refs: 1)
+	blocks[2]=KsRows(first: 197,count: 58,refs: 1)
+	blocks[3]=KsRows(first: 255,count: 1,refs: 1)
+	var flags: FixedArray[u64,8]=fixed_new()
+	var words: FixedArray[u64,520]=fixed_new()
+	flags[1]=1
+	flags[7]=0x8000000000000000
+	let table=ks_storage_project(style:,blocks: blocks.as_slice(),pool: pool,flags: flags.as_slice(),edit data: words.as_mut_slice())
+	if table.width!=256 or table.count!=256: return false
+	for i in 0..<256:
+		let v=ks_style_props_row_projection(table:,data: words.as_slice(),id: i)
+		let ref=ks_style_props_get(id: i,raw: i,present: false)
+		if v.payload!=i or v.tag!=ref.tag: return false
+		if v.tag!=31 and v.bits!=ref.bits: return false
+		if v.tag==31 and v.bits!=as_u64(i): return false
+	if ks_props_find(table:,data: words.as_slice(),id: 64).flags!=1: return false
+	if ks_props_find(table:,data: words.as_slice(),id: 255).flags!=2: return false
+	blocks[1].refs=0
+	let refused=ks_storage_project(style:,blocks: blocks.as_slice(),pool: pool,flags: flags.as_slice(),edit data: words.as_mut_slice())
+	return refused.width==0 and ks_style_props_row_projection(table:,data: words.as_slice(),id: 64).payload==64

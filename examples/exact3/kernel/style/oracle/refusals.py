@@ -1,6 +1,5 @@
 """Reuse a refusal only for byte-identical complete inputs after a fresh control."""
 from pathlib import Path
-import csv
 import hashlib
 import json
 import os
@@ -19,7 +18,7 @@ def inputs(key,work,jobs,arms):
         names.append(name)
         add(path)
     folder=Path(key)/'oracle' if '/' not in key else Path('oracle')
-    scripts=[Path('oracle')/f for f in ['test_report.py','groups.py','schema.py','focus.py']]
+    scripts=[Path('oracle')/f for f in ['test_report.py','schema.py','focus.py']]
     scripts.extend(folder.glob('*.py') if folder!=Path('oracle') else [])
     scripts.append(folder.parent/'check.sh')
     tests=[folder/'mutations.tsv',*folder.glob('*.txt'),*folder.glob('*.lsrk')]
@@ -27,10 +26,16 @@ def inputs(key,work,jobs,arms):
     # a fault. The cache lookup itself does not execute in the refusal path.
     import inspect, writers
     import ast
+    # The ledger owner and group readiness flags do not feed laser test.
+    # Hash declaration discovery and validation independently of scheduling.
+    groups=Path('oracle/groups.py').read_text()
+    definitions=[ast.get_source_segment(groups,n) for n in ast.parse(groups).body
+                 if getattr(n,'name','') in ('group_paths','declared')]
+    assert len(definitions)==2
     check=Path('oracle/check.py').read_text()
     run,=[ast.get_source_segment(check,n) for n in ast.parse(check).body if getattr(n,'name','')=='run']
     return dict(scripts=audit.files(scripts),vectors=audit.files(tests),
-                verifier=audit.digest((run+inspect.getsource(writers.refuse)).encode()),
+                verifier=audit.digest(("".join(definitions)+run+inspect.getsource(writers.refuse)).encode()),
                 units=statement.hexdigest(),names=names,arms=arms)
 
 def negative(key,work,jobs,run,laser,arms,stage):

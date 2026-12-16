@@ -299,10 +299,15 @@ def check():
         return
     assert rust is not None, "set RUST_TREE to the Exact3 source tree"
     stage = report["setup"]
+    this=sys.modules[__name__]
+    storage=Path('storage/oracle')
+    runpy.run_path(str(storage/'target.py'))['select'](this)
     cases = harvest()
     if not bench:
         writers.install(work/"stock")
         bypass.instrument(abi/"style.rs")
+        answers=runpy.run_path(str(storage/'answers.py'))
+        answers['instrument'](abi/'style.rs')
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
@@ -312,6 +317,8 @@ def check():
             cases.update(writers.compare(cargo,"stock",stage))
             writers.generated(cargo,work/"stock",stage,env)
             shared.generated(cargo,work/"stock",stage,env)
+            compare_rows=runpy.run_path(str(storage/'storage_stress.py'))['compare_rows']
+            stage['storage_rounds']=compare_rows(this,env)
         replay(body, cases)
         stage = report["wasm32"]
         verify(src,"wasm32")
@@ -348,7 +355,9 @@ def check():
         for directory in writers.entries():
             probes.append(directory.parent.name)
             stage["files"].extend(row["rust_path"]+" (see group coverage)" for row in csv.DictReader(open(directory.parent/"coverage.csv")) if row["status"]!="untouched")
-        sources=list(Path("oracle/adapter").glob("*.rs"))
+        # The installed adapter includes the host target's zero-tie policy.
+        sources=[p for p in Path("oracle/adapter").glob("*.rs") if p.name!="viewport.rs"]
+        sources.append(integrated/"kernel/style/src/style/viewport.rs")
         for directory in writers.entries():
             sources.extend(d for d in directory.glob("*.rs") if d.stem not in ("examples","access","grammar"))
             sources.extend(directory.glob("*.inc"))
@@ -356,6 +365,7 @@ def check():
                 sources.append(directory/"overlay.py")
         required=set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "\n".join(p.read_text() for p in sources)))
         stage["skipped_calls"]=bypass.audit(work,target,run,abi,probes,required)
+        stage['changed_storage_answers']=answers['audit'](target,(storage/'vectors.txt').read_bytes())
         print("overlay",stage["overlay"])
         if errors:
             raise RuntimeError("group checks failed: "+", ".join(errors))

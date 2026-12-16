@@ -32,6 +32,9 @@ def imports(work,run,laser,arms,execute):
 def waiting():
     """Recompute waiting sizes from the group ledgers without counting a file twice."""
     import csv
+    from ledger import rows
+    with open('coverage.csv') as aggregate:
+        assert list(csv.DictReader(aggregate))==rows(), 'refresh coverage with python3 -B oracle/ledger.py'
     sizes={}
     with open("GROUPS.tsv") as stream:
         for group in csv.DictReader(stream,delimiter="\t"):

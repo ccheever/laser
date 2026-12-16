@@ -79,7 +79,7 @@ def generated(cargo,stock,stage,env):
             entries="pixel viewport ratio fallback safe_area env cell local_region edge region title_bar segment env_named env_decode cells_of".split())
         print(log.strip(),flush=True)
         shutil.copy("oracle/schema_stress.rs",ex)
-        shutil.copy("oracle/adapter/raw.rs",ex/"candidate.inc")
+        runpy.run_path("storage/oracle/limits.py")["raw_adapter"](ex/"candidate.inc")
         log=cargo("stock","run","-p","exact-kernel-style","--example","schema_stress",env=env)
         accepted,rejected=map(int,log.split())
         assert accepted and rejected and accepted+rejected>=1000000

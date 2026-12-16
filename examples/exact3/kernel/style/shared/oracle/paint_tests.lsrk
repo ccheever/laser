@@ -128,3 +128,29 @@ pub fn test_paint_theme_accents() -> bool:
 	table[1].flags=1
 	table[1].light=19
 	return ks_color_resolve(v: accent,accent: none,rows: table.as_slice(),dark: false,neutral: false)==19
+
+@export_abi
+pub fn test_paint_retained_pool() -> bool:
+	facets fuel
+	let profile=KsPackedColor(tag: 6,bits: 14)
+	let none=KsPackedColor(tag: 7,bits: 0)
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	rows[0]=ks_paint_row(tag: 6,id: 14,value: none)
+	let start: u32=2
+	rows[0].first=start
+	let length: u32=19
+	rows[0].count=length
+	let pool=b"//color(--test 1 0 0)"
+	if not ks_pc_text(v: profile,rows: rows.as_slice(),pool:,expected: b"color(--test 1 0 0)",neutral: false,live: false,wire: true): return false
+	var prefix: FixedArray[u8,5]=fixed_new()
+	let need=ks_color_wire_text(v: profile,rows: rows.as_slice(),pool:,neutral: false,edit dst: prefix.as_mut_slice())
+	// num_bytes publishes only complete spans.
+	if need!=19: return false
+	for j in 0..<5:
+		if prefix[j]!=0: return false
+	let extra: u32=20
+	rows[0].count=extra
+	if not ks_pc_text(v: profile,rows: rows.as_slice(),pool:,expected: b"transparent",neutral: false,live: false,wire: false): return false
+	let invalid: u32=0xffffffff
+	rows[0].first=invalid
+	return ks_pc_text(v: profile,rows: rows.as_slice(),pool:,expected: b"transparent",neutral: false,live: false,wire: true)
