@@ -53,6 +53,21 @@ samples and 57 quiet interval requests. Fourteen tests compare scene
 packing. Fourteen cover refresh sites and edge declarations. All
 seven seeded changes were detected. Allocation counts stay in Rust.
 
+### Other group diagnostics
+
+The native mirror still fails three tests at mirror.rs line 176. The
+data and drawing groups report two native clipboard failures. The
+drawing group's Apple product reports 24 failures and 16 passes.
+The data group reports its blocker as a rung3 string. The aggregate
+rejects this shape and now keeps the full diagnostic. Eight checks
+covered current and malformed reports, nonzero exits and missing files.
+
+The actual data header batch builds as a separate module against the
+frozen CeSpan on both targets. Lean approved 54 sites with 50 residual.
+Its three sibling tests passed on all three arms and Wasm. See
+[the import recipe](LEAD-NOTES.md) for the initial test module's missing
+imports. The data group retains ownership of its ledger.
+
 ### Generated traces
 
 All 28 cases passed in the stock, observed and adapted runs,

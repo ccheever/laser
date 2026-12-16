@@ -54,6 +54,27 @@ The affected tests were a_direct_action_matches_lean_after_commit_and_after_refu
 programs_match_ledger and seeded_observation. This is separate from the
 default product and the contract compilation error.
 
+## Other product selections
+
+The [data](data/BLOCKERS.md) and [drawing](drawing/research.md) runs
+record two native development failures at development/tests.rs lines
+84 and 137. The selected product refuses command.copyText and, for
+the package case, command.writeText and modules.send. The portable
+development cases pass. The data report also uses a top-level rung3
+string in place of a rungs object. The group aggregator retains the
+diagnostic and rejects that result.
+
+The drawing group's Apple canvas selection passed 16 tests and
+failed 24 in both stock and adapted runs. The two Canvas-specific
+cases pass. Other tests expect the generic constructor or a refusal
+to install a canvas. The [drawing evidence](drawing/evidence.json)
+records both diagnostics.
+
+```text
+a canvas is refused and nothing is applied
+create this product with its selected canvas constructor
+```
+
 ## Limits on full replacement
 
 The lead opened paint and engine for new writers with their
