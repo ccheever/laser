@@ -48,7 +48,7 @@ lead tools and production K. None counts toward coverage.
 | Group-local files | Lines |
 |---|---:|
 | Rust oracle and Python extraction | 296 + 115 |
-| Rust adapter fragments including clip and counts | 507 |
+| Rust adapter fragments including clip and counts | 506 |
 | Python adapter, staging and integration check | 322 |
 | Rust benchmark | 63 |
 | K replay | 449 |

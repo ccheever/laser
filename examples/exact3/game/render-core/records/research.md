@@ -100,3 +100,132 @@ Bound and Break removals from counted removal and requests spatial
 observation on set. The new state cleared 25 local tests on 779
 vectors and 54 seeded refusals. On both targets Lean approved 229
 of 374 sites. The remaining 145 retain runtime checks.
+
+## Final differential at 3214567e
+
+The Exact3 pin is fa6a2bcc with rustc 1.100.1 on macOS arm64.
+The earlier counts above are checkpoints. The final comparison contains
+782 rows. It uses the original private Rust implementations extracted
+in oracle/original.py, with small fixtures for pass, order and store
+inputs. The six original test files also run unchanged in the combined
+adapter. The packed rows exercise isolated operations, so they do not
+encode every renderer transition made by those tests.
+
+| Oracle | Rows |
+|---|---:|
+| World entity operations | 1 |
+| Counted draw plans | 32 |
+| Clip span cuts | 52 |
+| Scope changes | 1 |
+| Seam changes | 16 |
+| Record encoding | 64 |
+| Counted successor queries | 240 |
+| Break searches | 96 |
+| Scissor conversions | 279 |
+| Clip reuse | 1 |
+
+All 27 tests passed on optimized native, native ASan/UBSan, Pilot
+and Wasm. The local Lean result stayed at 229/374 sites for 72
+functions per target. The production join approved 2,273/3,059 on
+each target with 786 remaining checks. Shared data and math code
+comes from the lead's existing vendored closure. The join also uses
+the live storage, spatial and assets implementations. No provider
+changes or new local dependency copies were needed.
+
+The 54 named K mutations all failed replay. A separate sampled
+kmutate run tried 40 edits in each production file. Of 240 edits,
+237 failed. Two equivalent saturation edits and one equivalent tree
+offset test are explained in mutation-survivors.tsv. The first sample
+had 28 survivors. New probes cover the unsigned split, empty sampled
+names, duplicate and stale row links, short loans and cursor boundaries.
+The sample does not establish exhaustive fault detection. The check
+binds the saved sample to its test source, K source, vendored inputs,
+compiler and replay script. Run ./check.sh sweep to regenerate it.
+
+## Integration limits
+
+The production join and adapter run inside a scratch copy. The lead's
+overlay verifies equality of the test trees. The group driver compares
+all debug case names and outcomes, stripping changing line numbers from
+doctest names. It checks the ten ledger paths and physical line counts
+independently. The root inventory stops at game/render-core/src/faults.rs
+on 237 versus 238 lines. The root publication operation also writes to
+other groups. This group invokes join.join and overlay.prepare directly.
+
+The adapter still holds Rust Owner values, name and scope tokens,
+overlay and instance keys, row backing, pending queues and list maps.
+It invokes the pose and target rules, ordinary pass, device hooks and
+spatial observer, and forwards typed results. A world move can become
+stale before the queue drains. Unlike a view move it requires no live
+row to enqueue. The adapter asks K for the world action without fetching
+the row until drain. The lead needs to supply the producer epoch,
+scope and owner resolver, typed change and callback contracts, and
+the instance and pipeline providers listed in NOTES.md. These gaps
+keep all four sources partial even if upstream tests are repaired.
+
+Both debug runs passed 499 render-core cases and 236 exact-game-2d
+cases. They ignored eight and two respectively. Each failed only
+every_test_file_is_registered at tests/suite/registered.rs line 12.
+
+```text
+run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+```
+
+Stock release failed both tests in tests/unit/reaches.rs. The first
+compares a computed field sum with the size of Store. The second
+hardcodes the 64-bit size. The adapter has different backing for the
+mirrors, free list, chains and users, so its layout differs from stock.
+No assertion was changed and no padding was added.
+
+| Release test | Stock | Adapter |
+|---|---|---|
+| a_release_store_carries_no_fault_word | left 1168, right 1152 | passed |
+| a_release_store_takes_1_152_bytes_where_a_pointer_is_eight | left 1168, right 1152 | left 1008, right 1152 |
+
+The inherited rung 3 claim cannot be reproduced here. The check
+keeps integration_attempt apart from the successful rungs and returns
+failure. The six debug reaches cases passed. Their file remains
+partial because of the release assertions.
+
+## Current timing and storage
+
+Run ./check.sh bench to repeat paired-current.csv. The rotating
+three-arm run kept 21 samples after three warmups. Every digest was
+8982284949902589952. Median paired K time was 15.75% above stock
+(bootstrap 95% interval +14.31% to +17.76%) and 508.01% above flat
+pairs (+503.53% to +527.44%). The workload, packed input and tree
+storage are as in the baseline. These are section measurements
+on a shared host. Byte totals describe explicit buffers and headers
+only. They omit allocator overhead, Rust map capacity, queued objects,
+GPU memory and whole-process peak memory. No performance or shipping
+gate is claimed.
+
+## Per-entry controls and recorded frames
+
+The stock and adapter debug logs had the same 746 outcomes including
+ignored cases. The assigned tests supplied 48 ordinary debug passes
+and three more when explicitly running the ignored counted tests.
+Two further passes came from counted.rs internal tests. Each of the
+41 records exports and four shared lease calls was independently
+short-circuited in the generated test binding. All 45 early errors
+failed a positive case after recording the requested bypass. This
+shows the calls are live. These probes do not demonstrate that every
+possible wrong successful return would fail a test.
+
+To compare frame files, run the following from the original game
+workspace with COUNTED_FIXTURE set to an empty scratch directory.
+
+```sh
+cargo test --offline --locked -p exact-game-render-core --test suite counted:: -- --ignored --show-output --test-threads=1
+```
+
+All three passed on stock and on the adapter. The Metal readback
+exercised both counted paths. Comparing the two fixture directories
+byte for byte gave the matches below. The check exports the pages.
+Browser execution was outside this comparison.
+
+| File | Bytes | Matched SHA-256 |
+|---|---:|---|
+| counted.frame | 9947 | f2519ba14dab27a0084879659613ee51f79f5484d73ac92644f925d97a35d0b7 |
+| seeded/counted.frame | 9947 | 2427f459be90a8beb77be41459d2248ffb767097c0ff8daed9f772cb9f86e806 |
+| target.frame and seeded/target.frame | 68 each | c217a6ad93f3f8dfeefb7f0bd12f93cdce045c7e8f6542679eb86f8002e5fec5 |

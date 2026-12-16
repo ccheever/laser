@@ -8,7 +8,7 @@ def change(s, start, end, body):
 def chains(s):
     s=change(s, '    /// The next world record', '\n}', '')
     s=change(s, '    pub(crate) fn find(&self, key:', "    /// How many records a scope",
-             (here/'find.rs').read_text())
+             (here/'find.rs').read_text()+'\n')
     s=s.replace('by_entity: Vec<u32>', 'by_entity: EntityIndex').replace('by_entity: Vec::new()', 'by_entity: EntityIndex::default()')
     s=s.replace('self.by_entity.iter()', 'self.by_entity.heads.iter()').replace('at = row.next;', 'at = self.by_entity.links[at as usize].next;')
     s=s.replace('let (index, pose, placed, next)', 'let (index, pose, placed)')
