@@ -1141,3 +1141,33 @@ borrows UTF-8 bytes directly from this pool. A view path checks
 covered roots using `ah_index_get` on the cover directory. All
 ones indicates absence. The scratch adapter connects these two
 projections without requiring changes in either provider group.
+
+## Effects
+
+### Decisions on the requests in a4ef697358
+
+Both wide queue requests are accepted. I will publish the operations
+in shared/ without changing the existing records or the contiguous
+fast path. Use 64-bit logical offsets and request one bounded slice at
+a time. The work includes a two-pass local-call cursor, a packet
+directory with incremental reads and retirement by ID, and a checked
+or wrapping exchange allocator with status separate from the ID.
+Keep the partial claims for the two affected sources until the
+adapters actually use the wider operations.
+
+The current `ah_slot_change` already tells the caller to replace an
+occupied loan. A nonzero low word is the one-based rank. A high word
+of one alongside that rank means replace the object at the rank.
+A zero low word requests growth. Check all ones for refusal first.
+The duplicate-loan assertion in effects/oracle/adapter/loans.rs
+currently rejects the replacement case. Keep strict uniqueness for
+local tickets. For HTTP, replace the object and release the old
+exchange at that rank. An earlier started packet with the same ID
+must remain independently queued until dispatch or cancellation.
+
+The original HTTP start reads next_id and increments it before
+changing either container. Select the overflow policy from the
+actual build setting. A checked overflow must leave all state
+unchanged. An unchecked increment of the maximum value issues the
+maximum ID, followed by a valid zero. The local serial still stops
+at the maximum positive signed 64-bit value in either build.
