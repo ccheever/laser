@@ -97,3 +97,8 @@ Use the same dg_run binding requested above. A complete mapped result
 needs a Diagnostic payload handle, the compiled file identities and
 the matching source map for one session generation. The Contract
 session and the 92-field census aggregate remain open in SEAMS.tsv.
+
+For diagnostic transport above u32::MAX bytes, dg_run needs chunked
+input and output with continuation state for the current record. The
+adapter saturates scratch sizes at the binding's limit. Inputs and
+encoded replies larger than one slice remain unsupported.

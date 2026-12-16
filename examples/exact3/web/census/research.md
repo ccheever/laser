@@ -190,6 +190,23 @@ rejected all 38 explicit faults. Its production source hash matches the
 initial full build. The ten unedited files retain their hash-checked
 335a4d45 results in [prior mutations](oracle/prior-mutations.json).
 
+[Observed] The Rust comparison matched all 237 saved rows and 18 groups
+of one million native comparisons. The eight new groups compare refusal
+construction, field updates, the applied diagnostic, node labels, repeated
+site and hatch messages, compiler refusals and account locations.
+The harness checked each generated wrapper twice, once with a skipped
+call and once after replacing its returned length or status with zero.
+All 16 checks detected the injected fault. These are comparisons against
+the Rust answers and assertions on returned bytes and lengths. The broader
+50-entry call count check independently tests whether each entry ran.
+
+[Observed] The [repeat](oracle/capacity-recheck.json) capped workspace
+growth for each slice at u32::MAX, including the table of u64 elements.
+All comparisons and the 16 controls passed again. The boundary assertions
+exercise capacity arithmetic, without allocating multi-gigabyte buffers.
+The owner's dg_run requires contiguous input and output slices. Inputs
+or encoded records beyond that binding still need a streaming interface.
+
 ## Earlier integrated experiment on 335a4d45
 
 The original evidence and failure logs for this section are in commit

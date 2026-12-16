@@ -20,6 +20,12 @@ fn issue_sample(index: u32) {
 // Each negative run changes just one generated wrapper. The oracle above
 // compares content with an independent Rust result, including all fields.
 fn diagnostic_controls() {
+    let max = u32::MAX as usize;
+    for size in [0, 1, max / 2, max / 2 + 1, max - 1, max] {
+        assert_eq!(bridge::capacity(size), size);
+        assert_eq!(bridge::capacity(size*2), if size > max/2 {max} else {size*2});
+    }
+    println!("diagnostic_capacity ok");
     issue_sample(u32::MAX);
     let mut rejected=0;
     for name in k::PROBES {

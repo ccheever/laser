@@ -81,7 +81,9 @@ The diagnostic owner's runtime is built from ../../diag by its join
 and imported via dg_run by the standalone transport. It applies range,
 expected, actual and fix updates (30, 32, 33 and 36) in the caller's
 scratch space. Its all-ones result requests more capacity. A failed
-attempt publishes no payload. The adapter retains byte buffers and
+attempt publishes no payload. Each scratch length is capped at u32::MAX
+elements, including the wider table. The diagnostic interface still
+requires a single slice for each serialized input and output. The adapter retains byte buffers and
 converts complete records to and from Rust with serde_json. The 404
 publisher still edits the message through a mutable Rust callback.
 Provenance, the selection of active expressions, manifest facts,
@@ -127,9 +129,9 @@ in turn. Each must fail the post-call count check. Package binding
 counts record one successful call per name and test thread. Running a
 case through the mixed library cannot by itself earn a replay row.
 
-The Rust vector harness and diagnostic comparisons have 621 and 121
+The Rust vector harness and diagnostic comparisons have 621 and 127
 lines. The editor probe and benchmark have 27 and 30 lines. Rust adapter
-fragments total 645 lines. The K transport has 5 lines. The Python installer
+fragments total 652 lines. The K transport has 5 lines. The Python installer
 and integration driver have 114 and 198 lines. The assigned runner has
 115, editor and controls 56 each and diagnostic fault injection 28.
 All are scaffolding.
