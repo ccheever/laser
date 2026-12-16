@@ -22,8 +22,9 @@ that only invokes them. No reviewer was requested under the lane fence.
 
 Base 007 text.lsrk supplies Unicode decoding and whitespace. Returning
 triples avoids borrowed record fields. A short workspace asks for retry
-and the caller ignores all unpublished rows. The adapter still formats
-metadata errors and owns Vec capacity. The Rust oracle compares full
+and the caller ignores all unpublished rows. K formats metadata errors and requests storage. It packs retained
+text into a second loan with exact sizes and rebased offsets. The
+adapter projects that output into Rust vectors. The Rust oracle compares full
 metadata on generated strings and on every readable fixture. The three
 build replay uses smaller cases with exact byte comparisons. Concurrent
 development runs once used different ABIs in a shared scratch tree
@@ -67,8 +68,8 @@ K sorts indices with an in-place heap before hashing passing names.
 Empty sets, duplicates, dangling quotes, 140 scalar truncation and
 all seven states have Rust answers. Table rounding inspects binary64
 bits to avoid rounding twice at half tenths. Rust still owns BTreeMap
-entries and their lifetimes, outer loops, area aggregation and the
-actual sort calling the K rank comparator. The native comparison
+entries and their lifetimes, outer loops and the actual sort calling
+the K rank comparator. K merges the seven columns and finds the area. The native comparison
 checks both tables and ledger differences as a stream grows to 512
 items. All four unmodified integration binaries pass. The initial
 as_f64 spelling failed LSR0102, so the code widens high and low u32
@@ -78,8 +79,8 @@ words separately before adding.
 
 K owns tab framing, payload flattening, wrong-worker refusal, Unicode
 debug escaping, metadata error bytes, command choice and the worker
-action after receive. Rust still owns the child, pipes, timeout, task
-assignment and report driver. The committed Unicode range boundaries
+action after receive. K parses options and advances a cursor under a
+host mutex. Rust still owns the child, pipes, timeout and report driver. The committed Unicode range boundaries
 are regenerated from the pinned rustc Debug implementation over every
 scalar and checked before native comparison. The replay tests were
 also executed in Node on a freestanding Wasm build. Generated bindings
@@ -94,8 +95,9 @@ refusal category, limit precedence and unit order. The Rust host still
 contains real code for Oxc, ibex compilation, module graph storage, JS
 values, promise probes and exception introspection. These are partial rows.
 The existing Exact3 js/ibex carrier does not implement Oxc or ibex-vm.
-This runner passes Shape and Value through the trait and borrows the
-returned log. It makes no independent K claim on either dependency.
+The runtime selects the result shape with js/value constants and checks
+the returned log tag with the plan scalar helper. The caller loans the
+actual foreign value and supplies its text. No graph ownership transfers.
 
 ## Engine requests and CLI entry
 
@@ -106,3 +108,99 @@ and failure handling in order. The generated bindings pass slices and
 scalar tags, so shared record imports do not improve this boundary.
 K decides the engine and command. Two Rust main functions forward to
 the same adapter. These tests retain the full Rust engine.
+
+## Integrated comparison and evidence limits
+
+[Observed] The independent Cargo package excludes doctests and unit
+targets. Its four integration files contain 41 cases. The test bodies
+and their bundled sample remain unchanged. The native overlays compare
+the list of passing cases, 482 records per engine, ledger bytes and
+printed reports with elapsed seconds removed. The probe build runs each
+test separately with entry tracing and separately tries targeted default
+returns. A trace proves entry, while a failed negative control also
+shows that the chosen result mattered. Neither demonstrates complete
+ownership. The runner still invokes Rust during execution. No other
+package in the pinned tree depends on it.
+
+The three-build replay contains 365 Rust-derived tests, 26 groups for
+611 selection paths and 27 private cases. These are focused vectors.
+The 41 real integration cases run natively. Oxc and ibex3 do not run
+in Pilot or WebAssembly. The generated native workload compares one
+million inputs per selection, metadata, strict directive, resolution,
+flagged text and worker protocol operation. The driver also checks all
+256 one-byte UTF-8 inputs. There is no replay of the full upstream
+Test262 checkout. Process spawn failure, timeout and cancellation lack
+full differential traces. The K tests exercise the response actions.
+
+The runner uses unchanged base snapshot 007 text, codec, digest,
+fields and number. The latter two satisfy the JS store dependency.
+The plan types and scalar helpers and js/value types and store come
+from the adjacent ports. Only the needed files were copied. Their
+definitions share the joined module. The number file imports fields,
+so the join consumes that exact import after including fields. An
+initial plain concatenation reported `K line 351: imports require a
+native K project or a script entry`. Local helpers in bytes cover byte
+and delimiter scans, whitespace spans, Debug escaping, decimal output
+and short writes. The committed Unicode boundaries derive from rustc.
+Cargo still builds the reference dependencies. K uses base SHA-256
+for the ported content and ledger digests.
+
+## Mutation results
+
+[Observed] The two TSV logs in oracle record development checkpoints.
+The first has 119 sampled edits across all implementation files and
+90 immediate refusals. The Unicode data file had zero candidate edits.
+Of the 29 survivors, 26 are now exercised by copying the modified
+function and its transitive callers on the path to a real test. A
+further guard became t262_after_comment so its u32 limit can be
+tested without a multi-gigabyte input. Two equivalent parser edits
+are explained in mutation-survivors.tsv.
+
+The supplementary sweep has 32 sampled edits and 30 refusals. The
+other two are equivalent at equality or below the rounding threshold.
+An earlier run of the same CLI seeds accepted the short destination
+guard. test_wire_short_flat now refuses it. The recorded sweep is the
+rerun. For example, set T262_FOCUS to cli and use
+`kmutate cli.lsrk --root . --run './check.sh replay' --max 4`
+in a disposable copy with the port environment. The seeds span source
+revisions. They are neither exhaustive nor a measurement of the final
+program's mutation score. The normal check repeats the focused fault
+batch and a separate fixture marker change. It requires the mutated
+tests to execute and fail.
+
+## Harness failures and corrections
+
+[Observed] Cargo test first tried to link the example with no K library
+and reported `error: linking with cc failed: exit status: 1`. The example
+and reference now have separate scratch trees. The first CLI comparison
+then got `FileNotFoundError: [Errno 2] No such file or directory` for
+tests/sample/ledger-ibex3-es2024.txt. The binary still contained the
+previous scratch root. Changing copied file times alone failed again.
+The check cleans this package's release targets between overlays.
+The first tracing assertion, `assert sorted(reached)==cases`, failed
+because two suites define seeded_profile_that_counts_refused_calls_is_refused.
+The collector now keys results by both suite and name and compares the
+full multiset. The original uninstrumented test count was correct.
+
+[Inferred] A persistent K store across host completions and a common
+interface for borrowed VM roots are the largest remaining ownership
+changes. An exported Fn parameter is rejected with LSR0105. An exported
+Arena receives a C declaration and no Rust binding and fails Wasm
+lowering. Caller-provided slices work for retained metadata and
+transient rows. The current integration leaves the public maps, process
+state and VM roots in Rust. No timing conclusion about a full K runner
+is possible from the selector workload.
+
+## Final verification
+
+[Observed] The recorded run in evidence.json used Laser 3214567e49a7
+and rustc 1.100.1. Lean approved 975 of 1,478 CheckIr sites. The other
+503 retain checks. Optimized native, the forced-check sanitizer build,
+Pilot and the separate Node WebAssembly invocation passed 418 tests
+each. All 43 targeted K faults and the fixture edit were refused.
+All 41 native test cases passed on each implementation. Each case
+entered 1 to 39 distinct K bindings in the separate trace build.
+The 32 targeted bypasses each failed their selected test. The sample
+record counts were 482 for ibex3 and 482 for ibex3-es2024 in both
+builds. The mixed implementation retains the ownership gaps listed in
+the README and has no rung 3 claim.

@@ -5,13 +5,13 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build t262.lsrk --release --lean --emit-abi . --static-lib libt262.a",
-    "approved": 755,
-    "residual": 299,
+    "approved": 975,
+    "residual": 503,
     "generated_by": "3214567e49a7"
   },
   "rung2": {
     "command": "laser test tests.lsrk --json",
-    "tests": 415,
+    "tests": 418,
     "paths": 611,
     "harvest": "cargo rustc --offline --locked --release --example harvest -- -L DIR -lstatic=t262",
     "vectors": [
@@ -26,13 +26,18 @@
     ],
     "faults": "laser test faults.lsrk --json",
     "mutations_refused": 1,
+    "committed_cases": {
+      "engine": 265,
+      "vectors": 100,
+      "private": 27
+    },
     "generated_per_entry": 1000000,
-    "faults_rejected": 40
+    "faults_rejected": 43
   },
   "rung3": "no dependent",
   "wasm": {
     "command": "laser build tests.lsrk --release --lean --target=wasm32 -o tests.wasm && node oracle/wasm.js tests.wasm",
-    "passed": 415
+    "passed": 418
   },
   "reference": {
     "command": "cargo test --release --offline --locked -- --test-threads=2",
@@ -62,6 +67,7 @@
       "ibex3-es2024": 482
     },
     "skip_refused": [
+      "retain",
       "parse",
       "opens_strict",
       "judge",
@@ -94,6 +100,50 @@
       "format",
       "on_graph"
     ],
+    "distinct_entries_per_test": {
+      "ibex3_realm::a_graph_rejection_is_classified_by_where_it_arose": 25,
+      "ibex3_realm::a_limit_reached_while_naming_a_thrown_value_traps": 19,
+      "ibex3_realm::a_modules_evaluation_must_settle_before_it_passes": 23,
+      "ibex3_realm::a_refused_builtin_entered_by_any_route_is_outside_the_denominator": 22,
+      "ibex3_realm::a_test_that_calls_a_refused_global_is_outside_the_denominator": 20,
+      "ibex3_realm::a_thrown_value_is_named_only_by_a_callable_constructor": 21,
+      "ibex3_realm::seeded_engine_that_ignores_the_realms_report_is_refused": 20,
+      "ibex3_realm::seeded_profile_that_counts_refused_calls_is_refused": 22,
+      "ibex3_realm::seeded_realm_that_ignores_the_evaluation_is_refused": 20,
+      "ibex3_realm::seeded_unlocked_realm_is_refused_and_the_host_keeps_its_own_call": 19,
+      "ibex3_realm::the_compiler_decides_a_rejection_and_the_front_end_only_places_it": 4,
+      "ibex3_realm::the_intrinsics_are_locked_down_before_the_test_runs": 21,
+      "ibex3_realm::the_realms_report_alone_finds_each_scanned_call": 22,
+      "ibex3_realm::the_tests_own_call_decides_and_naming_a_thrown_value_does_not": 23,
+      "pin::a_changed_byte_or_size_or_file_is_refused": 4,
+      "pin::a_git_file_is_resolved_and_its_commit_required": 5,
+      "rules::a_refused_call_after_the_harness_is_unsupported": 5,
+      "rules::a_relative_specifier_resolves_below_the_root": 1,
+      "rules::a_runtime_negative_passes_only_after_the_harness_loaded": 5,
+      "rules::a_strict_directive_is_found_past_comments": 1,
+      "rules::a_tests_fixtures_are_followed_through_each_fixture": 4,
+      "rules::a_throw_before_the_harness_loaded_is_the_harness": 5,
+      "rules::a_worker_reply_counts_only_for_the_test_it_names": 2,
+      "rules::an_early_error_passes_only_inside_the_tests_own_text": 5,
+      "rules::async_tests_pass_only_on_completion_printed": 5,
+      "rules::metadata_reads_flow_and_block_lists_and_negative": 5,
+      "rules::negative_tests_pass_only_on_their_phase_and_type": 5,
+      "rules::no_run_is_not_a_pass_and_a_dropped_sloppy_run_is_passed_strict": 7,
+      "rules::the_sample_refuses_lines_naming_people_trackers_or_engines": 1,
+      "rules::totals_count_every_state_and_compare_with_a_ledger": 9,
+      "sample_ibex3::ibex3_sample_passes_each_kind_of_test": 32,
+      "sample_ibex3::ibex3_sample_states_match_the_sample_ledger": 39,
+      "sample_ibex3::no_counted_sample_test_fails_on_a_refused_call": 31,
+      "sample_ibex3::only_the_named_files_await_a_missing_fixture": 31,
+      "sample_ibex3::seeded_engine_that_crashes_is_refused": 39,
+      "sample_ibex3::seeded_engine_that_loses_the_error_class_is_refused": 39,
+      "sample_ibex3::seeded_judge_that_accepts_any_negative_type_is_refused": 39,
+      "sample_ibex3::seeded_profile_that_counts_refused_calls_is_refused": 39,
+      "sample_ibex3::seeded_realm_that_ignores_module_evaluation_is_refused": 38,
+      "sample_ibex3::seeded_unlocked_realm_is_refused": 39,
+      "sample_ibex3::the_realm_reports_the_one_refused_builtin_a_sample_harness_enters": 31
+    },
+    "trace_command": "TEST_BINARY NAME --exact --nocapture with T262_TRACE=1",
     "skip_command": "cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP"
   }
 }
