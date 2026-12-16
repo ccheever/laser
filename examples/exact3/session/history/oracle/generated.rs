@@ -209,6 +209,26 @@ fn entry(turn: u64) -> Recorded {
     }
 }
 fn record_case(i: u32, s: &mut u64, raw: &[u8]) {
+    let special = [
+        0,
+        0x8000000000000000,
+        1,
+        0x8000000000000001,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8aaaabbbbcccc,
+        0x7fefffffffffffff,
+    ];
+    let bits = if i < special.len() as u32 {
+        special[i as usize]
+    } else {
+        next(s)
+    };
+    assert_eq!(
+        text(12, bits, 0, "", "", ""),
+        f64::from_bits(bits).to_string(),
+        "case {i} float {bits:016x}"
+    );
     let q = k::ses_why(b"here", raw).unwrap();
     let valid = std::str::from_utf8(raw);
     let expect = valid
@@ -660,6 +680,7 @@ fn main() {
             "ses_history_shown",
             "ses_history_request",
             "ses_history_message",
+            "display_f64",
             "ses_history_restore",
         ] {
             counts.insert(name, iterations);

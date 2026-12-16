@@ -20,6 +20,16 @@ mod probe {
             state
         };
         let mut state = open(include_str!("../tests/scroll/app.contract"));
+        let entry = crate::state::Between::Call {
+            op: Op::TakeRevision,
+            edit: Some("".into()),
+            source: None,
+        };
+        assert_eq!(entry.call(), Some(&Op::TakeRevision));
+        assert_eq!(entry.edit(), Some(""));
+        assert!(state
+            .abandoned_requests(&state.books, 0, &[], "")
+            .is_empty());
         assert_eq!(
             state
                 .layout(&[("products".into(), "width".into())])

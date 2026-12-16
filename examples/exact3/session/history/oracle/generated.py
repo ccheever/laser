@@ -3,6 +3,17 @@ from pathlib import Path
 import json, os, shutil
 
 
+ENTRIES={"ses_why","ses_history_state","ses_history_write","ses_history_shown",
+         "ses_history_request","ses_history_message","ses_history_restore",
+         "ses_history_layout","display_f64","layout_traces","reply_traces","between_traces"}
+
+
+def verify(observed,count):
+    assert set(observed["counts"])==ENTRIES
+    assert all(n==count for n in observed["counts"].values())
+    assert 0<observed["invalid_utf8"]<count and 0<observed["nan_class"]<count
+
+
 def references(ws):
     src=(ws/"session/src/record.rs").read_text()
     def region(a,b):
@@ -58,6 +69,7 @@ def compare(work,ws,run,report,count,focus):
         for key,n in observed["counts"].items():
             assert n==count,key
         assert observed["counts"]
+        if focus=="all": verify(observed,count)
         report["generated"]=observed
         print("Generated",observed,flush=True)
     finally:

@@ -187,6 +187,10 @@ def main():
         import substitute
         substitute.exercise(work,ws,run,report["rung3"],ws/"session/src/record.rs")
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all":
+        import audit
+        audit.audit()
+        print("Stock parity passed",flush=True)
     if mode=="all" and not report["rung3"]["ok"]:
         raise SystemExit(1)
 
