@@ -215,9 +215,13 @@ def stage_references(root):
     # paths. Preserve their directory layout outside the writable crates.
     snapshots = Path(os.environ.get("CE_BASE_SNAPSHOTS", "../../base/snapshot")).resolve()
     exact3 = snapshots.parents[1]
-    for name in ("base", "route", "kernel/schema", "location", "scene", "engine/core-route"):
+    for name in ("base", "route", "kernel/schema", "location", "scene", "engine/core-route",
+                 "plan/observe", "contract/cli/locations"):
         shutil.copytree(exact3 / name, root / name,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
+    for name in ("contract/cli/shared.lsrk", "contract/cli/shared/development.lsrk"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(exact3 / name, root / name)
     return root / "base/snapshot"
 
 
@@ -255,6 +259,15 @@ def group_result(name, code, evidence, prior=None):
             reason = report.get('rung3')
             detail = f' ({reason})' if isinstance(reason, str) else ''
             raise ValueError(f'{name} evidence has no rung results{detail}')
+        if name == 'inspect':
+            # Stock parity alone does not establish a clean integration.
+            three = report['rungs'].get('3')
+            if not isinstance(three, dict) or type(three.get('clean')) is not bool:
+                raise ValueError('inspect did not finish its stock comparison')
+            if report.get('rung3_clean') is not three['clean']:
+                raise ValueError('inconsistent inspect integration result')
+            if not three['clean']:
+                raise ValueError('inspect stock parity still leaves rung 3 blocked')
         if name == 'windows':
             import group_sweeps
             group_sweeps.verify_windows_report(report)
@@ -305,10 +318,11 @@ def group_checks(c, groups, result):
             evidence = c.target / 'ce-publish' / 'evidence.json'
         log = c.scratch / (name + '-check.log')
         cmd = ['bash', 'check.sh']
-        if name == 'windows':
+        if name in ('windows', 'input'):
             import group_sweeps
             try:
-                group_sweeps.stage_windows(path)
+                stage = group_sweeps.stage_input if name == 'input' else group_sweeps.stage_windows
+                stage(path)
             except (AssertionError, OSError, ValueError) as error:
                 result[name] = dict(passed=False, error=str(error))
                 print(name, error, flush=True)
@@ -316,6 +330,8 @@ def group_checks(c, groups, result):
         if name == 'native':
             cmd = [sys.executable, '-B', '../oracle/group_sweeps.py', 'native']
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', CE_BASE_SNAPSHOTS=str(snapshots))
+        if name == 'inspect':
+            env['CE_EVIDENCE'] = str(evidence.resolve())
         if os.getenv('LANE_ROOT'):
             env['BASH_ENV'] = str(Path(os.environ['LANE_ROOT']) / 'lane-env.sh')
         # Different groups may both link a captured Cargo artifact list
@@ -358,6 +374,9 @@ def check(c, full):
         c.build('combined', source)
         result['retained'] = ce_providers.retained(c)
         result['shared'] = shared.probe(c)
+        import adopt
+        result['adopted'] = adopt.check(c.scratch / 'adopted', list(adopt.inputs()))
+        adopt.verify(result['adopted'])
         import shared_sweeps
         result['sweeps'] = shared_sweeps.verify()
         c.run('rustc', '--edition=2021', '-O', 'oracle/threshold.rs', '-o', c.scratch / 'threshold')

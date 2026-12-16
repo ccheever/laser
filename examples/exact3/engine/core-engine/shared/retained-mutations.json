@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "modules": {
+      "covered_slots.lsrk": "e58fe7eb206969ee770e9e1759f5c0ba0b53c6c5d34a129e649d59768259569a",
+      "retained.lsrk": "51428d62bb108083b956f9a583cdeed033215e16b8f6adb9cf112a588e7d4b61",
+      "retained_test.lsrk": "752066c34a3fa868a6685f57502ab0e3608bd72062444619cb180a71b0390e7f",
+      "types.lsrk": "9ff61b644bad74b1e7ab63a940a8d7bc86b75d24a84c3a8e4f6c4a94e10953eb"
+    },
+    "scripts": {
+      "oracle/clock_link.py": "4e9117bc5a65e3bc146b82a5904f18293025154b31605e52db89fd0e9515737e",
+      "oracle/mutation.py": "961114a379fffbd238ce60524c766cd642b5ca8edcdade4073f95cc524c229f4",
+      "oracle/paint_link.py": "889cad178b128a7b80d791366af9d1ca6ff1d2a602e0cae25f28f432646f58e5",
+      "oracle/publication_link.py": "789ad60f4b6afe869b5e917a013f404a79b33f02d1a8147a2becac39caa11709",
+      "oracle/scope_link.py": "1e814e34ff6cbf85eff09afcafdd3c8947b068ecbbfe3755575faf66b889e55a",
+      "oracle/shared.py": "369e0e225dfeae476261c1a2aff91614e0983c13f815dc29b1bc7dc8412132aa",
+      "oracle/shared_sweeps.py": "4d7f04b1cc9969151172ad89d614167dc264738c2e40296ec07701c80091d036",
+      "oracle/wasm_test.js": "2f65fa162af65fb240b021061ade3d2d1ada132f2f506cbacf24b36f3ca80087",
+      "shared/mutations.sh": "f79199023e7bbd0bcab507e4080ce4a6bee1975d41ca0a2f2d16b1debff7969f"
+    }
+  },
+  "prior_audit_sha256": "fe276865077e26cbf8534628ac01de657d3f2d4457dd53ae6e06fafc7a0f0623",
+  "result_sha256": "c422ab3bb734d4b47b08b0b9a655c196eb2c8194271447c245a98a7bbb07d5a5"
+}

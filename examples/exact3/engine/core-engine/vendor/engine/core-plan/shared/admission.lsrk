@@ -1,0 +1,56 @@
+from "types.lsrk" import CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+
+// Steps 1..3 request IntoPlan, Links::admit_linked and require_supported.
+// Only step 4 publishes the pairing. Step 5 returns the provider error.
+pub fn cp_admitted_new(links: u32) -> CpBootCursor:
+	facets no_gc
+	requires links!=0
+	let entry=CpAdmitted(plan: 0, links:, used: 0, settings: 0)
+	return CpBootCursor(entry:, step: 1)
+
+pub fn cp_admitted_answer(edit boot: CpBootCursor, reply, handle: u32) -> u32:
+	facets no_gc
+	if boot.step!=reply or reply<1 or reply>3: return 8
+	var row=boot.entry
+	if handle==0:
+		boot.entry=CpAdmitted(plan: 0, links: 0, used: 0, settings: 0)
+		boot.step=5
+		return 5
+	if reply==1: row.plan=handle
+	if reply==2: row.used=handle
+	if reply==3 and row.used!=handle: return 8
+	boot.entry=row
+	boot.step=reply+1
+	return boot.step
+
+pub fn cp_admitted_set_root_settings(edit boot: CpBootCursor, store: u32) -> bool:
+	facets no_gc
+	if boot.step!=4: return false
+	var row=boot.entry
+	row.settings=store
+	boot.entry=row
+	return true
+
+// The first two requests need the plan and links while they are
+// still private. The public accessors must wait for publication.
+pub fn cp_admitted_member(boot: CpBootCursor, member: u32) -> u32:
+	facets no_gc
+	if boot.step!=4: return 0
+	if member==1: return boot.entry.plan
+	if member==2: return boot.entry.links
+	if member==3: return boot.entry.used
+	if member==4: return boot.entry.settings
+	return 0
+
+// 0 boot, 1 boot_with_facts, 2 boot_with_options, 3 boot_with_kept.
+// The mask selects host facts, explicit split geometry, rooted launch
+// and kept answers. Without an explicit split the caller asks the
+// layout projection for whole pixels and uses an unfolded viewport.
+pub fn cp_admitted_boot(boot: CpBootCursor, entry, offered: u32) -> u32:
+	facets no_gc
+	if boot.step!=4 or entry>3: return 0xffffffff
+	if entry==0: return 0
+	if entry==1: return offered&1
+	if entry==2: return (offered&5)|2
+	return (offered&13)|2

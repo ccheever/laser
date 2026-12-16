@@ -1,0 +1,92 @@
+from "types.lsrk" import CeEngine, CeHostInputs, CeSelection, CeRowPairConfig, CeCapability
+from "shell.lsrk" import ce_shell_new
+from "product.lsrk" import CeHostProduct, CeHostResult, CeHostDoor, ce_product_bind, ce_product_request, ce_product_callback, ce_product_finish, ce_product_take, ce_door_issue, ce_door_resolve, ce_product_close
+
+fn ce_example_host(id: u64) -> CeHostProduct:
+	let shell=ce_shell_new(id:,plan:1,links:2,admitted:3,queue:1,fences:0,receiver:0,epoch:1,window:1,host:1,log:1,timing:1,view:0,calls:1,modules:0,inspection:1)
+	return ce_product_bind(engine:shell,inputs:CeHostInputs(viewport:8,platform:7,column:0),selection:CeSelection(data:1,edits:0,routes:1,select:9,properties:12),pairs:CeRowPairConfig(collect:2))
+
+fn ce_host_ok(request: u64, session: u32) -> CeHostResult:
+	return CeHostResult(request:,session:,diagnostic:0,revision:0,payload:0)
+
+@export_abi
+fn test_ce_live_product() -> bool:
+	var live=ce_example_host(id:1)
+	var old: u32=99
+	if live.engine.links!=2 or live.selection.select!=9 or live.inputs.viewport!=8: return false
+	if ce_product_callback(live:,request:0,measure:true)!=0: return false
+	if ce_product_request(edit live:,op:0,argument:7)!=0 or ce_product_request(edit live:,op:8,argument:7)!=0: return false
+	if ce_product_request(edit live:,op:2,argument:5)!=0 or ce_product_request(edit live:,op:1,argument:0)!=0: return false
+	if ce_product_request(edit live:,op:1,argument:42)!=1: return false
+	if ce_product_request(edit live:,op:1,argument:27)!=0 or live.argument!=42: return false
+	if ce_product_callback(live:,request:1,measure:true)!=7 or ce_product_callback(live:,request:1,measure:false)!=2: return false
+	if ce_product_callback(live:,request:2,measure:true)!=0: return false
+	var r=ce_host_ok(request:1,session:0)
+	if ce_product_finish(edit live:,result:r,edit previous:old): return false
+	r.diagnostic=91
+	r.payload=8
+	if ce_product_finish(edit live:,result:r,edit previous:old): return false
+	r.payload=0
+	if not ce_product_finish(edit live:,result:r,edit previous:old): return false
+	if live.diagnostic!=91 or live.engine.session!=0 or old!=0: return false
+	if ce_product_request(edit live:,op:1,argument:11)!=2: return false
+	r.session=3
+	if ce_product_finish(edit live:,result:r,edit previous:old): return false
+	r.request=2
+	if ce_product_finish(edit live:,result:r,edit previous:old): return false
+	r.diagnostic=0
+	r.revision=8
+	r.payload=10
+	if not ce_product_finish(edit live:,result:r,edit previous:old): return false
+	if ce_product_finish(edit live:,result:r,edit previous:old): return false
+	if live.engine.session!=3 or live.engine.url!=11 or live.generation!=2 or live.diagnostic!=0: return false
+	if ce_product_request(edit live:,op:3,argument:0)!=0 or ce_product_close(edit live:)!=0: return false
+	if ce_product_take(edit live:,generation:1,revision:8)!=0 or ce_product_take(edit live:,generation:2,revision:9)!=0: return false
+	if ce_product_take(edit live:,generation:2,revision:8)!=10 or ce_product_take(edit live:,generation:2,revision:8)!=0: return false
+	for op in 2..<8:
+		if op==2 or op==4 or op==6:
+			if ce_product_request(edit live:,op:,argument:0)!=0: return false
+		let token=ce_product_request(edit live:,op:,argument:op)
+		if token!=as_u64(op)+1 or live.op!=op: return false
+		r.request=token
+		r.session=4
+		r.revision+=1
+		if ce_product_finish(edit live:,result:r,edit previous:old): return false
+		r.session=3
+		r.revision-=1
+		if ce_product_finish(edit live:,result:r,edit previous:old): return false
+		r.revision+=1
+		if not ce_product_finish(edit live:,result:r,edit previous:old): return false
+		if ce_product_take(edit live:,generation:2,revision:r.revision)!=10: return false
+	if ce_product_request(edit live:,op:1,argument:63)!=9: return false
+	if not ce_product_finish(edit live:,result:ce_host_ok(request:9,session:7),edit previous:old): return false
+	if old!=3 or live.generation!=9 or live.revision!=0: return false
+	if ce_product_request(edit live:,op:4,argument:91)!=10: return false
+	if ce_product_close(edit live:)!=7 or ce_product_close(edit live:)!=0: return false
+	if ce_product_finish(edit live:,result:ce_host_ok(request:10,session:7),edit previous:old): return false
+	return live.inputs.platform==0 and live.pairs.collect==0 and ce_product_request(edit live:,op:1,argument:11)==0
+
+@export_abi
+fn test_ce_product_identities() -> bool:
+	var live=ce_example_host(id:8)
+	var doors: Arena[CeHostDoor]=arena_new(0)
+	let capability=CeCapability(record:5,info:9,stamp:0)
+	if ce_door_issue(live:,edit doors:,capability:)!=0: return false
+	var old: u32=0
+	let load=ce_product_request(edit live:,op:1,argument:7)
+	if not ce_product_finish(edit live:,result:ce_host_ok(request:load,session:3),edit previous:old): return false
+	if ce_door_issue(live:,edit doors:,capability:CeCapability(record:0,info:9,stamp:1))!=0: return false
+	if ce_door_issue(live:,edit doors:,capability:CeCapability(record:5,info:0,stamp:1))!=0: return false
+	for i in 0..<3:
+		if ce_door_issue(live:,edit doors:,capability:)!=i+1: return false
+	if ce_door_resolve(live:,edit doors:,id:0,op:1)!=0 or ce_door_resolve(live:,edit doors:,id:4,op:2)!=0: return false
+	if ce_door_resolve(live:,edit doors:,id:1,op:0)!=0 or ce_door_resolve(live:,edit doors:,id:1,op:4)!=0: return false
+	if ce_door_resolve(live:ce_example_host(id:7),edit doors:,id:1,op:3)!=0: return false
+	if ce_door_resolve(live:,edit doors:,id:1,op:1)!=5 or ce_door_resolve(live:,edit doors:,id:1,op:2)!=5: return false
+	if ce_door_resolve(live:,edit doors:,id:1,op:2)!=0 or doors.at(0).state!=2: return false
+	let next=ce_product_request(edit live:,op:1,argument:4)
+	if not ce_product_finish(edit live:,result:ce_host_ok(request:next,session:4),edit previous:old): return false
+	if ce_door_resolve(live:,edit doors:,id:2,op:2)!=0 or ce_door_resolve(live:,edit doors:,id:2,op:3)!=5: return false
+	if ce_door_resolve(live:,edit doors:,id:2,op:1)!=0 or doors.at(1).state!=3: return false
+	if ce_product_close(edit live:)!=4 or ce_door_issue(live:,edit doors:,capability:)!=0: return false
+	return ce_door_resolve(live:,edit doors:,id:3,op:3)==5 and ce_door_resolve(live:,edit doors:,id:3,op:3)==0

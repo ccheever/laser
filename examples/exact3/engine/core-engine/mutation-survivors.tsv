@@ -28,3 +28,4 @@ shared/commands.lsrk	64	n==0	false	With no acknowledged rows, subtracting zero p
 shared/canvas_store.lsrk	66	roots.len<count	true	The reserve loop runs from roots.len up to but excluding count. If enough rows exist its range is empty. The same prefix is then copied.
 shared/canvas_store.lsrk	66	<	<=	At equality the reserve range starts at count and stops before count. Both paths reuse exactly the occupied rows.
 shared/loans.lsrk	67	<	<=	At the byte comparison both words still have data. The loop already consumed their equal prefix, so the two bytes are distinct.
+shared/retained.lsrk	21	<	<=	At the byte comparison the loop has consumed all equal bytes and both strings still have data. The two bytes differ. Changing the separate key length check on this line traps on the empty key in test_ce_page_rank.

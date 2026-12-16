@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/app_windows.lsrk	11	1	<	<=	refused	2	while i<rows.len and rows.at(i).session<session: i+=1
+shared/app_windows.lsrk	11	1	<	<=	refused	2	while i<rows.len and rows.at(i).session<session: i+=1
+shared/app_windows.lsrk	20	1	pos<rows.len and rows.at(pos).session==session	true	refused	2	if pos<rows.len and rows.at(pos).session==session:
+shared/app_windows.lsrk	20	1	and	or	refused	2	if pos<rows.len and rows.at(pos).session==session:
+shared/app_windows.lsrk	20	1	<	<=	refused	2	if pos<rows.len and rows.at(pos).session==session:
+shared/app_windows.lsrk	27	1	not rows.push(next)	true	refused	2	if not rows.push(next):
+shared/app_windows.lsrk	30	1	>	>=	refused	2	while end>pos:
+shared/app_windows.lsrk	39	1	!=	==	refused	2	if pos==rows.len or rows.at(pos).session!=session: return false
+shared/app_windows.lsrk	43	1	true	false	refused	2	return true
+shared/app_windows.lsrk	46	1	id==0 or id>wakes.len	true	refused	2	if id==0 or id>wakes.len: return 0
+shared/app_windows.lsrk	46	1	>	>=	refused	2	if id==0 or id>wakes.len: return 0
+shared/app_windows.lsrk	53	1	==	!=	refused	2	if target==0: return false
+shared/app_windows.lsrk	53	1	target==0	false	refused	2	if target==0: return false
+shared/app_windows.lsrk	56	1	==	!=	refused	2	if row.target_id==target and ce_app_wake(wakes:,id:row.waker)!=0:
+shared/app_windows.lsrk	56	1	row.target_id==target and ce_app_wake(wakes:,id:row.waker)!=0	true	refused	2	if row.target_id==target and ce_app_wake(wakes:,id:row.waker)!=0:
+shared/app_windows.lsrk	56	1	and	or	refused	2	if row.target_id==target and ce_app_wake(wakes:,id:row.waker)!=0:
+shared/app_windows.lsrk	58	1	true	false	refused	2	return true
+shared/app_windows.lsrk	65	1	or	and	refused	2	if pos==rows.len or rows.at(pos).session!=session or rows.at(pos).waker!=id: return 0
+shared/app_windows.lsrk	65	1	pos==rows.len or rows.at(pos).session!=session or rows.at(pos).waker!=id	false	refused	2	if pos==rows.len or rows.at(pos).session!=session or rows.at(pos).waker!=id: return 0
+shared/app_windows.lsrk	65	1	pos==rows.len or rows.at(pos).session!=session or rows.at(pos).waker!=id	true	refused	2	if pos==rows.len or rows.at(pos).session!=session or rows.at(pos).waker!=id: return 0
+shared/app_windows.lsrk	76	1	app.auth_epoch!=18446744073709551615	false	refused	2	if app.auth_epoch!=18446744073709551615: app.auth_epoch+=1
+shared/app_windows.lsrk	83	1	ids.len<rows.len	true	refused	2	if ids.len<rows.len: return 4294967295
+shared/app_windows.lsrk	87	1	and	or	refused	2	if row.session!=origin and ce_app_wake(wakes:,id:row.waker)!=0:
+shared/app_windows.lsrk	87	1	!=	==	refused	2	if row.session!=origin and ce_app_wake(wakes:,id:row.waker)!=0:
+shared/app_windows.lsrk	87	1	row.session!=origin and ce_app_wake(wakes:,id:row.waker)!=0	true	refused	2	if row.session!=origin and ce_app_wake(wakes:,id:row.waker)!=0:
+shared/app_windows.lsrk	95	1	or	and	refused	2	if snapshot.schema_version!=1 or snapshot.plan_route_digest!=digest: return 0
+shared/app_windows.lsrk	95	1	!=	==	refused	2	if snapshot.schema_version!=1 or snapshot.plan_route_digest!=digest: return 0
+shared/app_windows.lsrk	96	1	!=	==	refused	2	if snapshot.auth_epoch!=app.auth_epoch: return 0
+shared/app_windows.lsrk	96	1	snapshot.auth_epoch!=app.auth_epoch	true	refused	2	if snapshot.auth_epoch!=app.auth_epoch: return 0
+shared/app_windows.lsrk	107	1	or	and	refused	2	if item.open_window>1 or item.flag>1: return false
+shared/app_windows.lsrk	107	1	>	>=	refused	2	if item.open_window>1 or item.flag>1: return false
+shared/app_windows.lsrk	108	1	and	or	refused	1	if item.open_window==1 and item.url==0: return false
+shared/app_windows.lsrk	108	1	false	true	refused	2	if item.open_window==1 and item.url==0: return false
+shared/app_windows.lsrk	108	1	item.open_window==1 and item.url==0	true	refused	2	if item.open_window==1 and item.url==0: return false
+shared/app_windows.lsrk	112	1	cursor>=intents.len	true	refused	2	if cursor>=intents.len: return false
+shared/app_windows.lsrk	112	1	false	true	refused	2	if cursor>=intents.len: return false
+shared/app_windows.lsrk	115	1	true	false	refused	2	return true
+shared/app_windows.lsrk	120	1	==	!=	refused	2	if command.tag!=share_tag or command.payload==0 or command.payload>shares.len: return false
+shared/app_windows.lsrk	120	1	command.tag!=share_tag or command.payload==0 or command.payload>shares.len	false	refused	2	if command.tag!=share_tag or command.payload==0 or command.payload>shares.len: return false
+shared/app_windows.lsrk	120	1	or	and	refused	5	if command.tag!=share_tag or command.payload==0 or command.payload>shares.len: return false

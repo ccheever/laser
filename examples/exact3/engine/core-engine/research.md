@@ -1668,3 +1668,65 @@ zero. In the combined adapter the copied function also accepts
 &mut OriginTurns. This preserves the journal's live prefix across
 ordinary and timed writes. The clock driver separately indexes the
 new suffix. The dependent passed all 41 tests after the change.
+
+## Retained owner trials at 2eb275736a
+
+[observed] The caller-lent slice and owner arena use the same
+CeCoveredSlots. The latter can look up a key by binary search without
+first copying the live prefix into a scratch slice. The generation
+occupies the high half of the key. Numeric u64 order alone would put
+slot one before slot zero of the next generation. The new provider
+compares low words first. Removal shifts only the suffix. Replacement
+compares both ordered prefixes, publishes each difference into the
+original caller grants and writes the new prefix into reserved words.
+
+In a scratch copy of publish/oracle/run.py's source_code() output I
+substituted the three shared arena calls for the old slice calls and
+removed the three loops copying out and the two loops copying back.
+I kept the old scratch length checks so all short-grant assertions
+still applied. The original 238 tests, including both new header
+tests, passed on optimized native, ASan/UBSan, Pilot and Wasm. The
+CePublishView archive built. The trial does not change the group's
+published owner or measure a speedup.
+
+[observed] The previous byte-arena lookup returned a handle too early
+to accumulate a rank over more than one page. ce_drawer_page_rank
+counts each page's strictly smaller entries and carries an equality
+bit until the final page. The shared tests cover both pages containing
+the same name, earlier-page matches, strict prefixes and invalid
+spans. In drawing/oracle/owners.py's staged ledger test I replaced
+ce_drawing_rank with the new sibling import. All nine cases passed
+on the three arms and Wasm. The native CeDrawLedger archive also
+built with the function body joined as for ce_drawer_add.
+
+[observed] The new shared module rejected 39 of 40 sampled changes
+at the fast Wasm stage. The survivor on line 21 changes the comparison
+of the first unequal bytes. Changing the separate length guard on
+that line instead produced a bounds trap for an empty key. The sweep
+receipt identifies the exact sibling graph and scripts. The aggregate
+verifies the existing Input manifests separately. I tested rejection
+of nine changes to source, scripts, manifests, tests and saved evidence.
+
+## Imported K at 6af607bf61
+
+[observed] The lead verified 34 provider files byte for byte against
+their owners and pinned the generated kernel/style/api.lsrk separately.
+The original generation failed with AssertionError on storage. In
+a scratch copy of kernel/style I restored only storage/coverage.csv
+from 0949981a2e^, which lists the 12 assigned paths, then ran the
+unchanged shared/vendor.py with tree value variables theme projection.
+All production sources came from the merged head. The ledger only
+provides the path list. No upstream or group file was changed.
+
+The staged K imports in shared/adopt use the original modules, including
+the evaluator's reply continuation and trap and the kernel's transactional
+graph. An initial assertion expected two reads of one token. The kernel
+deduplicates repeated names even when the first lookup missed. The
+test checks the miss and hit separately and requires a one-name span.
+The Wasm module exports two more tests from eval.lsrk than the native
+consumer root. The runner checks the exact set and executes both.
+
+The imported modules replace requests for independent value, binding,
+code, scope, tree, mask, token, settings and data read operations.
+Live session ownership and property patch resolution still require
+owner completions. No producer coverage is inferred from import tests.

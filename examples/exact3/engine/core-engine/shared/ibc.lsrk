@@ -1,0 +1,125 @@
+// The JS provider owns bytecode, VM and paused invocation handles. Engine
+// owns the ordered issue, resume and release operations and reply loans.
+pub record CeIbexAppCarrier:
+	plan: u32
+	ibc: u32
+	config: u32
+	vm: u32
+	diagnostic: u32
+	phase: u32
+
+// 0 absent, 1 open, 2 ready, 3 diagnostic, 4 closed.
+pub fn ce_ibc_open(plan, ibc, config: u32, length: u64, required: bool) -> CeIbexAppCarrier:
+	var c=CeIbexAppCarrier(plan:,ibc:,config:,vm:0,diagnostic:0,phase:1)
+	if ibc==0:
+		c.phase=0
+		if required:
+			c.phase=3
+			c.diagnostic=1
+	else if length==0:
+		c.phase=3
+		c.diagnostic=2
+	return c
+
+pub fn ce_ibc_opened(edit carrier: CeIbexAppCarrier, vm, diagnostic: u32) -> bool:
+	if carrier.phase!=1 or (vm==0)==(diagnostic==0): return false
+	carrier.vm=vm
+	carrier.diagnostic=diagnostic
+	if vm==0: carrier.phase=3
+	else: carrier.phase=2
+	return true
+
+pub record CeLocalCall:
+	carrier: u32
+	door: u32
+	source: u32
+	args: u32
+	invocation: u32
+	step: u64
+	op: u32
+	inner: u64
+	reply: u32
+
+pub record CeLocalRequest:
+	call: u32
+	inner: u64
+	package: u32
+	operation: u32
+	args: u32
+	live: u32
+
+// 1 start_local_call, 2 waiting, 3 complete inner request, 4 take reply,
+// 5 consumed. IDs stay stable until the carrier drops its entire arena.
+pub fn ce_ibc_start(carrier: CeIbexAppCarrier, edit calls: Arena[CeLocalCall], door, source, args: u32) -> u32:
+	if carrier.phase!=2 or door==0 or source==0: return 0
+	if not calls.push(CeLocalCall(carrier:carrier.vm,door:,source:,args:,invocation:0,step:1,op:1,inner:0,reply:0)): return 0
+	return calls.len
+
+// Exactly one of a paused invocation and a final reply is returned.
+pub fn ce_ibc_advanced(edit calls: Arena[CeLocalCall], id: u32, step: u64, invocation, reply: u32) -> bool:
+	if id==0 or id>calls.len or (invocation==0)==(reply==0): return false
+	var row=calls.at(id-1)
+	if step!=row.step or (row.op!=1 and row.op!=3): return false
+	if row.op==3 and invocation!=0 and invocation!=row.invocation: return false
+	row.invocation=invocation
+	row.reply=reply
+	row.op=2
+	if reply!=0: row.op=4
+	calls[id-1]=row
+	return true
+
+// The same inner ID on two paused invocations is two separate requests.
+pub fn ce_ibc_issue(calls: Arena[CeLocalCall], edit requests: Arena[CeLocalRequest], id: u32, inner: u64, package, operation, args: u32) -> u32:
+	facets fuel
+	if id==0 or id>calls.len or calls.at(id-1).op!=2: return 0
+	for i in 0..<requests.len:
+		let row=requests.at(i)
+		if row.call==id and row.inner==inner and row.live!=0: return 0
+	if not requests.push(CeLocalRequest(call:id,inner:,package:,operation:,args:,live:1)): return 0
+	return requests.len
+
+// Consume the external ticket before the admission outcome. Only its
+// matching live invocation may run. A rejected request leaves no replay.
+pub fn ce_ibc_resume(edit calls: Arena[CeLocalCall], edit requests: Arena[CeLocalRequest], ticket: u32, inner: u64, result: u32, admitted: bool) -> u32:
+	if ticket==0 or ticket>requests.len: return 0
+	var request=requests.at(ticket-1)
+	if request.live==0 or request.inner!=inner or request.call==0 or request.call>calls.len: return 0
+	var row=calls.at(request.call-1)
+	if row.op!=2 or row.step==18446744073709551615: return 0
+	request.live=0
+	requests[ticket-1]=request
+	if not admitted: return 0
+	row.inner=inner
+	row.reply=result
+	row.step+=1
+	row.op=3
+	calls[request.call-1]=row
+	return request.call
+
+// Take the reply, or explicitly drop a paused script. Drop returns the
+// invocation to release. Only the matching capability owner can take it.
+pub fn ce_ibc_take(edit calls: Arena[CeLocalCall], id, door: u32, drop: bool) -> u32:
+	if id==0 or id>calls.len: return 0
+	var row=calls.at(id-1)
+	if row.door!=door: return 0
+	var result=row.reply
+	if drop:
+		if row.op!=2: return 0
+		result=row.invocation
+	else if row.op!=4: return 0
+	row.op=5
+	row.reply=0
+	row.invocation=0
+	calls[id-1]=row
+	return result
+
+pub fn ce_ibc_close(edit carrier: CeIbexAppCarrier, calls: Arena[CeLocalCall]) -> u32:
+	facets fuel
+	if carrier.phase!=2: return 0
+	for i in 0..<calls.len:
+		let row=calls.at(i)
+		if row.carrier==carrier.vm and row.op!=5: return 0
+	let vm=carrier.vm
+	carrier.vm=0
+	carrier.phase=4
+	return vm

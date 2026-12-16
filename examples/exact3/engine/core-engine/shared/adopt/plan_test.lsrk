@@ -1,0 +1,50 @@
+from "records.lsrk" import PlanBytes, PlanTable, PlanRange, PlanCode, PlanText, PlanBindingsRow, PlanBindingKind, PlanValuesSlot, PlanValue
+from "tables.lsrk" import plan_bindings_new, plan_bindings_append, plan_bindings_read
+from "plan.lsrk" import plan_str, plan_code_checked
+from "values.lsrk" import plan_value_str, plan_value_retain, plan_value_release, plan_value_eq, plan_value_text, plan_value_text_len, plan_value_str_strong_count, plan_value_list, plan_items_as_slice, plan_value_to_bytes
+from "frames.lsrk" import CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_put, ce_frame_lookup
+
+@export_abi
+fn test_ce_lexical_plan() -> bool:
+	var frames: Arena[CeDevFrame]=arena_new(0)
+	var bindings: Arena[CeFrameBinding]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var values: Arena[PlanValue]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let text=plan_value_str(edit slots:,edit cells:,s:b"component row key")
+	if not values.push(text): return false
+	let frame=CeDevFrame(tag:3,prev:0,region:1,position:0,value:0,key_text:0,key_value:0,def_id:1,slot:0,caller:0,bindings:0)
+	if ce_frame_push(edit frames:,item:frame)!=1: return false
+	var old: u32=0
+	if not plan_value_retain(edit slots:,v:text): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:6,key:0,payload:1,edit old:): return false
+	let at=ce_frame_lookup(edit frames:,edit bindings:,leaf:1,kind:6,key:0)
+	if at!=1 or old!=0: return false
+	let held=values.at(at-1)
+	if plan_value_str_strong_count(slots:,v:held)!=2: return false
+	if plan_value_text_len(slots:,v:held)!=17 or plan_value_text(slots:,cells:,v:held,i:16)!=121: return false
+	let list=plan_value_list(edit slots:,edit cells:,src:values)
+	let range=plan_items_as_slice(slots:,v:list)
+	if range.len!=1 or not plan_value_eq(slots:,cells:,a:held,b:cells.at(range.start)): return false
+	if not plan_value_to_bytes(slots:,cells:,v:list,edit dst:bytes) or bytes.len==0: return false
+	if not plan_value_release(edit slots:,cells:,v:list): return false
+	if not plan_value_release(edit slots:,cells:,v:held): return false
+	if plan_value_str_strong_count(slots:,v:text)!=1: return false
+	return plan_value_release(edit slots:,cells:,v:text)
+
+@export_abi
+fn test_ce_plan_bindings() -> bool:
+	var table=plan_bindings_new()
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	let data=b"!row"
+	if not spans.push(PlanText(offset:1,len:3,lent:true)): return false
+	let code=b"\x03\x28"
+	let row=PlanBindingsRow(kind:PlanBindingKind(wire:1),id:0,expr:PlanCode(offset:0,len:2),written:true)
+	if not plan_bindings_append(edit t:table,edit cells:,data:,value:row,limit:4294967295): return false
+	let binding=plan_bindings_read(t:table,cells:,data:,id:0)
+	if not binding.written or not plan_code_checked(code:,span:binding.expr): return false
+	if plan_code_checked(code:code.take(1),span:binding.expr): return false
+	let word=plan_str(spans:,id:binding.id)
+	return word.lent and word.len==3 and data[word.offset]==114 and plan_str(spans:,id:1).len==0

@@ -22,3 +22,7 @@ facts_update.lsrk
 web.lsrk
 loans.lsrk
 covered_slots.lsrk
+retained.lsrk
+product.lsrk
+ibc.lsrk
+app_windows.lsrk

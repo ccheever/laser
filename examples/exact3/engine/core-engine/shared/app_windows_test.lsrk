@@ -1,0 +1,78 @@
+from "types.lsrk" import CeExactApp, CeWindowWaker, CeWindowRegistration, CeNavSnapshot, CeShareRequest, CeHostCommand
+from "app_windows.lsrk" import CeAppIntent, ce_app_create, ce_app_attach, ce_app_target, ce_app_wake, ce_app_find, ce_app_release, ce_app_fence, ce_app_collect, ce_app_restore, ce_app_send, ce_app_pop, ce_app_share
+
+@export_abi
+fn test_ce_app_holds() -> bool:
+	var rows: Arena[CeWindowRegistration]=arena_new(0)
+	var wakes: Arena[CeWindowWaker]=arena_new(0)
+	var ids: FixedArray[u32,3]=fixed_new()
+	var sid: u64=77
+	if ce_app_attach(edit rows:,edit wakes:,session:0,target:1,callback:0)!=0: return false
+	if ce_app_attach(edit rows:,edit wakes:,session:5,target:1,callback:2)!=1: return false
+	if ce_app_attach(edit rows:,edit wakes:,session:0,target:1,callback:3)!=2: return false
+	if ce_app_attach(edit rows:,edit wakes:,session:2,target:3,callback:4)!=3: return false
+	if rows.len!=3 or rows.at(0).session!=0 or rows.at(2).session!=5: return false
+	if ce_app_find(rows:,wakes:,target:0,edit session:sid) or sid!=77: return false
+	if not ce_app_find(rows:,wakes:,target:1,edit session:sid) or sid!=0: return false
+	if ce_app_target(edit rows:,session:1,target:3) or ce_app_target(edit rows:,session:6,target:1): return false
+	if not ce_app_target(edit rows:,session:0,target:0): return false
+	if ce_app_find(rows:,wakes:,target:0,edit session:sid): return false
+	if not ce_app_find(rows:,wakes:,target:1,edit session:sid) or sid!=5: return false
+	if ce_app_collect(rows:,wakes:,origin:2,edit ids:ids.as_mut_slice().take_mut(2))!=4294967295: return false
+	if ce_app_collect(rows:,wakes:,origin:2,edit ids:ids.as_mut_slice())!=2 or ids[0]!=2 or ids[1]!=1: return false
+	if ce_app_attach(edit rows:,edit wakes:,session:0,target:1,callback:9)!=4 or rows.len!=3: return false
+	if ce_app_wake(wakes:,id:ids[0])!=0 or ce_app_wake(wakes:,id:ids[1])!=2: return false
+	if ce_app_wake(wakes:,id:0)!=0 or ce_app_wake(wakes:,id:5)!=0 or ce_app_wake(wakes:,id:4)!=9: return false
+	if ce_app_release(edit rows:,edit wakes:,session:0,id:2)!=0 or ce_app_release(edit rows:,edit wakes:,session:1,id:3)!=0: return false
+	if ce_app_release(edit rows:,edit wakes:,session:0,id:4)!=9 or ce_app_wake(wakes:,id:4)!=0: return false
+	if rows.len!=2 or rows.at(0).session!=2 or rows.at(1).session!=5: return false
+	if ce_app_release(edit rows:,edit wakes:,session:5,id:1)!=2 or ce_app_release(edit rows:,edit wakes:,session:5,id:1)!=0: return false
+	if ce_app_find(rows:,wakes:,target:1,edit session:sid): return false
+	return ce_app_release(edit rows:,edit wakes:,session:2,id:3)==4 and rows.len==0
+
+@export_abi
+fn test_ce_app_envelope() -> bool:
+	var app=ce_app_create(plan:3,slash:2,windows:1)
+	if app.plan!=3 or app.fence_url!=2 or app.auth_epoch!=0 or app.windows!=1: return false
+	var snap=CeNavSnapshot(schema_version:1,plan_route_digest:77,auth_epoch:0,router:4)
+	if ce_app_restore(app:,snapshot:snap,digest:77)!=4 or ce_app_restore(app:,snapshot:snap,digest:76)!=0: return false
+	snap.schema_version=2
+	if ce_app_restore(app:,snapshot:snap,digest:77)!=0: return false
+	snap.schema_version=1
+	if ce_app_fence(edit app:,url:11)!=1 or app.fence_url!=11: return false
+	if ce_app_restore(app:,snapshot:snap,digest:77)!=0: return false
+	app.auth_epoch=18446744073709551615
+	return ce_app_fence(edit app:,url:12)==18446744073709551615 and app.fence_url==12
+
+@export_abi
+fn test_ce_app_messages() -> bool:
+	var intents: Arena[CeAppIntent]=arena_new(0)
+	var item=CeAppIntent(open_window:1,url:0,target:3,flag:1,issued_epoch:8)
+	var cursor: u32=0
+	if ce_app_send(edit intents:,item:) or ce_app_pop(intents:,edit cursor:,edit item:): return false
+	item.url=4
+	if not ce_app_send(edit intents:,item:): return false
+	item.open_window=0
+	item.url=0
+	item.issued_epoch=9
+	if not ce_app_send(edit intents:,item:): return false
+	item.flag=2
+	if ce_app_send(edit intents:,item:): return false
+	item.flag=0
+	item.open_window=2
+	if ce_app_send(edit intents:,item:): return false
+	if not ce_app_pop(intents:,edit cursor:,edit item:) or item.issued_epoch!=8 or item.url!=4: return false
+	if not ce_app_pop(intents:,edit cursor:,edit item:) or item.issued_epoch!=9 or item.open_window!=0: return false
+	if ce_app_pop(intents:,edit cursor:,edit item:): return false
+	var shares: Arena[CeShareRequest]=arena_new(0)
+	var share=CeShareRequest(origin:0,present:1,title:3,text:4,url:5,pictures:11)
+	if not shares.push(share): return false
+	share.pictures=0
+	var command=CeHostCommand(tag:2,target:0,payload:1)
+	if ce_app_share(command:,share_tag:3,shares:,edit item:share): return false
+	command.payload=0
+	if ce_app_share(command:,share_tag:2,shares:,edit item:share): return false
+	command.payload=2
+	if ce_app_share(command:,share_tag:2,shares:,edit item:share) or share.pictures!=0: return false
+	command.payload=1
+	return ce_app_share(command:,share_tag:2,shares:,edit item:share) and share.pictures==11

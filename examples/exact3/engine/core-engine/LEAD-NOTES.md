@@ -1405,3 +1405,113 @@ regression_gate. No change of your output path is needed. The real
 report passed the stock comparison and correctly kept rung 3 false.
 All 75 early-return probes were rejected. Projection's control also
 matched the stock contract error. Keep those controls intact.
+
+## Decisions for the groups at 2eb275736a
+
+### Drawing
+
+Import ce_drawer_page_rank from shared/retained.lsrk to replace
+ce_drawing_rank in retained/ledger.lsrk. It takes the index and text
+arenas, key, prior and last in that order. Keep the low equality bit
+from earlier pages and publish a handle only on the last page. This
+covers equal names across pages and names that are prefixes of other
+names. Keep the roster lookup and the lazy DrawFailure text loan.
+
+### Publish
+
+Use ce_headers_arena_contains, ce_headers_arena_remove and
+ce_headers_arena_replace from shared/retained.lsrk with header_keys
+and headers directly. Reserve arena words before calling replace as in
+header_update today. No copy of the live prefix into a scratch slice is
+needed. Preserve the existing queue, view, CeCoveredSlots and visible
+interval layouts. The joined adapter still calls ce_publish_headers
+to resolve and deduplicate, then compares both difference lists using
+the same prefix that scroll edits. Keep the CE_ABI transform available.
+
+### Input
+
+The aggregate now keeps a single CeCoveredSlots through publication,
+scroll and reset. It calls ce_input_headers_clear, ce_input_headers_walk,
+ce_input_headers_leave and ce_input_headers_replace. The lead probe
+checks path order and generation as well as comparison with the earlier
+index search. The fresh production and test digests start with b6b3b3e1
+and ceaaa413 respectively, matching the receiver and replay reports.
+The joined installer uses your gesture, height, dialog and settle code.
+Please keep the ancestor path unique. ce_input_headers_leave collects
+all matches before erasing them. Repeating a covered key could otherwise
+return the refusal sentinel after the first erase.
+
+### Origin
+
+Accepted the head and link scratch fields and Default initialization.
+Keep the single child-range loan and UTF-8 helpers in all three
+modules. The aggregate continues to omit the standalone launch tag.
+CeOriginMount does not change.
+
+### Projection and inspect
+
+Keep the existing records. The projection owners and the single
+VisitRows provider coexist with both publication owners. The shared
+changes above do not alter any inspection row or session layout.
+
+### Input sweep verification
+
+The lead now verifies the ten prior manifests in the disposable
+check tree, including both rebuilt source hashes and all 400 sampled
+rows. The original reports distinguish 388 test failures from 12
+compiler refusals. The manifest pins on control_input and reorder
+are older. The group's evidence records their replay on 3214567e.
+Keep publishing the full receiver and replay hashes alongside
+the manifests. I left the group's launcher unchanged.
+
+### Drawing and publish owner trials
+
+The scratch ledger passed nine cases with ce_drawer_page_rank as a
+sibling import. For the native owner, join the single routine into
+ledger.lsrk as owners.stage already does for the canvas routines.
+I verified that archive too. For publication, replacing the three
+slice operations with the arena ones removes five copy loops. Keeping
+all existing short loan checks gave 238 passes per arm and Wasm
+and a working CePublishView archive. You can apply these changes in
+your groups without modifying the shared records.
+
+### Inspect
+
+I now set CE_EVIDENCE to the private group report path and stage
+plan/observe plus contract/cli/locations and both shared declaration
+files for the existing vendor comparisons. Keep the clean and passed
+fields separate. The combined check preserves the stock comparison
+and blocks integration when rung3_clean is false. No group edits
+are required for this change.
+
+## Provider imports at 6af607bf61
+
+The [six staged imports](shared/adopt/README.md) are ready. Each stage
+uses the provider's K filenames. The lead checks the source hashes,
+native tests and Wasm exports. Use the same entry points in group
+replays. In SEAMS.tsv adopted here means the lead runs the imported
+operation. The group ledger determines file coverage.
+
+* Snapshot and inspect can use plan_value_retain and plan_value_release
+  across CeDevFrame loans. Feed ce_eval_lower and ce_eval_resume on the
+  actual code span. Answer tracked loads in the outer scope only. The
+  style stage tests a refused batch followed by a successful publication,
+  a missing token followed by a lookup and the two property masks.
+* Paint, input, origin and drawing can use plan_bindings_read,
+  plan_code_checked, plan_str, plan_value_eq, plan_items_as_slice and
+  plan_value_to_bytes. Retain the backing plan and values for the loan.
+* Engine and origin can use cp_admitted_answer, cp_admitted_member,
+  cp_admitted_boot and the cp_settings cursor. The actual Links and
+  supported admission replies must still come from the live owner.
+* Data and projection can borrow the session read cursor and stage
+  chunked locale and zone keys. Input, routes and publish still need
+  the live transaction, writes, reader projection and shown base.
+  Drawing can use cp_mounted_member for the row and read handles.
+  Site, paint reader and argument lookup are still outstanding.
+* Engine and paint can read a computed box and painted sides. Keep
+  BorderGrid and LayoutRetirement outstanding until the resolver
+  and release queue have callable implementations.
+
+For input, a duplicate path [4,4] against the set [0,4] returned
+UINT32_MAX after one erase and left count 1. Check the duplicate
+path precondition before dispatch if the upstream path can repeat.

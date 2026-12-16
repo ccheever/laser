@@ -1,0 +1,44 @@
+from "types.lsrk" import CpAdmitted, CpMountedRegion
+from "admission_types.lsrk" import CpBootCursor
+from "admission.lsrk" import cp_admitted_new, cp_admitted_answer, cp_admitted_member, cp_admitted_set_root_settings, cp_admitted_boot
+from "settings_types.lsrk" import CpRootSettings
+from "settings.lsrk" import cp_settings_start, cp_settings_next, cp_settings_answer
+from "mounted.lsrk" import cp_mounted_empty, cp_mounted_register, cp_mounted_member
+from "image.lsrk" import cp_session_data_read, cp_session_data_answer
+
+@export_abi
+fn test_ce_product_admission_settings() -> bool:
+	var boot=cp_admitted_new(links:9)
+	if cp_admitted_answer(edit boot:,reply:1,handle:2)!=2: return false
+	if cp_admitted_answer(edit boot:,reply:2,handle:3)!=3: return false
+	if cp_admitted_answer(edit boot:,reply:3,handle:4)!=8: return false
+	if cp_admitted_member(boot:,member:1)!=0: return false
+	if cp_admitted_answer(edit boot:,reply:3,handle:3)!=4: return false
+	if cp_admitted_member(boot:,member:2)!=9 or cp_admitted_boot(boot:,entry:3,offered:9)!=11: return false
+	if not cp_admitted_set_root_settings(edit boot:,store:7): return false
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=1
+	rows[1]=12884901890
+	rows[2]=4294967299
+	var cursor=cp_settings_start(store:cp_admitted_member(boot:,member:4),phase:1,size:3,committed:false)
+	if cp_settings_next(edit cursor:,rows:rows.as_slice())!=1 or cursor.slot!=3: return false
+	if cp_settings_answer(edit cursor:,store:6,slot:3,present:true,conforms:true)!=3: return false
+	if cp_settings_answer(edit cursor:,store:7,slot:3,present:true,conforms:false)!=0: return false
+	if cp_settings_next(edit cursor:,rows:rows.as_slice())!=0: return false
+	cursor=cp_settings_start(store:7,phase:2,size:3,committed:false)
+	if cp_settings_next(edit cursor:,rows:rows.as_slice())!=0: return false
+	cursor=cp_settings_start(store:7,phase:2,size:3,committed:true)
+	if cp_settings_next(edit cursor:,rows:rows.as_slice())!=2: return false
+	return cp_settings_answer(edit cursor:,store:7,slot:3,present:true,conforms:true)==2
+
+@export_abi
+fn test_ce_product_data_cursor() -> bool:
+	var cursor: FixedArray[u64,3]=fixed_new()
+	if cp_session_data_read(kind:4,data:true,book:true,edit cursor:cursor.as_mut_slice())!=4: return false
+	if cp_session_data_answer(request:4,reply:1,cell:0,edit cursor:cursor.as_mut_slice())!=6: return false
+	if cp_session_data_answer(request:6,reply:1,cell:1,edit cursor:cursor.as_mut_slice())!=0: return false
+	if cp_session_data_answer(request:6,reply:1,cell:0,edit cursor:cursor.as_mut_slice())!=7: return false
+	if cp_session_data_answer(request:7,reply:1,cell:0,edit cursor:cursor.as_mut_slice())!=13: return false
+	var region=cp_mounted_empty()
+	if not cp_mounted_register(edit region:,links:1,live:2,position:3,reads:4,rows:5,forest:true,positions:false): return false
+	return cp_mounted_member(region:,member:4,windows:true)==4 and cp_mounted_member(region:,member:3,windows:true)==2

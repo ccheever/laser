@@ -455,3 +455,130 @@ respectively. On success, use set.leaving entries of left and set.entering
 entries of joined, both ordered, and set.count live slots. Refusal leaves
 the header, slots and output grants intact. The visible interval and
 the host's per-header measurements are separate inputs.
+
+## Retained arenas
+
+Import from `shared/retained.lsrk` with `types.lsrk` and
+`covered_slots.lsrk` beside it. **ce_drawer_page_rank** searches
+one sealed, byte-sorted page of distinct CeSpan names in its retained
+byte arena. Start prior at zero. Pass each nonfinal result into the
+next page unchanged. It holds twice the number of smaller names plus
+one if any page so far contained the key. On the final page set last
+to true for the one-based handle or zero on a miss. Keep the text
+and ordered spans valid and immutable throughout the search.
+
+**ce_headers_arena_contains**, **ce_headers_arena_remove** and
+**ce_headers_arena_replace** use the same CeCoveredSlots and SlotId
+order as the slice operations. Only the live prefix participates.
+Reserve at least as many arena words as proposed keys before replacing.
+Removal needs no output or scratch loan. Replacement checks the proposed
+order and both difference grants before writing. It leaves spare arena
+words available for reuse. The owner can clear by resetting the record.
+
+## Android Hybrid and Apple products
+
+| Consumer | Rust request | Vendor together |
+| --- | --- | --- |
+| android/hybrid | CoreEngine, HostInputs, Capability, DataPath | types.lsrk, shared/shell.lsrk, shared/product.lsrk. For DataPath selection also use shared/services.lsrk and its publication dependency described above. |
+| apple | CoreEngine, HostInputs, RowPairConfig | types.lsrk, shared/shell.lsrk, shared/product.lsrk. Use ce_register_pairs and ce_request_pairs from shared/services.lsrk at publication. |
+| web | CoreEngine, DevStyleSnapshot | types.lsrk, shared/shell.lsrk, shared/projection_store.lsrk and shared/web.lsrk, as in the boot recipe above. |
+
+Stage the named modules as siblings. Import CeEngine, CeSelection,
+CeHostInputs, CeRowPairConfig and CeCapability from types. Use
+**ce_product_bind** on a fresh ce_shell_new with the actual plan,
+links, session ID and host table, before loading. Keep one **CeHostProduct**
+per engine. Retain the selected viewport, platform, column and pair
+collector through retirement. Zero disables the collector. Set it
+to one for the default collector or to the registered callback ID.
+
+**ce_product_request** takes an operation number and its argument
+handle. Operations 1 through 7 request load of a URL, posted input,
+auth synchronization, dialog delivery, diagnostic read, DataPath
+dispatch and revision collection respectively. Zero refuses. Otherwise
+pass the returned sequence through the indicated operation. Use
+**ce_product_callback** with that sequence for measurement (true) or
+row pairs (false). Dispatch DataPath through ce_request_data with the
+original data and select fields. The product owns the outstanding
+request. The session, host and data providers still perform their
+respective operations.
+
+Return **CeHostResult** to **ce_product_finish**. A failed open
+supplies no session and a diagnostic. A successful open returns the
+displaced session in previous, assigns generation equal to the request
+and keeps the new URL. Other operations name the current session.
+Read the diagnostic from the product. A nonzero payload names one
+revision. Transfer it exactly once with **ce_product_take** using the
+published generation and revision before advancing. **ce_product_close**
+retires the engine, invalidates the callback loan and returns the open
+session to detach after draining pending releases.
+
+Keep an append-only Arena[**CeHostDoor**] in the owner. Never expose
+its capability records across the host boundary. **ce_door_issue**
+returns an opaque one-based ID. **ce_door_resolve** with operation 1
+borrows the original work record for admission, 2 consumes for delivery
+and 3 drops, including after reload or retirement. A stale delivery
+or a second consumption returns zero. Retain the same arena until all
+late drops are accounted for. The API epoch and session ticket checks
+still apply to the borrowed CeCapability.
+
+## Android Hybrid IbexAppCarrier and LocalCall
+
+Vendor **shared/ibc.lsrk** alone for the engine side. A
+**CeIbexAppCarrier** retains the admitted plan, IBC bytes and engine
+config handles. **ce_ibc_open** returns phase 0 for optional absence,
+1 to call the JS provider with those three handles or 3 for missing
+required bytes (diagnostic 1) or an empty file (2). Answer phase 1
+with **ce_ibc_opened** and exactly one of VM or diagnostic. Phase 2
+is ready. Keep the two append-only arenas private to this owner.
+
+**ce_ibc_start** retains the admitted capability ID, source and
+arguments as a **CeLocalCall**. ID zero refuses. Operation 1 requests
+start_local_call. For operations 1 and 3 return the same call ID and
+step to **ce_ibc_advanced** with exactly one of a paused invocation or
+a final reply. An immediate error is also a reply. In operation 2 use
+**ce_ibc_issue** to store each **CeLocalRequest** by call and inner ID.
+Give only the returned ticket to the outside caller.
+
+**ce_ibc_resume** validates that ticket and inner ID. Supply current
+admission after the auth fence. A denied completion spends the ticket.
+Use **ce_ibc_take** with drop true to release the paused invocation on
+cancellation. On admission, operation 3 calls complete on precisely
+that invocation with its inner ID and result (zero for failure).
+A paused completion keeps the same invocation. Operation 4 transfers
+the final reply once via ce_ibc_take with drop false and the correct
+door. Release the door on delivery. **ce_ibc_close** returns the VM
+for release only after all calls have been consumed. The VM, code
+validation, pending guest promises and actual execution stay with
+exact-js-ibex. Its carrier.lsrk and local.lsrk provide the internal
+invoke and ticket decisions.
+
+## Apple and Android Hybrid windows
+
+Vendor **shared/app_windows.lsrk** beside types.lsrk. Import CeExactApp,
+CeWindowRegistration, CeWindowWaker, CeNavSnapshot, CeHostCommand
+and CeShareRequest from types. Use **ce_app_create** with the retained
+plan, slash URL and registration table. Hold the registration and waker
+arenas for that app. Intern every target in one dictionary. Zero is
+absence. **ce_app_attach** replaces a session in sorted order and closes
+the previous waker. Save the previous callback for release on replacement.
+**ce_app_target** updates the current session. **ce_app_find** returns
+the lowest matching live session, including zero. **ce_app_fence** advances
+the auth epoch and stores the URL. Under the registry loan use
+**ce_app_collect** with space for all registrations. All ones refuses.
+Release the loan, then use **ce_app_wake** before invoking each selected
+callback. **ce_app_release** closes only the matching registration,
+returning its callback to release. Drop app storage after the final
+hold and all outstanding wake loans have ended.
+
+Use windows/snapshot.lsrk for the NavSnapshot wire. After auth sync,
+**ce_app_restore** checks schema, digest and epoch before handing
+the router to route validation and all-tab guards. windows/window.lsrk
+supplies ce_restore_nav_snapshot for that sequence. Use
+**ce_app_send** and **ce_app_pop** over the per-window **CeAppIntent**
+arena and a zero-based cursor for FIFO delivery. Synchronize before
+taking. Preserve issued_epoch. The flag is reuse for Open and force
+for Close. Retain the URL and target until the consumer releases them.
+For HostCommand batches use shared/commands.lsrk as above.
+**ce_app_share** resolves a command with the selected Share tag
+against an Arena[CeShareRequest]. Keep its origin, strings and picture
+table through completion. Zero payload denotes a refused share.

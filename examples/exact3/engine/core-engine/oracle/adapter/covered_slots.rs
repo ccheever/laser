@@ -9,7 +9,7 @@ pub(crate) struct CoveredHeaders {
 impl Default for CoveredHeaders {
     fn default() -> Self {
         Self {
-            set: k::ce_headers_clear().unwrap(),
+            set: k::ce_input_headers_clear().unwrap(),
             slots: Vec::new(),
         }
     }
@@ -17,19 +17,30 @@ impl Default for CoveredHeaders {
 
 impl CoveredHeaders {
     pub(crate) fn clear(&mut self) {
-        self.set = k::ce_headers_clear().unwrap();
+        self.set = k::ce_input_headers_clear().unwrap();
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
-        self.set.count == 0
+    pub(crate) fn walk(&self) -> bool {
+        k::ce_input_headers_walk(self.set).unwrap()
     }
 
     pub(crate) fn live(&self) -> &[u64] {
         &self.slots[..self.set.count as usize]
     }
 
-    pub(crate) fn remove(&mut self, key: u64) {
-        assert!(k::ce_headers_edit(&mut self.set, &mut self.slots, key, false).unwrap());
+    pub(crate) fn leave(&mut self, path: &[exact_core::SlotId]) -> Vec<exact_core::SlotId> {
+        let keys: Vec<_> = path
+            .iter()
+            .map(|s| u64::from(s.generation) << 32 | u64::from(s.slot))
+            .collect();
+        let mut found = vec![0; path.len()];
+        let n =
+            k::ce_input_headers_leave(&mut self.set, &mut self.slots, &keys, &mut found).unwrap();
+        assert_ne!(n, u32::MAX);
+        found[..n as usize]
+            .iter()
+            .map(|&i| path[i as usize])
+            .collect()
     }
 
     pub(crate) fn publish(&mut self, resolved: &[u64]) -> Option<(Vec<u64>, Vec<u64>)> {
@@ -47,9 +58,6 @@ impl CoveredHeaders {
             &mut counts,
         )
         .unwrap());
-        if counts[0] == 0 && counts[1] == 0 {
-            return None;
-        }
         let next = &ordered[..counts[2] as usize];
         let mut left = vec![0; old.len()];
         let mut joined = vec![0; next.len()];
@@ -58,14 +66,14 @@ impl CoveredHeaders {
         if self.slots.len() < next.len() {
             self.slots.resize(next.len(), 0);
         }
-        assert!(k::ce_headers_replace(
+        let status = k::ce_input_headers_replace(
             &mut self.set,
             &mut self.slots,
             next,
             &mut left,
             &mut joined,
         )
-        .unwrap());
+        .unwrap();
         assert_eq!(
             [self.set.leaving, self.set.entering, self.set.count],
             counts
@@ -83,7 +91,14 @@ impl CoveredHeaders {
                 .copied()
                 .eq(added[..joined.len()].iter().map(|&i| next[i as usize])));
         }
-        Some((left, joined))
+        match status {
+            1 => {
+                assert!(left.is_empty() && joined.is_empty());
+                None
+            }
+            2 => Some((left, joined)),
+            _ => panic!("ordered covered headers refused"),
+        }
     }
 }
 
@@ -103,11 +118,16 @@ fn shared_covered_headers_follow_publication_and_scroll() {
     let mut found = [0; 3];
     let n = k::ce_input_covered_path(&sorted[3..], &path, &mut found).unwrap();
     assert_eq!(&found[..n as usize], &[1, 2]);
-    held.remove(path[found[0] as usize]);
+    let id = |slot, generation| exact_core::SlotId { slot, generation };
+    assert!(held.walk());
+    assert_eq!(held.leave(&[id(0, 0), id(4, 0)]), vec![id(4, 0)]);
     assert_eq!(held.live(), &[newer]);
     assert_eq!(held.publish(&[]), Some((vec![newer], vec![])));
-    assert!(held.is_empty());
-    held.publish(&[0]).unwrap();
+    assert!(!held.walk());
+    held.publish(&[0, newer, 4]).unwrap();
+    let reverse = [id(4, 0), id(0, 1)];
+    assert_eq!(held.leave(&reverse), reverse);
+    assert_eq!(held.live(), &[0]);
     held.clear();
-    assert!(held.is_empty());
+    assert!(!held.walk());
 }

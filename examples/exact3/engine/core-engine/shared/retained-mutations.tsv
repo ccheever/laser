@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/retained.lsrk	14	1	>	>=	refused	2	if span.first>text.len or span.count>text.len-span.first: return 0
+shared/retained.lsrk	14	1	span.first>text.len or span.count>text.len-span.first	true	refused	4	if span.first>text.len or span.count>text.len-span.first: return 0
+shared/retained.lsrk	17	1	and	or	refused	2	if i==span.count and i==key.len:
+shared/retained.lsrk	17	1	i==span.count and i==key.len	true	refused	2	if i==span.count and i==key.len:
+shared/retained.lsrk	21	1	or	and	refused	3	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/retained.lsrk	21	1	and	or	refused	3	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/retained.lsrk	21	1	<	<=	SURVIVED	7	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/retained.lsrk	24	1	not last	false	refused	3	if not last: return (below<<1)|found
+shared/retained.lsrk	25	1	==	!=	refused	3	if found==0: return 0
+shared/retained.lsrk	25	1	found==0	true	refused	3	if found==0: return 0
+shared/retained.lsrk	33	1	==	!=	refused	3	return x<y or (x==y and a<b)
+shared/retained.lsrk	33	1	and	or	refused	4	return x<y or (x==y and a<b)
+shared/retained.lsrk	37	1	set.count>slots.len	true	refused	2	if set.count>slots.len: return set.count
+shared/retained.lsrk	37	1	set.count>slots.len	false	refused	3	if set.count>slots.len: return set.count
+shared/retained.lsrk	40	1	<	<=	refused	2	while lo<hi:
+shared/retained.lsrk	44	1	ce_arena_header_less(a:item,b:key)	true	refused	3	if ce_arena_header_less(a:item,b:key): lo=mid+1
+shared/retained.lsrk	44	1	ce_arena_header_less(a:item,b:key)	false	refused	2	if ce_arena_header_less(a:item,b:key): lo=mid+1
+shared/retained.lsrk	50	1	<	<=	refused	3	return ce_arena_header_find(set:,slots:,key:)<set.count
+shared/retained.lsrk	55	1	pos==set.count	true	refused	3	if pos==set.count: return false
+shared/retained.lsrk	55	1	==	!=	refused	3	if pos==set.count: return false
+shared/retained.lsrk	57	1	<	<=	refused	2	while pos<set.count:
+shared/retained.lsrk	62	1	true	false	refused	3	return true
+shared/retained.lsrk	66	1	or	and	refused	4	if set.count>slots.len or next.len>slots.len: return false
+shared/retained.lsrk	66	1	false	true	refused	2	if set.count>slots.len or next.len>slots.len: return false
+shared/retained.lsrk	66	1	set.count>slots.len or next.len>slots.len	true	refused	2	if set.count>slots.len or next.len>slots.len: return false
+shared/retained.lsrk	67	1	<	<=	refused	3	if left.len<set.count or joined.len<next.len: return false
+shared/retained.lsrk	67	1	or	and	refused	2	if left.len<set.count or joined.len<next.len: return false
+shared/retained.lsrk	67	1	left.len<set.count or joined.len<next.len	false	refused	2	if left.len<set.count or joined.len<next.len: return false
+shared/retained.lsrk	68	1	<	<=	refused	1	for i in 0..<next.len:
+shared/retained.lsrk	69	1	false	true	refused	3	if i!=0 and not ce_arena_header_less(a:next[i-1],b:next[i]): return false
+shared/retained.lsrk	69	1	!=	==	refused	3	if i!=0 and not ce_arena_header_less(a:next[i-1],b:next[i]): return false
+shared/retained.lsrk	69	1	and	or	refused	2	if i!=0 and not ce_arena_header_less(a:next[i-1],b:next[i]): return false
+shared/retained.lsrk	74	1	<	<=	refused	2	while i<set.count or j<next.len:
+shared/retained.lsrk	74	1	i<set.count or j<next.len	false	refused	2	while i<set.count or j<next.len:
+shared/retained.lsrk	75	1	j==next.len or (i<set.count and ce_arena_header_less(a:slots.at(i),b:next[j]))	false	refused	4	if j==next.len or (i<set.count and ce_arena_header_less(a:slots.at(i),b:next[j])):
+shared/retained.lsrk	75	1	or	and	refused	3	if j==next.len or (i<set.count and ce_arena_header_less(a:slots.at(i),b:next[j])):
+shared/retained.lsrk	75	1	j==next.len or (i<set.count and ce_arena_header_less(a:slots.at(i),b:next[j]))	true	refused	2	if j==next.len or (i<set.count and ce_arena_header_less(a:slots.at(i),b:next[j])):
+shared/retained.lsrk	79	1	i==set.count or slots.at(i)!=next[j]	true	refused	3	else if i==set.count or slots.at(i)!=next[j]:
+shared/retained.lsrk	79	1	==	!=	refused	3	else if i==set.count or slots.at(i)!=next[j]:
+shared/retained.lsrk	79	1	i==set.count or slots.at(i)!=next[j]	false	refused	3	else if i==set.count or slots.at(i)!=next[j]:

@@ -1,0 +1,57 @@
+from "types.lsrk" import CpMountedRegion
+from "types.lsrk" import CpRegionChange
+
+// A mounted region has its own provider table. Slot zero is absent.
+// Program 1 is the outer object. Program 2 is the nested renderer
+// when the outer object holds a window forest.
+pub fn cp_mounted_empty() -> CpMountedRegion:
+	facets no_gc
+	return CpMountedRegion(links: 0, live: 0, position: 0, program: 0, reads: 0, rows: 0, positions: 0)
+
+pub fn cp_mounted_register(edit region: CpMountedRegion, links, live, position, reads, rows: u32, forest, positions: bool) -> bool:
+	facets no_gc
+	requires links!=0 and live!=0 and position!=0 and reads!=0
+	if region.program!=0: return false
+	var program: u32=1
+	if forest: program=2
+	var enabled: u8=0
+	if positions: enabled=1
+	region=CpMountedRegion(links:, live:, position:, program:, reads:, rows:, positions: enabled)
+	return true
+
+// Return the public program or its nested renderer, window payload,
+// rows, live instances, reader set, links, position and index flag.
+pub fn cp_mounted_member(region: CpMountedRegion, member: u32, windows: bool) -> u32:
+	facets no_gc
+	requires member<8
+	if region.program==0: return 0
+	if member==0:
+		if windows: return region.program
+		return 1
+	if member==1:
+		if region.program==2 and windows: return 1
+		return 0
+	if member==2: return region.rows
+	if member==3: return region.live
+	if member==4: return region.reads
+	if member==5: return region.links
+	if member==6: return region.position
+	return as_u32(region.positions)
+
+// A whole replacement installs all three loans together. A row
+// patch keeps its existing loans. An outer window change is resolved
+// by the window provider before this operation.
+pub fn cp_mounted_install(edit region: CpMountedRegion, change: CpRegionChange) -> bool:
+	facets no_gc
+	if region.program==0: return false
+	if change.tag==1: return region.rows!=0
+	if change.tag!=0 or change.reads==0 or change.live==0: return false
+	region.rows=change.candidate
+	region.reads=change.reads
+	region.live=change.live
+	return true
+
+pub fn cp_mounted_instances(region: CpMountedRegion, window: u32) -> u32:
+	facets no_gc
+	if region.program==2 and window!=0: return window
+	return region.live
