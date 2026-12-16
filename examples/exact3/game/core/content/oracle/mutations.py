@@ -381,3 +381,10 @@ faults.extend([
     (['gc_content_description_shape'], 'codec: 1', 'codec: 0', 597),
     (['gc_content_checked_tools'], 'node:, path:, probe:', 'node: 0, path:, probe:', 597),
 ])
+
+decode_style = 'gc_content_decode_style'
+faults.extend([
+    ([decode_style], 'value.row.first+1', 'value.row.first', 598),
+    ([decode_style], 'name: row, key:', 'name: name, key:', 598),
+    ([decode_style], 'wire[17]=3', 'wire[17]=4', 598),
+])

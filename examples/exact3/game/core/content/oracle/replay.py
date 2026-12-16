@@ -105,7 +105,7 @@ tests.append((group/"oracle/tracking_test.lsrk").read_text())
 import published
 tests.append((group/"oracle/restore_test.lsrk").read_text())
 tests += published.restore(vectors.splitlines())
-for unit in ("builder", "catalog"):
+for unit in ("builder", "catalog", "decoding"):
     tests.append((group/f"oracle/{unit}_test.lsrk").read_text())
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.append((group/"oracle/sample-budget.lsrk").read_text())

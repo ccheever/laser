@@ -44,6 +44,20 @@ impl LookPart {
         k::gc_look_part_digest(&self.wire().bytes).unwrap()
     }
     pub fn read<A: Authored>(&self, description: u64) -> Result<LookRows, Fragment> {
+        self.read_with::<A>(description, None)
+    }
+    pub fn read_style<A: Authored, T: LookRow>(
+        &self,
+        description: u64,
+        bind: fn(u32) -> T,
+    ) -> Result<LookRows, Fragment> {
+        self.read_with::<A>(description, Some(&|word| Rc::new(bind(word))))
+    }
+    fn read_with<A: Authored>(
+        &self,
+        description: u64,
+        style: Option<&dyn Fn(u32) -> Rc<dyn Any>>,
+    ) -> Result<LookRows, Fragment> {
         let wire = self.wire();
         let mut part = wire.header;
         let bytes = &wire.bytes;
@@ -70,8 +84,13 @@ impl LookPart {
                 1 => {
                     let data = &bytes[r.first as usize..][..r.count as usize];
                     let key = &bytes[r.name as usize..][..r.size as usize];
-                    let value =
-                        (readers.0[r.reader as usize].1)(&rows, data).map_err(|_| refused())?;
+                    let value = if let Some(bind) = style {
+                        rows.charge(0, true);
+                        let word = k::gc_content_decode_style(part.row, part.key, data).unwrap();
+                        bind(word.checked_sub(1).ok_or_else(refused)?.try_into().unwrap())
+                    } else {
+                        (readers.0[r.reader as usize].1)(&rows, data).map_err(|_| refused())?
+                    };
                     rows.install(part.row, std::str::from_utf8(key).unwrap(), data, value);
                 }
                 _ => return Err(refused()),

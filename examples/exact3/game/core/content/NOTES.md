@@ -65,6 +65,11 @@ asset finalization for each compiled game. The typed bridge supplies
 the Ordinary spellings from Named and its compiled field. Other games
 still need an explicit binding to their own lists and game tag.
 
+For look_rows.rs the explicitly bound Listed fixture now feeds its
+checked declaration to gc_look_decode at the selected Part row.
+The typed constructor receives the decoded event value. The shared
+reader has no operation for an effectful custom Data implementation.
+
 The closed Style constructor uses shared/held and shared/values to
 build a sorted loan with canonical bytes. The presentation bridge
 retains a single conversion function for its concrete Rust type.
