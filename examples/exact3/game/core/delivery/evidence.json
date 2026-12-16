@@ -1,6 +1,6 @@
 {
   "group": "delivery",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "entry": "./check.sh",
   "host": {
@@ -12,7 +12,7 @@
     "bun": "1.4.5",
     "node": "v26.9.0"
   },
-  "join_sha256": "6a369e7409fe3b9c48a23c16e15c1629fedc943535d550d5118ee23b3ebfb606",
+  "join_sha256": "4c9f90612c3c4d19e9ce973216e190e89d52329aecd67644fbc30561b4718a0e",
   "base": {
     "evidence": "../evidence.json",
     "rows": [
@@ -32,19 +32,19 @@
         "laser verify tests.lsrk --lean --target=native64 --json"
       ],
       "native64": {
-        "approved": 509,
-        "total": 842,
-        "residual": 333
+        "approved": 522,
+        "total": 858,
+        "residual": 336
       },
       "wasm32": {
-        "approved": 509,
-        "total": 842,
-        "residual": 333
+        "approved": 522,
+        "total": 858,
+        "residual": 336
       },
       "tests": {
-        "approved": 769,
-        "total": 1163,
-        "residual": 394
+        "approved": 782,
+        "total": 1179,
+        "residual": 397
       }
     },
     "2": {
@@ -116,9 +116,9 @@
         "forced checks with ASan/UBSan",
         "Pilot"
       ],
-      "base_tests": 24,
-      "base_wasm": 19,
-      "with_garden_wasm": 24,
+      "base_tests": 25,
+      "base_wasm": 20,
+      "with_garden_wasm": 25,
       "edges_sha256": "184999c096de84014cfac8f9926462d5eb6cbf2d3677f5dfcfbaba33290957e5",
       "replay_tests": 60,
       "vectors_sha256": "978e502b598ec6374eae9655639265183498a214b6e5f5d4a3f518347f47c580",
