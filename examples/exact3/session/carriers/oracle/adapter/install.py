@@ -27,7 +27,11 @@ def overlay(s):
     s=s.replace("!self.carried.sent.is_empty()","ses_carrier_pending(&self.carried.inbox.lock().h).unwrap()")
     s=replace(s,"        self.carried.inbox.lock().reset","    /// Open a hostless",'''        let mut w=self.carried.inbox.lock();
         let n=ses_carrier_retire(&mut w.h).unwrap();
-        w.payloads.clear();
+        // K reset the entire mailbox. Only the new header survives.
+        let used=usize::try_from(w.h[2]).unwrap();
+        w.payloads=Vec::new();
+        w.h.truncate(used);
+        w.h.shrink_to_fit();
         w.observe();
         drop(w);
         self.carried.running=None;

@@ -1,6 +1,6 @@
 """Run carried_tests.rs verbatim with the real engine pipe and small engine value projections."""
 from pathlib import Path
-import shutil, subprocess
+import json, shutil, subprocess
 from .install import overlay
 
 def run(tree,dest,target,optimize=False):
@@ -37,16 +37,22 @@ mod ses_bindings {include!("channel.rs");}
 '''
     pre+=api[api.index("/// How a request failed before a usable reply"):api.index("/// A durable capability's logical work item")]
     pre+=protocol[protocol.index("pub const MARK"):protocol.index("/// An app's data source")]
-    dirs=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/lib*.*lib")))
-    dirs+=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/libserde_derive-*")))
-    if (target/"debug/deps").is_dir(): dirs.append(target/"debug/deps")
+    # Resolve the exact libraries (and proc macro search paths) from
+    # this Cargo build, including toolchains with per-crate out dirs.
+    output=subprocess.check_output(["cargo","build","--offline","--locked","-p","exact-session",
+        "--target-dir",str(target),"--message-format=json"],cwd=tree,text=True)
+    artifacts=[json.loads(line) for line in output.splitlines()]
+    libs=[(event["target"]["name"],Path(filename)) for event in artifacts
+          if event["reason"]=="compiler-artifact" for filename in event["filenames"]
+          if Path(filename).suffix in (".rlib",".so",".dylib")]
+    dirs=sorted({path.parent for _,path in libs})
     args=["rustc","-Awarnings","--edition=2021","--test","pipe.rs","-L",str(dest),"-lstatic=carrier"]
     if optimize:
         # Keep debug-only observers and overflow behavior identical.
         args.extend(["-O","-Cdebug-assertions=yes","-Coverflow-checks=yes"])
     for d in dirs: args.extend(["-L","dependency="+str(d)])
     for dep in ["serde","serde_json"]:
-        path=next(p for d in dirs for p in d.glob("lib"+dep+"-*.rlib"))
+        path,={p for name,p in libs if name==dep and p.suffix==".rlib"}
         args.extend(["--extern",dep+"="+str(path)])
     failures=[]
     for label,s in [("original",source),("linked",overlay(source))]:
