@@ -123,7 +123,7 @@
      }
 
      fn checked(&self) -> bool {
-@@ -899,7 +889,7 @@
+@@ -899,6 +889,6 @@
      d: Wide,
      max: f64,
      walk: Option<Walk>,
@@ -131,4 +131,3 @@
 +    best: k::SpaceContact,
      budget: u64,
  }
-

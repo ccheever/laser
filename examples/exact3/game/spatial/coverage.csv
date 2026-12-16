@@ -5,7 +5,7 @@ game/spatial/examples/spatial_digest.rs,8,example,complete,3,digest.lsrk swarm.l
 game/spatial/examples/spatial_digest_wasm.rs,11,example,partial,2,digest.lsrk,Wasm folds a supplied survey stream. Growing arenas now work on Wasm. The no-argument example still needs a simulation provider.
 game/spatial/examples/spatial_entries.rs,251,example,partial,2,examples.lsrk,Regular and clustered placements. K formats the rows. Host times and reports the campaign in Rust
 game/spatial/src/cells.rs,348,src,complete,3,table.lsrk cells.lsrk shape.lsrk,Live open addressing with gap closing and dense relaying. Separate batch has chained storage
-game/spatial/src/index.rs,684,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk,Live refresh dispatch and mark ordering and row edit plan. Rust retains the revision log and ECS reads and reverse spots plus the out-of-grid ordinal fallback.
+game/spatial/src/index.rs,684,src,partial,3,index.lsrk policy.lsrk world.lsrk components.lsrk axis.lsrk,K maintains sorted axis counts and bounds and writes reverse moves. Rust supplies world revision marks and loans entry and spot storage and drives cell edits.
 game/spatial/src/lib.rs,627,src,partial,2,world.lsrk types.lsrk components.lsrk batch.lsrk,Typed components and configuration. Engine capability and Reader remain Rust
 game/spatial/src/members.rs,212,src,complete,3,member_ops.lsrk runs.lsrk members.lsrk,Live mask decisions and costs in K. Adapter lends the run storage and invokes movement callbacks
 game/spatial/src/members_tests.rs,66,test,replayed,3,runs.lsrk oracle/run_trace.lsrk,All three private traces. Grouped parity and individual native replay
