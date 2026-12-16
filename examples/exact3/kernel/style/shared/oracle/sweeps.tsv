@@ -4,7 +4,6 @@ comparison.lsrk	40	39	0	1	0	1
 color.lsrk	40	37	0	3	3	0
 linked/value.lsrk	40	31	0	9	9	0
 linked/tree.lsrk	40	39	0	1	1	0
-linked/scale.lsrk	40	35	0	5	3	2
 linked/theme.lsrk	37	34	0	3	3	0
 linked/mono.lsrk	40	39	0	1	1	0
 props.lsrk	40	39	0	1	0	1
@@ -24,3 +23,5 @@ linked/validation.lsrk	40	39	0	1	0	1
 linked/role_sheet.lsrk	40	40	0	0	0	0
 linked/wide_values.lsrk	40	37	0	3	0	3
 linked/gradient_ramp.lsrk	40	39	0	1	0	1
+linked/scale.lsrk	40	37	0	3	0	3
+linked/variables.lsrk	40	37	0	3	0	3

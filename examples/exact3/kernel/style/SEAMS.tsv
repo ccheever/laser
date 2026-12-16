@@ -78,8 +78,8 @@ BackgroundImage	storage	kernel/style/src/gradient.rs,kernel/style/src/style/wide
 exact_color::Interpolation	payload	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs	1326	open
 gradient::Stop	storage	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs	1326	published
 gradient::resolved_with	callback	kernel/style/src/gradient.rs,kernel/style/src/gradient/placed.rs	1326	published
-scale::substitute	callback	kernel/style/src/style/scale.rs,kernel/style/src/style/theme.rs	1291	open
-theme::measurement	callback	kernel/style/src/style/scale.rs,kernel/style/src/style/theme.rs	1291	open
+scale::substitute	callback	kernel/style/src/style/scale.rs,kernel/style/src/style/theme.rs	1291	published
+theme::measurement	callback	kernel/style/src/style/scale.rs,kernel/style/src/style/theme.rs	1291	published
 exact_motion::TimingFunction	payload	kernel/style/src/wire/animation.rs,kernel/style/src/wire/codec.rs	1233	open
 wire::motion_validation	callback	kernel/style/src/wire/animation.rs,kernel/style/src/wire/codec.rs	1233	published
 control::Choice	payload	kernel/style/src/control.rs,kernel/style/src/style_tree.rs	1232	published
@@ -139,7 +139,7 @@ wide::Slot	storage	kernel/style/src/style/wide/reclaim.rs	523	published
 wide::thread_registry	map	kernel/style/src/style/wide/reclaim.rs	523	published
 svg::Paint	payload	kernel/style/src/style/wide/marks.rs,kernel/style/src/svg/mod.rs	501	published
 svg::PaintFallback	payload	kernel/style/src/style/wide/marks.rs,kernel/style/src/svg/mod.rs	501	published
-theme::recorded	callback	kernel/style/src/style/theme.rs	495	open
+theme::recorded	callback	kernel/style/src/style/theme.rs	495	published
 AnimationTimeline	payload	kernel/style/src/timeline.rs	481	published
 DragTimeline	payload	kernel/style/src/timeline.rs	481	published
 TimelineScope	storage	kernel/style/src/timeline.rs	481	published

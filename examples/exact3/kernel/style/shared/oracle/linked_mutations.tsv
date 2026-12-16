@@ -17,3 +17,4 @@ role_sheet	selection_owner	if selection:	if not selection:
 validation	matrix_range	if data.len!=6: return false	if data.len==6: return false
 wide_values	live_generation	if ks_wide_id(slot:,generation: item.generation)!=id: return 0xffffffff	if ks_wide_id(slot:,generation: item.generation)==id: return 0xffffffff
 gradient_ramp	interior_weight	let t=u32_to_f64(k)/16.0	let t=u32_to_f64(k)/32.0
+variables	scale_group	column>=5 or not num_utf8(expr): return ~as_u64(0)	column>=4 or not num_utf8(expr): return ~as_u64(0)

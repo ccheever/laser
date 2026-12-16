@@ -28,3 +28,6 @@ wide::Settle	wide_values	ks_wide_settle
 gradient::resolved_with	gradient_ramp	ks_gradient_resolved_with
 gradient::LINKED	gradient_ramp	ks_gradient_linked
 gradient::interpolated_with	gradient_ramp	ks_gradient_interpolated_with
+scale::substitute	variables	ks_scale_substitute
+theme::measurement	variables	ks_theme_measurement
+theme::recorded	variables	ks_theme_recorded

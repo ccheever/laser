@@ -877,3 +877,48 @@ returns the final count and places the position in the low word of
 each u64 with RGBA in the high word. Size first with empty slices.
 Supply five scratch words and one destination word per sample on
 the second pass. The legacy path needs only the destination.
+
+## Scale substitution and theme reads
+
+Select `variables`. `ks_scale_substitute` replaces complete scale words
+in UTF-8 using column indices 0 through 4 for iOS, Mac, neutral, Material
+and terminal. The returned length counts bytes even past the end of the
+output slice. Pass an empty destination to measure. All ones means invalid
+input. Terminal zeros are written as `0ch`, including radius values.
+
+Use `ks_theme_table` and `ks_theme_put` on a caller-owned array of six
+u32s per entry. Each row holds name start and size, value start and size,
+kind, and flags. Role uses bit 0 and a varying value uses bit 1. Keep the
+backing UTF-8 pool live across the read session. The admission mask uses
+bits `2*kind` for constant and `2*kind+1` for varying entries.
+
+`ks_theme_measurement` trims the supplied span and returns a step with
+its kind, entry index (all ones for no entry), byte range and next
+recursion depth. `ks_theme_follow` follows direct aliases through depth
+eight with the same admission mask. Use the step's range in the same
+pool and dispatch by action.
+
+| Action | Operation |
+| --- | --- |
+| 0 | No admitted value |
+| 1 | Borrow the original value bytes |
+| 2 | Read the base length through `ks_scale_substitute` |
+| 3 | Measure the alias at the next depth |
+| 4 | Substitute base lengths in the entry expression |
+| 5 | Substitute base lengths in the shadow value |
+| 6 | Resolve the complete math expression |
+| 7 | Reject a malformed projection or insufficient span space |
+
+`ks_len_scan` has modes 0 for base, 1 for math and 2 for shadow.
+`ks_len_insert` writes a substitution. `ks_scale_evaluate` evaluates a
+base expression. The caller supplies the surrounding math resolver.
+
+Start with `ks_theme_reads()`. Save that value before assigning
+`ks_theme_recorded(saved)`. Measurements record names automatically.
+`ks_theme_note` records other explicit reads. `ks_theme_take_named`
+consumes the filter bits. The scope's exact list compares bytes and
+preserves first occurrence even when two names share one bit. Close
+with `ks_theme_record_end(saved:,edit state: reads)` to restore the saved
+bits and length. The result packs first index low and count high, or
+all ones on invalid nesting. Copy out the returned u64 spans before the
+next write. Each packs start low and size high in the shared pool.

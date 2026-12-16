@@ -1952,3 +1952,25 @@ HSL and HWB. All 33 client tests pass on native and Wasm. Changing
 the interior weights fails 26 cases. Of 40 mutations, 39 fail.
 Changing a strict sign comparison is equivalent because the enclosing
 guard already requires a difference close to a half turn.
+
+## Scale words and theme measurement
+
+The stock generator writes seven expressions under each of five
+columns. It also measures a two-entry alias with and without permission
+to read varying values. It asserts the four distinct recorded names,
+including two with the same filter bit. The first K replay missed two
+terminal expressions because radius values were tagged as pixels.
+The schema returns tag 5 for all terminal rows, including the zero
+radii. Mapping that tag to ch fixes both expressions. All 35 agree.
+
+The five scale tests and 43 substitution and theme tests pass under
+native O3, ASan and UBSan, Pilot and Wasm. The latter include malformed
+pool spans and capacities, name collisions, a nested recorder and the
+depth-eight alias cutoff. Removing the last column fails seven cases.
+The initial 40-fault sweeps left four scale and six variable changes.
+New cases reject unitless and unfinished expressions, a mismatched
+recorder, the last kind with both flags and a missing fallback after
+an unrelated row. Both final sweeps reject 37 changes with no timeout.
+The three equivalent changes per file are in shared/mutation-survivors.tsv.
+The Rust scope and storage remain live until the lengths group replaces
+those call sites. Publishing the operations changes no coverage row.
