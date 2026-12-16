@@ -10,6 +10,17 @@ mod projection {
     use exact_sdui_host::*;
     use exact_sdui_wire::{NodeKind,NumFmt,WireError};
     /*project*/
+    /*history*/
+    pub fn retained(sc:&ProjectedScene,prev:Option<&ProjectedScene>,since:u32)
+            ->(Vec<u8>,Result<Vec<u8>,WireError>) {
+        let mut h=SceneLoan::empty();
+        if let Some(p)=prev {
+            h.publish(sc).unwrap();
+            h.publish(p).unwrap();
+        }
+        h.publish(sc).unwrap();
+        (h.export(false,0).unwrap(),h.export(true,since))
+    }
     pub fn encode_previous(sc:&ProjectedScene,prev:&ProjectedScene,since:u32)->Result<Vec<u8>,WireError>{
         encode(sc,Some(prev),since)
     }

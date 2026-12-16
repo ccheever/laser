@@ -38,3 +38,4 @@ n-before!=before	n-before==before	test_sh_cell_snapshot
 row=old+index[key]-1	row=old+index[key]	test_sh_stage_slots
 len[1]=len[0]	len[1]=0	test_sh_pending
 if old>n or rows.len<t.len: return SH_ABSENT	if old>=n or rows.len<t.len: return SH_ABSENT	test_sh_stage_slots
+tape[pos]+=as_u64(src.len)	tape[pos]+=as_u64(src.len)+1	test_sh_publish

@@ -1,3 +1,4 @@
+from results import checked
 import os,re,json
 from artifacts import artifacts,executable
 
@@ -6,8 +7,8 @@ def integrate(run,root,work):
     # exercised without normalizing the input through PRJ1 first.
     laser=os.environ['LASER']
     (work/'edge.lsrk').write_text((work/'host.lsrk').read_text()+'\n'+(root/'oracle/edges.lsrk').read_text())
-    row,log=run(2,laser,'test','edge.lsrk','--pilot-fuel','200000000','--json')
-    row['results']=json.loads(log)
+    row,log=run(2,laser,'test','edge.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json')
+    checked(row,log,work/'edge.lsrk')
     name='laser_test_sh_private_boundaries'
     row,log=run('wasm',laser,'build','edge.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export',name)
     n,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
@@ -35,7 +36,7 @@ def integrate(run,root,work):
         seen=set().union(*calls.values())
         assert seen
         if package=='exact-sdui-host':
-            assert {'sh_host','sh_node','sh_frame','sh_commit','sh_edit','sh_mount','sh_index','sh_json','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
+            assert {'sh_host','sh_node','sh_frame','sh_commit','sh_edit','sh_mount','sh_index','sh_publish','sh_export','sh_json','sh_prj_encode','sh_prj_decode','sh_ledger_step'}<=seen,seen
         del os.environ['SH_TRACE']
         controls(run,log,package,calls,skipped,work)
         observed.update(seen)
@@ -77,6 +78,10 @@ def controls(run,log,package,calls,seen,work):
 
 def extra(run,root,work,skipped):
     import shutil,hashlib
+    # The reference example must match stock output and cover its K routes.
+    # The same gate must reject the unmodified executable even with identical bytes.
+    required={'sh_select','sh_role','sh_prj_encode','sh_json','sh_lower_chart',
+              'sh_math','sh_diagram','sh_sdv_encode','sh_hits','sh_base64'}
     log=[]
     for name,flags in [('stock',['--release']),('reference',['--profile','host-dev'])]:
         dst=work/name
@@ -87,11 +92,16 @@ def extra(run,root,work,skipped):
         path=work/'routes.calls'
         path.write_text('')
         row,text=run('routes','env','SH_TRACE='+str(path),exe)
+        calls={x.split('\t')[1] for x in path.read_text().splitlines()}
+        row['calls']=sorted(calls)
+        row['missing']=sorted(required-calls)
+        if name=='stock':
+            assert not calls and row['missing']
+        else:
+            assert not row['missing'],row
         log.append(text)
         row['sha256']=hashlib.sha256(text.encode()).hexdigest()
     assert log[0]==log[1],log
-    calls={x.split('\t')[1] for x in path.read_text().splitlines()}
-    row['calls']=sorted(calls)
     for symbol in sorted(calls-skipped):
         row,text=run('skip','env','SH_SKIP='+symbol,exe,fail=True)
         assert 'skipped before K '+symbol in text

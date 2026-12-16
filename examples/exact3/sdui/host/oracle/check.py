@@ -1,3 +1,4 @@
+from results import checked
 import csv, hashlib, json, os, platform, re, shlex, subprocess, sys, shutil
 from pathlib import Path
 from artifacts import executable
@@ -85,9 +86,9 @@ if mode==['sample']:
     ev['passed']=True
     save()
     sys.exit()
-def replay(name,fail=False):
-    row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--json',fail=fail)
-    row['results']=json.loads(log)
+def replay(name,expected=None):
+    row,log=run(2,laser,'test',name+'.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json',fail=expected is not None)
+    checked(row,log,work/(name+'.lsrk'),expected)
     return row['results']
 if not bench:
     replay('suite')
@@ -99,7 +100,7 @@ if not bench:
         old,new,test=line.split('\t')
         assert new!=old and test_code.count(old)==1,old
         (work/'fault.lsrk').write_text(test_code.replace(old,new)+'\n'+tests)
-        result=replay('fault',True)
+        result=replay('fault',test)
         ev['rungs']['2'][-1]['mutation']=[old,new,test]
         assert test in str(result['failures']),result
     run(1,laser,'verify','host.lsrk','--lean','--target=native64')

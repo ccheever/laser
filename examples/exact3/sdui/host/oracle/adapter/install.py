@@ -226,19 +226,21 @@ for prop,flag in [('registered_components','false'),('allowed_actions','true')]:
     s=s.replace(f'self.{prop}.clone()',f'self.{prop}.names()')
 path.write_text(s)
 transform('ffi','        if let Some(existing) = h.widgets','    })','        h.mount(arena_id,message_id,widget_hash,frame,fallback)','fn exact_sdui_mount_x3wd_widget(')
+# No typed scene or generation pair lives in the FFI layer.
+s=path.read_text()
+s=s.replace('Handles<(ProjectedScene, Option<ProjectedScene>)>', 'Handles<SceneLoan>')
+s=s.replace('.map(|(cur, _)| cur.to_json_bytes())', '.map(|loan|loan.export(false,0).unwrap())')
+s=s.replace('.unwrap_or_else(|| b"{}".to_vec())', '.unwrap_or_else(||SceneLoan::empty().export(false,0).unwrap())')
+s=s.replace('let Some((cur, _)) = h.projected_scenes','let Some(loan) = h.projected_scenes')
+s=s.replace('let bytes = cur.to_json_bytes();','let bytes=loan.export(false,0).unwrap();')
+s=s.replace('let Some((cur, prev)) = h.projected_scenes','let Some(loan) = h.projected_scenes')
+s=s.replace('match cur.to_prj1_bytes(prev.as_ref(), since_revision)', 'match loan.export(true,since_revision)')
+path.write_text(s+'\nuse crate::scene_project::pack;\n'+(adapter/'history.rs').read_text())
 transform('ffi','        let prev = self.projected_scenes','    }\n\n    fn ensure_remote','''
-        let mut prev=None;
-        let mut done=0;
-        let has=self.projected_scenes.contains_key(&arena_id);
-        loop {
-            done=k::sh_history(done,has).unwrap();
-            match done {
-                1=>prev=Some(self.projected_scenes.remove(&arena_id).unwrap().0),
-                2=>self.projected_scenes.insert(arena_id,(scene.clone(),prev.take())),
-                3=>self.last_arena_id=Some(arena_id),
-                _=>break
-            }
-        }''')
+        let mut loan=self.projected_scenes.remove(&arena_id).unwrap_or_else(SceneLoan::empty);
+        loan.publish(scene).unwrap();
+        self.projected_scenes.insert(arena_id,loan);
+        self.last_arena_id=Some(arena_id);''')
 transform('ffi','        let node = h','        let bytes = match crate::leaf_scene','''
         let widget=h.widgets.get(&arena_id);
         let remote=h.remotes.get(&arena_id);
