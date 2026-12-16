@@ -3,24 +3,8 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "f54ad21527319e5f60983ebc255ef6a2b47f808a862fd11baabd10355656b525",
-  "rung1": {
-    "approved": 816,
-    "residual": 477
-  },
-  "rung2": {
-    "passed_per_arm": 94,
-    "wasm": 94,
-    "mutation_failures": 2,
-    "sweep": {
-      "paths.lsrk": 4,
-      "sdk.lsrk": 4,
-      "entitle.lsrk": 3
-    }
-  },
-  "rung3": {
-    "claimed": false
-  },
+  "source_sha256": "dd9de4b7ea2244110e7483ded4083de6a3b67b5d7fdb192cbaba7d840dcef18d",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "commands": [
     {
       "command": "laser build link.lsrk --release --lean --static-lib liblink.a --emit-abi abi",
@@ -35,7 +19,7 @@
       "status": 0
     },
     {
-      "command": "node ./oracle/wasm.js 94",
+      "command": "node ./oracle/wasm.js 330",
       "status": 0
     },
     {
@@ -43,8 +27,16 @@
       "status": 0
     },
     {
-      "command": "laser test fault.lsrk --json --pilot-fuel 50000000",
-      "status": 1
+      "command": "rustc --edition=2021 -Awarnings -O sections.rs -o sections",
+      "status": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O generated.rs -L . -lstatic=link -o generated",
+      "status": 0
+    },
+    {
+      "command": "./generated",
+      "status": 0
     },
     {
       "command": "laser --version",
@@ -53,6 +45,145 @@
     {
       "command": "rustc --version",
       "status": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib link_oracle::harvest_link",
+      "status": 0
     }
-  ]
+  ],
+  "rung1": {
+    "approved": 1193,
+    "residual": 608
+  },
+  "rung2": {
+    "passed_per_arm": 330,
+    "wasm": 330,
+    "native_version_comparisons": 1000000,
+    "crate_vectors": 146,
+    "projected_vectors": 167,
+    "private": 17,
+    "sweep": {
+      "entitle.lsrk": {
+        "refused": 3,
+        "sampled": 3
+      },
+      "paths.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "sdk.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "hooks.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "minimum.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "hosts.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "verify.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "progress.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      },
+      "link.lsrk": {
+        "refused": 4,
+        "sampled": 4
+      }
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutation_command": "kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"
+  },
+  "rung3": {
+    "claimed": false,
+    "excluded": "PID 1 termination case",
+    "tests": {
+      "assigned": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 swift_link::tests:: guard_selection:: fold_source_matches_the_selected_sdk",
+        "status": 0,
+        "suites": 1,
+        "passed": 10,
+        "failed": 0,
+        "ignored": 1
+      },
+      "paths": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test product_paths -- --test-threads=1",
+        "status": 0,
+        "suites": 1,
+        "passed": 5,
+        "failed": 0,
+        "ignored": 5
+      },
+      "guard": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --ignored guard_selection::",
+        "status": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "output": "---- build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support stdout ----\nError: Environment(\"simulator catalogue for inputs 698caa2ff5bab1b0c20bf7ea46db0fbe5dfe14dd179688fb475efa1c5e6ce75d was not published or has a stale stamp; run exact-apple-tool prebuild simulator\")\n\n\nfailures:\n    build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 37.56s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "failures": [
+          "build::captured_inputs::guard_selection::an_untabbed_guard_selects_only_back_support"
+        ]
+      },
+      "alternate_checkout": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test product_paths -- --test-threads=1 --ignored device_products_",
+        "status": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 2,
+        "ignored": 0,
+        "output": "---- device_products_reuse_checkout_catalogue stdout ----\nError: Internal(\"git rev-parse HEAD refused (exit status: 128):\\nHEAD\\n\\nfatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.\\nUse '--' to separate paths from revisions, like this:\\n'git <command> [<revision>...] -- [<file>...]'\\n\")\n\n\nfailures:\n    device_products_ignore_checkout_path\n    device_products_reuse_checkout_catalogue\n\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.21s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test product_paths`\n",
+        "failures": [
+          "device_products_ignore_checkout_path",
+          "device_products_reuse_checkout_catalogue"
+        ]
+      },
+      "library": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "status": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1069015854) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 479.78s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "status": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77
+      },
+      "reference": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+        "status": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1069395555) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.41s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ]
+      }
+    }
+  }
 }

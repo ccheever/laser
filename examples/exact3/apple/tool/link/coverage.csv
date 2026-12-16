@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/guard_selection_tests.rs,193,test,untouched,0,,Ignored simulator catalogue pair and navigation
-apple/tool/src/build/paths.rs,90,src,partial,2,paths.lsrk sdk.lsrk,Archive paths and mappings and SDK selection and fixture JSON and seed. Typed JSON diagnostic gaps remain.
-apple/tool/src/build/swift_link.rs,1076,src,partial,1,entitle.lsrk hooks.lsrk hosts.lsrk minimum.lsrk,Host selection and deployment and hooks. Link job pending
-apple/tool/src/build/swift_link_tests.rs,226,test,partial,1,oracle/harvest.rs,Entitlement and deployment and blur and switch and video inputs
-apple/tool/tests/product_paths.rs,707,test,untouched,0,,Includes device products and alternate worktrees
+apple/tool/src/build/guard_selection_tests.rs,193,test,partial,2,oracle/harvest.rs oracle/replay.py link.lsrk,Three plan projections compare Swift guard and command flags. No simulator pair or symbol budget.
+apple/tool/src/build/paths.rs,90,src,partial,2,paths.lsrk sdk.lsrk,Archive and argument bytes plus read requests and fixture and SDK visitors and seed options. Host owns OS errors and storage. No product replay.
+apple/tool/src/build/swift_link.rs,1076,src,partial,2,entitle.lsrk hooks.lsrk hosts.lsrk minimum.lsrk link.lsrk progress.lsrk verify.lsrk,Selection and stages and symbol checks. Rust still owns arguments and provider data and publication inputs and final cleanup.
+apple/tool/src/build/swift_link_tests.rs,226,test,partial,2,oracle/harvest.rs oracle/replay.py,Deployment and entitlement and blur and hooks and video inputs. Plan admission and retirement use external providers.
+apple/tool/tests/product_paths.rs,707,test,untouched,0,,Five Rust helper tests. No device bundle or path independence comparison through K.
