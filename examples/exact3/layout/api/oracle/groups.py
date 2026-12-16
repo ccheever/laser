@@ -93,7 +93,8 @@ def shared_services():
     # The published sibling check compiles their original import boundaries.
     names = ["glyph_hash", "line_holds", "inline_cache", "writes", "cold_context",
              "shape_dispatch", "paged_text", "style_debug",
-             "resolved_text", "paragraph_loans", "engine_shaping", "run_pages", "corpus_style"]
+             "resolved_text", "paragraph_loans", "engine_shaping", "run_pages", "corpus_style",
+             "line_publication", "release_batches", "corpus_views", "corpus_session"]
     names.extend(Path("txn/live/SHARED").read_text().split())
     paths = []
     for name in dict.fromkeys(names):
@@ -176,6 +177,9 @@ def link(sources,folder):
                 text=text.replace("LaTxnNodeSave(fields:, leaf:)",
                                   "LaTxnNodeSave(fields:, style: styles, leaf:)")
         # Disambiguate only the private helper in the generated entry.
+        if path=="jobs/retirement.lsrk" and "shared/release_batches.lsrk" in sources:
+            assert text.count("\nfn la_release_poll(")==1
+            text=re.sub(r"\bla_release_poll\b","la_jobs_release_poll",text)
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
         if path=="oracle/storage/bookmarks.lsrk":

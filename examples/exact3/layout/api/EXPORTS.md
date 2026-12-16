@@ -29,6 +29,9 @@ IDs. The caller must pass the same backing arenas on every access.
 | layout/grid | 2,821 | FragmentArena, FragmentId | shared/grid_fragments.lsrk, graph/SOURCES |
 | layout/grid | 2,527 | LaneCheckpoint | shared/grid_checkpoint.lsrk, shared/grid_children.lsrk |
 | layout/grid | 2,502 | OutOfFlow | shared/grid_flow.lsrk, projection.lsrk |
+| layout/corpus | 2,417 | FragmentId, ScrollGeometry, LineRecord, ShapeRequest, ShapedRun | shared/corpus_views.lsrk, shared/layout_walk.lsrk, shared/line_publication.lsrk, shared/engine_shaping.lsrk, shared/run_pages.lsrk |
+| layout/corpus | 2,383 | SimpleTree, LayoutTree, NodeKey | shared/corpus_views.lsrk, shared/corpus_style.lsrk, shared/paragraph_loans.lsrk, shared/grid_tree.lsrk |
+| layout/corpus | 2,111 | LayoutJob, LayoutReleases, SolverRegistry, SolverFactory, LayoutSession | shared/corpus_session.lsrk, shared/layout_job.lsrk, shared/factories.lsrk, shared/frames.lsrk, shared/solvers.lsrk, shared/layout_walk.lsrk, shared/release_batches.lsrk |
 | layout/grid | 1,808 | LayoutTree, TextScan | shared/grid_tree.lsrk, tree/SOURCES |
 | apple | 864 | FontId, Shaper, LayoutUnit, TextStyle | shared/resolved_text.lsrk, shared/shape_dispatch.lsrk, vendor/layout/unit/lib.lsrk |
 | layout/flex | 0 | OutOfFlow | shared.lsrk, projection.lsrk |
@@ -183,6 +186,51 @@ The caller advances its local span after a partial acknowledgement.
 Resume the same grant until active reaches zero. No second poll can
 claim it. Reentrant releases append behind the head. No payload
 destructor runs during enqueue.
+
+### Corpus tree and exact fragment visits
+
+Vendor shared/corpus_views.lsrk and shared/layout_walk.lsrk beside
+exchange.lsrk. Register one LaCorpusNode per slot with la_corpus_register
+and its range in an ordered Arena[LaNodeKey]. Registration permits
+forward edges. la_corpus_child checks both keys against the current
+session and job before exposing a child. la_corpus_node permits a
+read of the style ID and revision, paragraph and fragment options.
+Use the style and paragraph checks above. Freeze the directories and
+keep the named holds until the job and its last borrowed view close.
+
+For each accepted LaLayoutFragment publish a matching LaRawFragment
+at the same index with the full source key, overflow, optional scroll
+geometry and line directory. Use la_layout_borrow to start a fresh
+walk, then la_corpus_next with a separate Arena[LaRawVisit]. Results
+0, 1 and 2 mean refusal, visit and end. The visit ID indexes both
+arenas. Visits use signed raw 1/64 offsets in child order, once per
+incoming edge, preserving release-mode i32 wrapping. The line
+directory in turn leads to the typed line and run pages above.
+Preserve the exact source even when it differs from the layout node.
+The original float walk is unchanged.
+
+### Corpus job and session
+
+Register the owner's operation and captured service with la_factory_store
+in slots 0 block, 1 flex, 2 grid and 3 measured leaf. Freeze that table
+for the LaCorpusRegistry session and generation. Pass the original node
+and frame arenas to la_layout_new, la_layout_start and la_corpus_dispatch.
+A yield, a stale registry or a missing provider consumes no ticket.
+Run the selected K provider with the returned offer, then call
+la_layout_reply. The solver lanes supply those operations. Use
+la_layout_deliver with the issuing ticket after a shaping pause and
+la_layout_borrow for a published root. See shared/layout_job_tests.lsrk
+and shared/corpus_session_tests.lsrk for both paths.
+
+For cancellation or release, keep the job in its original slot and call
+la_corpus_retire once. It closes the offer and moves the slot into the
+session's release queue as kind 1. Phase 5 prevents further publication,
+delivery and dispatch. Keep the slot pinned until la_release_poll grants
+it. Drain the saved batch, answer and frame continuations with their
+original providers, la_child_take and la_frame_unwind. Hold the grant
+across a yield and acknowledge it with la_release_ack only after the
+last hold has moved or been returned. Never reuse a job ID while loans
+from that job exist.
 
 ## LayoutJob for contract/cli
 

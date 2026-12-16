@@ -1,0 +1,80 @@
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult, la_frame_unwind
+from "layout_walk.lsrk" import LaLayoutFragment
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutJobState, LaLayoutOffer, la_layout_node, la_layout_new, la_layout_start, la_layout_offer, la_layout_reply, la_layout_deliver
+from "factories.lsrk" import LaFactoryBinding, la_factory_absent, la_factory_binding, la_factory_store
+from "release_batches.lsrk" import LaReleaseOwner, LaReleaseBatch, la_releases_new, la_release_poll, la_release_ack
+from "corpus_session.lsrk" import LaCorpusRegistry, la_corpus_dispatch, la_corpus_retire
+
+pub fn test_la_corpus_session() -> bool:
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var rows: Arena[LaReleaseBatch]=arena_new(0)
+	let session: u64=0x100000007
+	let generation: u64=0x200000001
+	let job: u64=0x300000003
+	var registry=LaCorpusRegistry(session:, generation:)
+	var state: LaLayoutJobState=la_layout_new(session:, generation:, job:, tree: 5, arena: 3)
+	var offer: LaLayoutOffer=la_layout_offer()
+	var selected=la_factory_absent()
+	var queue: LaReleaseOwner=la_releases_new(session)
+	if not la_layout_node(edit nodes:, key: 0, style: 32, display: 6, measured: false, source: 0): return false
+	if not la_layout_start(edit state:, nodes:, edit stack:, root: 0, space: 37): return false
+	if not la_factory_store(edit providers:, handle: 0, target: la_factory_binding(operation: 1, service: 0)): return false
+	if la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 8, edit offer:, edit selected:): return false
+	if not la_factory_store(edit providers:, handle: 1, target: la_factory_binding(operation: 0, service: 17)): return false
+	registry.session=7
+	if la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 8, edit offer:, edit selected:): return false
+	registry.session=session
+	registry.generation=1
+	if la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 8, edit offer:, edit selected:): return false
+	registry.generation=generation
+	if la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 0, edit offer:, edit selected:): return false
+	if state.owner.open!=0 or state.owner.issued!=0 or selected.present!=0 or offer.node.style!=0: return false
+	if not la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 8, edit offer:, edit selected:): return false
+	if selected.present!=1 or selected.operation!=0 or selected.service!=17 or offer.node.style!=32 or offer.operation!=1: return false
+	if state.owner.open!=1 or state.owner.issued!=1 or offer.call.remaining!=8: return false
+	if la_corpus_retire(edit state:, queue: la_releases_new(7), edit rows:, session:, generation:, job:, slot: 2): return false
+	if la_corpus_retire(edit state:, queue: la_releases_new(7), edit rows:, session: 7, generation:, job:, slot: 2): return false
+	if la_corpus_retire(edit state:, queue:, edit rows:, session:, generation: 1, job:, slot: 2): return false
+	if la_corpus_retire(edit state:, queue:, edit rows:, session:, generation:, job: 3, slot: 2): return false
+	if la_corpus_retire(edit state:, queue:, edit rows:, session:, generation:, job:, slot: 0xffffffff): return false
+	if rows.len!=0 or state.phase!=1 or state.owner.open!=1: return false
+	if not la_corpus_retire(edit state:, queue:, edit rows:, session:, generation:, job:, slot: 2): return false
+	if la_corpus_retire(edit state:, queue:, edit rows:, session:, generation:, job:, slot: 2): return false
+	if state.phase!=5 or state.owner.open!=0 or state.owner.depth!=1 or rows.len!=1: return false
+	if la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 8, edit offer:, edit selected:): return false
+	var work=LaReleaseBatch(owner: 0, job: 0, kind: 0, span: LaSpan(start: 0, count: 0))
+	var budget=LaBudget(remaining: 1, spent: 0)
+	if not la_release_poll(edit queue:, rows:, owner: session, edit budget:, edit work:): return false
+	if work.kind!=1 or work.job!=job or work.owner!=session or work.span.start!=2 or work.span.count!=1: return false
+	var owner=state.owner
+	var popped=offer.call.frame
+	if not la_frame_unwind(edit owner:, edit stack:, edit popped:) or popped.space!=37 or owner.depth!=0: return false
+	return la_release_ack(edit queue:, edit rows:, owner: session, serial: 1, done: 1)
+
+pub fn test_la_corpus_cancel_shaping() -> bool:
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var stack: Arena[LaFramePayload]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	var rows: Arena[LaReleaseBatch]=arena_new(0)
+	var budget: FixedArray[u32, 1]=fixed_new()
+	budget[0]=4
+	let registry=LaCorpusRegistry(session: 9, generation: 3)
+	var state=la_layout_new(session: 9, generation: 3, job: 2, tree: 5, arena: 3)
+	var offer=la_layout_offer()
+	var selected=la_factory_absent()
+	if not la_layout_node(edit nodes:, key: 0, style: 32, display: 6, measured: true, source: 17): return false
+	if not la_layout_start(edit state:, nodes:, edit stack:, root: 0, space: 37): return false
+	for i in 0..<4:
+		if not la_factory_store(edit providers:, handle: i, target: la_factory_binding(operation: i, service: 19)): return false
+	if not la_corpus_dispatch(edit state:, registry:, providers:, nodes:, stack:, remaining: 4, edit offer:, edit selected:): return false
+	if selected.operation!=3 or offer.node.source!=17: return false
+	var reply: LaSolverReply=la_solver_reply(2)
+	reply.shape=0x200000003
+	if not la_layout_reply(edit state:, nodes:, edit stack:, fragments:, offer:, reply:, continuation: 33, left: 3, edit budget: budget.as_mut_slice()): return false
+	if not la_corpus_retire(edit state:, queue: la_releases_new(9), edit rows:, session: 9, generation: 3, job: 2, slot: 0): return false
+	if la_layout_deliver(edit state:, edit stack:, session: 9, job: 2, ticket: 1, shaping: 0x200000005): return false
+	return state.phase==5 and state.batch==0x200000003 and stack.at(0).continuation==33 and rows.len==1 and rows.at(0).span.start==0

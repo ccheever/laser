@@ -36,9 +36,9 @@ LayoutJob queued Write<T>	callback	layout/api/src/job.rs,layout/api/tests/frame_
 SimpleTree paged slots	storage	layout/api/src/style.rs,layout/api/src/style/undo.rs	2429	published
 StoredText paged bytes	payload	layout/api/src/style.rs,layout/api/src/style/undo.rs	2429	published
 ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold.rs	2420	published
-layout/corpus FragmentId, ScrollGeometry, LineRecord, ShapeRequest, ShapedRun	payload	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/controls/drawn.rs	2417	pending
-layout/corpus SimpleTree, LayoutTree, NodeKey	payload	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/controls/calculated_width.rs	2383	pending
-layout/corpus LayoutJob, LayoutReleases, SolverRegistry, SolverFactory, LayoutSession	callback	layout/corpus/src/engine.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/calculated_width.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs	2111	pending
+layout/corpus FragmentId, ScrollGeometry, LineRecord, ShapeRequest, ShapedRun	payload	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/controls/drawn.rs	2417	published
+layout/corpus SimpleTree, LayoutTree, NodeKey	payload	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/controls/calculated_width.rs	2383	published
+layout/corpus LayoutJob, LayoutReleases, SolverRegistry, SolverFactory, LayoutSession	callback	layout/corpus/src/engine.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/calculated_width.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs	2111	published
 InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	published
 TxnUndo and Chunked<T>	storage	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs	1848	published
 layout/grid LayoutTree, TextScan	object	layout/grid/src/placement.rs,layout/grid/src/lanes.rs	1808	published
