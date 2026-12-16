@@ -81,6 +81,11 @@ def subjects():
     i=original.index('pub(crate) fn route_test')
     j=original.index('\n}',i)+2
     body=original[i:j].replace('fn route_test','fn original_route_test',1)
+    library=regions/'data_library.rs'
+    previous=library.read_text()
+    text=(root/'web/src/regions/data_library.rs').read_text()
+    a=text.index('pub(super) fn share')
+    share=text[a:text.index('\n}',a)+2].replace('fn share','fn original_share',1)
     saved=path.read_text()
     data=regions/'data_split.rs'
     stock=(root/'web/src/regions/data_split.rs').read_text()
@@ -88,6 +93,7 @@ def subjects():
     boot=stock[i:stock.index('\n}',i)+2].replace('fn boot(', 'fn original_boot(',1)
     before=data.read_text()
     try:
+        library.write_text(previous+'\n'+share+'\n'+Path('oracle/scope_order.rs').read_text())
         data.write_text(before+'\n'+boot+'\n'+Path('oracle/boot_cases.rs').read_text())
         path.write_text(saved+'\n#[cfg(test)]\n'+body+'\n'+Path('oracle/selector_cases.rs').read_text())
         res=suite('subjects',['-p','exact-static-web','--lib','web_split_generated_','--','--nocapture'])
@@ -102,6 +108,7 @@ def subjects():
     finally:
         path.write_text(saved)
         data.write_text(before)
+        library.write_text(previous)
 
 def integrated():
     install()
