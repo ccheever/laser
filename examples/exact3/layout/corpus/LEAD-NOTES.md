@@ -30,6 +30,8 @@ on two independent instances. The six other record publishers include
 functions, which owner imports reject on 3214567e. Keep those operations
 in an ordinary K caller, or join the needed definitions into the owner
 in scratch. A native owner remains a separate build target.
+Use `./check.sh build` at the crate root to compile the complete native
+and wasm32 libraries with Lean. This command runs no tests or Rust builds.
 For the portable joined build put a join.txt in your directory
 listing the production K files, including needed vendors, in order relative
 to your directory. Exclude standalone owners. The group check must still

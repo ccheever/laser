@@ -160,11 +160,19 @@ compares the ordered result to a private copy of the original function.
 
 ## Combined checks
 
-The root check runs the lead suite, every landed group check in manifest
-order and a merged native and Wasm build. A failing suite does not skip
-the others. Run `./check.sh joined` for the aggregate build and record
-probe alone. List relative, ordered portable sources in each group's
-join.txt, including needed vendors. One path per line, # for comments.
+Use `./check.sh build` for the fleet's combined build. In manifest order
+it assembles all landed portable sources, including inline, then adds
+the shared modules that are still unused. The same source goes through
+Lean on native and wasm32. The measurements owner builds separately on
+native. This path needs neither a Rust checkout nor recorded test results.
+It runs no tests. Check the source hash and counts in the scratch
+`build.json` against `combined.json` from a full run on the same commit.
+
+The full `./check.sh` runs the lead suite, every landed group check in
+manifest order and both joined builds. A failing suite does not skip the
+others. Run `./check.sh joined` to add provider, record and shared-module
+probes to the portable build without the group suites. List relative,
+ordered portable sources in each group's join.txt, including needed vendors. One path per line, # for comments.
 The root automatically drops byte-identical copies. Owner modules and
 tests use the group's separate check. LEAD-NOTES.md carries decisions
 and integration failures. A finished implementation in GROUPS.tsv keeps

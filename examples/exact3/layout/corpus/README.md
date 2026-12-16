@@ -24,8 +24,15 @@ native libraries, generated bindings, Wasm, temporary workspaces and logs
 under CARGO_TARGET_DIR/layout-corpus. Node runs Wasm. A Darwin clang shim
 selects the system linker for native tests.
 
-* `./check.sh build` builds both native libraries, native module imports
-  and the portable Wasm library. It reads no Rust source.
+* `./check.sh build` compiles the same portable source as the full check
+  for native and wasm32 with Lean. It also builds the native measurements
+  owner and the geometry and ranges imports. It runs no tests or Rust
+  builds and needs no Rust checkout. Under the output directory,
+  `libcorpus.a` and `corpus.wasm` contain the joined implementation.
+  `build.json` records the ordered sources, source hash, compiler commands
+  and Lean counts only after every build succeeds. The full check links
+  inline separately for its Rust adapter and builds the complete portable
+  library under `combined/`.
 * `./check.sh replay` runs the committed inputs on optimized native,
   sanitizer and Pilot builds, the portable tests on Wasm, and an owner
   lifecycle test through generated Rust bindings.

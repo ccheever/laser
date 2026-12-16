@@ -13,6 +13,9 @@ mkdir -p "$TMPDIR"
 ulimit -c 0
 strict=0
 if [[ ${1:-} == strict ]]; then strict=1; shift; fi
+# Compile the same portable unit as the full gate without invoking a probe,
+# Rust, a group script or a test runner. The aggregate checks vendors too.
+if [[ ${1:-} == build ]]; then exec python3 -B oracle/aggregate.py build; fi
 python3 -B oracle/vendor.py
 if [[ $# == 0 || ${1:-} == joined || ${1:-} == providers ]]; then
     mkdir -p "$TMPDIR/providers"
