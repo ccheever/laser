@@ -33,7 +33,11 @@ Refreshed the six direct and seven nested base files at snapshot 007
 and updated vendor/base/SNAPSHOT. The check prints every matching
 snapshot per file, requires the newest bytes and reports a stale label
 separately when a new publication is byte-identical. All 13 match 007.
-It also compares the sibling emitter files. No local label edit or
+In scratch the old label with unchanged bytes passed this check. Adding
+a newline separately to direct text.lsrk, nested fields.lsrk and
+the sibling copy of typescript.lsrk failed the corresponding check.
+A clean replay pointed at an absent Rust directory passed 950/950.
+No local label edit or
 generation from Rust is needed for K replay. Dependencies come from
 the checkout and the compiler, Rust tree and build paths come from
 the environment. See README.md for the commands.
@@ -54,8 +58,10 @@ conversion and dependent groups. A missing result or failed capture
 also stops the run. oracle/gate_test.py tests the matching red control
 and rejects changed outcomes. `./check.sh strict` also requires both
 original Cargo exits to be zero. The integrated gate remains red.
-The 25 adapter controls and their selective bypasses are independent
-of the failing baseline.
+On cdbfdd50b0 the full clean run exited 0 with zero differential
+regressions. Both suites passed 2,294, failed 116 and ignored two.
+The remaining case aborted on both sides. All 25 control assertions
+passed and all 25 selective bypasses failed by name.
 
 ## F4. Sibling emitter
 

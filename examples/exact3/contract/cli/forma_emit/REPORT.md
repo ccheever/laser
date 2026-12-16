@@ -1,97 +1,125 @@
 # Forma conversion lane
 
-**Blocked at rung 2. Keep shipping Rust.** Exact3
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and Laser
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. The latest integration
-merge is b6a8643bd. No reference-tree or compiler changes.
+**Blocked at rung 2. Keep shipping Rust.** The audit fixes target
+Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and Laser
+3214567e49a7c269f30b969994aa3e2fde1541a2. The clean comparison uses
+cdbfdd50b0 with Rust 1.100.1 on macOS arm64. The local integration
+base is e8e8008207. No shipping or compiler sources changed.
 
 | Highest rung | Files | Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 2 | 1,431 | Icons and motion untouched |
 | 1 | 0 | 0 | |
-| 2 | 6 | 2,399 | Four partial source files (2,095) and two replayed tests (304) |
+| 2 | 6 | 2,399 | Four partial sources (2,095) and two replayed tests (304) |
 | 3 or 4 | 0 | 0 | |
-| Total | 8 | 3,830 | Counts are whole Rust rows, including retained code |
+| Total | 8 | 3,830 | Whole Rust rows, including retained code |
 
-## Changes
+All eight paths occur once across the integration ledgers. The two
+generation fixtures cover 10 cases and the Rust golden. Neither the
+icon nor motion tests call the converted modules. Their Rust results
+give no K coverage.
 
-Only tests/it/forma_gen.rs rose, from rung 0 to replayed at rung 2.
-Both missing Plan inputs now run through the sibling K TypeScript
-emitter, including export filtering. All 10 generation cases and the
-separate 9-line golden now have K replay. The compiler producing the
-Plans is still Rust.
+## Audit changes
 
-| Partial source | K now owns | First unavailable entry |
-|---|---|---|
-| forma_gen.rs (622) | Export visibility, standalone colour selection and compaction before the five writers and admission | cli_params_of |
-| forma_import_css.rs (582) | Raw CSS reading, ordered declarations, winner table, ranking and refusals | cli_compile_session_check_path_source_with_overlays |
-| forma_import.rs (542) | Source pair ordering, default names, directory actions and count encoding | forma_import_dtcg_import_with |
-| forma_export.rs (349) | Baseline replacement requests, temporary paths and pinned evictions | forma_export_dtcg |
+AUDIT-RESPONSE.md covers F1–F4. The one-byte stem mutation now fails
+four captured Rust cases. The base files match snapshot 007 in both vendor
+directories. The sibling emitter and Plan view are current. The full
+comparison inventories the Rust it binary and reruns every case lost
+to an abort. Its differential and strict outcomes are separate.
 
-Icons (1,125 lines) need cli_compile_path and layout. Motion (306)
-needs cli_motion_sites. Neither fixture calls this conversion path.
-The six probes and retained Rust line counts are in BLOCKERS.md and
-repro/. LSR1005 and LSR0107 cost workarounds and block zero rows.
-Rust still supplies resolution, non-colour values, request decoding,
-importers, DTCG, overlay retries, command dispatch and filesystem calls.
-The lead needs to supply the producer and effect interfaces in NOTES.md
-before full integration. No review was requested under the lane's
-prohibition. The Astra 6.3, Fable and Neon seats remain open.
+Generation uses the shared app parameter table for both missing-design
+decisions. CSS uses the shared session, design overlay, compiler call
+and diagnostics to select a producer and update the retry set.
+The command loop, real compiler, checked values and host effects still
+depend on Rust. No row rose in this pass.
+
+| File | Lines | Work still needed |
+|---|---:|---|
+| forma_icons.rs | 1,125 | cli_compile_path, icon bake and layout |
+| src/forma_gen.rs | 622 | cli_params_of loader, checking, vocabulary, non-colour conversion and file calls |
+| src/forma_import_css.rs | 582 | cli_compile_path_all_in behind admission_with_overlay, evaluation, source locations and I/O |
+| src/forma_import.rs | 542 | forma_import_dtcg_import_with, other importers, serde_json::Value, isolated worker and filesystem traversal |
+| src/forma_export.rs | 349 | forma_export_dtcg, digest, metadata and file reads |
+| forma_motion.rs | 306 | cli_motion_sites and app compiler |
+
+The six entry probes are in repro/. See NOTES.md for provider contracts
+and BLOCKERS.md for width limits. LSR1005 and LSR0107 still reproduce
+but have workarounds. No production line depends on a compiler change.
+The lane bars other agents and reviewers, so no design panel was
+convened. The Astra 6.3, Fable and Neon seats remain open.
 
 ## Checks
 
-The full pre-change check failed in both Cargo suites. At the current
-pin it passed 500 local tests, 578 Wasm comparisons and five captures.
-The updated conversion replay passed 745/745 under Native O3, sanitizer
-and Pilot. The two Plan cases passed 2/2 and both failed on bypass.
-Wasm compared 818 answers. Native and Wasm Lean counts per target
-were 1,497 approved and 921 residual for conversion, 1,532 approved
-and 850 residual for the sibling emitter. See research.md for the
-limits of the 2,224,128 Unicode comparisons and the twelve groups of
-one million generated inputs. Muting the 33 entries failed 589 cases.
+The clean run passed 948/948 K tests on native O3, ASan/UBSan and
+Pilot. It compared 1,018 Wasm answers. Replay against a nonexistent
+RUST_TREE passed 950/950 including the two private guards. Both Plan
+cases passed and failed on bypass. All six Rust captures matched,
+including the golden and the type declarations. The optimized Rust
+comparisons covered 2,224,128 Unicode inputs and 15 groups of one
+million generated cases. See research.md for domains and limits.
 
-The paired median K/Rust ratios were 1.360 for camel case, 1.547 for
-screaming snake case and 3.776 for CSS cascade. The CSS binding also
-borrows 28(N+1) bytes per N-byte input. See research.md for intervals,
-output capacities, limitations and proposed measurements. No parity
-or integrated speed claim.
+| Lean build | Approved | Residual |
+|---|---:|---:|
+| Conversion, each of native and Wasm | 1,639 | 992 |
+| Sibling emitter, each of native and Wasm | 1,570 | 837 |
 
-Two private guard tests passed and refused both seeded regressions.
-The previous nine targeted mutations were refused as well. The new
-seed-1 sample refused 15/18 initially. Two misses now have regressions
-and one is equivalent under the documented bound. See
-mutation-survivors.tsv and research.md.
+Bypassing all 35 conversion entries failed 792 of 948 cases. The four
+name changes, five boundary changes, one-byte stem mutation and two
+private guard faults each failed by name. The first diagnostic deletion
+failed to compile with LSR0202 for an unused import. The corrected
+form compiled and failed 55 cases. Changing the ID failed 34.
+The new mutation samples and equivalent changes are in oracle/audit,
+research.md and mutation-survivors.tsv.
 
-| Cargo run | Passed | Failed | Ignored | Dependent passed | Exit |
+## Integration
+
+`./check.sh check` exited 0 in a clean checkout. The differential
+comparison found no new failures. The strict integrated result remains
+false. Both Cargo runs exited 101. The checker recorded the same
+inventory hash, failing tests, ignored cases and stack abort on both
+sides. The comparison controls reject a changed inventory, failure,
+ignored test, abort or missing required group.
+
+| Run | Passed | Failed | Ignored | Aborted | Dependent |
 |---|---:|---:|---:|---:|---:|
-| Stock | 1,813 | 82 | 1 | 19/19 | 101 |
-| Adapted | 1,814 | 81 | 1 | 19/19 | 101 |
+| Stock | 2,294 | 116 | 2 | 1 | 19/19 |
+| Adapted | 2,294 | 116 | 2 | 1 | 19/19 |
 
-Both runs passed 10 generation, four export, one import and 10 Forma CLI
-cases. The original compiler passed 10/10 motion and 23/24 icon cases.
-The grouped icon mismatch reproduces in isolation. Both runs failed
-it, llp1248_wave1, pages, ported and vnext. Both it runners overflowed
-their stacks and aborted, leaving unreported cases unknown. Only stock
-failed compile_cost. The adapted run added no observed failure. See
-evidence.json and oracle/*-failures.txt and oracle/*-icon.txt.
+Each initially reported 1,813 passes, 82 failures and one ignored.
+Of 1,928 tests in the it binary, 517 went unreported. Reruns found
+481 more passes, 34 more failures, one more ignored case and the
+stack overflow in stack_depth::deep_whens_fit_a_small_stack. The
+recovery parser now handles Rust's expected-panic test labels.
 
-All six Rust captures matched committed data. Each of the 23 direct
-K bindings in the adapted modules has a control assertion. All passed
-normally and all failed on selective bypass. The driver checks the
-names and Cargo totals. Its first parser missed four named failures
-because usage output split the test result over two lines.
+Both runs passed 10 generation, four export, one import and 10 Forma
+CLI cases. The Rust paths outside this group passed 10 motion and
+23 of 24 icon tests. The grouped icon mismatch reproduced in isolation.
+The failing Cargo targets were compile_cost, it, llp1248_wave1, pages,
+ported and vnext. The notes app exceeded 33,762,858 instructions in
+both runs (35,237,384 stock and 34,269,961 adapted). These results
+do not isolate the cost of conversion. See evidence.json and the
+failure traces in oracle/. All 25 adapter controls passed and each
+failed when the test bypassed its own binding.
 
-The post-change evidence combines the updated local, private guard,
-capture, routing and adapted runs with the unmodified stock suite from
-the pre-change check at the same pins. The driver still returns failure
-when either Cargo suite fails. No failed target is waived.
+## Measurement
+
+In 15 optimized pairs per workload, median K/Rust ratios were 1.381
+for camel case, 1.761 for screaming snake case, 3.039 for CSS cascade
+and 2.726 for retry including the adapter. Neither name result
+establishes parity. The CSS paths regressed. Cascade also borrows
+28(N+1) bytes for an N-byte sheet. See samples.txt and research.md
+for protocol, uncertainty and capacities. No end-to-end speed or
+memory parity is claimed.
 
 ## Repository gate
 
-npm run check exited 1. It printed "All budgets within cap. 7 categories
-inspected." The cap tests and issues each reported a node ETIMEDOUT,
-and LLP references reported "spawnSync python3 ETIMEDOUT". The gate
-reported "4 check(s) failed in 60.05s." The separate runs passed
-22/22 cap tests and issue format. The standalone ref-check passed 328
-LLP documents and 2,173 references with zero errors and zero unchecked.
-The combined gate remains failed.
+The combined `npm run check` exited 1. The budget, cap tests and
+issue checks reported node ETIMEDOUT, then the reference check
+reported python3 ETIMEDOUT. The final output was “Gate exceeded its
+60-second budget.” and “5 check(s) failed in 60.15s.” All four
+commands passed separately. The budget check covered seven categories,
+the cap tests passed 22/22, issue format passed, and ref-check covered
+337 LLP documents and 2,288 references in 58,261 files with zero errors
+and zero unchecked. Two repeats passed budgets, 22 cap tests and issue
+format before the reference check hit ETIMEDOUT. They reported
+two failures in 60.01s and 60.02s including the gate deadline.

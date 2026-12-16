@@ -384,3 +384,15 @@ the original input loan and returning indices, plus scratch re-use on
 both arms. The current design buys explicit lifetimes and visible
 failure statuses but still pays for two copies of the retained strings.
 No adoption or claim about the speed of the complete crate follows.
+
+### Clean comparison
+
+[observed] On cdbfdd50b0, check mode exited zero. Both Cargo runs
+exited 101. For each, the it binary listed 1,928 cases and reported
+1,411 initially. Rerunning 517 by exact name exposed 34 additional
+failures, 481 passes, one ignored case and a repeatable stack overflow.
+The previously missing expected-panic case failed on both sides. All
+failure identities matched and all 19 dependent tests passed twice.
+There were 25 independent adapter controls and 25 corresponding named
+failures. The combined comparison establishes no observed regression
+in these tests. Rung 3 remains open. See REPORT.md for totals.

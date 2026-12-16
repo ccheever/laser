@@ -69,6 +69,12 @@ not evidence of a compiler defect. At e8e8008207 all six are unavailable.
 The two untouched fixtures exercise different command paths and cannot
 gain replay coverage merely by passing in the Rust suite.
 
+In the adapted tree, Python SequenceMatcher with autojunk off finds
+169 matching original lines in forma_gen.rs, 275 in forma_import_css.rs,
+394 in forma_import.rs and 259 in forma_export.rs. These include
+comments, declarations, test code and braces, so they do not measure
+how much logic each provider blocks.
+
 ### Width limits
 
 The adapter uses u32 field ends. An end at 2^32 cannot fit, and the
