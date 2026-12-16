@@ -48,7 +48,7 @@ Discard unpublished work on trap and report unknown charge.
 
 The needs column describes final links. Ready groups can start on frozen rows
 and recorded inputs while providers are in flight. Keep those fixtures out of
-production. Groups marked no need the live queue or corpus to replay. Each
+production. All groups can start. Full device replay still needs the live queue and corpus. Each
 row below owns its state, reserves storage before mutation and releases its
 own allocations on refusal or close unless the transfer below has committed.
 
@@ -188,7 +188,7 @@ groups may have no production units. See LEAD-NOTES.md for current issues.
 
 ## Worker calls available now
 
-The lead also owns workers. Its [calling convention](workers/README.md)
+The workers group is open. Its [calling convention](workers/README.md)
 describes the generation-local queue, launch, native job, cache and join
 loans. For a joined production build, read [the worker order](workers/join.txt)
 after core. Prepend GM_SPACE from vendor/manifest/bytes.lsrk and the
@@ -205,10 +205,10 @@ is installed the aggregate also checks the three worker adapters alongside
 the core adapters and both dependent interfaces. No cross build counts as
 an executed Vulkan test.
 
-## Lead implementation after the solo steering
+## Available implementations for group lanes
 
-All published input paths and needs remain fixed. A group with a host
-or upstream blocker retains its lead state. The isolated entry points
+All published input paths and needs remain fixed. Only adapter is assigned
+to the lead. The other unfinished groups are open for staffing. The isolated entry points
 below are available to callers. The broader queue owners in the design
 table remain planned until their file ledgers claim them.
 

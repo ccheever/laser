@@ -1,6 +1,6 @@
 """Rebuild immutable Rust answers, then run K, mutation and overlay checks."""
 from pathlib import Path
-import writers, bypass, runpy
+import writers, bypass, runpy, test_report
 from layouts import consumers
 from focus import focus
 from schema import provider as schema_provider, prepare_generator, generator_vectors
@@ -37,6 +37,9 @@ def run(*args, env=None, rejected=False):
         raise RuntimeError(f"{cmd} produced no test results\n{result.stderr}")
     if bool(result.returncode) != rejected:
         raise RuntimeError(f"{cmd} returned {result.returncode}\n{result.stdout}\n{result.stderr}")
+    if args[:2] == (laser, "test"):
+        assert args[-1] == "--json"
+        test_report.complete(json.loads(result.stdout), args[2:-1], rejected)
     return result.stdout+result.stderr if "test" in args and args[0]=="cargo" else result.stdout
 
 
@@ -197,13 +200,14 @@ def adapter_replay(env):
 
 
 def production(landed):
+    assert Path("shared/types.lsrk").read_bytes()==Path("types.lsrk").read_bytes(), "frozen shared record drift"
     numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
     body = source([base_text,"vendor/base/snapshot/007/libm/integral","vendor/base/snapshot/007/radix","vendor/base/snapshot/007/ignore","vendor/base/snapshot/007/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
     for directory in writers.entries():
         provider=directory/"provider.py"
         if provider.exists():
             body+=runpy.run_path(str(provider))["providers"](source)
-    body += source(['shared/records','shared/comparison','shared/color','shared/props'])
+    body += source(['shared/records','shared/comparison','shared/color','shared/props','shared/environment'])
     body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
     return runpy.run_path("shared/vendor.py")["extend"](source,body)
 
@@ -259,7 +263,7 @@ def check():
     probe = layout/"layout.lsrk"
     built = json.loads(run(laser,"build",probe,"--release","--lean","--static-lib",layout/"liblayout.a",
                            "--emit-abi",layout,"--json"))
-    assert built["ok"] and built["modules"]==4 and built["verification_mode"]=="lean4"
+    assert built["ok"] and built["modules"]==5 and built["verification_mode"]=="lean4"
     details = stage["layouts"] = dict(records=count,fields=fields,approved=built["lean_approved"],
                                       residual=built["lean_total"]-built["lean_approved"])
     layout_wasm = layout/"layout.wasm"

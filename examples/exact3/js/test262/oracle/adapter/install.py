@@ -1,0 +1,159 @@
+"""Overlay the implementation in scratch. Never edit the reference or tests."""
+from pathlib import Path
+
+here=Path(__file__).resolve().parent
+
+def install(d,work):
+    src=d/'src'
+    # Only the generated ABI module may use unsafe code.
+    (d/'build.rs').write_text('''
+fn main() {
+    println!("cargo:rerun-if-env-changed=T262_BINDINGS");
+    println!("cargo:rustc-link-search=native={}", std::env::var("T262_LIB").unwrap());
+    println!("cargo:rustc-link-lib=static=t262");
+}
+''')
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text().replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
+                   '\n#[allow(unsafe_code,unused_imports)] mod generated { include!(env!("T262_BINDINGS")); }\nuse generated::ffi;\n')
+
+    def replace(file, start, end, body):
+        path=src/(file+'.rs')
+        s=path.read_text()
+        a=s.index(start)
+        b=s.index(end,a+len(start)) if end else len(s)
+        path.write_text(s[:a]+body+'\n'+s[b:])
+
+    def adapter(name):
+        return (here/(name+'.rs')).read_text()
+
+    replace('suite','pub fn selected','pub fn sample',
+            'pub fn selected(path:&str)->bool { crate::ffi::t262_selected(path.as_bytes()).unwrap() }\n')
+    replace('meta','pub fn parse',None,adapter('meta'))
+    replace('meta','self.flags.iter()', '\n    }',
+            adapter('flag'))
+    replace('run','pub fn judge(',None,adapter('judge'))
+    replace('run','pub fn verdict(', '/// Every run the suite',adapter('verdict'))
+    replace('run','    let other = if profile.can_block', '    if let Some(name) = refused_call',adapter('plan'))
+    replace('run','matches!(self, State::Passed | State::PassedStrict)','\n    }',
+            'crate::ffi::t262_passed(self.index() as u32).unwrap()')
+    replace('suite','use sha2::', 'use std::path','')
+    replace('suite','hex(&Sha256::digest(&bytes))', '));','sha(&bytes)')
+    replace('suite','fn hex(', 'pub fn fingerprint',adapter('digest'))
+    replace('suite','const ENGINES:', 'pub struct Dir',adapter('suite'))
+    replace('suite','list.len() != m.files', ' {\n        return Err(format!(',
+            '!crate::ffi::t262_verify(found.as_bytes(),m.digest.as_bytes(),list.len() as u64,m.files as u64).unwrap()')
+    replace('suite','let late = meta','        if owed > 0',
+            'owed=crate::ffi::t262_sample_step(i as u32,owed,meta.negative.map_or(0,|n|n.phase as u32+1)).unwrap();')
+    replace('suite','let ok = |t: &str|', '    let read =',
+            'let ok=|t:&str| crate::ffi::t262_fits(t.as_bytes()).unwrap();')
+    replace('totals','use sha2::','use std::collections','')
+    replace('totals','pub fn directory',None,adapter('totals'))
+    replace('cli','fn flat(', 'struct Worker',adapter('cli'))
+    replace('cli','        let state = match w.lines.recv_timeout','        states.lock()',adapter('worker'))
+    path=src/'cli.rs'
+    s=path.read_text().replace('match args.first().map(String::as_str)', '''match crate::ffi::t262_command(
+        args.first().map_or(&[],String::as_bytes),args.get(1).map_or(&[],String::as_bytes),args.len()>1).unwrap()''')
+    for i,key in enumerate(['verify','run','worker'],1):
+        s=s.replace(f'Some("{key}") =>', f'{i} =>')
+    path.write_text(s)
+    replace('cli','Some("sample") =>','        _ => Err(','''4=>sample(Path::new(&args[1])),
+        5=>run_sample(engine,&args[1..]),''')
+    replace('vm_api','        Self {\n            heap_bytes:', '    }\n}', '''        defaults(false,false)
+''')
+    with (src/'vm_api.rs').open('a') as f:
+        f.write('''
+pub(crate) fn defaults(runner:bool,images:bool)->Limits {
+    let mut w=[0;4];
+    assert!(crate::ffi::t262_limits(runner,images,&mut w).unwrap());
+    Limits{heap_bytes:w[0] as usize,call_fuel:w[1],task_fuel:w[2],snapshot_holder_bytes:w[3] as usize}
+}
+''')
+    replace('vm_api','        Self {\n            clock_ms:', '    }\n}', '''        let (mut random_seed,mut locale,mut zone)=([0;32],[0;2],[0;3]);
+        assert!(crate::ffi::t262_session(&mut random_seed,&mut locale,&mut zone).unwrap());
+        Self{clock_ms:0,random_seed,locale:String::from_utf8(locale.into()).unwrap(),
+            time_zone:String::from_utf8(zone.into()).unwrap(),time_zone_rules:vec![]}
+''')
+    replace('vm_api','self.text == other','\n    }','crate::ffi::t262_thrown_equal(self.text.as_bytes(),other.as_bytes()).unwrap()')
+    replace('run','let limits = if images', '        let mut realm =', 'let limits=crate::vm_api::defaults(true,images);')
+    replace('ibex3','fn one_line(', 'fn unsupported(',adapter('engine'))
+    replace('ibex3','const ES2024_UNSUPPORTED:', 'impl Engine for Ibex3Es2024','')
+    for key,flag in [('Ibex3','false'),('Ibex3Es2024','true')]:
+        start=f'impl Engine for {key} {{'
+        replace('ibex3',start,'    fn compile(',start+'''
+    type Realm=Realm;
+    type Unit=Unit;
+    fn name(&self)->&'static str {engine_name('''+flag+''')}
+    fn profile(&self)->Profile {profile_for('''+flag+''')}
+''')
+    replace('ibex3','        match thrown\n', '\n    }\n}', '''        let end=crate::ffi::t262_thrown(thrown.text.as_bytes()).unwrap() as usize;
+        match end {
+            0=>(None,thrown.text.clone()),
+            1=>(None,thrown.text[2..].into()),
+            _=>(Some(thrown.text[1..end].into()),thrown.text[end+1..].into())
+        }''')
+    replace('ibex3','    fn run(&mut self, unit:', '    fn settle(',adapter('unit'))
+    replace('ibex3','    let request = front_end(own', '\nimpl Engine for Ibex3',adapter('reject'))
+    replace('ibex3','        req.import_kind != ImportKind::DynamicImport','\n    }','''        crate::ffi::t262_on_graph(req.import_kind==ImportKind::DynamicImport,req.importer_id.is_none(),
+            req.importer_id.is_some_and(|id|self.reachable.contains(id))).unwrap()''')
+    replace('ibex3','        let format = match (asset,', '        let source = (program.fixture)', '''        let format=match crate::ffi::t262_format(asset,id.as_bytes()).unwrap(){
+            0=>ModuleFormat::Esm,
+            1=>ModuleFormat::Json,
+            2=>return Err(format!("{id}: an asset import names no JSON file")),
+            3=>return Err(format!("{id}: a JSON module is imported without type")),
+            _=>unreachable!(),
+        };''')
+    replace('ibex3','            let rest = message.strip_prefix', '\n        })','''            crate::ffi::t262_origin(id.as_bytes(),message.as_bytes(),*format==ModuleFormat::Json)
+                .unwrap().then(||Origin::Link(one_line(message)))''')
+    replace('ibex3','        let kind = if vm.memory_exhausted()', '        self.retired = true;', '''        let error=match error{Some(VmError::OutOfMemory)=>1,Some(VmError::BudgetExceeded)=>2,_=>0};
+        let kind=match crate::ffi::t262_limit(vm.memory_exhausted(),vm.budget_exhausted(),error).unwrap(){
+            1=>LimitKind::Heap,2=>LimitKind::Fuel,_=>return None
+        };''')
+    replace('ibex3','let queued = vm.roots.microtasks.len() > before;', '    if queued', '''let queued=!crate::ffi::t262_pending(before as u64,vm.roots.microtasks.len() as u64).unwrap();''')
+    replace('run','    let mut prelude = String::new();','    Ok(Made {',adapter('execute'))
+    replace('run','    let mut host = Refusing;', '/// With this variable',adapter('realm'))
+    replace('run','    let judged_before_run =', '    let source_type =', '''    let phase=meta.negative.as_ref().map_or(0,|n|n.phase as u32+1);
+    if !crate::ffi::t262_scan(phase,names.is_empty()).unwrap(){return None;}''')
+    replace('run','path.starts_with(**p)',')\n    {','crate::ffi::t262_prefix(path.as_bytes(),p.as_bytes()).unwrap()')
+    replace('cli','pub fn main_for', '        1 => suite::root()',adapter('main'))
+    for name,es in [('test262-ibex3','false'),('test262-ibex3-es2024','true')]:
+        (src/'bin'/(name+'.rs')).write_text(f'fn main() {{ exact_js_test262::cli::launch({es}) }}\n')
+    replace('suite','fn git_dir(', 'pub fn verify(',adapter('git'))
+    replace('suite','name.contains("_FIXTURE") && text.contains(name.as_str())','\n            .map(|name|',
+            'crate::ffi::t262_neighbor(name.as_bytes(),text.as_bytes()).unwrap())')
+    replace('suite','        named.extend(', '            if let Ok(text) = std::fs::read_to_string(root.join(&next))',adapter('fixtures'))
+    replace('suite','if id != m.commit', ' {\n            return Err(format!("checkout',
+            'if !crate::ffi::t262_verify(id.as_bytes(),m.commit.as_bytes(),0,0).unwrap()')
+    replace('ibex3','    if program.kind == (Kind::Script { strict: false })',
+            '    let host = compile_source(TEST_HOST','''    let kind=crate::ffi::t262_kind(program.kind==Kind::Module,program.kind==Kind::Script{strict:true}).unwrap();
+    let base=crate::ffi::t262_compile_base(kind,u32::try_from(program.prelude_len).unwrap()).unwrap();
+    if base==u64::MAX{
+        return Err(Refused::Unsupported{code:"ibex3.sloppy-mode".into(),
+            detail:"the realm runs strict code only".into(),at:None});
+    }
+    let base=base as usize;
+    let (harness,own)=program.text.split_at(base);''')
+    replace('run','Limits, Phase, ', 'Program, Refused};','Limits, ')
+    replace('cli','use std::sync::atomic::','use std::sync::mpsc::','')
+    replace('cli','    let next = AtomicUsize::new(0);','    let states = Mutex',
+            '    let next=Mutex::new([0u64]);')
+    replace('cli','(0..jobs.max(1))','.map(|_| s.spawn(drive))',
+            '(0..crate::ffi::t262_threads(jobs as u64).unwrap())')
+    replace('cli','    next: &AtomicUsize,','    states: &Mutex','    next: &Mutex<[u64;1]>,')
+    replace('cli','        let i = next.fetch_add','        let w = match current', '''        let i=crate::ffi::t262_claim(&mut *next.lock().unwrap(),tests.len() as u64).unwrap() as usize;
+        if i==tests.len(){break;}''')
+    replace('cli','    let value = |name:', '    let started = Instant', '''    let mut data=Vec::new();
+    let mut ends=Vec::new();
+    for arg in args {
+        data.extend_from_slice(arg.as_bytes());
+        ends.push(u32::try_from(data.len()).unwrap());
+    }
+    let option=|key|args.get(crate::ffi::t262_option(&data,&ends,key).unwrap() as usize);
+    let cores=std::thread::available_parallelism().map_or(1,|n|n.get());
+    let jobs=crate::ffi::t262_jobs(option(0).map_or(&[],String::as_bytes),cores as u64).unwrap() as usize;''')
+    replace('cli','            features.entry(f)', '        }\n        records', '''            let f=features.entry(f).or_default();
+            let mut counts=f.map(|n|n as u64);
+            assert!(crate::ffi::t262_feature(&mut counts,state.index() as u32).unwrap());
+            *f=counts.map(|n|n as usize);''')
+    replace('cli','value("--records")',' {\n        std::fs::write','option(1)')
+    replace('cli','args.iter().any(|a| a == "--write-ledger")',' {\n        return std::fs::write','option(2).is_some()')

@@ -61,6 +61,26 @@ across all eleven operations and includes positive output for all
 fifteen warning IDs. The stock suite remains the broader integration
 check. This finite differential test cannot prove equivalence.
 
+## Input and refusal checks
+
+The nine modules visit already typed trees. There is no source parser
+or decoder in these files. The shared base sources used in the join
+match snapshot 007. The check compares the whitespace bit and Unicode
+debug escape decision to Rust 1.100.1 for all 1,112,064 Unicode scalars.
+The visitors return diagnostic text and spans. They produce no numeric
+floating-point result. Number expressions carry the original f64 bits.
+
+The reference takes a resource's identity prefix by slicing the argument
+list. An oversized prefix panics for a nontransient resource. Checking
+one index at a time in K allowed an earlier argument to reach message
+rendering with an invalid total. K now verifies the entire prefix before
+rendering. The harness probes the panic and the transient exception on
+both sides. The K tests include an excessive count with no row space,
+a maximum u32 count, a valid prefix with no byte space and a full retry.
+The routeless heading fold distinguishes workspace failure from ambiguous
+visibility. The packed row check now rejects unaligned route replies and
+empty strings that start within a UTF-8 scalar.
+
 ## Two search tabs
 
 Both optimized visitors take a root tablist with two Search buttons and
@@ -74,20 +94,20 @@ resident sizes are bytes. Order alternates between rows.
 
 | Rust | K | K with packing | Rust peak | K peak | With packing peak |
 |---:|---:|---:|---:|---:|---:|
-| 600207209 | 592689291 | 1401689125 | 2359296 | 2097152 | 2359296 |
-| 703357750 | 736731500 | 1819740208 | 2342912 | 2097152 | 2342912 |
-| 460096916 | 563429667 | 1958159584 | 2326528 | 2097152 | 2359296 |
-| 555188333 | 513999000 | 1469118042 | 2342912 | 2097152 | 2359296 |
+| 454018250 | 373357875 | 1111676209 | 2310144 | 2097152 | 2490368 |
+| 540302458 | 535285625 | 1353529334 | 2342912 | 2097152 | 2392064 |
+| 490767959 | 307261709 | 1462527791 | 2293760 | 2097152 | 2359296 |
+| 480485667 | 548304167 | 1581090125 | 2310144 | 2097152 | 2359296 |
 
-Median time per call was 28.9 microseconds for Rust, 28.9 for the K
-visitor and 82.2 including packing. The shared machine was heavily
+Median time per call was 24.3 microseconds for Rust, 22.7 for the K
+visitor and 70.4 including packing. The shared machine was heavily
 loaded and the ranges overlap. These samples support reusing the
 checked generation. They cannot establish a portable speed advantage.
 
 The expanded 465-vector check passed 73/73 under the three-arm driver and
 69/69 exported tests in Node WebAssembly. The other four tests come from
-the joined library. Lean certified 2,247 of 3,814 sites in the native
-library and kept 1,567 runtime checks. All 13 seed-one mutations were
+the joined library. Lean certified 2,254 of 3,823 sites in the native
+library and kept 1,569 runtime checks. All 13 seed-one mutations were
 refused by a compiled output mismatch. A separate build damaged the ID
 literal at each of the 15 emission sites and the check saw every altered
 ID with unaffected spans and text. The first attempt also found IDs in

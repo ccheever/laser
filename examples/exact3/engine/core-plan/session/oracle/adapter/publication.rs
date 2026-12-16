@@ -80,17 +80,17 @@ pub(super) fn demands(rows: Vec<(usize, super::Demand)>) -> super::BTreeMap<usiz
     if rows.is_empty() { return Default::default(); }
     let table = [Observe, More, Retry, MoreOrRetry, Refresh];
     let (keys, tags): (Vec<_>, Vec<_>) = rows.iter().map(|(id, demand)| {
-        (u32::try_from(*id).unwrap(), table.iter().position(|v| v == demand).unwrap() as u8)
+        (*id as u64, table.iter().position(|v| v == demand).unwrap() as u8)
     }).unzip();
     let mut order = vec![0; keys.len()];
-    let mut out = vec![0; keys.len()];
-    let n = native::ffi::cp_session_demands(&keys, &tags, &mut order, &mut out).unwrap() as usize;
+    let mut out = vec![0; 2 * keys.len()];
+    let n = native::ffi::cp_demand_map(&keys, &tags, &mut order, &mut out).unwrap() as usize;
     assert!(n <= keys.len());
-    out.truncate(n);
+    out.truncate(2 * n);
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         std::eprintln!("K demands {keys:?} {tags:?} {out:?}");
     }
-    out.into_iter().map(|row| ((row >> 32) as usize, table[row as u32 as usize])).collect()
+    out.chunks_exact(2).map(|pair| (usize::try_from(pair[0]).unwrap(), table[pair[1] as usize])).collect()
 }
 
 pub(super) fn alias_sources(id: u32, deriving: u32, kind: u32, linked: bool) -> u32 {

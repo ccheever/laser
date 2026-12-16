@@ -14,6 +14,7 @@ mod k {
     include!(env!("CE_BINDINGS"));
 }
 include!("adapter/video.rs");
+include!("adapter/zero.rs");
 include!("adapter/sort.rs");
 mod paged {
     use super::k as fields_k;
@@ -42,6 +43,10 @@ mod test_inputs {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("zeros") {
+        println!("{} {}", fields_zero::range(), fields_zero::grid());
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("limits") {
         println!("{}", markdown_limits::compare(fields::markdown_text, adapted));
         return;

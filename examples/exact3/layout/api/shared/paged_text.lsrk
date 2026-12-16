@@ -1,0 +1,73 @@
+// One entry per immutable string in the tree. The byte page key is
+// (tree, storage, version, offset). The provider lends one page per call.
+// u64 offsets and total lengths never pass through LaStyleHold.length.
+pub record LaPagedText:
+	tree: u64
+	storage: u64
+	version: u64
+	length: u64
+	written: u64
+	class: u32
+	parts: u64
+	refs: u64
+
+pub record LaTextPage:
+	tree: u64
+	storage: u64
+	version: u64
+	offset: u64
+	count: u32
+
+fn la_wide_text_begin(tree,storage,version,length: u64) -> LaPagedText:
+	return LaPagedText(tree:, storage:, version:, length:, written: 0, class: 0, parts: 0, refs: 1)
+
+fn la_wide_text_page(text: LaPagedText, offset: u64) -> LaTextPage:
+	var count: u32=0
+	if text.refs!=0 and offset<text.length and offset%16384==0:
+		count=16384
+		if text.length-offset<16384: count=as_u32(text.length-offset)
+	return LaTextPage(tree: text.tree, storage: text.storage, version: text.version, offset:, count:)
+
+fn la_wide_text_matches(text: LaPagedText, page: LaTextPage) -> bool:
+	if page.count==0 or page.storage!=text.storage or page.tree!=text.tree or page.version!=text.version: return false
+	return la_wide_text_page(text:, offset: page.offset).count==page.count
+
+// The producer supplies the next UTF-8 byte segment of the original
+// String. A page may end inside a scalar. Stop classifying at Visible,
+// but still store the entire suffix before exposing a read loan.
+fn la_wide_text_write(edit text: LaPagedText, page: LaTextPage, bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if not la_wide_text_matches(text:, page:) or text.written!=page.offset: return false
+	if bytes.len!=page.count or dst.len<page.count: return false
+	if text.class!=3:
+		let summary=la_tree_classify_stored(bytes)
+		if as_u32(summary)>text.class: text.class=as_u32(summary)
+		text.parts+=summary>>32
+	for i in 0..<page.count: dst[i]=bytes[i]
+	text.written+=as_u64(page.count)
+	return true
+
+fn la_wide_text_retain(edit text: LaPagedText, tree,storage,version: u64) -> bool:
+	if tree!=text.tree or storage!=text.storage or version!=text.version or text.written!=text.length: return false
+	if text.refs==0 or text.refs==0xffffffffffffffff: return false
+	text.refs+=1
+	return true
+
+// 0 refusal, 1 still live, 2 final. The final owner releases the
+// written pages, including an incomplete prefix on cancellation.
+fn la_wide_text_release(edit text: LaPagedText, tree,storage,version: u64) -> u32:
+	if tree!=text.tree or storage!=text.storage or version!=text.version or text.refs==0: return 0
+	text.refs-=1
+	if text.refs==0: return 2
+	return 1
+
+fn la_wide_text_scan(text: LaPagedText, page: LaTextPage, bytes: Slice[u8], node: LaNodeKey, rule: u32, edit checkpoint: Slice[u64]) -> u32:
+	facets fuel
+	if checkpoint.len<9 or text.written!=text.length or bytes.len!=page.count or not la_wide_text_matches(text:, page:): return 3
+	var next: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<9: next[i]=checkpoint[i]
+	let n=la_tree_scan_open(edit checkpoint: next.as_mut_slice(), length: text.length, identity: text.tree, index: node.index, generation: node.generation, address: text.storage, version: text.version, rule:, versioned: true)
+	if n!=page.count+1 or next[0]!=page.offset: return 3
+	let status=la_tree_scan_apply(edit checkpoint: next.as_mut_slice(), bytes:)
+	for i in 0..<9: checkpoint[i]=next[i]
+	return status

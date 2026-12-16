@@ -72,6 +72,7 @@ def stage():
             snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert f.read_bytes()==(snapshot/f.name).read_bytes()
             report.setdefault("base",{})[f.name]=snapshot.name
+            print(f.name,"matches base",snapshot.name,flush=True)
         shutil.copyfile(f,dest/f.name)
     return "\n".join(imports+bodies)+"\n"
 
@@ -97,7 +98,19 @@ def main():
             assert v["ok"] and v["lean_certify_ok"]
             a=v["lean_approved_sites"]
             report[phase][arch]=dict(approved=a,residual=v["lean_total_sites"]-a)
-        run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libtransport.a")
+        # Owner builds can import records only. Use the same base bodies
+        # and linkage as the joined session, keeping types as imports.
+        base=[]
+        for name in ("text","radix","checksum"):
+            base.append((dest/(name+".lsrk")).read_text().replace("@export_abi\n","").replace("pub fn ","fn "))
+        names=re.findall(r'^from "types.lsrk" import .*$',source,re.M)
+        body=re.sub(r'^from .*$',"",source,flags=re.M)
+        native=dest/"native"
+        native.mkdir(exist_ok=True)
+        shutil.copyfile(dest/"types.lsrk",native/"types.lsrk")
+        entry=native/"transport.lsrk"
+        entry.write_text("\n".join(names+base+[body]))
+        run(laser,"build",entry,"--owner","SesTransportLine","--lean","--release","--emit-abi",dest,"--static-lib",dest/"libtransport.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"transport.wasm")
     phase="rung2"
     if mode not in ("replay","k-only"):

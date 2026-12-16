@@ -1,0 +1,15 @@
+pub record XtcStagedAt:
+	directory: u32
+	temp_name: u32
+	active: u32
+
+pub fn xtc_staged_at_make(directory: u32, temp_name: u32, active: u32) -> XtcStagedAt:
+	requires directory>=1 and temp_name>=1 and active<=1
+	return XtcStagedAt(directory:,temp_name:,active:)
+
+// Disarm before entering install, even if the link later fails.
+// Only a live stage can transfer or request unlink on drop.
+pub fn xtc_staged_at_take(edit row: XtcStagedAt) -> u32:
+	if row.active==0: return 0
+	row.active=0
+	return row.temp_name

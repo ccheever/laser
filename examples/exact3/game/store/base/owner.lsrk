@@ -1,5 +1,6 @@
 owner GsWork:
 	counts: Arena[u64]=arena_new(0)
+	columns: Arena[GsColumnCounters]=arena_new(0)
 	low: u64=0
 	high: u64=0
 	seed: u64=0
@@ -82,3 +83,31 @@ owner GsWork:
 		seed=mode.seed
 		permuted=mode.permuted
 		return true
+
+	// Each column keeps only its slot. Empty columns consume no arena
+	// space until the first assignment, including a counter reset.
+	fn gs_load_charges(slot: u32, edit values: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if values.len!=4: return false
+		if slot==GS_NONE:
+			for i in 0..<4: values[i]=0
+			return true
+		if slot>=columns.len: return false
+		let row=columns.at(slot)
+		values[0]=row.pages_copied
+		values[1]=row.bytes_copied
+		values[2]=row.rows_written
+		values[3]=row.copied_subpages_64
+		return true
+
+	fn gs_save_charges(slot: u32, values: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if values.len!=4: return GS_NONE
+		let row=GsColumnCounters(pages_copied: values[0], bytes_copied: values[1], rows_written: values[2], copied_subpages_64: values[3])
+		if slot==GS_NONE:
+			let first=columns.len
+			if not columns.push(row): return GS_NONE
+			return first
+		if slot>=columns.len: return GS_NONE
+		columns[slot]=row
+		return slot

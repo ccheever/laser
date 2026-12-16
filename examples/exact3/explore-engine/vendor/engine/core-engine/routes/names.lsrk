@@ -1,0 +1,17 @@
+// Intern validated UTF-8 bytes for one batch, including any unresolved
+// commands retained over a turn. A handle is one plus the ordinal.
+// Published boundaries are monotone. No write on a short loan.
+@export_abi
+pub fn ce_routes_intern(name: Slice[u8], count: u32, edit ends: Slice[u32], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if count>ends.len: return 0
+	var start: u32=0
+	for i in 0..<count:
+		let end=ends[i]
+		if end<start or end>data.len: return 0
+		if end-start==name.len and data.eq_at(start,name): return i+1
+		start=end
+	if count==ends.len or name.len>data.len-start: return 0
+	for i in 0..<name.len: data[start+i]=name[i]
+	ends[count]=start+name.len
+	return count+1

@@ -14,8 +14,8 @@ gpu/device/shader.lsrk	9c357011e0267a11f1f607b012fc47046310c2db	gpu/device/shade
 gpu/device/table.lsrk	4d80022dee7b8b56875e91e0d19074d4f275e791	gpu/device/table.lsrk
 gpu/device/types.lsrk	14ab9745def860bbf96388b144ab901cc5399a6f	gpu/device/types.lsrk
 gpu/device/validate.lsrk	5e67e20640dfd78e99171246622c8181ff9dc30f	gpu/device/validate.lsrk
-gpu/device/vendor/base/003/checksum.lsrk	9575439afaa3036a835217d3bc79a9a53420da79	base/snapshot/006/checksum.lsrk
-gpu/device/vendor/base/003/radix.lsrk	e46abfb317a212519822807e7bb5c3fa1b38549b	base/snapshot/006/radix.lsrk
+gpu/device/vendor/base/003/checksum.lsrk	9575439afaa3036a835217d3bc79a9a53420da79	base/snapshot/007/checksum.lsrk
+gpu/device/vendor/base/003/radix.lsrk	e46abfb317a212519822807e7bb5c3fa1b38549b	base/snapshot/007/radix.lsrk
 gpu/device/view.lsrk	17733c5afb59e61743c1c3e91317565e4182e960	gpu/device/view.lsrk
 gpu/device/wire.lsrk	c08b3a8de1c49bf397bb746333e490bcf3f584bd	gpu/device/wire.lsrk
 gpu/manifest/api.lsrk	4741f2d393e89babe6653428653186f666a39e09	gpu/manifest/api.lsrk
@@ -38,9 +38,9 @@ gpu/manifest/stream.lsrk	cf3e77bbf4f093e30e953a7e6f66ec1edc86eb45	gpu/manifest/s
 gpu/manifest/tests.lsrk	107c134fd87238d761ef8676ee34b333245428d9	gpu/manifest/tests.lsrk
 gpu/manifest/types.lsrk	2f76b8f991f7ea6a2e7ebb94aec3bf26650f2287	gpu/manifest/types.lsrk
 gpu/manifest/values.lsrk	65b7166a9b4b66714a58cad8bbe154f6dc82f6d7	gpu/manifest/values.lsrk
-gpu/manifest/vendor/base/001/text.lsrk	5215c6995354f2278fee087cd9eee7847e21685e	base/snapshot/006/text.lsrk
+gpu/manifest/vendor/base/001/text.lsrk	5215c6995354f2278fee087cd9eee7847e21685e	base/snapshot/007/text.lsrk
 gpu/manifest/vendor/device/shader.lsrk	9c357011e0267a11f1f607b012fc47046310c2db	gpu/manifest/vendor/device/shader.lsrk
 gpu/manifest/verify.lsrk	62784618d965a167780477807dc5ebed2b84db6f	gpu/manifest/verify.lsrk
 gpu/manifest/vulkan.lsrk	ad7499562e1f7a193686359669821fd60f611596	gpu/manifest/vulkan.lsrk
-base/snapshot/006/libm/integral.lsrk	3fe5bb76d1f3f568f3b9e84cbe301bfdac929558	base/snapshot/006/libm/integral.lsrk
-base/snapshot/006/digest.lsrk	e5b05cc572145637f42c2cc501ff3d839937e764	base/snapshot/006/digest.lsrk
+base/snapshot/007/libm/integral.lsrk	3fe5bb76d1f3f568f3b9e84cbe301bfdac929558	base/snapshot/007/libm/integral.lsrk
+base/snapshot/007/digest.lsrk	e5b05cc572145637f42c2cc501ff3d839937e764	base/snapshot/007/digest.lsrk

@@ -27,6 +27,7 @@ fn main() {
     println!("{}", include_str!("valuing_helpers.lsrk"));
     println!("{}", include_str!("walking_tests.lsrk"));
     println!("{}", include_str!("valuing_tests.lsrk"));
+    println!("{}", include_str!("transfer_tests.lsrk"));
     space::vectors();
     meter::cases();
 }

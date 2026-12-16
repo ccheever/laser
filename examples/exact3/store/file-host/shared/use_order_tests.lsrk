@@ -1,0 +1,13 @@
+from "use_order.lsrk" import FileUse, use_forget, use_place, use_victim
+@export_abi
+pub fn test_fh_use_order() -> bool:
+	facets fuel
+	var rows: Arena[FileUse]=arena_new(0)
+	if use_forget(edit rows:,stamp: 0) or use_victim(rows:,start: 0,hot: true)!=4294967295: return false
+	if not use_place(edit rows:,file: 0,stamp: 1) or use_place(edit rows:,file: 1,stamp: 1) or use_place(edit rows:,file: 2,stamp: 0): return false
+	if not use_place(edit rows:,file: 4294967295,stamp: 4294967296) or not use_place(edit rows:,file: 2,stamp: 4294967297): return false
+	if use_victim(rows:,start: 1,hot: false)!=0 or use_victim(rows:,start: 1,hot: true)!=1: return false
+	if use_forget(edit rows:,stamp: 99) or rows.len!=3: return false
+	if not use_forget(edit rows:,stamp: 1) or rows.len!=2: return false
+	let r=rows.at(0)
+	return r.file==4294967295 and r.stamp==4294967296 and use_victim(rows:,start: 1,hot: false)==4294967295 and use_forget(edit rows:,stamp: 4294967297) and rows.len==1

@@ -3,8 +3,11 @@ from pathlib import Path
 import re
 
 def dependencies(body, extra=()):
+    return declarations(body,sorted(Path('vendor').rglob('*.lsrk')) + sorted(extra))
+
+def declarations(body,files):
     decls={}
-    for path in sorted(Path('vendor').rglob('*.lsrk')) + sorted(extra):
+    for path in files:
         source=path.read_text()
         for match in re.finditer(r'(?m)^(?:pub )?(?:record|const|fn) (\w+).*\n(?:[ \t].*\n|\n)*',source+'\n'):
             name=match[1]

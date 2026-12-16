@@ -128,6 +128,58 @@ fn scene_ui_enums(b: Slice[u8], edit slots: Slice[u32], edit dst: Slice[u8], edi
 		let _=scene_template(b:, fmt: b"#endif\n", edit dst:, edit w:)
 	return end
 
+fn scene_unicode_escape(x: u32) -> bool:
+	facets no_gc, fuel
+	let data=SCENE_DEBUG
+	var lo: u32=0
+	var hi=data.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if x<data.read_u32_le(mid*4): hi=mid
+		else: lo=mid+1
+	return lo%2!=0
+
+// Emit a Rust string literal. Trait keys use the same quoting for
+// each space-delimited alternative. Swift receives the original bytes.
+fn scene_debug_name(b: Slice[u8], at: u32, alternatives: bool, edit dst: Slice[u8], edit w: SceneEmitter) -> bool:
+	facets no_gc, fuel
+	let tail=b.tail(at+4)
+	let s=tail.take(b.read_u32_le(at))
+	let _=scene_emit_byte(edit dst:, edit w:, c: 34)
+	var i: u32=0
+	while i<s.len:
+		let packed=base_scalar(s:, at: i)
+		let x=as_u32(packed&4294967295)
+		if x==4294967295: return false
+		let end=as_u32(packed>>32)
+		if x==32 and alternatives:
+			let _=scene_template(b:, fmt: b"\" | \"", edit dst:, edit w:)
+		else if x==0 or x==9 or x==10 or x==13 or x==34 or x==92:
+			let _=scene_emit_byte(edit dst:, edit w:, c: 92)
+			var c=as_u8(x)
+			if x==0: c=48
+			if x==9: c=116
+			if x==10: c=110
+			if x==13: c=114
+			let _=scene_emit_byte(edit dst:, edit w:, c:)
+		else if scene_unicode_escape(x):
+			let _=scene_template(b:, fmt: b"\\u{", edit dst:, edit w:)
+			var digits: u32=1
+			while (x>>(4*digits))!=0:
+				digits+=1
+			for j in 0..<digits:
+				let d=(x>>(4*(digits-j-1)))&15
+				var c=d+48
+				if d>=10: c+=39
+				let _=scene_emit_byte(edit dst:, edit w:, c: as_u8(c))
+			let _=scene_emit_byte(edit dst:, edit w:, c: 125)
+		else:
+			for j in 0..<end-i:
+				let _=scene_emit_byte(edit dst:, edit w:, c: s[i+j])
+		i=end
+	let _=scene_emit_byte(edit dst:, edit w:, c: 34)
+	return true
+
 fn scene_ui_commands(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at: u32, swift: bool) -> u32:
 	facets no_gc, fuel
 	if b.len-at<4: return 0
@@ -143,7 +195,9 @@ fn scene_ui_commands(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at
 		w.number=as_u64(b.read_u32_le(p))
 		p+=4
 		if not swift:
-			let _=scene_template(b:, fmt: b"\"@R\" => Ok(@N),", edit dst:, edit w:)
+			let command=w.name_at
+			if not scene_debug_name(b:, at: command, alternatives: false, edit dst:, edit w:): return 0
+			let _=scene_template(b:, fmt: b" => Ok(@N),", edit dst:, edit w:)
 	if not swift:
 		let _=scene_template(b:, fmt: b"_ => Err(format!(\"command \x60{value}\x60 has no native presentation; use show-modal, close, request-close or a popover command\")) } }\n", edit dst:, edit w:)
 	return p
@@ -201,15 +255,8 @@ fn scene_ui_trait(b: Slice[u8], edit dst: Slice[u8], edit w: SceneEmitter, at: u
 				let _=scene_template(b:, fmt: b" }; preconditionFailure(\"autocomplete requires iOS @M\")", edit dst:, edit w:)
 			let _=scene_emit_byte(edit dst:, edit w:, c: 10)
 		else:
-			let _=scene_emit_byte(edit dst:, edit w:, c: 34)
-			let length=b.read_u32_le(words)
-			for k in 0..<length:
-				let c=b[words+4+k]
-				if c==32:
-					let _=scene_template(b:, fmt: b"\" | \"", edit dst:, edit w:)
-				else:
-					let _=scene_emit_byte(edit dst:, edit w:, c:)
-			let _=scene_template(b:, fmt: b"\" => Ok(@N),\n", edit dst:, edit w:)
+			if not scene_debug_name(b:, at: words, alternatives: true, edit dst:, edit w:): return 0
+			let _=scene_template(b:, fmt: b" => Ok(@N),\n", edit dst:, edit w:)
 	if swift:
 		if content:
 			let _=scene_template(b:, fmt: b"default: preconditionFailure(\"unknown content type; regenerate scene\") } }\n#endif\n", edit dst:, edit w:)
