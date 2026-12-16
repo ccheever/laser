@@ -1535,3 +1535,5 @@ The 486-source graph passed native and Wasm verification with 15,795 approved an
 The joined driver matched one million generated archive receipts and one million planner streams against the pinned Rust functions. Twenty linked entries passed across three probe builds. All 46 skip or replacement controls failed and all 46 passed when the caller substituted the Rust answer. A separate build removed the whole original audit module. All seven linked invocations passed there, including repeated cases for shared entry points. These targeted runs do not establish crate-wide rung 3. See catalogue/oracle/fresh-check.json.
 
 The current compiler also reran all 436 mutations of catalogue/stream.lsrk, message.lsrk and lifecycle.lsrk. The checks refused 64/64, 49/50 and 319/322 respectively. The four survivors match the previously documented equivalent edits. The remaining historical store sweeps retain their own compiler identifiers.
+
+The store I/O sweep on 3214567e refused 209 of 217 changes. The eight survivors match the earlier file-handle and completion invariants. All 23 I/O checks appear in the current source fingerprint.
