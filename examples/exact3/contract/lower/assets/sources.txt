@@ -14,6 +14,7 @@ asset_document.lsrk
 font_axes.lsrk
 bundled.lsrk
 sounds.lsrk
+image_page.lsrk
 images.lsrk
 color_profile.lsrk
 confined.lsrk

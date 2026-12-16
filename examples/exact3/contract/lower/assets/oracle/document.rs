@@ -77,10 +77,35 @@ impl Document {
 use contract_syntax::{Expr, TemplatePart};
 impl Document {
     pub fn expr<'a>(&mut self, expr: &'a Expr, owners: &mut Vec<Option<&'a Expr>>) -> u32 {
+        self.expr_page(expr, owners, None, &mut Vec::new())
+    }
+
+    pub fn expr_page<'a>(
+        &mut self,
+        expr: &'a Expr,
+        owners: &mut Vec<Option<&'a Expr>>,
+        window: Option<usize>,
+        deferred: &mut Vec<u8>,
+    ) -> u32 {
+        let mut budget = 64;
+        let spelling = |s: &'a str| &s[..s.floor_char_boundary(window.unwrap_or(s.len()))];
         let mut todo = vec![(expr, false)];
         let mut values = vec![];
         while let Some((x, done)) = todo.pop() {
             if !done {
+                if window.is_some() {
+                    if budget == 0 || matches!(x, Expr::Template(..)) {
+                        let span = self.span(x.span());
+                        let id = self.row(58, 19, &[span]);
+                        owners.resize(id as usize + 1, None);
+                        owners[id as usize] = Some(x);
+                        deferred.resize(id as usize + 1, 0);
+                        deferred[id as usize] = u8::from(budget == 0);
+                        values.push(id);
+                        continue;
+                    }
+                    budget -= 1;
+                }
                 todo.push((x, true));
                 match x {
                     Expr::Ternary(cond, a, b, _) => {
@@ -110,7 +135,7 @@ impl Document {
             let span = self.span(x.span());
             let id = match x {
                 Expr::Str(t, _) | Expr::Ident(t, _) => {
-                    let value = self.bytes(t);
+                    let value = self.bytes(spelling(t));
                     self.row(
                         58,
                         if matches!(x, Expr::Str(..)) { 1 } else { 7 },
@@ -122,14 +147,14 @@ impl Document {
                     let left = values.pop().unwrap();
                     let cond = values.pop().unwrap();
                     if let Expr::Match { var, .. } = x {
-                        let name = self.bytes(var);
+                        let name = self.bytes(spelling(var));
                         self.row(58, 15, &[cond, name, left, right, span])
                     } else {
                         self.row(58, 14, &[cond, left, right, span])
                     }
                 }
                 Expr::Let { name, .. } => {
-                    let name = self.bytes(name);
+                    let name = self.bytes(spelling(name));
                     let body = values.pop().unwrap();
                     let value = values.pop().unwrap();
                     self.row(58, 22, &[name, value, body, span])
@@ -158,6 +183,9 @@ impl Document {
             owners.resize(id as usize + 1, None);
             owners[id as usize] = Some(x);
             values.push(id);
+        }
+        if window.is_some() {
+            deferred.resize(owners.len(), 0);
         }
         values.pop().unwrap()
     }

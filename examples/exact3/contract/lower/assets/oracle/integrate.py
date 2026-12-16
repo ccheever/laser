@@ -33,6 +33,7 @@ corruptions={
     **private_faults, **public_faults,
     'cl_font_axes_read': ('out_ret>0 && out_ret<4','out_ret=0'),
     'cl_icons_read_confined': ('out_ret==0 && job[7]==0 && job[6]>0','job[6]=0'),
+    'cl_assets_image_page': ('out_ret>=9 && expr.first()==Some(&0)', 'expr[..9].copy_from_slice(&[0,4,0,0,0,97,117,116,111]);out_ret=9'),
     'cl_images_check_value': ('out_ret>0','out_ret=0'),
 }
 

@@ -83,6 +83,8 @@
       "cl_icons_without"
     ],
     "images.rs": [
+      "cl_assets_syntax_attrs",
+      "cl_assets_image_page",
       "cl_images_check_tag",
       "cl_images_check_value",
       "cl_images_hint"
@@ -95,6 +97,8 @@
   },
   "entries": {
     "contract-lower": [
+      "cl_assets_syntax_attrs",
+      "cl_assets_image_page",
       "cl_assets_bundled_arm",
       "cl_assets_default_intent",
       "cl_assets_file_begin",

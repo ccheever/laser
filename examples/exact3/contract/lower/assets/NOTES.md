@@ -13,7 +13,7 @@ image and font visits. `shared/theme.lsrk` uses `vendor/forma/types.lsrk`.
 The standalone join applies the same private visibility to shared
 functions as the lead join. A visit arena is local to the call. A
 profile or image cursor carries the generation across pages. K owns
-the pending stack in `cl_assets_sources` and the transient hash chains
+the shared visitor stack in `cl_assets_sources` and the transient hash chains
 in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
@@ -46,11 +46,12 @@ edits across calls. The syntax crate keeps Span's expression ID private,
 so the bridge publishes the original span by handle. Files and tables
 still need the wide leases described below.
 
-At integration revision `e8e8008207`, `groups.assemble()` refuses
-`controls/vendor/color/common.lsrk` versus `vendor/color/common.lsrk`.
-Please reconcile those copies or review the exact alias in
-`oracle/vendor-aliases.tsv`. Assets has no private color copy.
-
+The earlier aggregate color-copy conflict has cleared. The parent
+assembler joined 557 inputs at 03cc742837. For images, a syntax loan
+contains up to 64 expanded expression rows and holes for pending children.
+K returns requests for value arms only, in authored order. The Rust syntax
+provider retains handles between calls. A profile or tag loan holds at
+most 128 attributes, with ordinals carried outside the loan.
 
 The local synchronous ABI supplies zero-filled u32 slots with room for
 twice the count plus one at these boundaries.
