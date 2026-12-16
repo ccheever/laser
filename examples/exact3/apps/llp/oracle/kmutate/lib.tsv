@@ -1,69 +1,69 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	4	1	llp_eq(s: src, t: b"start")	true	refused	4	if llp_eq(s: src, t: b"start"): return 1
-lib.lsrk	4	1	llp_eq(s: src, t: b"start")	false	refused	4	if llp_eq(s: src, t: b"start"): return 1
-lib.lsrk	4	3	1	2	refused	3	if llp_eq(s: src, t: b"start"): return 1
-lib.lsrk	4	3	1	0	refused	4	if llp_eq(s: src, t: b"start"): return 1
-lib.lsrk	5	1	llp_eq(s: src, t: b"page")	false	SURVIVED	4	if llp_eq(s: src, t: b"page"): return 2
-lib.lsrk	5	1	llp_eq(s: src, t: b"page")	true	SURVIVED	5	if llp_eq(s: src, t: b"page"): return 2
-lib.lsrk	5	3	2	3	SURVIVED	3	if llp_eq(s: src, t: b"page"): return 2
-lib.lsrk	6	1	llp_eq(s: src, t: b"index")	false	SURVIVED	4	if llp_eq(s: src, t: b"index"): return 3
-lib.lsrk	6	1	llp_eq(s: src, t: b"index")	true	SURVIVED	4	if llp_eq(s: src, t: b"index"): return 3
-lib.lsrk	6	3	3	4	SURVIVED	3	if llp_eq(s: src, t: b"index"): return 3
-lib.lsrk	6	3	3	2	SURVIVED	3	if llp_eq(s: src, t: b"index"): return 3
-lib.lsrk	7	3	0	1	refused	4	return 0
-lib.lsrk	12	1	or	and	refused	4	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	12	1	llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:")	true	refused	4	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	12	1	or	and	refused	4	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	12	1	llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:")	false	refused	4	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	12	3	0	1	refused	3	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	12	3	0	1	refused	3	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	12	3	0	1	refused	3	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
-lib.lsrk	13	3	35	36	refused	3	return llp_until(s: href, start: 0, c: 35)
-lib.lsrk	13	3	0	1	refused	3	return llp_until(s: href, start: 0, c: 35)
-lib.lsrk	13	3	35	34	refused	4	return llp_until(s: href, start: 0, c: 35)
-lib.lsrk	25	1	false	true	refused	4	var w=LlpWriter(pos: 0,failed: false)
-lib.lsrk	25	3	0	1	refused	4	var w=LlpWriter(pos: 0,failed: false)
-lib.lsrk	26	3	3	2	SURVIVED	3	let _=llp_tag(edit b:, edit w:, v: 3)
-lib.lsrk	27	3	108	107	SURVIVED	4	let _=llp_id(edit b:, edit w:, prefix: 108, i: index)
-lib.lsrk	29	1	!=	==	refused	4	let _=llp_boolean(edit b:, edit w:, flag: path.len!=0)
-lib.lsrk	29	3	0	1	refused	3	let _=llp_boolean(edit b:, edit w:, flag: path.len!=0)
-lib.lsrk	30	1	path.len>0	true	SURVIVED	4	if path.len>0:
-lib.lsrk	30	1	>	>=	SURVIVED	4	if path.len>0:
-lib.lsrk	30	1	path.len>0	false	refused	4	if path.len>0:
-lib.lsrk	30	3	0	1	refused	3	if path.len>0:
-lib.lsrk	35	1	path.len==0	true	refused	4	if path.len==0:
-lib.lsrk	35	1	==	!=	refused	4	if path.len==0:
-lib.lsrk	35	1	path.len==0	false	SURVIVED	3	if path.len==0:
-lib.lsrk	37	1	==	!=	refused	4	else if number.len==0:
-lib.lsrk	37	1	number.len==0	true	SURVIVED	4	else if number.len==0:
-lib.lsrk	37	1	number.len==0	false	refused	4	else if number.len==0:
-lib.lsrk	37	3	0	1	refused	4	else if number.len==0:
-lib.lsrk	47	1	w.failed	true	refused	4	if w.failed: return 0
-lib.lsrk	47	1	w.failed	false	refused	4	if w.failed: return 0
-lib.lsrk	53	3	0	1	SURVIVED	3	let a=llp_left(s: find, start: 0, end: find.len)
-lib.lsrk	55	2	-	+	SURVIVED	3	let q=find.tail(a).take(z-a)
-lib.lsrk	56	2	+	-	SURVIVED	4	let hits=llp_count(s: body, q:)+llp_count(s: label, q:)
-lib.lsrk	57	1	false	true	refused	4	var w=LlpWriter(pos: 0,failed: false)
-lib.lsrk	58	3	3	2	SURVIVED	3	let _=llp_tag(edit b:, edit w:, v: 3)
-lib.lsrk	65	1	>	>=	SURVIVED	3	let _=llp_boolean(edit b:, edit w:, flag: hits>0)
-lib.lsrk	68	1	llp_eq(s: kind, t: b"heading")	true	SURVIVED	4	if llp_eq(s: kind, t: b"heading"):
-lib.lsrk	68	1	llp_eq(s: kind, t: b"heading")	false	SURVIVED	4	if llp_eq(s: kind, t: b"heading"):
-lib.lsrk	69	3	3	2	SURVIVED	3	let _=llp_tag(edit b:, edit w:, v: 3)
-lib.lsrk	70	3	98	97	SURVIVED	3	let _=llp_id(edit b:, edit w:, prefix: 98, i:)
-lib.lsrk	73	3	0	1	SURVIVED	3	let _=llp_tag(edit b:, edit w:, v: 0)
-lib.lsrk	76	1	<	<=	refused	0	for j in 0..<hits:
-lib.lsrk	78	3	0	1	SURVIVED	3	let _=llp_tag(edit b:, edit w:, v: 0)
-lib.lsrk	80	1	w.failed	true	refused	4	if w.failed: return 0
-lib.lsrk	80	1	w.failed	false	SURVIVED	4	if w.failed: return 0
-lib.lsrk	80	3	0	1	SURVIVED	3	if w.failed: return 0
-lib.lsrk	85	1	false	true	refused	4	var w=LlpWriter(pos: 0,failed: false)
-lib.lsrk	86	3	3	2	refused	3	let _=llp_tag(edit b:, edit w:, v: 3)
-lib.lsrk	86	3	3	4	refused	3	let _=llp_tag(edit b:, edit w:, v: 3)
-lib.lsrk	93	1	missing	false	refused	5	if missing:
-lib.lsrk	93	1	missing	true	refused	4	if missing:
-lib.lsrk	100	1	true	false	refused	4	let _=llp_boolean(edit b:, edit w:, flag: true)
-lib.lsrk	101	3	4	3	refused	4	let _=llp_tag(edit b:, edit w:, v: 4)
-lib.lsrk	102	3	0	1	refused	3	let _=llp_tag(edit b:, edit w:, v: 0)
-lib.lsrk	112	3	0	1	refused	3	let _=llp_tag(edit b:, edit w:, v: 0)
-lib.lsrk	113	1	w.failed	false	SURVIVED	4	if w.failed: return 0
-lib.lsrk	113	1	w.failed	true	refused	4	if w.failed: return 0
+lib.lsrk	4	1	llp_eq(s: src, t: b"start")	true	refused	9	if llp_eq(s: src, t: b"start"): return 1
+lib.lsrk	4	1	llp_eq(s: src, t: b"start")	false	refused	13	if llp_eq(s: src, t: b"start"): return 1
+lib.lsrk	4	3	1	2	refused	9	if llp_eq(s: src, t: b"start"): return 1
+lib.lsrk	4	3	1	0	refused	12	if llp_eq(s: src, t: b"start"): return 1
+lib.lsrk	5	1	llp_eq(s: src, t: b"page")	false	refused	9	if llp_eq(s: src, t: b"page"): return 2
+lib.lsrk	5	1	llp_eq(s: src, t: b"page")	true	refused	9	if llp_eq(s: src, t: b"page"): return 2
+lib.lsrk	5	3	2	3	refused	13	if llp_eq(s: src, t: b"page"): return 2
+lib.lsrk	6	1	llp_eq(s: src, t: b"index")	false	refused	16	if llp_eq(s: src, t: b"index"): return 3
+lib.lsrk	6	1	llp_eq(s: src, t: b"index")	true	refused	10	if llp_eq(s: src, t: b"index"): return 3
+lib.lsrk	6	3	3	4	refused	15	if llp_eq(s: src, t: b"index"): return 3
+lib.lsrk	6	3	3	2	refused	13	if llp_eq(s: src, t: b"index"): return 3
+lib.lsrk	7	3	0	1	refused	9	return 0
+lib.lsrk	12	1	or	and	refused	13	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	12	1	llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:")	true	refused	6	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	12	1	or	and	refused	11	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	12	1	llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:")	false	refused	9	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	12	3	0	1	refused	15	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	12	3	0	1	refused	15	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	12	3	0	1	refused	15	if llp_starts(s: href, a: 0, z: href.len, t: b"http://") or llp_starts(s: href, a: 0, z: href.len, t: b"https://") or llp_starts(s: href, a: 0, z: href.len, t: b"mailto:"): return 0
+lib.lsrk	13	3	35	36	refused	13	return llp_until(s: href, start: 0, c: 35)
+lib.lsrk	13	3	0	1	refused	14	return llp_until(s: href, start: 0, c: 35)
+lib.lsrk	13	3	35	34	refused	17	return llp_until(s: href, start: 0, c: 35)
+lib.lsrk	25	1	false	true	refused	8	var w=LlpWriter(pos: 0,failed: false)
+lib.lsrk	25	3	0	1	refused	7	var w=LlpWriter(pos: 0,failed: false)
+lib.lsrk	26	3	3	2	refused	8	let _=llp_tag(edit b:, edit w:, v: 3)
+lib.lsrk	27	3	108	107	refused	16	let _=llp_id(edit b:, edit w:, prefix: 108, i: index)
+lib.lsrk	29	1	!=	==	refused	16	let _=llp_boolean(edit b:, edit w:, flag: path.len!=0)
+lib.lsrk	29	3	0	1	refused	21	let _=llp_boolean(edit b:, edit w:, flag: path.len!=0)
+lib.lsrk	30	1	path.len>0	true	refused	11	if path.len>0:
+lib.lsrk	30	1	>	>=	refused	8	if path.len>0:
+lib.lsrk	30	1	path.len>0	false	refused	6	if path.len>0:
+lib.lsrk	30	3	0	1	refused	12	if path.len>0:
+lib.lsrk	35	1	path.len==0	true	refused	9	if path.len==0:
+lib.lsrk	35	1	==	!=	refused	10	if path.len==0:
+lib.lsrk	35	1	path.len==0	false	refused	13	if path.len==0:
+lib.lsrk	37	1	==	!=	refused	10	else if number.len==0:
+lib.lsrk	37	1	number.len==0	true	refused	6	else if number.len==0:
+lib.lsrk	37	1	number.len==0	false	refused	11	else if number.len==0:
+lib.lsrk	37	3	0	1	refused	16	else if number.len==0:
+lib.lsrk	47	1	w.failed	true	refused	16	if w.failed: return 0
+lib.lsrk	47	1	w.failed	false	refused	14	if w.failed: return 0
+lib.lsrk	53	3	0	1	refused	13	let a=llp_left(s: find, start: 0, end: find.len)
+lib.lsrk	55	2	-	+	refused	9	let q=find.tail(a).take(z-a)
+lib.lsrk	56	2	+	-	refused	8	let hits=llp_count(s: body, q:)+llp_count(s: label, q:)
+lib.lsrk	57	1	false	true	refused	12	var w=LlpWriter(pos: 0,failed: false)
+lib.lsrk	58	3	3	2	refused	16	let _=llp_tag(edit b:, edit w:, v: 3)
+lib.lsrk	65	1	>	>=	refused	8	let _=llp_boolean(edit b:, edit w:, flag: hits>0)
+lib.lsrk	68	1	llp_eq(s: kind, t: b"heading")	true	refused	11	if llp_eq(s: kind, t: b"heading"):
+lib.lsrk	68	1	llp_eq(s: kind, t: b"heading")	false	refused	10	if llp_eq(s: kind, t: b"heading"):
+lib.lsrk	69	3	3	2	refused	18	let _=llp_tag(edit b:, edit w:, v: 3)
+lib.lsrk	70	3	98	97	refused	18	let _=llp_id(edit b:, edit w:, prefix: 98, i:)
+lib.lsrk	73	3	0	1	refused	19	let _=llp_tag(edit b:, edit w:, v: 0)
+lib.lsrk	76	1	<	<=	refused	1	for j in 0..<hits:
+lib.lsrk	78	3	0	1	refused	15	let _=llp_tag(edit b:, edit w:, v: 0)
+lib.lsrk	80	1	w.failed	true	refused	15	if w.failed: return 0
+lib.lsrk	80	1	w.failed	false	refused	7	if w.failed: return 0
+lib.lsrk	80	3	0	1	refused	13	if w.failed: return 0
+lib.lsrk	85	1	false	true	refused	9	var w=LlpWriter(pos: 0,failed: false)
+lib.lsrk	86	3	3	2	refused	8	let _=llp_tag(edit b:, edit w:, v: 3)
+lib.lsrk	86	3	3	4	refused	11	let _=llp_tag(edit b:, edit w:, v: 3)
+lib.lsrk	93	1	missing	false	refused	12	if missing:
+lib.lsrk	93	1	missing	true	refused	8	if missing:
+lib.lsrk	100	1	true	false	refused	14	let _=llp_boolean(edit b:, edit w:, flag: true)
+lib.lsrk	101	3	4	3	refused	13	let _=llp_tag(edit b:, edit w:, v: 4)
+lib.lsrk	102	3	0	1	refused	19	let _=llp_tag(edit b:, edit w:, v: 0)
+lib.lsrk	112	3	0	1	refused	13	let _=llp_tag(edit b:, edit w:, v: 0)
+lib.lsrk	113	1	w.failed	false	refused	12	if w.failed: return 0
+lib.lsrk	113	1	w.failed	true	refused	9	if w.failed: return 0

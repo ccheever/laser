@@ -1,220 +1,220 @@
 file	line	class	was	became	result	seconds	source
-blocks.lsrk	8	1	lf	false	refused	5	if lf:
-blocks.lsrk	8	1	lf	true	refused	5	if lf:
-blocks.lsrk	13	1	true	false	SURVIVED	5	return true
-blocks.lsrk	20	1	<	<=	refused	0	for i in 0..<s.len:
+blocks.lsrk	8	1	lf	false	refused	7	if lf:
+blocks.lsrk	8	1	lf	true	refused	6	if lf:
+blocks.lsrk	13	1	true	false	SURVIVED	8	return true
+blocks.lsrk	20	1	<	<=	refused	1	for i in 0..<s.len:
 blocks.lsrk	21	1	s[i]!=13 or i+1==s.len or s[i+1]!=10	false	refused	6	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
 blocks.lsrk	21	1	==	!=	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	1	!=	==	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	1	s[i]!=13 or i+1==s.len or s[i+1]!=10	true	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	1	or	and	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	1	or	and	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	1	!=	==	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	2	+	-	refused	5	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	2	+	-	refused	6	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	!=	==	refused	7	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	s[i]!=13 or i+1==s.len or s[i+1]!=10	true	refused	9	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	or	and	refused	7	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	or	and	refused	11	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	1	!=	==	refused	8	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	2	+	-	refused	10	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	2	+	-	refused	18	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	21	3	1	2	refused	6	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
 blocks.lsrk	21	3	1	2	refused	13	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	3	1	2	refused	8	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	21	3	10	11	refused	6	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
-blocks.lsrk	28	1	and	or	refused	5	if z>start and s[z-1]==10:
+blocks.lsrk	21	3	10	11	refused	7	if s[i]!=13 or i+1==s.len or s[i+1]!=10:
+blocks.lsrk	28	1	and	or	refused	8	if z>start and s[z-1]==10:
 blocks.lsrk	28	1	>	>=	refused	6	if z>start and s[z-1]==10:
-blocks.lsrk	28	1	==	!=	refused	6	if z>start and s[z-1]==10:
-blocks.lsrk	28	1	z>start and s[z-1]==10	true	refused	5	if z>start and s[z-1]==10:
-blocks.lsrk	28	1	z>start and s[z-1]==10	false	refused	5	if z>start and s[z-1]==10:
-blocks.lsrk	28	2	-	+	refused	8	if z>start and s[z-1]==10:
+blocks.lsrk	28	1	==	!=	refused	8	if z>start and s[z-1]==10:
+blocks.lsrk	28	1	z>start and s[z-1]==10	true	refused	7	if z>start and s[z-1]==10:
+blocks.lsrk	28	1	z>start and s[z-1]==10	false	refused	9	if z>start and s[z-1]==10:
+blocks.lsrk	28	2	-	+	refused	9	if z>start and s[z-1]==10:
 blocks.lsrk	29	3	1	0	refused	6	z-=1
-blocks.lsrk	30	1	and	or	refused	5	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	1	==	!=	refused	5	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	1	>	>=	SURVIVED	5	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	1	z>start and s[z-1]==13	false	refused	7	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	1	z>start and s[z-1]==13	true	refused	6	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	2	-	+	refused	6	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	3	1	2	refused	8	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	3	1	2	refused	7	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	30	3	1	0	refused	7	if z>start and s[z-1]==13: z-=1
-blocks.lsrk	36	1	>=	>	refused	5	if start>=z: return true
-blocks.lsrk	36	1	true	false	SURVIVED	5	if start>=z: return true
-blocks.lsrk	36	1	start>=z	true	refused	6	if start>=z: return true
-blocks.lsrk	36	1	start>=z	false	refused	5	if start>=z: return true
-blocks.lsrk	37	1	true	false	refused	5	return llp_block(edit b:, edit w:, kind: b"text", level: 0, label: b"", body: s.tail(start).take(z-start), lf: true)
-blocks.lsrk	37	2	-	+	refused	8	return llp_block(edit b:, edit w:, kind: b"text", level: 0, label: b"", body: s.tail(start).take(z-start), lf: true)
-blocks.lsrk	42	3	0	1	refused	6	var start: u32=0
-blocks.lsrk	43	1	<	<=	refused	19	while i<s.len:
-blocks.lsrk	43	1	i<s.len	false	refused	5	while i<s.len:
-blocks.lsrk	48	1	<	<=	refused	5	if end<s.len: next+=1
-blocks.lsrk	48	1	end<s.len	false	refused	20	if end<s.len: next+=1
-blocks.lsrk	48	1	end<s.len	true	refused	5	if end<s.len: next+=1
-blocks.lsrk	49	2	-	+	refused	7	let t=s.tail(a).take(z-a)
-blocks.lsrk	51	1	h<t.len	false	refused	5	while h<t.len:
+blocks.lsrk	30	1	and	or	refused	6	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	1	==	!=	refused	6	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	1	>	>=	SURVIVED	10	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	1	z>start and s[z-1]==13	false	refused	11	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	1	z>start and s[z-1]==13	true	refused	12	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	2	-	+	refused	9	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	3	1	2	refused	10	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	3	1	2	refused	17	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	30	3	1	0	refused	14	if z>start and s[z-1]==13: z-=1
+blocks.lsrk	36	1	>=	>	refused	6	if start>=z: return true
+blocks.lsrk	36	1	true	false	SURVIVED	11	if start>=z: return true
+blocks.lsrk	36	1	start>=z	true	refused	14	if start>=z: return true
+blocks.lsrk	36	1	start>=z	false	refused	17	if start>=z: return true
+blocks.lsrk	37	1	true	false	refused	6	return llp_block(edit b:, edit w:, kind: b"text", level: 0, label: b"", body: s.tail(start).take(z-start), lf: true)
+blocks.lsrk	37	2	-	+	refused	14	return llp_block(edit b:, edit w:, kind: b"text", level: 0, label: b"", body: s.tail(start).take(z-start), lf: true)
+blocks.lsrk	42	3	0	1	refused	13	var start: u32=0
+blocks.lsrk	43	1	<	<=	refused	23	while i<s.len:
+blocks.lsrk	43	1	i<s.len	false	refused	12	while i<s.len:
+blocks.lsrk	48	1	<	<=	refused	6	if end<s.len: next+=1
+blocks.lsrk	48	1	end<s.len	false	refused	23	if end<s.len: next+=1
+blocks.lsrk	48	1	end<s.len	true	refused	14	if end<s.len: next+=1
+blocks.lsrk	49	2	-	+	refused	15	let t=s.tail(a).take(z-a)
+blocks.lsrk	51	1	h<t.len	false	refused	6	while h<t.len:
 blocks.lsrk	51	1	<	<=	refused	6	while h<t.len:
-blocks.lsrk	52	1	!=	==	refused	5	if t[h]!=35: break
-blocks.lsrk	52	1	t[h]!=35	false	refused	4	if t[h]!=35: break
-blocks.lsrk	52	1	t[h]!=35	true	refused	5	if t[h]!=35: break
-blocks.lsrk	53	3	1	0	refused	22	h+=1
-blocks.lsrk	54	1	or	and	refused	5	let rule=llp_eq(s: t, t: b"---") or llp_eq(s: t, t: b"***") or llp_eq(s: t, t: b"___")
-blocks.lsrk	54	1	or	and	refused	5	let rule=llp_eq(s: t, t: b"---") or llp_eq(s: t, t: b"***") or llp_eq(s: t, t: b"___")
-blocks.lsrk	56	1	llp_starts(s:, a:, z:, t: b"**")	true	SURVIVED	5	if llp_starts(s:, a:, z:, t: b"**"):
+blocks.lsrk	52	1	!=	==	refused	8	if t[h]!=35: break
+blocks.lsrk	52	1	t[h]!=35	false	refused	10	if t[h]!=35: break
+blocks.lsrk	52	1	t[h]!=35	true	refused	16	if t[h]!=35: break
+blocks.lsrk	53	3	1	0	refused	32	h+=1
+blocks.lsrk	54	1	or	and	refused	8	let rule=llp_eq(s: t, t: b"---") or llp_eq(s: t, t: b"***") or llp_eq(s: t, t: b"___")
+blocks.lsrk	54	1	or	and	refused	11	let rule=llp_eq(s: t, t: b"---") or llp_eq(s: t, t: b"***") or llp_eq(s: t, t: b"___")
+blocks.lsrk	56	1	llp_starts(s:, a:, z:, t: b"**")	true	refused	6	if llp_starts(s:, a:, z:, t: b"**"):
 blocks.lsrk	56	1	llp_starts(s:, a:, z:, t: b"**")	false	refused	6	if llp_starts(s:, a:, z:, t: b"**"):
-blocks.lsrk	57	3	2	3	SURVIVED	6	let token=base_find(s: t,needle: b":**",start: 2)
-blocks.lsrk	58	1	<=	<	refused	6	if token>2 and token<=22: meta=as_u32(token)
-blocks.lsrk	58	1	>	>=	refused	6	if token>2 and token<=22: meta=as_u32(token)
-blocks.lsrk	58	1	token>2 and token<=22	true	refused	6	if token>2 and token<=22: meta=as_u32(token)
-blocks.lsrk	58	1	token>2 and token<=22	false	refused	4	if token>2 and token<=22: meta=as_u32(token)
-blocks.lsrk	58	1	and	or	refused	4	if token>2 and token<=22: meta=as_u32(token)
-blocks.lsrk	58	3	2	3	refused	5	if token>2 and token<=22: meta=as_u32(token)
-blocks.lsrk	59	1	>=	>	refused	5	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	1	<=	<	refused	5	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	1	==	!=	refused	5	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	1	<	<=	refused	4	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	1	and	or	refused	5	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	1	and	or	refused	5	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	1	and	or	refused	4	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	3	1	2	refused	6	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
-blocks.lsrk	59	3	6	7	refused	7	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	57	3	2	3	refused	10	let token=base_find(s: t,needle: b":**",start: 2)
+blocks.lsrk	58	1	<=	<	refused	8	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	58	1	>	>=	refused	10	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	58	1	token>2 and token<=22	true	refused	9	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	58	1	token>2 and token<=22	false	refused	6	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	58	1	and	or	refused	14	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	58	3	2	3	refused	13	if token>2 and token<=22: meta=as_u32(token)
+blocks.lsrk	59	1	>=	>	refused	6	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	1	<=	<	refused	7	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	1	==	!=	refused	6	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	1	<	<=	refused	9	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	1	and	or	refused	6	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	1	and	or	refused	11	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	1	and	or	refused	11	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	3	1	2	refused	11	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
+blocks.lsrk	59	3	6	7	refused	15	let heading=h>=1 and h<=6 and h<t.len and t[h]==32
 blocks.lsrk	61	1	fence or a==z or rule or heading or meta!=0	false	refused	6	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	61	1	or	and	refused	5	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	61	1	==	!=	refused	5	if fence or a==z or rule or heading or meta!=0:
+blocks.lsrk	61	1	or	and	refused	6	if fence or a==z or rule or heading or meta!=0:
+blocks.lsrk	61	1	==	!=	refused	6	if fence or a==z or rule or heading or meta!=0:
 blocks.lsrk	61	1	!=	==	refused	6	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	61	1	or	and	refused	5	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	61	1	fence or a==z or rule or heading or meta!=0	true	refused	5	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	61	1	or	and	refused	5	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	61	1	or	and	refused	5	if fence or a==z or rule or heading or meta!=0:
-blocks.lsrk	63	1	fence	false	refused	4	if fence:
-blocks.lsrk	63	1	fence	true	refused	4	if fence:
-blocks.lsrk	64	2	+	-	refused	7	let lang=llp_left(s:, start: a+3, end: z)
-blocks.lsrk	67	1	<	<=	refused	19	while next<s.len:
-blocks.lsrk	67	1	next<s.len	false	refused	5	while next<s.len:
+blocks.lsrk	61	1	or	and	refused	10	if fence or a==z or rule or heading or meta!=0:
+blocks.lsrk	61	1	fence or a==z or rule or heading or meta!=0	true	refused	8	if fence or a==z or rule or heading or meta!=0:
+blocks.lsrk	61	1	or	and	refused	12	if fence or a==z or rule or heading or meta!=0:
+blocks.lsrk	61	1	or	and	refused	7	if fence or a==z or rule or heading or meta!=0:
+blocks.lsrk	63	1	fence	false	refused	12	if fence:
+blocks.lsrk	63	1	fence	true	refused	13	if fence:
+blocks.lsrk	64	2	+	-	refused	13	let lang=llp_left(s:, start: a+3, end: z)
+blocks.lsrk	67	1	<	<=	refused	23	while next<s.len:
+blocks.lsrk	67	1	next<s.len	false	refused	12	while next<s.len:
 blocks.lsrk	69	3	10	11	refused	7	let last=llp_until(s:, start: next, c: 10)
-blocks.lsrk	72	1	last<s.len	true	SURVIVED	5	if last<s.len: next+=1
+blocks.lsrk	72	1	last<s.len	true	SURVIVED	8	if last<s.len: next+=1
 blocks.lsrk	72	1	last<s.len	false	refused	21	if last<s.len: next+=1
-blocks.lsrk	72	1	<	<=	SURVIVED	4	if last<s.len: next+=1
-blocks.lsrk	73	1	llp_starts(s:, a: p, z: last, t: b"```")	false	refused	5	if llp_starts(s:, a: p, z: last, t: b"```"):
-blocks.lsrk	73	1	llp_starts(s:, a: p, z: last, t: b"```")	true	refused	5	if llp_starts(s:, a: p, z: last, t: b"```"):
-blocks.lsrk	76	1	true	false	refused	5	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(llp_cut(s:, start: body, end: close)-body), lf: true)
-blocks.lsrk	76	2	-	+	refused	7	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(llp_cut(s:, start: body, end: close)-body), lf: true)
-blocks.lsrk	76	2	-	+	refused	5	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(llp_cut(s:, start: body, end: close)-body), lf: true)
-blocks.lsrk	77	1	rule	true	refused	5	else if rule:
-blocks.lsrk	77	1	rule	false	refused	6	else if rule:
-blocks.lsrk	78	1	true	false	SURVIVED	5	let _=llp_block(edit b:, edit w:, kind: b"rule", level: 0, label: b"", body: b"", lf: true)
-blocks.lsrk	78	3	0	1	refused	10	let _=llp_block(edit b:, edit w:, kind: b"rule", level: 0, label: b"", body: b"", lf: true)
-blocks.lsrk	79	1	heading	false	refused	5	else if heading:
-blocks.lsrk	79	1	heading	true	refused	5	else if heading:
-blocks.lsrk	80	2	+	-	refused	6	let p=llp_left(s:, start: a+h+1, end: z)
-blocks.lsrk	80	2	+	-	refused	6	let p=llp_left(s:, start: a+h+1, end: z)
-blocks.lsrk	81	1	true	false	SURVIVED	5	let _=llp_block(edit b:, edit w:, kind: b"heading", level: h, label: b"", body: s.tail(p).take(z-p), lf: true)
-blocks.lsrk	81	2	-	+	refused	6	let _=llp_block(edit b:, edit w:, kind: b"heading", level: h, label: b"", body: s.tail(p).take(z-p), lf: true)
-blocks.lsrk	82	1	!=	==	refused	5	else if meta!=0:
-blocks.lsrk	82	1	meta!=0	false	refused	9	else if meta!=0:
-blocks.lsrk	82	1	meta!=0	true	refused	6	else if meta!=0:
-blocks.lsrk	83	2	+	-	refused	5	let p=llp_left(s:, start: a+meta+3, end: z)
-blocks.lsrk	83	2	+	-	refused	5	let p=llp_left(s:, start: a+meta+3, end: z)
-blocks.lsrk	84	1	true	false	SURVIVED	5	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
-blocks.lsrk	84	2	-	+	refused	7	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
-blocks.lsrk	84	2	-	+	refused	7	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
-blocks.lsrk	84	2	+	-	refused	6	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
-blocks.lsrk	94	1	<	<=	refused	5	while i<s.len:
-blocks.lsrk	94	1	i<s.len	false	refused	4	while i<s.len:
-blocks.lsrk	95	1	s[i]==10	false	refused	5	if s[i]==10:
-blocks.lsrk	95	1	==	!=	refused	5	if s[i]==10:
-blocks.lsrk	95	1	s[i]==10	true	refused	3	if s[i]==10:
-blocks.lsrk	97	3	1	2	refused	8	i+=1
-blocks.lsrk	100	1	false	true	SURVIVED	5	if end>=s.len or col>=widths.len: return false
-blocks.lsrk	100	1	or	and	SURVIVED	5	if end>=s.len or col>=widths.len: return false
-blocks.lsrk	100	1	>=	>	SURVIVED	5	if end>=s.len or col>=widths.len: return false
-blocks.lsrk	100	1	>=	>	SURVIVED	5	if end>=s.len or col>=widths.len: return false
-blocks.lsrk	100	1	end>=s.len or col>=widths.len	false	SURVIVED	4	if end>=s.len or col>=widths.len: return false
-blocks.lsrk	100	1	end>=s.len or col>=widths.len	true	refused	4	if end>=s.len or col>=widths.len: return false
-blocks.lsrk	104	1	len>48	true	refused	4	if len>48: len=48
-blocks.lsrk	104	1	len>48	false	refused	4	if len>48: len=48
-blocks.lsrk	104	1	>	>=	SURVIVED	5	if len>48: len=48
-blocks.lsrk	105	1	>=	>	refused	4	if col>=cols:
-blocks.lsrk	105	1	col>=cols	false	refused	3	if col>=cols:
-blocks.lsrk	105	1	col>=cols	true	refused	7	if col>=cols:
-blocks.lsrk	107	3	1	0	refused	6	cols+=1
-blocks.lsrk	108	1	widths[col]<len	false	refused	4	if widths[col]<len: widths[col]=len
-blocks.lsrk	108	1	<	<=	SURVIVED	4	if widths[col]<len: widths[col]=len
-blocks.lsrk	108	1	widths[col]<len	true	refused	6	if widths[col]<len: widths[col]=len
-blocks.lsrk	110	2	+	-	refused	7	i=end+1
-blocks.lsrk	110	3	1	2	refused	5	i=end+1
-blocks.lsrk	113	1	i<s.len	false	refused	3	while i<s.len:
-blocks.lsrk	113	1	<	<=	refused	6	while i<s.len:
-blocks.lsrk	114	1	!=	==	refused	6	if row!=0:
+blocks.lsrk	72	1	<	<=	SURVIVED	7	if last<s.len: next+=1
+blocks.lsrk	73	1	llp_starts(s:, a: p, z: last, t: b"```")	false	refused	9	if llp_starts(s:, a: p, z: last, t: b"```"):
+blocks.lsrk	73	1	llp_starts(s:, a: p, z: last, t: b"```")	true	refused	11	if llp_starts(s:, a: p, z: last, t: b"```"):
+blocks.lsrk	76	1	true	false	refused	6	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(llp_cut(s:, start: body, end: close)-body), lf: true)
+blocks.lsrk	76	2	-	+	refused	13	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(llp_cut(s:, start: body, end: close)-body), lf: true)
+blocks.lsrk	76	2	-	+	refused	14	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label: s.tail(lang).take(z-lang), body: s.tail(body).take(llp_cut(s:, start: body, end: close)-body), lf: true)
+blocks.lsrk	77	1	rule	true	refused	7	else if rule:
+blocks.lsrk	77	1	rule	false	refused	10	else if rule:
+blocks.lsrk	78	1	true	false	SURVIVED	9	let _=llp_block(edit b:, edit w:, kind: b"rule", level: 0, label: b"", body: b"", lf: true)
+blocks.lsrk	78	3	0	1	refused	8	let _=llp_block(edit b:, edit w:, kind: b"rule", level: 0, label: b"", body: b"", lf: true)
+blocks.lsrk	79	1	heading	false	refused	8	else if heading:
+blocks.lsrk	79	1	heading	true	refused	13	else if heading:
+blocks.lsrk	80	2	+	-	refused	13	let p=llp_left(s:, start: a+h+1, end: z)
+blocks.lsrk	80	2	+	-	refused	9	let p=llp_left(s:, start: a+h+1, end: z)
+blocks.lsrk	81	1	true	false	SURVIVED	6	let _=llp_block(edit b:, edit w:, kind: b"heading", level: h, label: b"", body: s.tail(p).take(z-p), lf: true)
+blocks.lsrk	81	2	-	+	refused	11	let _=llp_block(edit b:, edit w:, kind: b"heading", level: h, label: b"", body: s.tail(p).take(z-p), lf: true)
+blocks.lsrk	82	1	!=	==	refused	6	else if meta!=0:
+blocks.lsrk	82	1	meta!=0	false	refused	7	else if meta!=0:
+blocks.lsrk	82	1	meta!=0	true	refused	15	else if meta!=0:
+blocks.lsrk	83	2	+	-	refused	10	let p=llp_left(s:, start: a+meta+3, end: z)
+blocks.lsrk	83	2	+	-	refused	12	let p=llp_left(s:, start: a+meta+3, end: z)
+blocks.lsrk	84	1	true	false	SURVIVED	7	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
+blocks.lsrk	84	2	-	+	refused	15	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
+blocks.lsrk	84	2	-	+	refused	9	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
+blocks.lsrk	84	2	+	-	refused	10	let _=llp_block(edit b:, edit w:, kind: b"meta", level: 0, label: s.tail(a+2).take(meta-1), body: s.tail(p).take(z-p), lf: true)
+blocks.lsrk	94	1	<	<=	refused	6	while i<s.len:
+blocks.lsrk	94	1	i<s.len	false	refused	9	while i<s.len:
+blocks.lsrk	95	1	s[i]==10	false	refused	6	if s[i]==10:
+blocks.lsrk	95	1	==	!=	refused	6	if s[i]==10:
+blocks.lsrk	95	1	s[i]==10	true	refused	6	if s[i]==10:
+blocks.lsrk	97	3	1	2	refused	7	i+=1
+blocks.lsrk	100	1	false	true	refused	7	if end>=s.len or col>=widths.len: return false
+blocks.lsrk	100	1	or	and	refused	6	if end>=s.len or col>=widths.len: return false
+blocks.lsrk	100	1	>=	>	refused	6	if end>=s.len or col>=widths.len: return false
+blocks.lsrk	100	1	>=	>	refused	8	if end>=s.len or col>=widths.len: return false
+blocks.lsrk	100	1	end>=s.len or col>=widths.len	false	refused	16	if end>=s.len or col>=widths.len: return false
+blocks.lsrk	100	1	end>=s.len or col>=widths.len	true	refused	9	if end>=s.len or col>=widths.len: return false
+blocks.lsrk	104	1	len>48	true	refused	9	if len>48: len=48
+blocks.lsrk	104	1	len>48	false	refused	8	if len>48: len=48
+blocks.lsrk	104	1	>	>=	SURVIVED	11	if len>48: len=48
+blocks.lsrk	105	1	>=	>	refused	6	if col>=cols:
+blocks.lsrk	105	1	col>=cols	false	refused	4	if col>=cols:
+blocks.lsrk	105	1	col>=cols	true	refused	12	if col>=cols:
+blocks.lsrk	107	3	1	0	refused	13	cols+=1
+blocks.lsrk	108	1	widths[col]<len	false	refused	11	if widths[col]<len: widths[col]=len
+blocks.lsrk	108	1	<	<=	SURVIVED	14	if widths[col]<len: widths[col]=len
+blocks.lsrk	108	1	widths[col]<len	true	refused	11	if widths[col]<len: widths[col]=len
+blocks.lsrk	110	2	+	-	refused	10	i=end+1
+blocks.lsrk	110	3	1	2	refused	13	i=end+1
+blocks.lsrk	113	1	i<s.len	false	refused	7	while i<s.len:
+blocks.lsrk	113	1	<	<=	refused	8	while i<s.len:
+blocks.lsrk	114	1	!=	==	refused	7	if row!=0:
 blocks.lsrk	114	1	row!=0	true	refused	6	if row!=0:
-blocks.lsrk	114	1	row!=0	false	refused	5	if row!=0:
-blocks.lsrk	116	1	<	<=	refused	0	for j in 0..<cols:
+blocks.lsrk	114	1	row!=0	false	refused	15	if row!=0:
+blocks.lsrk	116	1	<	<=	refused	1	for j in 0..<cols:
 blocks.lsrk	117	1	i>=s.len	true	refused	5	if i>=s.len: return false
-blocks.lsrk	117	1	>=	>	SURVIVED	5	if i>=s.len: return false
-blocks.lsrk	117	1	false	true	SURVIVED	4	if i>=s.len: return false
-blocks.lsrk	117	1	i>=s.len	false	SURVIVED	4	if i>=s.len: return false
-blocks.lsrk	118	1	j!=0	true	refused	5	if j!=0:
-blocks.lsrk	118	1	j!=0	false	refused	4	if j!=0:
-blocks.lsrk	118	1	!=	==	refused	4	if j!=0:
-blocks.lsrk	122	1	s[i]!=10	false	refused	3	if s[i]!=10:
-blocks.lsrk	122	1	s[i]!=10	true	refused	5	if s[i]!=10:
-blocks.lsrk	122	1	!=	==	refused	6	if s[i]!=10:
+blocks.lsrk	117	1	>=	>	refused	7	if i>=s.len: return false
+blocks.lsrk	117	1	false	true	refused	10	if i>=s.len: return false
+blocks.lsrk	117	1	i>=s.len	false	refused	9	if i>=s.len: return false
+blocks.lsrk	118	1	j!=0	true	refused	6	if j!=0:
+blocks.lsrk	118	1	j!=0	false	refused	9	if j!=0:
+blocks.lsrk	118	1	!=	==	refused	18	if j!=0:
+blocks.lsrk	122	1	s[i]!=10	false	refused	9	if s[i]!=10:
+blocks.lsrk	122	1	s[i]!=10	true	refused	12	if s[i]!=10:
+blocks.lsrk	122	1	!=	==	refused	13	if s[i]!=10:
 blocks.lsrk	126	1	a<z and len<width	false	refused	4	while a<z and len<width:
-blocks.lsrk	126	1	and	or	refused	4	while a<z and len<width:
-blocks.lsrk	126	1	<	<=	refused	4	while a<z and len<width:
-blocks.lsrk	126	1	<	<=	refused	6	while a<z and len<width:
-blocks.lsrk	127	2	>>	<<	refused	5	let next=as_u32(base_scalar(s:,at: a)>>32)
-blocks.lsrk	128	2	-	+	refused	6	let _=llp_raw(edit b:, edit w:, s: s.tail(a).take(next-a))
-blocks.lsrk	130	3	1	2	refused	9	len+=1
-blocks.lsrk	131	2	+	-	refused	21	i=end+1
+blocks.lsrk	126	1	and	or	refused	7	while a<z and len<width:
+blocks.lsrk	126	1	<	<=	refused	11	while a<z and len<width:
+blocks.lsrk	126	1	<	<=	refused	11	while a<z and len<width:
+blocks.lsrk	127	2	>>	<<	refused	7	let next=as_u32(base_scalar(s:,at: a)>>32)
+blocks.lsrk	128	2	-	+	refused	11	let _=llp_raw(edit b:, edit w:, s: s.tail(a).take(next-a))
+blocks.lsrk	130	3	1	2	refused	8	len+=1
+blocks.lsrk	131	2	+	-	refused	26	i=end+1
 blocks.lsrk	132	1	<	<=	refused	0	for k in len..<width:
-blocks.lsrk	133	3	32	31	refused	7	let _=llp_tag(edit b:, edit w:, v: 32)
+blocks.lsrk	133	3	32	31	refused	6	let _=llp_tag(edit b:, edit w:, v: 32)
 blocks.lsrk	134	1	row==0	false	refused	6	if row==0:
-blocks.lsrk	134	1	row==0	true	refused	4	if row==0:
-blocks.lsrk	134	1	==	!=	refused	4	if row==0:
-blocks.lsrk	134	3	0	1	refused	7	if row==0:
+blocks.lsrk	134	1	row==0	true	refused	8	if row==0:
+blocks.lsrk	134	1	==	!=	refused	12	if row==0:
+blocks.lsrk	134	3	0	1	refused	16	if row==0:
 blocks.lsrk	136	1	<	<=	refused	0	for j in 0..<cols:
-blocks.lsrk	137	1	!=	==	refused	5	if j!=0:
-blocks.lsrk	137	1	j!=0	true	refused	5	if j!=0:
-blocks.lsrk	137	1	j!=0	false	refused	5	if j!=0:
-blocks.lsrk	140	1	<	<=	refused	0	for k in 0..<width:
-blocks.lsrk	144	1	true	false	refused	6	return true
-blocks.lsrk	149	1	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	false	SURVIVED	5	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
-blocks.lsrk	149	1	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	true	refused	6	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
-blocks.lsrk	149	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
-blocks.lsrk	149	1	or	and	SURVIVED	4	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
-blocks.lsrk	149	1	!=	==	refused	5	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
-blocks.lsrk	150	1	false	true	refused	5	var w=LlpWriter(pos: 0,failed: false)
+blocks.lsrk	137	1	!=	==	refused	6	if j!=0:
+blocks.lsrk	137	1	j!=0	true	refused	7	if j!=0:
+blocks.lsrk	137	1	j!=0	false	refused	8	if j!=0:
+blocks.lsrk	140	1	<	<=	refused	1	for k in 0..<width:
+blocks.lsrk	144	1	true	false	refused	8	return true
+blocks.lsrk	149	1	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	false	refused	7	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	149	1	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	true	refused	5	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	149	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	149	1	or	and	refused	7	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	149	1	!=	==	refused	10	if base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len): return 0
+blocks.lsrk	150	1	false	true	refused	6	var w=LlpWriter(pos: 0,failed: false)
 blocks.lsrk	152	1	tag==84	false	refused	6	if tag==84:
-blocks.lsrk	152	1	==	!=	refused	6	if tag==84:
-blocks.lsrk	152	1	tag==84	true	refused	5	if tag==84:
-blocks.lsrk	154	1	==	!=	refused	4	else if tag==70 or tag==87:
-blocks.lsrk	154	1	tag==70 or tag==87	true	refused	5	else if tag==70 or tag==87:
-blocks.lsrk	154	1	or	and	refused	4	else if tag==70 or tag==87:
-blocks.lsrk	154	1	tag==70 or tag==87	false	refused	4	else if tag==70 or tag==87:
-blocks.lsrk	154	1	==	!=	refused	5	else if tag==70 or tag==87:
-blocks.lsrk	154	3	70	69	refused	7	else if tag==70 or tag==87:
+blocks.lsrk	152	1	==	!=	refused	8	if tag==84:
+blocks.lsrk	152	1	tag==84	true	refused	13	if tag==84:
+blocks.lsrk	154	1	==	!=	refused	7	else if tag==70 or tag==87:
+blocks.lsrk	154	1	tag==70 or tag==87	true	refused	6	else if tag==70 or tag==87:
+blocks.lsrk	154	1	or	and	refused	8	else if tag==70 or tag==87:
+blocks.lsrk	154	1	tag==70 or tag==87	false	refused	7	else if tag==70 or tag==87:
+blocks.lsrk	154	1	==	!=	refused	10	else if tag==70 or tag==87:
+blocks.lsrk	154	3	70	69	refused	18	else if tag==70 or tag==87:
 blocks.lsrk	156	1	z>0	false	refused	6	while z>0:
-blocks.lsrk	156	1	>	>=	refused	6	while z>0:
-blocks.lsrk	157	1	!=	==	refused	5	if s[z-1]!=10: break
+blocks.lsrk	156	1	>	>=	refused	13	while z>0:
+blocks.lsrk	157	1	!=	==	refused	7	if s[z-1]!=10: break
 blocks.lsrk	157	1	s[z-1]!=10	false	refused	6	if s[z-1]!=10: break
-blocks.lsrk	157	1	s[z-1]!=10	true	refused	5	if s[z-1]!=10: break
-blocks.lsrk	157	2	-	+	refused	6	if s[z-1]!=10: break
+blocks.lsrk	157	1	s[z-1]!=10	true	refused	7	if s[z-1]!=10: break
+blocks.lsrk	157	2	-	+	refused	10	if s[z-1]!=10: break
 blocks.lsrk	157	3	1	2	refused	6	if s[z-1]!=10: break
-blocks.lsrk	157	3	10	9	refused	9	if s[z-1]!=10: break
+blocks.lsrk	157	3	10	9	refused	12	if s[z-1]!=10: break
 blocks.lsrk	159	1	false	true	refused	6	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label:, body: s.take(z), lf: false)
-blocks.lsrk	159	3	0	1	refused	8	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label:, body: s.take(z), lf: false)
-blocks.lsrk	161	3	3	4	refused	7	let _=llp_tag(edit b:, edit w:, v: 3)
-blocks.lsrk	162	1	==	!=	refused	5	if tag==65:
-blocks.lsrk	162	1	tag==65	false	refused	5	if tag==65:
-blocks.lsrk	162	1	tag==65	true	refused	5	if tag==65:
-blocks.lsrk	162	3	65	64	refused	14	if tag==65:
-blocks.lsrk	162	3	65	66	refused	7	if tag==65:
-blocks.lsrk	169	1	==	!=	refused	5	if tag==65:
-blocks.lsrk	169	1	tag==65	false	refused	4	if tag==65:
-blocks.lsrk	169	1	tag==65	true	refused	5	if tag==65:
-blocks.lsrk	169	3	65	64	refused	5	if tag==65:
+blocks.lsrk	159	3	0	1	refused	13	let _=llp_block(edit b:, edit w:, kind: b"code", level: 0, label:, body: s.take(z), lf: false)
+blocks.lsrk	161	3	3	4	refused	13	let _=llp_tag(edit b:, edit w:, v: 3)
+blocks.lsrk	162	1	==	!=	refused	6	if tag==65:
+blocks.lsrk	162	1	tag==65	false	refused	16	if tag==65:
+blocks.lsrk	162	1	tag==65	true	refused	11	if tag==65:
+blocks.lsrk	162	3	65	64	refused	6	if tag==65:
+blocks.lsrk	162	3	65	66	refused	19	if tag==65:
+blocks.lsrk	169	1	==	!=	refused	6	if tag==65:
+blocks.lsrk	169	1	tag==65	false	refused	6	if tag==65:
+blocks.lsrk	169	1	tag==65	true	refused	10	if tag==65:
+blocks.lsrk	169	3	65	64	refused	9	if tag==65:
 blocks.lsrk	170	1	not	(removed)	refused	7	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
-blocks.lsrk	170	1	not llp_table(edit b:, edit w:, s:, edit widths:)	false	refused	4	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
-blocks.lsrk	170	1	not llp_table(edit b:, edit w:, s:, edit widths:)	true	refused	6	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
-blocks.lsrk	170	3	0	1	SURVIVED	8	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
-blocks.lsrk	172	1	==	!=	refused	5	if tag==73:
-blocks.lsrk	172	1	tag==73	false	refused	6	if tag==73:
-blocks.lsrk	172	1	tag==73	true	refused	3	if tag==73:
-blocks.lsrk	174	1	==	!=	refused	6	else if tag==86:
-blocks.lsrk	174	1	tag==86	false	refused	4	else if tag==86:
-blocks.lsrk	174	1	tag==86	true	refused	4	else if tag==86:
+blocks.lsrk	170	1	not llp_table(edit b:, edit w:, s:, edit widths:)	false	refused	9	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
+blocks.lsrk	170	1	not llp_table(edit b:, edit w:, s:, edit widths:)	true	refused	13	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
+blocks.lsrk	170	3	0	1	refused	13	if not llp_table(edit b:, edit w:, s:, edit widths:): return 0
+blocks.lsrk	172	1	==	!=	refused	6	if tag==73:
+blocks.lsrk	172	1	tag==73	false	refused	8	if tag==73:
+blocks.lsrk	172	1	tag==73	true	refused	9	if tag==73:
+blocks.lsrk	174	1	==	!=	refused	8	else if tag==86:
+blocks.lsrk	174	1	tag==86	false	refused	8	else if tag==86:
+blocks.lsrk	174	1	tag==86	true	refused	14	else if tag==86:
 blocks.lsrk	185	1	w.failed	true	refused	5	if w.failed: return 0
 blocks.lsrk	185	1	w.failed	false	refused	6	if w.failed: return 0

@@ -1,14 +1,107 @@
 # Audit response: apps/vim
 
-This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
-`AUDIT-2.md` (neon, revision `f871cbfb9`). Every check named here runs from
-`./check.sh` in this directory unless the line says otherwise. STEER named
-compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
-during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
-`evidence.json`.
+## Round 3: `AUDIT.md` of 2026-12-16 (opus, revision `03cc742837`)
 
-## AUDIT.md
+The branch merges `origin/port/exact3` at `03cc742837`, which carries
+compiler update 7. Every check below ran under `3214567e` with Rust
+1.100.1. The counts are in `evidence.json`. `STALE-BASE.tsv` lists no
+file of this directory. The unused `vendor/plan` copy is deleted, and
+`verify_vendor.py` refuses it. The vendored base is compared by content
+with snapshot `007`.
+
+### F3. `vim_top` and `vim_cursor` trapped at `u32::MAX` where Rust answers
+
+- Vectors first: `extremes()` in `oracle/ref.rs` sets `modal.row`,
+  `modal.col`, the anchor and `top_row` to values at and near `u32::MAX`,
+  in 11 combinations. It covers normal, visual, visual-line and command
+  mode at 80×24, 10×4 and 9×3. For each it records Rust's
+  `cursor_override`, the whole frame and the scroll after `on_resize`. At
+  80×24 it also records the state after three keys from that state. That
+  is 528 vectors.
+- Before the fix, 212 of them failed in the K replay: 72 cursors, 116
+  frames and 24 scrolls. The frame failures were a third trap the audit
+  did not name: `vim_frame` added one to the row and column for the
+  status line, and added `top` to the row index.
+- Change, in `lib.lsrk`:
+  - `vim_top` scrolls to `row-(rows-1)`, the same number as Rust's
+    `row+1-rows`.
+  - `vim_cursor` adds the gutter to the column in `u64` before the clamp.
+  - `vim_frame` writes `row+1` and `col+1` through `vim_succ`, which
+    prints 4294967296 at `u32::MAX`. A row past the document is blank
+    without forming `top+i`.
+- Covered by: the 528 vectors, on three native arms and Wasm, and through
+  the adapter (`through_k`). The adapter run also covers `on_resize` and
+  `cursor_override` of the public `VimHost`.
+
+### F4. After Rust's undo or redo panic, the state differed
+
+- Rust pops the history entry, then `apply_delta` panics before any line
+  changes. K refused before popping, so a caller that caught the panic and
+  retried got a different answer.
+- Vectors first: the edit scripts in `oracle/ref.rs` now continue from the
+  state a panic leaves (`b = trial`) and hash it. Before, they continued
+  from the state before the call. The K replay in `vim_script` hashes the
+  state its refusal leaves. Four directed scripts were added: the
+  auditor's undo and redo shapes, after `lines[0]="é"` and then a restore
+  and a retry; undo after the lines are cleared; and undo after a removed
+  line. 52 script vectors failed before the fix.
+- Change: `vim_drop` in `buffer.lsrk` removes the entry and its saved bytes
+  and moves the later entries down. `vim_history` calls it at each point
+  where Rust's `apply_delta` panics. The adapter already asserts on the
+  refusal after K returns, so its buffers hold the popped state, as Rust's
+  do.
+- Covered by: the 70 edit-script vectors (602 calls on which Rust panics),
+  in the K replay, on three arms and Wasm, and through the adapter.
+
+### F2, inferred here: a Rust answer for one input of an entry
+
+The probe files are byte-identical in the four crates, and caltrain/data's
+`AUDIT-RESPONSE.md` describes the change. In short:
+- every invocation of every `calls.tsv` entry must see a return from one
+  of its own K functions, or the check fails (`K_MISSING`);
+- each entry is run again with every K return inside it replaced by
+  another answer K gave in the same run, and the adapter must answer
+  differently.
+
+Covered by: `./check.sh` stage "observed ... invocations, each answered by
+K; ... refused N of N entries" (`adapter_calls.invocations` and
+`adapter_calls.perturbed` in `evidence.json`). Each trial records how it
+was refused:
+- `answer`: the vectors changed or a suite test failed;
+- `panic`: the adapter panicked or stalled on the other answer;
+- `alter`: K's only answer was a constant, so its bytes were altered.
+
+Here: {VIM_INV} invocations, all answered by K, and {VIM_REF} of {VIM_REF}
+entries refused, {VIM_ANS} of them by another answer from K.
+
+### R12: loans that double
+
+The adapter's retry loans now double only up to `u32::MAX`
+(`limits::grow`). A K refusal of a `u32::MAX` loan is the limit. The
+doubling no longer panics at 2^32 first. `oracle/limits.rs` tests the cap
+and the final refusal.
+
+### Mutation sweep
+
+The vim vectors and tests changed, so all four K files were sampled again
+under `3214567e`, at seed 2 with the same fault classes. See "Every
+implementation file under kmutate" below for the counts.
+`oracle/kmutate/inputs.tsv` names each sample's compiler and the SHA-256
+of what its replay read. The check fails if those inputs change before the
+file is swept again.
+
+### Rows
+
+`buffer.rs` stays `complete` at rung 2, and `lib.rs` stays `partial` at
+rung 2 with the same named remainder.
+
+## Earlier rounds
+
+What follows answered the round-2 `AUDIT.md` (opus, revision
+`513a16a27`) and `AUDIT-2.md` (neon, revision `f871cbfb9`), under compiler
+`335a4d45`.
+
+## Round 2: AUDIT.md
 
 ### F1. `vim_ex` trapped where Rust answers (`lines==0`)
 
@@ -55,7 +148,7 @@ as caltrain/data:
   older than the newest snapshot and any copy that differs from the shared
   bytes. Vim vendors no Markdown.
 
-## AUDIT-2.md
+## Round 2: AUDIT-2.md
 
 - F1: as AUDIT F1.
 - F2: as AUDIT F2.

@@ -1,14 +1,101 @@
 # Audit response: apps/caltrain/data
 
-This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
-`AUDIT-2.md` (neon, revision `f871cbfb9`). Every check named here runs from
-`./check.sh` in this directory unless the line says otherwise. STEER named
-compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
-during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
-`evidence.json`.
+## Round 3: `AUDIT.md` of 2026-12-16 (opus, revision `03cc742837`)
 
-## AUDIT.md
+The branch merges `origin/port/exact3` at `03cc742837`, which carries
+compiler update 7. Every check below ran under `3214567e` with Rust
+1.100.1. The counts are in `evidence.json`. `STALE-BASE.tsv` lists no
+file of this directory: its `apps/caltrain` rows belong to the parent
+crate.
+
+### F1. `check.sh` failed from clean at the integration revision
+
+- Cause: `vendor/seam` held 29 copies of `examples/exact3/data/seam`.
+  The shared seam changed in `2a0e64f355`, so the byte comparison in
+  `verify_vendor.py` failed. Nothing reads `vendor/seam`: no file in
+  `order` names it, and nothing else builds it. The Rust seam crate is
+  linked from the Rust tree.
+- Change: `vendor/seam` is deleted, and `verify_vendor.py` no longer
+  accepts a `seam` or `plan` directory. The vendored base and libm files
+  are compared by content with the newest snapshot (`007`) and with
+  `base/libm`, as before.
+- Covered by: `./check.sh` passes from a clean clone of this branch at the
+  integration revision (lane report, "Clean clone").
+
+### F2. A Rust answer for one `query` source passed the check (R9)
+
+- Cause: the probe recorded a K return once per (method, function) pair
+  over the whole run. Since `query` reached `ct_query` for other sources,
+  a `nextTrains` branch answered in Rust went unseen.
+- Change, in `oracle/observe.rs`, `oracle/call_probe.py` and
+  `oracle/calls.tsv` (byte-identical in the four app crates):
+  1. Every invocation of an adapter entry opens a frame. A K return
+     marks the open frames whose `calls.tsv` row names that K function.
+     A frame that closes unmarked prints `K_MISSING <entry> <branch>`.
+     The control (the Rust-derived vectors through the adapter, the
+     adapter's unit suite and the caltrain application suite) must print
+     none. A branch answered without K therefore fails the check on the
+     first input that reaches it.
+  2. Every entry now has a Rust substitute in `calls.tsv`, seven of
+     seven. The substitute is the original crate, compiled as
+     `rust_original` from the same portable source the vectors come from.
+     With each substitute on, the vectors must stay equal and every
+     invocation must be reported missing. `query` is labelled by source
+     and `draw_2d` by surface, so the evidence lists each branch caught.
+  3. Each entry, and each labelled branch, is run again with every K
+     return inside it replaced by another answer K gave in the same run.
+     The adapter must answer differently. An entry that calls K and then
+     returns another answer gives the same output and fails the check
+     with `answers the same when K answers differently`. Where K gave one
+     answer only (a constant), the probe alters K's bytes instead, and
+     records that it did.
+- `ref.rs` now draws half of the map boards through `Caltrain::draw_2d`,
+  so its `map` branch is probed like `map::draw`.
+- `app_id` asks K on every call and keeps the first answer for the
+  `&self` borrow. A later answer that differs is refused.
+- Covered by: `./check.sh` stage "observed 7 required adapter K returns in
+  7,746 invocations ... refused 17 of 17 entries and branches"
+  (`adapter_calls` in `evidence.json`):
+  - All 7,746 invocations were answered by K.
+  - Substitutes were caught on every invocation of all seven entries. For
+    `query` that covers all eight branches (`board`, `defaultLocation`,
+    `nearest`, `nextTrains`, `search`, `station`, `stations`, unknown
+    source). For `draw_2d` it covers `map` and an unknown surface.
+  - With another K answer, 14 entries and branches answered differently.
+  - Only `app_id`, `canvas_surfaces` and `draw_2d` with an unknown
+    surface fell back to altered bytes. Each answers one constant, as its
+    Rust original does.
+- Bypass seeds, applied to clones of this branch and run through the
+  unchanged `check.sh` (`scratch/tools/bypass2.sh`; results in the lane
+  report):
+  - `nextTrains` answered by the original Rust without K (the auditor's
+    seed);
+  - `nextTrains` answered after K was called and decoded;
+  - `train_progress` returning the Rust formula after calling K.
+
+### Rows
+
+All three rows stay `complete` at rung 3. The adapter converts between
+the seam's `Value` and K's wire bytes and replays K's canvas commands on
+the host context. Every answer comes from K at run time.
+
+### Mutation sweep
+
+No K file, K test or vector changed in this round. The seven samples are
+kept with the compilers they ran under: sampled under `91ed8193`, every
+survivor rechecked under `335a4d45`. `oracle/kmutate/inputs.tsv` records
+the SHA-256 of what each sample's replay read: the K file, the joined
+files, the vendored files, `test.lsrk` and `vectors.txt`. The check fails
+if any of these changes before the file is swept again.
+
+## Earlier rounds
+
+What follows answered the round-2 `AUDIT.md` (opus, revision
+`513a16a27`) and `AUDIT-2.md` (neon, revision `f871cbfb9`), under compiler
+`335a4d45`. Where it names `vendor/seam` or a per-method probe, the round-3
+changes above replace it.
+
+## Round 2: AUDIT.md
 
 ### F2. A Rust-answer adapter passed the whole rung-3 check (R9)
 
@@ -70,7 +157,7 @@ native arms. Each entry must fail at least one test.
 - `app_id` keeps a `OnceLock`, filled from `ct_metadata`. The probe requires
   that return under the original tests.
 
-## AUDIT-2.md
+## Round 2: AUDIT-2.md
 
 ### F2. Structural `trace.py` gap
 

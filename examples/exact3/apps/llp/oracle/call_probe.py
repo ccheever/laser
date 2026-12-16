@@ -12,12 +12,10 @@ def prepare(root, work, name, early):
     pattern = r'(^    let st = unsafe \{ laser_(\w+)\(.*\n    LaserError::from_status\(st\)\?;)'
     def instrument(m):
         text, function = m.group(1), m.group(2)
-        hook = f'\n    crate::observe::returned("{function}");\n    if crate::observe::perturbed("{function}") {{'
-        if '&mut out_ret' in text:
-            hook += ' crate::observe::Perturb::perturb(&mut out_ret);'
-        for name in re.findall(r'LaserMutSlice \{ ptr: (\w+)\.as_mut_ptr\(\)', text):
-            hook += f' crate::observe::Perturb::perturb(&mut *{name});'
-        return text + hook + ' }'
+        parts = ['&mut out_ret'] if '&mut out_ret' in text else []
+        parts += [f'&mut crate::observe::Slice(&mut *{name})' for name in re.findall(r'LaserMutSlice \{ ptr: (\w+)\.as_mut_ptr\(\)', text)]
+        return (text + f'\n    crate::observe::returned("{function}");'
+                + f'\n    crate::observe::answer("{function}", &mut [{", ".join(parts)}]);')
     bindings, count = re.subn(pattern, instrument, bindings, flags=re.M)
     if not count:
         raise SystemExit('no instrumentable ABI calls')
@@ -100,8 +98,12 @@ def compare(work, vectors, required, substitutes, suites=()):
     env.pop('ORACLE_PERTURB', None)
     env['ORACLE_RUST'] = ''
     logs = []
+    seconds = []
+    import time
     for binary in binaries:
+        start = time.monotonic()
         p = subprocess.run(binary, cwd=work, env=env, capture_output=True, text=True, timeout=1800)
+        seconds.append(time.monotonic() - start)
         if p.returncode or (binary == replay and p.stdout != vectors):
             raise SystemExit('observed control failed '+' '.join(binary)+'\n'+(p.stdout+p.stderr)[-1000:])
         logs.append(p.stderr)
@@ -130,7 +132,7 @@ def compare(work, vectors, required, substitutes, suites=()):
         trials.append(dict(method=key, same_output=True, invocations=len(calls),
                            caught=len(caught), branches=sorted(set(caught))))
     env['ORACLE_RUST'] = ''
-    # One perturbation per entry, then one per branch label of each entry.
+    # One answer swap per entry, then one per branch label of each entry.
     keys = sorted({key for key, _ in required})
     specs = [(key, None) for key in keys]
     for key in keys:
@@ -138,27 +140,40 @@ def compare(work, vectors, required, substitutes, suites=()):
         specs += [(key, label) for label in labels]
     perturbed = []
     for key, label in specs:
-        reach = [b for b, e in zip(binaries, entered)
+        reach = [(b, max(60, 5 * t)) for b, e, t in zip(binaries, entered, seconds)
                  if any(method == key and (label is None or l == label) for method, l in e)]
         env['ORACLE_PERTURB'] = key if label is None else key+'\t'+label
         outcome = None
-        for binary in reach:
-            p = run_binary(binary, work, env, 900)
-            if p is None:
-                outcome = ' '.join(binary)+': timed out'
-            elif p.returncode:
-                outcome = ' '.join(binary)+': exit '+str(p.returncode)
-            elif binary == replay and p.stdout != vectors:
-                outcome = ' '.join(binary)+': answers changed'
-            if outcome:
+        differs = False
+        for mode in ('swap', 'alter'):
+            env['ORACLE_PERTURB_MODE'] = mode
+            for binary, limit in reach:
+                p = run_binary(binary, work, env, limit)
+                differs = differs or (p is not None and 'K_SWAP_DIFFERS' in p.stderr)
+                if p is None:
+                    outcome = outcome or (mode, 'panic', ' '.join(binary)+': timed out')
+                elif binary == replay and not p.returncode and p.stdout != vectors:
+                    changed = sum(x != y for x, y in zip(p.stdout.splitlines(), vectors.splitlines()))
+                    outcome = (mode, 'answer', f'./early_replay: {changed} answers changed')
+                    break
+                elif p.returncode and binary != replay:
+                    outcome = (mode, 'answer', ' '.join(binary)+': a test failed')
+                    break
+                elif p.returncode:
+                    outcome = outcome or (mode, 'panic', ' '.join(binary)+': exit '+str(p.returncode))
+            # Altered bytes are tried only where every answer K gave this
+            # entry equals the recorded one: a constant has no other answer.
+            if outcome or differs:
                 break
         if not outcome:
             raise SystemExit(f'adapter entry {key} {label or ""} answers the same when K answers differently')
-        perturbed.append(dict(method=key, branch=label, refused_by=outcome))
+        perturbed.append(dict(method=key, branch=label, mode=outcome[0], refused_by=outcome[1], detail=outcome[2]))
     env.pop('ORACLE_PERTURB')
+    env.pop('ORACLE_PERTURB_MODE')
     print('observed',len(control),'required adapter K returns in',sum(invocations.values()),
           'invocations, each answered by K; caught',len(trials),'same-answer substitutions on every invocation;',
-          'refused',len(perturbed),'of',len(specs),'entries and branches with K results altered')
+          'refused',len(perturbed),'of',len(specs),'entries and branches when K answered another input,',
+          sum(t['mode']=='swap' and t['refused_by']=='answer' for t in perturbed),'by another answer from K')
     return dict(command='./early_replay', suites=[' '.join(x) for x in suites], observed=control,
                 invocations=invocations, substitutions=trials,
                 perturbed=dict(entries=len(keys), branches=len(specs)-len(keys), refused=len(perturbed), trials=perturbed))

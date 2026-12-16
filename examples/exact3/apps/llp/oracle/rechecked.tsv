@@ -2,133 +2,30 @@ file	line	was	became	outcome
 blocks.lsrk	13	true	false	equivalent
 blocks.lsrk	30	>	>=	equivalent
 blocks.lsrk	36	true	false	equivalent
-blocks.lsrk	56	llp_starts(s:, a:, z:, t: b"**")	true	refused
-blocks.lsrk	57	2	3	refused
 blocks.lsrk	72	last<s.len	true	equivalent
 blocks.lsrk	72	<	<=	equivalent
 blocks.lsrk	78	true	false	equivalent
 blocks.lsrk	81	true	false	equivalent
 blocks.lsrk	84	true	false	equivalent
-blocks.lsrk	100	false	true	refused
-blocks.lsrk	100	or	and	refused
-blocks.lsrk	100	>=	>	refused
-blocks.lsrk	100	>=	>	refused
-blocks.lsrk	100	end>=s.len or col>=widths.len	false	refused
 blocks.lsrk	104	>	>=	equivalent
 blocks.lsrk	108	<	<=	equivalent
-blocks.lsrk	117	>=	>	refused
-blocks.lsrk	117	false	true	refused
-blocks.lsrk	117	i>=s.len	false	refused
-blocks.lsrk	149	base_validate(s)!=as_u64(s.len) or base_validate(label)!=as_u64(label.len)	false	refused
-blocks.lsrk	149	or	and	refused
-blocks.lsrk	170	0	1	refused
-corpus.lsrk	2	<=	<	refused
 corpus.lsrk	12	<=	<	equivalent
-corpus.lsrk	28	base_validate(s)!=as_u64(s.len)	false	refused
 corpus.lsrk	32	<	<=	equivalent
-corpus.lsrk	43	>=	>	refused
-corpus.lsrk	54	false	true	refused
-corpus.lsrk	54	not llp_eq(s: s.tail(s.len-3), t: b".md")	false	refused
-corpus.lsrk	66	or	and	refused
-corpus.lsrk	66	<	<=	refused
-corpus.lsrk	66	not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len	false	refused
-corpus.lsrk	66	or	and	refused
 corpus.lsrk	78	a>=s.len	false	equivalent
 corpus.lsrk	78	>=	>	equivalent
-corpus.lsrk	122	w.failed	false	refused
 corpus.lsrk	136	<	<=	equivalent
-corpus.lsrk	136	keys[a+i]!=keys[b+i]	false	refused
-corpus.lsrk	136	+	-	refused
-corpus.lsrk	136	+	-	refused
-corpus.lsrk	136	+	-	refused
-corpus.lsrk	136	+	-	refused
-corpus.lsrk	138	+	-	refused
-corpus.lsrk	138	+	-	refused
-corpus.lsrk	138	4	3	refused
 corpus.lsrk	140	<	<=	equivalent
 corpus.lsrk	141	<	<=	equivalent
 corpus.lsrk	157	true	false	equivalent
 corpus.lsrk	166	2	1	equivalent
-corpus.lsrk	167	start>0	false	refused
 corpus.lsrk	171	>	>=	equivalent
 corpus.lsrk	171	1	0	equivalent
-corpus.lsrk	190	hits==0	false	refused
-corpus.lsrk	192	number.len==needle.len	true	refused
-corpus.lsrk	194	>	>=	refused
-corpus.lsrk	194	head>0	true	refused
-corpus.lsrk	205	n>=order.len	false	refused
-corpus.lsrk	205	>=	>	refused
 corpus.lsrk	223	or	and	equivalent
 corpus.lsrk	223	step==9 or step==10	false	equivalent
-corpus.lsrk	225	>=	>	refused
-corpus.lsrk	225	<=	<	refused
-corpus.lsrk	242	==	!=	refused
-corpus.lsrk	242	step==7 or step==8	true	refused
 corpus.lsrk	250	>	>=	equivalent
-corpus.lsrk	250	-	+	refused
-corpus.lsrk	251	>	>=	refused
-corpus.lsrk	252	-	+	refused
-corpus.lsrk	256	+	-	refused
 corpus.lsrk	257	+	-	equivalent
-lib.lsrk	5	llp_eq(s: src, t: b"page")	false	refused
-lib.lsrk	5	llp_eq(s: src, t: b"page")	true	refused
-lib.lsrk	5	2	3	refused
-lib.lsrk	6	llp_eq(s: src, t: b"index")	false	refused
-lib.lsrk	6	llp_eq(s: src, t: b"index")	true	refused
-lib.lsrk	6	3	4	refused
-lib.lsrk	6	3	2	refused
-lib.lsrk	26	3	2	refused
-lib.lsrk	27	108	107	refused
-lib.lsrk	30	path.len>0	true	refused
-lib.lsrk	30	>	>=	refused
-lib.lsrk	35	path.len==0	false	refused
-lib.lsrk	37	number.len==0	true	refused
-lib.lsrk	53	0	1	refused
-lib.lsrk	55	-	+	refused
-lib.lsrk	56	+	-	refused
-lib.lsrk	58	3	2	refused
-lib.lsrk	65	>	>=	refused
-lib.lsrk	68	llp_eq(s: kind, t: b"heading")	true	refused
-lib.lsrk	68	llp_eq(s: kind, t: b"heading")	false	refused
-lib.lsrk	69	3	2	refused
-lib.lsrk	70	98	97	refused
-lib.lsrk	73	0	1	refused
-lib.lsrk	78	0	1	refused
-lib.lsrk	80	w.failed	false	refused
-lib.lsrk	80	0	1	refused
-lib.lsrk	113	w.failed	false	refused
-reader.lsrk	10	<	<=	refused
-reader.lsrk	10	paths.len-p<4	false	refused
-reader.lsrk	10	-	+	refused
 reader.lsrk	17	>	>=	equivalent
 reader.lsrk	17	key.len>0xfffffffb	false	equivalent
 reader.lsrk	17	0xfffffffb	0xfffffffc	equivalent
-reader.lsrk	22	<	<=	refused
-reader.lsrk	22	4	3	refused
-reader.lsrk	23	4	5	refused
-reader.lsrk	23	4	3	refused
-reader.lsrk	24	>>	<<	refused
-reader.lsrk	33	<	<=	refused
-reader.lsrk	33	i<count	true	refused
-reader.lsrk	60	w.failed	false	refused
-reader.lsrk	74	w.failed	false	refused
-reader.lsrk	74	0	1	refused
-reader.lsrk	96	w.failed	false	refused
-reader.lsrk	107	op==2	true	refused
-reader.lsrk	108	==	!=	refused
-reader.lsrk	108	op==3	true	refused
-reader.lsrk	108	op==3	false	refused
-reader.lsrk	111	file	true	refused
-reader.lsrk	112	2	1	refused
-reader.lsrk	119	step==4	true	refused
-reader.lsrk	121	file	true	refused
-reader.lsrk	122	6	5	refused
-reader.lsrk	157	w.failed	false	refused
 text.lsrk	15	>	>=	equivalent
-text.lsrk	17	1	2	refused
-wire.lsrk	22	10	11	refused
-wire.lsrk	24	+	-	refused
-wire.lsrk	24	48	49	refused
-wire.lsrk	24	10	9	refused
-wire.lsrk	24	48	47	refused
 wire.lsrk	32	0	1	equivalent

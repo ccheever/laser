@@ -1,336 +1,336 @@
 file	line	class	was	became	result	seconds	source
-corpus.lsrk	2	1	and	or	refused	4	if x>=65 and x<=90: return x+32
-corpus.lsrk	2	1	>=	>	refused	4	if x>=65 and x<=90: return x+32
-corpus.lsrk	2	1	x>=65 and x<=90	true	refused	4	if x>=65 and x<=90: return x+32
-corpus.lsrk	2	1	<=	<	SURVIVED	3	if x>=65 and x<=90: return x+32
-corpus.lsrk	2	1	x>=65 and x<=90	false	refused	3	if x>=65 and x<=90: return x+32
-corpus.lsrk	2	2	+	-	refused	3	if x>=65 and x<=90: return x+32
-corpus.lsrk	8	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
-corpus.lsrk	8	1	base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len)	true	refused	3	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
-corpus.lsrk	8	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
-corpus.lsrk	8	1	or	and	refused	4	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
-corpus.lsrk	8	1	base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len)	false	refused	4	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
-corpus.lsrk	9	1	==	!=	refused	4	if q.len==0: return 0
-corpus.lsrk	9	1	q.len==0	false	refused	18	if q.len==0: return 0
-corpus.lsrk	9	1	q.len==0	true	refused	3	if q.len==0: return 0
-corpus.lsrk	12	1	i<=s.len	false	refused	3	while i<=s.len:
-corpus.lsrk	12	1	<=	<	SURVIVED	3	while i<=s.len:
-corpus.lsrk	13	1	q.len>s.len-i	false	refused	4	if q.len>s.len-i: break
-corpus.lsrk	13	1	q.len>s.len-i	true	refused	4	if q.len>s.len-i: break
-corpus.lsrk	13	1	>	>=	refused	4	if q.len>s.len-i: break
-corpus.lsrk	13	2	-	+	refused	3	if q.len>s.len-i: break
-corpus.lsrk	14	3	0	1	refused	4	var j: u32=0
-corpus.lsrk	15	1	j<q.len	false	refused	4	while j<q.len:
-corpus.lsrk	15	1	<	<=	refused	3	while j<q.len:
-corpus.lsrk	16	1	llp_lower(s[i+j])!=llp_lower(q[j])	true	refused	4	if llp_lower(s[i+j])!=llp_lower(q[j]): break
-corpus.lsrk	16	1	llp_lower(s[i+j])!=llp_lower(q[j])	false	refused	3	if llp_lower(s[i+j])!=llp_lower(q[j]): break
-corpus.lsrk	16	1	!=	==	refused	4	if llp_lower(s[i+j])!=llp_lower(q[j]): break
-corpus.lsrk	16	2	+	-	refused	4	if llp_lower(s[i+j])!=llp_lower(q[j]): break
-corpus.lsrk	18	1	==	!=	refused	4	if j==q.len:
-corpus.lsrk	18	1	j==q.len	false	refused	4	if j==q.len:
-corpus.lsrk	18	1	j==q.len	true	refused	4	if j==q.len:
-corpus.lsrk	19	3	1	2	refused	3	n+=1
-corpus.lsrk	28	1	!=	==	refused	3	if base_validate(s)!=as_u64(s.len): return 0
-corpus.lsrk	28	1	base_validate(s)!=as_u64(s.len)	true	refused	3	if base_validate(s)!=as_u64(s.len): return 0
-corpus.lsrk	28	1	base_validate(s)!=as_u64(s.len)	false	SURVIVED	3	if base_validate(s)!=as_u64(s.len): return 0
-corpus.lsrk	30	3	0	1	refused	4	var count: u32=0
-corpus.lsrk	32	1	<	<=	SURVIVED	3	while a<n:
-corpus.lsrk	32	1	a<n	false	refused	3	while a<n:
-corpus.lsrk	35	1	i<n	false	refused	3	while i<n:
-corpus.lsrk	35	1	<	<=	refused	3	while i<n:
-corpus.lsrk	37	1	c==46	false	refused	3	if c==46: break
-corpus.lsrk	37	1	==	!=	refused	4	if c==46: break
-corpus.lsrk	37	1	c==46	true	refused	4	if c==46: break
-corpus.lsrk	37	3	46	45	refused	4	if c==46: break
-corpus.lsrk	38	1	c<48 or c>57	true	refused	4	if c<48 or c>57: return 0
-corpus.lsrk	38	1	or	and	refused	4	if c<48 or c>57: return 0
-corpus.lsrk	38	1	>	>=	refused	3	if c<48 or c>57: return 0
-corpus.lsrk	38	1	<	<=	refused	4	if c<48 or c>57: return 0
-corpus.lsrk	38	1	c<48 or c>57	false	refused	4	if c<48 or c>57: return 0
-corpus.lsrk	38	3	57	56	refused	3	if c<48 or c>57: return 0
-corpus.lsrk	39	2	-	+	refused	4	let digit=as_u32(c)-48
-corpus.lsrk	40	1	>	>=	refused	3	if x>(0xffffffff-digit)/10: return 0
-corpus.lsrk	40	1	x>(0xffffffff-digit)/10	true	refused	3	if x>(0xffffffff-digit)/10: return 0
-corpus.lsrk	40	1	x>(0xffffffff-digit)/10	false	refused	4	if x>(0xffffffff-digit)/10: return 0
-corpus.lsrk	40	2	-	+	refused	4	if x>(0xffffffff-digit)/10: return 0
-corpus.lsrk	40	3	0xffffffff	0x100000000	refused	0	if x>(0xffffffff-digit)/10: return 0
-corpus.lsrk	41	2	+	-	refused	4	x=x*10+digit
-corpus.lsrk	43	1	or	and	refused	4	if i==a or count>=keys.len: return 0
-corpus.lsrk	43	1	i==a or count>=keys.len	false	refused	3	if i==a or count>=keys.len: return 0
-corpus.lsrk	43	1	>=	>	SURVIVED	3	if i==a or count>=keys.len: return 0
-corpus.lsrk	43	1	==	!=	refused	4	if i==a or count>=keys.len: return 0
-corpus.lsrk	43	1	i==a or count>=keys.len	true	refused	3	if i==a or count>=keys.len: return 0
-corpus.lsrk	46	1	i==n	true	refused	3	if i==n: return (as_u64(n)<<32)|as_u64(count)
-corpus.lsrk	46	1	i==n	false	refused	3	if i==n: return (as_u64(n)<<32)|as_u64(count)
-corpus.lsrk	46	1	==	!=	refused	3	if i==n: return (as_u64(n)<<32)|as_u64(count)
-corpus.lsrk	46	2	<<	>>	refused	4	if i==n: return (as_u64(n)<<32)|as_u64(count)
-corpus.lsrk	46	2	|	&	refused	4	if i==n: return (as_u64(n)<<32)|as_u64(count)
-corpus.lsrk	46	3	32	33	refused	3	if i==n: return (as_u64(n)<<32)|as_u64(count)
-corpus.lsrk	47	2	+	-	refused	3	a=i+1
-corpus.lsrk	53	1	!=	==	refused	3	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
-corpus.lsrk	53	1	s.len<3 or base_validate(s)!=as_u64(s.len)	false	refused	4	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
-corpus.lsrk	53	1	<	<=	refused	4	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
-corpus.lsrk	53	1	false	true	refused	3	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
-corpus.lsrk	53	1	or	and	refused	3	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
-corpus.lsrk	53	1	s.len<3 or base_validate(s)!=as_u64(s.len)	true	refused	4	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
-corpus.lsrk	54	1	false	true	SURVIVED	4	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
-corpus.lsrk	54	1	not	(removed)	refused	3	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
-corpus.lsrk	54	1	not llp_eq(s: s.tail(s.len-3), t: b".md")	false	SURVIVED	4	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
-corpus.lsrk	54	1	not llp_eq(s: s.tail(s.len-3), t: b".md")	true	refused	3	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
-corpus.lsrk	54	2	-	+	refused	4	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
-corpus.lsrk	55	1	!=	==	refused	3	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
-corpus.lsrk	55	1	or	and	refused	4	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
-corpus.lsrk	55	1	==	!=	refused	3	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
+corpus.lsrk	2	1	and	or	refused	7	if x>=65 and x<=90: return x+32
+corpus.lsrk	2	1	>=	>	refused	6	if x>=65 and x<=90: return x+32
+corpus.lsrk	2	1	x>=65 and x<=90	true	refused	7	if x>=65 and x<=90: return x+32
+corpus.lsrk	2	1	<=	<	refused	9	if x>=65 and x<=90: return x+32
+corpus.lsrk	2	1	x>=65 and x<=90	false	refused	7	if x>=65 and x<=90: return x+32
+corpus.lsrk	2	2	+	-	refused	6	if x>=65 and x<=90: return x+32
+corpus.lsrk	8	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+corpus.lsrk	8	1	base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len)	true	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+corpus.lsrk	8	1	!=	==	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+corpus.lsrk	8	1	or	and	refused	8	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+corpus.lsrk	8	1	base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len)	false	refused	7	if base_validate(s)!=as_u64(s.len) or base_validate(q)!=as_u64(q.len): return 0xffffffff
+corpus.lsrk	9	1	==	!=	refused	6	if q.len==0: return 0
+corpus.lsrk	9	1	q.len==0	false	refused	21	if q.len==0: return 0
+corpus.lsrk	9	1	q.len==0	true	refused	7	if q.len==0: return 0
+corpus.lsrk	12	1	i<=s.len	false	refused	6	while i<=s.len:
+corpus.lsrk	12	1	<=	<	SURVIVED	9	while i<=s.len:
+corpus.lsrk	13	1	q.len>s.len-i	false	refused	7	if q.len>s.len-i: break
+corpus.lsrk	13	1	q.len>s.len-i	true	refused	9	if q.len>s.len-i: break
+corpus.lsrk	13	1	>	>=	refused	6	if q.len>s.len-i: break
+corpus.lsrk	13	2	-	+	refused	6	if q.len>s.len-i: break
+corpus.lsrk	14	3	0	1	refused	6	var j: u32=0
+corpus.lsrk	15	1	j<q.len	false	refused	7	while j<q.len:
+corpus.lsrk	15	1	<	<=	refused	7	while j<q.len:
+corpus.lsrk	16	1	llp_lower(s[i+j])!=llp_lower(q[j])	true	refused	6	if llp_lower(s[i+j])!=llp_lower(q[j]): break
+corpus.lsrk	16	1	llp_lower(s[i+j])!=llp_lower(q[j])	false	refused	12	if llp_lower(s[i+j])!=llp_lower(q[j]): break
+corpus.lsrk	16	1	!=	==	refused	9	if llp_lower(s[i+j])!=llp_lower(q[j]): break
+corpus.lsrk	16	2	+	-	refused	6	if llp_lower(s[i+j])!=llp_lower(q[j]): break
+corpus.lsrk	18	1	==	!=	refused	9	if j==q.len:
+corpus.lsrk	18	1	j==q.len	false	refused	5	if j==q.len:
+corpus.lsrk	18	1	j==q.len	true	refused	5	if j==q.len:
+corpus.lsrk	19	3	1	2	refused	8	n+=1
+corpus.lsrk	28	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len): return 0
+corpus.lsrk	28	1	base_validate(s)!=as_u64(s.len)	true	refused	7	if base_validate(s)!=as_u64(s.len): return 0
+corpus.lsrk	28	1	base_validate(s)!=as_u64(s.len)	false	refused	9	if base_validate(s)!=as_u64(s.len): return 0
+corpus.lsrk	30	3	0	1	refused	7	var count: u32=0
+corpus.lsrk	32	1	<	<=	SURVIVED	7	while a<n:
+corpus.lsrk	32	1	a<n	false	refused	9	while a<n:
+corpus.lsrk	35	1	i<n	false	refused	6	while i<n:
+corpus.lsrk	35	1	<	<=	refused	8	while i<n:
+corpus.lsrk	37	1	c==46	false	refused	6	if c==46: break
+corpus.lsrk	37	1	==	!=	refused	6	if c==46: break
+corpus.lsrk	37	1	c==46	true	refused	7	if c==46: break
+corpus.lsrk	37	3	46	45	refused	7	if c==46: break
+corpus.lsrk	38	1	c<48 or c>57	true	refused	6	if c<48 or c>57: return 0
+corpus.lsrk	38	1	or	and	refused	9	if c<48 or c>57: return 0
+corpus.lsrk	38	1	>	>=	refused	8	if c<48 or c>57: return 0
+corpus.lsrk	38	1	<	<=	refused	7	if c<48 or c>57: return 0
+corpus.lsrk	38	1	c<48 or c>57	false	refused	6	if c<48 or c>57: return 0
+corpus.lsrk	38	3	57	56	refused	6	if c<48 or c>57: return 0
+corpus.lsrk	39	2	-	+	refused	7	let digit=as_u32(c)-48
+corpus.lsrk	40	1	>	>=	refused	9	if x>(0xffffffff-digit)/10: return 0
+corpus.lsrk	40	1	x>(0xffffffff-digit)/10	true	refused	7	if x>(0xffffffff-digit)/10: return 0
+corpus.lsrk	40	1	x>(0xffffffff-digit)/10	false	refused	8	if x>(0xffffffff-digit)/10: return 0
+corpus.lsrk	40	2	-	+	refused	6	if x>(0xffffffff-digit)/10: return 0
+corpus.lsrk	40	3	0xffffffff	0x100000000	refused	1	if x>(0xffffffff-digit)/10: return 0
+corpus.lsrk	41	2	+	-	refused	9	x=x*10+digit
+corpus.lsrk	43	1	or	and	refused	6	if i==a or count>=keys.len: return 0
+corpus.lsrk	43	1	i==a or count>=keys.len	false	refused	7	if i==a or count>=keys.len: return 0
+corpus.lsrk	43	1	>=	>	refused	6	if i==a or count>=keys.len: return 0
+corpus.lsrk	43	1	==	!=	refused	6	if i==a or count>=keys.len: return 0
+corpus.lsrk	43	1	i==a or count>=keys.len	true	refused	6	if i==a or count>=keys.len: return 0
+corpus.lsrk	46	1	i==n	true	refused	10	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	46	1	i==n	false	refused	8	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	46	1	==	!=	refused	5	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	46	2	<<	>>	refused	6	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	46	2	|	&	refused	6	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	46	3	32	33	refused	6	if i==n: return (as_u64(n)<<32)|as_u64(count)
+corpus.lsrk	47	2	+	-	refused	7	a=i+1
+corpus.lsrk	53	1	!=	==	refused	6	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	53	1	s.len<3 or base_validate(s)!=as_u64(s.len)	false	refused	6	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	53	1	<	<=	refused	6	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	53	1	false	true	refused	8	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	53	1	or	and	refused	6	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	53	1	s.len<3 or base_validate(s)!=as_u64(s.len)	true	refused	8	if s.len<3 or base_validate(s)!=as_u64(s.len): return false
+corpus.lsrk	54	1	false	true	refused	6	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
+corpus.lsrk	54	1	not	(removed)	refused	6	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
+corpus.lsrk	54	1	not llp_eq(s: s.tail(s.len-3), t: b".md")	false	refused	6	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
+corpus.lsrk	54	1	not llp_eq(s: s.tail(s.len-3), t: b".md")	true	refused	8	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
+corpus.lsrk	54	2	-	+	refused	6	if not llp_eq(s: s.tail(s.len-3), t: b".md"): return false
+corpus.lsrk	55	1	!=	==	refused	8	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
+corpus.lsrk	55	1	or	and	refused	7	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
+corpus.lsrk	55	1	==	!=	refused	8	return s.len!=9 or llp_count(s:, q: b"agents.md")==0
 corpus.lsrk	59	1	<	<=	refused	0	for i in 0..<s.len:
-corpus.lsrk	66	1	or	and	SURVIVED	4	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	66	1	not	(removed)	refused	4	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	66	1	not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len	true	refused	4	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	66	1	!=	==	refused	4	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	66	1	<	<=	SURVIVED	4	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	66	1	not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len	false	SURVIVED	4	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	66	1	or	and	SURVIVED	3	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
-corpus.lsrk	68	2	>>	<<	refused	4	let n=as_u32(value>>32)
-corpus.lsrk	75	3	0	1	refused	3	var sa: u32=0
-corpus.lsrk	77	1	<	<=	refused	0	for i in 0..<20:
-corpus.lsrk	78	1	a>=s.len	false	SURVIVED	4	if a>=s.len: break
-corpus.lsrk	78	1	>=	>	SURVIVED	3	if a>=s.len: break
-corpus.lsrk	78	1	a>=s.len	true	refused	3	if a>=s.len: break
-corpus.lsrk	82	1	ta==tz and llp_starts(s:, a: p, z:, t: b"# ")	false	refused	4	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
-corpus.lsrk	82	1	==	!=	refused	4	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
-corpus.lsrk	82	1	ta==tz and llp_starts(s:, a: p, z:, t: b"# ")	true	refused	4	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
-corpus.lsrk	82	1	and	or	refused	4	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
-corpus.lsrk	83	2	+	-	refused	4	ta=llp_left(s:, start: p+2, end: z)
-corpus.lsrk	85	1	llp_starts(s:, a: p, z:, t: b"**Type:**")	true	refused	4	else if llp_starts(s:, a: p, z:, t: b"**Type:**"):
-corpus.lsrk	85	1	llp_starts(s:, a: p, z:, t: b"**Type:**")	false	refused	3	else if llp_starts(s:, a: p, z:, t: b"**Type:**"):
-corpus.lsrk	86	2	+	-	refused	3	ka=llp_left(s:, start: p+9, end: z)
-corpus.lsrk	86	3	9	8	refused	3	ka=llp_left(s:, start: p+9, end: z)
-corpus.lsrk	88	1	llp_starts(s:, a: p, z:, t: b"**Status:**")	false	refused	4	else if llp_starts(s:, a: p, z:, t: b"**Status:**"):
-corpus.lsrk	88	1	llp_starts(s:, a: p, z:, t: b"**Status:**")	true	refused	4	else if llp_starts(s:, a: p, z:, t: b"**Status:**"):
-corpus.lsrk	89	2	+	-	refused	3	sa=llp_left(s:, start: p+11, end: z)
-corpus.lsrk	91	2	+	-	refused	4	a=end+1
-corpus.lsrk	92	1	false	true	refused	3	var w=LlpWriter(pos: 0, failed: false)
-corpus.lsrk	93	3	3	2	refused	4	let _=llp_tag(edit b:, edit w:, v: 3)
-corpus.lsrk	96	1	n==0	false	refused	4	if n==0:
-corpus.lsrk	96	1	n==0	true	refused	3	if n==0:
-corpus.lsrk	96	1	==	!=	refused	3	if n==0:
-corpus.lsrk	98	1	>=	>	refused	3	while end>=3:
-corpus.lsrk	98	1	end>=3	false	refused	3	while end>=3:
-corpus.lsrk	99	1	not llp_starts(s: name, a: end-3, z: end, t: b".md")	false	refused	4	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
-corpus.lsrk	99	1	not llp_starts(s: name, a: end-3, z: end, t: b".md")	true	refused	3	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
-corpus.lsrk	99	1	not	(removed)	refused	3	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
-corpus.lsrk	99	2	-	+	refused	3	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
-corpus.lsrk	99	3	3	2	refused	4	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
-corpus.lsrk	99	3	3	4	refused	4	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
-corpus.lsrk	103	2	-	+	refused	3	depth=k-1
-corpus.lsrk	103	3	1	0	refused	4	depth=k-1
-corpus.lsrk	104	1	<	<=	refused	0	for i in 0..<n:
-corpus.lsrk	106	1	c==46	false	refused	4	if c==46: c=45
-corpus.lsrk	106	1	==	!=	refused	3	if c==46: c=45
-corpus.lsrk	106	1	c==46	true	refused	4	if c==46: c=45
-corpus.lsrk	112	1	ta==tz	false	refused	4	if ta==tz:
-corpus.lsrk	112	1	ta==tz	true	refused	4	if ta==tz:
-corpus.lsrk	112	1	==	!=	refused	4	if ta==tz:
-corpus.lsrk	116	2	-	+	refused	3	let _=llp_str(edit b:, edit w:, s: s.tail(ta).take(tz-ta))
-corpus.lsrk	117	2	-	+	refused	3	let _=llp_fold(edit b:, edit w:, s: s.tail(ta).take(tz-ta))
-corpus.lsrk	118	2	-	+	refused	3	let _=llp_str(edit b:, edit w:, s: s.tail(ka).take(kz-ka))
-corpus.lsrk	119	2	-	+	refused	3	let _=llp_str(edit b:, edit w:, s: s.tail(sa).take(sz-sa))
-corpus.lsrk	122	1	w.failed	false	SURVIVED	4	if w.failed: return 0
-corpus.lsrk	122	1	w.failed	true	refused	4	if w.failed: return 0
-corpus.lsrk	131	2	+	-	refused	4	let n=index[x*4+1]
-corpus.lsrk	132	2	+	-	refused	3	let m=index[y*4+1]
-corpus.lsrk	133	1	(n==0)!=(m==0)	false	refused	4	if (n==0)!=(m==0): return n!=0
-corpus.lsrk	133	1	(n==0)!=(m==0)	true	refused	4	if (n==0)!=(m==0): return n!=0
-corpus.lsrk	133	1	==	!=	refused	3	if (n==0)!=(m==0): return n!=0
-corpus.lsrk	133	1	==	!=	refused	3	if (n==0)!=(m==0): return n!=0
-corpus.lsrk	133	1	!=	==	refused	4	if (n==0)!=(m==0): return n!=0
-corpus.lsrk	133	1	!=	==	refused	4	if (n==0)!=(m==0): return n!=0
-corpus.lsrk	133	3	0	1	refused	4	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	66	1	or	and	refused	9	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	not	(removed)	refused	7	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len	true	refused	6	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	!=	==	refused	10	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	<	<=	refused	6	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len	false	refused	9	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	66	1	or	and	refused	8	if not llp_scan(s: name) or base_validate(s)!=as_u64(s.len) or keys.len<name.len: return 0
+corpus.lsrk	68	2	>>	<<	refused	6	let n=as_u32(value>>32)
+corpus.lsrk	75	3	0	1	refused	8	var sa: u32=0
+corpus.lsrk	77	1	<	<=	refused	1	for i in 0..<20:
+corpus.lsrk	78	1	a>=s.len	false	SURVIVED	8	if a>=s.len: break
+corpus.lsrk	78	1	>=	>	SURVIVED	6	if a>=s.len: break
+corpus.lsrk	78	1	a>=s.len	true	refused	6	if a>=s.len: break
+corpus.lsrk	82	1	ta==tz and llp_starts(s:, a: p, z:, t: b"# ")	false	refused	10	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
+corpus.lsrk	82	1	==	!=	refused	8	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
+corpus.lsrk	82	1	ta==tz and llp_starts(s:, a: p, z:, t: b"# ")	true	refused	7	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
+corpus.lsrk	82	1	and	or	refused	7	if ta==tz and llp_starts(s:, a: p, z:, t: b"# "):
+corpus.lsrk	83	2	+	-	refused	7	ta=llp_left(s:, start: p+2, end: z)
+corpus.lsrk	85	1	llp_starts(s:, a: p, z:, t: b"**Type:**")	true	refused	8	else if llp_starts(s:, a: p, z:, t: b"**Type:**"):
+corpus.lsrk	85	1	llp_starts(s:, a: p, z:, t: b"**Type:**")	false	refused	7	else if llp_starts(s:, a: p, z:, t: b"**Type:**"):
+corpus.lsrk	86	2	+	-	refused	11	ka=llp_left(s:, start: p+9, end: z)
+corpus.lsrk	86	3	9	8	refused	7	ka=llp_left(s:, start: p+9, end: z)
+corpus.lsrk	88	1	llp_starts(s:, a: p, z:, t: b"**Status:**")	false	refused	6	else if llp_starts(s:, a: p, z:, t: b"**Status:**"):
+corpus.lsrk	88	1	llp_starts(s:, a: p, z:, t: b"**Status:**")	true	refused	9	else if llp_starts(s:, a: p, z:, t: b"**Status:**"):
+corpus.lsrk	89	2	+	-	refused	7	sa=llp_left(s:, start: p+11, end: z)
+corpus.lsrk	91	2	+	-	refused	6	a=end+1
+corpus.lsrk	92	1	false	true	refused	6	var w=LlpWriter(pos: 0, failed: false)
+corpus.lsrk	93	3	3	2	refused	8	let _=llp_tag(edit b:, edit w:, v: 3)
+corpus.lsrk	96	1	n==0	false	refused	6	if n==0:
+corpus.lsrk	96	1	n==0	true	refused	7	if n==0:
+corpus.lsrk	96	1	==	!=	refused	6	if n==0:
+corpus.lsrk	98	1	>=	>	refused	6	while end>=3:
+corpus.lsrk	98	1	end>=3	false	refused	7	while end>=3:
+corpus.lsrk	99	1	not llp_starts(s: name, a: end-3, z: end, t: b".md")	false	refused	6	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+corpus.lsrk	99	1	not llp_starts(s: name, a: end-3, z: end, t: b".md")	true	refused	6	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+corpus.lsrk	99	1	not	(removed)	refused	7	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+corpus.lsrk	99	2	-	+	refused	6	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+corpus.lsrk	99	3	3	2	refused	9	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+corpus.lsrk	99	3	3	4	refused	8	if not llp_starts(s: name, a: end-3, z: end, t: b".md"): break
+corpus.lsrk	103	2	-	+	refused	7	depth=k-1
+corpus.lsrk	103	3	1	0	refused	6	depth=k-1
+corpus.lsrk	104	1	<	<=	refused	1	for i in 0..<n:
+corpus.lsrk	106	1	c==46	false	refused	9	if c==46: c=45
+corpus.lsrk	106	1	==	!=	refused	8	if c==46: c=45
+corpus.lsrk	106	1	c==46	true	refused	9	if c==46: c=45
+corpus.lsrk	112	1	ta==tz	false	refused	7	if ta==tz:
+corpus.lsrk	112	1	ta==tz	true	refused	6	if ta==tz:
+corpus.lsrk	112	1	==	!=	refused	7	if ta==tz:
+corpus.lsrk	116	2	-	+	refused	8	let _=llp_str(edit b:, edit w:, s: s.tail(ta).take(tz-ta))
+corpus.lsrk	117	2	-	+	refused	5	let _=llp_fold(edit b:, edit w:, s: s.tail(ta).take(tz-ta))
+corpus.lsrk	118	2	-	+	refused	6	let _=llp_str(edit b:, edit w:, s: s.tail(ka).take(kz-ka))
+corpus.lsrk	119	2	-	+	refused	6	let _=llp_str(edit b:, edit w:, s: s.tail(sa).take(sz-sa))
+corpus.lsrk	122	1	w.failed	false	refused	6	if w.failed: return 0
+corpus.lsrk	122	1	w.failed	true	refused	7	if w.failed: return 0
+corpus.lsrk	131	2	+	-	refused	7	let n=index[x*4+1]
+corpus.lsrk	132	2	+	-	refused	6	let m=index[y*4+1]
+corpus.lsrk	133	1	(n==0)!=(m==0)	false	refused	8	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	1	(n==0)!=(m==0)	true	refused	6	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	1	==	!=	refused	7	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	1	==	!=	refused	7	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	1	!=	==	refused	8	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	1	!=	==	refused	6	if (n==0)!=(m==0): return n!=0
+corpus.lsrk	133	3	0	1	refused	10	if (n==0)!=(m==0): return n!=0
 corpus.lsrk	134	1	<	<=	refused	0	for i in 0..<n:
-corpus.lsrk	135	1	>=	>	refused	4	if i>=m: return false
-corpus.lsrk	135	1	false	true	refused	3	if i>=m: return false
-corpus.lsrk	135	1	i>=m	true	refused	3	if i>=m: return false
-corpus.lsrk	135	1	i>=m	false	refused	3	if i>=m: return false
-corpus.lsrk	136	1	keys[a+i]!=keys[b+i]	true	refused	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	1	<	<=	SURVIVED	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	1	!=	==	refused	4	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	1	keys[a+i]!=keys[b+i]	false	SURVIVED	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	2	+	-	SURVIVED	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	2	+	-	SURVIVED	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	2	+	-	SURVIVED	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	136	2	+	-	SURVIVED	3	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
-corpus.lsrk	137	1	n<m	false	refused	4	if n<m: return true
-corpus.lsrk	137	1	true	false	refused	4	if n<m: return true
-corpus.lsrk	137	1	n<m	true	refused	4	if n<m: return true
-corpus.lsrk	137	1	<	<=	refused	4	if n<m: return true
-corpus.lsrk	138	2	+	-	SURVIVED	3	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
-corpus.lsrk	138	2	+	-	refused	4	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
-corpus.lsrk	138	2	+	-	SURVIVED	3	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
-corpus.lsrk	138	2	+	-	refused	4	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
-corpus.lsrk	138	3	4	3	SURVIVED	3	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
-corpus.lsrk	140	1	cmp==0	false	refused	4	if cmp==0: return x<y
-corpus.lsrk	140	1	==	!=	refused	3	if cmp==0: return x<y
-corpus.lsrk	140	1	<	<=	SURVIVED	3	if cmp==0: return x<y
-corpus.lsrk	140	1	cmp==0	true	refused	3	if cmp==0: return x<y
-corpus.lsrk	141	1	<	<=	SURVIVED	4	return cmp<0
-corpus.lsrk	149	1	<	<=	refused	3	while i<end/2:
-corpus.lsrk	149	1	i<end/2	false	refused	3	while i<end/2:
-corpus.lsrk	150	2	+	-	refused	3	var j=i*2+1
-corpus.lsrk	151	1	j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1])	true	refused	4	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	151	1	j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1])	false	refused	3	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	151	1	<	<=	refused	3	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	151	1	and	or	refused	4	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	151	2	+	-	refused	4	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	151	2	+	-	refused	3	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	151	3	1	2	refused	4	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
-corpus.lsrk	153	1	not llp_before(index:,keys:,names:,x:,y: child)	true	refused	4	if not llp_before(index:,keys:,names:,x:,y: child): break
-corpus.lsrk	153	1	not llp_before(index:,keys:,names:,x:,y: child)	false	refused	4	if not llp_before(index:,keys:,names:,x:,y: child): break
-corpus.lsrk	153	1	not	(removed)	refused	3	if not llp_before(index:,keys:,names:,x:,y: child): break
-corpus.lsrk	157	1	true	false	SURVIVED	3	return true
-corpus.lsrk	163	1	false	true	refused	3	if n>order.len: return false
-corpus.lsrk	163	1	n>order.len	true	refused	3	if n>order.len: return false
-corpus.lsrk	163	1	n>order.len	false	refused	3	if n>order.len: return false
-corpus.lsrk	163	1	>	>=	refused	3	if n>order.len: return false
-corpus.lsrk	164	1	<	<=	refused	0	for i in 0..<n:
-corpus.lsrk	166	3	2	1	SURVIVED	4	var start=n/2
-corpus.lsrk	167	1	>	>=	refused	4	while start>0:
-corpus.lsrk	167	1	start>0	false	SURVIVED	4	while start>0:
-corpus.lsrk	171	1	end>1	false	refused	3	while end>1:
-corpus.lsrk	171	1	>	>=	SURVIVED	3	while end>1:
-corpus.lsrk	171	3	1	0	SURVIVED	4	while end>1:
-corpus.lsrk	172	3	1	2	refused	4	end-=1
-corpus.lsrk	177	1	true	false	refused	3	return true
-corpus.lsrk	184	1	a==z	false	refused	3	if a==z: return 0
-corpus.lsrk	184	1	==	!=	refused	4	if a==z: return 0
-corpus.lsrk	184	1	a==z	true	refused	4	if a==z: return 0
-corpus.lsrk	185	2	-	+	refused	3	let needle=filter.tail(a).take(z-a)
-corpus.lsrk	189	2	+	-	refused	3	let hits=as_u64(num)+as_u64(head)+as_u64(text)
-corpus.lsrk	189	2	+	-	refused	3	let hits=as_u64(num)+as_u64(head)+as_u64(text)
-corpus.lsrk	190	1	hits==0	false	SURVIVED	4	if hits==0: return 0xffffffffffffffff
-corpus.lsrk	190	1	hits==0	true	refused	4	if hits==0: return 0xffffffffffffffff
-corpus.lsrk	190	1	==	!=	refused	3	if hits==0: return 0xffffffffffffffff
-corpus.lsrk	190	3	0xffffffffffffffff	0x10000000000000000	refused	0	if hits==0: return 0xffffffffffffffff
-corpus.lsrk	191	1	>	>=	refused	4	if num>0:
-corpus.lsrk	191	1	num>0	true	refused	4	if num>0:
-corpus.lsrk	191	1	num>0	false	refused	4	if num>0:
-corpus.lsrk	192	1	number.len==needle.len	false	refused	4	if number.len==needle.len: return hits
-corpus.lsrk	192	1	==	!=	refused	4	if number.len==needle.len: return hits
-corpus.lsrk	192	1	number.len==needle.len	true	SURVIVED	4	if number.len==needle.len: return hits
-corpus.lsrk	193	2	+	-	refused	4	return 0x100000000+hits
-corpus.lsrk	193	3	0x100000000	0xffffffff	refused	4	return 0x100000000+hits
-corpus.lsrk	194	1	>	>=	SURVIVED	4	if head>0: return 0x200000000+hits
-corpus.lsrk	194	1	head>0	false	refused	3	if head>0: return 0x200000000+hits
-corpus.lsrk	194	1	head>0	true	SURVIVED	4	if head>0: return 0x200000000+hits
-corpus.lsrk	194	2	+	-	refused	3	if head>0: return 0x200000000+hits
-corpus.lsrk	195	2	+	-	refused	3	return 0x300000000+hits
+corpus.lsrk	135	1	>=	>	refused	6	if i>=m: return false
+corpus.lsrk	135	1	false	true	refused	6	if i>=m: return false
+corpus.lsrk	135	1	i>=m	true	refused	7	if i>=m: return false
+corpus.lsrk	135	1	i>=m	false	refused	9	if i>=m: return false
+corpus.lsrk	136	1	keys[a+i]!=keys[b+i]	true	refused	6	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	1	<	<=	SURVIVED	6	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	1	!=	==	refused	10	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	1	keys[a+i]!=keys[b+i]	false	refused	5	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	2	+	-	refused	7	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	2	+	-	refused	6	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	2	+	-	refused	6	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	136	2	+	-	refused	6	if keys[a+i]!=keys[b+i]: return keys[a+i]<keys[b+i]
+corpus.lsrk	137	1	n<m	false	refused	6	if n<m: return true
+corpus.lsrk	137	1	true	false	refused	7	if n<m: return true
+corpus.lsrk	137	1	n<m	true	refused	7	if n<m: return true
+corpus.lsrk	137	1	<	<=	refused	9	if n<m: return true
+corpus.lsrk	138	2	+	-	refused	9	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
+corpus.lsrk	138	2	+	-	refused	7	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
+corpus.lsrk	138	2	+	-	refused	5	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
+corpus.lsrk	138	2	+	-	refused	6	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
+corpus.lsrk	138	3	4	3	refused	5	let cmp=base_compare(a: names.tail(index[x*4+2]).take(index[x*4+3]), b: names.tail(index[y*4+2]).take(index[y*4+3]))
+corpus.lsrk	140	1	cmp==0	false	refused	8	if cmp==0: return x<y
+corpus.lsrk	140	1	==	!=	refused	8	if cmp==0: return x<y
+corpus.lsrk	140	1	<	<=	SURVIVED	5	if cmp==0: return x<y
+corpus.lsrk	140	1	cmp==0	true	refused	8	if cmp==0: return x<y
+corpus.lsrk	141	1	<	<=	SURVIVED	7	return cmp<0
+corpus.lsrk	149	1	<	<=	refused	9	while i<end/2:
+corpus.lsrk	149	1	i<end/2	false	refused	6	while i<end/2:
+corpus.lsrk	150	2	+	-	refused	6	var j=i*2+1
+corpus.lsrk	151	1	j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1])	true	refused	7	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	151	1	j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1])	false	refused	9	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	151	1	<	<=	refused	8	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	151	1	and	or	refused	6	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	151	2	+	-	refused	9	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	151	2	+	-	refused	6	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	151	3	1	2	refused	6	if j+1<end and llp_before(index:,keys:,names:,x: order[j],y: order[j+1]): j+=1
+corpus.lsrk	153	1	not llp_before(index:,keys:,names:,x:,y: child)	true	refused	5	if not llp_before(index:,keys:,names:,x:,y: child): break
+corpus.lsrk	153	1	not llp_before(index:,keys:,names:,x:,y: child)	false	refused	6	if not llp_before(index:,keys:,names:,x:,y: child): break
+corpus.lsrk	153	1	not	(removed)	refused	6	if not llp_before(index:,keys:,names:,x:,y: child): break
+corpus.lsrk	157	1	true	false	SURVIVED	6	return true
+corpus.lsrk	163	1	false	true	refused	6	if n>order.len: return false
+corpus.lsrk	163	1	n>order.len	true	refused	8	if n>order.len: return false
+corpus.lsrk	163	1	n>order.len	false	refused	6	if n>order.len: return false
+corpus.lsrk	163	1	>	>=	refused	8	if n>order.len: return false
+corpus.lsrk	164	1	<	<=	refused	1	for i in 0..<n:
+corpus.lsrk	166	3	2	1	SURVIVED	7	var start=n/2
+corpus.lsrk	167	1	>	>=	refused	10	while start>0:
+corpus.lsrk	167	1	start>0	false	refused	5	while start>0:
+corpus.lsrk	171	1	end>1	false	refused	10	while end>1:
+corpus.lsrk	171	1	>	>=	SURVIVED	6	while end>1:
+corpus.lsrk	171	3	1	0	SURVIVED	6	while end>1:
+corpus.lsrk	172	3	1	2	refused	8	end-=1
+corpus.lsrk	177	1	true	false	refused	7	return true
+corpus.lsrk	184	1	a==z	false	refused	7	if a==z: return 0
+corpus.lsrk	184	1	==	!=	refused	6	if a==z: return 0
+corpus.lsrk	184	1	a==z	true	refused	7	if a==z: return 0
+corpus.lsrk	185	2	-	+	refused	9	let needle=filter.tail(a).take(z-a)
+corpus.lsrk	189	2	+	-	refused	8	let hits=as_u64(num)+as_u64(head)+as_u64(text)
+corpus.lsrk	189	2	+	-	refused	7	let hits=as_u64(num)+as_u64(head)+as_u64(text)
+corpus.lsrk	190	1	hits==0	false	refused	6	if hits==0: return 0xffffffffffffffff
+corpus.lsrk	190	1	hits==0	true	refused	8	if hits==0: return 0xffffffffffffffff
+corpus.lsrk	190	1	==	!=	refused	6	if hits==0: return 0xffffffffffffffff
+corpus.lsrk	190	3	0xffffffffffffffff	0x10000000000000000	refused	1	if hits==0: return 0xffffffffffffffff
+corpus.lsrk	191	1	>	>=	refused	6	if num>0:
+corpus.lsrk	191	1	num>0	true	refused	6	if num>0:
+corpus.lsrk	191	1	num>0	false	refused	8	if num>0:
+corpus.lsrk	192	1	number.len==needle.len	false	refused	7	if number.len==needle.len: return hits
+corpus.lsrk	192	1	==	!=	refused	6	if number.len==needle.len: return hits
+corpus.lsrk	192	1	number.len==needle.len	true	refused	6	if number.len==needle.len: return hits
+corpus.lsrk	193	2	+	-	refused	6	return 0x100000000+hits
+corpus.lsrk	193	3	0x100000000	0xffffffff	refused	6	return 0x100000000+hits
+corpus.lsrk	194	1	>	>=	refused	6	if head>0: return 0x200000000+hits
+corpus.lsrk	194	1	head>0	false	refused	7	if head>0: return 0x200000000+hits
+corpus.lsrk	194	1	head>0	true	refused	7	if head>0: return 0x200000000+hits
+corpus.lsrk	194	2	+	-	refused	7	if head>0: return 0x200000000+hits
+corpus.lsrk	195	2	+	-	refused	7	return 0x300000000+hits
 corpus.lsrk	201	1	<	<=	refused	1	for bucket in 0..<4:
 corpus.lsrk	202	1	<	<=	refused	0	for i in 0..<rank.len:
-corpus.lsrk	203	1	==	!=	refused	4	if as_u32(rank[i]>>32)==bucket:
-corpus.lsrk	203	1	as_u32(rank[i]>>32)==bucket	false	refused	3	if as_u32(rank[i]>>32)==bucket:
-corpus.lsrk	203	1	as_u32(rank[i]>>32)==bucket	true	refused	4	if as_u32(rank[i]>>32)==bucket:
-corpus.lsrk	203	2	>>	<<	refused	3	if as_u32(rank[i]>>32)==bucket:
-corpus.lsrk	204	1	>=	>	refused	4	if n>=120: return n
-corpus.lsrk	204	1	n>=120	true	refused	4	if n>=120: return n
-corpus.lsrk	204	1	n>=120	false	refused	3	if n>=120: return n
-corpus.lsrk	205	1	n>=order.len	false	SURVIVED	3	if n>=order.len: return 0xffffffff
-corpus.lsrk	205	1	>=	>	SURVIVED	3	if n>=order.len: return 0xffffffff
-corpus.lsrk	205	1	n>=order.len	true	refused	4	if n>=order.len: return 0xffffffff
-corpus.lsrk	212	1	found	true	refused	4	if found: return 1
-corpus.lsrk	212	1	found	false	refused	3	if found: return 1
-corpus.lsrk	213	1	parent	false	refused	4	if parent: return 2
-corpus.lsrk	213	1	parent	true	refused	4	if parent: return 2
-corpus.lsrk	223	1	step==9 or step==10	true	refused	4	if step==9 or step==10: return 10
-corpus.lsrk	223	1	==	!=	refused	4	if step==9 or step==10: return 10
-corpus.lsrk	223	1	==	!=	refused	4	if step==9 or step==10: return 10
-corpus.lsrk	223	1	or	and	SURVIVED	3	if step==9 or step==10: return 10
-corpus.lsrk	223	1	step==9 or step==10	false	SURVIVED	3	if step==9 or step==10: return 10
-corpus.lsrk	224	1	cancel	false	refused	4	if cancel:
-corpus.lsrk	224	1	cancel	true	refused	3	if cancel:
-corpus.lsrk	225	1	>=	>	SURVIVED	3	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	(step==1 and result==1) or (step>=2 and step<=6)	true	refused	4	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	or	and	refused	4	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	(step==1 and result==1) or (step>=2 and step<=6)	false	refused	4	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	and	or	refused	3	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	==	!=	refused	3	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	<=	<	SURVIVED	3	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	==	!=	refused	3	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	225	1	and	or	refused	3	if (step==1 and result==1) or (step>=2 and step<=6): return 9
-corpus.lsrk	227	1	step==0	false	refused	4	if step==0: return 1
-corpus.lsrk	227	1	step==0	true	refused	3	if step==0: return 1
-corpus.lsrk	227	1	==	!=	refused	4	if step==0: return 1
-corpus.lsrk	228	1	step==1	false	refused	4	if step==1:
-corpus.lsrk	228	1	step==1	true	refused	3	if step==1:
-corpus.lsrk	228	1	==	!=	refused	3	if step==1:
-corpus.lsrk	229	1	result!=1	true	refused	4	if result!=1: return 8
-corpus.lsrk	229	1	result!=1	false	refused	4	if result!=1: return 8
-corpus.lsrk	229	1	!=	==	refused	3	if result!=1: return 8
-corpus.lsrk	229	3	8	9	refused	4	if result!=1: return 8
-corpus.lsrk	229	3	1	0	refused	4	if result!=1: return 8
-corpus.lsrk	231	1	step==2	false	refused	3	if step==2:
-corpus.lsrk	231	1	step==2	true	refused	4	if step==2:
-corpus.lsrk	231	1	==	!=	refused	3	if step==2:
-corpus.lsrk	231	3	2	3	refused	3	if step==2:
-corpus.lsrk	232	1	result==0	false	refused	4	if result==0: return 7
-corpus.lsrk	232	1	==	!=	refused	4	if result==0: return 7
-corpus.lsrk	232	1	result==0	true	refused	3	if result==0: return 7
-corpus.lsrk	233	1	result!=1	false	refused	4	if result!=1: return 2
-corpus.lsrk	233	1	!=	==	refused	3	if result!=1: return 2
-corpus.lsrk	233	1	result!=1	true	refused	3	if result!=1: return 2
-corpus.lsrk	234	3	3	4	refused	4	return 3
-corpus.lsrk	235	1	==	!=	refused	3	if step==3:
-corpus.lsrk	235	1	step==3	true	refused	4	if step==3:
-corpus.lsrk	235	1	step==3	false	refused	4	if step==3:
-corpus.lsrk	236	1	and	or	refused	3	if result==1 and llp_scan(s: name): return 4
-corpus.lsrk	236	1	==	!=	refused	4	if result==1 and llp_scan(s: name): return 4
-corpus.lsrk	236	1	result==1 and llp_scan(s: name)	true	refused	4	if result==1 and llp_scan(s: name): return 4
-corpus.lsrk	236	1	result==1 and llp_scan(s: name)	false	refused	4	if result==1 and llp_scan(s: name): return 4
-corpus.lsrk	237	3	2	3	refused	4	return 2
-corpus.lsrk	238	1	step==4	true	refused	4	if step==4:
-corpus.lsrk	238	1	==	!=	refused	3	if step==4:
-corpus.lsrk	238	1	step==4	false	refused	4	if step==4:
-corpus.lsrk	238	3	4	5	refused	4	if step==4:
-corpus.lsrk	239	1	result==1	true	refused	4	if result==1: return 5
-corpus.lsrk	239	1	==	!=	refused	3	if result==1: return 5
-corpus.lsrk	239	1	result==1	false	refused	3	if result==1: return 5
-corpus.lsrk	240	3	6	5	refused	4	return 6
-corpus.lsrk	241	1	==	!=	refused	4	if step==5 or step==6: return 2
-corpus.lsrk	241	1	==	!=	refused	4	if step==5 or step==6: return 2
-corpus.lsrk	241	1	step==5 or step==6	true	refused	3	if step==5 or step==6: return 2
-corpus.lsrk	241	1	step==5 or step==6	false	refused	4	if step==5 or step==6: return 2
-corpus.lsrk	241	1	or	and	refused	4	if step==5 or step==6: return 2
-corpus.lsrk	241	3	2	1	refused	4	if step==5 or step==6: return 2
-corpus.lsrk	242	1	step==7 or step==8	false	refused	4	if step==7 or step==8: return 8
-corpus.lsrk	242	1	or	and	refused	4	if step==7 or step==8: return 8
-corpus.lsrk	242	1	==	!=	SURVIVED	4	if step==7 or step==8: return 8
-corpus.lsrk	242	1	==	!=	refused	3	if step==7 or step==8: return 8
-corpus.lsrk	242	1	step==7 or step==8	true	SURVIVED	3	if step==7 or step==8: return 8
-corpus.lsrk	242	3	8	7	refused	4	if step==7 or step==8: return 8
-corpus.lsrk	250	1	<	<=	refused	4	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	250	1	rp>row.len or row.len-rp<4	true	refused	3	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	250	1	>	>=	SURVIVED	3	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	250	1	rp>row.len or row.len-rp<4	false	refused	3	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	250	1	false	true	refused	3	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	250	1	or	and	refused	3	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	250	2	-	+	SURVIVED	3	if rp>row.len or row.len-rp<4: return false
-corpus.lsrk	251	1	or	and	refused	4	if kp>keys.len or np>names.len: return false
-corpus.lsrk	251	1	>	>=	SURVIVED	3	if kp>keys.len or np>names.len: return false
-corpus.lsrk	251	1	>	>=	refused	3	if kp>keys.len or np>names.len: return false
-corpus.lsrk	251	1	kp>keys.len or np>names.len	false	refused	4	if kp>keys.len or np>names.len: return false
-corpus.lsrk	251	1	false	true	refused	4	if kp>keys.len or np>names.len: return false
-corpus.lsrk	251	1	kp>keys.len or np>names.len	true	refused	3	if kp>keys.len or np>names.len: return false
-corpus.lsrk	252	1	false	true	refused	3	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	1	>	>=	refused	3	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	1	>	>=	refused	4	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	1	key.len>keys.len-kp or name.len>names.len-np	false	refused	3	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	1	key.len>keys.len-kp or name.len>names.len-np	true	refused	3	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	1	or	and	refused	3	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	2	-	+	SURVIVED	3	if key.len>keys.len-kp or name.len>names.len-np: return false
-corpus.lsrk	252	2	-	+	refused	3	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	203	1	==	!=	refused	8	if as_u32(rank[i]>>32)==bucket:
+corpus.lsrk	203	1	as_u32(rank[i]>>32)==bucket	false	refused	6	if as_u32(rank[i]>>32)==bucket:
+corpus.lsrk	203	1	as_u32(rank[i]>>32)==bucket	true	refused	8	if as_u32(rank[i]>>32)==bucket:
+corpus.lsrk	203	2	>>	<<	refused	7	if as_u32(rank[i]>>32)==bucket:
+corpus.lsrk	204	1	>=	>	refused	6	if n>=120: return n
+corpus.lsrk	204	1	n>=120	true	refused	8	if n>=120: return n
+corpus.lsrk	204	1	n>=120	false	refused	6	if n>=120: return n
+corpus.lsrk	205	1	n>=order.len	false	refused	7	if n>=order.len: return 0xffffffff
+corpus.lsrk	205	1	>=	>	refused	8	if n>=order.len: return 0xffffffff
+corpus.lsrk	205	1	n>=order.len	true	refused	6	if n>=order.len: return 0xffffffff
+corpus.lsrk	212	1	found	true	refused	8	if found: return 1
+corpus.lsrk	212	1	found	false	refused	6	if found: return 1
+corpus.lsrk	213	1	parent	false	refused	6	if parent: return 2
+corpus.lsrk	213	1	parent	true	refused	6	if parent: return 2
+corpus.lsrk	223	1	step==9 or step==10	true	refused	9	if step==9 or step==10: return 10
+corpus.lsrk	223	1	==	!=	refused	7	if step==9 or step==10: return 10
+corpus.lsrk	223	1	==	!=	refused	7	if step==9 or step==10: return 10
+corpus.lsrk	223	1	or	and	SURVIVED	6	if step==9 or step==10: return 10
+corpus.lsrk	223	1	step==9 or step==10	false	SURVIVED	6	if step==9 or step==10: return 10
+corpus.lsrk	224	1	cancel	false	refused	6	if cancel:
+corpus.lsrk	224	1	cancel	true	refused	8	if cancel:
+corpus.lsrk	225	1	>=	>	refused	9	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	(step==1 and result==1) or (step>=2 and step<=6)	true	refused	9	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	or	and	refused	8	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	(step==1 and result==1) or (step>=2 and step<=6)	false	refused	6	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	and	or	refused	6	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	==	!=	refused	6	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	<=	<	refused	7	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	==	!=	refused	8	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	225	1	and	or	refused	7	if (step==1 and result==1) or (step>=2 and step<=6): return 9
+corpus.lsrk	227	1	step==0	false	refused	9	if step==0: return 1
+corpus.lsrk	227	1	step==0	true	refused	8	if step==0: return 1
+corpus.lsrk	227	1	==	!=	refused	6	if step==0: return 1
+corpus.lsrk	228	1	step==1	false	refused	8	if step==1:
+corpus.lsrk	228	1	step==1	true	refused	6	if step==1:
+corpus.lsrk	228	1	==	!=	refused	9	if step==1:
+corpus.lsrk	229	1	result!=1	true	refused	6	if result!=1: return 8
+corpus.lsrk	229	1	result!=1	false	refused	7	if result!=1: return 8
+corpus.lsrk	229	1	!=	==	refused	6	if result!=1: return 8
+corpus.lsrk	229	3	8	9	refused	7	if result!=1: return 8
+corpus.lsrk	229	3	1	0	refused	7	if result!=1: return 8
+corpus.lsrk	231	1	step==2	false	refused	6	if step==2:
+corpus.lsrk	231	1	step==2	true	refused	7	if step==2:
+corpus.lsrk	231	1	==	!=	refused	9	if step==2:
+corpus.lsrk	231	3	2	3	refused	6	if step==2:
+corpus.lsrk	232	1	result==0	false	refused	8	if result==0: return 7
+corpus.lsrk	232	1	==	!=	refused	10	if result==0: return 7
+corpus.lsrk	232	1	result==0	true	refused	7	if result==0: return 7
+corpus.lsrk	233	1	result!=1	false	refused	7	if result!=1: return 2
+corpus.lsrk	233	1	!=	==	refused	6	if result!=1: return 2
+corpus.lsrk	233	1	result!=1	true	refused	7	if result!=1: return 2
+corpus.lsrk	234	3	3	4	refused	7	return 3
+corpus.lsrk	235	1	==	!=	refused	7	if step==3:
+corpus.lsrk	235	1	step==3	true	refused	7	if step==3:
+corpus.lsrk	235	1	step==3	false	refused	7	if step==3:
+corpus.lsrk	236	1	and	or	refused	11	if result==1 and llp_scan(s: name): return 4
+corpus.lsrk	236	1	==	!=	refused	6	if result==1 and llp_scan(s: name): return 4
+corpus.lsrk	236	1	result==1 and llp_scan(s: name)	true	refused	10	if result==1 and llp_scan(s: name): return 4
+corpus.lsrk	236	1	result==1 and llp_scan(s: name)	false	refused	7	if result==1 and llp_scan(s: name): return 4
+corpus.lsrk	237	3	2	3	refused	6	return 2
+corpus.lsrk	238	1	step==4	true	refused	6	if step==4:
+corpus.lsrk	238	1	==	!=	refused	5	if step==4:
+corpus.lsrk	238	1	step==4	false	refused	8	if step==4:
+corpus.lsrk	238	3	4	5	refused	7	if step==4:
+corpus.lsrk	239	1	result==1	true	refused	9	if result==1: return 5
+corpus.lsrk	239	1	==	!=	refused	7	if result==1: return 5
+corpus.lsrk	239	1	result==1	false	refused	8	if result==1: return 5
+corpus.lsrk	240	3	6	5	refused	6	return 6
+corpus.lsrk	241	1	==	!=	refused	8	if step==5 or step==6: return 2
+corpus.lsrk	241	1	==	!=	refused	9	if step==5 or step==6: return 2
+corpus.lsrk	241	1	step==5 or step==6	true	refused	8	if step==5 or step==6: return 2
+corpus.lsrk	241	1	step==5 or step==6	false	refused	7	if step==5 or step==6: return 2
+corpus.lsrk	241	1	or	and	refused	6	if step==5 or step==6: return 2
+corpus.lsrk	241	3	2	1	refused	6	if step==5 or step==6: return 2
+corpus.lsrk	242	1	step==7 or step==8	false	refused	8	if step==7 or step==8: return 8
+corpus.lsrk	242	1	or	and	refused	8	if step==7 or step==8: return 8
+corpus.lsrk	242	1	==	!=	refused	7	if step==7 or step==8: return 8
+corpus.lsrk	242	1	==	!=	refused	6	if step==7 or step==8: return 8
+corpus.lsrk	242	1	step==7 or step==8	true	refused	9	if step==7 or step==8: return 8
+corpus.lsrk	242	3	8	7	refused	6	if step==7 or step==8: return 8
+corpus.lsrk	250	1	<	<=	refused	7	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	250	1	rp>row.len or row.len-rp<4	true	refused	5	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	250	1	>	>=	SURVIVED	6	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	250	1	rp>row.len or row.len-rp<4	false	refused	6	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	250	1	false	true	refused	7	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	250	1	or	and	refused	8	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	250	2	-	+	refused	11	if rp>row.len or row.len-rp<4: return false
+corpus.lsrk	251	1	or	and	refused	6	if kp>keys.len or np>names.len: return false
+corpus.lsrk	251	1	>	>=	refused	7	if kp>keys.len or np>names.len: return false
+corpus.lsrk	251	1	>	>=	refused	6	if kp>keys.len or np>names.len: return false
+corpus.lsrk	251	1	kp>keys.len or np>names.len	false	refused	7	if kp>keys.len or np>names.len: return false
+corpus.lsrk	251	1	false	true	refused	7	if kp>keys.len or np>names.len: return false
+corpus.lsrk	251	1	kp>keys.len or np>names.len	true	refused	7	if kp>keys.len or np>names.len: return false
+corpus.lsrk	252	1	false	true	refused	10	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	1	>	>=	refused	8	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	1	>	>=	refused	7	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	1	key.len>keys.len-kp or name.len>names.len-np	false	refused	6	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	1	key.len>keys.len-kp or name.len>names.len-np	true	refused	6	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	1	or	and	refused	7	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	2	-	+	refused	6	if key.len>keys.len-kp or name.len>names.len-np: return false
+corpus.lsrk	252	2	-	+	refused	6	if key.len>keys.len-kp or name.len>names.len-np: return false
 corpus.lsrk	253	1	<	<=	refused	0	for i in 0..<key.len:
-corpus.lsrk	254	2	+	-	refused	5	keys[kp+i]=key[i]
-corpus.lsrk	255	1	<	<=	refused	0	for i in 0..<name.len:
-corpus.lsrk	256	2	+	-	SURVIVED	3	names[np+i]=name[i]
-corpus.lsrk	257	2	+	-	SURVIVED	3	row[rp+0]=kp
-corpus.lsrk	258	2	+	-	refused	3	row[rp+1]=key.len
-corpus.lsrk	259	2	+	-	refused	3	row[rp+2]=np
-corpus.lsrk	260	2	+	-	refused	4	row[rp+3]=name.len
-corpus.lsrk	261	1	true	false	refused	4	return true
+corpus.lsrk	254	2	+	-	refused	7	keys[kp+i]=key[i]
+corpus.lsrk	255	1	<	<=	refused	1	for i in 0..<name.len:
+corpus.lsrk	256	2	+	-	refused	8	names[np+i]=name[i]
+corpus.lsrk	257	2	+	-	SURVIVED	8	row[rp+0]=kp
+corpus.lsrk	258	2	+	-	refused	11	row[rp+1]=key.len
+corpus.lsrk	259	2	+	-	refused	7	row[rp+2]=np
+corpus.lsrk	260	2	+	-	refused	8	row[rp+3]=name.len
+corpus.lsrk	261	1	true	false	refused	8	return true

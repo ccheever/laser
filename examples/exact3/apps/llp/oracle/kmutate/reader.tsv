@@ -1,150 +1,150 @@
 file	line	class	was	became	result	seconds	source
-reader.lsrk	9	1	p<paths.len	false	refused	3	while p<paths.len:
-reader.lsrk	9	1	<	<=	refused	3	while p<paths.len:
-reader.lsrk	10	1	<	<=	SURVIVED	2	if paths.len-p<4: return 0xffffffffffffffff
-reader.lsrk	10	1	paths.len-p<4	false	SURVIVED	2	if paths.len-p<4: return 0xffffffffffffffff
-reader.lsrk	10	1	paths.len-p<4	true	refused	2	if paths.len-p<4: return 0xffffffffffffffff
-reader.lsrk	10	2	-	+	SURVIVED	3	if paths.len-p<4: return 0xffffffffffffffff
-reader.lsrk	12	3	4	3	refused	2	p+=4
-reader.lsrk	13	1	n>paths.len-p	true	refused	3	if n>paths.len-p: return 0xffffffffffffffff
-reader.lsrk	13	1	>	>=	refused	2	if n>paths.len-p: return 0xffffffffffffffff
-reader.lsrk	13	1	n>paths.len-p	false	refused	3	if n>paths.len-p: return 0xffffffffffffffff
-reader.lsrk	13	2	-	+	refused	3	if n>paths.len-p: return 0xffffffffffffffff
-reader.lsrk	13	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if n>paths.len-p: return 0xffffffffffffffff
-reader.lsrk	14	1	llp_eq(s: paths.tail(p).take(n),t: key)	true	refused	4	if llp_eq(s: paths.tail(p).take(n),t: key): return as_u64(i)
-reader.lsrk	14	1	llp_eq(s: paths.tail(p).take(n),t: key)	false	refused	2	if llp_eq(s: paths.tail(p).take(n),t: key): return as_u64(i)
-reader.lsrk	17	1	>	>=	SURVIVED	3	if key.len>0xfffffffb: return 0xffffffffffffffff
-reader.lsrk	17	1	key.len>0xfffffffb	false	SURVIVED	2	if key.len>0xfffffffb: return 0xffffffffffffffff
-reader.lsrk	17	1	key.len>0xfffffffb	true	refused	2	if key.len>0xfffffffb: return 0xffffffffffffffff
-reader.lsrk	17	3	0xfffffffb	0xfffffffc	SURVIVED	3	if key.len>0xfffffffb: return 0xffffffffffffffff
-reader.lsrk	18	2	<<	>>	refused	3	return (as_u64(key.len+4)<<32)+as_u64(i)
-reader.lsrk	18	2	+	-	refused	3	return (as_u64(key.len+4)<<32)+as_u64(i)
-reader.lsrk	18	2	+	-	refused	3	return (as_u64(key.len+4)<<32)+as_u64(i)
-reader.lsrk	22	1	<	<=	SURVIVED	3	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	1	b.len<4 or key.len>b.len-4	true	refused	2	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	1	b.len<4 or key.len>b.len-4	false	refused	2	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	1	or	and	refused	2	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	1	>	>=	refused	2	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	1	false	true	refused	2	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	2	-	+	refused	3	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	22	3	4	3	SURVIVED	3	if b.len<4 or key.len>b.len-4: return false
-reader.lsrk	23	1	<	<=	refused	0	for i in 0..<4:
-reader.lsrk	23	3	4	5	SURVIVED	2	for i in 0..<4:
-reader.lsrk	23	3	4	3	SURVIVED	3	for i in 0..<4:
-reader.lsrk	24	2	>>	<<	SURVIVED	2	b[i]=as_u8(key.len>>(i*8))
-reader.lsrk	25	1	<	<=	refused	0	for i in 0..<key.len:
-reader.lsrk	26	2	+	-	refused	2	b[i+4]=key[i]
-reader.lsrk	27	1	true	false	refused	2	return true
-reader.lsrk	31	3	0xffffffff	0x100000000	refused	0	var prev: u32=0xffffffff
-reader.lsrk	33	1	<	<=	SURVIVED	2	if i<count:
-reader.lsrk	33	1	i<count	true	SURVIVED	3	if i<count:
-reader.lsrk	33	1	i<count	false	refused	3	if i<count:
-reader.lsrk	34	1	i>0	false	refused	3	if i>0: prev=i-1
-reader.lsrk	34	1	>	>=	refused	3	if i>0: prev=i-1
-reader.lsrk	34	1	i>0	true	refused	3	if i>0: prev=i-1
-reader.lsrk	34	2	-	+	refused	3	if i>0: prev=i-1
-reader.lsrk	35	1	i+1<count	false	refused	4	if i+1<count: next=i+1
-reader.lsrk	35	1	<	<=	refused	2	if i+1<count: next=i+1
-reader.lsrk	35	1	i+1<count	true	refused	2	if i+1<count: next=i+1
-reader.lsrk	35	2	+	-	refused	3	if i+1<count: next=i+1
-reader.lsrk	35	2	+	-	refused	4	if i+1<count: next=i+1
-reader.lsrk	35	3	1	2	refused	3	if i+1<count: next=i+1
-reader.lsrk	36	2	<<	>>	refused	2	return (as_u64(prev)<<32)+as_u64(next)
-reader.lsrk	36	2	+	-	refused	3	return (as_u64(prev)<<32)+as_u64(next)
-reader.lsrk	42	1	file	false	refused	3	if file: return 1
-reader.lsrk	42	1	file	true	refused	3	if file: return 1
-reader.lsrk	43	1	count>0	false	refused	3	if count>0: return 2
-reader.lsrk	43	1	count>0	true	refused	3	if count>0: return 2
-reader.lsrk	43	1	>	>=	refused	3	if count>0: return 2
-reader.lsrk	44	3	0	1	refused	3	return 0
-reader.lsrk	48	1	false	true	refused	3	var w=LlpWriter(pos: 0,failed: false)
-reader.lsrk	60	1	w.failed	true	refused	2	if w.failed: return 0
-reader.lsrk	60	1	w.failed	false	SURVIVED	2	if w.failed: return 0
-reader.lsrk	65	1	false	true	refused	3	var w=LlpWriter(pos: 0,failed: false)
-reader.lsrk	65	3	0	1	refused	4	var w=LlpWriter(pos: 0,failed: false)
-reader.lsrk	66	3	3	4	refused	3	let _=llp_tag(edit b:, edit w:, v: 3)
-reader.lsrk	70	3	4	3	refused	3	let _=llp_tag(edit b:, edit w:, v: 4)
-reader.lsrk	72	3	0	1	refused	4	let _=llp_tag(edit b:, edit w:, v: 0)
-reader.lsrk	74	1	w.failed	false	SURVIVED	3	if w.failed: return 0
-reader.lsrk	74	1	w.failed	true	refused	2	if w.failed: return 0
-reader.lsrk	74	3	0	1	SURVIVED	3	if w.failed: return 0
-reader.lsrk	79	1	false	true	refused	2	var w=LlpWriter(pos: 0,failed: false)
-reader.lsrk	80	3	3	4	refused	3	let _=llp_tag(edit b:, edit w:, v: 3)
-reader.lsrk	87	1	false	true	refused	3	let _=llp_boolean(edit b:, edit w:, flag: false)
-reader.lsrk	96	1	w.failed	true	refused	3	if w.failed: return 0
-reader.lsrk	96	1	w.failed	false	SURVIVED	2	if w.failed: return 0
-reader.lsrk	105	1	cancel	true	refused	3	if cancel: return 9
-reader.lsrk	105	1	cancel	false	refused	2	if cancel: return 9
-reader.lsrk	106	1	==	!=	refused	3	if step==0:
-reader.lsrk	106	1	step==0	false	refused	3	if step==0:
-reader.lsrk	106	1	step==0	true	refused	2	if step==0:
-reader.lsrk	107	1	==	!=	refused	3	if op==2: return 1
-reader.lsrk	107	1	op==2	true	SURVIVED	2	if op==2: return 1
-reader.lsrk	107	1	op==2	false	refused	2	if op==2: return 1
-reader.lsrk	107	3	2	1	refused	3	if op==2: return 1
-reader.lsrk	107	3	1	0	refused	4	if op==2: return 1
-reader.lsrk	108	1	==	!=	SURVIVED	3	if op==3: return 2
-reader.lsrk	108	1	op==3	true	SURVIVED	2	if op==3: return 2
-reader.lsrk	108	1	op==3	false	SURVIVED	2	if op==3: return 2
-reader.lsrk	110	1	step==1	true	refused	3	if step==1:
-reader.lsrk	110	1	==	!=	refused	2	if step==1:
-reader.lsrk	110	1	step==1	false	refused	2	if step==1:
-reader.lsrk	111	1	file	true	SURVIVED	2	if file: return 4
-reader.lsrk	111	1	file	false	refused	2	if file: return 4
-reader.lsrk	111	3	4	5	refused	3	if file: return 4
-reader.lsrk	112	3	2	1	SURVIVED	3	return 2
-reader.lsrk	113	1	step==2	false	refused	3	if step==2: return 3
-reader.lsrk	113	1	step==2	true	refused	3	if step==2: return 3
-reader.lsrk	113	1	==	!=	refused	3	if step==2: return 3
-reader.lsrk	114	1	==	!=	refused	3	if step==3:
-reader.lsrk	114	1	step==3	false	refused	3	if step==3:
-reader.lsrk	114	1	step==3	true	refused	3	if step==3:
-reader.lsrk	115	1	op==3	true	refused	3	if op==3: return 5
-reader.lsrk	115	1	==	!=	refused	3	if op==3: return 5
-reader.lsrk	115	1	op==3	false	refused	3	if op==3: return 5
-reader.lsrk	115	3	3	4	refused	3	if op==3: return 5
-reader.lsrk	116	1	file	true	refused	2	if file: return 6
-reader.lsrk	116	1	file	false	refused	2	if file: return 6
-reader.lsrk	117	1	has_entries	true	refused	3	if has_entries: return 4
-reader.lsrk	117	1	has_entries	false	refused	2	if has_entries: return 4
-reader.lsrk	118	3	7	8	refused	3	return 7
-reader.lsrk	119	1	step==4	false	refused	3	if step==4:
-reader.lsrk	119	1	step==4	true	SURVIVED	3	if step==4:
-reader.lsrk	119	1	==	!=	refused	2	if step==4:
-reader.lsrk	119	3	4	3	refused	2	if step==4:
-reader.lsrk	119	3	4	5	refused	3	if step==4:
-reader.lsrk	120	1	not ok	true	refused	3	if not ok: return 8
-reader.lsrk	120	1	not	(removed)	refused	3	if not ok: return 8
-reader.lsrk	120	1	not ok	false	refused	3	if not ok: return 8
-reader.lsrk	121	1	file	true	SURVIVED	2	if file: return 2
-reader.lsrk	121	1	file	false	refused	3	if file: return 2
-reader.lsrk	122	3	6	5	SURVIVED	3	return 6
-reader.lsrk	127	1	directory	true	refused	3	if directory: return 0
-reader.lsrk	127	1	directory	false	refused	3	if directory: return 0
-reader.lsrk	128	1	has_parent	true	refused	3	if has_parent: return 1
-reader.lsrk	128	1	has_parent	false	refused	2	if has_parent: return 1
-reader.lsrk	129	3	2	3	refused	3	return 2
-reader.lsrk	136	1	==	!=	refused	3	if href.len==0: return 0
-reader.lsrk	136	1	href.len==0	true	refused	3	if href.len==0: return 0
-reader.lsrk	136	1	href.len==0	false	refused	2	if href.len==0: return 0
-reader.lsrk	137	1	llp_link(href:)==0	false	refused	2	if llp_link(href:)==0: return 1
-reader.lsrk	137	1	==	!=	refused	3	if llp_link(href:)==0: return 1
-reader.lsrk	137	1	llp_link(href:)==0	true	refused	2	if llp_link(href:)==0: return 1
-reader.lsrk	138	1	hit	false	refused	2	if hit: return 2
-reader.lsrk	138	1	hit	true	refused	3	if hit: return 2
-reader.lsrk	139	1	not checked	true	refused	3	if not checked: return 3
-reader.lsrk	139	1	not	(removed)	refused	3	if not checked: return 3
-reader.lsrk	139	1	not checked	false	refused	2	if not checked: return 3
-reader.lsrk	140	1	file	true	refused	3	if file: return 4
-reader.lsrk	140	1	file	false	refused	2	if file: return 4
-reader.lsrk	140	3	4	5	refused	3	if file: return 4
-reader.lsrk	140	3	4	3	refused	2	if file: return 4
-reader.lsrk	146	1	false	true	refused	2	var w=LlpWriter(pos: 0,failed: false)
-reader.lsrk	147	1	llp_reader(src:)==1	false	refused	3	if llp_reader(src:)==1:
-reader.lsrk	147	1	llp_reader(src:)==1	true	refused	2	if llp_reader(src:)==1:
-reader.lsrk	147	1	==	!=	refused	3	if llp_reader(src:)==1:
-reader.lsrk	147	3	1	2	refused	3	if llp_reader(src:)==1:
-reader.lsrk	155	3	96	95	refused	3	let _=llp_tag(edit b:,edit w:,v: 96)
-reader.lsrk	155	3	96	97	refused	3	let _=llp_tag(edit b:,edit w:,v: 96)
-reader.lsrk	157	1	w.failed	false	SURVIVED	3	if w.failed: return 0
-reader.lsrk	157	1	w.failed	true	refused	3	if w.failed: return 0
+reader.lsrk	9	1	p<paths.len	false	refused	19	while p<paths.len:
+reader.lsrk	9	1	<	<=	refused	16	while p<paths.len:
+reader.lsrk	10	1	<	<=	refused	16	if paths.len-p<4: return 0xffffffffffffffff
+reader.lsrk	10	1	paths.len-p<4	false	refused	19	if paths.len-p<4: return 0xffffffffffffffff
+reader.lsrk	10	1	paths.len-p<4	true	refused	6	if paths.len-p<4: return 0xffffffffffffffff
+reader.lsrk	10	2	-	+	refused	17	if paths.len-p<4: return 0xffffffffffffffff
+reader.lsrk	12	3	4	3	refused	16	p+=4
+reader.lsrk	13	1	n>paths.len-p	true	refused	15	if n>paths.len-p: return 0xffffffffffffffff
+reader.lsrk	13	1	>	>=	refused	20	if n>paths.len-p: return 0xffffffffffffffff
+reader.lsrk	13	1	n>paths.len-p	false	refused	24	if n>paths.len-p: return 0xffffffffffffffff
+reader.lsrk	13	2	-	+	refused	19	if n>paths.len-p: return 0xffffffffffffffff
+reader.lsrk	13	3	0xffffffffffffffff	0xfffffffffffffffe	refused	10	if n>paths.len-p: return 0xffffffffffffffff
+reader.lsrk	14	1	llp_eq(s: paths.tail(p).take(n),t: key)	true	refused	17	if llp_eq(s: paths.tail(p).take(n),t: key): return as_u64(i)
+reader.lsrk	14	1	llp_eq(s: paths.tail(p).take(n),t: key)	false	refused	16	if llp_eq(s: paths.tail(p).take(n),t: key): return as_u64(i)
+reader.lsrk	17	1	>	>=	SURVIVED	13	if key.len>0xfffffffb: return 0xffffffffffffffff
+reader.lsrk	17	1	key.len>0xfffffffb	false	SURVIVED	14	if key.len>0xfffffffb: return 0xffffffffffffffff
+reader.lsrk	17	1	key.len>0xfffffffb	true	refused	14	if key.len>0xfffffffb: return 0xffffffffffffffff
+reader.lsrk	17	3	0xfffffffb	0xfffffffc	SURVIVED	10	if key.len>0xfffffffb: return 0xffffffffffffffff
+reader.lsrk	18	2	<<	>>	refused	17	return (as_u64(key.len+4)<<32)+as_u64(i)
+reader.lsrk	18	2	+	-	refused	16	return (as_u64(key.len+4)<<32)+as_u64(i)
+reader.lsrk	18	2	+	-	refused	16	return (as_u64(key.len+4)<<32)+as_u64(i)
+reader.lsrk	22	1	<	<=	refused	22	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	1	b.len<4 or key.len>b.len-4	true	refused	18	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	1	b.len<4 or key.len>b.len-4	false	refused	9	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	1	or	and	refused	17	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	1	>	>=	refused	22	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	1	false	true	refused	18	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	2	-	+	refused	18	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	22	3	4	3	refused	11	if b.len<4 or key.len>b.len-4: return false
+reader.lsrk	23	1	<	<=	refused	1	for i in 0..<4:
+reader.lsrk	23	3	4	5	refused	18	for i in 0..<4:
+reader.lsrk	23	3	4	3	refused	13	for i in 0..<4:
+reader.lsrk	24	2	>>	<<	refused	9	b[i]=as_u8(key.len>>(i*8))
+reader.lsrk	25	1	<	<=	refused	1	for i in 0..<key.len:
+reader.lsrk	26	2	+	-	refused	22	b[i+4]=key[i]
+reader.lsrk	27	1	true	false	refused	16	return true
+reader.lsrk	31	3	0xffffffff	0x100000000	refused	1	var prev: u32=0xffffffff
+reader.lsrk	33	1	<	<=	refused	19	if i<count:
+reader.lsrk	33	1	i<count	true	refused	13	if i<count:
+reader.lsrk	33	1	i<count	false	refused	9	if i<count:
+reader.lsrk	34	1	i>0	false	refused	16	if i>0: prev=i-1
+reader.lsrk	34	1	>	>=	refused	12	if i>0: prev=i-1
+reader.lsrk	34	1	i>0	true	refused	16	if i>0: prev=i-1
+reader.lsrk	34	2	-	+	refused	18	if i>0: prev=i-1
+reader.lsrk	35	1	i+1<count	false	refused	21	if i+1<count: next=i+1
+reader.lsrk	35	1	<	<=	refused	21	if i+1<count: next=i+1
+reader.lsrk	35	1	i+1<count	true	refused	19	if i+1<count: next=i+1
+reader.lsrk	35	2	+	-	refused	19	if i+1<count: next=i+1
+reader.lsrk	35	2	+	-	refused	21	if i+1<count: next=i+1
+reader.lsrk	35	3	1	2	refused	9	if i+1<count: next=i+1
+reader.lsrk	36	2	<<	>>	refused	17	return (as_u64(prev)<<32)+as_u64(next)
+reader.lsrk	36	2	+	-	refused	6	return (as_u64(prev)<<32)+as_u64(next)
+reader.lsrk	42	1	file	false	refused	14	if file: return 1
+reader.lsrk	42	1	file	true	refused	16	if file: return 1
+reader.lsrk	43	1	count>0	false	refused	16	if count>0: return 2
+reader.lsrk	43	1	count>0	true	refused	18	if count>0: return 2
+reader.lsrk	43	1	>	>=	refused	18	if count>0: return 2
+reader.lsrk	44	3	0	1	refused	15	return 0
+reader.lsrk	48	1	false	true	refused	19	var w=LlpWriter(pos: 0,failed: false)
+reader.lsrk	60	1	w.failed	true	refused	19	if w.failed: return 0
+reader.lsrk	60	1	w.failed	false	refused	19	if w.failed: return 0
+reader.lsrk	65	1	false	true	refused	16	var w=LlpWriter(pos: 0,failed: false)
+reader.lsrk	65	3	0	1	refused	9	var w=LlpWriter(pos: 0,failed: false)
+reader.lsrk	66	3	3	4	refused	16	let _=llp_tag(edit b:, edit w:, v: 3)
+reader.lsrk	70	3	4	3	refused	17	let _=llp_tag(edit b:, edit w:, v: 4)
+reader.lsrk	72	3	0	1	refused	15	let _=llp_tag(edit b:, edit w:, v: 0)
+reader.lsrk	74	1	w.failed	false	refused	19	if w.failed: return 0
+reader.lsrk	74	1	w.failed	true	refused	12	if w.failed: return 0
+reader.lsrk	74	3	0	1	refused	14	if w.failed: return 0
+reader.lsrk	79	1	false	true	refused	10	var w=LlpWriter(pos: 0,failed: false)
+reader.lsrk	80	3	3	4	refused	18	let _=llp_tag(edit b:, edit w:, v: 3)
+reader.lsrk	87	1	false	true	refused	18	let _=llp_boolean(edit b:, edit w:, flag: false)
+reader.lsrk	96	1	w.failed	true	refused	20	if w.failed: return 0
+reader.lsrk	96	1	w.failed	false	refused	17	if w.failed: return 0
+reader.lsrk	105	1	cancel	true	refused	18	if cancel: return 9
+reader.lsrk	105	1	cancel	false	refused	19	if cancel: return 9
+reader.lsrk	106	1	==	!=	refused	22	if step==0:
+reader.lsrk	106	1	step==0	false	refused	18	if step==0:
+reader.lsrk	106	1	step==0	true	refused	15	if step==0:
+reader.lsrk	107	1	==	!=	refused	19	if op==2: return 1
+reader.lsrk	107	1	op==2	true	refused	7	if op==2: return 1
+reader.lsrk	107	1	op==2	false	refused	13	if op==2: return 1
+reader.lsrk	107	3	2	1	refused	9	if op==2: return 1
+reader.lsrk	107	3	1	0	refused	15	if op==2: return 1
+reader.lsrk	108	1	==	!=	refused	19	if op==3: return 2
+reader.lsrk	108	1	op==3	true	refused	19	if op==3: return 2
+reader.lsrk	108	1	op==3	false	refused	17	if op==3: return 2
+reader.lsrk	110	1	step==1	true	refused	17	if step==1:
+reader.lsrk	110	1	==	!=	refused	19	if step==1:
+reader.lsrk	110	1	step==1	false	refused	11	if step==1:
+reader.lsrk	111	1	file	true	refused	16	if file: return 4
+reader.lsrk	111	1	file	false	refused	21	if file: return 4
+reader.lsrk	111	3	4	5	refused	14	if file: return 4
+reader.lsrk	112	3	2	1	refused	6	return 2
+reader.lsrk	113	1	step==2	false	refused	15	if step==2: return 3
+reader.lsrk	113	1	step==2	true	refused	15	if step==2: return 3
+reader.lsrk	113	1	==	!=	refused	17	if step==2: return 3
+reader.lsrk	114	1	==	!=	refused	20	if step==3:
+reader.lsrk	114	1	step==3	false	refused	20	if step==3:
+reader.lsrk	114	1	step==3	true	refused	14	if step==3:
+reader.lsrk	115	1	op==3	true	refused	24	if op==3: return 5
+reader.lsrk	115	1	==	!=	refused	14	if op==3: return 5
+reader.lsrk	115	1	op==3	false	refused	20	if op==3: return 5
+reader.lsrk	115	3	3	4	refused	13	if op==3: return 5
+reader.lsrk	116	1	file	true	refused	6	if file: return 6
+reader.lsrk	116	1	file	false	refused	21	if file: return 6
+reader.lsrk	117	1	has_entries	true	refused	20	if has_entries: return 4
+reader.lsrk	117	1	has_entries	false	refused	20	if has_entries: return 4
+reader.lsrk	118	3	7	8	refused	13	return 7
+reader.lsrk	119	1	step==4	false	refused	22	if step==4:
+reader.lsrk	119	1	step==4	true	refused	10	if step==4:
+reader.lsrk	119	1	==	!=	refused	11	if step==4:
+reader.lsrk	119	3	4	3	refused	18	if step==4:
+reader.lsrk	119	3	4	5	refused	13	if step==4:
+reader.lsrk	120	1	not ok	true	refused	12	if not ok: return 8
+reader.lsrk	120	1	not	(removed)	refused	19	if not ok: return 8
+reader.lsrk	120	1	not ok	false	refused	13	if not ok: return 8
+reader.lsrk	121	1	file	true	refused	16	if file: return 2
+reader.lsrk	121	1	file	false	refused	21	if file: return 2
+reader.lsrk	122	3	6	5	refused	23	return 6
+reader.lsrk	127	1	directory	true	refused	13	if directory: return 0
+reader.lsrk	127	1	directory	false	refused	23	if directory: return 0
+reader.lsrk	128	1	has_parent	true	refused	17	if has_parent: return 1
+reader.lsrk	128	1	has_parent	false	refused	15	if has_parent: return 1
+reader.lsrk	129	3	2	3	refused	16	return 2
+reader.lsrk	136	1	==	!=	refused	18	if href.len==0: return 0
+reader.lsrk	136	1	href.len==0	true	refused	7	if href.len==0: return 0
+reader.lsrk	136	1	href.len==0	false	refused	14	if href.len==0: return 0
+reader.lsrk	137	1	llp_link(href:)==0	false	refused	19	if llp_link(href:)==0: return 1
+reader.lsrk	137	1	==	!=	refused	15	if llp_link(href:)==0: return 1
+reader.lsrk	137	1	llp_link(href:)==0	true	refused	16	if llp_link(href:)==0: return 1
+reader.lsrk	138	1	hit	false	refused	12	if hit: return 2
+reader.lsrk	138	1	hit	true	refused	14	if hit: return 2
+reader.lsrk	139	1	not checked	true	refused	18	if not checked: return 3
+reader.lsrk	139	1	not	(removed)	refused	24	if not checked: return 3
+reader.lsrk	139	1	not checked	false	refused	20	if not checked: return 3
+reader.lsrk	140	1	file	true	refused	18	if file: return 4
+reader.lsrk	140	1	file	false	refused	15	if file: return 4
+reader.lsrk	140	3	4	5	refused	15	if file: return 4
+reader.lsrk	140	3	4	3	refused	16	if file: return 4
+reader.lsrk	146	1	false	true	refused	23	var w=LlpWriter(pos: 0,failed: false)
+reader.lsrk	147	1	llp_reader(src:)==1	false	refused	14	if llp_reader(src:)==1:
+reader.lsrk	147	1	llp_reader(src:)==1	true	refused	14	if llp_reader(src:)==1:
+reader.lsrk	147	1	==	!=	refused	18	if llp_reader(src:)==1:
+reader.lsrk	147	3	1	2	refused	16	if llp_reader(src:)==1:
+reader.lsrk	155	3	96	95	refused	16	let _=llp_tag(edit b:,edit w:,v: 96)
+reader.lsrk	155	3	96	97	refused	15	let _=llp_tag(edit b:,edit w:,v: 96)
+reader.lsrk	157	1	w.failed	false	refused	17	if w.failed: return 0
+reader.lsrk	157	1	w.failed	true	refused	13	if w.failed: return 0
