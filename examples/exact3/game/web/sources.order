@@ -24,3 +24,10 @@ demo.lsrk
 page.lsrk
 tables.lsrk
 exports.lsrk
+vendor/base/checksum.lsrk
+vendor/gpu/wire.lsrk
+vendor/core/look_rows.lsrk
+rows.lsrk
+queue.lsrk
+event.lsrk
+frame.lsrk

@@ -778,3 +778,211 @@ pub fn test_input_admission() -> bool:
 		if gw_input(completed: i, failed: false, stamp: 0, world: true)!=next: return false
 	if gw_input(completed: 3, failed: false, stamp: 0, world: false)!=5: return false
 	return gw_input(completed: 3, failed: false, stamp: 0x7ff8000000000000, world: true)==5
+
+pub fn test_sorted_rows() -> bool:
+	var rows: FixedArray[WebItem,3]=fixed_new()
+	let blank=rows[0]
+	let added=gw_enqueue(edit rows: rows.as_mut_slice(), stamp: 1, event: blank.event, device: blank.device, deferred: true)
+	if added!=2 or rows[2].stamp!=1 or rows[2].deferred!=1: return false
+	var item=blank
+	item.stamp=2
+	rows[0]=item
+	rows[1]=item
+	var times: FixedArray[u64,3]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	if gw_prepare(rows: rows.as_slice(), edit times: times.as_mut_slice(), edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=2 or order[1]!=0 or order[2]!=1: return false
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 60, began: 0, paused: false, ready: true, tick: 5, ack: 0)!=4: return false
+	if s.current!=2 or s.consumed!=1: return false
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 60, began: 0, paused: false, ready: true, tick: 5, ack: 4)!=3: return false
+	return s.consumed==1
+
+pub fn test_drive_ticks() -> bool:
+	var rows: FixedArray[WebItem,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	for i in 0..<4:
+		s.consumed=0
+		var item=rows[0]
+		item.device.op=i
+		rows[0]=item
+		let result=gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 1, hz: 60, began: 0x408f400000000000, paused: false, ready: true, tick: 9, ack: 0)
+		if i==0 and (result!=1 or rows[0].event.tick!=9): return false
+		if i!=0 and result!=5: return false
+		if s.clamps!=as_u64(i)+1: return false
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 1, hz: 60, began: 0, paused: false, ready: false, tick: 0, ack: 1)!=2: return false
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 1, hz: 60, began: 0, paused: false, ready: false, tick: 0, ack: 2)!=0: return false
+	return s.ran==1
+
+pub fn test_queue_transfer() -> bool:
+	var rows: FixedArray[WebItem,2]=fixed_new()
+	var dst: FixedArray[WebItem,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var item=rows[0]
+	item.stamp=7
+	rows[0]=item
+	order[0]=1
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 3, edit dst: dst.as_mut_slice())!=GW_BAD: return false
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 1, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0].stamp!=7 or order[0]!=0: return false
+	order[0]=2
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 0, began: 0, paused: false, ready: false, tick: 0, ack: 0)!=3: return false
+	return gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 0, edit dst: dst.as_mut_slice())==GW_BAD
+
+pub fn test_event_loan() -> bool:
+	var a: FixedArray[u8,62]=fixed_new()
+	a[0]=7
+	a[8]=3
+	a[9]=2
+	a[20]=128
+	let axis=gw_event(src: a.as_slice().take(25), contacts: false)
+	if axis.error!=0 or axis.a!=2147483648 or axis.b!=0 or axis.player!=3 or axis.tick!=7 or axis.name!=17: return false
+	a[9]=3
+	a[37]=1
+	a[38]=17
+	a[58]=13
+	let p=gw_event(src: a.as_slice(), contacts: false)
+	if p.error!=0 or p.point.ox!=17 or p.point.dz!=13 or p.point.ray!=1: return false
+	a[37]=0
+	let no=gw_event(src: a.as_slice().take(38), contacts: false)
+	if no.error!=0 or no.point.ray!=0: return false
+	a[38]=0
+	a[9]=7
+	let c=gw_event(src: a.as_slice().take(42), contacts: true)
+	if c.error!=0 or c.tag!=7: return false
+	let bad=gw_event(src: a.as_slice().take(42), contacts: false)
+	if bad.error!=7 or bad.at!=9 or bad.a!=7: return false
+	a[9]=6
+	a[20]=0
+	a[13]=9
+	a[21]=11
+	let v=gw_event(src: a.as_slice().take(29), contacts: false)
+	return v.error==0 and v.a==9 and v.b==11
+
+pub fn test_event_lengths() -> bool:
+	var a: FixedArray[u8,22]=fixed_new()
+	a[9]=5
+	a[17]=1
+	let m=gw_event(src: a.as_slice(), contacts: false)
+	if m.error!=0 or m.name!=17 or m.data!=21 or m.size!=1: return false
+	let bad=gw_event(src: a.as_slice().take(21), contacts: false)
+	if bad.error!=9 or bad.at!=17: return false
+	a[13]=10
+	let s=gw_event(src: a.as_slice(), contacts: false)
+	if s.error!=2 or s.at!=13: return false
+	a[9]=4
+	let t=gw_event(src: a.as_slice(), contacts: false)
+	if t.error!=9: return false
+	a[13]=5
+	let b=gw_event(src: a.as_slice(), contacts: false)
+	if b.error!=0 or b.size!=5 or b.data!=17: return false
+	for i in 0..<2:
+		a[9]=as_u8(i)
+		let text=gw_event(src: a.as_slice(), contacts: false)
+		if text.error!=0 or text.length!=5 or text.tag!=i: return false
+	a[13]=4
+	let tail=gw_event(src: a.as_slice(), contacts: false)
+	if tail.error!=8 or tail.at!=21: return false
+	let end=gw_event(src: b"", contacts: false)
+	return end.error==1 and end.at==0
+
+pub fn test_look_loan() -> bool:
+	var bytes: FixedArray[u8,45]=fixed_new()
+	if gw_look(b"")!=1 or gw_look(bytes.as_slice().take(20))!=0: return false
+	if gw_look(bytes.as_slice().take(21))!=85899345920+8: return false
+	bytes[16]=1
+	if gw_look(bytes.as_slice().take(20))!=68719476736+9: return false
+	if gw_look(bytes.as_slice().take(21))!=90194313216+1: return false
+	if gw_look(bytes.as_slice().take(44))!=0: return false
+	bytes[40]=1
+	if gw_look(bytes.as_slice().take(44))!=171798691840+2: return false
+	bytes[44]=255
+	return gw_look(bytes.as_slice())==171798691840+3
+
+pub fn test_frame_projection() -> bool:
+	var w: FixedArray[u32,136]=fixed_new()
+	var dst: FixedArray[u8,37]=fixed_new()
+	w[0]=136
+	w[1]=128
+	w[128]=130
+	w[129]=133
+	w[130]=1
+	w[131]=132
+	w[132]=23
+	w[133]=1
+	w[134]=17
+	let a=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: true, browser: true)
+	if a.length!=37 or a.arena!=1 or a.staged!=0 or dst[7]!=128 or dst[28]!=17: return false
+	let b=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: false, browser: false)
+	if b.length!=37 or dst[7]!=0: return false
+	let small=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(36), live: false, browser: false)
+	if small.length!=GW_BAD: return false
+	for i in 0..<6:
+		w[1]=128
+		w[128]=130
+		w[129]=133
+		w[130]=1
+		w[131]=132
+		if i==0: w[1]=136
+		if i==1: w[1]=135
+		if i==2: w[128]=136
+		if i==3: w[129]=136
+		if i==4: w[130]=6
+		if i==5: w[131]=136
+		let bad=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: false, browser: false)
+		if bad.length!=GW_BAD: return false
+	let short=gw_encode(edit words: w.as_mut_slice().take_mut(128), edit dst: dst.as_mut_slice(), live: false, browser: false)
+	return short.length==GW_BAD
+
+pub fn test_queue_plain() -> bool:
+	var rows: FixedArray[WebItem,2]=fixed_new()
+	var dst: FixedArray[WebItem,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	let empty=rows[0]
+	let slot=gw_enqueue(edit rows: rows.as_mut_slice(), stamp: 17, event: empty.event, device: empty.device, deferred: false)
+	if slot!=1 or rows[1].deferred!=0: return false
+	order[1]=1
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 60, began: 0, paused: false, ready: false, tick: 99, ack: 0)!=1: return false
+	if rows[0].event.tick!=0: return false
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 0, edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0].stamp==0 and dst[1].stamp==17
+
+pub fn test_event_unknown() -> bool:
+	var a: FixedArray[u8,42]=fixed_new()
+	a[9]=7
+	a[13]=2
+	let slot=gw_event(src: a.as_slice(), contacts: true)
+	if slot.error!=5 or slot.a!=2 or slot.at!=13: return false
+	a[13]=1
+	a[37]=4
+	let phase=gw_event(src: a.as_slice(), contacts: true)
+	if phase.error!=6 or phase.a!=4 or phase.at!=37: return false
+	a[37]=3
+	a[41]=2
+	let flag=gw_event(src: a.as_slice(), contacts: true)
+	return flag.error==4 and flag.at==41 and flag.a==0
+
+pub fn test_frame_stage() -> bool:
+	var w: FixedArray[u32,129]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	w[0]=129
+	w[1]=127
+	w[2]=23
+	w[127]=111
+	w[128]=120
+	w[110]=2
+	w[111]=2
+	w[112]=115
+	w[113]=116
+	w[115]=23
+	w[116]=4
+	w[117]=121
+	w[118]=123
+	let a=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: false, browser: false)
+	if a.length==GW_BAD or a.staged!=1 or a.arena!=0: return false
+	let b=gw_encode(edit words: w.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice(), live: true, browser: true)
+	return b.length==GW_BAD and b.staged==0 and b.arena==0

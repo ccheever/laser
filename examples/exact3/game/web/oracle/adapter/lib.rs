@@ -12,7 +12,9 @@ extern crate self as exact_game_web;
 mod bridge;
 #[doc(hidden)]
 pub mod devices;
+mod event;
 mod exports;
+mod frame;
 #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
 mod reload;
 #[cfg(not(target_arch = "wasm32"))]
@@ -22,13 +24,13 @@ pub use bridge::{bridge_holding, bridge_messages, Bridge, HostRecord};
 #[doc(hidden)]
 pub mod panic;
 
-use core::{data, Game, Identity, InputEvent, Sim, ViewId};
+use core::{Game, Identity, Sim, ViewId};
 use exact_game_session::Seed::{TimeTruncated, Unguarded};
 pub use exact_game_session::{core, Entry, Reader, Renderer, Unread, KEPT};
 use exact_game_session::{refusal, Origin, Refusal, CAP};
 pub use exact_game_session::{DeliverySeed, Seed};
 pub use exact_gpu_device::Capabilities;
-use exact_gpu_device::{Command, Frame};
+use exact_gpu_device::Frame;
 
 pub trait WebGame: Game {
     fn producers(renderer: &mut Renderer);
@@ -47,15 +49,6 @@ pub trait WebGame: Game {
 type DeferredApply =
     fn(&mut exact_game_session::Session<()>, Box<dyn std::any::Any>) -> Result<(), Refusal>;
 type Deferred = Box<dyn FnOnce(&mut exact_game_session::Session<()>) -> Result<(), Refusal>>;
-enum QueuedKind {
-    Input(InputEvent),
-    Deferred(Deferred),
-}
-struct Queued {
-    at_ms: f64,
-    kind: QueuedKind,
-}
-
 pub struct Session {
     pub bytes: Vec<u8>,
     pub output: Vec<u8>,
@@ -67,10 +60,10 @@ pub struct Session {
     refusal: Vec<u8>,
     session: exact_game_session::Session<()>,
     inspect: fn(&Sim) -> String,
-    arena: u32,
-    staged: bool,
+    frame: k::WebFrame,
     pending_stamp: [u64; 1],
-    queued: Vec<Queued>,
+    queued: Vec<k::WebItem>,
+    loans: Vec<Option<(Vec<u8>, Option<Deferred>)>>,
     clamped: u64,
 }
 
@@ -95,10 +88,10 @@ impl Session {
             refusal: vec![],
             session: exact_game_session::Session::new_single(generation, identity),
             inspect: |_| "{}".into(),
-            arena: 0,
-            staged: false,
+            frame: Default::default(),
             pending_stamp: [f64::NAN.to_bits()],
             queued: vec![],
+            loans: vec![],
             clamped: 0,
         }
     }
@@ -130,76 +123,89 @@ impl Session {
     }
 
     fn defer(&mut self, at_ms: f64, apply: Deferred) {
-        self.queued.push(Queued {
+        self.queue(
             at_ms,
-            kind: QueuedKind::Deferred(apply),
-        });
-        self.session.wake();
+            Default::default(),
+            Default::default(),
+            vec![],
+            Some(apply),
+        );
     }
 
-    fn deliver_item(&mut self, kind: QueuedKind) -> Result<(), Refusal> {
-        let next = self.session.next_tick();
-        match (
-            k::gw_delivery(matches!(&kind, QueuedKind::Deferred(_)), next.is_some()).unwrap(),
-            kind,
-        ) {
-            (0, QueuedKind::Input(event)) => self.session.input(event),
-            (1, QueuedKind::Input(mut event)) => {
-                event.at = next.unwrap();
-                self.session.input(event)
-            }
-            (2, QueuedKind::Deferred(apply)) => apply(&mut self.session),
-            _ => unreachable!(),
-        }
+    fn queue(
+        &mut self,
+        stamp: f64,
+        event: k::WebEvent,
+        device: k::WebDevice,
+        bytes: Vec<u8>,
+        callback: Option<Deferred>,
+    ) {
+        self.queued.push(Default::default());
+        let slot = k::gw_enqueue(
+            &mut self.queued,
+            stamp.to_bits(),
+            &event,
+            &device,
+            callback.is_some(),
+        )
+        .unwrap();
+        assert_eq!(slot as usize, self.loans.len());
+        self.loans.push(Some((bytes, callback)));
+        self.session.wake();
     }
 
     fn drive(&mut self, ticks: u32, began: u64) -> Result<u64, Refusal> {
         let hz = self.session.clock().hz();
-        u32::try_from(k::gw_extent(self.queued.len() as u64, 0).unwrap())
-            .map_err(|_| refusal::alloc_failed())?;
-        let times: Vec<_> = self.queued.iter().map(|q| q.at_ms.to_bits()).collect();
-        let mut order = vec![0; times.len()];
-        k::gw_order(&times, &mut order).unwrap();
-        let mut slots: Vec<_> = std::mem::take(&mut self.queued)
-            .into_iter()
-            .map(Some)
-            .collect();
-        let mut state = [0, 0, self.clamped];
+        let mut rows = std::mem::take(&mut self.queued);
+        let mut slots = std::mem::take(&mut self.loans);
+        let mut order = vec![0; rows.len()];
+        k::gw_prepare(&rows, &mut vec![0; rows.len()], &mut order).unwrap();
+        let mut state = k::WebDrive {
+            clamps: self.clamped,
+            ..Default::default()
+        };
         let mut ack = 0;
         let mut failure = None;
         let result = loop {
-            let item = order.get(state[1] as usize).copied();
-            let stamp = item.map_or(0, |i| times[i as usize]);
+            let next = self.session.next_tick();
             let paused = self.session.sim().is_some_and(Sim::is_paused);
-            ack = k::gw_dispatch(
+            ack = k::gw_drive(
+                &mut rows,
+                &order,
                 &mut state,
                 ticks,
                 hz,
                 began,
-                stamp,
-                item.is_some(),
                 paused,
+                next.is_some(),
+                next.map_or(0, |t| t.0),
                 ack,
             )
             .unwrap();
+            let i = state.current as usize;
             let done = match ack {
-                0 => break Ok(state[0]),
+                0 => break Ok(state.ran),
                 3 => break Err(failure.unwrap()),
-                1 => self.deliver_item(slots[item.unwrap() as usize].take().unwrap().kind),
                 2 => self.session.advance(1),
+                1 => self
+                    .session
+                    .input(event::project(rows[i].event, &slots[i].take().unwrap().0)),
+                4 => (slots[i].take().unwrap().1.unwrap())(&mut self.session),
                 _ => unreachable!(),
             };
             if let Err(why) = done {
                 failure = Some(why);
                 ack = 3;
+            } else if ack != 2 {
+                ack = 1;
             }
         };
-        self.clamped = state[2];
-        self.queued.extend(
-            order[state[1] as usize..]
-                .iter()
-                .map(|&i| slots[i as usize].take().unwrap()),
-        );
+        self.clamped = state.clamps;
+        self.queued.resize(rows.len(), Default::default());
+        let n = k::gw_suffix(&rows, &mut order, state.consumed, &mut self.queued).unwrap() as usize;
+        self.queued.truncate(n);
+        self.loans
+            .extend(order[..n].iter().map(|&i| slots[i as usize].take()));
         result
     }
 
@@ -214,14 +220,20 @@ impl Session {
         }
         if mask & 2 != 0 {
             self.queued.clear();
+            self.loans.clear();
         }
     }
 
     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
     pub fn looks<A: core::authoring::Authored>(&mut self, description: u64) -> u32 {
-        let done = core::LookPart::decode(&self.bytes)
-            .map_err(refusal::decode_error)
-            .and_then(|part| self.session.install_look_part::<A>(description, &part));
+        let result = k::gw_look(&self.bytes).unwrap();
+        let done = if result == 0 {
+            core::LookPart::decode(&self.bytes)
+        } else {
+            Err(event::error(result as u32, (result >> 32) as usize, 0))
+        }
+        .map_err(refusal::decode_error)
+        .and_then(|part| self.session.install_look_part::<A>(description, &part));
         self.code(done)
     }
 
@@ -405,18 +417,24 @@ impl Session {
                 1 => stamp = self.take_stamp(),
                 2 => done = self.session.healthy(),
                 3 => {
-                    done = data::decode::<InputEvent>(&self.bytes)
+                    done = event::decode(&self.bytes)
                         .map(|value| event = Some(value))
                         .map_err(|e| refusal::bad_input(refusal::decode_error(e)))
                 }
                 4 => {
-                    self.queued.push(Queued {
-                        at_ms: stamp.unwrap(),
-                        kind: QueuedKind::Input(event.take().unwrap()),
-                    });
-                    self.session.wake();
+                    self.queue(
+                        stamp.unwrap(),
+                        event.take().unwrap(),
+                        Default::default(),
+                        self.bytes.clone(),
+                        None,
+                    );
                 }
-                5 => done = self.session.input(event.take().unwrap()),
+                5 => {
+                    done = self
+                        .session
+                        .input(event::project(event.take().unwrap(), &self.bytes))
+                }
                 6 => return self.code(done),
                 _ => unreachable!(),
             }
@@ -559,66 +577,21 @@ impl Session {
 
     #[doc(hidden)]
     pub fn encode_checked(&mut self, frame: Frame, live: bool) -> Result<(), Refusal> {
-        use Command::*;
-        let checked = |n: usize| {
-            u32::try_from(k::gw_extent(n as u64, 0).unwrap()).map_err(|_| refusal::alloc_failed())
-        };
-        checked(frame.commands.len())?;
-        self.arena = checked(frame.bytes.len())?;
-        let tags: Vec<u8> = frame
-            .commands
-            .iter()
-            .map(|cmd| match cmd {
-                CreateBuffer { .. } => 0,
-                CreateTexture { .. } => 1,
-                CreateTextureView { .. } => 2,
-                CreateSampler { .. } => 3,
-                CreateShaderModule { .. } => 4,
-                CreateBindGroupLayout { .. } => 5,
-                CreateBindGroup { .. } => 6,
-                CreatePipelineLayout { .. } => 7,
-                CreateRenderPipeline { .. } => 8,
-                Destroy { .. } => 9,
-                WriteBuffer { .. } => 10,
-                WriteTexture { .. } => 11,
-                BeginRenderPass { .. } => 12,
-                SetPipeline { .. } => 13,
-                SetBindGroup { .. } => 14,
-                SetVertexBuffer { .. } => 15,
-                SetIndexBuffer { .. } => 16,
-                SetViewport { .. } => 17,
-                SetScissor { .. } => 18,
-                Draw { .. } => 19,
-                DrawIndexed { .. } => 20,
-                DrawIndirect { .. } => 21,
-                DrawIndexedIndirect { .. } => 22,
-                EndRenderPass { .. } => 23,
-                ReadTexture { .. } => 24,
-                Present { .. } => 25,
-                CreateMipTexture { .. } => 26,
-                WriteTextureMip { .. } => 27,
-                #[cfg(not(target_arch = "wasm32"))]
-                CreateBakedShaderModule { .. } => 28,
-                SetBlendConstant { .. } => 29,
-                CopyTexture { .. } => 30,
-                CreateComputePipeline { .. } => 31,
-                BeginComputePass { .. } => 32,
-                SetComputePipeline { .. } => 33,
-                SetComputeBindGroup { .. } => 34,
-                DispatchWorkgroups { .. } => 35,
-                DispatchWorkgroupsIndirect { .. } => 36,
-                EndComputePass { .. } => 37,
-                ReadBuffer { .. } => 38,
-                CreateTextureViewMip { .. } => 39,
-                CreateAnisotropicSampler { .. } => 40,
-            })
-            .collect();
-        self.staged = k::gw_stage(&tags).unwrap();
-        if live {
-            frame.encode_live(&mut self.output);
-        } else {
-            self.output = exact_gpu_device::encode(&frame);
+        let mut words = frame::project(&frame);
+        let room = words
+            .len()
+            .checked_mul(8)
+            .and_then(|n| n.checked_add(32))
+            .ok_or_else(refusal::alloc_failed)?;
+        let mut bytes = vec![0; room];
+        let result = k::gw_encode(&mut words, &mut bytes, live, cfg!(target_arch = "wasm32"))
+            .map_err(|_| refusal::alloc_failed())?;
+        if result.length == u32::MAX {
+            return Err(refusal::alloc_failed());
         }
+        bytes.truncate(result.length as usize);
+        self.output = bytes;
+        self.frame = result;
         Ok(())
     }
 
@@ -751,11 +724,11 @@ impl Session {
     }
     #[inline]
     pub fn arena_len(&self) -> u32 {
-        self.arena
+        self.frame.arena
     }
     #[inline]
     pub fn staged(&self) -> u32 {
-        self.staged as u32
+        self.frame.staged
     }
 }
 

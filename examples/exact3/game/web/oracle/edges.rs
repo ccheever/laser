@@ -96,6 +96,10 @@ fn main() {
         let code = bridge.omit(&mut s);
         println!("omit {payload:?} {code} {:?} {:?}", s.code, s.message);
     }
+    for b in [vec![],vec![0;20]] {
+        s.bytes=b;
+        let _=s.looks::<()>(0);
+    }
     // The Rust print entry panics only after render has returned a refusal.
     std::panic::set_hook(Box::new(|_| {}));
     let result =

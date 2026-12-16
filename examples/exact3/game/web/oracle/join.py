@@ -1,11 +1,21 @@
 """Select intact dependency declarations for the portable single-file build."""
 from pathlib import Path
+import re
 def joined():
     sections=[]
     for path in Path('sources.order').read_text().split():
         src=Path(path).read_text()
-        if path=="vendor/gpu/schema.lsrk":
-            src=src[src.index('const gd_Command:'):src.index('const gd_Frame:')]
+        if path=="vendor/gpu/wire.lsrk":
+            # The two dependencies both have private gd_utf8 helpers.
+            src=(src[:src.index("fn gd_range")]+src[src.index("pub fn gd_encode"):src.index("pub fn gd_example(")])
+            src=src.replace("gd_utf8(", "gpu_utf8(")
+        if path=="vendor/base/checksum.lsrk":
+            src=src[:src.index("return h")+8]
+        if path=="vendor/core/look_rows.lsrk":
+            src=(src[src.index("record GcLookPart:"):src.index("// The checksum excludes")]+
+                 src[src.index("@export_abi\npub fn gc_look_part_decode"):src.index("// Keep the first match")])
+        if not path.startswith('vendor/'):
+            src=re.sub(r'^from "rows.lsrk" import .*\n','',src,flags=re.M)
         if path=="vendor/base/text.lsrk":
             # Snapshot 006. The two character predicates use the shared
             # Unicode 18 page and property tables, not case mappings.
@@ -24,7 +34,7 @@ def joined():
         if path=='vendor/data/text.lsrk':
             src=src[:src.index('fn gd_digits')]+src[src.index('fn gd_copy'):src.index('@export_abi\npub fn gd_text')]
         if path.startswith('vendor/core/wire'):
-            src=src[:src.index('record GcEventsReader')]
+            src=src[:src.index('fn gc_events_result')]
         sections.append(src)
     return '\n'.join(sections)
 if __name__=='__main__':
