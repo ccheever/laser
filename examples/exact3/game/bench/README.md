@@ -45,11 +45,16 @@ six alternating timing pairs and `bench.csv`. Review those files before
 refreshing the [evidence](evidence.json) and [samples](oracle/bench.csv)
 in this directory. Neither command updates the checkout.
 
-For an independent sweep from this directory run
-`kmutate FILE.lsrk --root . --jobs 3 --timeout 40 --run 'python3 -B oracle/mutate.py'`
-for each top-level implementation file.
-The mutation runner joins the copied sources and checks the entire
-committed vector set for that build. See [research](research.md).
+The check verifies [sample hashes](oracle/samples.json) against the
+compiler, source, vendor and replay inputs. Historical samples retain
+their original pins. The evidence distinguishes them from samples with
+the current input digest. Sweep only a changed implementation or vector.
+
+For a new sweep use `kmutate FILE.lsrk --root . --max 40 --jobs 2`
+with the affected groups as the fast command and
+`--run 'python3 -B oracle/mutate.py'` for the complete vector replay.
+Run it in this directory. The normal checkout checks the input hashes
+separately, outside the faulted copy.
 
 The [audit response](AUDIT-RESPONSE.md) maps the findings to their tests.
 The original integration counts exclude supplemental tests. A separate
@@ -61,7 +66,7 @@ Clock samples are nonnegative integer nanoseconds converted to f64. The
 direct fold also tests both orders of signed zeros by bit pattern. No
 computed NaN is part of the timing oracle.
 
-The harness and replay contain 1050 lines, the adapter contains
+The harness and replay contain 1119 lines, the adapter contains
 360 lines and the launcher adds 14 lines. Counts use `wc -l` for Rust,
 K, Python and JavaScript under `oracle/` and `oracle/adapter/`. They
 exclude generated bindings, vectors, TSV files and other build output.

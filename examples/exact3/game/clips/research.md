@@ -1,6 +1,6 @@
 # clips experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation must make a replay group fail. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -143,6 +143,12 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+[Input hashes](oracle/samples.json) record each sample's revision, compiler,
+source, raw TSV and complete set of replay inputs. The check validates
+the current checkout digest and distinguishes earlier inputs. The targeted
+edits run with two workers. A clean control must return zero. A mutant
+must return the index of a failing group or fail a named three-arm test.
+A compiler error alone cannot count as a targeted refusal.
 
 ## Typed clips and playback
 
@@ -173,6 +179,21 @@ The runtime early-return probes include the calls inserted into travel.
 The ABI still borrows u32-length pools. A segmented native resource
 larger than one such pool and the generic Contents codec remain open.
 The clips/indexed provider remains separate from the resident reader.
+
+## Independent audit controls
+
+An antipodal pair with unit weights yields a negative zero in each
+of the last three lanes. Testing the sign with a numeric comparison
+changes all three words. The long packed input uses a stride of seven
+ticks and value i for key i. The K replay specializes the same request
+loop for an indexed word generator. Native and Wasm also call the public
+ABI with all 4,200,000 words and eight positions. Both audit edits failed
+the corresponding K groups in separate three-arm runs.
+
+The integrated gate checks the actual transformed files, then tests a
+second copy containing the original internal readers. It also requires
+the named cursor probe to reach gcx_interpolate and fail when that binding
+returns early. Public curves calls cannot satisfy this condition.
 
 ## Recorded run
 
@@ -220,5 +241,6 @@ and a load-and-continue check, passed.
 The 99 active clips tests and 22 active guide tests pass through the
 same adapter. Rung 3 applies to curves, interpolation and the handwritten
 solver methods only. The other clips files still have Rust bodies in
-this build. The two additional dependency failures keep the command
-exit status at 101.
+this build. Both additional dependency failures are compared with the
+same tests on untouched Rust. Their Cargo codes remain in the evidence.
+They do not hide a changed failure or an adapter regression.

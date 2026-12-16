@@ -1,6 +1,6 @@
 # bench experiment
 
-The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation counts only when a parity test fails. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
+The initial differential uses unmodified release Rust, fixed fixture values and an LCG seeded in oracle/vectors.rs. Each test reads a length-delimited or fixed-width byte stream. A targeted mutation must make a replay group fail. The host supplied a compatible SDK for this run. The build uses the system archiver with rcs.
 
 ## Measurement rule
 
@@ -83,6 +83,12 @@ records the reason for each unchanged result.
 
 [Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
 Unchanged sources retain their original mutation samples.
+[Input hashes](oracle/samples.json) record each sample's revision, compiler,
+source, raw TSV and complete set of replay inputs. The check validates
+the current checkout digest and distinguishes earlier inputs. The targeted
+edits run with two workers. A clean control must return zero. A mutant
+must return the index of a failing group or fail a named three-arm test.
+A compiler error alone cannot count as a targeted refusal.
 
 ## Typed journal and float comparisons
 
