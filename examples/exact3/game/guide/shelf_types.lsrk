@@ -1,0 +1,16 @@
+pub record ShelfBody:
+	kind:u32
+	x:f32
+	y:f32
+	half_x:f32
+	half_y:f32
+
+pub record ShelfLayout:
+	paddle:u32
+	first_box:u32
+	x:f32
+	touches:u32
+
+pub record ShelfContact:
+	touches:u32
+	overflow:u32

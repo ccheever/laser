@@ -1,0 +1,35 @@
+pub fn test_shelf_layout() -> bool:
+	var bodies:FixedArray[ShelfBody,5]=fixed_new()
+	let layout=shelf_layout(edit rows:bodies.as_mut_slice())
+	if layout.paddle!=1 or layout.first_box!=2 or layout.x!=-3.0 or layout.touches!=0: return false
+	let a=bodies[0]
+	let b=bodies[1]
+	if a.kind!=1 or a.x!=0.0 or a.y!=-0.5 or a.half_x!=10.0 or a.half_y!=0.5: return false
+	if b.kind!=2 or b.x!=-3.0 or b.y!=0.3 or b.half_x!=0.3 or b.half_y!=0.3: return false
+	for i in 2..<5:
+		let d=bodies[i]
+		if d.kind!=3 or d.x!=0.0 or d.half_x!=0.5 or d.half_y!=0.5: return false
+	return bodies[2].y==0.5 and bodies[3].y==1.5 and bodies[4].y==2.5
+
+pub fn test_shelf_contacts() -> bool:
+	let empty=shelf_contacts(touches:10,phases:b"",checked:true)
+	if empty.touches!=10 or empty.overflow!=0: return false
+	let none=shelf_contacts(touches:14,phases:b"\x00\x00",checked:false)
+	if none.touches!=14 or none.overflow!=0: return false
+	let one=shelf_contacts(touches:6,phases:b"\x00\x01\x01",checked:true)
+	if one.touches!=7 or one.overflow!=0: return false
+	let wrap=shelf_contacts(touches:0xffffffff,phases:b"\x01",checked:false)
+	if wrap.touches!=0 or wrap.overflow!=0: return false
+	let panic=shelf_contacts(touches:0xffffffff,phases:b"\x00\x01",checked:true)
+	return panic.touches==0xffffffff and panic.overflow==1
+
+pub fn test_shelf_sleep() -> bool:
+	var v:FixedArray[u32,3]=fixed_new()
+	if shelf_sleep(flags:v.as_slice(),present:b"\x01\x00\x00",mask:4)!=0: return false
+	if shelf_sleep(flags:v.as_slice(),present:b"\x00\x01\x01",mask:4)!=2: return false
+	v[0]=6
+	v[1]=4
+	v[2]=2
+	if shelf_sleep(flags:v.as_slice(),present:b"\x01\x01\x01",mask:4)!=0: return false
+	v[2]=5
+	return shelf_sleep(flags:v.as_slice(),present:b"\x01\x01\x01",mask:4)==1

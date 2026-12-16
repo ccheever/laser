@@ -58,5 +58,19 @@
       "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
     },
     "table": "oracle/scene.tsv"
+  },
+  "shelf.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "oracle/shelf.lsrk": "5c773f3d1b3bb9dda7e0ac3524e18706dea73cc82443706dc10396d1ca44f6f5",
+      "oracle/shelf.tsv": "6fd74841bb182d343616383cb04af7966b054628c68c3f53096e39662fd088a1",
+      "oracle/shelf_fast.py": "bfc1d37a1cb51ece796a19ce21ac0f0e0e0de6dbfc7b363eed4ce7b850723cd5",
+      "physics.lsrk": "a4e0982351a1fb15e0aa6b0cddaaaf170a36f659edd4b5d7addf74c164645cd7",
+      "shelf.lsrk": "4c5c19aa8f6c3da03849df07204fbf7d88b47b620ecbb0476b7a51ad8fa206a4",
+      "shelf_types.lsrk": "34d1b3f5b2e19a9ab6f0739ab1f2f234fcb1288d31c096eff9afded7570d556a",
+      "vendor/game-data/SNAPSHOT": "147bd5c90acfff408ed5872473d933d216898e8e8bedc224ea6881418a67909f",
+      "vendor/game-data/text.lsrk": "41528782d51ba4478a9e44c89a5b613f5c87d2e01a0e2eaf6a5c9fd17a441deb"
+    },
+    "table": "oracle/shelf.tsv"
   }
 }

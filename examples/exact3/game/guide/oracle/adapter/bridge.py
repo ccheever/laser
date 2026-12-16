@@ -181,23 +181,29 @@ def adapt(source,dst,replace):
     s=s.replace('half: Vec3::new(x, y, 0.5)','half: Vec3::new(x,y,k::guide_half_depth().unwrap())')
     i=s.index('        let floor =')
     j=s.index('        w.insert_resource(shelf);',i)
-    s=s[:i]+'''        let mut bodies=vec![];
-        for i in 0..5 {
-            let mut args=[0.;4];
-            let motion=match k::guide_body(i,&mut args).unwrap(){1=>Motion::Static,2=>Motion::Kinematic,3=>Motion::Dynamic,_=>unreachable!()};
-            bodies.push(physics::spawn_body(w,BodyDef::new(motion,at(args[0],args[1])),&[block(args[2],args[3])]).unwrap());
-        }
-        let mut p=[0.;4];k::guide_body(1,&mut p).unwrap();
-        let shelf=Shelf{paddle:bodies[1],boxes:bodies[2..].try_into().unwrap(),paddle_x:p[0],touches:0,seen:None};
+    s=s[:i]+'''        let mut rows=[k::ShelfBody::default();5];
+        let layout=k::shelf_layout(&mut rows).unwrap();
+        let bodies=rows.map(|b| {
+            let motion=match b.kind {1=>Motion::Static,2=>Motion::Kinematic,3=>Motion::Dynamic,_=>unreachable!()};
+            physics::spawn_body(w,BodyDef::new(motion,at(b.x,b.y)),&[block(b.half_x,b.half_y)]).unwrap()
+        });
+        let shelf=Shelf{paddle:bodies[layout.paddle as usize],boxes:bodies[layout.first_box as usize..].try_into().unwrap(),paddle_x:layout.x,touches:layout.touches,seen:None};
 '''+s[j:]
     s=s.replace('if player.held("push") {','let mut p=[0.;6];let op=k::guide_motion(shelf.paddle_x,player.held("push"),player.pressed("hop"),&mut p).unwrap();if op&2!=0 {')
     s=s.replace('shelf.paddle_x += 0.02;', 'shelf.paddle_x=p[0];').replace('at(shelf.paddle_x, 0.3)','at(p[0],p[1])')
     s=s.replace('if player.pressed("hop") {','if op&4!=0 {').replace('Vec2::new(0., 4.)','Vec2::new(0.,p[2])')
-    s=s.replace('shelf.touches += u32::from(began);','shelf.touches=k::guide_shelf(shelf.touches,began).unwrap();')
+    a=s.index('    let began = contacts.')
+    b=s.index('    // Queries',a)
+    s=s[:a]+'''    let phases:Vec<u8>=contacts.0.iter().map(|c|u8::from(c.phase==physics::Phase::Began)).collect();
+    let next=k::shelf_contacts(shelf.touches,&phases,cfg!(port_checked)).unwrap();
+    if next.overflow!=0 {panic!("attempt to add with overflow");}
+    shelf.touches=next.touches;
+'''+s[b:]
     s=s.replace('Vec3::new(-6., 0.2, 0.)','Vec3::new(p[3],p[4],0.)').replace('Vec3::X, 12., filter','Vec3::X,p[5],filter')
     s=s.replace('if *w.resource::<Shelf>() != shelf {','let old=*w.resource::<Shelf>(); if k::guide_publish(old.paddle_x,shelf.paddle_x,old.touches,shelf.touches,old.seen==shelf.seen).unwrap() {')
-    s=replace(s,'pub fn asleep(','''let f=|e| w.get::<physics::Velocity2D>(e).unwrap().flags as u32;
-      let [a,b,c]=w.resource::<Shelf>().boxes;
-      k::guide_asleep(f(a),f(b),f(c),physics::FLAG_ASLEEP as u32).unwrap()''')
+    s=replace(s,'pub fn asleep(','''let flags=w.resource::<Shelf>().boxes.map(|e|w.get::<physics::Velocity2D>(e).map(|v|v.flags as u32));
+    match k::shelf_sleep(&flags.map(|v|v.unwrap_or_default()),&flags.map(|v|u8::from(v.is_some())),physics::FLAG_ASLEEP as u32).unwrap(){
+        0=>false,1=>true,2=>panic!("called Option::unwrap() on a None value"),_=>unreachable!()
+    }''')
     for i,n in enumerate([90,150,120]):s=s.replace(f'.step({n});',f'.step(k::guide_trial({i}).unwrap() as _);')
     (dst/'solver.rs').write_text(s)

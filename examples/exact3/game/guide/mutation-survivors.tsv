@@ -1,0 +1,6 @@
+file	line	was	became	reason
+scene.lsrk	19	>	>=	Only zero differs. Guide rejects zero via guide_valid before allocating the placement slice. Direct out-of-contract calls would differ.
+scene.lsrk	44	<=	<	Private helper receives only prefix, label and suffix offsets. The largest starting offset is 60, below 96.
+scene.lsrk	45	<=	<	The longest prefix plus label plus matching suffix ends before 96. A write never consumes the last byte.
+scene.lsrk	45	-	+	Each write fits the remaining space and the actual 96-byte buffer plus its small offset cannot overflow. The guard stays true on every reachable call.
+scene.lsrk	57	issue==0	true	The first prefix is completely overwritten for errors 1 and 2. Both final messages are longer and start at offset zero.

@@ -29,8 +29,8 @@ bytes. A run through a partial file establishes only the indicated operations.
 | SECTIONS, check_examples | guide_section, guide_check, guide_diagnostic | K returns exact error bytes. Rust provides UTF-8 slices |
 | physics.Shelf, list, ShelfGame.registration | No K registry | World owns paddle, boxes, paddle_x, touches, seen |
 | physics.limits, at, block | guide_limits, guide_pose, guide_half_depth | Rust builds solver types |
-| physics.ShelfGame.setup, tick, shelf_tick | guide_body, guide_motion, guide_shelf, guide_publish | Solver owns colliders, impulses, contacts and ray queries |
-| physics.asleep, press, check_the_shelf | guide_asleep, guide_trial | Sim owns input, save, fork and checks |
+| physics.ShelfGame.setup, tick, shelf_tick | shelf_layout, guide_motion, shelf_contacts, guide_publish | Solver owns colliders, impulses, contacts and ray queries |
+| physics.asleep, press, check_the_shelf | shelf_sleep, guide_trial | Sim owns input, save, fork and checks |
 | physics.spatial | Documentation | Rust doctests |
 
 ## Reproduction
@@ -43,8 +43,8 @@ compiler and offline locked Cargo. Intermediates stay in the target tree.
 
 ## Adapter audit
 
-The harness contains 229 Rust lines and 316 Python and JavaScript lines.
-The adapter contains 4 Rust lines and 430 Python lines, including staged
+The harness contains 280 Rust lines and 396 Python and JavaScript lines.
+The adapter contains 4 Rust lines and 436 Python lines, including staged
 Rust snippets. Counts exclude generated bindings and staged copies.
 
 The check recompiles every entry with the original Rust answer using

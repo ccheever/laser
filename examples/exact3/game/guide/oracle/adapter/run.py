@@ -37,7 +37,7 @@ def rust(*args,pkgs=(),cwd=source):
     for d in sorted(dirs):options+=['-L','dependency='+str(d)]
     for depname in sorted(pkgs):
         if depname in libs: options+=['--extern',depname+'='+libs[depname]]
-    call('rustc','--edition=2021',*args,*options,cwd=cwd)
+    call('rustc','--edition=2021','-C','overflow-checks=yes','--cfg','port_checked',*args,*options,cwd=cwd)
 def packages(folder):
     return set(x.replace('-','_') for x in re.findall(r'^([a-z][a-z0-9-]*)(?:\.workspace)?\s*=',(folder/'Cargo.toml').read_text(),re.M))
 klib=out/'libk.rlib'

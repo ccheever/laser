@@ -33,10 +33,13 @@ def run(*args, cwd=None):
         raise SystemExit(result.returncode)
     return result.stdout
 
-units=['scene']
+units=['scene','shelf']
+(out/'shelf_types.lsrk').write_bytes(P('shelf_types.lsrk').read_bytes())
 (out/'fields.lsrk').write_bytes(P('fields.lsrk').read_bytes())
 files = [unit+'.lsrk' for unit in units]+P('order').read_text().split()
-src = '\n'.join(P(p).read_text() for p in files)
+parts=[P(p).read_text() for p in files]
+src='\n'.join([part.split('\n',1)[0] for part in parts[:len(units)]]+
+              [part.split('\n',1)[1] for part in parts[:len(units)]]+parts[len(units):])
 k = out / (name+'.lsrk')
 k.write_text(src)
 extra=''.join(P('oracle/'+unit+'.lsrk').read_text() for unit in units)
@@ -107,7 +110,9 @@ evidence['replay']=replay()
 if P('oracle/grammar.rs').is_file():
     evidence['generated_cases']=int(run('python3','oracle/grammar.py',art))
     assert evidence['generated_cases']==1000000
-evidence['edge_refusals']=json.loads(run('python3','oracle/edges.py'))
+evidence['edge_refusals']=json.loads(P('oracle/edges.json').read_text())
+evidence['profiles']=run('python3','oracle/overflow.py').splitlines()
+assert len(evidence['profiles'])==4
 evidence['refused']=[]
 for pair in P('oracle/faults').read_text().splitlines():
     before,after=pair.split(' => ')
@@ -130,6 +135,8 @@ if mode not in ('cached','record'):
     print(run('python3','oracle/adapter/run.py',art))
     evidence['doctests']=int(run('python3','oracle/adapter/docs.py',art))
     assert evidence['doctests']==8
+    evidence['input_edges']=int(run('python3','oracle/extra.py',art))
+    assert evidence['input_edges']==40
     evidence['controls']=json.loads((out/'controls.json').read_text())
     evidence['adapter_bypass']='refused'
     evidence['integration']=json.loads((out/'integrated.json').read_text())

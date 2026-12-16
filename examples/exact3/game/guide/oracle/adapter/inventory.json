@@ -235,9 +235,9 @@
   },
   "solver.asleep#0": {
     "calls": [
-      "guide_asleep"
+      "shelf_sleep"
     ],
-    "sha256": "8dda7d516ae5a95dc88243a87f499fadd9b8fa674b81f71aeb029aa705a33a86"
+    "sha256": "822cf22fdab8c6b2e739cf5362247c8decea40563cd634bcfa4b811b18b93802"
   },
   "solver.at#0": {
     "calls": [
@@ -277,17 +277,16 @@
   },
   "solver.setup#0": {
     "calls": [
-      "guide_body",
-      "guide_body"
+      "shelf_layout"
     ],
-    "sha256": "ae530d501882a748364a1dac61d08e95cfa8da3aa8b21f99639c5156f04c907b"
+    "sha256": "73cdd8860f903d6fc274ae90667a540a11b202142bfb91631207065e0c377cca"
   },
   "solver.shelf_tick#0": {
     "calls": [
       "guide_motion",
-      "guide_shelf",
+      "shelf_contacts",
       "guide_publish"
     ],
-    "sha256": "ae6d46a7917f9516207122d661c537d64a6372978dd407cd75c5f3710dfedb58"
+    "sha256": "c97933899b52d355aabc2fc3baabfd13aba59748fe2fe27a84226d7af30bd23a"
   }
 }

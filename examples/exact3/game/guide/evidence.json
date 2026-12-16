@@ -5,8 +5,8 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 152,
-    "residual": 50
+    "approved": 161,
+    "residual": 51
   },
   "commands": [
     "$LASER build $CARGO_TARGET_DIR/port-guide/guide.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/port-guide/abi --static-lib $CARGO_TARGET_DIR/port-guide/libguide.a",
@@ -19,16 +19,17 @@
     "$CARGO_TARGET_DIR/port-guide/reference",
     "$LASER test $CARGO_TARGET_DIR/port-guide/suite.lsrk --json",
     "python3 oracle/grammar.py $CARGO_TARGET_DIR/port-guide/artifacts.jsonl",
-    "python3 oracle/edges.py",
+    "python3 oracle/overflow.py",
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
     "$LASER test $OUT/bad.lsrk --json",
     "python3 oracle/adapter/run.py $CARGO_TARGET_DIR/port-guide/artifacts.jsonl",
-    "python3 oracle/adapter/docs.py $CARGO_TARGET_DIR/port-guide/artifacts.jsonl"
+    "python3 oracle/adapter/docs.py $CARGO_TARGET_DIR/port-guide/artifacts.jsonl",
+    "python3 oracle/extra.py"
   ],
   "wasm": "guide one native-ABI call in WebAssembly passed",
   "replay": {
-    "passed": 11,
+    "passed": 14,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -45,7 +46,10 @@
       "test_guide_present_order",
       "test_layout",
       "test_spawn",
-      "test_error_text"
+      "test_error_text",
+      "test_shelf_layout",
+      "test_shelf_contacts",
+      "test_shelf_sleep"
     ]
   },
   "generated_cases": 1000000,
@@ -55,6 +59,12 @@
     29,
     52,
     53
+  ],
+  "profiles": [
+    "overflow=yes debug=yes",
+    "overflow=yes debug=no",
+    "overflow=no debug=yes",
+    "overflow=no debug=no"
   ],
   "refused": [
     "index%8 => index%7",
@@ -81,6 +91,11 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "seeded": 40,
       "refused": 30
+    },
+    "shelf.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 40
     }
   },
   "recorded_mutations": "oracle/mutations.tsv",
@@ -153,5 +168,6 @@
     "save-check/migrations.rs": 15,
     "save-check/registration.rs": 6,
     "save-check/report_fields.rs": 3
-  }
+  },
+  "input_edges": 40
 }

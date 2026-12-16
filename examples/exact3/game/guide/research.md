@@ -100,3 +100,25 @@ remaining changes have the following domains.
 
 The old timestamped benchmark still measures only the section status.
 It predates the K error writer. It is not a timing for the full check.
+
+## Shelf
+
+shelf_layout writes the five body requests in order. Rust binds each
+returned handle to the slot selected by K. shelf_contacts consumes phase
+observations and stops at the first began event. On checked overflow
+the caller panics before the ray or a resource write. With wrapping
+enabled the count becomes zero. The four independent rustc profiles
+exercise both the value and caller-visible state after a caught panic.
+shelf_sleep distinguishes an absent velocity from a present awake row.
+It ignores later missing rows once an awake row determines the answer.
+All 40 sampled shelf edits were refused by the fast replay.
+
+
+## Floating inputs
+
+python3 oracle/extra.py compiled a separate optimized caller after
+the full run. It covers 40 tuples, varying signs of zero, infinities,
+NaN, a subnormal and extremes one operand at a time. It compares pose
+coordinates against the linked physics::at. The other scalar checks
+use the original arithmetic expressions, including the pointer divisor.
+The normal harness runs the same supplemental stage with its artifact list.
