@@ -88,6 +88,16 @@ including paged keys. The Rust publisher still owns its typed
 RowKey vector, value judgment and withdrawal callbacks. RunIndex
 indexes the current attempted declarations only.
 
+For src/tests/scope_turns.rs the scope group now uses the native K
+slot, Run and Wake owners. A checkpoint opened from the History pin
+table supplies stale to the sequence decision. A seeded loss of
+stale refuses the shorter sequence. Please supply the transferable
+World and presentation roots for Sim::restore, including the actual
+registered list payloads. GcRootIndex opens a child, with new identity.
+Opening a child and restoring a live Sim have different lifetimes.
+The 20,000-scope probes can see index creation but cannot inspect
+arena slack and final release of the K session allocations.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each

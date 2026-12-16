@@ -61,6 +61,13 @@ def parts(name):
     # Keep the lead's trace driver intact. Compare each word here in
     # every arm, including order, work, refused calls and lifetimes.
     text=(shared/(name+'_test.lsrk')).read_text().replace('pub fn test_gc_','pub fn test_gc_frames_bank_')
+    if name=='roots':
+        import re
+        for file,fn in [('driver','reset_sequence'),('scopes','turn'),('attempt','decide')]:
+            code=(home/(file+'.lsrk')).read_text()
+            body,=re.findall(r'^pub fn gc_frames_'+fn+r'\(.*\n(?:\t.*\n)+',code,re.M)
+            text+='\n'+body
+        text+='\n'+(here/'restore.lsrk').read_text()
     if name=='summary':
         words=(here.parent/'fold.txt').read_text().split()
         raw=b''.join(int(n).to_bytes(8,'little') for n in words)

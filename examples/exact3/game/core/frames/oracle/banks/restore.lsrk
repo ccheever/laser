@@ -1,0 +1,30 @@
+// The same checkpoint serves both attempts. The seeded loss of stale
+// must reject the shorter sequence, leaving the pin and owner intact.
+pub fn test_gc_frames_restore_sequence() -> bool:
+	facets fuel
+	var state=gc_roots_new(9)
+	var pins: FixedArray[u64,8]=fixed_new()
+	var slots: Arena[GcRootSlot]=arena_new(0)
+	var serial: u64=2
+	var c=gc_history_empty()
+	c.history=GcLifetime(stamp: 1)
+	c.store=gc_history_allocate(edit pins: pins.as_mut_slice())
+	let source=gc_history_over(state: c, presentation: GcLifetime(stamp: 2))
+	let id=gc_roots_hold(edit state:, edit slots:, edit pins: pins.as_mut_slice(), source:)
+	for pass in 0..<2:
+		var child=gc_history_vacant()
+		if not gc_roots_live(state:, edit slots:, id:): return false
+		if gc_roots_open(state:, edit slots:, id:, edit pins: pins.as_mut_slice(), edit serial:, edit child:)!=0: return false
+		let reset=gc_frames_reset_sequence(stale: child.stale and pass==0, published: true)
+		var groups: u64=3
+		if reset: groups=0
+		for i in 0..<2:
+			let status=gc_frames_turn(exists: as_u64(i)<groups, fixed: not reset, expected: 7, actual: 7, other_site: false)
+			if status==1: groups+=1
+			else if status!=0: return false
+		if gc_frames_decide(aborted: false, clear: false, turns: 2, groups:)!=pass+1: return false
+		if not gc_roots_child_drop(edit pins: pins.as_mut_slice(), child:): return false
+	if not gc_roots_drop(edit state:, edit slots:, id:): return false
+	if gc_roots_next(edit state:, edit pins: pins.as_mut_slice()).generation!=0: return false
+	if not gc_roots_finish(edit state:, edit slots:): return false
+	return gc_history_refs(pins: pins.as_slice(), h: c.store)==1 and not gc_roots_live(state:, edit slots:, id:)
