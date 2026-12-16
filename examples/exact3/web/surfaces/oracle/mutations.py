@@ -49,7 +49,20 @@ def probe(d,laser,content):
     lines.extend('if(laser_'+name+'(&ok)!=0 || !ok) return 1;' for name in tests)
     (d/'run.c').write_text('\n'.join(lines)+'\nreturn 0;}\n')
     sp.run(['cc','-std=c11',d/'run.c',lib,'-lm','-o',d/'run'],check=True)
-    sp.run([d/'run'],timeout=3600,check=True)
+    # The C replay normally takes milliseconds. Removing the only update
+    # of a loop index can make it spin forever, before laser test starts.
+    try:
+        sp.run([d/'run'],timeout=15,check=True)
+    except sp.TimeoutExpired:
+        import difflib
+        if 'SURFACES_WEB' in os.environ:
+            original=P(os.environ['SURFACES_WEB'])/'surfaces'
+            with (d.parent/'replay-timeouts.log').open('a') as log:
+                for file in sorted(P('.').glob('*.lsrk')):
+                    log.writelines(difflib.unified_diff(
+                        (original/file).read_text().splitlines(True),
+                        file.read_text().splitlines(True),fromfile=file.name,tofile=file.name,n=0))
+        raise
 
 def complete_files():
     with P('coverage.csv').open() as f:
@@ -67,6 +80,7 @@ def campaign(d,mode,requested):
     env=dict(os.environ,SURFACES_WEB=str(P('..').resolve()))
     cmd='./check.sh mutant'
     if env.get('SURFACES_TEST_ENV'): cmd='. "$SURFACES_TEST_ENV" && '+cmd
+    (d/'replay-timeouts.log').unlink(missing_ok=True)
     paths=[]
     for name in sorted(selected):
         file=P(name)
