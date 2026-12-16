@@ -50,7 +50,11 @@ def packets(raw):
         out.update({'body49':supplied(body[:49]),'body10':supplied(body[:10]),'fresh0':supplied(put(body,16,0)),'fresh3':supplied(put(body,16,3)),
             'rolecut':supplied(body[:role2+4]),'keycut':supplied(body[:45+35]),
             'labellen':supplied(body[:45]+(len(body)-45-36+1).to_bytes(4,'little')+body[49:]),
-            'labelutf8':supplied(body[:49]+b'\xff'+body[50:]),'bodytrailing':supplied(body+b'\x00')})
+            'labelutf8':supplied(body[:49]+b'\xff'+body[50:]),'bodytrailing':supplied(body+b'\x00'),
+            # stage two with a root step, which verify_release cannot take
+            'steps':put(raw,88,1),
+            # a 10-byte body that ends the request: no stamp, targets or list
+            'bodyend':put(put(put(put(raw,64,10),72,0),80,0),40,(1<<64)-1)[:at[2]]+body[:10]})
     for tag,req in out.items():
         assert req!=raw, tag
     return out
