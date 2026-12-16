@@ -46,7 +46,7 @@ and emits Rust bindings from those same record definitions. The join order and e
   discard unpublished buffers.
 * K owns shelf placement and eviction, raster request indices, glyph
   positions, palette conversion, frame resource descriptors and pass
-  order. The device implements the requests. Base 006 supplies UTF-8
+  order. The device implements the requests. Base 007 supplies UTF-8
   checking and shared libm functions. The copied device schema supplies
   the descriptor tags.
 * K controls list admission, batch selection, staging limits, uniform

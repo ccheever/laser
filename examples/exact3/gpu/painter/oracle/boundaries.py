@@ -41,7 +41,7 @@ def library(name):
     if name=="audit" or name in m.FAMILIES: return m.read(*m.GEOM)
     if name in m.ENGINE: return m.engine.source()
     if name in ('copies','refusal'): return m.copies.source()
-    if name=='glyph': return m.read('vendor/base/006/text','glyph')
+    if name=='glyph': return m.read('vendor/base/007/text','glyph')
     return m.driver.source()+m.read('list')
 
 def cases(name):

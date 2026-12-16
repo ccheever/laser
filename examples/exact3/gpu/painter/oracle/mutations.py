@@ -59,7 +59,7 @@ def suite(name):
     if name in FAMILIES:
         return geometry(FAMILIES[name])
     if name=='glyph':
-        return read('vendor/base/006/text','glyph','oracle/exgl_replay')+'\n'.join(exgl.generate(stored('exgl')))
+        return read('vendor/base/007/text','glyph','oracle/exgl_replay')+'\n'.join(exgl.generate(stored('exgl')))
     if name in ('copies','refusal'):
         return copies.source()+read('oracle/copy_replay')+'\n'.join(copies.generate(stored('copies')))
     if name in ENGINE:
