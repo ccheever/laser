@@ -134,6 +134,9 @@ for target in ["native64","wasm32"]:
 native()
 item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
+item["stack_builds"]=re.findall(r"^.* strided visits indexed by Rust .*$",out,re.M)
+assert item["stack_builds"]
+print(*item["stack_builds"],sep="\n")
 assert item["matches"]
 print(*item["matches"],sep="\n")
 item,out=run(2,"early-returns",["bash",src/"oracle/rust.sh","skip"])

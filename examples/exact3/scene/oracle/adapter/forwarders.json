@@ -9,7 +9,7 @@
   "native_build.rs": "1a299720f0a5e612605ed73eb1e5df9302ee3e1f2d527d2548e70242849f9e74",
   "src/entry_index.rs": "b892ba13581145b0d27c1ad9adbb3e767454f51334485a813c36a05a95bcddf0",
   "src/pixel_grid.rs": "3d14dee338c6530b24eac2a1056f944a1be6406bb69b742f1166a49c0ac9b0c5",
-  "src/presented_stack.rs": "d3057739d23115ff38ab57a513020d2b04d0a5c8a4628d2bc9b31b596dc3a8e0",
+  "src/presented_stack.rs": "91a7a130133b37bad84127e4b1d119537bba6798f143d66b132b3d61dc30a3eb",
   "src/read.rs": "e95ac611f5dad025481cf2d572b222a22a51265eb2019daff71ade049d0d7a42",
   "src/read_core.rs": "074eea7336b2bf3d786cb85ddfa5f3f1d4f67babf8e952fd5ee6052ec8c90bd1",
   "src/reorder_payload.rs": "3e811153804adb6d790c0d40909cd5519df462b1357938fe8bb0a7959456b5c1",
