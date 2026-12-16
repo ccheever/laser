@@ -125,7 +125,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       if check!=0: return check
       if view.sealed!=1 or view.root==view.original: return 24
       if mode==22:
-        return cs_probe_regions(view:, lease: b, edit entries: right, edit links: lb, edit regions:, cells: payload, ranges: spans, kinds: types, text: bytes, edit summary:, edit output:)
+        return cs_probe_regions(view:, lease: b, edit entries: right, edit links: lb, edit regions:, cells: payload, ranges: spans, edges: items, kinds: types, text: bytes, edit summary:, edit output:)
       let prev=view.root
       if mode>=41 and mode<=64:
         var available=stack.len
@@ -452,7 +452,7 @@ fn cs_probe_region_name(lease: CsAstLease, name, size: u32, ranges: Slice[u32], 
   if n>output.len-size: return 4294967295
   return size+n
 
-fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit regions: Arena[u32], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit regions: Arena[u32], cells: Slice[u64], ranges, edges: Slice[u32], kinds, text: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
   if view.errors!=0: return 34
   var frames: Arena[CsVisitStep]=arena_new(0)
   var visit=cs_expanded_visit(view:, lease:, edit frames:, original: false)
@@ -483,7 +483,7 @@ fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena
       size=cs_probe_region_name(lease:, name: as_u32(cells[value.start]), size:, ranges:, kinds:, text:, edit output:)
       if size>output.len: return 40
       continue
-    if row.tag!=3 and row.tag!=4 and row.tag!=5: return 37
+    if row.tag!=3 and row.tag!=4 and row.tag!=5 and row.tag!=6: return 37
     let tag=as_u32(cells[row.start])
     if tag==0 or tag>regions.len: return 38
     summary[n]=tag
@@ -497,7 +497,21 @@ fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena
     if bytes>output.len-size: return 40
     size+=bytes
     let seq=as_u32(cells[row.start+3])
-    if row.tag==3 or row.tag==5:
+    if row.tag==6:
+      summary[n+2]=ranges[2*seq+1]-ranges[2*seq]
+      var count: u32=0
+      for i in ranges[2*seq]..<ranges[2*seq+1]:
+        let arm=entries.at(edges[i])
+        let body=as_u32(cells[arm.start+1])
+        count+=ranges[2*body+1]-ranges[2*body]
+        let pattern=entries.at(as_u32(cells[arm.start]))
+        if pattern.tag!=0: continue
+        let keys=as_u32(cells[pattern.start+2])
+        for j in ranges[2*keys]..<ranges[2*keys+1]:
+          size=cs_probe_region_name(lease:, name: edges[j], size:, ranges:, kinds:, text:, edit output:)
+          if size>output.len: return 40
+      summary[n+3]=count
+    else if row.tag==3 or row.tag==5:
       var yes=as_u32(cells[row.start+2])
       if row.tag==5:
         let pair=entries.at(yes)
@@ -1718,3 +1732,19 @@ fn test_cs_no_shared_gated_device() -> bool:
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"component App:\n  view:\n    Panel()\ncomponent Panel:\n  resource viewport = exactViewport() as shape Viewport when visible\n  view:\n    text viewport\n"
   return cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())==4
+
+fn test_cs_pattern_arms() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    match tag:\n      Item(x):\n        if x:\n          div\n      Other:\n        div\n"
+  let status=cs_probe_small(src:, mode: 22, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==46 and s[2]==1 and s[3]==2 and s[4]==6 and s[7]==2 and sink.as_slice().eq_at(0,b"tagx#view0x#view0")
+
+fn test_cs_pattern_state() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    match tag:\n      A:\n        div\n      B:\n        div\n      _:\n        Leaf()\ncomponent Leaf:\n  state x = 1\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==0 and s[2]==1060837283

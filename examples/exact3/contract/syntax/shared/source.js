@@ -860,6 +860,19 @@ const regionCases=[
   'component App:\n  view:\n    Block(show=enabled)\ncomponent Block(show: bool):\n  view:\n    if show:\n      Leaf()\n',
   'component App:\n  view:\n    column:\n      if first:\n        Leaf()\n      if second:\n        div\n      else:\n        Leaf()\n',
 ].map(body=>body+leaf)
+for(const body of [
+  'Item(x):\n        if x:\n          Leaf()\n      Other:\n        div',
+  'case Item(a,b):\n        if b:\n          Leaf()\n      case _:\n        div',
+  'Status.Busy:\n        div\n      Status.Done(v):\n        if v:\n          Leaf()',
+  '"large" | "small":\n        Leaf()\n      _:\n        div',
+  'Left(x):\n        Leaf()\n      Right(x):\n        Leaf()\n      _:\n        Leaf()',
+  'Item(_):\n        Leaf()\n      Next(y):\n        match y:\n          some(v):\n            Leaf()\n          none:\n            div',
+  'Item(x):\n        if x:\n          Leaf()\n      _:\n        if x:\n          Leaf()'
+]) {
+  const match='  view:\n    match tag:\n      '+body+'\n'
+  regionCases.push('component App:\n'+match+leaf,
+    'component App:\n  view:\n    Panel(tag=kind, x=outer)\ncomponent Panel(tag: string, x: bool):\n'+match+leaf)
+}
 const regions=execFileSync("./oracle",["regions"],{input:regionCases.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(regions.length,regionCases.length)
 for(const [i,input] of regionCases.entries()) assert.equal(run(input,22),regions[i],input)
@@ -921,6 +934,9 @@ tableCases.push('component App:\n  members "part"\n  view:\n    Panel()\n'+devic
   'component App:\n  state a = 1 persist\n  view:\n    Panel()\n    Panel()\ncomponent Panel:\n  state n = 1 persist\n  view:\n    text n\n')
 tableCases.push('component App:\n  view:\n    Panel()\ncomponent Panel:\n  task timer mount:\n    every(1000, tick)\n  view:\n    div\n',
   'component App:\n  task timer mount:\n    every(1000, tick)\n  view:\n    Panel()\n'+deviceLeaf)
+for(const pattern of ['A(x)', 'A(_, x)', 'A', 'Status.Ok(x)']) {
+  tableCases.push('component App:\n  view:\n    match tag:\n      '+pattern+':\n        Counter(x=x)\n      B(y):\n        Counter(x=y+1)\n      _:\n        Counter(x=n+2)\n'+stateLeaf)
+}
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {

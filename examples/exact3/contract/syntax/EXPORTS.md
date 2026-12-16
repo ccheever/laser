@@ -617,6 +617,9 @@ preserves the original document IDs.
   with #viewN, where N is the instance serial (0 at the root).
   The list and local initializer see the outer bindings. The loop
   key sees the item, and only the some arm sees its pattern name.
+  Multi-arm matches use the same suffix for variant bindings
+  except _. Owner.arm follows the zero-based arm index. An outcome
+  subject still needs a resource map and returns 4.
   The read-only cs_expand_views cannot allocate renamed spellings.
   Files with a route table still need route expansion. Replacing a name
   preserves its reference span. Replacing it with an expression

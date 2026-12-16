@@ -19,6 +19,7 @@ record CsExpandFrame:
   hi: u32
   region: u32
   then_nodes: u32
+  arm: u32
   fill: u32
   kept_args: u32
   provider: u32
@@ -231,7 +232,7 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
   if cs_ast_field(lease:, edit entries:, cells:, node: lease.root, field: 1)!=4294967295: return 4
   let root=entries.at(view.original)
   let list=as_u32(cells[root.start+16])
-  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0, region: 0, then_nodes: CS_V_NONE, fill: CS_V_NONE, kept_args: CS_V_NONE, provider: CS_V_NONE, serial: 0, binder: CS_V_NONE, other: CS_V_NONE, operand: CS_V_NONE, key: CS_V_NONE)
+  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0, region: 0, then_nodes: CS_V_NONE, arm: 0, fill: CS_V_NONE, kept_args: CS_V_NONE, provider: CS_V_NONE, serial: 0, binder: CS_V_NONE, other: CS_V_NONE, operand: CS_V_NONE, key: CS_V_NONE)
   if not recover: frame.serial=CS_V_NONE
   var serial: u32=0
   var env: Arena[CsVBinding]=arena_new(0)
@@ -250,7 +251,7 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
     if frame.next==frame.end:
       if top==0: break
       if frame.element!=CS_V_NONE:
-        let children=cs_v_list(edit work:, edit nodes:, first: frame.first, edit ranges:, edit kinds:, edit edges:)
+        var children=cs_v_list(edit work:, edit nodes:, first: frame.first, edit ranges:, edit kinds:, edit edges:)
         if children==CS_V_NONE: return 2
         let element=entries.at(frame.element)
         if (element.tag==3 or element.tag==5) and frame.then_nodes==CS_V_NONE:
@@ -258,11 +259,32 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
             let outer=stack.at(top-1)
             frame.lo=outer.lo
             frame.hi=outer.hi
+          frame.arm=1
           frame.then_nodes=children
           let otherwise=as_u32(cells[element.start+3])
           frame.next=ranges[2*otherwise]
           frame.end=ranges[2*otherwise+1]
           continue
+        if element.tag==6:
+          let arms=as_u32(cells[element.start+3])
+          let index=ranges[2*arms]+frame.arm
+          let current=entries.at(edges[index])
+          let arm=cs_v_copy(edit work:, edit rows:, edit cells:, source: current, field: 1, value: children, instance: 0)
+          if arm==CS_V_NONE: return 2
+          cells[rows[4*arm+2]]=as_u64(frame.binder)
+          if not cs_v_push(edit work:, edit nodes:, node: arm): return 2
+          if index+1<ranges[2*arms+1]:
+            let outer=stack.at(top-1)
+            frame.lo=outer.lo
+            frame.hi=outer.hi
+            frame.arm=frame.arm+1
+            frame.first=work.count
+            let next=entries.at(edges[index+1])
+            let status=cs_v_pattern(edit work:, edit nodes:, edit entries:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit locals:, edit frame:, arm: next)
+            if status!=0: return status
+            continue
+          children=cs_v_list(edit work:, edit nodes:, first: frame.first-frame.arm, edit ranges:, edit kinds:, edit edges:)
+          if children==CS_V_NONE: return 2
         let status=cs_v_close(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, element:, children:)
         if status!=0: return status
       top-=1
@@ -295,7 +317,7 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
       child.provider=fill.provider
       child.serial=fill.serial
       child.element=CS_V_NONE
-    else if item.tag==0 or item.tag==3 or item.tag==4 or item.tag==5 or item.tag==9 or item.tag==11:
+    else if item.tag==0 or item.tag==3 or item.tag==4 or item.tag==5 or item.tag==6 or item.tag==9 or item.tag==11:
       if frame.depth>=256:
         if not recover: return 4
         if not cs_v_refuse(edit faults:, code: 3, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
@@ -306,13 +328,28 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
         let scope=cs_v_view_scope(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit locals:, edit child:, item:)
         if scope!=0: return scope
         field=2
-      if item.tag==3 or item.tag==4 or item.tag==5:
+      if item.tag==3 or item.tag==4 or item.tag==5 or item.tag==6:
         if not regions.push(frame.instance): return 2
         child.region=regions.len
+        child.arm=0
         child.then_nodes=CS_V_NONE
         field=2
         if item.tag==4: field=5
       seq=as_u32(cells[item.start+field])
+      if item.tag==6:
+        if not recover or cells[item.start+2]!=4294967295: return 4
+        let arms=as_u32(cells[item.start+3])
+        let first=ranges[2*arms]
+        let count=ranges[2*arms+1]-first
+        if count==0 or count>256: return 4
+        var operand=CS_V_NONE
+        let done=cs_v_substitute(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id: as_u32(cells[item.start+1]), edit result: operand)
+        if done!=0: return done
+        child.operand=operand
+        let arm=entries.at(edges[first])
+        let status=cs_v_pattern(edit work:, edit nodes:, edit entries:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit locals:, edit frame: child, arm:)
+        if status!=0: return status
+        seq=as_u32(cells[arm.start+1])
       if item.tag==5:
         let some=entries.at(seq)
         seq=as_u32(cells[some.start+1])
@@ -493,6 +530,9 @@ fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: 
       let done=cs_v_substitute(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, id:, edit result: cond)
       if done!=0: return done
     values[2]=cond
+  else if element.tag==6:
+    values[1]=frame.operand
+    values[2]=CS_V_NONE
   else if element.tag==5:
     let pair=entries.at(as_u32(cells[element.start+2]))
     let some=cs_v_copy(edit work:, edit rows:, edit cells:, source: pair, field: 1, value: frame.then_nodes, instance: 0)
@@ -512,7 +552,7 @@ fn cs_v_close(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: 
   let copy=cs_v_copy(edit work:, edit rows:, edit cells:, source: element, field:, value: children, instance: frame.instance)
   if copy==CS_V_NONE: return 2
   let start=rows[4*copy+2]
-  if element.tag==3 or element.tag==5: cells[start]=as_u64(frame.region)
+  if element.tag==3 or element.tag==5 or element.tag==6: cells[start]=as_u64(frame.region)
   for i in 1..<3: cells[start+i]=as_u64(values[i])
   if not cs_v_push(edit work:, edit nodes:, node: copy): return 2
   return 0
@@ -917,7 +957,7 @@ fn cs_v_target(edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges
   return CS_V_NONE
 
 fn cs_v_action_scope(start: u32) -> CsExpandFrame:
-  return CsExpandFrame(next: 0, end: 0, instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: start, hi: start, region: 0, then_nodes: CS_V_NONE, fill: CS_V_NONE, kept_args: CS_V_NONE, provider: CS_V_NONE, serial: 0, binder: CS_V_NONE, other: CS_V_NONE, operand: CS_V_NONE, key: CS_V_NONE)
+  return CsExpandFrame(next: 0, end: 0, instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: start, hi: start, region: 0, then_nodes: CS_V_NONE, arm: 0, fill: CS_V_NONE, kept_args: CS_V_NONE, provider: CS_V_NONE, serial: 0, binder: CS_V_NONE, other: CS_V_NONE, operand: CS_V_NONE, key: CS_V_NONE)
 
 // The argument remains in the caller's scope. Its leading let takes
 // the call's span. References inside the body keep the callee's spans.
@@ -1130,8 +1170,7 @@ record CsVThunk:
   argument: bool
 
 fn cs_v_wait(edit waiting: Arena[CsVThunk], frame: CsExpandFrame, name, span, expr, instance, serial: u32, argument: bool) -> bool:
-  var arm: u32=0
-  if frame.then_nodes!=CS_V_NONE: arm=1
+  let arm=frame.arm
   return waiting.push(CsVThunk(name:, serial:, expr:, span:, instance:, region: frame.region, arm:, argument:))
 
 fn cs_v_serial(edit text: Slice[u8], mid, serial: u32) -> u32:
@@ -1235,8 +1274,7 @@ fn cs_v_lift(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: A
     let resolved=cs_v_derives(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit locals:, edit plan:, edit faults:, edit waiting:, lease:, component:, scope:, instance:, serial:)
     if resolved!=0: return resolved
     scope.hi=env.len
-  var arm: u32=0
-  if frame.then_nodes!=CS_V_NONE: arm=1
+  let arm=frame.arm
   for i in lo..<hi:
     let binding=entries.at(edges[i])
     let name=as_u32(cells[binding.start])
@@ -1569,4 +1607,40 @@ fn cs_v_device_bind(edit work: CsExpandLengths, edit rows: Slice[u32], edit cell
     if value==CS_V_NONE or not env.push(CsVBinding(name: item.name, value:)): return 2
     bound+=1
   if bound!=count: return 4
+  return 0
+
+// Arm bodies share the subject's outer scope, with a different suffix
+// of bindings for each variant. Keep the wildcard and literal patterns.
+fn cs_v_pattern(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: Arena[CsAstEntry], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit env: Arena[CsVBinding], edit locals: Arena[CsVLocal], edit frame: CsExpandFrame, arm: CsAstEntry) -> u32:
+  let body=as_u32(cells[arm.start+1])
+  frame.next=ranges[2*body]
+  frame.end=ranges[2*body+1]
+  frame.binder=as_u32(cells[arm.start])
+  let pattern=entries.at(frame.binder)
+  if pattern.tag!=0: return 0
+  let list=as_u32(cells[pattern.start+2])
+  let lo=ranges[2*list]
+  let hi=ranges[2*list+1]
+  if lo==hi: return 0
+  if frame.hi!=env.len:
+    let base=env.len
+    for i in frame.lo..<frame.hi:
+      let item=env.at(i)
+      if not env.push(item): return 2
+    frame.lo=base
+  let first=work.count
+  for i in lo..<hi:
+    let name=edges[i]
+    let start=ranges[2*name]
+    var key=name
+    if ranges[2*name+1]-start!=1 or text[start]!=95:
+      key=cs_v_view_binder(edit work:, edit locals:, edit env:, edit rows:, edit cells:, edit ranges:, edit kinds:, name:, serial: frame.serial, span: arm.site)
+      if key==CS_V_NONE: return 2
+    if not cs_v_push(edit work:, edit nodes:, node: key): return 2
+  frame.hi=env.len
+  let keys=cs_v_list(edit work:, edit nodes:, first:, edit ranges:, edit kinds:, edit edges:)
+  if keys==CS_V_NONE: return 2
+  let copy=cs_v_copy(edit work:, edit rows:, edit cells:, source: pattern, field: 2, value: keys, instance: 0)
+  if copy==CS_V_NONE: return 2
+  frame.binder=copy
   return 0

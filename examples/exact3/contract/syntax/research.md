@@ -2907,3 +2907,9 @@ at cs_probe_thunks. Moving the root list checks to cs_probe_root_lists
 kept all comparisons. All 56 tests passed on three engines and both
 release targets certified. All 2524 native responses matched Wasm,
 including 180 instance and thunk tables.
+
+Each multi-arm view uses one region tag. A completed arm stays
+below the next arm's body on the work stack. Its pattern names
+do not enter the next arm. The 58 three-arm tests passed and
+all 2550 native results matched Wasm, including 50 Rust region
+comparisons and 192 instance and thunk tables.

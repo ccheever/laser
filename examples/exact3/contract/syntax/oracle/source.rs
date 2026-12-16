@@ -660,6 +660,19 @@ fn main() {
                                 stack.extend(otherwise.iter().rev());
                                 stack.extend(then.iter().rev());
                             }
+                            Node::MatchArms { tag, subject: Expr::Ident(name, _), arms, .. } => {
+                                let count = arms.iter().map(|arm| arm.body.len()).sum::<usize>();
+                                line.extend([6, *tag, exp.region_instances[tag], arms.len() as u32, count as u32]);
+                                names.push_str(name);
+                                for arm in arms {
+                                    for binding in arm.pattern.bindings() {
+                                        names.push_str(binding);
+                                    }
+                                }
+                                for arm in arms.iter().rev() {
+                                    stack.extend(arm.body.iter().rev());
+                                }
+                            }
                             Node::Match { tag, subject: Expr::Ident(name, _), some, none, .. } => {
                                 line.extend([5, *tag, exp.region_instances[tag], some.1.len() as u32, none.len() as u32]);
                                 names.push_str(name);
