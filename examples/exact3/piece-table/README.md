@@ -28,8 +28,8 @@ publishes only the returned prefix. All ones requests a retry with more space.
 Otherwise the low 32 bits give the length and bit 32 marks a diagnostic.
 A trap discards unpublished work with unknown charge. See LLP 0041.
 
-Reserve 13 u32 words per TOML event. A conservative bound is 13 times
-the larger document length plus 26 words. Decoded bytes need space for
+Reserve 16 u32 words per TOML event. A conservative bound is 16 times
+the larger document length plus 32 words. Decoded bytes need space for
 the larger document. The second parse reuses both buffers after K copies
 keys and string values into the persistent pool.
 
@@ -48,10 +48,17 @@ generator checks both paths on one million tables.
 
 The adapter checks each input length against the u32 ABI. For parsed
 text the initial scratch estimate is capped at 65,536 units. A short
-buffer causes a checked doubling. Each event still needs 13 words.
+buffer causes a checked doubling. Each event still needs 16 words.
 It checks for the raw no-owner byte before decoding an escaped path. K parses
 text itself. The public API returns no floating point values. For TOML
-metadata, NaNs compare unequal and signed zeros compare equal as in Rust. See research.md for remaining TOML differences.
+metadata, NaNs compare unequal and signed zeros compare equal as in Rust. Calendar
+growth reasons use the TOML spelling that Rust converts to a string.
+For typed calendars the date occupies the high 32 bits of the tag word.
+The time and fractional words occupy the payload, in snapshot 007 format.
+For parser errors K uses the shared diagnostic formatter. It finds the
+row from the last complete marker before the error and the first marker
+at or after the error. Unicode trimming and quote removal follow the
+original text, including an empty path or trailing comment.
 
 ## Reproduction
 
@@ -70,7 +77,7 @@ bash check.sh bench
 
 The check matches the files in both vendor/base and vendor/toml against the published
 snapshots under `../base/snapshot` and requires a match to the recorded
-version. This checkout uses 006. The check rebuilds the Rust reference and compares every harvested call
+version. This checkout uses 007. The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
 and writes fresh evidence including the integration exit status to

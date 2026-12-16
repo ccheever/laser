@@ -107,6 +107,10 @@ fn generated() {
                 "[".repeat(i % 12 + 1),
                 "]".repeat(i % 12 + 1)
             ),
+            13 => format!("ceiling={i}\ngrow=[[2,2001-02-03],[2,'2001-02-03']]"),
+            14 => format!("ceiling={i}\ngrow=[[2,12:34:56.0700],[2,'12:34:56.07']]"),
+            15 => format!("ceiling={i}\ngrow=[[2,2000-02-03 20:12:36Z],[2,2000-02-03T20:12:36z]]"),
+            16 => format!("ceiling={i}\ngrow=[[2,2000-02-03T20:12:36-05:30],[2,2000-02-03T20:12:36]]"),
             _ => format!("ceiling={i} # note"),
         };
         let old = format!(
@@ -168,6 +172,16 @@ fn generated() {
                 panic!("{i} op {op} {before:?} {after:?} {message:?} {ret:?} {files:?}: K {status} {:?}, Rust {expected} {bytes:?}",String::from_utf8_lossy(&dst[..n]));
             }
         };
+        let probes=["0x", "01", "1_","0o9","0b2","9999999999999999999999999","18446744073709551615",
+            "1e999","1.0e", "nan.", "2019-02-29","9999-12-12T99:99","[","[false, 0o]", "{x=0x}",
+            "'missing","\"unterminated", "\"\\q\"", "\"\\uD800\"", "\"a\x01b\"", "trueX","?","\r","",
+            "1\nkey=2","1\n[[piece]]\npath=","1\n[broken","1\n# \x03","0.0", "-0.0", "inf", "-inf", "nan", "5e-324"];
+        let bad = probes[i%probes.len()];
+        let pad=[""," ","\t","\u{2009}","\u{00a0}"][i%5];
+        let mut malformed=format!("[[piece]]\npath{pad}={pad}'{path}'\nkey={bad}\n");
+        if i%7==0 {malformed=malformed.replace('\n',"\r\n");}
+        if i%11==0 {malformed+= "[[piece]]\npath='other'\n";}
+        compare(1,"",&malformed,"","",reference::validate(&malformed).map(|_|String::new()));
         let typed: toml::Table = row.parse().unwrap();
         let answer = reference::ceiling(typed.clone());
         assert_eq!(adapter::ceiling(typed), answer, "typed table {i} {row}");
@@ -237,6 +251,7 @@ fn generated() {
             *n += 1;
         }
     }
+    println!("{} TOML diagnostic comparisons matched",counts[2]);
     println!("{} typed ceiling comparisons matched",counts[2]);
     for (label, n) in [
         "is_counted",

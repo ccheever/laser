@@ -10,14 +10,20 @@ A revision first tests retention and retirement, then checks nested transfers,
 combined allowances and splits. It answers the whole query batch before
 releasing the index. Rust owns the interface values needed by consumers.
 
-Shared snapshot 006 supplies UTF-8, radix and decimal operations. The
-TOML reader comes from base/snapshot/006/toml. K copies decoded values
+Shared snapshot 007 supplies UTF-8, radix and decimal operations. The
+TOML reader comes from base/snapshot/007/toml. K copies decoded values
 into persistent nodes before reusing the reader buffers. Fold checks
 compare packed dates and times, normalized signed zero, IEEE binary64
 values and nested tables by key. NaN compares unequal. Local helpers
 implement blank text, path framing, output formatting, pools and ordering.
-The 374,730-byte table and the Rust error seeds are covered. Arbitrary
-TOML syntax errors can have different messages and highlight extents.
+The 374,730-byte table and the Rust error seeds are covered. Snapshot 007
+provides the error location, width and reason. The matching shared
+diagnostic module formats the context. Earlier synthetic offset tests
+now use full reference answers for the same tokens, including malformed
+radices, nested arrays and duplicate keys. The growth parser treats a
+date or time as its normalized string for duplicates and retention.
+Calendar metadata remains typed. Both text and typed paths use the K
+calendar renderer, including for comparisons against quoted reasons.
 No Exact3 workspace dependency was reimplemented.
 
 The batch format escapes control bytes in paths. The Rust adapter replays
