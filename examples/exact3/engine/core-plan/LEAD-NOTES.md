@@ -986,3 +986,27 @@ An empty callback selects 0. For a due queue item use tag 1 with
 the complete index, including zero. Poll refreshes use tag 2.
 Retain pending delivery, capability and door handling in the
 owning group. No changes to those rows are claimed here.
+
+## cli and admission
+
+The exact-plan request for the three CLI operations now has a K
+loan in shared/admission_plan.lsrk, using exact-plan's original
+table types. See EXPORTS.md for sibling files. The matching
+exact-core-plan request uses shared/refusals.lsrk. The secondary
+id of a Handler is a handler index. Its event is the schema wire
+in cp_admission_handler. Keep names and count keys in Rust order.
+A present empty set and an absent map key both give a zero-length
+slice. Pass the separate listed bit to xcli_admit_requests. The
+two requests cover the same 1,999 lines and count once in SEAMS.tsv.
+The consumer still owns diagnostic rendering and adoption. No credit
+moves to the admission group's ledger for these shared helpers.
+
+## rows
+
+The join now has the rows group's fifth owner beside the index,
+session, live and timer owners. Keep the persistent index separate
+until the mounted session has generation-scoped item/key and context
+loans. Publish or drop render frames, read sets, page suffix and
+patch handles together. The requested external operations on values,
+instances, scopes, templates and ledgers remain in NEEDS.md. Keep
+the pinned CpRows, CpKept and CpRowPatch layouts.

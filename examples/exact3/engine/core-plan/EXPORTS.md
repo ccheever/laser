@@ -316,3 +316,84 @@ creating the callback.
   publishes. An error drops the batch and retains the error loan
   in the call for the original ActionError at the outer boundary.
   Status 8 rejects an invalid invocation or mismatched answer.
+
+## CLI admission for exact-plan and exact-core-plan
+
+The three callers are `cli/src/ops/check_admit.rs`, `check.rs` and
+`release.rs` (1,999 lines together). The two interfaces below can
+be used independently. Both preserve zero-based Exact3 row ids.
+
+### exact-plan loans
+
+Vendor `shared/admission_plan_types.lsrk` and
+`shared/admission_plan.lsrk`, plus the unchanged `records.lsrk`,
+`rows.lsrk` and `tables.lsrk` from `vendor/plan/shared/`. Use one
+copy of each provider file, including when opening a plan with
+`plan_open` from exact-plan's `shared/plan.lsrk`.
+
+`cp_admission_plan(tables)` returns `CpAdmissionPlan`. Its five
+fields in order are `nodes`, `arms`, `regions`, `handlers` and
+`locales`, all original `PlanTable` descriptors. Keep the validated
+plan's bytes, cells, spans and owned strings alive and unchanged.
+Use the same ids as the core-plan bytecode projection.
+
+* `cp_admission_node(plan, cells, data, id, edit dst)` writes the
+  node type wire, parent and enclosing region parent at words
+  0 through 2 of the supplied slice. Pass the tail beginning at
+  `3*id` of the CLI's extra columns. An absent parent is 0xffffffff.
+  An invalid node, arm, region or short destination returns false
+  before any write. Read the underlying rows with the provider's
+  `plan_nodes_read`, `plan_arms_read` and `plan_regions_read`.
+* `cp_admission_handler(plan, cells, data, id)` returns the provider's
+  `PlanHandlersRow` for `id < plan.handlers.rows`. Use `event.wire`
+  for identity. Converting that wire to Debug text for a diagnostic
+  remains the consumer's presentation step.
+* `cp_admission_locale(plan, cells, data, spans, id)` returns the
+  name's `PlanText` for `id < plan.locales.rows`. Its offset and
+  length index data when lent and the owned string arena otherwise.
+
+### AdmissionSite and ordered refusals
+
+Vendor `types.lsrk` at the crate root unchanged beside
+`shared/refusal_types.lsrk` and `shared/refusals.lsrk`. Refer to
+the same frozen `CpAdmissionSite` declaration throughout. If your
+build stages it under an alias, select one canonical file at join.
+`cp_admission_site(tag, primary, secondary)` checks the variant
+and constructs that record (u8, u32, u32).
+
+| tag | variant | primary | secondary |
+|---:|---|---|---|
+| 0 | Node | node | 0 |
+| 1 | Handler | node | handler |
+| 2 | ModuleSource | string | 0 |
+| 3 | Send | string | 0 |
+| 4 | Binding | binding | 0 |
+| 5 | NodeBinding | node | binding |
+| 6 | Resource | resource | 0 |
+
+`CpRefusal` has fields `key` (u32), `uses` (u64), `listed` (bool),
+`first` and `count` (u32). Start with two empty private arenas of
+`CpRefusal` and `CpAdmissionSite`. Use the ordinal in the sorted
+union of construct names as key. Keep its spelling in the caller.
+
+1. `cp_refusal_set(edit rows, key, uses, listed)` inserts or updates
+   a refusal, preserving the original occurrence count independently
+   of the number of unique sites. Set listed for a present set,
+   even if empty. Clearing listed on a nonempty set fails.
+2. `cp_refusal_add(edit rows, edit sites, key, site)` inserts in
+   variant and id order, sets listed, and accepts duplicates once.
+   Missing keys, malformed sites and capacity failure return false.
+3. `cp_refusal_find(rows, key)` returns a row index. To visit each
+   refusal, including both kinds of empty set, pass a zero cursor
+   to `cp_refusal_next(rows, edit cursor)` and repeat. Both return
+   0xffffffff for absence or end. Finish edits before retaining
+   indices or borrowing rows.
+4. For each `row = rows.at(index)`, read `cp_refusal_site(row, sites,
+   i)` for `i < row.count`, or supply exactly `3 * row.count` u32
+   words to `cp_refusal_ids(row, sites, edit dst)`. Pass those
+   triples and `row.listed` to `xcli_admit_requests`. A missing
+   construct with an explicitly empty set suppresses range lookup.
+   The caller still selects the missing or refusal diagnostic path.
+
+See `shared/admission_plan_tests.lsrk` and
+`shared/refusals_tests.lsrk` for native and wasm32 clients.
