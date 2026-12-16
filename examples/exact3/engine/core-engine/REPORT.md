@@ -39,6 +39,12 @@ without appending a row. The additional checks for bad phases, bounds
 and cursors caught the seven surviving faults in the original sweep.
 The final web sweep rejected 40 of 40 mutations.
 
+[The products replay](oracle/web/README.md) passed 16 cases on all
+three arms and Wasm. Four URLs produced 12 deliveries, eight published
+snapshots with 108 views, four malformed replies and four missing
+replies. Inverting the failed-resource branch failed 12 cases.
+The Rust fixture provides the batches, verdicts and projection rows.
+
 ### Current checks
 
 [The shared check](shared/evidence.json) passed all 70 layouts, 335
@@ -53,7 +59,9 @@ The joined 236-input graph built on both targets with 14,110 approved
 and 8,810 residual sites on each. Its source digest is
 `0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8`.
 The original public trace matched 551 rows through the sixteen adapters.
-All 41 worker tests passed. The pinned engine contract build again
+All 41 worker tests passed. The library retry passed 89 original tests
+and two adapter probes with four ignored. The stock executable's
+test list accounts for all 93 originals. The pinned engine contract build again
 reported E0063 at engine/core-link/tests/fixtures/body.expr:1:1 for
 the missing Links.clipboard field.
 
