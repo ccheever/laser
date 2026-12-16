@@ -32,9 +32,8 @@ CsFill captures its lexical path, provider depth, caller instance,
 outer fill, names and substitution. The current frame is restored
 when an expansion returns. Rust still schedules entry modes and
 nested peer calls, handles the resolved-derive cache and supplies
-the generated screen parser. The test
-dispatcher and lease probe in oracle/ stay outside the production join.
-
+the generated screen parser. The test dispatcher and lease probe
+in oracle/ stay outside the production join.
 
 ## Route integration
 
@@ -43,4 +42,4 @@ and visit builders supply the shared component view. The joined
 adapter calls scope's K implicit-notfound query and screen builder
 after the outlet pass. The generated source still goes to the
 sibling Rust parser. The route refusal test fails if the K outlet
-reply is skipped. No route K files changed in this integration.
+reply is skipped. The outlet constructor now uses the local seven-field allocator.

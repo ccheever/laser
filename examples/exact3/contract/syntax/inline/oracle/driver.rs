@@ -10,6 +10,7 @@ fn check<T: Wire+PartialEq+std::fmt::Debug>(op:u32, mut doc:Doc, x:u64, y:u64, z
     let input=doc.0.clone();
     let id=doc.run(op,x,y,z);
     assert_eq!(doc.get::<T>(id),expected,"op {op}");
+    if matches!(op,80|84){publication_limits(&doc,id);}
     println!("{op} {x} {y} {z} {target} {} {:?} {:?}",doc.0.len(),input,answer.0);
 }
 fn one<T:Wire,U:Wire+PartialEq+std::fmt::Debug>(op:u32,x:&T,expected:U) {

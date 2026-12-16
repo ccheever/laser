@@ -88,6 +88,7 @@ data['rung3']['adapter_lean']=re.search(r'(.*CheckIr sites approved by Lean, [0-
 joined=re.search(r'(\d+)/(\d+) sites Lean-certified',read('graph.log'))
 data['rung1']['production_join']=dict(approved=int(joined[1]),total=int(joined[2]),sha256=hashlib.sha256(Path('graph.lsrk').read_bytes()).hexdigest())
 data['rung2']['arms']=r['arms']
+data['rung2']['native_publication_limit_cases']=sum(line.split()[0] in ('80','84') for line in read('answers').splitlines())
 data['rung2']['seed_count']=len(seeds)
 data['rung3']['inline_without_observed_call']=sorted(set(re.findall(r'^test (inline::tests::.*?) \.\.\. ok$',read('integrated.log'),re.M))-set(hits))
 assert not data['rung3']['inline_without_observed_call']

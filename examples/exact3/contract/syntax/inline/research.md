@@ -27,7 +27,7 @@ offset. Null is internal zero. The caller must discard the work slice
 on a poisoned cursor. Moving the field schedule out of the iterative
 shape constructor cleared a Lean cutpoint failure on cs_in_zero and
 its caller. The initial failing log is recorded in the lane blockers.
-The adapter ABI needs only one edit loan and three argument IDs.
+The internal work-object ABI uses one edit loan and three argument IDs.
 Nested expressions, lists and style children can therefore be shared
 between a route use and a pending frame without aliasing two loans.
 
@@ -36,7 +36,7 @@ outlets, gates and slots it matched 170. The tests compare logical
 fields, order, type IDs, tags, spans and floating payloads across
 different layouts. The initial and expanded scratch adapters each
 passed all 167 syntax tests and one validation test. This does not
-establish standalone expansion. Each call currently marshals a new
+establish standalone expansion. Each peer call can marshal a new
 document and can allocate far more memory than the Rust walk.
 
 The full 214-case check on 5dc4938dbf also passed 214 Wasm replays
@@ -156,16 +156,7 @@ One early sweep used moving inputs from a different graph and failed
 the unchanged-copy check. Its results were discarded. Subsequent
 sweeps used a frozen graph and comparison file for each run.
 
-## Final run
-
-The 69-source production join certified 5,685 of 7,043 sites. The
-isolated graph with test peers certified 2,946 of 3,219, with 273
-residual sites. These are different graphs, so their counts do not
-compare proof strength. Both pins and the source digests are in
-evidence.json. The last replay passed 320 structural queries and
-44 name tests on native O3, ASan/UBSan, Pilot and Wasm. It rejected
-all 26 targeted changes. All 167 syntax tests and the one dependent
-test passed. The outlet bypass control failed as intended.
+## Performance baseline
 
 Across the eight samples in oracle/bench.csv, median elapsed time
 per 100,000 lifted names was 3.647 ms in Rust and 1.696 ms through
@@ -191,3 +182,46 @@ unchanged Rust test. It compares both instance parents and evaluated
 argument thunks. A mutation allowed popping the last frame. The probe
 now requests one more pop after the wrapper exits and verifies the
 same root is still active. The repeated sweep refused that mutation.
+
+
+## Limits and recovery
+
+These entries consume typed syntax values, normalized work objects
+or checked document handles. They have no source-language or binary
+parser entry. Text names are already valid UTF-8. Generated fallback
+source is parsed by the sibling parser in the integrated test. The
+inline results do not establish R11 for that parser.
+
+For each native expansion probe the driver measures a successful
+publication. It then retries with rows, cells, range endpoints,
+range kinds, edges and bytes independently one element short and
+with no spare workspace. Nonempty columns must all refuse with
+the count canaries intact. The probe also tests a short count
+slice, an invalid cursor and a component passed as an expansion.
+These checks apply to trusted inputs with valid child offsets.
+
+During integration the first adapter build reported E0277 for
+`(u32, u32)` after treating 176 only as a map entry. The tuple
+now works both alone and in the region map. Rust also reported
+E0463 when the generated crate filename differed from its metadata.
+The bridge now uses libinline_ffi.rlib. The first frame build still
+referenced a removed Rust region table (E0609). The unused Rust
+arm methods were removed. One trial omitted scope from the scratch
+join (E0425 for cs_implicit_notfound). check.sh includes scope.
+
+## Final check
+
+The 94-source joined graph certified 7,740 of 10,782 sites with
+Lean. The smaller replay graph certified 3,299 of 3,713 with 414
+residual. The integrated graph including the document reader certified
+7,907 of 11,123. The exact compiler, Rust version and graph digests
+are recorded in evidence.json.
+
+All 349 structural queries and 44 name cases passed native O3,
+ASan/UBSan, Pilot and Wasm. The native driver tested 21 expansion
+publications with short loans. All 167 syntax tests and one dependent
+validation test passed. Nine intentional bypasses each failed the
+selected unchanged test. All 30 targeted Wasm faults were rejected.
+The final bounded sweep covered only the 12 edited production K files.
+All 36 samples were rejected. The remaining entries in the historical
+ledger concern unchanged files.

@@ -3,7 +3,7 @@
 K owns the route, owned-request and vNext helpers. The joined graph
 uses substitute and publishes the shared expansion document.
 The table includes the intended public names for that work. The
-`cs_inline`, `cs_expand*` and `cs_hygiene` entries are **pending**.
+`cs_inline`, `cs_expand*` and inline-level hygiene orchestration are **pending**.
 Use [coverage.csv](coverage.csv) for file-level claims.
 
 | Rust in src/inline.rs unless qualified | K counterpart | Owner |
@@ -14,11 +14,11 @@ Use [coverage.csv](coverage.csv) for file-level claims.
 | OwnedRow, Thunk | CsOwnedRow, CsThunk | expansion result, expression and visibility IDs in its document |
 | Owner (Root, Instance, Arm), Instance | CsOwner, CsInstance | expansion stack and result, parent and optional caller span by ID |
 | Expanded::component_actions | cs_component_actions | result borrows paired actions and instance IDs |
-| inline, expand, expand_mapped | cs_inline, cs_expand, cs_expand_mapped | pending first-error and view publication |
+| inline, expand, expand_mapped | cs_inline, cs_expand, cs_expand_mapped | pending first-error and entry orchestration |
 | expand_all, expand_for_verification | cs_expand_all, cs_expand_for_verification | pending call and hygiene orchestration |
-| expand_checked, expand_checked_selective, expand_checked_for_verification | cs_expand_checked, cs_expand_checked_selective, cs_expand_checked_for_verification | pending checked entry and caller exclusions |
+| expand_checked, expand_checked_selective, expand_checked_for_verification | cs_expand_checked, cs_expand_checked_selective, cs_expand_checked_for_verification | pending checked entry, exclusions stored by K |
 | expand_typed, expand_selective, expand_selective_sites | cs_expand_typed, cs_expand_selective, cs_expand_selective_sites | pending entry over K ascription and compiled body plans |
-| hygiene, is_action | cs_hygiene, cs_is_action | expansion borrows declarations, substitute owns action hygiene |
+| hygiene, is_action | cs_su_hygiene, cs_is_action | expansion borrows declarations, substitute owns action hygiene |
 | attribute_values, commands | cs_attribute_values, cs_commands | queries borrow attributes and statements |
 | owned::ResourceDecl::request_reads | cs_request_reads | expansion owns sorted names and binding stack |
 | routes::ROUTE_ENTRY_VAR, ROUTE_TAB_VAR, ROUTE_HOLD_SLOT | CS_ROUTE_ENTRY_VAR, CS_ROUTE_TAB_VAR, CS_ROUTE_HOLD_SLOT | immutable bytes |
@@ -101,7 +101,13 @@ After a full check, run `LIMIT=3 ./oracle/mutate.sh RUN FILE.lsrk`
 with the printed run directory and one or more source files. The
 sweep needs kmutate on PATH. Its additional samples and limits are in
 [oracle/sweep.tsv](oracle/sweep.tsv) and [research.md](research.md).
-The ordinary check always runs its own targeted source faults.
+The ordinary check runs its own targeted source faults and checks
+[the sweep manifest](oracle/sweep.json) against the compiler, joined
+replay graph, replay scripts, inputs and sample ledger. The manifest
+covers the 12 production files changed in the expansion pass. To record
+a new set, run the sweep on those files, then run oracle/sweep.py
+from the scratch directory with the same filenames. It only accepts
+a fresh sample if all its mutations were rejected.
 
 ### Inline test replay
 
@@ -113,3 +119,11 @@ the full set of names against the test run and the source inventory.
 All four cases that bypass the view walker exercise the substitute
 entry. Skipping its expression, statement or sharing call must fail
 the corresponding original test.
+
+## Source inventory
+
+The 22 files in sources.txt contain 2,518 production K lines. The 15
+adapter files contain 1,054 lines. The remaining handwritten harness,
+including test-only K, generators and check.sh, spans 1,587 lines in
+20 files. These counts omit fixtures, data, logs, generated bindings
+and peer implementations.

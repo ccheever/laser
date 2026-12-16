@@ -38,3 +38,4 @@ cat lib.lsrk vectors.lsrk >cases.lsrk
 source "$group/oracle/adapter/bridge.sh"
 source "$group/oracle/adapter/run.sh"
 python3 "$group/oracle/evidence.py"
+python3 "$group/oracle/sweep.py"

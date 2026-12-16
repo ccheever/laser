@@ -104,3 +104,32 @@ fn frame_cases(){
         check(90,d,x,y,0,ex.instances[2..].to_vec());
     }
 }
+
+// Retry with each output independently one element short. A prefix may
+// be dirty on refusal, so read only the count canaries until success.
+fn publication_limits(d:&Doc,root:u64){
+    let n=d.0.len()*4;
+    let mut lens=[n;6];
+    for trial in 0..8{
+        let mut cap=lens;
+        if (1..=6).contains(&trial){
+            if cap[trial-1]==0 {continue}
+            cap[trial-1]-=1;
+        }
+        let mut input=d.0.clone();
+        if trial!=7{input.resize(n,0);}
+        let mut counts=[u32::MAX;5];
+        let id=inline_ffi::cs_in_publish(root.try_into().unwrap(),&mut input,&mut counts,
+            &mut vec![0;cap[0]],&mut vec![0;cap[1]],&mut vec![0;cap[2]],
+            &mut vec![0;cap[3]],&mut vec![0;cap[4]],&mut vec![0;cap[5]]).unwrap();
+        if trial==0 {
+            assert_ne!(id,u32::MAX);
+            let [r,c,g,e,b]=counts.map(|i|i as usize);
+            assert_eq!(r,id as usize+1);
+            lens=[4*r,c,2*g,g,e,b];
+        }else{
+            assert_eq!(id,u32::MAX,"short loan {trial}");
+            assert_eq!(counts,[u32::MAX;5]);
+        }
+    }
+}
