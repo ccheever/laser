@@ -30,3 +30,33 @@ fn turns_generated() -> Check {
     std::fs::write(concat!(env!("PORT"),"/turns.trace"),trace).unwrap();
     Ok(())
 }
+
+struct Device;
+use exact_game_native_sound::{Format,Lost,Make,Output,Platform,System,Told};
+impl Platform for Device{
+    type Stream=();
+    fn start(&mut self,_:Make,mut lost:Lost)->Result<((),Format),String>{
+        lost();
+        lost();
+        Ok(((),stereo(48000)))
+    }
+    fn pause(&mut self,_:&(),_:bool)->Result<(),String>{Ok(())}
+}
+#[test]
+fn loss_generated(){
+    let mut device=System::new(Device);
+    let deadline=std::time::Instant::now()+Duration::from_secs(60);
+    let next=|system:&mut System<Device>|loop{
+        if let Some(message)=system.told(){break message}
+        assert!(std::time::Instant::now()<deadline);
+        std::thread::yield_now()
+    };
+    let mut total=0usize;
+    for g in 1..=256 {
+        device.open(g,Box::new(|_|panic!()));
+        assert_eq!(next(&mut device),(g,Told::Lost));
+        assert_eq!(next(&mut device),(g,Told::Opened(Ok(stereo(48000)))));
+        total+=1;
+    }
+    std::fs::write(concat!(env!("PORT"),"/loss-count"),total.to_string()).unwrap();
+}

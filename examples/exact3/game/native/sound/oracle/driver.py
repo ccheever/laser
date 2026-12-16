@@ -63,9 +63,10 @@ def integrated():
     candidate=cargo(*args,baseline=True)
     sample=held()
     compare_turns(turns)
+    platforms()
     assert sample==control and sample.strip()
     e["held"]=sample.strip()
-    require_calls('ns_push ns_pop ns_send ns_recv ns_advance ns_notice ns_complete ns_worker ns_launch ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
+    require_calls('ns_push ns_pop ns_send ns_recv ns_advance ns_notice ns_complete ns_worker ns_loss ns_platform ns_builder ns_platform_error ns_launch ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
@@ -126,7 +127,10 @@ def turn_trace():
     trace.unlink(missing_ok=True)
     file=crate/'tests/turn_trace.rs'
     shutil.copy(oracle/file.name,file)
-    assert cargo('--test','turn_trace')['passed']==1
+    (work/'loss-count').unlink(missing_ok=True)
+    assert cargo('--test','turn_trace')['passed']==2
+    count=int((work/'loss-count').read_text())
+    assert e.setdefault('generated_cases',{}).setdefault('loss',count)==count
     file.unlink()
     return trace.read_text().splitlines()
 def compare_turns(control):
@@ -134,3 +138,16 @@ def compare_turns(control):
     assert len(control)==len(observed)>0
     for a,b in zip(control,observed): assert a==b,(a,b)
     e['generated_cases']['turns']=len(control)
+
+def platforms():
+    template=(oracle/'platform.rs').read_text()
+    bodies=[]
+    for name,file in [('stock',reference/'src/system.rs'),('candidate',lib.parent/'system.rs')]:
+        src=file.read_text()
+        body=src[src.index('    fn start(',src.index('impl Platform for Cpal')):src.index('    fn pause(',src.index('impl Platform for Cpal'))]
+        bodies.append(body.replace('fn start(&mut self, ',f'fn {name}('))
+        if name=='stock': bodies.append(re.search('const FIX: .*',src)[0])
+    bodies.append((oracle/'adapter/platform.rs').read_text())
+    (work/'platform.rs').write_text(template.replace('// METHODS','\n'.join(bodies)))
+    run('rustc','--edition=2021','-O','platform.rs','-L','.','-lstatic=port','-o','platform')
+    e.setdefault('generated_cases',{})['platform']=int(run('./platform'))

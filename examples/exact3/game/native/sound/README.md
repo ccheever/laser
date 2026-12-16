@@ -29,8 +29,10 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 549 lines of Rust, Python and JavaScript, including 223 Rust lines. The adapter has 263 additional lines including its installation scripts. The committed vectors and contract probes occupy 808 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 675 lines of Rust, Python and JavaScript, including 332 Rust lines. The adapter has 281 additional lines including its installation scripts. The committed vectors and contract probes occupy 808 lines. All of these counts exclude generated bindings. None count as ported code.
 
 NsQueue and NsMessage in fields.lsrk describe pending opens and notifications. K owns order, allocation from the free list and publication. Rust grows the backing slices and keeps Make closures and owned diagnostic strings in indexed slots.
 
 NsTurn in the same file owns action order and note selection for Consume.take. K requests two notification drains around open, reads the world through Sound, and selects the batch end and publication. Rust still owns the live Sound, Reader, dynamic Output and the audio library's Refused display implementation. K writes both window messages.
+
+NsLoss retains the generation and one-shot flag for the loss callback. ns_builder requests one of the two typed CPAL builders and ns_platform_error writes the window's diagnostic using the foreign library's description. The stream and foreign callbacks remain host objects.

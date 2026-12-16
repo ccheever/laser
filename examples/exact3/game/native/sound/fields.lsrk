@@ -15,3 +15,7 @@ pub record NsTurn:
 	step: u32
 	note: u32
 	end_tick: u64
+
+pub record NsLoss:
+	generation: u64
+	reported: bool

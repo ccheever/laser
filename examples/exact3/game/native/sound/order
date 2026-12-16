@@ -1,3 +1,4 @@
+platform.lsrk
 turns.lsrk
 fifo.lsrk
 vendor/data/text.lsrk
@@ -13,3 +14,4 @@ session.lsrk
 worker.lsrk
 fifo_test.lsrk
 turns_test.lsrk
+platform_test.lsrk

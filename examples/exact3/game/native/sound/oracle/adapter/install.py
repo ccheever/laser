@@ -137,3 +137,15 @@ fn notice(absent:bool,reason:&str)->String{
     String::from_utf8(dst).unwrap()''')
 s=s.replace('Some(format!("the window\'s sound fell silent: {why}"))','Some(notice(false,&why.to_string()))')
 lib.write_text(s)
+p,t=module('system')
+t=replace(t,'const FIX:', '\n\nimpl<P:',(oracle/'adapter/platform.rs').read_text())
+for stage,expr in enumerate(re.findall(r'format!\("[^"]*?\{FIX\}"\)',t),1):
+    detail={1:'""',3:'&other.to_string()'}.get(stage,'&e.to_string()')
+    t=t.replace(expr,f'platform_message({stage},{detail})')
+assert stage==5
+t=t.replace('match config.sample_format() {','''{
+            let other=config.sample_format();
+            match crate::k::ns_builder(matches!(other,SampleFormat::F32),matches!(other,SampleFormat::I16)).unwrap(){''')
+t=t.replace('SampleFormat::F32 => build','1 => build').replace('SampleFormat::I16 => build','2 => build')
+t=t.replace('other => return Err(platform_message(3,&other.to_string())),','_ => return Err(platform_message(3,&other.to_string())),\n            }')
+p.write_text(t)
