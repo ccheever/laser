@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "e8e33c0d26fe80270317a5d0032c6750809963748f7e855ea3165b4b2f923453",
+  "source_sha256": "d8bdac89d68bf049842b673728485e375e7181d0063c5ad2ec9dee059005761d",
   "records": 415,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -19,6 +19,33 @@
     "rustc $TMPDIR/captures_native-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/ad1f49e3e3f69c8a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/ad8d76c8ee576c81/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/c1908c6349789f9c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/2b1c8a93d5aa0df5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/4a32a0f5e54e28ed/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/90ca97e2f855c126/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/e4e9931e315b695d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/7d3e77cf209eb1b1/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/93554a353d4365f9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/e8a692e36bd4dc82/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/115c3be8494fe265/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/69ce750b5816d676/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/af5a3dfb15e5e8de/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/b4b0d12a61d92a52/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/74e86bc5c6beee97/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/bbae97a250608710/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/bc8c01de765ad21c/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/ad1f49e3e3f69c8a/out/libexact_layout-ad1f49e3e3f69c8a.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/ad8d76c8ee576c81/out/libexact_layout_block-ad8d76c8ee576c81.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/c1908c6349789f9c/out/libexact_layout_columns-c1908c6349789f9c.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/2b1c8a93d5aa0df5/out/libexact_layout_flex-2b1c8a93d5aa0df5.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/4a32a0f5e54e28ed/out/libexact_layout_grid-4a32a0f5e54e28ed.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/e4e9931e315b695d/out/libexact_text-e4e9931e315b695d.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/7d3e77cf209eb1b1/out/libexact_text_balance-7d3e77cf209eb1b1.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/74e86bc5c6beee97/out/libserde_json-74e86bc5c6beee97.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/8b9561639e0dfe9e/out/libsha2-8b9561639e0dfe9e.rlib -Lnative=$TMPDIR -lstatic=captures -o $TMPDIR/captures_native",
     "$TMPDIR/captures_native",
     "$TMPDIR/captures_native skip",
+    "$TMPDIR/captures_native all",
+    "$TMPDIR/captures_native data_path",
+    "$TMPDIR/captures_native path",
+    "$TMPDIR/captures_native hex",
+    "$TMPDIR/captures_native is_digest",
+    "$TMPDIR/captures_native document_digest",
+    "$TMPDIR/captures_native frames_digest",
+    "$TMPDIR/captures_native parse_frames",
+    "$TMPDIR/captures_native parse_both",
+    "$TMPDIR/captures_native load_both",
+    "$TMPDIR/captures_native render",
+    "$TMPDIR/captures_native sample",
+    "$TMPDIR/captures_native header",
+    "$TMPDIR/captures_native generation",
+    "$TMPDIR/captures_native sample_drift",
+    "$TMPDIR/captures_native atomic_write",
+    "$TMPDIR/captures_native rotation",
+    "$TMPDIR/captures_native record",
+    "$TMPDIR/captures_native validate_sample",
+    "$TMPDIR/captures_native start",
+    "$TMPDIR/captures_native start_for",
+    "$TMPDIR/captures_native frame",
+    "$TMPDIR/captures_native capture",
+    "$TMPDIR/captures_native capture_percent_calc",
+    "$TMPDIR/captures_native capture_candidates",
+    "$TMPDIR/captures_native computed",
+    "$TMPDIR/captures_native drop",
     "laser test $TMPDIR/challenges.lsrk --native-timeout-ms 3600000 --json",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle -p exact-layout-corpus -p exact-layout-parity -- --nocapture --test-threads=2",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -p exact-layout-parity -- --nocapture --test-threads=2",
@@ -38,20 +65,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 429,
+    "passed": 438,
     "failed": 0
   },
   "native": {
-    "approved": 3177,
-    "total": 4918,
-    "residual": 1741
+    "approved": 3389,
+    "total": 5239,
+    "residual": 1850
   },
   "wasm32": {
-    "approved": 3821,
-    "total": 5600,
-    "residual": 1779
+    "approved": 4124,
+    "total": 6021,
+    "residual": 1897
   },
-  "wasm_tests": 429,
+  "wasm_tests": 438,
   "differential": {
     "browser_err_ok": [
       943009,
@@ -83,7 +110,39 @@
       830859,
       169141
     ],
-    "parser_bypass_refused": true
+    "parser_bypass_refused": true,
+    "bypass": {
+      "entries": 26,
+      "refused": 26,
+      "names": [
+        "data_path",
+        "path",
+        "hex",
+        "is_digest",
+        "document_digest",
+        "frames_digest",
+        "parse_frames",
+        "parse_both",
+        "load_both",
+        "render",
+        "sample",
+        "header",
+        "generation",
+        "sample_drift",
+        "atomic_write",
+        "rotation",
+        "record",
+        "validate_sample",
+        "start",
+        "start_for",
+        "frame",
+        "capture",
+        "capture_percent_calc",
+        "capture_candidates",
+        "computed",
+        "drop"
+      ]
+    }
   },
   "mutations": {
     "directory": {
@@ -198,177 +257,198 @@
       "became": "if status<0: return status\n\t\tdst[1]=1",
       "failed": 1
     },
+    "slot reuse": {
+      "witness": "test_lc_flow_all",
+      "variant": "test_lc_fault_16",
+      "was": "if validate: n=14",
+      "became": "if validate: n=13",
+      "failed": 1
+    },
+    "seal pair": {
+      "witness": "test_lc_flow_record",
+      "variant": "test_lc_fault_17",
+      "was": "if phase==4: next=5",
+      "became": "if phase==4: next=7",
+      "failed": 1
+    },
+    "list rebase": {
+      "witness": "test_lc_transfer_boxes",
+      "variant": "test_lc_fault_18",
+      "was": "dst[used+r]=src[first+r]",
+      "became": "dst[used+r]=0",
+      "failed": 1
+    },
     "absolute path": {
       "witness": "test_lc_path_absolute",
-      "variant": "test_lc_fault_16",
+      "variant": "test_lc_fault_19",
       "was": "name.len==0 or name[0]!=47",
       "became": "name.len==0 or name[0]==47",
       "failed": 1
     },
     "signed seed": {
       "witness": "test_lc_captures_392",
-      "variant": "test_lc_fault_17",
+      "variant": "test_lc_fault_20",
       "was": "file.take(tab).tail(start), is_signed: false",
       "became": "file.take(tab).tail(start), is_signed: true",
       "failed": 1
     },
     "held row": {
       "witness": "test_lc_captures_391",
-      "variant": "test_lc_fault_18",
+      "variant": "test_lc_fault_21",
       "was": "end-payload!=33 or not lc_captures_is_digest(file.take(end).tail(payload+1))",
       "became": "true",
       "failed": 1
     },
     "commit both": {
       "witness": "test_lc_captures_391",
-      "variant": "test_lc_fault_19",
+      "variant": "test_lc_fault_22",
       "was": "if status!=0: return status",
       "became": "if true: return status",
       "failed": 1
     },
     "exact response storage": {
       "witness": "test_lc_captures_15",
-      "variant": "test_lc_fault_20",
+      "variant": "test_lc_fault_23",
       "was": "ends.len<s.len or tape.len<s.len",
       "became": "ends.len<=s.len or tape.len<s.len",
       "failed": 1
     },
     "row seed": {
       "witness": "test_lc_captures_51",
-      "variant": "test_lc_fault_21",
+      "variant": "test_lc_fault_24",
       "was": "number[0]!=seed",
       "became": "number[0]==seed",
       "failed": 1
     },
     "generated HTML": {
       "witness": "test_lc_captures_56",
-      "variant": "test_lc_fault_22",
+      "variant": "test_lc_fault_25",
       "was": "shell: true, calc: false",
       "became": "shell: false, calc: false",
       "failed": 1
     },
     "document key": {
       "witness": "test_lc_captures_56",
-      "variant": "test_lc_fault_23",
+      "variant": "test_lc_fault_26",
       "was": "first: v2, observation:",
       "became": "first: v4, observation:",
       "failed": 1
     },
     "box count": {
       "witness": "test_lc_captures_54",
-      "variant": "test_lc_fault_24",
+      "variant": "test_lc_fault_27",
       "was": "as_u32(frames[used])!=boxes[0]",
       "became": "as_u32(frames[used])==boxes[0]",
       "failed": 1
     },
     "record size": {
       "witness": "test_lc_captures_35",
-      "variant": "test_lc_fault_25",
+      "variant": "test_lc_fault_28",
       "was": "lengths[0]=as_u32(n)",
       "became": "lengths[0]=as_u32(n)+1",
       "failed": 1
     },
     "browser startup": {
       "witness": "test_lc_browser_session",
-      "variant": "test_lc_fault_26",
+      "variant": "test_lc_fault_29",
       "was": "b\"src/browser-columns.mjs\"",
       "became": "b\"src/browser.mjs\"",
       "failed": 1
     },
     "file reply": {
       "witness": "test_lc_capture_files",
-      "variant": "test_lc_fault_27",
+      "variant": "test_lc_fault_30",
       "was": "req.first==2",
       "became": "req.first==1",
       "failed": 1
     },
     "temporary": {
       "witness": "test_lc_captures_31",
-      "variant": "test_lc_fault_28",
+      "variant": "test_lc_fault_31",
       "was": "if path[i]==46",
       "became": "if path[i]==47",
       "failed": 1
     },
     "request names": {
       "witness": "test_lc_captures_5",
-      "variant": "test_lc_fault_29",
+      "variant": "test_lc_fault_32",
       "was": "if computed:",
       "became": "if not computed:",
       "failed": 1
     },
     "reply count": {
       "witness": "test_lc_captures_15",
-      "variant": "test_lc_fault_30",
+      "variant": "test_lc_fault_33",
       "was": "if boxes!=counts[i]",
       "became": "if boxes==counts[i]",
       "failed": 1
     },
     "gutter": {
       "witness": "test_lc_captures_19",
-      "variant": "test_lc_fault_31",
+      "variant": "test_lc_fault_34",
       "was": "if strict and first_error!=0",
       "became": "if not strict and first_error!=0",
       "failed": 1
     },
     "syntax": {
       "witness": "test_lc_captures_20",
-      "variant": "test_lc_fault_32",
+      "variant": "test_lc_fault_35",
       "was": "b\"EOF while parsing a list\"",
       "became": "b\"array\"",
       "failed": 1
     },
     "style diagnostic": {
       "witness": "test_lc_browser_styles_error",
-      "variant": "test_lc_fault_33",
+      "variant": "test_lc_fault_36",
       "was": "b\"boolean `\"",
       "became": "b\"bool `\"",
       "failed": 1
     },
     "styles": {
       "witness": "test_lc_browser_styles",
-      "variant": "test_lc_fault_34",
+      "variant": "test_lc_fault_37",
       "was": "lengths[n]=0xffffffff",
       "became": "lengths[n]=0",
       "failed": 1
     },
     "rotation version": {
       "witness": "test_lc_browser_batches",
-      "variant": "test_lc_fault_35",
+      "variant": "test_lc_fault_38",
       "was": "job[2]=2",
       "became": "job[2]=1",
       "failed": 1
     },
     "batch": {
       "witness": "test_lc_browser_batches",
-      "variant": "test_lc_fault_36",
+      "variant": "test_lc_fault_39",
       "was": "remaining>LC_CAPTURES_BATCH",
       "became": "remaining<LC_CAPTURES_BATCH",
       "failed": 1
     },
     "redaction": {
       "witness": "test_lc_capture_redact",
-      "variant": "test_lc_fault_37",
+      "variant": "test_lc_fault_40",
       "was": "if set_id==1:\n\t\treturn lc_ranges_copy(s: b\"held-out capture",
       "became": "if set_id==0:\n\t\treturn lc_ranges_copy(s: b\"held-out capture",
       "failed": 1
     },
     "development drift": {
       "witness": "test_lc_capture_drift",
-      "variant": "test_lc_fault_38",
+      "variant": "test_lc_fault_41",
       "was": "if diff[1]==0: return 0",
       "became": "if diff[1]!=0: return 0",
       "failed": 1
     },
     "held drift": {
       "witness": "test_lc_capture_drift",
-      "variant": "test_lc_fault_39",
+      "variant": "test_lc_fault_42",
       "was": "counts[f]+=1",
       "became": "counts[f]+=2",
       "failed": 1
     },
     "body": {
       "witness": "test_lc_capture_body",
-      "variant": "test_lc_fault_40",
+      "variant": "test_lc_fault_43",
       "was": "if set_id==0:\n\t\tlet size=lc_captures_render_frames",
       "became": "if set_id==1:\n\t\tlet size=lc_captures_render_frames",
       "failed": 1
@@ -496,6 +576,15 @@
       ],
       "pages": 53
     },
+    "forwarding": {
+      "skip": 26,
+      "discard": 26,
+      "source_sha256": {
+        "captures.rs": "440c9e8dc60f45981f86afe625f4dadfe77de2a875b1a67130375722f8919399",
+        "browser.rs": "5c09aec3e9663891d0649b586d35b53145eed323c80aad05c3f048394169c237",
+        "lc_captures.rs": "20267f3f77a9b62584a2e62cb29e295b7951beb6d7f2885a3d74a9e164d070cd"
+      }
+    },
     "matched": true,
     "passed": false
   },
@@ -509,5 +598,28 @@
       "recapture rotation 31",
       "Recaptured 608 documents"
     ]
+  },
+  "sweep": {
+    "flow.lsrk": {
+      "source": "faa670987cd71827cc03a614ed2cd61b5d8090d2e1ca798e017c09cd69587b5d",
+      "unit": "f905520c581f45865282057edd3e8b5ce4e26eef49612136c7aa04a56f0e3776",
+      "tests": 5,
+      "refused": 4,
+      "tried": 4
+    },
+    "transfer.lsrk": {
+      "source": "393ffd78b66d0634158c51e8f82a9b1ccf1dd433fc9f8f155f021cc263d127ee",
+      "unit": "ef19b0cb035fc38746f724155ef6105ea1ccfb5422e7f87a7076602e16e6baa8",
+      "tests": 4,
+      "refused": 4,
+      "tried": 4
+    },
+    "rows.lsrk": {
+      "source": "6b178f0cd5bdcccabc9874bc0b14f847233c5e2336e87429205dc950af50c4ed",
+      "unit": "72cdd511cbffcd8d2600817217e7fd6a5071ae248fbb273ffad373a241dcbff4",
+      "tests": 14,
+      "refused": 4,
+      "tried": 4
+    }
   }
 }

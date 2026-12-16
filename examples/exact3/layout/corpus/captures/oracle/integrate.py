@@ -64,9 +64,11 @@ def suites(adapt):
     return report
 
 
-def integrated():
+def integrated(names):
     stock=suites(False)
     adapter=suites(True)
+    from forwarding import check
+    guards=check(OUT/'captures-adapter/layout/corpus/src',SRC,names)
     assert all(stock[k]==adapter[k] for k in stock if k!='pages')
     assert not stock['failures'] or stock['failures']==['controls::paragraph_edges::paragraph_edges_match_the_browser']
-    return dict(stock=stock,adapter=adapter,matched=True,passed=stock['exit']==0)
+    return dict(stock=stock,adapter=adapter,forwarding=guards,matched=True,passed=stock['exit']==0)

@@ -28,8 +28,8 @@ All names in the K column omit the common `lc_` prefix.
 | parse_frames | captures_parse_frames, captures_diagnostic | K owns numeric decoding, list storage and error order. |
 | render_frames, compared | captures_render_frames | K emits either stored or compared text. |
 | atomic_write | captures_atomic_write, file_complete | K requests staged write, rename and cleanup. The host supplies PID and I/O results. |
-| record | captures_record | K owns batch selection and paired file assembly. The host executes requests. |
-| sample, validate_sample | captures_sample, captures_validate_sample, captures_sample_drift | K owns rotation, comparison, ordered differences and family counts. |
+| record | captures_step, captures_issue, captures_seal | K owns batch selection and paired file assembly. The host executes requests. |
+| sample, validate_sample | captures_sample, captures_step, captures_apply | K owns rotation, comparison, ordered differences and family counts. |
 | rotation | captures_rotation | K interprets the environment bytes. The host lends wall time and prints the result. |
 
 Raw backing storage belongs to the caller. A negative writer result discards
@@ -55,18 +55,22 @@ shared operation or returns 255 for an invalid completion. The file
 operations use the shared files module's codes 10 through 13 for write,
 rename, cleanup and completion. Browser startup and paired reads use
 the shared session codes and read operation 5. Private names start
-with lcc_. The copies under vendor/shared are unchanged.
+with lcc_. Shared frame, capture, message, session and file
+operations come directly from the lead's modules.
 
-The Rust adapter retains pipe and file handles, PID, environment, clock,
-process calls, filesystem primitives and the Rust form of I/O and startup
-diagnostics. It transfers Node, Frame and Vec values, picks the requested
-set from load_both, and drives the record and validation loops. It creates
-the capture directory, sequences the two calls to atomic_write, retains
-the browser handles, and joins the final diagnostics. The original Rust
-constants stay available to Rust callers. Test-only free-form Value requests
-and conversion of the Value already passed to frame use serde_json.
-Normal capture and computed-style messages go through K. None of the
-Rust code under oracle counts towards implementation coverage.
+K schedules record and validation with lc_captures_step. A sixteen-word
+state starts with the shared command request. It selects a corpus, set,
+browser slot and ordered seed batch. The host executes the requested
+operation and returns its completion. K builds the request, rebases each
+frame's rectangle lists, checks drift and reopens the serialized pair
+before requesting publication. Each record command uses a private working
+pair. Validation keeps three browser handles for the script versions.
+See NOTES.md for the short digest path.
+
+The host lends untyped storage, child handles, pipes, environment, clock,
+PID and filesystem calls. It still constructs OS error messages, converts
+Rust arguments and return values and retains the original load selector.
+The adapter and test code under oracle do not count as K coverage.
 
 ## Running the checks
 
@@ -86,7 +90,7 @@ A new failure or a different diagnostic fails the comparison.
 ./check.sh joined
 ./check.sh replay
 ./check.sh challenge
-./oracle/sweep.sh paths operations store protocol batches browser parse captures documents rows
+./oracle/sweep.sh flow transfer rows
 ```
 
 The optional joined command builds the full corpus manifest, reads all
@@ -99,12 +103,25 @@ are in oracle/mutation-sample.tsv and mutation-survivors.tsv. The replay
 uses the full 24,000-word test index, so its Wasm build reserves a 1 MiB
 stack. The production library builds with the default stack.
 
+The full check verifies oracle/mutation-pins.json against the compiler,
+vectors, vendors, scripts and reachable test code before reporting the
+new sample. Earlier rows from 4a1ceb9f6a in mutation-sample.tsv are
+historical. Only the files listed under rerun have current sweep credit.
+Use the sweep command above only for modules changed in this revision.
+
+The native probe compares the adapter with the original at each entry,
+then substitutes the Rust path and requires the missing ABI call to
+fail the witness. A separate check pins the installed Rust code and
+checks changed sources that skip or discard each forwarded call.
+This second check guards source changes. It does not execute a second
+build for each discarded answer. Review forwarding.json on adapter edits.
+
 ## Size
 
-The ten local implementation files contain 1,172 K lines. The group has
-809 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
+The 12 implementation files contain 1,481 K lines. The group has
+998 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 1,781 lines under oracle are test drivers,
+and its import. The remaining 2,209 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.

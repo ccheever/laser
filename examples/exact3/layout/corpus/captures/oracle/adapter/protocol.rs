@@ -33,13 +33,15 @@ fn invalid(s: &str) -> String {
     String::from_utf8(msg).unwrap()
 }
 
-pub fn candidates(
-    s: &str,
-    counts: &[u32],
-    strict: bool,
-) -> Result<Vec<Result<Frames, String>>, String> {
+fn decode(s: &str, counts: &[u32], strict: bool) -> Result<(Vec<u32>, Vec<i32>, Vec<u8>), String> {
     let mut index = vec![0; counts.len() * 3];
-    let mut words = vec![0; s.len() * 5 + 19];
+    let mut words = vec![
+        0;
+        s.len()
+            .saturating_mul(5)
+            .saturating_add(19)
+            .min(u32::MAX as usize)
+    ];
     let mut diagnostics = vec![0; s.len() + 64 * counts.len()];
     let mut msg = vec![0; s.len() + 128];
     loop {
@@ -60,7 +62,7 @@ pub fn candidates(
             return Err(invalid(s));
         }
         if n == -1 {
-            let cap = (words.len() * 2).min(u32::MAX as usize);
+            let cap = words.len().saturating_mul(2).min(u32::MAX as usize);
             if cap == words.len() {
                 return Err("browser tape full".into());
             }
@@ -73,26 +75,36 @@ pub fn candidates(
         }
         break;
     }
+    let mut dst = vec![
+        0;
+        words
+            .len()
+            .saturating_add(counts.len())
+            .min(u32::MAX as usize)
+    ];
+    let used = k::lc_browser_collect(&words, &mut index, &mut dst).unwrap();
+    dst.truncate(usize::try_from(used).unwrap());
+    Ok((index, dst, diagnostics))
+}
+
+pub fn candidates(
+    s: &str,
+    counts: &[u32],
+    strict: bool,
+) -> Result<Vec<Result<Frames, String>>, String> {
+    let (index, words, diagnostics) = decode(s, counts, strict)?;
     Ok(index
         .chunks_exact(3)
         .map(|row| {
-            let mut at = row[1] as usize;
-            let count = row[2] as usize;
+            let first = row[1] as usize;
+            let end = first + row[2] as usize;
             if row[0] == 1 {
-                return Err(String::from_utf8(diagnostics[at..at + count].to_vec()).unwrap());
+                return Err(String::from_utf8(diagnostics[first..end].to_vec()).unwrap());
             }
-            Ok((0..count)
-                .map(|_| {
-                    let end = at + 1 + words[at] as usize;
-                    let f = unpack(&words[at + 1..end]).pop().unwrap();
-                    at = end;
-                    f
-                })
-                .collect())
+            Ok(unpack(&words[first..end]))
         })
         .collect())
 }
-
 pub type Styles = Vec<Vec<Vec<Option<String>>>>;
 pub fn computed(s: &str) -> Result<Styles, String> {
     let mut lengths = vec![0; s.len()];

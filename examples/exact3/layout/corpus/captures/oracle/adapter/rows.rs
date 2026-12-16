@@ -69,7 +69,7 @@ pub fn parse_both(corpus: Corpus, dev: &str, held: &str) -> Result<[Vec<Capture>
         )
         .unwrap();
         if n == -1 {
-            let cap = (frames.len() * 2).min(u32::MAX as usize);
+            let cap = frames.len().saturating_mul(2).min(u32::MAX as usize);
             if cap == frames.len() {
                 return Err("capture exceeds tape capacity".into());
             }

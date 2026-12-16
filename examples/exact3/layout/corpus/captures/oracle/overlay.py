@@ -31,12 +31,11 @@ def install(src,original):
         'parse_both(':'crate::lc_captures::parse_both(corpus,development,held_out)',
         'parse_frames<':'crate::lc_captures::parse_frames(seed,fields)',
         'render(':'crate::lc_captures::render(frames,compared)',
-        'browser_frames(':'crate::lc_captures::browser_frames(browser,set,seeds)',
-        'body(':'crate::lc_captures::body(corpus,set,cases)',
         'record(':'crate::lc_captures::record(corpus)',
         'sample_drift(':'crate::lc_captures::sample_drift(corpus,set,stored,fresh)',
         'validate_sample(':'crate::lc_captures::validate_sample(rotation)',
         'sample(':'crate::lc_captures::sample(corpus,set,rotation)',
     }.items(): s=replace(s,name,body)
+    s=s[:s.index('fn browser_frames(')]+s[s.index('pub fn record('):]
     s=s[:s.index('fn parse(corpus:')]+s[s.index('pub fn parse_frames'): ]
     (src/'captures.rs').write_text(s)

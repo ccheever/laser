@@ -9,7 +9,7 @@ The original Rust files and tests stay unchanged in the reference.
 | Pinned Rust file | Lines | Evidence | Open work |
 |---|---:|---|---|
 | browser.rs | 393 | K child state, request and typed reply codecs, JSON and frame diagnostics | Live scripts, Rust I/O diagnostics and Value conversion |
-| captures.rs | 513 | K document regeneration, paired parsing, assembly, rotation, sampling, drift and staged file operations | Real browser observations, Rust record and validation drivers |
+| captures.rs | 513 | K command scheduler, LcCapture index, LcFrame lists, regeneration, paired reads and writes, rotation and drift | Shared 32-byte digest guard, OS diagnostics, wide inputs and live observations |
 | captures_tests.rs | 214 | Six of seven unchanged tests passed through the adapter | Ignored live rotation case |
 
 The K group uses base 007 and the existing frames, styles and generator
@@ -23,10 +23,10 @@ The full command is `./check.sh`. See evidence.json for the pins, inputs,
 commands and result counts. The benchmark has its own `./check.sh bench`
 command and paired raw samples in bench.json.
 
-- 415 records, 429 tests passed on each of native O3, ASan/UBSan, Pilot
-  and Wasm. Native Lean approved 3,024 of 4,689 sites with 1,665 residual.
-  Wasm including replay approved 3,668 of 5,371 with 1,703 residual.
-- The joined production build used the lead's manifest order, shared
+- 415 records, 438 tests passed on each of native O3, ASan/UBSan, Pilot
+  and Wasm. Native Lean approved 3,389 of 5,239 sites with 1,850 residual.
+  Wasm including replay approved 4,124 of 6,021 with 1,897 residual.
+- The previous joined production build used the lead's manifest order, shared
   modules and bytewise deduplication in scratch. Both targets built
   with 157 sources, 8,986 of 11,988 sites approved and 3,002 residual.
   The optional `./check.sh joined` reads all 19,000 rows through Wasm
@@ -34,15 +34,16 @@ command and paired raw samples in bench.json.
   count and held-out digest span.
 - Seven million seeded native inputs, 19,000 document keys, 9,500
   development rows, 952 rotation selections and 14 scripted child
-  traces matched. The deliberate runtime field-parser bypass failed.
-- All 41 targeted mutations failed their witnesses. The separate
-  kmutate sample refused 39 of 40 with zero timeouts. Its one equivalent
-  survivor is documented in mutation-survivors.tsv.
+  traces matched. All 26 runtime skip probes failed as required. Source checks
+  rejected 26 skip and 26 discard edits to the installed forwarding code.
+- All 44 targeted mutations failed their witnesses. The fresh kmutate
+  sample refused 12 of 12 with zero timeouts. Earlier samples remain
+  separate and include one equivalent survivor in mutation-survivors.tsv.
 - Synthetic release CLI runs matched 362 requests, the initial drift
   report, 28 files containing 19,000 rows and the subsequent successful
   recapture of 608 documents at rotation 31. Only private copies were
   rewritten. This check uses generated rectangles and no live Chrome.
-- Nine 2,000-iteration codec pairs gave medians of 213.1 ms for Rust,
+- The previous nine 2,000-iteration codec pairs gave medians of 213.1 ms for Rust,
   181.0 ms for its control and 99.2 ms through K. All median process
   peak RSS readings were 22,806,528 bytes. See research.md for noise.
 
@@ -86,13 +87,13 @@ Two initial targeted witnesses missed their faults and were replaced.
 The sample's remaining equivalent fault is listed separately. The
 compiler errors and the corrections are in the lane BLOCKERS.md.
 
-The repository gate passed all seven budget categories, 22 regression
+In the original lane run the repository gate passed all seven budget categories, 22 regression
 tests, issue formatting and 2,305 references with zero errors. During
 the first npm run, its default update notifier made one registry GET
 for npm version metadata. This violated the network restriction. No
 package was installed. The repeat passed in npm offline mode with
 the update notifier disabled and zero HTTP fetches in the log.
 
-During a brief overlap of two Cargo builds and the mutation sweep, five
-compiler jobs were active. The peer build was paused until the sweep
+During the original lane run a brief overlap of two Cargo builds and the mutation sweep left five
+compiler jobs active. The peer build was paused until the sweep
 ended.

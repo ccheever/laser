@@ -13,8 +13,8 @@ browser.lsrk
 store.lsrk
 documents.lsrk
 rows.lsrk
-vendor/shared/session.lsrk
-vendor/shared/files.lsrk
 operations.lsrk
 protocol.lsrk
 batches.lsrk
+transfer.lsrk
+flow.lsrk

@@ -7,7 +7,7 @@ const api=new WebAssembly.Instance(mod).exports
 const root=path.join(process.env.RUST_TREE,'layout/corpus')
 const bytes=p=>fs.readFileSync(path.join(root,p))
 const base=api.memory.grow(256)*65536
-const heap=Buffer.from(api.memory.buffer)
+let heap=Buffer.from(api.memory.buffer)
 const result=base
 let at=base+8
 function lend(n,unit=1){
@@ -33,6 +33,7 @@ for(const [id,dir] of ids.entries()){
   const work=lend(dev.length+held.length+65536),index=lend(8*count,8),frames=lend(dev.length*2,4),msg=lend(dev.length+256)
   heap.fill(255,result,result+8)
   const status=api.laser_lc_captures_parse_both(id,...inputs,work,index,frames,msg,result)
+  heap=Buffer.from(api.memory.buffer)
   assert.equal(status,0,dir)
   assert.equal(heap.readBigInt64LE(result),0n,dir)
   for(const [set,buf] of [dev,held].entries()){

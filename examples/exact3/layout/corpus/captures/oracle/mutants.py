@@ -25,13 +25,15 @@ def prune(code,tests,select):
 
 def relevant(module,name,body):
     keys={
+        'flow':['test_lc_flow_'],
+        'transfer':['test_lc_transfer_', 'lcc_check_rows_commit'],
         'browser':['lcc_check(s:', 'bad_json','lcc_check_reply'],
         'captures':['lcc_check(s:', 'lcc_sample', 'lcc_hash','captures_is_digest','capture_limits'],
         'parse':['lcc_check(s:', 'frame_tail'],
         'store':['lcc_pair','pair_limits','capture_limits'],
         'paths':['path_absolute','lcc_path','lcc_rotation','capture_limits'],
         'documents':['lcc_check_rows','capture_body','capture_drift'],
-        'rows':['lcc_check_rows','capture_body','capture_drift','capture_redact'],
+        'rows':['test_lc_rows_','lcc_check_rows','capture_body','capture_drift','capture_redact'],
         'operations':['browser_session','capture_files','lcc_check_temp'],
         'protocol':['lcc_check_request','lcc_check_reply','browser_styles'],
         'batches':['browser_batches','capture_drift','capture_body','capture_redact','lcc_pair'],

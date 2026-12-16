@@ -3,7 +3,7 @@ from source import *
 
 from vendor import check_base
 if sys.argv[1:2] not in (['replay'],['sweep']): check_base()
-imports=join(['shared.lsrk','shared/keys.lsrk','ledger/shape.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
+imports=join(['shared.lsrk','shared/keys.lsrk','shared/frames.lsrk','shared/messages.lsrk','shared/captures.lsrk','shared/session.lsrk','shared/files.lsrk','ledger/shape.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
 
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
@@ -61,16 +61,22 @@ def suite(data):
     return '\n'.join(src)
 
 def extra():
-    adapter=read('adapter').replace('let n = k::lc_captures_parse_frames','if std::env::args().len()>1 {return Ok(Vec::new())} let n = k::lc_captures_parse_frames')
-    assert 'args().len()' in adapter
+    import re
+    binding=(OUT/'captures.rs').read_text()
+    observed,n=re.subn(r'(let st = unsafe \{ laser_lc_(?:captures|browser)_.*?;)',r'\1 crate::hit();',binding)
+    assert n>0
+    (OUT/'observed.rs').write_text(observed)
+    adapter=read('adapter').replace('let n = k::lc_captures_parse_frames','if std::env::args().nth(1).as_deref()==Some("skip") {return Ok(Vec::new())} let n = k::lc_captures_parse_frames')
+    assert 'args().nth(1)' in adapter
     adapters=''.join(p.read_text() for p in sorted((folder/'adapter').glob('*.rs')))
-    source='mod adapter {'+support()+adapter+read('store')+adapters+'}\nuse adapter as lc_captures; mod port_browser {'+read('browser')+'}\n'+read('native')+read('process')
+    adapters=adapters.replace("browser::Browser", "port_browser::Browser")
+    source='mod adapter {'+support()+adapter+read('store')+adapters+'}\nuse adapter as lc_captures; mod port_browser {'+read('browser')+'}\n'+read('native')+read('process')+read('entry')
     browser=(SRC/'browser.rs').read_text()
     suffix=browser[browser.index('        let cases = output'):browser.index('\n    }\n}',browser.index('        let cases = output'))]
     probe="""pub fn lc_response(s:&str,documents:&[&Node])->Result<Vec<Result<Frames,String>>,String>{
     let output: Value=serde_json::from_str(s).map_err(|e|format!("invalid browser response: {e}"))?;
     """+suffix+'\n}'
-    exe=compile_oracle('captures_native',source,{'captures.rs':read('pairs'),'browser.rs':probe},libraries=['captures'])
+    exe=compile_oracle('captures_native',source,{'captures.rs':read('pairs')+read('access'),'browser.rs':probe},libraries=['captures'])
     child=OUT/'child'
     child.mkdir(exist_ok=True)
     peer=child/'bun'
@@ -79,6 +85,18 @@ def extra():
     ans=json.loads(run(exe,env={'PATH':str(child)+os.pathsep+os.environ['PATH'],'LC_CHILD':str(child)}))
     assert b'parser bypass' in run(exe,'skip',failure=True)
     ans['parser_bypass_refused']=True
+    env={'PATH':str(child)+os.pathsep+os.environ['PATH'],'LC_CHILD':str(child),'EXACT_CORPUS_ROTATION':'31'}
+    names=json.loads(run(exe,'all',env=env).splitlines()[-1])
+    forwards=re.findall(r"^        '(\w+)[(<]",(folder/'overlay.py').read_text(),re.M)
+    browser_entries=re.findall(r'^(?:    pub fn |pub\(crate\) fn |    fn )(\w+)\(',read('browser'),re.M)
+    public=[m for m in browser_entries if m not in ('line','capture_html','request','exchange')]
+    assert sorted(names)==sorted(forwards+public),(names,forwards,public)
+    refused=[]
+    for name in names:
+        log=run(exe,name,env=env,failure=True)
+        assert ('no K result for '+name).encode() in log,(name,log[-600:])
+        refused.append(name)
+    ans['bypass']=dict(entries=len(names),refused=len(refused),names=refused)
     return ans
 
 faults={
@@ -102,6 +120,9 @@ faults={
 witnesses=[57,93,44,35,383,387,377,388,114,161,105,113,111,125,127,137]
 faults={name:(w,*pair) for w,(name,pair) in zip(witnesses,faults.items(),strict=True)}
 faults.update({
+    'slot reuse':('flow_all','if validate: n=14','if validate: n=13'),
+    'seal pair':('flow_record','if phase==4: next=5','if phase==4: next=7'),
+    'list rebase':('transfer_boxes','dst[used+r]=src[first+r]', 'dst[used+r]=0'),
     'absolute path':('path_absolute','name.len==0 or name[0]!=47','name.len==0 or name[0]==47'),
     'signed seed':(392,'file.take(tab).tail(start), is_signed: false','file.take(tab).tail(start), is_signed: true'),
     'held row':(391,'end-payload!=33 or not lc_captures_is_digest(file.take(end).tail(payload+1))','true'),
@@ -165,7 +186,10 @@ if sys.argv[1:]!=['replay']:
     report=json.loads(path.read_text())
     report['mutations']=challenges()
     report['vectors_sha256']=hashlib.sha256((folder/'cases.jsonl.xz').read_bytes()).hexdigest()
-    report['rung3']=integrated()
+    from pins import verify_samples
+    tests=suite(list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines())))
+    report['sweep']=verify_samples(imports+production('captures'),tests)
+    report['rung3']=integrated(report['differential']['bypass']['names'])
     from roundtrip import compare
     report['synthetic_cli']=compare()
     report['commands']=COMMANDS

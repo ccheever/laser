@@ -1,9 +1,14 @@
 mod lc {
-    include!(concat!(env!("LC_LIB"), "/captures.rs"));
+    include!(concat!(env!("LC_LIB"), "/observed.rs"));
 }
 use crate::captures::{self as reference, Expected};
 use crate::ranges::{CORPORA, Set};
 fn main() {
+    if let Some(name) = std::env::args().nth(1) {
+        if name != "skip" {
+            return entries(&name);
+        }
+    }
     let fixed = "1,2,3,4,5,6";
     assert_eq!(
         reference::parse_frames(7, [fixed].into_iter()),

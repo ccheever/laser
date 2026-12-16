@@ -15,6 +15,10 @@ captures/documents.lsrk	37	1	==	!=	refused	18	if at==tree.len: return -2
 captures/documents.lsrk	42	1	true	false	refused	17	return lc_document_browser_html_as(nodes: nodes.as_slice().take(n), p: props.as_slice().take(p), x: tree, text: text.as_slice().take(t), shell: true, calc: false, edit stack: stack.as_mut_slice(), edit dst: html)
 captures/documents.lsrk	57	1	corpus>=14	true	refused	17	if corpus>=14: return false
 captures/documents.lsrk	58	1	lc_ranges_captures_column_fragments(corpus)	true	refused	21	if lc_ranges_captures_column_fragments(corpus):
+captures/flow.lsrk	25	1	>=	>	refused	21	requires state.len>=16
+captures/flow.lsrk	65	1	false	true	refused	42	var done=false
+captures/flow.lsrk	115	1	not	(removed)	refused	31	if not lcc_push(edit dst:, edit pos:, s: b"{\"documents\":["): return -1
+captures/flow.lsrk	133	1	lengths.len<2	false	refused	27	if lengths.len<2: return -1
 captures/operations.lsrk	32	1	==	!=	refused	2	if s.len==0: return -3
 captures/operations.lsrk	37	1	as_u32(scalar)==0xffffffff	false	refused	3	if as_u32(scalar)==0xffffffff: return -2
 captures/operations.lsrk	45	1	corpus>=14	false	refused	2	if corpus>=14: return false
@@ -31,11 +35,15 @@ captures/protocol.lsrk	7	1	!=	==	refused	7	if i!=0: first=ends[i-1]
 captures/protocol.lsrk	9	1	and	or	refused	7	if i>start and not lcc_push(edit dst:, edit pos:, s: b","): return -1
 captures/protocol.lsrk	189	1	e==19	false	refused	7	if e==19:
 captures/protocol.lsrk	221	1	==	!=	refused	8	if e==35:
-captures/rows.lsrk	29	1	code==1	true	refused	17	if code==1:
-captures/rows.lsrk	32	1	==	!=	refused	19	if code==2:
-captures/rows.lsrk	32	1	code==2	true	refused	17	if code==2:
-captures/rows.lsrk	95	1	!=	==	refused	21	if base_integer(s: file.take(tab).tail(start), is_signed: false, edit dst: number.as_mut_slice())!=0 or number[0]!=seed:
+captures/rows.lsrk	24	1	code== -4 or code== -5	false	refused	21	if code== -4 or code== -5:
+captures/rows.lsrk	92	1	<	<=	refused	1	for i in 0..<n:
+captures/rows.lsrk	115	1	==	!=	refused	30	if size== -1: return -1
+captures/rows.lsrk	126	1	not lcc_store_row(edit rows: entries, row:, limit:)	true	refused	28	if not lcc_store_row(edit rows: entries, row:, limit:): return -1
 captures/store.lsrk	9	1	columns	false	refused	4	if columns:
 captures/store.lsrk	26	1	pos[1]!=0	true	refused	3	if pos[1]!=0: return -1
 captures/store.lsrk	43	1	or	and	refused	3	if offsets.len<2 or identity.len<32 or as_u64(dev.len-a)+as_u64(held.len-b)-1>as_u64(work.len): return -1
 captures/store.lsrk	52	1	second!=as_i64(b) or not held.eq_at(0, buf.as_slice().take(b))	true	refused	3	if second!=as_i64(b) or not held.eq_at(0, buf.as_slice().take(b)): return -5
+captures/transfer.lsrk	55	1	not	(removed)	refused	25	if not lc_frame_lists(edit rows:, id: i, channel: bit, first: used, n:, limit: dst.len): return -2
+captures/transfer.lsrk	59	1	<	<=	refused	1	for i in 0..<rows.len:
+captures/transfer.lsrk	100	1	true	false	refused	28	return true
+captures/transfer.lsrk	110	1	row.expected==1	true	refused	32	if row.expected==1:

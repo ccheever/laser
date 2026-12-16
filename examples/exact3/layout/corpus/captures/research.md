@@ -24,9 +24,30 @@ A generation hashes both bodies separated by a zero byte. A stored key
 uses the first 16 digest bytes as 32 lowercase hex characters. The shared
 helper requires 64. See NOTES.md for the requested guard change. The
 local checked reader emits the existing LcCapture shape and a span of 32.
-The shared operation copies use LcRequest and LcCompletion without
+The shared operation imports use LcRequest and LcCompletion without
 redeclaring either. The ordered join gives private tests access to local
 helpers and lets Pilot, native and Wasm replay the same cases.
+
+## Shared records and host operations
+
+The command cursor retains the shared LcRequest together with set, script
+slot, batch offset and count. The reply consumes the outstanding phase.
+A failed reply aborts the command. The per-child request separately tracks
+its sequence through close and wait. The test visits all 28 set selections,
+checks cancellation before writes and crosses the last rotation.
+
+A reply formerly needed a Rust Frames value per measured box before the
+host could build a document. K now publishes each box with lc_message_box,
+copies its rectangle lists into one document tape and fixes the offsets
+through lc_frame_lists. A present list of length zero stays present.
+Stored LcCapture rows have increasing seeds. A wrapped rotation queries
+them independently of request order. The shared digest guard still
+requires a checked local append for the short held-out format.
+
+The sample's first run missed the issue prefix, seal capacity, development
+projection and mixed generation error. Direct witnesses now distinguish
+all four. Each edited module has a pruned replay unit fingerprint. Earlier
+sample records are retained for history only.
 
 ## Generator boundaries
 
@@ -65,7 +86,7 @@ each edited parameter. The lane BLOCKERS.md records both diagnostics.
 ## Evidence and limits
 
 Of 415 vector records, one holds script bytes for the row cases. The
-other 414 become tests and 15 extra checks exercise private boundaries,
+other 414 become tests and 24 extra checks exercise private boundaries,
 state changes and errors. The native oracle compares all pinned rows,
 assembly of both files, 952 rotation selections and seven streams of
 one million generated inputs each. These cover stored fields, browser

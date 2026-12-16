@@ -74,7 +74,7 @@ impl Browser {
         line.truncate(n as usize);
         Ok(String::from_utf8(line).unwrap())
     }
-    fn exchange(&mut self, bytes: &[u8]) -> Result<String, String> {
+    pub(crate) fn exchange(&mut self, bytes: &[u8]) -> Result<String, String> {
         if k::lc_browser_submit(&mut self.state, bytes.len().try_into().unwrap(), false).unwrap()
             != 1
         {

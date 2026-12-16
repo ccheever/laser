@@ -1,0 +1,156 @@
+from "shared.lsrk" import LcFrame, LcCapture
+from "frames.lsrk" import lc_frame_lists
+from "messages.lsrk" import lc_message_box
+from "captures.lsrk" import lc_capture_put, lc_capture_find, lc_capture_relocate
+
+// The parser emits one tape per box. Reserve the complete document header
+// before appending any list. List offsets in LcFrame are relative to the
+// resulting document, including the leading count word.
+fn lcc_write_header(row: LcFrame, edit dst: Slice[i32]) -> bool:
+	requires dst.len>=17
+	dst[0]=as_i32(row.flags)
+	dst[1]=row.x
+	dst[2]=row.y
+	dst[3]=row.width
+	dst[4]=row.height
+	dst[5]=row.scroll_width
+	dst[6]=row.scroll_height
+	dst[7]=row.port_x
+	dst[8]=row.port_y
+	dst[9]=row.port_width
+	dst[10]=row.port_height
+	dst[11]=as_i32(row.text_first)
+	dst[12]=as_i32(row.text_count)
+	dst[13]=as_i32(row.piece_first)
+	dst[14]=as_i32(row.piece_count)
+	dst[15]=as_i32(row.fragment_first)
+	dst[16]=as_i32(row.fragment_count)
+	return true
+
+fn lcc_collect(words: Slice[i32], count: u32, edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if dst.len==0 or count>(dst.len-1)/17: return -1
+	var rows: Arena[LcFrame]=arena_new(0)
+	var pos: u32=0
+	var used=1+17*count
+	for i in 0..<count:
+		if pos>=words.len: return -2
+		let size=as_u32(words[pos])
+		pos+=1
+		if size<18 or size>words.len-pos: return -2
+		let src=words.take(pos+size).tail(pos)
+		if src[0]!=1 or not lc_geometry_valid(src): return -2
+		let flags=as_u32(src[1])
+		var box: u32=0
+		var port: u32=0
+		if flags!=0: box=6
+		if (flags&2)!=0: port=4
+		if not lc_message_box(edit rows:, present: flags!=0, box: src.tail(2).take(box), port: src.tail(8).take(port)): return -1
+		for j in 0..<3:
+			let bit=4<<j
+			if (flags&bit)==0: continue
+			let first=as_u32(src[12+j*2])
+			let n=as_u32(src[13+j*2])
+			if n>(dst.len-used)/4: return -1
+			if not lc_frame_lists(edit rows:, id: i, channel: bit, first: used, n:, limit: dst.len): return -2
+			for r in 0..<4*n: dst[used+r]=src[first+r]
+			used+=4*n
+		pos+=size
+	for i in 0..<rows.len:
+		let _=lcc_write_header(row: rows.at(i), edit dst: dst.tail_mut(1+i*17))
+	dst[0]=as_i32(rows.len)
+	return as_i64(used)
+
+// The returned triples refer to whole document tapes or diagnostics.
+@export_abi
+pub fn lc_browser_collect(words: Slice[i32], edit index: Slice[u32], edit dst: Slice[i32]) -> i64:
+	facets fuel
+	if index.len%3!=0: return -2
+	var used: u32=0
+	for i in 0..<index.len/3:
+		let p=3*i
+		if index[p]==1: continue
+		if index[p]!=0 or index[p+1]>words.len: return -2
+		let n=lcc_collect(words: words.tail(index[p+1]), count: index[p+2], edit dst: dst.tail_mut(used))
+		if n<0: return n
+		index[p+1]=used
+		index[p+2]=as_u32(n)
+		used+=as_u32(n)
+	return as_i64(used)
+
+// The shared put routine still enforces a 64-byte digest. Keep the
+// 32-byte on-disk contract here until the lead can adjust the guard.
+fn lcc_store_row(edit rows: Arena[LcCapture], row: LcCapture, limit: u32) -> bool:
+	if row.expected==0:
+		return lc_capture_put(edit rows:, seed: row.seed, mode: 0, first: row.first, count: row.count, limit:)
+	if row.expected!=1 or row.count!=32 or row.first>limit or limit-row.first<32: return false
+	if rows.len>0:
+		let last=rows.at(rows.len-1)
+		if last.seed>=row.seed: return false
+	return rows.push(row)
+
+fn lcc_stored(edit rows: Arena[LcCapture], index: Slice[u64], set_id, limit: u32) -> bool:
+	facets fuel
+	if index.len%4!=0: return false
+	for i in 0..<index.len/4:
+		let p=4*i
+		if index[p+1]!=as_u64(set_id) or index[p+2]>as_u64(limit) or index[p+3]>as_u64(limit): return false
+		let row=LcCapture(seed: index[p], expected: set_id, first: as_u32(index[p+2]), count: as_u32(index[p+3]))
+		if not lcc_store_row(edit rows:, row:, limit:): return false
+	return true
+
+// Fresh captures arrive in sample order, which can wrap. Expected
+// entries are always ordered by full seed. Decode each index once per
+// batch, then keep the search and projection inside K.
+fn lcc_difference(edit rows: Arena[LcCapture], corpus, set_id: u32, seed: u64, frames: Slice[i32], held: Slice[u8], got: Slice[i32], document: Slice[u8], edit rendered: Slice[u8], edit work: Slice[u8], edit counts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let i=lc_capture_find(edit rows:, seed:)
+	if i>=rows.len: return -2
+	let row=rows.at(i)
+	if row.expected==1:
+		return lc_captures_sample_drift(corpus:, set_id:, seed:, want: frames.take(0), got:, digest: held.tail(row.first).take(row.count), document:, edit rendered:, edit work:, edit counts:, edit dst:)
+	return lc_captures_sample_drift(corpus:, set_id:, seed:, want: frames.tail(row.first).take(row.count), got:, digest: b"", document:, edit rendered:, edit work:, edit counts:, edit dst:)
+
+@export_abi
+pub fn lc_captures_apply(corpus, set_id: u32, validate, last: bool, seeds: Slice[u64], keys: Slice[u8], index: Slice[u32], fresh: Slice[i32], stored: Slice[u64], frames: Slice[i32], held: Slice[u8], edit rendered: Slice[u8], edit work: Slice[u8], edit counts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if corpus>=14 or set_id>1 or seeds.len>64 or keys.len/32<seeds.len or index.len/3<seeds.len: return -2
+	if counts.len<19: return -1
+	var rows: Arena[LcCapture]=arena_new(0)
+	var totals: FixedArray[u32,19]=fixed_new()
+	if validate:
+		var limit=frames.len
+		if set_id==1: limit=held.len
+		if not lcc_stored(edit rows:, index: stored, set_id:, limit:): return -2
+		for i in 0..<19: totals[i]=counts[i]
+	var used: u32=0
+	for i in 0..<seeds.len:
+		let first=index[3*i+1]
+		let size=index[3*i+2]
+		if index[3*i]!=0 or first>fresh.len or size>fresh.len-first: return -2
+		let got=fresh.tail(first).take(size)
+		if not lc_geometry_valid(got): return -2
+		let document=keys.tail(i*32).take(32)
+		var n: i64=0
+		if validate:
+			n=lcc_difference(edit rows:, corpus:, set_id:, seed: seeds[i], frames:, held:, got:, document:, edit rendered:, edit work:, edit counts: totals.as_mut_slice(), edit dst: dst.tail_mut(used))
+		else:
+			n=lc_captures_body(corpus:, set_id:, seed: seeds[i], document:, rows: got, edit rendered:, edit work:, edit dst: dst.tail_mut(used))
+		if n<0: return n
+		used+=as_u32(n)
+		if n>0 and validate:
+			if used>=dst.len: return -1
+			dst[used]=10
+			used+=1
+	if validate and last and set_id==1:
+		let n=lc_captures_drift_report(counts: totals.as_slice(), edit dst: dst.tail_mut(used))
+		if n<0: return n
+		used+=as_u32(n)
+		if n>0:
+			if used>=dst.len: return -1
+			dst[used]=10
+			used+=1
+	for i in 0..<19:
+		counts[i]=totals[i]
+		if last: counts[i]=0
+	return as_i64(used)

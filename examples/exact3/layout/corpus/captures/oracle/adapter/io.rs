@@ -8,6 +8,14 @@ pub fn reply(state: &mut [u64; 6], status: u32) -> u32 {
     op
 }
 pub fn load_both(corpus: Corpus) -> Result<[Vec<Capture>; 2], String> {
+    let [dev, held] = read_files(corpus)?;
+    parse_both(
+        corpus,
+        std::str::from_utf8(&dev).unwrap(),
+        std::str::from_utf8(&held).unwrap(),
+    )
+}
+fn read_files(corpus: Corpus) -> Result<[Vec<u8>; 2], String> {
     let mut state = [0; 6];
     let mut op = k::lc_captures_load(1, &mut state).unwrap();
     let mut files = [String::new(), String::new()];
@@ -19,7 +27,7 @@ pub fn load_both(corpus: Corpus) -> Result<[Vec<Capture>; 2], String> {
         files[i] = result.map_err(|e| format!("read {}: {e}", path.display()))?;
     }
     assert_eq!(op, 8);
-    parse_both(corpus, &files[0], &files[1])
+    Ok(files.map(String::into_bytes))
 }
 
 pub fn atomic_write(path: &Path, contents: &str) -> Result<(), String> {
