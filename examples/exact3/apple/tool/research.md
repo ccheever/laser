@@ -647,3 +647,7 @@ Changing a directory's contents alone does not invalidate the watch. Its own mov
 ### Selection order and catalogue identity
 
 Catalogue membership and digest order have different semantics. Package names and targets are two ordered sets. The versioned SHA-256 stream retains the original command order and every duplicate. The joined adapter reuses the catalogue_inputs batch and key providers. The replay uses a deterministic input provider and the original load_recipes, frame, names and directory bodies. The size boundary test projects the production arithmetic over scalar lengths. Short versions of the same function bound the frame arena to one or 26 bytes, or the hash destination to 31. This exercises both allocation refusals and a failed hash without exhausting the machine.
+
+### Staging path extensions
+
+The pinned Unix PathBuf implementation gives different results for a dot stem depending on the original trailing separator. Replacing the extension of /a/..x with building produces /a/.., while ..x/ produces ..building. The initial comparison failed at cases 52 and 53. The new tests cover 21 more spellings and operations, including the analogous private suffix. Removing a prefix compares components but preserves interior repeated separators in the returned suffix.

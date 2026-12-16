@@ -28,6 +28,7 @@ import normalize_tests
 import record_tests
 import hourly_tests
 import tier_tests
+import destinations_tests
 import select_tests
 import watch_tests
 import home_tests
@@ -167,6 +168,7 @@ def cases():
     result.extend(record_tests.cases())
     result.extend(hourly_tests.cases())
     result.extend(tier_tests.cases())
+    result.extend(destinations_tests.cases())
     result.extend(select_tests.cases())
     result.extend(watch_tests.cases())
     result.extend(home_tests.cases())
@@ -362,6 +364,7 @@ def fingerprint(unit):
     if unit=="home.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","read_policy.lsrk","../shared/home_configs.lsrk","../shared/read_files.lsrk","audit_location.lsrk","dependency_path.lsrk"])
     if unit=="watch.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","../shared/dir_watch.lsrk","../shared/watched_directory.lsrk","../shared/watched_symlink.lsrk","dependency_path.lsrk"])
     if unit=="select.lsrk": deps.extend(["../catalogue_inputs/keys.lsrk","arguments.lsrk","dependency_path.lsrk"])
+    if unit=="destinations.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","read_policy.lsrk","audit_location.lsrk","dependency_path.lsrk"])
     if unit=="tier.lsrk": deps.extend(["audit_location.lsrk","dependency_path.lsrk"])
     if unit=="audit_walk.lsrk": deps.extend(["audit_visit.lsrk","../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
     if unit=="audit_visit.lsrk": deps.extend(["../catalogue_inputs/loader.lsrk","dependency_path.lsrk"])
@@ -389,7 +392,7 @@ def mutations():
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
         check = "fresh_once.py" if unit=="fresh.lsrk" else "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
-        if unit in ("select.lsrk","watch.lsrk","home.lsrk","chain.lsrk","remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk","read_policy.lsrk","resident.lsrk","wrapper.lsrk","compile.lsrk","configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
+        if unit in ("destinations.lsrk","select.lsrk","watch.lsrk","home.lsrk","chain.lsrk","remote.lsrk","store.lsrk","prune.lsrk","arguments.lsrk","read_policy.lsrk","resident.lsrk","wrapper.lsrk","compile.lsrk","configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
                "--max", "1000", "--jobs", "1", "--out", output, "--run",
@@ -442,6 +445,7 @@ def main():
         assert home_tests.harvest(work) == home_tests.vectors.read_text()
         assert watch_tests.harvest(work) == watch_tests.vectors.read_text()
         assert select_tests.harvest(work) == select_tests.vectors.read_text()
+        assert destinations_tests.harvest(work) == destinations_tests.vectors.read_text()
         assert tier_tests.harvest(work) == tier_tests.vectors.read_text()
         assert hourly_tests.harvest(work) == hourly_tests.vectors.read_text()
         assert record_tests.harvest(work) == record_tests.vectors.read_text()

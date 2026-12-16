@@ -16,6 +16,7 @@ import tier_overlay
 import compile_overlay
 import wrapper_overlay
 import resident_overlay
+import destinations_overlay
 import select_overlay
 import watch_overlay
 import home_overlay
@@ -27,6 +28,7 @@ entries = {
     **compile_overlay.entries,
     **wrapper_overlay.entries,
     **resident_overlay.entries,
+    **destinations_overlay.entries,
     **select_overlay.entries,
     **watch_overlay.entries,
     **home_overlay.entries,
@@ -80,6 +82,11 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue_inputs.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=select_overlay.keys(target.read_text(),probes)
+    if set(kinds).intersection(destinations_overlay.entries):
+        assert set(destinations_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=destinations_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     if "resident" in kinds:
         assert {"wrapper","configuration","fresh"} <= set(kinds)
         target=build/"catalogue.rs"
@@ -94,7 +101,7 @@ def install(tool, kinds, adapters, probes=False):
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in destinations_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()

@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,567 Rust reference and probe lines, 1,995 Rust adapter lines and 4,962 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,593 Rust reference and probe lines, 2,022 Rust adapter lines and 5,104 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -274,3 +274,7 @@ The watch reference compiles the three conditional branches of the pinned implem
 at_catalogue_load_step first asks at_catalogue_batch for the ordered arguments and the two sorted, deduplicated input sets. The input provider resolves the selected SDK, packages and targets once. The loader then requests each archive path and at_catalogue_key in recipe order. at_catalogue_entries_digest frames the version and all resulting keys, including duplicates. at_catalogue_label supplies the platform, SDK, resource and output paths.
 
 The root audit exercises the unchanged four- and 32-recipe SDK read-count test. Its linked binary is built with the Rust workspace pin. Set AT_CATALOGUE_DEVICE_TOOLCHAIN to an installed Rust toolchain with the iOS device libraries if the workspace pin lacks that target. In the probe run the harness records the pinned K and Rust results first, then compares both with the alternate runtime. The saved select-check.json reports the two versions explicitly. This machine used stable 1.99.1 for device library lookup only. A failure under the original toolchain remains a failure.
+
+## Publication paths and stamps
+
+at_publish_path accepts borrowed Unix path bytes, including non-UTF-8 components. It selects the lock, staging directory, scratch generation, workspace root, relative archive path, private destination and stamp file. at_publish_stamp chooses the key or the private marker. at_publish_remove excludes the current generation by exact filename. The prefix scan consumes at most one component per input byte.

@@ -33,7 +33,8 @@ def run():
                         ("home","ancestor freeze"),
                         ("watch","watch"),
                         ("select","select"),
-                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged chain ancestor freeze watch select"), ("tier","permission stamp private products hourly routing")]:
+                        ("destinations","destinations"),
+                        ("complete_module","plan read audit normalize visit fresh configuration compile force wrapper launcher resident cfg_read configured unchanged chain ancestor freeze watch select destinations"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
         input_overlay.check(folder,kinds.split(),adapters,info,probes=label!="complete_module")
         records[label]=json.loads((folder/"provider-check.json").read_bytes())
