@@ -37,7 +37,61 @@ fn catalog(root: &Path, file: &str) -> Result<Vec<u8>, String> {
         code => Err(error(code, &doc)),
     }
 }
-fn substitute(plan: &mut Plan, i: usize, kind: u32, value: &[u8]) {
+// Rust owns the caller's Plan. K admits its current image, interns text,
+// changes one row and saves the resulting image before the next callback.
+pub(crate) fn edit_plan(
+    plan: &mut Plan,
+    action: u32,
+    arg: usize,
+    text: &[u8],
+) -> Result<(), String> {
+    let data = plan.encode();
+    let mode = if !plan.snapshot_entry.is_empty() {
+        2
+    } else {
+        u32::from(plan.surface == "terminal")
+    };
+    let invalid = || "invalid manifest Plan edit".to_owned();
+    let limit = data
+        .len()
+        .checked_add(text.len())
+        .and_then(|n| n.checked_add(256))
+        .filter(|&n| n <= u32::MAX as usize)
+        .ok_or_else(invalid)?;
+    let mut dst = Vec::new();
+    dst.try_reserve_exact(limit).map_err(|_| invalid())?;
+    dst.resize(limit, 0);
+    // The scratch projection holds five words per resource and derive,
+    // two per argument, one per slot and one per resource page.
+    let mut scratch = Vec::new();
+    scratch
+        .try_reserve_exact(data.len())
+        .map_err(|_| invalid())?;
+    scratch.resize(data.len(), 0);
+    let n = cli_k::cli_reach_edit(
+        &data,
+        mode,
+        plan.snapshot_entry.as_bytes(),
+        action,
+        u32::try_from(arg).map_err(|_| invalid())?,
+        text,
+        &mut scratch,
+        &mut dst,
+    )
+    .map_err(|_| invalid())?;
+    let bytes = dst
+        .get(..usize::try_from(n).map_err(|_| invalid())?)
+        .ok_or_else(invalid)?;
+    *plan = match mode {
+        2 => Plan::decode_snapshot(bytes, &plan.snapshot_entry),
+        1 => Plan::decode_terminal(bytes),
+        _ => Plan::decode(bytes),
+    }
+    .map_err(|_| invalid())?;
+    Ok(())
+}
+
+fn substitute(plan: &mut Plan, i: usize, kind: u32, value: &[u8]) -> Result<(), String> {
     let doc = canonical(plan.str(plan.modules[i].substitute).as_bytes()).unwrap_or_default();
     let size = doc.len() + value.len() + 32;
     let mut tmp = vec![0; size];
@@ -45,8 +99,15 @@ fn substitute(plan: &mut Plan, i: usize, kind: u32, value: &[u8]) {
     let mut dst = vec![0; size];
     let n = cli_k::cli_reach_substitute(kind, &doc, value, &mut tmp, &mut tape, &mut dst).unwrap();
     if n != 0 {
-        plan.set_module_substitute(i, std::str::from_utf8(&dst[..n as usize]).unwrap())
+        edit_plan(
+            plan,
+            2,
+            i,
+            dst.get(..usize::try_from(n).map_err(|_| "invalid substitution")?)
+                .ok_or("invalid substitution")?,
+        )?;
     }
+    Ok(())
 }
 fn token(doc: &[u8], pos: u32) -> String {
     let mut bytes = vec![0; doc.len()];
@@ -113,7 +174,7 @@ fn faces(intents: &Value, plan: &mut Plan) -> Result<(), (i64, String)> {
         );
         let i = index.unwrap();
         updated["digest"] = Value::String(crate::faces::face_digest(plan, i, &updated));
-        plan.set_tool_face(i, &updated.to_string());
+        edit_plan(plan, 3, i, updated.to_string().as_bytes()).map_err(|m| (0, m))?;
     }
     Ok(())
 }
@@ -252,7 +313,8 @@ pub(crate) fn from_manifest(
                 for (word, platforms) in
                     native::hatch_rows(manifest).map_err(|m| refusal(path, op, 0, "", "", &m))?
                 {
-                    plan.add_hatch(&word, platforms)
+                    edit_plan(plan, 1, platforms as usize, word.as_bytes())
+                        .map_err(|m| refusal(path, 3, 0, "", "", &m))?
                 }
             }
             4 => {
@@ -275,14 +337,17 @@ pub(crate) fn from_manifest(
                 state[1] as usize - 1,
                 1,
                 &doc[state[2] as usize..state[3] as usize],
-            ),
+            )
+            .map_err(|m| refusal(path, 3, 0, "", "", &m))?,
             6 => {
                 items = catalog(root, &token(doc, state[2]))
                     .map_err(|m| refusal(path, op, 0, "", "", &m))?
             }
-            7 => substitute(plan, state[1] as usize - 1, 3, &items),
-            8 => faces(&manifest.json["intents"], plan)
-                .map_err(|(code, m)| refusal(path, op, code, "", "", &m))?,
+            7 => substitute(plan, state[1] as usize - 1, 3, &items)
+                .map_err(|m| refusal(path, 3, 0, "", "", &m))?,
+            8 => faces(&manifest.json["intents"], plan).map_err(|(code, m)| {
+                refusal(path, if code == 0 { 3 } else { op }, code, "", "", &m)
+            })?,
             9 => {
                 plan.app_id.clone_from(&manifest.id);
                 return Ok(());

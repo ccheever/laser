@@ -29,6 +29,9 @@ def verify_comparison():
 
 def suites(root,work,tree,rust,run,results,clean):
     verify_comparison()
+    import edits,extra
+    edits.build(root,tree,work,run,results)
+    extra.build(run,results)
     observations={}
     env=os.environ
     env['CARGO_TARGET_DIR']=str(tree/'target')

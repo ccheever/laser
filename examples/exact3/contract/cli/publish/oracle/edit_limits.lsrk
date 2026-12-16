@@ -1,0 +1,18 @@
+pub fn test_cli_publish_empty_edit() -> bool:
+	var scratch: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	return cli_reach_edit(data: b"",mode: 0,entry: b"",action: 1,arg: 0,text: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())== -2
+
+fn cli_edit_refused(action, arg: u32) -> bool:
+	var scratch: FixedArray[u32,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	dst[0]=7
+	let n=cli_reach_edit(data: CLI_EDIT_SEED,mode: 0,entry: b"",action:,arg:,text: b"lookup",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n== -3 and dst[0]==7
+
+pub fn test_cli_publish_edit_limits() -> bool:
+	if not cli_edit_refused(action: 0,arg: 0): return false
+	if not cli_edit_refused(action: 4,arg: 0): return false
+	if not cli_edit_refused(action: 1,arg: 65536): return false
+	if not cli_edit_refused(action: 2,arg: 1): return false
+	return cli_edit_refused(action: 3,arg: 1)

@@ -51,6 +51,17 @@ def traced(root,work):
         store=store[:point]+guard+store[point:]
     (work/'store_controls.rs').write_text(store)
     source+='\n#[path="store_controls.rs"] mod store;\npub use store::{'+','.join(store_names)+'};\n'
+    edit=(work/'edit_abi/plan_edit.rs').read_text()
+    point=edit.index('{',edit.index('pub fn cli_reach_edit('))+1
+    edit=edit[:point]+'''
+    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("omit_cli_reach_edit") {return Ok(0)}
+    '''+edit[point:]
+    point=edit.index('    Ok(out_ret)',point)
+    edit=edit[:point]+'''
+    if std::env::var("PUBLISH_SEAM_FAULT").as_deref()==Ok("id_cli_reach_edit") {dst[0]^=1;}
+    '''+edit[point:]
+    (work/'edit_controls.rs').write_text(edit)
+    source+='\n#[path="edit_controls.rs"] mod edits;\npub use edits::cli_reach_edit;\n'
     (work/'traced.rs').write_text(source+(root/'oracle/adapter/trace.rs').read_text())
 
 def instrument(module,source):

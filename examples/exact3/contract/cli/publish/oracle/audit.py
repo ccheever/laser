@@ -30,6 +30,11 @@ def inputs(root,module):
         paths=[root/(name+'.lsrk') for name in sources]+list((root/'vendor').rglob('*.lsrk'))
         paths+=[root/'oracle'/name for name in ('check.py','mutant.py','join.py','decisions.py','fixtures.py',
                                                  'protocol.lsrk','vectors.jsonl')]
+        extra=root/'oracle'/(module+'_cases.lsrk')
+        if extra.exists(): paths.extend([extra,root/'oracle/extra.py'])
+    elif module=='plan_edit':
+        paths=[root/'plan_edit.lsrk',root/'oracle/edits.py',root/'oracle/edit_cases.lsrk',root/'oracle/edit_limits.lsrk']
+        paths.extend(root.parent/'vendor/plan/shared'/name for name in ('plan.lsrk','records.lsrk','tables.lsrk'))
     else:
         paths=[root.parent/name for name in shared_inputs[module]]
         script,tests=('seams','seam') if module=='publish_seams' else ('store','store')
@@ -37,13 +42,22 @@ def inputs(root,module):
     return {os.path.relpath(p,root):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 def audit(root,work,results,clean):
+    # A concurrent verification sharing the same build directory can
+    # reuse the finished sweep instead of issuing duplicate work.
+    import fcntl
+    with (work/'mutations.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        verify(root,work,results,clean)
+
+def verify(root,work,results,clean):
     allowed = {(r['file'],r['line'],r['was'],r['became']):r['reason'] for r in
                csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t')}
     audit_env = os.environ.copy()
     audit_env['CARGO_TARGET_DIR'] = str(work.parent)
+    audit_env['PUBLISH_PLAN']=str(root.parent/'vendor/plan/shared')
     cache=root/'oracle/prior_mutations.json'
     prior=json.loads(cache.read_text())
-    for module in [*sources,*shared_inputs]:
+    for module in [*sources,*shared_inputs,'plan_edit']:
         hashes=inputs(root,module)
         saved=prior.get(module,{})
         def accepted(record):
@@ -58,9 +72,11 @@ def audit(root,work,results,clean):
             continue
         dest=work/(module+'.tsv')
         dest.unlink(missing_ok=True)
-        script={'publish_seams':'seams','publish_store':'store'}.get(module,'mutant')
+        script={'plan_edit':'edits','publish_seams':'seams','publish_store':'store'}.get(module,'mutant')
         command='if [ -n "$PUBLISH_SHELL_INIT" ]; then . "$PUBLISH_SHELL_INIT"; fi; python3 oracle/'+script+'.py'
-        fast=command+' '+module if module in sources else command
+        if module in sources and (root/'oracle'/(module+'_cases.lsrk')).exists():
+            command=command.replace('mutant.py','extra.py '+module)
+        fast=command+' '+module if module in sources or module=='plan_edit' else command
         args=['kmutate',module+'.lsrk','--root','.','--fast',fast,'--run',command,
               '--max','40','--jobs','2','--out',str(dest)]
         print('mutating',module,flush=True)
