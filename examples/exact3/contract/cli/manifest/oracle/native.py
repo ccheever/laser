@@ -23,11 +23,12 @@ def frames(path):
     with open('frames','wb') as out:
         for line in path.read_text().rstrip('\n').split('\n'):
             op,s,answer=line.split('\t')
+            op,a,c=op.split(":")
             payload=s.encode()
             expected=json.loads(answer).encode()
-            for word in (int(op), len(payload), len(expected)):
+            for word in (int(op), len(payload), len(expected), len(a.encode()), len(c.encode())):
                 out.write(word.to_bytes(4,'little'))
-            out.write(payload+expected)
+            out.write(a.encode()+c.encode()+payload+expected)
 
 if __name__=='__main__':
     native()

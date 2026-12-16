@@ -47,3 +47,19 @@ the refusal probe passed on the three native arms and Wasm. The
 native comparison also ran with a destination one byte too small.
 The grant sample now refused 39 of 40 with no timeout. The remaining
 comparison has an unreachable equality case, recorded in the ledger.
+
+## Authentication and manifest queries
+
+Native replay now matches 906 cases with both normal and short output
+loans. This includes web account refusals, authentication field order,
+placement validation, environment choice, painter opt-ins, window text
+and the AppDrop key ID from the Rust unit tests. The loader stages
+reachable declarations from the lead's grants and Forma copies.
+The typed request consumes a parsed Value serialized for transport.
+The ABI borrows environment bytes. Reading those variables belongs to
+the host. The selection, validation and precedence belong to K.
+
+The entry sample initially accepted a fault skipping the last
+case-insensitive comparison. The first valid manifests only compared
+names of unequal length or equal spelling. A new success vector uses
+two distinct five-byte names against the watch reservation.

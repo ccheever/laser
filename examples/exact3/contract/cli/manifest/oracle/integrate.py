@@ -1,0 +1,51 @@
+"""Compare the same Cargo tests before and after the scratch overlay."""
+import os
+import re
+import shutil
+import subprocess as sp
+from pathlib import Path
+from group_runner import run, evidence, failures, work, rust, oracle, target, clean
+
+def summarize(output):
+    totals=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',output,re.M)
+    return dict(zip(('passed','failed','ignored'),(sum(map(int,col)) for col in zip(*totals))))
+
+def integrate():
+    tree=target.parent/'manifest-suite'
+    fixtures=target.parent/'manifest-fixtures'
+    fixtures.mkdir(exist_ok=True)
+    env=dict(TMPDIR=str(fixtures),CARGO_TARGET_DIR=str(tree/'target'),MF_WORK=str(work))
+    if tree.exists():
+        assert (tree/'.mf-copy').exists()
+        for path in tree.iterdir():
+            if path.name in ('target','.mf-copy'):continue
+            if path.is_symlink() or path.is_file():path.unlink()
+            else:shutil.rmtree(path)
+    shutil.copytree(rust,tree,symlinks=True,dirs_exist_ok=True,
+                    ignore=lambda p,names:['target','.git'] if Path(p)==rust else [])
+    (tree/'.mf-copy').touch()
+    run(3,'index_init',['git','init','-q'],cwd=tree)
+    run(3,'index_files',['git','add','-f','.'],cwd=tree)
+    # Force Cargo to rebuild the original bodies after a previous overlay.
+    (tree/'contract/cli/src/manifest.rs').touch()
+    cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p','contract','-p','exact-agent-mcp','--','--test-threads=2']
+    outcomes={}
+    for name in ['stock','adapter']:
+        if name=='adapter':
+            run(3,'install',['python3',oracle/'adapter/install.py'],cwd=tree,**env)
+            env.update(RUSTC_WRAPPER=str(oracle/'adapter/compiler.py'),RUSTDOCFLAGS='--extern manifest_k='+str(work/'libmanifest_k.rlib'))
+        output=run(3,name,cmd,cwd=tree,exits=(0,101),**env)
+        record=evidence['rungs']['3'][-1]
+        parts=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',output,maxsplit=1,flags=re.M)
+        assert len(parts)==2, output[-1000:]
+        record['contract'],record['exact-agent-mcp']=map(summarize,parts)
+        assert record['contract']['passed']>0 and record['exact-agent-mcp']['passed']>0
+        record['failures']=sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',output,re.M))
+        record['focused']=sorted(re.findall(r'^test ((?:manifest|declared_source)::.*?) \.\.\. ok$',output,re.M))
+        assert sum(x.startswith('declared_source::') for x in record['focused'])==4
+        outcomes[name]=record
+        print(name,record['contract'],record['exact-agent-mcp'])
+    delta=sorted(set(outcomes['adapter']['failures'])-set(outcomes['stock']['failures']))
+    evidence['new_failures']=delta
+    if delta or outcomes['adapter']['focused']!=outcomes['stock']['focused']:
+        failures.append('integration delta')

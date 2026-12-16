@@ -1,7 +1,7 @@
 from "pull.lsrk" import base_pull
 from "json.lsrk" import base_unquote, base_quote
 from "number.lsrk" import base_display, base_digits
-from "text.lsrk" import base_compare, base_scalar, base_whitespace, base_control
+from "text.lsrk" import base_compare, base_scalar, base_whitespace, base_control, base_find, base_validate
 from "exports.lsrk" import cli_json_error
 
 // Index zero is the absent value. Open containers link back to their

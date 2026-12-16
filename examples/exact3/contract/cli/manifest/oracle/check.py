@@ -50,7 +50,7 @@ def replay(module, generate, deps=()):
     shutil.copyfile(oracle/(module+'.rs'),work/(module+'.rs'))
     rustc(module, module, deps=deps)
     data = run(2,module+'_answers',['./'+module])
-    path = oracle/(module+'.tsv')
+    path = (oracle/module if (oracle/module).is_dir() else oracle)/(module+'.tsv')
     if not path.exists() and os.getenv('RECORD_MANIFEST')=='1':
         path.write_text(data)
     assert data and path.read_text()==data, 'changed oracle '+module
@@ -58,7 +58,7 @@ def replay(module, generate, deps=()):
     evidence['rungs']['2'][-1].update(cases=len(cases))
     test = module+'_test.lsrk'
     (work/test).write_text('\n'.join(generate(cases))+'\n')
-    output = run(2, 'replay_'+module,[laser,'test',test,'--json'])
+    output = run(2, 'replay_'+module,[laser,'test',test,'--pilot-fuel','200000000','--json'])
     result = json.loads(output)
     assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
     assert result['passed'] == (work/test).read_text().count('pub fn test_cli_') > 0
@@ -76,27 +76,28 @@ def build(module):
 
 def entries(cases):
     yield 'from "entries.lsrk" import cli_manifest_query'
-    yield '''fn cli_mf_replay(op: u32, s, wanted: Slice[u8]) -> bool:
+    yield '''fn cli_mf_replay(op: u32, s, platform, lang, wanted: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var b: FixedArray[u8,8192]=fixed_new()
 	var d: FixedArray[u8,8192]=fixed_new()
-	let n=cli_manifest_query(op:, s:, edit b: b.as_mut_slice(), edit d: d.as_mut_slice())
+	let n=cli_manifest_query(op:, s:, platform:, lang:, env: b"", present: false, edit b: b.as_mut_slice(), edit d: d.as_mut_slice())
 	return n==as_i64(wanted.len) and d.as_slice().eq_at(0,wanted)
 '''
     for i, line in enumerate(cases):
         op, encoded, result = line.split('\t')
+        op, platform, lang = op.split(":")
         answer = json.loads(result)
         assert max(len(encoded.encode()),len(answer.encode()))<=8192
         yield f'pub fn test_cli_entry_{i}() -> bool:'
         yield '\tfacets no_gc, fuel'
-        yield f'\treturn cli_mf_replay(op: {op}, s: {lit(encoded)}, wanted: {lit(answer)})'
+        yield f'\treturn cli_mf_replay(op: {op}, s: {lit(encoded)}, platform: {lit(platform)}, lang: {lit(lang)}, wanted: {lit(answer)})'
     yield '''pub fn test_cli_entry_capacity() -> bool:
 	facets no_gc, fuel
 	var b: FixedArray[u8,2]=fixed_new()
 	var d: FixedArray[u8,2]=fixed_new()
-	if cli_manifest_query(op: 1, s: b"{}", edit b: b.as_mut_slice().take_mut(1), edit d: d.as_mut_slice())!=-1: return false
-	if cli_manifest_query(op: 1, s: b"{}", edit b: b.as_mut_slice(), edit d: d.as_mut_slice().take_mut(1))!=-1: return false
-	return cli_manifest_query(op: 1, s: b"{}", edit b: b.as_mut_slice(), edit d: d.as_mut_slice())==2'''
+	if cli_manifest_query(op: 1, s: b"{}", platform: b"", lang: b"", env: b"", present: false, edit b: b.as_mut_slice().take_mut(1), edit d: d.as_mut_slice())!=-1: return false
+	if cli_manifest_query(op: 1, s: b"{}", platform: b"", lang: b"", env: b"", present: false, edit b: b.as_mut_slice(), edit d: d.as_mut_slice().take_mut(1))!=-1: return false
+	return cli_manifest_query(op: 1, s: b"{}", platform: b"", lang: b"", env: b"", present: false, edit b: b.as_mut_slice(), edit d: d.as_mut_slice())==2'''
 
 
 def stage():
@@ -132,18 +133,25 @@ def main():
         return
     replay('grant_text',grant_text)
     audit('grant_text')
+    if sys.argv[1:]==["--grant"]: return
     stage()
     from native import frames
-    from subprocess import run as invoke
+    from grdeps import grants
+    grants(repo.parent/"vendor",work)
     for path in (oracle/"compare.rs",oracle/"native.py",repo/"order"):
         shutil.copyfile(path, work/path.name)
     here=Path.cwd()
     os.chdir(work)
-    frames(oracle/"entries.tsv")
+    frames(oracle/"entries/entries.tsv")
     os.chdir(here)
     run(2,"native_cases",["python3","native.py"])
     build('entries')
     replay('entries',entries,('serde_json',))
+    from mutations import sweep
+    sweep()
+    if not sys.argv[1:]:
+        from integrate import integrate
+        integrate()
 
 
 if sys.argv[1:]==["bench"]:

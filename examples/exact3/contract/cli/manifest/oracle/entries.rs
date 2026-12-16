@@ -2,7 +2,7 @@ use contract::Manifest;
 use serde_json::{Value, json};
 use std::path::Path;
 
-fn answer(op: u32, input: Value) -> Result<Value, String> {
+fn answer(op: u32, input: Value, platform: &str, lang: &str) -> Result<Value, String> {
     let m = Manifest {
         json: input,
         ..Default::default()
@@ -48,14 +48,57 @@ fn answer(op: u32, input: Value) -> Result<Value, String> {
         3 => m
             .watch()?
             .map_or(Value::Null, |w| json!([w.source, w.component])),
+        4 => m.auth()?.map_or(Value::Null, |a| {
+            json!([
+                a.issuer,
+                a.authorization_endpoint,
+                a.token_endpoint,
+                a.client_id,
+                a.scopes,
+                a.callback,
+                a.secret
+            ])
+        }),
+        5 => contract::web_auth(&m.json)?.map_or(Value::Null, |w| {
+            json!([w.issuer, w.session, w.sign_in, w.sign_out])
+        }),
+        6 => match Manifest::web_account_refusal(&m.json) {
+            None => Value::Null,
+            Some((msg, fix)) => {
+                return Err(format!(
+                    "{}{msg}. {fix}",
+                    if fix == contract::WEB_FIX {
+                        '\x01'
+                    } else {
+                        '\x02'
+                    }
+                ));
+            }
+        },
+        7 | 8 => json!(m.rust_mode(platform, op == 8)?),
+        9 => json!(m.placement(lang, platform)?),
+        10 => json!(m.host(platform)),
+        11 => json!(m.version()),
+        12 => json!(m.build_number(platform)),
+        13 => json!(m.painter(platform)?),
+        14 => json!(m.windows_window()?),
+        15 => m.keys()?,
+        16 => json!(m.channel()?),
+        17 => json!(m.appdrop_origin()?),
+        18 => json!(m.activate()),
+        19 => json!(m.store(platform)),
         _ => unreachable!(),
     })
 }
 
 fn case(op: u32, input: Value) {
+    args(op, input, "", "")
+}
+fn args(op: u32, input: Value, platform: &str, lang: &str) {
     let encoded = input.to_string();
-    let result = answer(op, input).map_or_else(|e| format!("!{e}"), |v| v.to_string());
-    println!("{op}\t{encoded}\t{}", json!(result));
+    let result =
+        answer(op, input, platform, lang).map_or_else(|e| format!("!{e}"), |v| v.to_string());
+    println!("{op}:{platform}:{lang}\t{encoded}\t{}", json!(result));
 }
 
 fn change(op: u32, input: &Value, path: &str, values: Vec<Value>) {
@@ -115,6 +158,10 @@ fn main() {
     case(3, json!({"watch":watch,"widgets":false}));
     case(3, json!({"watch":watch,"live_activities":false}));
     let mut reserved = widget.clone();
+    case(
+        3,
+        json!({"watch":watch,"widgets":[widget],"live_activities":[{"kind":"TRACK","component":"A","state":"S","preview":{}}]}),
+    );
     reserved["kind"] = json!("WATCH");
     case(3, json!({"watch":watch,"widgets":[reserved]}));
     case(
@@ -294,4 +341,286 @@ fn main() {
         row["kind"] = json!(format!("{}x", char::from((seed % 128) as u8)));
         case(2, json!({"live_activities":[row]}));
     }
+    let account: Value = serde_json::from_slice(
+        &std::fs::read(root.join("../tests/fixtures/account/app.json")).unwrap(),
+    )
+    .unwrap();
+    let mut web = account.clone();
+    web["auth"]["web"] =
+        json!({"kind":"cookie-session","signIn":"/in","signOut":"/out","session":"/s"});
+    for op in 4..=6 {
+        for v in [
+            account.clone(),
+            web.clone(),
+            json!({}),
+            json!({"auth":null}),
+            json!({"auth":{}}),
+            json!({"auth":{"scope":""}}),
+            json!({"auth":{"scope":true}}),
+            json!({"auth":{"web":{}}}),
+        ] {
+            case(op, v)
+        }
+        for path in [
+            "",
+            "/a/..",
+            "/a/../",
+            "/.",
+            "/./a",
+            "/a/./b",
+            "/x?/.",
+            "/x?%",
+            "/x\\",
+            "/x#",
+            "/x\u{feff}",
+            "//host",
+            "/a//b",
+            "/",
+            "/x?//",
+            "/%20",
+            "http://host",
+            "/世界",
+            "/x\u{80}",
+            "/\n",
+        ] {
+            change(op, &web, "/auth/web/session", vec![json!(path)]);
+        }
+        for field in ["kind", "session", "signIn", "signOut", "extra"] {
+            change(
+                op,
+                &web,
+                &format!("/auth/web/{field}"),
+                vec![json!("bad"), json!(null)],
+            );
+        }
+        change(
+            op,
+            &web,
+            "/auth/web",
+            vec![json!(1), json!(null), json!({"kind":"cookie-session"})],
+        );
+        for url in [
+            "",
+            "a",
+            "http://",
+            "https://",
+            "https:///",
+            "https://[::1]:8080/a",
+            "http://[::1]",
+            "http://127.0.0.1:",
+            "http://127.1",
+            "HTTP://LOCALHOST",
+            "http://localhost:65535",
+            "http://localhost:65536",
+            "https://a@b",
+            "https://x#",
+            "https://x*",
+            "https://a\"b",
+            "https://a'b",
+            "https://a\\b",
+            "ftp://a",
+            "https://münchen.de",
+            "https://a.com?x=1",
+            "https://.bad",
+            "https://[bad]",
+            "https://a:abc",
+            "https://a\n",
+        ] {
+            change(op, &web, "/auth/issuer", vec![json!(url)]);
+        }
+    }
+    for field in [
+        "kind",
+        "secret",
+        "clientId",
+        "callback",
+        "issuer",
+        "authorizationEndpoint",
+        "tokenEndpoint",
+        "scopes",
+        "extra",
+    ] {
+        change(
+            4,
+            &account,
+            &format!("/auth/{field}"),
+            vec![json!(""), json!([]), json!(null), json!("invalid?")],
+        );
+    }
+    for s in [
+        "a.b:/x",
+        "a.b://x",
+        "a.b:/",
+        "a:/x",
+        "Z.b:/x",
+        "1.b:/x",
+        "a..b:/x",
+        "a-.b:/x",
+        "a.-b:/x",
+        "a.b-:/x",
+        "a.b_:x",
+        "a.b:/x#",
+        "com.EXAMPLE-1.app:/oauth?y",
+        "a.b:/\n",
+    ] {
+        change(4, &account, "/auth/callback", vec![json!(s)]);
+    }
+    for s in [
+        "a",
+        " ",
+        "\u{a0}",
+        "x\u{feff}",
+        "\u{2028}",
+        "a\u{7f}",
+        "😀",
+        "exact.presence.",
+        "exact.presence.a",
+        "a b",
+        "a.b",
+        "..",
+        "_",
+    ] {
+        change(4, &account, "/auth/secret", vec![json!(s)]);
+        change(4, &account, "/auth/clientId", vec![json!(s)]);
+        change(4, &account, "/auth/scopes", vec![json!(["ok", s])]);
+    }
+    change(
+        4,
+        &account,
+        "/auth/secret",
+        vec![json!("a".repeat(64)), json!("a".repeat(65))],
+    );
+    for p in [
+        "web", "ios", "windows", "linux", "macos", "android", "other",
+    ] {
+        for op in [7, 8] {
+            for mode in [
+                json!("off"),
+                json!("tiered"),
+                json!("native"),
+                json!(false),
+                json!(true),
+                json!("auto"),
+                json!("wasm"),
+                json!(""),
+                json!(null),
+                json!({"dev":"off","prod":true}),
+                json!({"mode":"off","platforms":{"android":{"mode":"tiered","prod":"wasm"},"web":true}}),
+            ] {
+                args(op, json!({"rust":mode}), p, "");
+            }
+        }
+        for kind in ["typescript", "rust", "other"] {
+            args(
+                9,
+                json!({kind:{"placement":"worker","platforms":{"ios":{"placement":"main"}}}}),
+                p,
+                kind,
+            );
+        }
+        for op in [10, 11, 12, 13, 19] {
+            args(op, json!({}), p, "");
+            args(
+                op,
+                json!({"host":{p:{"buildNumber":"123","painter":"ink"}},"app":{"version":"v1"},"deploy":{"store":{p:"store"}}}),
+                p,
+                "",
+            );
+        }
+        for painter in [json!("cpu"), json!(true), json!(null), json!("gpu")] {
+            args(13, json!({"host":{p:{"painter":painter}}}), p, "");
+        }
+    }
+    for value in [
+        json!({"placement":"worker","sources":{"core":"../core"}}),
+        json!({"sources":["../core"]}),
+        json!({"elsewhere":1}),
+        json!({"aliases":{"@core":"../core"}}),
+        json!({"platforms":[]}),
+        json!({"placement":false}),
+        json!({"platforms":{"unknown":true}}),
+        json!({"platforms":{"ios":{"placement":"foo"}}}),
+        json!({"platforms":{"web":{"other":true}}}),
+        json!({"platforms":{"ios":true}}),
+        json!(false),
+    ] {
+        for lang in ["typescript", "rust"] {
+            args(9, json!({lang:value}), "ios", lang);
+        }
+    }
+    for value in [
+        json!({"module":{"package":"x-y_1"}}),
+        json!({"module":{"package":"."}}),
+        json!({"module":{}}),
+        json!({"module":[]}),
+        json!({"mode":"foo"}),
+        json!({"placement":"bad"}),
+        json!({"platforms":{"ios":{"module":{}}}}),
+        json!({"platforms":false}),
+        json!({"platforms":{"missing":{}}}),
+        json!({"dev":{"prod":"off"}}),
+        json!({"dev":{"placement":"worker"}}),
+    ] {
+        args(7, json!({"rust":value}), "windows", "");
+    }
+    args(
+        12,
+        json!({"host":{"web":{"buildNumber":1}},"app":{"buildNumber":"2"}}),
+        "web",
+        "",
+    );
+    for w in [
+        json!({"width":1100,"height":760,"minWidth":360}),
+        json!({"width":1100,"height":760,"minWidth":360,"minHeight":500,"keepRunning":true}),
+        json!({"keepRunning":true}),
+        json!({"width":0}),
+        json!({"keepRunning":1}),
+        json!(false),
+        json!({"width":1.0,"height":1.25,"minWidth":16384,"keepRunning":false}),
+    ] {
+        case(14, json!({"host":{"windows":{"window":w}}}));
+    }
+    for key in ["width", "height", "minWidth", "minHeight"] {
+        for value in [
+            json!(false),
+            json!(1),
+            json!(16384.00001),
+            json!(-1),
+            json!(1.125),
+        ] {
+            case(14, json!({"host":{"windows":{"window":{key:value}}}}));
+        }
+    }
+    case(14, json!({"host":{"windows":{}}}));
+    let key = "/dF36/m50wjVH0iDogmQB4FTDF6bx+qwAyD0seHMV70=";
+    for signing in [
+        json!({"key":"shelf","keys":{"shelf":key}}),
+        json!({}),
+        json!({"keys":null}),
+        json!({"keys":true}),
+        json!({"keys":{"":key}}),
+        json!({"keys":{"a":key,"b":key}}),
+        json!({"key":"missing","keys":{"a":key}}),
+        json!({"keys":{"a":key}}),
+        json!({"keys":{"a":"bad"}}),
+        json!({"keys":{"x\"\u{0}\n":1}}),
+        json!({"keys":{"a":format!("{}B=", "A".repeat(42))}}),
+    ] {
+        for op in [15, 16, 17] {
+            case(
+                op,
+                json!({"deploy":{"channels":{"dogfood":"appdrop"},"signing":signing}}),
+            );
+        }
+    }
+    for deploy in [
+        json!({}),
+        json!({"activate":"immediate"}),
+        json!({"channel":"x","channels":{"x":"ok","y":"other"}}),
+        json!({"channels":{"x":1,"prod":true}}),
+    ] {
+        case(16, json!({"deploy":deploy,"app":{"origin":"example"}}));
+        case(18, json!({"deploy":deploy}));
+    }
+    case(16, json!({}));
 }

@@ -2,4 +2,7 @@ tree
 widgets
 activities
 watch
+auth
+manifest
+policy
 query
