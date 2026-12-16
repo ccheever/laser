@@ -1,17 +1,24 @@
 {
   "inputs": {
-    "replay": "ee9971b855fb168633b0a89bdedff8f648f892f3305d7e3ed2c0693ec29fa84d",
+    "replay": "2d9bf2e3c17a0235bace3231a6da926d0485540776a4003318ee5422e954394c",
+    "vendor": "69dddc457fd156ba9ee1300cd227035dd8090db40e06f04cce51c88476f4784c",
     "files": {
-      "broad/oracle/replay.lsrk": "e2c8ce96527db5ac45a6c47abeb82a671973c28155c7a12167e63a9b967f1015",
-      "broad/oracle/resident.lsrk": "66fde764df577184ca15e91e2ddb44165824712f8aa1143d0e33a6d54af66666",
-      "broad/oracle/mutations.tsv": "51898fcc11310549e54d5dcbc49434755845d8cc6ac4eaaa6ea642fe9c026455",
-      "broad/oracle/vectors.txt": "20b10575d662f15105204dfc79a854af3031e29a160906c78ca1a0a2277c86b3",
-      "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
+      "broad/oracle/replay.lsrk": "8d11aa2b22876d84e80116df5fafae8185e4667eb5f2d0e698f0349f33977f90",
+      "broad/oracle/resident.lsrk": "26674c5f1b3ed60b50b6ef71775321215556dc98e248d565e9c1b452ae7c5b73",
+      "broad/oracle/mutations.tsv": "dc8822e2c6420e5b69efece0c5cd7b33ceff70a42cc3f9d467bad62e51f6e4f6",
+      "broad/oracle/vectors.txt": "bb953e7621f16ea958b417a98f14ba2414ff5f5c11b4e4179682d601877a9d74",
+      "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41",
+      "oracle/check.py": "665bdf47050577655627e01c82c7eb37966329ab7639e3994537b1b3f9ffd706",
+      "oracle/join.py": "9c541418b22d7a5717beb372550e5d6a7c6072a06b007e825ec78836faa1cac1",
+      "oracle/targeted.py": "f47320249900faed8972f4d4eb1e81f015177ef1ee3672d45bdb062161b994ab",
+      "oracle/seed_cache.py": "9859896dac2f08fddf3950759f77b7cddf43924753e331db537d0e9c2e2d233f",
+      "oracle/laser_tests.py": "6326b0efde08dbb76bb1f3703666baf71de3aa685a60104c57989b5994381dc6",
+      "oracle/group.py": "f20cf073840db456d5d07f841d3bfec234a6f1dce19b0d5171c287365d2a1542"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "df715eb74367016e94115797c0c24dfc69958343b2123fe571f9792a42367597",
+  "production": "e046dc36e8c756099bc1f81ce2d944c98a9eb55b0b39928abce9c5a0e37f191e",
   "rejected": [
     "grow",
     "stale",
@@ -573,6 +580,23 @@
     "rev_remember",
     "rev_classification",
     "rev_publish",
-    "rev_install"
+    "rev_install",
+    "keys_initial",
+    "keys_fork_capacity",
+    "keys_budget",
+    "keys_share",
+    "keys_new",
+    "keys_sort",
+    "keys_erasure",
+    "keys_retry",
+    "keys_pages",
+    "keys_invalid",
+    "keys_seek",
+    "keys_read",
+    "keys_kind",
+    "keys_hit",
+    "keys_unpack",
+    "keys_drop",
+    "keys_boundary"
   ]
 }

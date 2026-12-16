@@ -10,6 +10,7 @@
     "broad/oracle/adapter/incident.rs": "3971d6973cf6a0f20f5702b733a25a7cba4b2936881dba5566072b633bcce89a",
     "broad/oracle/adapter/indexed.rs": "5fc2be623ebd38f379e2761fb004135fab1e23aeee37b8f3aaaa0bf584df2b31",
     "broad/oracle/adapter/joints.rs": "20abcf817d70b5a059b3b8da76387efeb2a1d953e2fc4417fc62dd18a3d64be2",
+    "broad/oracle/adapter/keys.rs": "6f2e55d769d197ad5a57a9fd8e5d04b37745624c25c81716513ac15588e5ae04",
     "broad/oracle/adapter/marked.rs": "a298e76706b65d1eb3295f101ff3ca3d5b78abfe01c4b40617abfd3042f68679",
     "broad/oracle/adapter/neighbors.rs": "4cb7abba37833793932f86bf64a52a79db801677a59d59afc6b5a1777266fa83",
     "broad/oracle/adapter/path.rs": "79870b8f63cff95ecca493cebe31dc2b95827522d7cbf3e049cba15a58006ece",
@@ -52,9 +53,9 @@
     "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
   },
-  "bindings": "2291013da2aacb2f9360417d51339702999c191b922a138e6422c00b8fb505f8",
-  "source": "df715eb74367016e94115797c0c24dfc69958343b2123fe571f9792a42367597",
-  "object": "a7957a4e0615e2d2834db00c58883121aa06491449d08dca2a2ca04f31bb222b",
+  "bindings": "9e449e346d0bee42f4f7bed01a7a33aa297ff6703b8924c6505fb2839b0c0a1e",
+  "source": "e046dc36e8c756099bc1f81ce2d944c98a9eb55b0b39928abce9c5a0e37f191e",
+  "object": "a419d0a61abec74d1e84ec970f40214c9ec0917a4179e8603b1b1bec9ac9c18b",
   "results": {
     "tree": {
       "commands": [

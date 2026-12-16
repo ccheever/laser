@@ -1723,3 +1723,34 @@ ignored cases enabled. Physics-hulls passed four and ignored one.
 Terrain, Search and Drift passed 837, 1,228 and 480 with the
 updated dependency. Inventory covers 10,661 three-arm cases
 across 14 groups.
+
+## Directory changes and child ownership
+
+The new three-row layout refused all 27 focused edits after the
+page-number test was added. Its 1,792 vectors passed release Wasm
+and all three test arms. The first child-list prototype also passed
+those checks and refused 24 focused edits, including a short arena
+with a partly allocated directory.
+
+The native adapter matched the unmodified Rust vectors before the
+child-list bypass run failed. In that run `P3_FAULT=retire_proxy`
+left an existing child installed. The second installation was
+refused and the observer stopped at
+`assertion failed: ok || std::env::var("P3_FAULT").as_deref() == Ok("drop_child")`.
+No refusal credit was taken. The owner now returns a distinct
+duplicate status. The fault harness recognizes it only when
+retirement or removal was deliberately bypassed, and still requires
+different vector answers. The normal adapter requires success.
+The full rerun is pending.
+
+## Collider directory
+
+Broad matched 1,792 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,883
+sites with 1,853 residual per target. The runner refused
+all 578 targeted edits and detected all 54 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,673 three-arm cases
+across 14 groups.

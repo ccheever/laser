@@ -75,6 +75,13 @@ def library(extra="",groups=("rotation",),exchange=False):
             code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)
         return code
     body = "\n".join(source(p) for p in parts)
+    if "broad" in groups:
+        # The core provider's numeric set is self-contained. Keep
+        # its page functions private in this production library.
+        pages=Path("vendor/game/core/pages")
+        for name in ("pool","cursor","index","rows","map"):
+            provider=(pages/(name+".lsrk")).read_text()
+            body+="\n"+provider.replace("@export_abi\n","").replace("pub fn ","fn ")
     if "geometry" in groups:
         from contact_arenas import contact_arenas
         body+="\n"+contact_arenas(body,"terrain" in groups)

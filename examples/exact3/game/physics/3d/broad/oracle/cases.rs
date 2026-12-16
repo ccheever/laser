@@ -31,6 +31,7 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
 }
 pub(super) fn run(){
     revision_cases();
+    collider_cases();
     incident_cases();
     joint_cases();
     marked_cases();
@@ -1440,5 +1441,42 @@ fn revision_cases(){
         state.accepted(revision);
         stamp(&mut data,&state);
         emit("read_revision",data);
+    }
+}
+
+fn collider_cases(){
+    fn request(w:&mut Vec<u32>,change:u32,key:EntityKey,set:&mut KeyProbe){
+        if change==1{set.insert(key,());}
+        if change==2{set.remove(&key);}
+        w.extend([change,key.index,key.generation,set.get(&key).is_some() as u32]);
+        let next=observe_lower(set,key);
+        let item=next.unwrap_or(EntityKey{index:0,generation:0});
+        w.extend([next.is_some() as u32,item.index,item.generation]);
+    }
+    for seed in 0..12u32{
+        let mut data=vec![36,0];
+        let mut set=KeyProbe::default();
+        let key=|i:u32|EntityKey{index:i/3,generation:[0,u32::MAX,10+seed][(i%3) as usize]};
+        request(&mut data,0,key(0),&mut set);
+        for i in 0..96{request(&mut data,1,key((37*i+seed)%96),&mut set);}
+        for i in [0,1,2,30,32,92,95]{request(&mut data,1,key(i),&mut set);}
+        let max=EntityKey{index:u32::MAX,generation:u32::MAX};
+        request(&mut data,1,max,&mut set);
+        let mut fork=set.clone();
+        request(&mut data,3,max,&mut fork);
+        for i in 0..96{
+            request(&mut data,2,key((i*29+seed)%96),&mut fork);
+            if i%8==0{request(&mut data,2,key((i*29+seed)%96),&mut fork);}
+        }
+        request(&mut data,0,key(0),&mut fork);
+        request(&mut data,2,max,&mut fork);
+        request(&mut data,0,max,&mut fork);
+        drop(fork);
+        request(&mut data,4,max,&mut set);
+        for i in 0..96{request(&mut data,0,key(i),&mut set);}
+        for i in 0..48{request(&mut data,2,key(i*2),&mut set);}
+        for i in 0..48{request(&mut data,0,key(i*2),&mut set);}
+        data[1]=((data.len()-2)/7) as u32;
+        emit("collider_keys",data);
     }
 }

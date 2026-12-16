@@ -65,3 +65,8 @@ fn observe_classification(state:&mut Derived,revision:Revision,old:&Vec<u32>,tar
     let rebuild=state.since.is_none();
     // ORIGINAL CLASSIFICATION
 }
+
+type KeyProbe=exact_game_core::PagedMap<EntityKey,()>;
+fn observe_lower(set:&KeyProbe,key:EntityKey)->Option<EntityKey>{
+    set.range(&key).next().map(|(&id,_)|id)
+}

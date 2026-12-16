@@ -559,3 +559,20 @@ rev_remember@revision	classified: revision	classified: 0
 rev_classification@revision	has_classification: true	has_classification: false
 rev_publish@revision:0	update.publish=true	update.publish=false
 rev_install@revision:1	update.publish=true	update.publish=false
+keys_initial@keys	pages: 2)	pages: 3)
+keys_fork_capacity@keys	pages: 1)	pages: 3)
+keys_budget@keys	gc_pages_room(pool)<2	gc_pages_room(pool)<=2
+keys_share@keys	index: prior	index: 0
+keys_new@keys	set_only: true	set_only: false
+keys_sort@keys	let id=p3_neighbor_key(key)	let id=key
+keys_erasure@keys	if live: op=0	if not live: op=0
+keys_retry@keys	result.status==2	result.status==1
+keys_pages@keys	pages: result.need	pages: 4
+keys_invalid@keys	result.status>2	false
+keys_seek@keys	if seek: mode=3	if seek: mode=0
+keys_read@keys	key: p3_neighbor_key(key)	key: key
+keys_kind@keys	if hit.kind!=1:	if hit.kind==1:
+keys_hit@keys	found: true	found: false
+keys_unpack@keys	key: p3_neighbor_key(hit.key)	key: hit.key
+keys_drop@keys	return gc_pages_drop	return not gc_pages_drop
+keys_boundary@keys	if seek and hit.kind==0:	if false:

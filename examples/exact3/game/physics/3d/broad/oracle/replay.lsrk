@@ -304,6 +304,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==36: return p3_tb_keys(d)
 	if p3_tb_read(d:, i: 0)==35: return p3_tb_revision(d)
 	if p3_tb_read(d:, i: 0)==34: return p3_tb_shape(d)
 	if p3_tb_read(d:, i: 0)==32: return p3_tb_points(d)

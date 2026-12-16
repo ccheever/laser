@@ -49,3 +49,6 @@ fn observe_shape(body:&mut Body,parts:&mut Geometry,child:bool,relative:Pose,c:P
 fn observe_classification(state:&mut Derived,revision:Revision,old:&Vec<u32>,targets:&Vec<u32>){
     state.classify_rows(revision,false,old,targets)
 }
+
+type KeyProbe=crate::broadphase::ColliderKeys;
+fn observe_lower(set:&KeyProbe,key:EntityKey)->Option<EntityKey>{set.lower_bound(key)}

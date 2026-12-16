@@ -66,24 +66,24 @@
     },
     "broad": {
       "path": "broad/evidence.json",
-      "sha256": "23bf575138f4cbab6f8e41c750effef88d5cb69590cb5454f9bf7cbef5df155d",
-      "production": "df715eb74367016e94115797c0c24dfc69958343b2123fe571f9792a42367597",
-      "three_arm_tests": 1780,
+      "sha256": "3478b46ce544c0b64c037b088fd6db198675ad776aa01152406f5a19572cc589",
+      "production": "e046dc36e8c756099bc1f81ce2d944c98a9eb55b0b39928abce9c5a0e37f191e",
+      "three_arm_tests": 1792,
       "mode": "group",
       "sites_per_target": {
-        "approved": 3654,
-        "residual": 1441
+        "approved": 3883,
+        "residual": 1853
       }
     },
     "terrain": {
       "path": "shared/verification/terrain.json",
-      "sha256": "e3381de23b810e139a72df23076d64e1ded2e54de185510d0f0c200273e11a79",
-      "production": "6c8efe2fe686dc3a39b21be35999c204d21726d71b6f95aa12518abcb687b9e6",
+      "sha256": "b6f931a728dccef3efd6f8f5350cefa97ef07972a0d72c541999325a9cf8e907",
+      "production": "fc7c7d8a04c38819f0539b8734c102ff68f0a7c15be7bc75d90983a2a2c3f421",
       "three_arm_tests": 837,
       "mode": "verify",
       "sites_per_target": {
-        "approved": 4015,
-        "residual": 1686
+        "approved": 4244,
+        "residual": 2098
       }
     },
     "rows": {
@@ -110,24 +110,24 @@
     },
     "search": {
       "path": "shared/verification/search.json",
-      "sha256": "ff332ffd6c893fc2e5208b6f0fb4f6b16aa4a1a64c2cc08b9192d692f24f9721",
-      "production": "7a63cc60c74b7eb28e7f0d50fc26074bdae3d6307f551c044e57fa7f3471cf40",
+      "sha256": "aa99a57a001b221722a3099b80c0feba78e712d3ce6f775ca9786bd6d0718c5d",
+      "production": "9151fb3422a42c3804d8f1a6cea5c634b9fc45ccea32d090f2b8987a17d0c900",
       "three_arm_tests": 1228,
       "mode": "verify",
       "sites_per_target": {
-        "approved": 4211,
-        "residual": 1701
+        "approved": 4440,
+        "residual": 2113
       }
     },
     "drift": {
       "path": "shared/verification/drift.json",
-      "sha256": "0e306c2d3a341e37ca288c08bc055dd2d443cb5cd37444743d5d55d53fb6e8b0",
-      "production": "d24c977ca4f8d24256b45da9811996287918a98316fad9852747b3fa69b804ef",
+      "sha256": "5947780cf1ad01a966fe557a495603d57c49c7df37845e13491efbd86a5e0ff7",
+      "production": "1c350533118e0eacf221f1725bf747ebb7cda64df17a2d32b2b2ebefa00f7e95",
       "three_arm_tests": 480,
       "mode": "verify",
       "sites_per_target": {
-        "approved": 4485,
-        "residual": 1713
+        "approved": 4714,
+        "residual": 2125
       }
     },
     "solver": {
@@ -164,7 +164,7 @@
       }
     }
   },
-  "three_arm_tests": 10661,
+  "three_arm_tests": 10673,
   "coverage": {
     "0": {
       "files": 35,

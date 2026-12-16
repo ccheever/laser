@@ -247,3 +247,60 @@ fn p3_tb_revision(d: Slice[u8]) -> u32:
 	if final.refused or not final.publish or not p3_tb_stamp_equal(a: final.stamp, b: p3_tb_stamp(d:, index: pos)): return 293
 	if final.edited!=p3_bt_u(d:, i: pos+7) or final.targeted!=p3_bt_u(d:, i: pos+8): return 294
 	return 0
+
+fn p3_tb_key_space() -> bool:
+	facets fuel
+	var p: FixedArray[u64, 300]=fixed_new()
+	let need=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(0), prior: 0)
+	if need.refused or need.root!=0 or need.words!=148: return false
+	let live=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(148), prior: 0)
+	if live.root==0 or live.refused or live.words!=0: return false
+	let short=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(148), prior: live.root)
+	if short.refused or short.root!=0 or short.words!=296: return false
+	let copy=p3_keys_begin(edit pool: p.as_mut_slice().take_mut(220), prior: live.root)
+	if copy.refused or copy.root==0 or copy.root==live.root: return false
+	let stop=p3_keys_change(edit pool: p.as_mut_slice().take_mut(220), root: copy.root, key: 7, live: true)
+	if stop.refused or stop.words!=440 or stop.root!=copy.root: return false
+	if p3_keys_read(pool: p.as_slice(), root: copy.root, key: 7, seek: false).found: return false
+	let ok=p3_keys_change(edit pool: p.as_mut_slice(), root: copy.root, key: 7, live: true)
+	if ok.refused or ok.words!=0: return false
+	if not p3_keys_read(pool: p.as_slice(), root: copy.root, key: 7, seek: false).found: return false
+	if p3_keys_read(pool: p.as_slice(), root: live.root, key: 7, seek: false).found: return false
+	if not p3_keys_drop(edit pool: p.as_mut_slice(), root: live.root): return false
+	if p3_keys_drop(edit pool: p.as_mut_slice(), root: live.root): return false
+	let stale=p3_keys_change(edit pool: p.as_mut_slice(), root: live.root, key: 0, live: true)
+	if not stale.refused or stale.words!=0: return false
+	if not p3_keys_drop(edit pool: p.as_mut_slice(), root: copy.root): return false
+	return gc_pages_room(p.as_slice())==4
+
+fn p3_tb_keys(d: Slice[u8]) -> u32:
+	facets fuel
+	if not p3_tb_key_space(): return 401
+	var pool: FixedArray[u64, 2048]=fixed_new()
+	let first=p3_keys_begin(edit pool: pool.as_mut_slice(), prior: 0)
+	if first.refused or first.root==0: return 402
+	var root=first.root
+	let n=p3_bt_u(d:, i: 1)
+	for j in 0..<n:
+		let pos=2+j*7
+		let op=p3_bt_u(d:, i: pos)
+		let key=d.read_u64_le((pos+1)*4)
+		if op==3:
+			let fork=p3_keys_begin(edit pool: pool.as_mut_slice(), prior: root)
+			if fork.refused or fork.root==0 or fork.root==root: return 403
+			root=fork.root
+		if op==4:
+			if not p3_keys_drop(edit pool: pool.as_mut_slice(), root: root): return 404
+			root=first.root
+		if op==1 or op==2:
+			let changed=p3_keys_change(edit pool: pool.as_mut_slice(), root:, key:, live: op==1)
+			if changed.refused or changed.words!=0: return 405
+		let exact=p3_keys_read(pool: pool.as_slice(), root:, key:, seek: false)
+		if exact.found!=(p3_bt_u(d:, i: pos+3)!=0): return 406
+		if exact.found and exact.key!=key: return 407
+		let following=p3_keys_read(pool: pool.as_slice(), root:, key:, seek: true)
+		if following.found!=(p3_bt_u(d:, i: pos+4)!=0): return 408
+		if following.key!=d.read_u64_le((pos+5)*4): return 409
+	if not p3_keys_drop(edit pool: pool.as_mut_slice(), root: root): return 410
+	if gc_pages_room(pool.as_slice())!=28: return 411
+	return 0

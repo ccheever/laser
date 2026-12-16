@@ -373,3 +373,15 @@ keeps the old retry lists. Classification checks both lengths before
 copying either list, including when expansion has already reported
 a refusal. Acceptance clears both lists and publishes the new
 revision. World still supplies revision values and mark streams.
+
+## Collider directory
+
+K now uses the Game Core numeric paged set. The production join
+uses the provider files unchanged on disk and keeps their entry
+points private. K creates and forks roots, selects capacity, changes
+membership, seeks by index then generation, and releases each root.
+The bridge lends zeroed words shared by the related roots. After a
+miss at a page end the search cursor may already point into the next
+subtree. The range reader takes a step on that path before reporting
+exhaustion. Twelve traces cover growth, cloning, independent edits,
+adjacent generations and removal of absent keys.
