@@ -1,0 +1,17 @@
+// The debug gate has a single authored root and no navigation entries.
+// Walk the retained parent links in order and charge both reads on a miss.
+// This preserves the deliberately expensive ancestor-walk control.
+@export_abi
+pub fn at_access_inert(rows: Slice[u32], id: u32) -> u64:
+	facets no_gc, fuel
+	if rows.len<8 or rows[5]>(rows.len-8)/8: return 0
+	var pos=scene_item(rows:, id:)
+	var reads: u64=0
+	for i in 0..<rows[5]:
+		if pos==0: return 0
+		reads+=1
+		if (rows[pos+2]&131072)!=0: return reads
+		if rows[pos+5]==0: return 0
+		reads+=1
+		pos=scene_item(rows:, id: rows[pos+3])
+	return 0

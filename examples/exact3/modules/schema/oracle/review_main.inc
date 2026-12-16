@@ -9,6 +9,7 @@ fn main() {
     ).collect();
     let mut hashes=[Sha256::new(),Sha256::new(),Sha256::new()];
     let mut totals=BTreeMap::new();
+    let mut diagnostics=BTreeMap::new();
     let mut w=vec![0;4096];
     let mut t=vec![0;4096];
     let mut d=vec![0;4096];
@@ -19,10 +20,11 @@ fn main() {
             _=>unreachable!()
         };
         let (ok,want)=match rust {Ok(v)=>(true,v), Err(e)=>(false,e.into_bytes())};
-        let counts=totals.entry(job).or_insert([0_usize;3]);
+        let counts=if seed==8888 { &mut diagnostics } else { &mut totals };
+        let counts=counts.entry(job).or_insert([0_usize;3]);
         counts[usize::from(!ok)]+=1;
         let j=i+if seed==202 {500_000} else {0};
-        if masks[entry][j/8] & (1<<(j%8)) != 0 {
+        if seed!=8888 && masks[entry][j/8] & (1<<(j%8)) != 0 {
             counts[2]+=1;
             let h=&mut hashes[entry];
             for n in [s.len(),want.len(),usize::from(ok)] { h.update((n as u32).to_le_bytes()); }
@@ -58,5 +60,5 @@ fn main() {
         }
     });
     let digests=hashes.map(|h|format!("{:x}",h.finalize()));
-    println!("{}",serde_json::json!({"entries":totals,"historical_sha256":digests,"seeds":[303,101,202]}));
+    println!("{}",serde_json::json!({"entries":totals,"historical_sha256":digests,"seeds":[303,101,202],"diagnostic_seed":8888,"diagnostics":diagnostics}));
 }

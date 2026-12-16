@@ -1,0 +1,2329 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "verify_cells",
+        "cwd": "$WORK",
+        "command": "$LASER verify cells.lsrk --lean",
+        "exit": 0,
+        "approved": 23,
+        "residual": 26
+      },
+      {
+        "name": "build_cells",
+        "cwd": "$WORK",
+        "command": "$LASER build cells.lsrk --release --lean --emit-abi abi --static-lib libcells.a",
+        "exit": 0
+      },
+      {
+        "name": "verify_catalog",
+        "cwd": "$WORK",
+        "command": "$LASER verify catalog.lsrk --lean",
+        "exit": 0,
+        "approved": 31,
+        "residual": 23
+      },
+      {
+        "name": "build_catalog",
+        "cwd": "$WORK",
+        "command": "$LASER build catalog.lsrk --release --lean --emit-abi abi --static-lib libcatalog.a",
+        "exit": 0,
+        "approved": 117,
+        "residual": 90
+      },
+      {
+        "name": "build_cells_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build cells_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_cells_0 --wasm-export laser_test_cli_cells_1 --wasm-export laser_test_cli_cells_2 --wasm-export laser_test_cli_cells_3 --wasm-export laser_test_cli_cells_4 --wasm-export laser_test_cli_cells_5 --wasm-export laser_test_cli_cells_6 --wasm-export laser_test_cli_cells_7 --wasm-export laser_test_cli_cells_8 --wasm-export laser_test_cli_cells_9 --wasm-export laser_test_cli_cells_10 --wasm-export laser_test_cli_cells_11 --wasm-export laser_test_cli_cells_12 --wasm-export laser_test_cli_cells_13 --wasm-export laser_test_cli_cells_14 --wasm-export laser_test_cli_cells_15 --wasm-export laser_test_cli_cells_16 --wasm-export laser_test_cli_cells_17 --wasm-export laser_test_cli_cells_18 --wasm-export laser_test_cli_cells_19 --wasm-export laser_test_cli_cells_20 --wasm-export laser_test_cli_cells_21 --wasm-export laser_test_cli_cells_22 --wasm-export laser_test_cli_cells_23 --wasm-export laser_test_cli_cells_24 --wasm-export laser_test_cli_cells_25 --wasm-export laser_test_cli_cells_26 --wasm-export laser_test_cli_cells_27 --wasm-export laser_test_cli_cells_28 --wasm-export laser_test_cli_cells_29 --wasm-export laser_test_cli_cells_extent --wasm-export laser_test_cli_cells_invalid -o cells_wasm.wasm",
+        "exit": 0,
+        "approved": 761,
+        "residual": 26
+      },
+      {
+        "name": "build_catalog_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build catalog_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_catalog_0 --wasm-export laser_test_cli_catalog_1 --wasm-export laser_test_cli_catalog_2 --wasm-export laser_test_cli_catalog_3 --wasm-export laser_test_cli_catalog_4 --wasm-export laser_test_cli_catalog_5 --wasm-export laser_test_cli_catalog_6 --wasm-export laser_test_cli_catalog_7 --wasm-export laser_test_cli_catalog_8 --wasm-export laser_test_cli_catalog_9 --wasm-export laser_test_cli_catalog_10 --wasm-export laser_test_cli_catalog_11 --wasm-export laser_test_cli_catalog_12 --wasm-export laser_test_cli_catalog_13 --wasm-export laser_test_cli_catalog_14 --wasm-export laser_test_cli_catalog_15 --wasm-export laser_test_cli_catalog_16 --wasm-export laser_test_cli_catalog_17 --wasm-export laser_test_cli_catalog_18 --wasm-export laser_test_cli_catalog_19 --wasm-export laser_test_cli_catalog_20 --wasm-export laser_test_cli_catalog_21 --wasm-export laser_test_cli_catalog_22 --wasm-export laser_test_cli_catalog_23 --wasm-export laser_test_cli_catalog_24 --wasm-export laser_test_cli_catalog_25 --wasm-export laser_test_cli_catalog_26 --wasm-export laser_test_cli_catalog_27 --wasm-export laser_test_cli_catalog_28 --wasm-export laser_test_cli_catalog_29 --wasm-export laser_test_cli_catalog_paths --wasm-export laser_test_cli_catalog_invalid -o catalog_wasm.wasm",
+        "exit": 0,
+        "approved": 1004,
+        "residual": 90
+      },
+      {
+        "name": "verify_inert",
+        "cwd": "$WORK",
+        "command": "$LASER verify inert.lsrk --lean",
+        "exit": 0,
+        "approved": 31,
+        "residual": 73
+      },
+      {
+        "name": "build_inert",
+        "cwd": "$WORK",
+        "command": "$LASER build inert.lsrk --release --lean --emit-abi abi --static-lib libinert.a",
+        "exit": 0
+      },
+      {
+        "name": "verify_handler",
+        "cwd": "$WORK",
+        "command": "$LASER verify handler.lsrk --lean",
+        "exit": 0,
+        "approved": 26,
+        "residual": 58
+      },
+      {
+        "name": "build_handler",
+        "cwd": "$WORK",
+        "command": "$LASER build handler.lsrk --release --lean --emit-abi abi --static-lib libhandler.a",
+        "exit": 0,
+        "approved": 339,
+        "residual": 113
+      },
+      {
+        "name": "verify_actions",
+        "cwd": "$WORK",
+        "command": "$LASER verify actions.lsrk --lean",
+        "exit": 0,
+        "approved": 65,
+        "residual": 16
+      },
+      {
+        "name": "build_actions",
+        "cwd": "$WORK",
+        "command": "$LASER build actions.lsrk --release --lean --emit-abi abi --static-lib libactions.a",
+        "exit": 0,
+        "approved": 384,
+        "residual": 80
+      },
+      {
+        "name": "verify_bindings",
+        "cwd": "$WORK",
+        "command": "$LASER verify bindings.lsrk --lean",
+        "exit": 0,
+        "approved": 32,
+        "residual": 40
+      },
+      {
+        "name": "build_bindings",
+        "cwd": "$WORK",
+        "command": "$LASER build bindings.lsrk --release --lean --emit-abi abi --static-lib libbindings.a",
+        "exit": 0,
+        "approved": 506,
+        "residual": 199
+      },
+      {
+        "name": "verify_previews",
+        "cwd": "$WORK",
+        "command": "$LASER verify previews.lsrk --lean",
+        "exit": 0,
+        "approved": 26,
+        "residual": 5
+      },
+      {
+        "name": "build_previews",
+        "cwd": "$WORK",
+        "command": "$LASER build previews.lsrk --release --lean --emit-abi abi --static-lib libpreviews.a",
+        "exit": 0,
+        "approved": 89,
+        "residual": 46
+      },
+      {
+        "name": "verify_options",
+        "cwd": "$WORK",
+        "command": "$LASER verify options.lsrk --lean",
+        "exit": 0,
+        "approved": 19,
+        "residual": 23
+      },
+      {
+        "name": "build_options",
+        "cwd": "$WORK",
+        "command": "$LASER build options.lsrk --release --lean --emit-abi abi --static-lib liboptions.a",
+        "exit": 0,
+        "approved": 108,
+        "residual": 69
+      },
+      {
+        "name": "build_bindings_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build bindings_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_collect_0 --wasm-export laser_test_cli_collect_2 --wasm-export laser_test_cli_collect_3 --wasm-export laser_test_cli_collect_10 --wasm-export laser_test_cli_publish_104 --wasm-export laser_test_cli_publish_106 --wasm-export laser_test_cli_publish_107 --wasm-export laser_test_cli_publish_114 --wasm-export laser_test_cli_reservation_boundary -o bindings_wasm.wasm",
+        "exit": 0,
+        "approved": 727,
+        "residual": 272
+      },
+      {
+        "name": "build_options_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build options_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_options_0 --wasm-export laser_test_cli_options_1 --wasm-export laser_test_cli_options_2 --wasm-export laser_test_cli_options_5 --wasm-export laser_test_cli_options_6 --wasm-export laser_test_cli_options_11 --wasm-export laser_test_cli_options_19 --wasm-export laser_test_cli_options_24 --wasm-export laser_test_cli_options_42 --wasm-export laser_test_cli_options_45 --wasm-export laser_test_cli_options_50 --wasm-export laser_test_cli_options_58 --wasm-export laser_test_cli_options_66 --wasm-export laser_test_cli_options_71 --wasm-export laser_test_cli_options_73 --wasm-export laser_test_cli_options_84 --wasm-export laser_test_cli_options_97 --wasm-export laser_test_cli_options_110 --wasm-export laser_test_cli_options_bounds -o options_wasm.wasm",
+        "exit": 0,
+        "approved": 402,
+        "residual": 70
+      },
+      {
+        "name": "build_inert_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build inert_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_inert_0 --wasm-export laser_test_cli_inert_1 --wasm-export laser_test_cli_inert_2 --wasm-export laser_test_cli_inert_3 --wasm-export laser_test_cli_inert_4 --wasm-export laser_test_cli_inert_5 --wasm-export laser_test_cli_inert_6 --wasm-export laser_test_cli_inert_7 --wasm-export laser_test_cli_inert_8 --wasm-export laser_test_cli_inert_9 --wasm-export laser_test_cli_inert_10 --wasm-export laser_test_cli_queue_uninitialized_suffix -o inert_wasm.wasm",
+        "exit": 0,
+        "approved": 108,
+        "residual": 113
+      },
+      {
+        "name": "build_handler_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build handler_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_handler_0 --wasm-export laser_test_cli_handler_1 --wasm-export laser_test_cli_handler_2 --wasm-export laser_test_cli_handler_3 --wasm-export laser_test_cli_handler_4 --wasm-export laser_test_cli_handler_5 --wasm-export laser_test_cli_handler_6 --wasm-export laser_test_cli_handler_7 --wasm-export laser_test_cli_handler_8 --wasm-export laser_test_cli_handler_9 --wasm-export laser_test_cli_handler_10 -o handler_wasm.wasm",
+        "exit": 0,
+        "approved": 405,
+        "residual": 151
+      },
+      {
+        "name": "build_actions_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build actions_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_actions_104 --wasm-export laser_test_cli_actions_105 --wasm-export laser_test_cli_actions_106 --wasm-export laser_test_cli_actions_107 --wasm-export laser_test_cli_actions_108 --wasm-export laser_test_cli_actions_109 --wasm-export laser_test_cli_actions_110 --wasm-export laser_test_cli_actions_111 --wasm-export laser_test_cli_actions_112 --wasm-export laser_test_cli_actions_113 --wasm-export laser_test_cli_actions_114 --wasm-export laser_test_cli_roles --wasm-export laser_test_cli_actions_invalid -o actions_wasm.wasm",
+        "exit": 0,
+        "approved": 531,
+        "residual": 243
+      },
+      {
+        "name": "build_previews_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build previews_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_preview_0 --wasm-export laser_test_cli_preview_1 --wasm-export laser_test_cli_preview_2 --wasm-export laser_test_cli_preview_3 --wasm-export laser_test_cli_preview_4 --wasm-export laser_test_cli_preview_5 --wasm-export laser_test_cli_preview_6 --wasm-export laser_test_cli_preview_7 --wasm-export laser_test_cli_preview_8 --wasm-export laser_test_cli_preview_9 --wasm-export laser_test_cli_preview_10 --wasm-export laser_test_cli_preview_11 --wasm-export laser_test_cli_preview_12 --wasm-export laser_test_cli_preview_13 --wasm-export laser_test_cli_preview_14 --wasm-export laser_test_cli_preview_15 --wasm-export laser_test_cli_preview_16 --wasm-export laser_test_cli_preview_17 --wasm-export laser_test_cli_preview_18 --wasm-export laser_test_cli_preview_19 --wasm-export laser_test_cli_preview_20 --wasm-export laser_test_cli_preview_21 --wasm-export laser_test_cli_preview_22 --wasm-export laser_test_cli_preview_23 --wasm-export laser_test_cli_preview_24 --wasm-export laser_test_cli_preview_25 --wasm-export laser_test_cli_preview_26 --wasm-export laser_test_cli_preview_27 --wasm-export laser_test_cli_preview_28 --wasm-export laser_test_cli_preview_29 --wasm-export laser_test_cli_preview_30 --wasm-export laser_test_cli_preview_31 --wasm-export laser_test_cli_preview_32 --wasm-export laser_test_cli_preview_33 --wasm-export laser_test_cli_preview_34 --wasm-export laser_test_cli_preview_35 --wasm-export laser_test_cli_preview_36 --wasm-export laser_test_cli_preview_37 --wasm-export laser_test_cli_preview_38 --wasm-export laser_test_cli_preview_39 --wasm-export laser_test_cli_preview_40 --wasm-export laser_test_cli_preview_41 --wasm-export laser_test_cli_preview_42 --wasm-export laser_test_cli_preview_43 --wasm-export laser_test_cli_preview_44 --wasm-export laser_test_cli_preview_45 --wasm-export laser_test_cli_preview_46 --wasm-export laser_test_cli_preview_47 --wasm-export laser_test_cli_preview_48 --wasm-export laser_test_cli_preview_49 --wasm-export laser_test_cli_preview_50 --wasm-export laser_test_cli_preview_51 --wasm-export laser_test_cli_preview_52 --wasm-export laser_test_cli_preview_53 --wasm-export laser_test_cli_preview_54 --wasm-export laser_test_cli_preview_55 --wasm-export laser_test_cli_preview_56 --wasm-export laser_test_cli_preview_57 --wasm-export laser_test_cli_preview_58 --wasm-export laser_test_cli_preview_59 --wasm-export laser_test_cli_preview_60 --wasm-export laser_test_cli_preview_61 --wasm-export laser_test_cli_preview_62 --wasm-export laser_test_cli_preview_63 --wasm-export laser_test_cli_preview_64 --wasm-export laser_test_cli_preview_65 --wasm-export laser_test_cli_preview_66 --wasm-export laser_test_cli_preview_67 --wasm-export laser_test_cli_preview_68 --wasm-export laser_test_cli_preview_69 --wasm-export laser_test_cli_preview_70 --wasm-export laser_test_cli_preview_71 --wasm-export laser_test_cli_preview_72 --wasm-export laser_test_cli_preview_73 --wasm-export laser_test_cli_preview_74 --wasm-export laser_test_cli_preview_75 --wasm-export laser_test_cli_preview_76 --wasm-export laser_test_cli_preview_77 --wasm-export laser_test_cli_preview_78 --wasm-export laser_test_cli_preview_79 --wasm-export laser_test_cli_preview_80 --wasm-export laser_test_cli_preview_81 --wasm-export laser_test_cli_preview_82 --wasm-export laser_test_cli_preview_83 --wasm-export laser_test_cli_preview_84 --wasm-export laser_test_cli_preview_85 --wasm-export laser_test_cli_preview_86 --wasm-export laser_test_cli_preview_87 --wasm-export laser_test_cli_preview_88 --wasm-export laser_test_cli_preview_89 --wasm-export laser_test_cli_preview_90 --wasm-export laser_test_cli_preview_91 --wasm-export laser_test_cli_preview_92 --wasm-export laser_test_cli_preview_93 --wasm-export laser_test_cli_preview_94 --wasm-export laser_test_cli_preview_95 --wasm-export laser_test_cli_preview_96 --wasm-export laser_test_cli_preview_97 --wasm-export laser_test_cli_preview_98 --wasm-export laser_test_cli_preview_99 --wasm-export laser_test_cli_preview_100 --wasm-export laser_test_cli_preview_101 --wasm-export laser_test_cli_preview_102 --wasm-export laser_test_cli_preview_103 --wasm-export laser_test_cli_preview_104 --wasm-export laser_test_cli_preview_105 --wasm-export laser_test_cli_preview_106 --wasm-export laser_test_cli_preview_107 --wasm-export laser_test_cli_preview_108 --wasm-export laser_test_cli_preview_109 --wasm-export laser_test_cli_preview_110 --wasm-export laser_test_cli_preview_filter -o previews_wasm.wasm",
+        "exit": 0,
+        "approved": 791,
+        "residual": 46
+      },
+      {
+        "name": "verify_gallery",
+        "cwd": "$WORK",
+        "command": "$LASER verify gallery.lsrk --lean",
+        "exit": 0,
+        "approved": 41,
+        "residual": 10
+      },
+      {
+        "name": "build_gallery",
+        "cwd": "$WORK",
+        "command": "$LASER build gallery.lsrk --release --lean --emit-abi abi --static-lib libgallery.a",
+        "exit": 0,
+        "approved": 127,
+        "residual": 62
+      },
+      {
+        "name": "build_gallery_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build gallery_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_gallery_0 --wasm-export laser_test_cli_gallery_1 --wasm-export laser_test_cli_gallery_2 --wasm-export laser_test_cli_gallery_3 --wasm-export laser_test_cli_gallery_4 --wasm-export laser_test_cli_gallery_5 --wasm-export laser_test_cli_gallery_6 --wasm-export laser_test_cli_gallery_7 --wasm-export laser_test_cli_gallery_8 --wasm-export laser_test_cli_gallery_9 --wasm-export laser_test_cli_gallery_10 --wasm-export laser_test_cli_gallery_11 --wasm-export laser_test_cli_gallery_12 --wasm-export laser_test_cli_gallery_13 --wasm-export laser_test_cli_gallery_14 --wasm-export laser_test_cli_gallery_15 --wasm-export laser_test_cli_gallery_16 --wasm-export laser_test_cli_gallery_17 --wasm-export laser_test_cli_gallery_18 --wasm-export laser_test_cli_gallery_19 --wasm-export laser_test_cli_gallery_20 --wasm-export laser_test_cli_gallery_21 --wasm-export laser_test_cli_gallery_22 --wasm-export laser_test_cli_gallery_23 --wasm-export laser_test_cli_gallery_24 --wasm-export laser_test_cli_gallery_25 --wasm-export laser_test_cli_gallery_26 --wasm-export laser_test_cli_gallery_27 --wasm-export laser_test_cli_gallery_28 --wasm-export laser_test_cli_gallery_29 --wasm-export laser_test_cli_gallery_30 --wasm-export laser_test_cli_gallery_31 --wasm-export laser_test_cli_gallery_32 --wasm-export laser_test_cli_gallery_33 --wasm-export laser_test_cli_gallery_34 --wasm-export laser_test_cli_gallery_35 --wasm-export laser_test_cli_gallery_36 --wasm-export laser_test_cli_gallery_37 --wasm-export laser_test_cli_gallery_38 --wasm-export laser_test_cli_gallery_39 --wasm-export laser_test_cli_gallery_40 --wasm-export laser_test_cli_gallery_41 --wasm-export laser_test_cli_gallery_42 --wasm-export laser_test_cli_gallery_43 --wasm-export laser_test_cli_gallery_44 --wasm-export laser_test_cli_gallery_45 --wasm-export laser_test_cli_gallery_46 --wasm-export laser_test_cli_gallery_47 --wasm-export laser_test_cli_gallery_48 --wasm-export laser_test_cli_gallery_malformed -o gallery_wasm.wasm",
+        "exit": 0,
+        "approved": 215,
+        "residual": 62
+      },
+      {
+        "name": "verify_inspection",
+        "cwd": "$WORK",
+        "command": "$LASER verify inspection.lsrk --lean",
+        "exit": 0,
+        "approved": 46,
+        "residual": 110
+      },
+      {
+        "name": "build_inspection",
+        "cwd": "$WORK",
+        "command": "$LASER build inspection.lsrk --release --lean --emit-abi abi --static-lib libinspection.a",
+        "exit": 0,
+        "approved": 121,
+        "residual": 151
+      },
+      {
+        "name": "build_inspection_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build inspection_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_inspection_0 --wasm-export laser_test_cli_inspection_1 --wasm-export laser_test_cli_inspection_2 --wasm-export laser_test_cli_inspection_3 --wasm-export laser_test_cli_inspection_4 --wasm-export laser_test_cli_inspection_5 --wasm-export laser_test_cli_inspection_6 --wasm-export laser_test_cli_inspection_7 --wasm-export laser_test_cli_inspection_8 --wasm-export laser_test_cli_inspection_9 --wasm-export laser_test_cli_inspection_10 --wasm-export laser_test_cli_inspection_11 --wasm-export laser_test_cli_inspection_12 --wasm-export laser_test_cli_inspection_13 --wasm-export laser_test_cli_inspect_exact_empty --wasm-export laser_test_cli_round_frame --wasm-export laser_test_cli_bad_tree -o inspection_wasm.wasm",
+        "exit": 0,
+        "approved": 389,
+        "residual": 165
+      },
+      {
+        "name": "verify_generate",
+        "cwd": "$WORK",
+        "command": "$LASER verify generate.lsrk --lean",
+        "exit": 0,
+        "approved": 32,
+        "residual": 5
+      },
+      {
+        "name": "build_generate",
+        "cwd": "$WORK",
+        "command": "$LASER build generate.lsrk --release --lean --emit-abi abi --static-lib libgenerate.a",
+        "exit": 0
+      },
+      {
+        "name": "build_generate_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build generate_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_generate_2 --wasm-export laser_test_cli_generate_5 --wasm-export laser_test_cli_generate_9 --wasm-export laser_test_cli_generate_15 --wasm-export laser_test_cli_generate_20 --wasm-export laser_test_cli_generate_25 --wasm-export laser_test_cli_generate_30 --wasm-export laser_test_cli_generate_37 --wasm-export laser_test_cli_generate_41 --wasm-export laser_test_cli_generate_47 --wasm-export laser_test_cli_attribution --wasm-export laser_test_cli_generation_state -o generate_wasm.wasm",
+        "exit": 0,
+        "approved": 57,
+        "residual": 9
+      },
+      {
+        "name": "verify_placement",
+        "cwd": "$WORK",
+        "command": "$LASER verify placement.lsrk --lean",
+        "exit": 0,
+        "approved": 22,
+        "residual": 11
+      },
+      {
+        "name": "build_placement",
+        "cwd": "$WORK",
+        "command": "$LASER build placement.lsrk --release --lean --emit-abi abi --static-lib libplacement.a",
+        "exit": 0
+      },
+      {
+        "name": "build_placement_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build placement_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_placement_0 --wasm-export laser_test_cli_placement_1 --wasm-export laser_test_cli_placement_2 --wasm-export laser_test_cli_placement_3 --wasm-export laser_test_cli_placement_4 --wasm-export laser_test_cli_placement_5 --wasm-export laser_test_cli_placement_6 --wasm-export laser_test_cli_placement_7 --wasm-export laser_test_cli_placement_8 --wasm-export laser_test_cli_placement_9 --wasm-export laser_test_cli_placement_10 --wasm-export laser_test_cli_placement_11 --wasm-export laser_test_cli_placement_12 --wasm-export laser_test_cli_placement_13 --wasm-export laser_test_cli_placement_14 --wasm-export laser_test_cli_placement_15 --wasm-export laser_test_cli_placement_16 --wasm-export laser_test_cli_placement_17 --wasm-export laser_test_cli_placement_18 --wasm-export laser_test_cli_placement_19 --wasm-export laser_test_cli_placement_20 --wasm-export laser_test_cli_placement_21 --wasm-export laser_test_cli_placement_22 --wasm-export laser_test_cli_placement_23 --wasm-export laser_test_cli_placement_invalid -o placement_wasm.wasm",
+        "exit": 0,
+        "approved": 457,
+        "residual": 20
+      },
+      {
+        "name": "verify_visual_driver",
+        "cwd": "$WORK",
+        "command": "$LASER verify visual_driver.lsrk --lean",
+        "exit": 0,
+        "approved": 57,
+        "residual": 15
+      },
+      {
+        "name": "build_visual_driver",
+        "cwd": "$WORK",
+        "command": "$LASER build visual_driver.lsrk --release --lean --emit-abi abi --static-lib libvisual_driver.a",
+        "exit": 0,
+        "approved": 142,
+        "residual": 74
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_cell_cases",
+        "cwd": "$WORK",
+        "command": "rustc @cell_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "cells",
+        "cwd": "$WORK",
+        "command": "./cell_cases",
+        "exit": 0,
+        "vectors": 30
+      },
+      {
+        "name": "replay_cells",
+        "cwd": "$WORK",
+        "command": "$LASER test cells_test.lsrk",
+        "exit": 0,
+        "passed": 32,
+        "tests": 32
+      },
+      {
+        "name": "wasm_cells_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js cells_wasm.wasm test_cli_cells_0 test_cli_cells_1 test_cli_cells_2 test_cli_cells_3 test_cli_cells_4 test_cli_cells_5 test_cli_cells_6 test_cli_cells_7 test_cli_cells_8 test_cli_cells_9 test_cli_cells_10 test_cli_cells_11 test_cli_cells_12 test_cli_cells_13 test_cli_cells_14 test_cli_cells_15 test_cli_cells_16 test_cli_cells_17 test_cli_cells_18 test_cli_cells_19 test_cli_cells_20 test_cli_cells_21 test_cli_cells_22 test_cli_cells_23 test_cli_cells_24 test_cli_cells_25 test_cli_cells_26 test_cli_cells_27 test_cli_cells_28 test_cli_cells_29 test_cli_cells_extent test_cli_cells_invalid",
+        "exit": 0,
+        "passed": 32,
+        "tests": 32,
+        "target": "wasm32"
+      },
+      {
+        "name": "catalog",
+        "cwd": "$WORK",
+        "command": "./cell_cases catalog",
+        "exit": 0,
+        "vectors": 30,
+        "seeded_pairs": 1000000
+      },
+      {
+        "name": "replay_catalog",
+        "cwd": "$WORK",
+        "command": "$LASER test catalog_test.lsrk",
+        "exit": 0,
+        "passed": 32,
+        "tests": 32
+      },
+      {
+        "name": "wasm_catalog_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js catalog_wasm.wasm test_cli_catalog_0 test_cli_catalog_1 test_cli_catalog_2 test_cli_catalog_3 test_cli_catalog_4 test_cli_catalog_5 test_cli_catalog_6 test_cli_catalog_7 test_cli_catalog_8 test_cli_catalog_9 test_cli_catalog_10 test_cli_catalog_11 test_cli_catalog_12 test_cli_catalog_13 test_cli_catalog_14 test_cli_catalog_15 test_cli_catalog_16 test_cli_catalog_17 test_cli_catalog_18 test_cli_catalog_19 test_cli_catalog_20 test_cli_catalog_21 test_cli_catalog_22 test_cli_catalog_23 test_cli_catalog_24 test_cli_catalog_25 test_cli_catalog_26 test_cli_catalog_27 test_cli_catalog_28 test_cli_catalog_29 test_cli_catalog_paths test_cli_catalog_invalid",
+        "exit": 0,
+        "passed": 32,
+        "tests": 32,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_inert_cases",
+        "cwd": "$WORK",
+        "command": "rustc @inert_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "inert",
+        "cwd": "$WORK",
+        "command": "./inert_cases",
+        "exit": 0,
+        "seeded_roles": 1000000,
+        "vectors": 102,
+        "role_and_action_cases": 115
+      },
+      {
+        "name": "replay_bindings",
+        "cwd": "$WORK",
+        "command": "$LASER test bindings_test.lsrk",
+        "exit": 0,
+        "passed": 9,
+        "tests": 9
+      },
+      {
+        "name": "wasm_bindings_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js bindings_wasm.wasm test_cli_collect_0 test_cli_collect_2 test_cli_collect_3 test_cli_collect_10 test_cli_publish_104 test_cli_publish_106 test_cli_publish_107 test_cli_publish_114 test_cli_reservation_boundary",
+        "exit": 0,
+        "passed": 9,
+        "tests": 9,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_preview_cases",
+        "cwd": "$WORK",
+        "command": "rustc @preview_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "previews",
+        "cwd": "$WORK",
+        "command": "./preview_cases",
+        "exit": 0,
+        "seeded_options_and_filters": 1000000,
+        "vectors": 126
+      },
+      {
+        "name": "replay_options",
+        "cwd": "$WORK",
+        "command": "$LASER test options_test.lsrk",
+        "exit": 0,
+        "passed": 19,
+        "tests": 19
+      },
+      {
+        "name": "wasm_options_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js options_wasm.wasm test_cli_options_0 test_cli_options_1 test_cli_options_2 test_cli_options_5 test_cli_options_6 test_cli_options_11 test_cli_options_19 test_cli_options_24 test_cli_options_42 test_cli_options_45 test_cli_options_50 test_cli_options_58 test_cli_options_66 test_cli_options_71 test_cli_options_73 test_cli_options_84 test_cli_options_97 test_cli_options_110 test_cli_options_bounds",
+        "exit": 0,
+        "passed": 19,
+        "tests": 19,
+        "target": "wasm32"
+      },
+      {
+        "name": "replay_inert",
+        "cwd": "$WORK",
+        "command": "$LASER test inert_test.lsrk",
+        "exit": 0,
+        "passed": 12,
+        "tests": 12
+      },
+      {
+        "name": "wasm_inert_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js inert_wasm.wasm test_cli_inert_0 test_cli_inert_1 test_cli_inert_2 test_cli_inert_3 test_cli_inert_4 test_cli_inert_5 test_cli_inert_6 test_cli_inert_7 test_cli_inert_8 test_cli_inert_9 test_cli_inert_10 test_cli_queue_uninitialized_suffix",
+        "exit": 0,
+        "passed": 12,
+        "tests": 12,
+        "target": "wasm32"
+      },
+      {
+        "name": "replay_handler",
+        "cwd": "$WORK",
+        "command": "$LASER test handler_test.lsrk",
+        "exit": 0,
+        "passed": 11,
+        "tests": 11
+      },
+      {
+        "name": "wasm_handler_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js handler_wasm.wasm test_cli_handler_0 test_cli_handler_1 test_cli_handler_2 test_cli_handler_3 test_cli_handler_4 test_cli_handler_5 test_cli_handler_6 test_cli_handler_7 test_cli_handler_8 test_cli_handler_9 test_cli_handler_10",
+        "exit": 0,
+        "passed": 11,
+        "tests": 11,
+        "target": "wasm32"
+      },
+      {
+        "name": "replay_actions",
+        "cwd": "$WORK",
+        "command": "$LASER test actions_test.lsrk",
+        "exit": 0,
+        "passed": 13,
+        "tests": 13
+      },
+      {
+        "name": "wasm_actions_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js actions_wasm.wasm test_cli_actions_104 test_cli_actions_105 test_cli_actions_106 test_cli_actions_107 test_cli_actions_108 test_cli_actions_109 test_cli_actions_110 test_cli_actions_111 test_cli_actions_112 test_cli_actions_113 test_cli_actions_114 test_cli_roles test_cli_actions_invalid",
+        "exit": 0,
+        "passed": 13,
+        "tests": 13,
+        "target": "wasm32"
+      },
+      {
+        "name": "replay_previews",
+        "cwd": "$WORK",
+        "command": "$LASER test previews_test.lsrk",
+        "exit": 0,
+        "passed": 112,
+        "tests": 112
+      },
+      {
+        "name": "wasm_previews_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js previews_wasm.wasm test_cli_preview_0 test_cli_preview_1 test_cli_preview_2 test_cli_preview_3 test_cli_preview_4 test_cli_preview_5 test_cli_preview_6 test_cli_preview_7 test_cli_preview_8 test_cli_preview_9 test_cli_preview_10 test_cli_preview_11 test_cli_preview_12 test_cli_preview_13 test_cli_preview_14 test_cli_preview_15 test_cli_preview_16 test_cli_preview_17 test_cli_preview_18 test_cli_preview_19 test_cli_preview_20 test_cli_preview_21 test_cli_preview_22 test_cli_preview_23 test_cli_preview_24 test_cli_preview_25 test_cli_preview_26 test_cli_preview_27 test_cli_preview_28 test_cli_preview_29 test_cli_preview_30 test_cli_preview_31 test_cli_preview_32 test_cli_preview_33 test_cli_preview_34 test_cli_preview_35 test_cli_preview_36 test_cli_preview_37 test_cli_preview_38 test_cli_preview_39 test_cli_preview_40 test_cli_preview_41 test_cli_preview_42 test_cli_preview_43 test_cli_preview_44 test_cli_preview_45 test_cli_preview_46 test_cli_preview_47 test_cli_preview_48 test_cli_preview_49 test_cli_preview_50 test_cli_preview_51 test_cli_preview_52 test_cli_preview_53 test_cli_preview_54 test_cli_preview_55 test_cli_preview_56 test_cli_preview_57 test_cli_preview_58 test_cli_preview_59 test_cli_preview_60 test_cli_preview_61 test_cli_preview_62 test_cli_preview_63 test_cli_preview_64 test_cli_preview_65 test_cli_preview_66 test_cli_preview_67 test_cli_preview_68 test_cli_preview_69 test_cli_preview_70 test_cli_preview_71 test_cli_preview_72 test_cli_preview_73 test_cli_preview_74 test_cli_preview_75 test_cli_preview_76 test_cli_preview_77 test_cli_preview_78 test_cli_preview_79 test_cli_preview_80 test_cli_preview_81 test_cli_preview_82 test_cli_preview_83 test_cli_preview_84 test_cli_preview_85 test_cli_preview_86 test_cli_preview_87 test_cli_preview_88 test_cli_preview_89 test_cli_preview_90 test_cli_preview_91 test_cli_preview_92 test_cli_preview_93 test_cli_preview_94 test_cli_preview_95 test_cli_preview_96 test_cli_preview_97 test_cli_preview_98 test_cli_preview_99 test_cli_preview_100 test_cli_preview_101 test_cli_preview_102 test_cli_preview_103 test_cli_preview_104 test_cli_preview_105 test_cli_preview_106 test_cli_preview_107 test_cli_preview_108 test_cli_preview_109 test_cli_preview_110 test_cli_preview_filter",
+        "exit": 0,
+        "passed": 112,
+        "tests": 112,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_gallery_cases",
+        "cwd": "$WORK",
+        "command": "rustc @gallery_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "gallery",
+        "cwd": "$WORK",
+        "command": "./gallery_cases",
+        "exit": 0,
+        "vectors": 49,
+        "seeded_pairs": 1000000
+      },
+      {
+        "name": "replay_gallery",
+        "cwd": "$WORK",
+        "command": "$LASER test gallery_test.lsrk",
+        "exit": 0,
+        "passed": 50,
+        "tests": 50
+      },
+      {
+        "name": "wasm_gallery_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js gallery_wasm.wasm test_cli_gallery_0 test_cli_gallery_1 test_cli_gallery_2 test_cli_gallery_3 test_cli_gallery_4 test_cli_gallery_5 test_cli_gallery_6 test_cli_gallery_7 test_cli_gallery_8 test_cli_gallery_9 test_cli_gallery_10 test_cli_gallery_11 test_cli_gallery_12 test_cli_gallery_13 test_cli_gallery_14 test_cli_gallery_15 test_cli_gallery_16 test_cli_gallery_17 test_cli_gallery_18 test_cli_gallery_19 test_cli_gallery_20 test_cli_gallery_21 test_cli_gallery_22 test_cli_gallery_23 test_cli_gallery_24 test_cli_gallery_25 test_cli_gallery_26 test_cli_gallery_27 test_cli_gallery_28 test_cli_gallery_29 test_cli_gallery_30 test_cli_gallery_31 test_cli_gallery_32 test_cli_gallery_33 test_cli_gallery_34 test_cli_gallery_35 test_cli_gallery_36 test_cli_gallery_37 test_cli_gallery_38 test_cli_gallery_39 test_cli_gallery_40 test_cli_gallery_41 test_cli_gallery_42 test_cli_gallery_43 test_cli_gallery_44 test_cli_gallery_45 test_cli_gallery_46 test_cli_gallery_47 test_cli_gallery_48 test_cli_gallery_malformed",
+        "exit": 0,
+        "passed": 50,
+        "tests": 50,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_view_cases",
+        "cwd": "$WORK",
+        "command": "rustc @view_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "inspection",
+        "cwd": "$WORK",
+        "command": "./view_cases",
+        "exit": 0,
+        "seeded_frames": 1000000,
+        "vectors": 30
+      },
+      {
+        "name": "replay_inspection",
+        "cwd": "$WORK",
+        "command": "$LASER test inspection_test.lsrk",
+        "exit": 0,
+        "passed": 17,
+        "tests": 17
+      },
+      {
+        "name": "wasm_inspection_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js inspection_wasm.wasm test_cli_inspection_0 test_cli_inspection_1 test_cli_inspection_2 test_cli_inspection_3 test_cli_inspection_4 test_cli_inspection_5 test_cli_inspection_6 test_cli_inspection_7 test_cli_inspection_8 test_cli_inspection_9 test_cli_inspection_10 test_cli_inspection_11 test_cli_inspection_12 test_cli_inspection_13 test_cli_inspect_exact_empty test_cli_round_frame test_cli_bad_tree",
+        "exit": 0,
+        "passed": 17,
+        "tests": 17,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_generate_cases",
+        "cwd": "$WORK",
+        "command": "rustc @generate_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "generate",
+        "cwd": "$WORK",
+        "command": "./generate_cases",
+        "exit": 0,
+        "vectors": 93,
+        "random": 4096
+      },
+      {
+        "name": "replay_generate",
+        "cwd": "$WORK",
+        "command": "$LASER test generate_test.lsrk",
+        "exit": 0,
+        "passed": 12,
+        "tests": 12
+      },
+      {
+        "name": "wasm_generate_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js generate_wasm.wasm test_cli_generate_2 test_cli_generate_5 test_cli_generate_9 test_cli_generate_15 test_cli_generate_20 test_cli_generate_25 test_cli_generate_30 test_cli_generate_37 test_cli_generate_41 test_cli_generate_47 test_cli_attribution test_cli_generation_state",
+        "exit": 0,
+        "passed": 12,
+        "tests": 12,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_place_cases",
+        "cwd": "$WORK",
+        "command": "rustc @place_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "placement",
+        "cwd": "$WORK",
+        "command": "./place_cases",
+        "exit": 0,
+        "vectors": 24,
+        "seeded_paths": 1000000
+      },
+      {
+        "name": "replay_placement",
+        "cwd": "$WORK",
+        "command": "$LASER test placement_test.lsrk",
+        "exit": 0,
+        "passed": 25,
+        "tests": 25
+      },
+      {
+        "name": "wasm_placement_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js placement_wasm.wasm test_cli_placement_0 test_cli_placement_1 test_cli_placement_2 test_cli_placement_3 test_cli_placement_4 test_cli_placement_5 test_cli_placement_6 test_cli_placement_7 test_cli_placement_8 test_cli_placement_9 test_cli_placement_10 test_cli_placement_11 test_cli_placement_12 test_cli_placement_13 test_cli_placement_14 test_cli_placement_15 test_cli_placement_16 test_cli_placement_17 test_cli_placement_18 test_cli_placement_19 test_cli_placement_20 test_cli_placement_21 test_cli_placement_22 test_cli_placement_23 test_cli_placement_invalid",
+        "exit": 0,
+        "passed": 25,
+        "tests": 25,
+        "target": "wasm32"
+      },
+      {
+        "name": "compile_driver_cases",
+        "cwd": "$WORK",
+        "command": "rustc @driver_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "visual_driver",
+        "cwd": "$WORK",
+        "command": "./driver_cases",
+        "exit": 0,
+        "inputs": 39
+      },
+      {
+        "name": "compile_driver_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @driver_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_driver_cases",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_driver_compile",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_driver_compile",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_driver_compile",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_driver_compile",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_driver_compile",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_driver_compile",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_driver_unresolved",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_driver_unresolved",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_driver_unresolved",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_driver_unresolved",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_driver_unresolved",
+        "cwd": "$WORK",
+        "command": "./driver_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_driver_unresolved",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_cell_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @cell_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_cell_cases",
+        "cwd": "$WORK",
+        "command": "./cell_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_catalog",
+        "cwd": "$WORK",
+        "command": "./cell_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_catalog",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_catalog",
+        "cwd": "$WORK",
+        "command": "./cell_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_catalog",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_catalog",
+        "cwd": "$WORK",
+        "command": "./cell_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_catalog",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_inert_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @inert_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_inert_cases",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_inert_action",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_action",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_action",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_action",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_action",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_action",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_inert_collect",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_collect",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_collect",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_collect",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_collect",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_collect",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_inert_compared",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_compared",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_compared",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_compared",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_compared",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_compared",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_inert_handler",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_handler",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_handler",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_handler",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_handler",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_handler",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_inert_publish",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_publish",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_publish",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_publish",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_publish",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_publish",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_inert_role",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_role",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_role",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_role",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_role",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_role",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_inert_sinks",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_inert_sinks",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_inert_sinks",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_sinks",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_inert_sinks",
+        "cwd": "$WORK",
+        "command": "./inert_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_inert_sinks",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_preview_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @preview_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_preview_cases",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_preview_match",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_preview_match",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_preview_match",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_match",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_preview_match",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_match",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_preview_parse",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_preview_parse",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_preview_parse",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_parse",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_preview_parse",
+        "cwd": "$WORK",
+        "command": "./preview_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_parse",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_gallery_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @gallery_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_gallery_cases",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_gallery_ignored",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_ignored",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_ignored",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_ignored",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_ignored",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_ignored",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_gallery_line",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_line",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_line",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_line",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_line",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_line",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_gallery_literal",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_literal",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_literal",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_literal",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_literal",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_literal",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_gallery_unique",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_unique",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_unique",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_unique",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_unique",
+        "cwd": "$WORK",
+        "command": "./gallery_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_unique",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_view_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @view_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_view_cases",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_preview_inspect",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_preview_inspect",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_preview_inspect",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_inspect",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_preview_inspect",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_inspect",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_preview_round",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_preview_round",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_preview_round",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_round",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_preview_round",
+        "cwd": "$WORK",
+        "command": "./view_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_preview_round",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_generate_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @generate_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_generate_cases",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_gallery_attribution",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_attribution",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_attribution",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_attribution",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_attribution",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_attribution",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_gallery_first_error",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_first_error",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_first_error",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_first_error",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_first_error",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_first_error",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_generate",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_generate",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_generate",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_generate",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_generate",
+        "cwd": "$WORK",
+        "command": "./generate_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_generate",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "compile_place_cases_early",
+        "cwd": "$WORK",
+        "command": "rustc @place_cases_early.args",
+        "exit": 0
+      },
+      {
+        "name": "control_place_cases",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_gallery_overwrite",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_overwrite",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_overwrite",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_overwrite",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_overwrite",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_overwrite",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_gallery_relative",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_relative",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_relative",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_relative",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_relative",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_relative",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_gallery_scope",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_gallery_scope",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_gallery_scope",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_scope",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_gallery_scope",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_gallery_scope",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_path_keys",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_SKIP": "cli_path_keys",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "mark_cli_path_keys",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_path_keys",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": 86
+      },
+      {
+        "name": "substitute_cli_path_keys",
+        "cwd": "$WORK",
+        "command": "./place_cases_early",
+        "env": {
+          "GALLERY_MARK": "cli_path_keys",
+          "GALLERY_SUBSTITUTE": "1",
+          "GALLERY_COUNT": "256"
+        },
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "audit_cells",
+        "cwd": "$WORK/audit",
+        "command": "kmutate cells.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/cells-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test cells_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "27c2bc66a8b3492f73cc7058a275b673abebc8bc255aa4b6ded81f7b5cdd56ed",
+        "table_sha256": "7d648cfdbc17b6931723fd0cf46088db10328436817b847605ea11e453c22aa7",
+        "possible": 122,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_catalog",
+        "cwd": "$WORK/audit",
+        "command": "kmutate catalog.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/catalog-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test catalog_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test catalog_test.lsrk && \"$LASER\" verify catalog.lsrk --lean'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "b5b48fe3c8431f140c41ee5e69f4b7da0753b3958442e7e49166d3f222c17ff3",
+        "table_sha256": "e3936b8e6386980a7c66232c0e1617593b257073d475bbb58558b7e7b5393ed6",
+        "possible": 135,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_inert",
+        "cwd": "$WORK/audit",
+        "command": "kmutate inert.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/inert-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test inert_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "4b3cc91eefb28db4e22aeb26969d2ef9b71f6aac557c65a862f0fff1c25b3fda",
+        "table_sha256": "8f4a2a469bb54adb2c2c2cd9609e308db99caa199f41194fa4bb25275d321dfb",
+        "possible": 404,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_handler",
+        "cwd": "$WORK/audit",
+        "command": "kmutate handler.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/handler-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test handler_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "9ff21941775eceb0cc21a5db600edb887ee08a06b99d59443952b1cbc287046e",
+        "table_sha256": "6c1584b45ccc67dfe74dda3d7663c2c21d341f9591b07de37b6636414fdc1f47",
+        "possible": 327,
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "handler.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "list==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if list==0: return 0"
+          },
+          {
+            "file": "handler.lsrk",
+            "line": "23",
+            "class": "1",
+            "was": "shape==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if shape==0: return 0"
+          },
+          {
+            "file": "handler.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if n>=count or (signature[n]>>16)!=ty: return 0"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_actions",
+        "cwd": "$WORK/audit",
+        "command": "kmutate actions.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/actions-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test actions_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "d39da9b8247516c8b61e74d74051e105450038895c4a1731a640609412023bd9",
+        "table_sha256": "40e56eddf1963b1811f6d451ad62f8d46f112c30144dc1ec107ebcda458194ba",
+        "possible": 265,
+        "seeded": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "actions.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if at>dst.len or word.len>dst.len-at: return 4294967295"
+          },
+          {
+            "file": "actions.lsrk",
+            "line": "64",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if cmp<=0: break"
+          },
+          {
+            "file": "actions.lsrk",
+            "line": "94",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if n>64: return -2"
+          },
+          {
+            "file": "actions.lsrk",
+            "line": "98",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122):"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_bindings",
+        "cwd": "$WORK/audit",
+        "command": "kmutate bindings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 600 --out $WORK/bindings-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build bindings_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_collect_0 --wasm-export laser_test_cli_collect_2 --wasm-export laser_test_cli_collect_3 --wasm-export laser_test_cli_collect_10 --wasm-export laser_test_cli_publish_104 --wasm-export laser_test_cli_publish_106 --wasm-export laser_test_cli_publish_107 --wasm-export laser_test_cli_publish_114 --wasm-export laser_test_cli_reservation_boundary -o quick.wasm && node quick.js quick.wasm test_cli_collect_0 test_cli_collect_2 test_cli_collect_3 test_cli_collect_10 test_cli_publish_104 test_cli_publish_106 test_cli_publish_107 test_cli_publish_114 test_cli_reservation_boundary' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test bindings_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "d6fab16395df751d0bb17b1afcd931bdb93d7c8f88748f10be5de826a382e664",
+        "table_sha256": "9c355bbded8124341fab6300df8428bc0b75a07f2d82a79c3477b933f1d7d11a",
+        "possible": 169,
+        "seeded": 40,
+        "refused": 35,
+        "survivors": [
+          {
+            "file": "bindings.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if len<0: return -2"
+          },
+          {
+            "file": "bindings.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if size<0: return -2"
+          },
+          {
+            "file": "bindings.lsrk",
+            "line": "67",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "18",
+            "source": "if size<0: return -2"
+          },
+          {
+            "file": "bindings.lsrk",
+            "line": "84",
+            "class": "1",
+            "was": "n>order.len",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if n>order.len: return -2"
+          },
+          {
+            "file": "bindings.lsrk",
+            "line": "87",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "20",
+            "source": "if pos<0: return pos"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_previews",
+        "cwd": "$WORK/audit",
+        "command": "kmutate previews.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/previews-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test previews_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "cbfe32901b6088f936ab2f08c4d079227dc730fde6f36c70094c456882b067c6",
+        "table_sha256": "8c4c2bdf699aeb8f28f35f916477793137ec3d3c9103c036bfd4c97a32711f5d",
+        "possible": 230,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "previews.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if at>dst.len or msg.len>dst.len-at: return 4294967295"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_options",
+        "cwd": "$WORK/audit",
+        "command": "kmutate options.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/options-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test options_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test options_test.lsrk && \"$LASER\" verify options.lsrk --lean'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "103400c8a094572620a0daaded5f0fc0fcc3a45b70a92b8fb784167324305c2a",
+        "table_sha256": "aeb920d3e18249cddb02491a136d4595e5e2249eab8570955029eeb73cc30af2",
+        "possible": 102,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "options.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "24",
+            "source": "if n<0 or n>as_i64(messages.len-pos): return -1"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_gallery",
+        "cwd": "$WORK/audit",
+        "command": "kmutate gallery.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/gallery-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test gallery_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "31d1ffb7f44ac99a9431e9ad268d005b9c8ba978c5b4eca3c71a9a4d01e8c061",
+        "table_sha256": "d0a206cac62ea7b07e184f2bb4909fd84ab491395412f624bae3ff355fae51c2",
+        "possible": 264,
+        "seeded": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "gallery.lsrk",
+            "line": "23",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if n>dst.len or dst.len-n<2: return -1"
+          },
+          {
+            "file": "gallery.lsrk",
+            "line": "68",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "return fields>=11 and fields<15 and (fields>=12 or valid)"
+          },
+          {
+            "file": "gallery.lsrk",
+            "line": "91",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "let k=base_padded(x: suffix, hex: false, upper: false, width: 1, at: want.len+1, edit dst:)"
+          },
+          {
+            "file": "gallery.lsrk",
+            "line": "92",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if k<0: return -1"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_inspection",
+        "cwd": "$WORK/audit",
+        "command": "kmutate inspection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 600 --out $WORK/inspection-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build inspection_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_inspection_0 --wasm-export laser_test_cli_inspection_1 --wasm-export laser_test_cli_inspection_2 --wasm-export laser_test_cli_inspection_3 --wasm-export laser_test_cli_inspection_4 --wasm-export laser_test_cli_inspection_5 --wasm-export laser_test_cli_inspection_6 --wasm-export laser_test_cli_inspection_7 --wasm-export laser_test_cli_inspection_8 --wasm-export laser_test_cli_inspection_9 --wasm-export laser_test_cli_inspection_10 --wasm-export laser_test_cli_inspection_11 --wasm-export laser_test_cli_inspection_12 --wasm-export laser_test_cli_inspection_13 --wasm-export laser_test_cli_inspect_exact_empty --wasm-export laser_test_cli_round_frame --wasm-export laser_test_cli_bad_tree -o quick.wasm && node quick.js quick.wasm test_cli_inspection_0 test_cli_inspection_1 test_cli_inspection_2 test_cli_inspection_3 test_cli_inspection_4 test_cli_inspection_5 test_cli_inspection_6 test_cli_inspection_7 test_cli_inspection_8 test_cli_inspection_9 test_cli_inspection_10 test_cli_inspection_11 test_cli_inspection_12 test_cli_inspection_13 test_cli_inspect_exact_empty test_cli_round_frame test_cli_bad_tree' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test inspection_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "611a14374809a4add5d5251b79da511d4f342f6b93627aa004b21edff9ed944f",
+        "table_sha256": "de6ebf2f897fad2b1f84f8fda9a9c0b7a604f4c4d4bfb7e6c5fdf23d30a9750f",
+        "possible": 493,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "inspection.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "if begin>text.len or n>text.len-begin: return 0"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_generate",
+        "cwd": "$WORK/audit",
+        "command": "kmutate generate.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/generate-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test generate_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "c4dc27064c503edffffb36d94939580f79798db16e454738399328150ef565af",
+        "table_sha256": "fbd61861281d12aeabd9eeb6a1a4b242e0d4b98c4837557129df180dfe343fc2",
+        "possible": 197,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_placement",
+        "cwd": "$WORK/audit",
+        "command": "kmutate placement.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/placement-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test placement_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "2ac468e7aa7fee7cccd4f3b3f7141dbc5429080528e7a04661a4ef8f430c6620",
+        "table_sha256": "93ed28e223870dea13107bda3548fc728f270a734ea198e38531cbe4203990ba",
+        "possible": 139,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "compile_alias",
+        "cwd": "$WORK",
+        "command": "rustc @alias.args",
+        "exit": 0
+      },
+      {
+        "name": "alias",
+        "cwd": "$WORK",
+        "command": "./alias",
+        "exit": 0
+      },
+      {
+        "name": "audit_events",
+        "cwd": "$WORK/joined",
+        "command": "kmutate events.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/events-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B \"$JOIN_DRIVER\" events'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "743eb36c86d96e91d06fe75d815cf20ebaa50cf1ff1f5a9901299a290094a53b",
+        "table_sha256": "271e9cde1a76bc3217d485f55e7ba083cd3c9616a80ebcfcdacbc806ee9f91f2",
+        "possible": 1,
+        "seeded": 1,
+        "refused": 1,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_role_support",
+        "cwd": "$WORK/joined",
+        "command": "kmutate role_support.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/role_support-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B \"$JOIN_DRIVER\" role_support'",
+        "exit": 0,
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "c27335ecfd6963213f7dc79ed50396637e23ca1b19627c4a1ae988ab6e69e310",
+        "table_sha256": "926e0d896ecdda5fa67da88baa720d5c9876e7f689bedcdd6829ac94f376d932",
+        "possible": 26,
+        "seeded": 26,
+        "refused": 26,
+        "survivors": [],
+        "timeouts": []
+      }
+    ],
+    "3": [
+      {
+        "name": "full_stock",
+        "cwd": "$WORK",
+        "command": "python3 -B $GALLERY/oracle/suite.py stock",
+        "exit": 101,
+        "contract": {
+          "passed": 1794,
+          "ignored": 1,
+          "failed": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query"
+          ],
+          "fatal": [
+            "fatal runtime error: stack overflow, aborting"
+          ]
+        },
+        "dependent": {
+          "passed": 19,
+          "ignored": 0,
+          "failed": [],
+          "fatal": []
+        },
+        "cargo_errors": [
+          "error: test failed, to rerun pass `-p contract --test compile_cost`",
+          "error: test failed, to rerun pass `-p contract --test it`",
+          "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+          "error: test failed, to rerun pass `-p contract --test pages`",
+          "error: test failed, to rerun pass `-p contract --test ported`",
+          "error: test failed, to rerun pass `-p contract --test vnext`"
+        ]
+      },
+      {
+        "name": "focused_stock",
+        "cwd": "$WORK",
+        "command": "python3 -B $GALLERY/oracle/suite.py stock reuse",
+        "exit": 0,
+        "passed": 34,
+        "required": 34,
+        "gallery": 24,
+        "visual": 9
+      },
+      {
+        "name": "full_adapter",
+        "cwd": "$WORK",
+        "command": "python3 -B $GALLERY/oracle/suite.py adapter",
+        "exit": 101,
+        "contract": {
+          "passed": 1794,
+          "ignored": 1,
+          "failed": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query"
+          ],
+          "fatal": [
+            "fatal runtime error: stack overflow, aborting"
+          ]
+        },
+        "dependent": {
+          "passed": 19,
+          "ignored": 0,
+          "failed": [],
+          "fatal": []
+        },
+        "cargo_errors": [
+          "error: test failed, to rerun pass `-p contract --test compile_cost`",
+          "error: test failed, to rerun pass `-p contract --test it`",
+          "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
+          "error: test failed, to rerun pass `-p contract --test pages`",
+          "error: test failed, to rerun pass `-p contract --test ported`",
+          "error: test failed, to rerun pass `-p contract --test vnext`"
+        ]
+      },
+      {
+        "name": "focused_adapter",
+        "cwd": "$WORK",
+        "command": "python3 -B $GALLERY/oracle/suite.py adapter reuse",
+        "exit": 0,
+        "driver_calls": {
+          "the_three_rows_take_css_in_a_literal_a_style_and_a_conditional": 1,
+          "what_no_host_draws_is_refused_by_name": 6,
+          "a_haptic_kind_is_checked_in_each_arm_and_a_near_one_named": 7,
+          "regular_native_button_size_uses_the_existing_medium_operand": 7,
+          "native_buttons_accept_touch_feedback_and_distinguish_action_outcomes": 12,
+          "pointercancel_names_the_pointerup_that_ends_a_hold": 1,
+          "a_motion_end_handler_names_the_gated_timer": 2,
+          "a_vendor_prefixed_name_is_an_attribute_before_its_equals_and_a_negation_elsewhere": 1,
+          "a_rolling_number_uses_the_numerals_capability": 2
+        },
+        "scope_calls": {
+          "the_gallery_places_each_cell_refuses_one_the_compiler_wont_take_and_leaves_the_app_alone": 1,
+          "a_shape_the_package_does_not_export_refuses_the_cells_that_build_it_not_the_gallery": 1,
+          "the_gallery_never_writes_over_the_apps_sources_nor_where_another_install_is_reached": 7,
+          "each_component_is_the_declaration_the_apps_use_reaches_spelled_as_the_app_spells_it": 1,
+          "a_shape_the_loader_renamed_is_brought_by_its_own_name_and_a_refusal_at_a_librarys_span_is_that_cells": 1,
+          "the_design_reads_the_apps_assets_and_a_shape_is_brought_by_the_name_the_package_exports": 1,
+          "an_app_inside_its_library_package_is_the_apps_own_and_a_compiler_record_has_a_placeholder": 1,
+          "the_cli_reports_when_git_closes_its_input_pipe": 1,
+          "a_checkout_under_a_target_directory_and_a_cache_git_does_not_ignore_are_refused": 3,
+          "a_refused_cell_keeps_its_packages_design_and_a_chain_of_re_exports_names_the_shape": 4,
+          "a_refused_probe_leaves_no_manifest_so_the_next_run_proceeds_and_git_must_ignore_every_file": 4,
+          "a_symbols_prop_gets_a_role_and_a_handlers_action_its_payloads_parameters": 1,
+          "a_stem_a_shadow_a_shared_signature_and_an_action_the_view_calls_otherwise": 1,
+          "a_string_shown_as_an_image_gets_a_neutral_picture_and_text_keeps_its_name": 1,
+          "a_string_written_as_a_style_row_gets_a_value_of_its_kind": 1,
+          "a_string_drawn_as_a_paths_data_gets_a_neutral_square_and_text_keeps_its_name": 1,
+          "a_string_compared_with_literals_gets_a_cell_per_literal_and_the_empty_one": 1,
+          "an_enum_compared_with_literals_gets_a_cell_per_value": 1,
+          "an_enum_guarded_by_not_equal_gets_a_cell_per_value_too": 1
+        },
+        "passed": 34,
+        "required": 34,
+        "gallery": 24,
+        "visual": 9
+      },
+      {
+        "name": "visual_inputs",
+        "cwd": "$WORK",
+        "command": "python3 -B $GALLERY/oracle/visual.py",
+        "exit": 0,
+        "inputs": 39,
+        "visual": 9,
+        "accepted": 19
+      }
+    ]
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "adapter_entries": [
+    "cli_catalog",
+    "cli_driver_compile",
+    "cli_driver_unresolved",
+    "cli_gallery_attribution",
+    "cli_gallery_first_error",
+    "cli_gallery_ignored",
+    "cli_gallery_line",
+    "cli_gallery_literal",
+    "cli_gallery_overwrite",
+    "cli_gallery_relative",
+    "cli_gallery_scope",
+    "cli_gallery_unique",
+    "cli_generate",
+    "cli_inert_action",
+    "cli_inert_collect",
+    "cli_inert_compared",
+    "cli_inert_handler",
+    "cli_inert_publish",
+    "cli_inert_role",
+    "cli_inert_sinks",
+    "cli_path_keys",
+    "cli_preview_inspect",
+    "cli_preview_match",
+    "cli_preview_parse",
+    "cli_preview_round"
+  ],
+  "stock_substitutions_refused": 25,
+  "early_returns_refused": 25,
+  "new_failures": [],
+  "integrated_clean": false,
+  "resolved_failures": [],
+  "failed_steps": []
+}

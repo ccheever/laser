@@ -308,6 +308,147 @@ fn reference(plan:&Plan, select:u32, input:&[(WorkTarget,u64,usize)], has:bool) 
     # Extract the pinned disposition policy without constructing an
     # artificial ticket or modifying the product's private interface.
     settlement = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state/settlement.rs").read_text()
+    original_state=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state.rs").read_text()
+    start=original_state.index("fn admits(state: &State, plan: &Plan, writes:")
+    original=original_state[start:original_state.index("\n}",start)+2]
+    first=settlement.index("            if !admits(state, &self.plan, &final_writes)")
+    last=settlement.index("            if const { SELECT & crate::ROOT_FONT",first)
+    (work/"original_route.rs").write_text(original+"""
+impl Session {
+    fn check(&self,state:&State,final_writes:BTreeMap<SlotsId,Value>,
+             action_did_reset:bool) -> Result<bool,()> {
+""" + settlement[first:last] + """
+        Ok(did_reset)
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("route_gate.rs"),work/"route_gate.rs")
+    first=settlement.index("            let mutation_changes = if DATA")
+    last=settlement.index("            // Check router admission",first)
+    (work/"original_mutation.rs").write_text("""
+impl Session {
+    #[allow(unused_mut,unused_variables)]
+    fn check<const DATA:bool>(&self,state:&State,mut writes:Vec<(u32,Value)>,
+        demands:&mut BTreeMap<usize,Demand>)->Result<(),u64> {
+        let (sends,head,mutation_reply)=((),(),());
+""" + settlement[first:last] + """
+        Ok(())
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("mutation_step.rs"),work/"mutation_step.rs")
+    first=settlement.index("            for (id, value) in final_writes")
+    last=settlement.index("            let mut names =",first)
+    clock=settlement.index("            let clock_changed = state.now_ms")
+    read=settlement.index("            let mut affected =",clock)
+    (work/"original_candidate.rs").write_text("""
+fn changed(state:&State)->bool {
+""" + settlement[clock:read] + """
+    clock_changed
+}
+impl Session {
+    fn apply(&self,state:&State,final_writes:BTreeMap<SlotsId,u64>,
+             candidate:Writes,context:Context)->Result<(),u32> {
+        let (turn,mut affected,mut locals)=((),(),());
+""" + settlement[first:last] + """
+        Ok(())
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("candidate_stage.rs"),work/"candidate_stage.rs")
+    first=settlement.index("            if const { SELECT & crate::ROOT_FONT")
+    last=settlement.index("            let clock =",first)
+    (work/"original_precommit.rs").write_text("""
+fn original<const SELECT:u32>(state:&State,font:&Option<Box<Font>>,
+              supplied:&mut Vec<Command>,seen:&mut u64)->Result<(),u64>{
+    let mut commands=std::mem::take(supplied);
+    let mut next_size=None;
+    let (turn,mut journal)=((),());
+    let result=(|| {
+""" + settlement[first:last] + """
+        Ok(())
+    })();
+    *supplied=commands;
+    *seen=next_size.unwrap_or(0);
+    result
+}
+""")
+    shutil.copy(Path(__file__).with_name("precommit.rs"),work/"precommit.rs")
+    first=settlement.index("                if let Some(router_slot) = self.plan.router")
+    last=settlement.index("                        match guards::evaluate_active_and_tabs",first)
+    (work/"original_guard_view.rs").write_text("""
+impl Session {
+    fn read(&self,candidate:&Candidate,state:&State,hold_slot_idx:Option<usize>)->Option<(Value,bool)>{
+""" + settlement[first:last] + """
+                return Some((router_val,was_holding));
+            }
+        }
+        None
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("guard_view.rs"),work/"guard_view.rs")
+    first = mount_pin.index("        let value = if CARRY {")
+    last = mount_pin.index("\n        state\n            .graph", first)
+    (work / "original_carry_slot.rs").write_text("""
+fn original<const CARRY:bool>(p:&Plan,mut carry:Option<&mut Seed>)->Value{
+    let i=41;
+    let row=Row{name:0,ty:0};
+    let init_value=Value(7);
+""" + mount_pin[first:last] + """
+    value
+}
+""")
+    shutil.copy(Path(__file__).with_name("carry_slot.rs"), work)
+    first = mount_pin.index("    if state.route_guards.is_empty() {")
+    last = mount_pin.index("\n    for (i, row) in p.slots.iter().enumerate()", first)
+    (work / "original_boot_step.rs").write_text("""
+fn original<const DATA:bool,const CARRY:bool>(p:&Plan,mode:u64)->[u64;5]{
+    const SELECT:u32=0;
+    p.log.set(0);
+    let mut state=State{route_guards:if p.flags&1!=0 {vec![0]}else{vec![]},
+        graph:Graph{slots:[Slot{value:0},Slot{value:0}]}};
+    let kept_seed=(p.flags&2!=0).then_some(&Kept);
+    let mut seed=Seed{carry:(),report:Report{carried_resources:0}};
+    let mut carry=(p.flags&8!=0).then_some(&mut seed);
+    let root_order:Vec<usize>=match mode{1=>vec![0,1],2=>vec![],3=>vec![3,1,0,2],_=>vec![0,2,3,1]};
+    let mut questions=Questions::new();
+    let changes=();
+    let mut journal=();
+    let core=&mut ();
+    let result=(||->Result<(),u64>{
+""" + mount_pin[first:last] + """
+        Ok(())
+    })();
+    [result.err().unwrap_or(0),p.log.get(),state.graph.slots[0].value,state.graph.slots[1].value,
+     seed.report.carried_resources]
+}
+""")
+    shutil.copy(Path(__file__).with_name("boot_step.rs"), work)
+    design=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/hooks.rs").read_text()
+    first=design.index("                if let Some((id, ctx)) = self.occurrence(slot)", design.index("    pub fn replace_design_plan("))
+    last=design.index("                let order = reader.child_order(slot);",first)
+    (work/"original_design.rs").write_text("""
+impl Design {
+    fn resolve(&self,slot:u32)->Vec<(u32,NodesId,Option<u64>)>{
+        let mut mounted_slots=Vec::new();
+""" + design[first:last] + """
+        mounted_slots
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("design_site.rs"),work/"design_site.rs")
+    first=design.index("        let baked = next_styles",last)
+    last=design.index("\n    }",first)
+    (work/"original_design_turn.rs").write_text("""
+impl Session {
+    fn apply<const SELECT:u32>(&mut self,next_styles:Option<Option<Styles>>,plan:u64,links:Links,
+                updates:Vec<Update>,dynamic:Vec<Update>)->Result<(),String>{
+""" + design[first:last] + """
+    }
+}
+""")
+    shutil.copy(Path(__file__).with_name("design_turn.rs"),work/"design_turn.rs")
     begin = settlement.index("        let reply_outcome =")
     end = settlement.index("        #[cfg", begin)
     consume = settlement.index("            if matches!(result, Ok(_) | Err(CoreVerdict::Refused(_)))")
@@ -631,6 +772,72 @@ use exact_core_plan::AdmissionSite;
         assert body.count(expr) == 1
         body = body.replace(expr,param)
     width, = re.findall(r"^    +let width_px = .*?;", boot, re.M)
+    # Give the original resize methods recording Turn and data providers.
+    turns=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/turns.rs").read_text()
+    start=turns.index("    pub fn resize_session(")
+    end=turns.index("\n    }",start)+6
+    (work/"original_resize_reply.rs").write_text("impl Session {\n"+turns[start:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("resize_reply.rs"),work)
+    state=(pin/"engine/core-plan/src/state.rs").read_text()
+    start=state.index("    pub fn set_split_geometry(")
+    end=state.index("\n    }",start)+6
+    (work/"original_split_store.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("split_store.rs"),work)
+    methods=[]
+    for name in ("set_intrinsic_size", "set_intrinsic_sizes", "set_covered_headers"):
+        start=state.index("    pub fn "+name+"(")
+        methods.append(state[start:state.index("\n    }",start)+6])
+    (work/"original_layout_step.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("layout_step.rs"),work)
+    start=state.index("    pub fn dispatch(")
+    end=state.index("    fn invocation(",start)
+    (work/"original_event_step.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("event_step.rs"),work)
+    edits=[]
+    for name in ("resize_sample_using","resize_env_sample"):
+        pos=turns.index("    pub fn "+name+"(")
+        edits.append(turns[pos:turns.index("\n    }",pos)+6].replace("exact_core::Turn<'_>", "Turn")
+                     .replace("exact_core::CoreFault", "Fault"))
+    (work/"resize_original.rs").write_text("impl<const DATA:bool> Session<DATA> {\n"+"\n".join(edits)+"\n}")
+    shutil.copy(Path(__file__).with_name("resize_cases.rs"),work/"resize_cases.rs")
+    methods=[]
+    for name in ("update_terminal_surface", "refresh_terminal_sources", "host_facts",
+                 "set_window_page", "update_host_facts"):
+        pos=turns.index("    pub fn "+name+"(")
+        methods.append(turns[pos:turns.index("\n    }",pos)+6].replace(
+            "crate::live_time::TimeContext::from_host_facts(&next)", "next.epoch_at_zero"))
+    (work/"original_host.rs").write_text("impl<const DATA:bool> Session<'_,DATA> {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("host_changes.rs"),work/"host_changes.rs")
+    pos=turns.index("    pub fn set_time_context(")
+    end=turns.index("    /// Freeze the reader",pos)
+    live=turns[pos:end].replace("crate::live_time::TimeContext", "TimeContext")
+    (work/"original_time.rs").write_text("impl Session {\n"+live+"\n}")
+    shutil.copy(Path(__file__).with_name("time_turn.rs"),work/"time_turn.rs")
+    pos=turns.index("    pub fn set_modal_container_bounds(")
+    font_pin = (pin / "engine/core-plan/src/state/root_font.rs").read_text()
+    a = font_pin.index("#[derive(Clone, Copy, PartialEq)]")
+    b = font_pin.index("    fn parse(",a)
+    c = font_pin.index("    fn resolve(",b)
+    d = font_pin.index("pub(super) struct RootFont",c)
+    e = font_pin.index("    pub(super) fn resized(",d)
+    (work / "original_font_store.rs").write_text(
+        font_pin[a:b] + font_pin[c:d] + "impl<const SELECT:u32> MountedState<SELECT> {\n" +
+        font_pin[e:].replace("crate::ROOT_FONT", "exact_core_plan::ROOT_FONT"))
+    admission = (pin / "engine/core-plan/tables/admission.in").read_text()
+    command, = re.findall(r"^const ROOT_FONT_COMMAND: .*?;", admission, re.M)
+    begin = font_pin.index("    pub(super) fn stage(")
+    end = font_pin.index("\n}", begin)
+    stage = font_pin[begin:end].replace("crate::support::ROOT_FONT_COMMAND", "ROOT_FONT_COMMAND")
+    stage = stage.replace("crate::untyped", "exact_core_plan::untyped").replace("Turn<'_>", "Turn")
+    (work / "original_font_command.rs").write_text(
+        command + "\nimpl Size {\n" + font_pin[b:c] + "}\nimpl RootFont {\n" + stage + "\n}\n")
+    shutil.copy(Path(__file__).with_name("font_store.rs"), work)
+    splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
+    a = splits.index("    let active_groups: alloc::collections::BTreeSet<u32> = projected")
+    b = splits.index("    let sites = turn.split_sites",a)
+    (work / "original_pane_prune.rs").write_text("{ extern crate alloc;\n" + splits[a:b] + "}")
+    (work/"original_bounds.rs").write_text("impl Session {\n"+turns[pos:turns.index("\n    }",pos)+6]+"\n}")
+    shutil.copy(Path(__file__).with_name("bound_map.rs"),work/"bound_map.rs")
     (work / "viewport_reference.rs").write_text("""
 fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;2],Sample,u32) {
 """ + body + width + """
@@ -775,7 +982,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "derive_table.rs", "effects.rs","agenda.rs","region_work.rs","leaf.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "derive_table.rs", "effects.rs","agenda.rs","region_work.rs","leaf.rs","receipts.rs","pack_values.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)
@@ -796,7 +1003,7 @@ def dependencies(run, rust, appkit):
               "-p", "exact-core-link", "-p", "contract", cwd=rust, wrapper=wrapper)
     files = [Path(f) for line in log.splitlines() if line.startswith("{")
              for f in json.loads(line).get("filenames", []) if f.endswith((".rlib", ".so", ".dylib"))]
-    for name in ["contract", "exact_plan", "exact_schema", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
+    for name in ["contract", "exact_num", "exact_plan", "exact_schema", "exact_core", "exact_core_data", "exact_core_eval", "exact_core_regions", "exact_core_plan", "exact_core_link"]:
         matches = [p for p in files if re.fullmatch("lib" + name + "(-[a-f0-9]+)?.rlib", p.name)]
         if len(matches) != 1:
             raise ValueError(f"{name} produced {matches}")

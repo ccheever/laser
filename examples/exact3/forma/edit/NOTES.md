@@ -3,7 +3,7 @@
 The default check uses the lead's production join through edit, with
 one copy of the schema, the core parser and the providers selected by
 the earlier groups. The independent mutation command joins just core
-and edit. The order of the ten edit modules is in JOIN.txt.
+and edit. The order of the eleven edit modules is in JOIN.txt.
 
 ## Calling the editor
 
@@ -50,12 +50,36 @@ packet cannot back. A restore under modes 0, 2 or 3, or any other
 operation under mode 1, is then a refusal (status 1). The batch modes
 4 to 6 have no such gate; a restore only ends their run.
 
-Every length that would reach K as u32 first goes to forma_edit_size.
-A size above 4,294,967,295 is the refusal `the edit exceeds the 32-bit
+A slice that K must read whole (the source, the packet, the role
+table, a design's token names) first goes to forma_edit_size. A size
+above 4,294,967,295 is the refusal `the edit exceeds the 32-bit
 storage limit` (forma-edit, line 1, column 1), returned without
-building the slice. The adapter checks the source, packet, role table,
-each name and every scratch loan before each call, never narrows a
-length with `as`, and grows a short loan with checked arithmetic.
+building the slice. Scratch loans are capped at 4,294,967,295 and grow
+on status 2; when every loan is at the cap and K still asks for more,
+the same refusal ends the job. The adapter never narrows with `as`.
+
+A name or value the adapter cannot lend whole goes in parts, each at
+most `PART` bytes (one slice in production; the probe lowers it):
+
+- Role keys: zero one byte per role plus one, call
+  forma_edit_role_part(roles, part, at, state) for each part, then
+  forma_edit_role_done(roles, size, state). The result is the role row
+  id or 0xffffffff.
+- Token lookups: also zero one byte per token name and call
+  forma_edit_lookup_part beside forma_edit_role_part; then
+  forma_edit_lookup_done(names, roles, head, size, role, state, err)
+  with the name's first 1024 bytes as `head`. Bit 32 marks a refusal
+  in `err`; 2048 bytes of `err` always suffice.
+- Resolve: a name no longer than one part uses forma_edit_resolve; a
+  longer one zeroes one flag byte per declaration plus one and calls
+  forma_edit_resolve_part, then forma_edit_resolve_done. K keeps a
+  refusal's first 1024 bytes of words and counts the rest, so `err` of
+  2048 bytes suffices however many declarations the list names.
+- meta_word: fold forma_edit_meta_bare(part, bare) over the value's
+  parts from `true`, then forma_edit_meta_piece with step 0 for each
+  key part, step 1, step 2 for each value part and step 3. A piece is
+  at most twice its part plus two bytes.
+- Declaration::set lends the value's first 8 bytes and its length.
 
 On request 5, lend both checked projections to forma_edit_settle.
 The shape includes token and tuple boundaries and ordered icon fields.

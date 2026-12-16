@@ -2,9 +2,12 @@
 
 This is the storage group in [PLAN](../PLAN.md). The lead has already
 published the parser, generator, diagnostic and patch modules at crate
-root. Each definition enters the join exactly once. The paths in
-[coverage.csv](coverage.csv) refer to those sources and to this extension.
-The group ledger tracks evidence from this runner only.
+root. Each definition enters the join once. The [crate ledger](../coverage.csv)
+is the one table for these paths, as selected by oracle/groups.py.
+The local CSV contains only its header because the root check also
+opens every group CSV. The group runner scans the tables for duplicate
+rows and counts newlines from pinned Rust. See [the audit response](AUDIT-RESPONSE.md)
+for how the generated code and the adapters divide the work.
 
 ## Public interface and ownership
 
@@ -37,6 +40,7 @@ publish no result. Callers drop staging buffers on traps.
 | generated | `AnimationDeclaration` | `KsRows` | schema and snapshot |
 | generated | `Ordinary` | `KsRows` | schema and snapshot |
 | generated | `StyleProps` (`mask`, `written`, `relative`, `ordinary`, `animation`) | `KsStyleProps` | schema and snapshot |
+| generated | `StyleProps::set_resolved` | `ks_style_props_pixels`, `ks_style_props_set_resolved`, `ks_storage_resolve` | The typed owner supplies the converted patch and applies the returned selection |
 | generated | `InheritedStyle::new`, `InheritedStyle::copy_rows`, `InheritedStyle::changed_mask` | `ks_inherited_style_new`, `ks_inherited_style_copy_rows`, `ks_inherited_style_changed_mask` | schema and snapshot |
 | generated | `Rare::is_initial`, `Rare::rows`, `Rare::share` | `ks_rare_is_initial`, `ks_rare_rows`, `ks_rare_share` | schema and snapshot |
 | generated | `Cold::is_initial`, `Cold::rows`, `Cold::share` | `ks_cold_is_initial`, `ks_cold_rows`, `ks_cold_share` | schema and snapshot |
@@ -90,6 +94,7 @@ and process peak RSS without a shipping decision.
 | inherit | Construct the list of 63 inherited IDs, filter copies and map changed fields to the schema mask | The owner lends comparisons and typed fields |
 | snapshot | `ks_storage_capture` and `ks_storage_project` fill four KsRows blocks and a KsPropertySnapshot. `ks_storage_inherit` and `ks_storage_delta` copy selected fields and compare the retained values | Rust lends immutable field and composite owners and provides the two independent masks. K writes the row arrays and returns the handles. |
 | relative | `ks_storage_relative` validates and merges two sorted sequences, removes selected absences and preserves raw bits | The host provides comparison loans and installs the returned prefix |
+| resolved | Compare converted numbers, point dimensions and explicit line heights. Resume the shared setter with typed equality to choose a single row or leave the output alone | The owner lends two KsRowValue records, supplies remaining child comparisons on request and keeps the relative and written state |
 | domain | Check the continuation, request the next applicable rule and select the first error | Finite scan and the individual child predicates are separate calls |
 | patch | Select ordered writes and the per-row source, schedule grid decoding exactly once | Reader, writer and grid owners operate on typed payloads |
 | fields | Classify all 256 IDs, widen scalar words, select absent keywords, request one conversion group and stage the mask | Child owners convert values and update relative data before the host installs the new mask |
@@ -135,6 +140,16 @@ zeros. Tests for internal storage also check the raw sign and quiet
 payload when transporting a NaN. Raw Vec2 and relative components
 cross the interface without arithmetic.
 
+The normal run also links the actual K basis export to the host Rust
+probe. Set `KS_ANDROID_EMULATOR` to an Android SDK emulator directory
+to additionally run the freestanding ARM64 probe on QEMU virt with
+a Cortex-A57 CPU. This optional Linux cross-check uses rustc's
+aarch64-linux-android core, Clang with aarch64-linux-gnu headers,
+ld.lld and llvm-objcopy. It compiles the C emitted by the same
+Lean-checked K build, runs Rust and K in the same guest and checks
+all 96 returned bytes. The guest uses no Android services. The
+report records native and emulated runs separately.
+
 The driver verifies the current [sweep inputs](oracle/sweep-inputs.json)
 including the vendor content and all joined storage sources. The
 [sweep table](oracle/sweeps.tsv) distinguishes new runs from retained
@@ -149,17 +164,20 @@ kmutate storage/fields.lsrk --root . --max 40 --jobs 2 \
 ```
 
 Record survivors and their tests or equivalence before refreshing the
-manifest with `python3 -B storage/oracle/footprint.py`. The two recent
-sweeps used the field and viewport fixtures. The remaining records
-retain their original compiler pin and source identity.
+manifest with `python3 -B storage/oracle/footprint.py`. The fast command
+selects each module's fixtures and dependencies from the normal group
+replay. The full command also checks the inherited-index precondition.
+The lead maintains a [separate inventory](../oracle/sweeps.tsv) for
+the parser, generator and error modules. The group reruns their
+permanent negative cases in the foundations stage.
 
 ## Scaffolding
 
-The group has 414 lines of Rust adapter fragments including the code
-that assembles them, 544 lines of Rust oracle code, 438 lines of K
-fixture code, 921 lines of Python, 143 lines of JavaScript and 22 lines
-of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
-oracle has 1,216 lines in adapter/, another 2,771 lines of Rust and
-includes, 1,318 lines of Python and 1,201 lines of K fixtures. Other
+The group has 429 lines of Rust adapter fragments including the code
+that assembles them, 775 lines of Rust oracle code, 494 lines of K
+fixture code, 1,190 lines of Python, 160 lines of JavaScript, 24 lines of
+assembly and 22 lines of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
+oracle has 1,327 lines in adapter/, another 2,931 lines of Rust and
+includes, 1,341 lines of Python and 1,272 lines of K fixtures. Other
 groups account for their own adapters. All scaffolding is excluded
 from ported source totals.

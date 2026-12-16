@@ -8,10 +8,7 @@ const MusicMaxBlocks: u32=94
 @export_abi
 pub fn game_music_track(src: Slice[f32], edit dst: Slice[u8], channels, rate, bar: u32, start, end: u64) -> MusicHeader:
 	facets no_gc
-	var total: u64=0
-	if channels==1 or channels==2: total=as_u64(src.len/channels)
-	var h=game_music_meta(channels:, rate:, bar:, total:, start:, end:)
-	if channels==2 and (src.len&1)!=0: h.error=1
+	var h=game_music_plan(samples: as_u64(src.len), channels:, rate:, bar:, start:, end:)
 	if h.error!=0: return h
 	let stride=game_music_stride(channels:)
 	let size=as_u64(h.blocks)*as_u64(stride)+40
@@ -84,4 +81,38 @@ pub fn game_music_feed(h: MusicHeader, q: MusicQueue, edit tags: Slice[u64], edi
 		let src: Slice[u8]=data.take(game_music_stride(channels: h.channels))
 		r=game_music_push(h:, q: r, edit tags:, edit pcm:, generation: r.generation, block:, src:, stale_fault: false)
 		if r.error!=0: return r
+	return r
+
+// Plan from full host lengths before taking any ABI loan. No product of
+// a block index and a stride needs to fit the portable slice index type.
+@export_abi
+pub fn game_music_plan(samples: u64, channels, rate, bar: u32, start, end: u64) -> MusicHeader:
+	facets no_gc
+	var total: u64=0
+	if channels==1 or channels==2: total=samples/as_u64(channels)
+	var h=game_music_meta(channels:, rate:, bar:, total:, start:, end:)
+	if channels==2 and (samples&1)!=0: h.error=1
+	return h
+
+@export_abi
+pub fn game_music_fetch(h: MusicHeader, q: MusicQueue, tags: Slice[u64], size: u64) -> MusicBlock:
+	facets no_gc
+	if q.used>=tags.len: return MusicBlock(offset: 0, index: 0, count: 0, error: 10)
+	let next=game_music_next(q:, tags:, start: h.start, end: h.end)
+	if next>0xffffffff: return MusicBlock(offset: 0, index: 0, count: 0, error: 9)
+	return game_music_block(h:, index: as_u32(next), size:)
+
+@export_abi
+pub fn game_music_common(a, b: u64) -> u64:
+	facets no_gc
+	if a<b: return a
+	return b
+
+// A layer's gain is sampled once per scheduler span, even if the host
+// lends the output in smaller parts. Commit elapsed time on the last part.
+@export_abi
+pub fn game_music_part(l: MusicLayer, tags: Slice[u64], pcm: Slice[f32], edit dst: Slice[f32], frames, commit: u32) -> MusicLayer:
+	facets no_gc
+	var r=game_music_render_one(l:, tags:, pcm:, edit dst:, frames:)
+	r.elapsed=game_music_advance(elapsed: l.elapsed, total: l.duration, frames: as_u64(commit))
 	return r

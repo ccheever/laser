@@ -47,6 +47,41 @@
         "expected": "negative control"
       },
       {
+        "command": "laser build state.lsrk --owner LabiRecorders --lean --release --emit-abi owner --static-lib libstate.a",
+        "exit": 0
+      },
+      {
+        "command": "laser verify logic.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build logic.lsrk --lean --release --emit-abi bindings --static-lib liblogic.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O -Cpanic=abort -L dependency=deps -L native=. ./vendor/session/oracle/adapter/lib.rs --crate-name=abi_k --crate-type=rlib --extern exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/8a72c3fa7981517b/out/libexact_data_seam-8a72c3fa7981517b.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/d931babf34a7b265/out/libexact_plan-d931babf34a7b265.rlib -o libabi_k.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O -Cpanic=abort -L dependency=deps -L native=. $RUST_TREE/apps/web-fixture/data/rust/src/lib.rs --crate-name=reference --crate-type=cdylib --extern exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/8a72c3fa7981517b/out/libexact_data_seam-8a72c3fa7981517b.rlib --extern exact_logic_abi=$CARGO_TARGET_DIR/release/libexact_logic_abi.rlib -o reference.so",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O -Cpanic=abort -L dependency=deps -L native=. ./oracle/shell.rs --crate-name=letters --crate-type=cdylib --extern exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/8a72c3fa7981517b/out/libexact_data_seam-8a72c3fa7981517b.rlib --extern exact_logic_abi=libabi_k.rlib -lstatic=logic -lstatic=state -o letters.so",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O -Cpanic=abort -L dependency=deps -L native=. ./oracle/dispatch.rs --extern exact_logic_abi=$CARGO_TARGET_DIR/release/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/8a72c3fa7981517b/out/libexact_data_seam-8a72c3fa7981517b.rlib -o dispatch",
+        "exit": 0
+      },
+      {
+        "command": "./dispatch",
+        "exit": 0,
+        "results": [
+          "matched 1000003 dispatches, 93982 refusals"
+        ]
+      },
+      {
         "command": "laser test tests.lsrk --json",
         "exit": 0
       },
@@ -60,10 +95,6 @@
         "results": [
           "replayed 49"
         ]
-      },
-      {
-        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
-        "exit": 0
       }
     ],
     "3": []
@@ -76,8 +107,69 @@
     "residual": 51
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "controls": {
+    "entries": [
+      "wf_export",
+      "wf_query"
+    ],
+    "refused": [
+      "wf_export",
+      "wf_query"
+    ],
+    "rust_substitutions": [
+      "wf_export",
+      "wf_query"
+    ]
+  },
   "vectors": 48,
   "comparison": "matched 1000000 calls",
+  "session_files": {
+    "decode.lsrk": "770946355c85ea7141bab076673e34c020bd11024478cc48d42bf76a8b177e26",
+    "dispatch.lsrk": "370d671b901613b076371194b4bd9b89629f7eb7ebb1c5e9a23cc7eebe2d393e",
+    "draw.lsrk": "f28dfbcd17055c99eaba6fc86c7b37dfd07c0822592d10ef4bc83513f2273047",
+    "encode.lsrk": "3386129424e5fd800fd9d524d72f40c723fbb0b8394753e2e8a7ed313141244a",
+    "header.lsrk": "2468f2145c47e2e62b9da3a4ec4723b3c6ab7b6918e38fa17e61ea23435f1cec",
+    "oracle/adapter/build.rs": "2452aaa3b81a9d6bcfd346f909ed4285e614c772ae957e19c4bd148e6b5fdb11",
+    "oracle/adapter/draw.rs": "835df1abf2b351a68c9fb6e4b3fbd7b8635ca407de1b1c0bc6f0298d93f615ad",
+    "oracle/adapter/exports.rs": "832817b87bebe8c6e92e7a83f71a9a47f56dc54bf9a3c4f48ef24bf44c10f4d2",
+    "oracle/adapter/fields.rs": "20e856fc7750aeab783ccf46b5162c9e1155a2dbe1a5f60bbe3f4de78340aa21",
+    "oracle/adapter/lib.rs": "041e2a233eb32a9a944a222ed1879408beeed0e56b7104363432665de800602b",
+    "oracle/adapter/private.rs": "90da7678b3afc2a5eead25c19aff7436af950017686e85548c6555111d1a85bc",
+    "oracle/adapter/projection.rs": "8884387c6508d42f1adfddefb815d637841af6c24ed1206947c4b7cdc2f92ef8",
+    "order": "707de40aeb00fd2ef96b25a88968939c9b4fd3407f66b3c5373eddfeb7727ca3",
+    "owner.lsrk": "ead90070af30adff56645268ca341536b0d5dfa79b46613b34ffb8220cabbd57",
+    "read.lsrk": "9d0f64596bdc20d15ffd1ccf6f2894e9b09a71a10b5f9da7f6ca632fab40e0ad",
+    "seam.lsrk": "b6dc3b140374025100b3e2035620ef3fc23d3604f2ed09db822545d04ebbbd9d",
+    "session.lsrk": "e049ee304ace8db06cf79f89ea34f46b7c51011c3887a268621d8ad735091309",
+    "snapshot.lsrk": "899d8967f175b3d4bc5ac77d4e225b32519d6fb46ee2e3ea5923520d82207f58",
+    "types.lsrk": "6b7ede14163675fd727845789728cda40ce4289d5fff44830403862d3d7b1bd0",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "vendor/seam/request.lsrk": "853fa235e1ba2ae562df0903a142685aadaec02dce07d1fc0a249daaad406194",
+    "vendor/seam/request_http.lsrk": "730ddaabaf50b5c17f79a870a756cdbd1142e70a61c517c6910e533b8a87c94c",
+    "vendor/seam/request_socket.lsrk": "43279aac79a67113360419a4b54c55dd80a714cf35b7b0bfda087c51a282dd87",
+    "vendor/seam/text.lsrk": "3e08d354bbc6c24346ca4117da5bee7b4e0499d4a0a90adf1d05ead853db4be9",
+    "vendor/seam/types.lsrk": "bcfb0896f790a932e470cf6e4ed5f5a155ce04f6d34ed5a728527c72fd243ad9",
+    "vendor/seam/vendor/grants/codec.lsrk": "285a5a0f77f73cc94abb83d3ebb4f53d5f5926517b2ae73c778ea5cd7ba1bd5d",
+    "vendor/seam/vendor/grants/sha256.lsrk": "c08e6bf5de82c4ba3744e725b4993273838630200dd3f0a80345049dc11af84e",
+    "vendor/seam/vendor/grants/text.lsrk": "c69cac8306047e8b822eefa05423cb148b74a1a835d398b28cbe29ad5a5cd69c",
+    "vendor/seam/vendor/grants/types.lsrk": "6f5e1499a3105ea08d5942d8e7ba50f1f992d25b8cc7c23c36c54c528fa1c24a",
+    "write.lsrk": "875e705b6a056140b4282c06f8b5205c75f6f87f2956581adbea8b00d9001c32"
+  },
+  "session_lean": {
+    "approved": 1219,
+    "residual": 260
+  },
+  "session": "matched 1000003 dispatches, 93982 refusals",
+  "session_control": "altered query refused through exact_logic_call",
+  "entries": [
+    [
+      "tests.lsrk",
+      "complete",
+      49
+    ]
+  ],
   "tests": {
     "passed": 49,
     "failed": 0,
@@ -88,6 +180,11 @@
     ]
   },
   "wasm": "replayed 49",
+  "sweep": {
+    "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cached": true
+  },
   "mutations": "kmutate: port.lsrk: 73 possible faults, trying 3; unchanged copy passed in 116 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
   "passed": true
 }

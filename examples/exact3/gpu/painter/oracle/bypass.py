@@ -1,5 +1,5 @@
 """Require successful FFI calls even when the Rust fallback answers correctly."""
-import adapter, artifacts, re, shutil
+import adapter, artifacts, os, perturb, re, shutil, subprocess
 from pathlib import Path
 
 def verify(s,r,run,e):
@@ -11,17 +11,7 @@ def verify(s,r,run,e):
                               ('gp_driver','driver_abi/driver','driver')]:
         code=(s/(file+'.rs')).read_text()
         # Instrument the successful status return in a test-only binding.
-        def traced(match):
-            return '#[track_caller]\n'+match[0]+"""
-    static SEEN: std::sync::Mutex<std::collections::BTreeSet<(&str,u32,u32)>> =
-        std::sync::Mutex::new(std::collections::BTreeSet::new());
-    let site=std::panic::Location::caller();
-    if SEEN.lock().unwrap().insert((site.file(),site.line(),site.column())) {
-        println!("called """+match[1]+""" {}:{}:{}",
-            std::path::Path::new(site.file()).file_name().unwrap().to_string_lossy(),
-            site.line(),site.column());
-    }"""
-        code=re.sub(r'pub fn (gp_\w+)\([^{}]+?\) -> [^{]+\{(?:(?!\npub fn ).)*?LaserError::from_status\(st\)\?;',traced,code,flags=re.S)
+        code=re.sub(r'pub fn (gp_\w+)\([^{}]+?\) -> [^{]+\{(?:(?!\npub fn ).)*?LaserError::from_status\(st\)\?;',perturb.instrument,code,flags=re.S)
         if name=='gp_k':
             # Flip a successful K result only after the comparison has finished.
             at=code.index('    Ok(out_ret)',code.index('pub fn gp_lookup_byte('))
@@ -39,7 +29,7 @@ def verify(s,r,run,e):
     stock=work/'stock'
     shutil.copytree(r/'src',stock,dirs_exist_ok=True)
     with (stock/'lib.rs').open('a') as f:
-        f.write('\n'+Path('oracle/bypass.rs').read_text())
+        f.write('\n'+Path('oracle/bypass.rs').read_text()+Path('oracle/clip_growth.rs').read_text())
     run('rustc','--edition=2024','--crate-name=exact_gpu_painter',stock/'lib.rs',
         '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
         '-o',work/'stock_probe')
@@ -47,6 +37,11 @@ def verify(s,r,run,e):
         return [line for line in output.splitlines() if line.startswith('atlas ')]
     def refusal_rows(output):
         return [line for line in output.splitlines() if line.startswith('refusal ')]
+    run("cc","-O2","oracle/peak.c","-o",work/"peak")
+    def growth(exe,depth):
+        lines=run(work/'peak',exe,str(depth)).splitlines()
+        [result]=[line for line in lines if line.startswith("clip ")]
+        return result,int(lines[-1])
     stock_output=run(work/'stock_probe')
     messages=refusal_rows(stock_output)
     assert len(set(messages))==20
@@ -57,25 +52,33 @@ def verify(s,r,run,e):
     def sites(output):
         return set(re.findall(r'called (gp_\w+ [\w.]+:\d+:\d+)',output))
 
-    for variant in ('adapted','single','five'):
+    for variant in ('adapted','single','discard','five'):
         src=work/'src'
         shutil.copytree(s/'adapted/gpu/painter/src',src,dirs_exist_ok=True)
-        if variant=='single':
+        if variant in ('single','discard'):
             # Restore just one caller of gp_ink. Preserve line numbering for
             # every subsequent site so the set difference is unambiguous.
             original=(r/'src/gpu_blur.rs').read_text()
             start=original.index('{',original.index('fn premul_color('))+1
             body=original[start:original.index('\n}',start)]
-            adapter.replace(src/'gpu_blur.rs','fn premul_color(',' '.join(body.split())+'\n\n')
+            if variant=='single':
+                adapter.replace(src/'gpu_blur.rs','fn premul_color(',' '.join(body.split())+'\n\n')
+            else:
+                # The call and its successful status check remain. Replace
+                # only the returned pixels with the unmodified Rust body.
+                path=src/'gpu_blur.rs'
+                data=path.read_text()
+                pos=data.index('dst.map(f32::from_bits)',data.index('fn premul_color('))
+                path.write_text(data[:pos]+data[pos:].replace('dst.map(f32::from_bits)',' '.join(body.split()),1))
         if variant=='five':
             for name in ['blur','clip','stroke','gpu_blur','raster']:
                 shutil.copyfile(r/'src'/(name+'.rs'),src/(name+'.rs'))
         with (src/'lib.rs').open('a') as f:
-            f.write('\n'+Path('oracle/bypass.rs').read_text())
-        exe=work/'probe'
+            f.write('\n'+Path('oracle/bypass.rs').read_text()+Path('oracle/clip_growth.rs').read_text())
+        exe=work/(variant+'_probe')
         run('rustc','--edition=2024','--crate-name=exact_gpu_painter',src/'lib.rs',
             '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
-            *links,'-o',exe)
+            *links,'--cfg','adapted_probe','-o',exe)
         output=run(exe)
         assert refusal_rows(output)==messages,('Refusal mismatch',variant)
         assert cache_rows(output)==reference,('Atlas mismatch',variant)
@@ -87,6 +90,14 @@ def verify(s,r,run,e):
             assert calls==set(e['bypass']['called']) and not found-probe
             assert len(lost)==1 and next(iter(lost)).startswith('gp_ink gpu_blur.rs:'),lost
             e['bypass']['single_reversion']=dict(called=sorted(calls),lost=sorted(lost))
+        elif variant=='discard':
+            assert found==probe
+            [site]=e['bypass']['single_reversion']['lost']
+            result=subprocess.run([exe],env=dict(os.environ,GP_CHANGE_SITE=site),
+                                  text=True,capture_output=True,check=True)
+            assert 'changed '+site in result.stderr.splitlines()
+            assert result.stdout==output
+            e['bypass']['discarded_result']=site
         elif variant=='five':
             lost=probe-found
             assert 'gp_ink' in calls and any(x.startswith('gp_ink gpu_blur.rs:') for x in lost)
@@ -94,6 +105,14 @@ def verify(s,r,run,e):
             assert missing==restored,('Rust reversion did not trip call check',missing)
             e['bypass']['rust_reversion_missing']=sorted(missing)
         else:
+            e['clip_growth']=[]
+            for depth in (2000,8000):
+                answer,stock_kib=growth(work/'stock_probe',depth)
+                actual,adapted_kib=growth(exe,depth)
+                assert actual==answer and int(actual.split()[2])>0
+                e['clip_growth'].append(dict(depth=depth,stock_kib=stock_kib,adapted_kib=adapted_kib,
+                    spans=int(actual.split()[2]),digest=actual.split()[3]))
+            print('Clip growth',e['clip_growth'])
             probe=found
             assert not missing,('Adapter skipped K',missing)
             e['bypass']=dict(called=sorted(calls),required=sorted(expected))
@@ -127,6 +146,8 @@ def verify(s,r,run,e):
     required_sites=set(Path('oracle/required-sites.txt').read_text().splitlines())
     assert targets==required_sites,('Adapter call sites changed',required_sites-targets,targets-required_sites)
     assert targets==observed,('Unexercised adapter sites',targets-observed,observed-targets)
+    e['perturbations']=perturb.verify(work,probe,output,targets,
+        lambda text: refusal_rows(text)!=messages or cache_rows(text)!=reference)
     e['bypass']['sites']=sorted(observed)
     e['bypass']['distinct_bindings']=len({x.split()[0] for x in observed})
 

@@ -1,0 +1,41 @@
+@export_abi
+pub fn test_ah_chunks_extent() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	if ah_chunk_plan(span:a.as_slice(),width:0,edit request:r.as_mut_slice())!=0: return false
+	if ah_chunk_plan(span:short.as_slice(),width:2,edit request:r.as_mut_slice())!=0: return false
+	if ah_chunk_plan(span:a.as_slice(),width:2,edit request:short.as_mut_slice())!=0: return false
+	if ah_chunk_plan(span:a.as_slice(),width:2,edit request:r.as_mut_slice())!=1: return false
+	a[0]=1
+	if ah_chunk_plan(span:a.as_slice(),width:2,edit request:r.as_mut_slice())!=0: return false
+	a[0]=0xfffffffffffffffe
+	a[1]=0xffffffffffffffff
+	if ah_chunk_plan(span:a.as_slice(),width:8,edit request:r.as_mut_slice())!=2: return false
+	return r[0]==0x1fffffffffffffff and r[1]==6 and r[2]==7
+
+@export_abi
+pub fn test_ah_chunks_resume() -> bool:
+	facets fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	var bank: FixedArray[u8,4]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	var r: FixedArray[u64,3]=fixed_new()
+	a[0]=0xfffffffe
+	a[1]=0x100000003
+	if ah_chunk_plan(span:a.as_slice(),width:4,edit request:r.as_mut_slice())!=2: return false
+	if r[0]!=0x3fffffff or r[1]!=2 or r[2]!=4: return false
+	if ah_chunk_append(edit span:a.as_mut_slice(),width:4,page:0,edit bank:bank.as_mut_slice(),src:b"abcde")!=-1: return false
+	if ah_chunk_append(edit span:a.as_mut_slice(),width:4,page:r[0],edit bank:bank.as_mut_slice(),src:b"")!=-1: return false
+	if ah_chunk_append(edit span:a.as_mut_slice(),width:4,page:r[0],edit bank:bank.as_mut_slice(),src:b"abcde")!=2: return false
+	if a[0]!=0x100000000 or not bank.as_slice().eq_at(2,b"ab"): return false
+	if ah_chunk_append(edit span:a.as_mut_slice(),width:4,page:r[0]+1,edit bank:bank.as_mut_slice(),src:b"c")!=1: return false
+	if ah_chunk_append(edit span:a.as_mut_slice(),width:4,page:r[0]+1,edit bank:bank.as_mut_slice(),src:b"deZ")!=2: return false
+	if ah_chunk_append(edit span:a.as_mut_slice(),width:4,page:r[0]+1,edit bank:bank.as_mut_slice(),src:b"z")!=0: return false
+	if not bank.as_slice().eq_at(0,b"cdeb"): return false
+	a[0]=0x100000000
+	if ah_chunk_read(edit span:a.as_mut_slice(),width:4,page:r[0]+1,bank:b"c",edit dst:dst.as_mut_slice())!=1: return false
+	if ah_chunk_read(edit span:a.as_mut_slice(),width:4,page:r[0]+1,bank:b"c",edit dst:dst.as_mut_slice())!=-1: return false
+	if ah_chunk_read(edit span:a.as_mut_slice(),width:4,page:r[0]+1,bank:bank.as_slice(),edit dst:dst.as_mut_slice())!=2: return false
+	if ah_chunk_read(edit span:a.as_mut_slice(),width:4,page:r[0]+1,bank:bank.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	return dst.as_slice().eq_at(0,b"de") and a[0]==a[1]

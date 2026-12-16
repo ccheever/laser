@@ -1,9 +1,11 @@
 {
   "source": {
-    "revision": "6b87f7257be457d666dfefebbfe2d90b8094b842",
-    "looks_inputs_sha256": "f46c52f9ec9fa9d1d5b7386b2dffdabb2e0a51bda36f633ce0b3e32f37c33bb7",
-    "fixture_sha256": "824abcf16eab5156f9b470ef303e254bdfd754d688d930c6ee92b41679e63d70",
-    "replay_sha256": "975f76e876c1a709510c169e4782206c6c777ad733406c8f2d64e21d54e72d76"
+    "revision": "a5622e17956c70559183ade1d0d8c90350e02cad",
+    "looks_inputs_sha256": "47225559c995b10ea88bbd3c400110d63795042c8573bbf74df7a2b19f2664b6",
+    "projection_sha256": "c465609a19bad010cc32691d983ae03ca27ac31994a8ed9f594e3bc36e9b80d2",
+    "trace_sha256": "377fe36375b20234d248a7384e789dc5143c16992b0bc6ea741d8fef45937545",
+    "fixture_sha256": "3f2a0331d58229e66b615fa3e140898c7518d7e4d03877f94c52da8cbe886c49",
+    "replay_sha256": "c88b3972ae43cf03f17b29a744f4d6ba4e17b5781c6463bf33714b97d1b2366f"
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
@@ -11,7 +13,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "library_sha256": "24d4f2c74f6c6a8cf5237102cef340953da18ccf22368ea2da2d59ebcd891b8f",
+  "library_sha256": "e72713006edf4b416e99c31319d6ad4848478016a37816e5c9dd0c13f8d4c6c6",
   "rungs": {
     "3": {
       "exact-game-core": {
@@ -35,14 +37,6 @@
           "gc_looks_until": [
             "suite",
             "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
-          ],
-          "gc_looks_enqueue": [
-            "suite",
-            "publications::seeded_reader_reports_the_publication_and_both_shapes"
-          ],
-          "gc_looks_dequeue": [
-            "suite",
-            "publications::seeded_reader_reports_the_publication_and_both_shapes"
           ],
           "gc_looks_diagnostic": [
             "suite",
@@ -167,6 +161,126 @@
           "gc_looks_until_answer": [
             "suite",
             "track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake"
+          ],
+          "projection_apply": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_apply_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_attach": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_attach_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_begin": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_begin_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_bind": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_bind_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_change": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_change_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_find": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_find_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_next": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_next_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_prepare": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_prepare_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_range": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_range_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_record": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_record_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_reserve": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_reserve_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_restore": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_restore_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_route": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_route_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_seal": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_seal_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_snapshot": [
+            "trace-adapter",
+            "oracle/projection.rs"
+          ],
+          "projection_snapshot_answer": [
+            "trace-adapter",
+            "oracle/projection.rs"
           ]
         }
       },
@@ -192,17 +306,18 @@
         "laser verify looks.lsrk --lean --target=native64 --json",
         "laser build looks.lsrk --lean --target=native64 --release --static-lib liblooks.a --emit-abi abi",
         "laser verify looks.lsrk --lean --target=wasm32 --json",
-        "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm"
+        "laser build looks.lsrk --lean --target=wasm32 --release -o looks.wasm",
+        "laser build session.lsrk --owner GcLooksProjection --lean --release --emit-abi abi --static-lib ../libprojection.a"
       ],
       "native64": {
-        "approved": 4418,
-        "total": 8451,
-        "residual": 4033
+        "approved": 5197,
+        "total": 9759,
+        "residual": 4562
       },
       "wasm32": {
-        "approved": 4418,
-        "total": 8451,
-        "residual": 4033
+        "approved": 5197,
+        "total": 9759,
+        "residual": 4562
       }
     },
     "2": {
@@ -217,6 +332,7 @@
         "./candidate compare and challenge, ./shadow compare and challenge",
         "rustc -O oracle/generated.rs (see generated.py)",
         "./generated",
+        "rustc oracle/projection.rs and compare live and cloned readers (oracle/link.py, adapter/skip.py)",
         "cargo test --offline --locked -p exact-game-core --lib -- --test-threads=1 --nocapture looks::proof_tests:: restarts::tests:: present::machine_tests::retirement:: present::prepare_tests::values:: present::prepare_tests::publication:: publish::limit_tests::",
         "laser test testlooks.lsrk",
         "laser build replay.lsrk --target=wasm32 --release --lean -o replay.wasm",
@@ -224,10 +340,10 @@
         "laser test mutant.lsrk (oracle/mutations.py)"
       ],
       "fixtures": {
-        "cases": 97,
+        "cases": 101,
         "scalar_frames": 16,
         "spare_records": 84,
-        "wasm": 97,
+        "wasm": 101,
         "boundaries": [
           "edges_codec.lsrk",
           "edges_decisions.lsrk",
@@ -237,8 +353,10 @@
           "edges_frame.lsrk",
           "edges_lifecycle.lsrk",
           "edges_limit.lsrk",
+          "edges_link.lsrk",
           "edges_log_window.lsrk",
           "edges_name_work.lsrk",
+          "edges_projection.lsrk",
           "edges_proof.lsrk",
           "edges_publish.lsrk",
           "edges_restarts.lsrk",
@@ -321,6 +439,7 @@
       "import_tests": 1,
       "tests": 138,
       "wasm_tests": 138,
+      "projection_observations": 128,
       "panic_cases": [
         "attempt to add with overflow",
         "attempt to add with overflow",

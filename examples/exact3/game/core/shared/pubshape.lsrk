@@ -1,0 +1,72 @@
+from "records.lsrk" import GdsGraph, GdsShape
+from "shapes.lsrk" import gds_shape_read, gds_shape_equal, gds_shape_encode
+from "pubshape_ops.lsrk" import gc_publish_names_get, gc_publish_names_insert
+
+// Name numbers feed GcProjection. Each declaration owns its own
+// shape and decoder, even when two declarations share a static name.
+pub record GcPublicationType:
+	name: u32
+	shape: u32
+	node: u32
+	codec: u32
+
+pub record GcPublicationDirectory:
+	names: u32
+	count: u32
+	sealed: bool
+
+pub fn gc_pubshape_directory() -> GcPublicationDirectory:
+	return GcPublicationDirectory(names: 0, count: 0, sealed: false)
+
+// Only the build holds edit access to the sorted directory. The name
+// index stores first-seen ordinals. Sorting never moves a declaration.
+pub fn gc_pubshape_bind(edit state: GcPublicationDirectory, edit index: Slice[u64], edit text: Slice[u8], edit rows: Slice[GcPublicationType], name: Slice[u8], graph: GdsGraph, words: Slice[u64], shape, node, codec: u32) -> u32:
+	facets fuel
+	let bad: u32=4294967295
+	if state.sealed or state.count>=rows.len or codec==0: return bad
+	if index.len<6 or index[0]!=as_u64(state.names) or state.names>state.count: return bad
+	let item=gds_shape_read(graph:, words:, shape:)
+	if item.declared!=1: return bad
+	let code=gc_publish_names_get(edit s: index, edit bytes: text, name:)
+	var key=state.names
+	if code==0:
+		if gc_publish_names_insert(edit s: index, edit bytes: text, name:, value: as_u64(key))!=1: return bad
+		state.names+=1
+	else:
+		if code!=1 or index[5]>=as_u64(state.names): return bad
+		key=as_u32(index[5])
+	let at=state.count
+	rows[at]=GcPublicationType(name: key, shape:, node:, codec:)
+	state.count+=1
+	return at
+
+pub fn gc_pubshape_seal(edit state: GcPublicationDirectory, index: Slice[u64], rows: Slice[GcPublicationType]) -> bool:
+	if state.sealed or state.count>rows.len or index.len<6: return false
+	if state.names>state.count or index[0]!=as_u64(state.names): return false
+	state.sealed=true
+	return true
+
+pub fn gc_pubshape_name(state: GcPublicationDirectory, edit index: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> u32:
+	if not state.sealed: return 4294967295
+	if gc_publish_names_get(edit s: index, edit bytes: text, name:)!=1: return 4294967295
+	if index[5]>=as_u64(state.names): return 4294967295
+	return as_u32(index[5])
+
+// Supply the current value's declaration after the projection lookup.
+// Absence must not force construction of the requested shape.
+// 0 absent, 1 decode with the requested codec, 2 mismatch, 9 bad binding.
+pub fn gc_pubshape_read(state: GcPublicationDirectory, rows: Slice[GcPublicationType], graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], published, requested: u32) -> u32:
+	if published==4294967295: return 0
+	if not state.sealed or state.count>rows.len or graph.bytes>bytes.len: return 9
+	if published>=state.count or requested>=state.count: return 9
+	let a=rows[published]
+	let b=rows[requested]
+	if a.name!=b.name: return 0
+	if not gds_shape_equal(graph:, words:, bytes:, a: a.shape, b: b.shape): return 2
+	return 1
+
+// The canonical wire shape excludes build-only names and capacities.
+// Keep the full graph for read_publication and authoring diagnostics.
+pub fn gc_pubshape_export(state: GcPublicationDirectory, rows: Slice[GcPublicationType], graph: GdsGraph, words: Slice[u64], declaration: u32, edit dst: Slice[u8]) -> u32:
+	if not state.sealed or declaration>=state.count or state.count>rows.len: return 4294967295
+	return gds_shape_encode(graph:, words:, shape: rows[declaration].shape, edit dst:)

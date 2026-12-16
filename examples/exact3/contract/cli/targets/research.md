@@ -65,7 +65,7 @@ same 116 failed test names as stock. A first mutation sweep missed
 overflow, invalid tags, refusal prefixes and three propagation paths
 on short output. Direct helper inputs, private-state tests and more
 Rust examples now exercise those paths.
-## Final differential corpus
+## Original differential corpus
 
 The two assigned modules supplied 1,500 observations across 16 call
 sites. They include 143 provider turns, 127 source operation collections,
@@ -183,3 +183,84 @@ five-second child deadline. The paired test used the stock test executable
 and exchanged only the command at its Cargo binary path in scratch,
 then restored that path. The adapted command passed. The stock command
 timed out. The cause of the timing variation remains unresolved.
+
+## Update 7 follow-up
+
+The pre-edit run on 3214567e compared stock and adapted Cargo by name.
+Both passed 2,275 Contract cases, failed 116, ignored four and passed
+the 19 dependent cases. The 22 assigned traces and 11 supplemental
+cases passed. The old 614 tests passed in all four executions, and the
+hash check confirmed 80 sampled and 36 targeted refusals.
+
+The admission generator links the unmodified Contract library for
+plan_digest and the public path builder. It takes the private Rust
+methods directly from the pinned sources. Its Sources stand-in lends
+only the four fields read by encode_admission. A real exact_plan Plan
+provides a schema call, an event and a local view. The generator compares
+the complete JSON, including SHA-256, escaped controls, optional fields,
+step defaults and ordered map keys. The entry and app variants alternate.
+Other comparisons exercise scoped names, portable roots, Unix component
+ordering, call and event declarations, stable numeric version ranges
+and pointer escaping. Opaque OS paths include invalid UTF-8. There is
+no scalar float parameter. Hold and budget are unsigned integers.
+Floating JSON numbers test rejection as integers.
+
+An initial 12-fault pass found an unused root classification and an
+uncovered malformed event-list tag. Root and leading dot cannot appear
+in the suffix after a nonempty common prefix. The writer now inspects
+only parents in that suffix and validates the entry tuple before
+traversal. The next 12 faults exposed an uncovered outer-list test.
+The fixed cases now include the two outer lists and all four entry
+slots with changed tags. These are K transport checks, separate from
+the generated Rust comparisons.
+
+A negative adapter build installs the original function at each
+forwarding site. A second version calls the corresponding K symbol
+before executing the same Rust body. Both must fail at the compiler
+wrapper's source admission step. The reviewed overlay hashes cover
+all four files and the binding module. They detect changes to the
+forwarding code, including post-call substitutions. This structural
+check alone cannot establish semantic correctness. The reference
+bodies, native calls, replay and Cargo tests exercise behavior.
+
+## Local view checks
+
+The private loader oracle takes its two methods verbatim from
+sources/preflight.rs. The surrounding fixture supplies view packages,
+scope names, tagged spans and legacy names. Ordered error triples include
+the original span position. The live overlay receives spans from
+contract_lower::module_tags and gives selected spans to Sources::resolve.
+K evaluates missing bindings, generated names and conflicts. The check
+tests duplicate diagnostics and the no-local-view path.
+
+The production transport enumerates import maps in their native order.
+The replay probe alone sorts map entries to make calls.tsv stable.
+The package projection publishes lease numbers into an immutable
+string list. Equal spellings may share a lease. An old vector with a
+nonempty result also runs through this indexed projection. Path
+component bytes are hex encoded in K for the existing order comparison.
+
+## Requirement projection
+
+The Rust oracle decodes the original module and interface types and
+projects the resulting values independently of the adapter. K builds
+CliModuleRequirements and an arena of CliModuleOperation rows. Local
+stream, published value and view operations follow ordinary operations
+in that order. The same grant decoder handles capability, URL origin
+and path prefix grants in both operation and target rows. K validates\nprovider config and then discards its projected keys. The adapter
+materializes Rust return objects for unported callers. It borrows
+arbitrary required JSON by the exact platform and setting keys.
+
+Generated comparisons also cover package membership, target host
+selection, declaration issues, manifest refusal, JSON diagnostic fields
+and CompileError projection. The oracle compiles the original Rust methods
+from the pinned tree. The private roster helper takes a Manifest fixture with
+the one JSON field that it reads.
+
+The first sample exposed an untested branch in optional missing text.
+The revised generator covers absent, null, present and invalid fields.
+Adding the provider case exposed a surviving frame-validation mutation.
+The fixed set now includes five malformed frames across all three entry
+points. A zero-length projection hands invalid or unsupported raw shapes back
+to the Rust type decoder. This tests the routing of refusals without
+claiming K owns serde's diagnostic text. There are no float parameters.

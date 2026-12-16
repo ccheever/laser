@@ -1,0 +1,46 @@
+// Kern, font size and digit advances use a strict epsilon. Geometry
+// and browser tracking use the inclusive layout-unit tolerance.
+fn at_typography_near(a, b: f64) -> bool:
+	let d=a-b
+	return d>0.0-0.000001 and d<0.000001
+
+@export_abi
+pub fn at_typography_spacing(values: Slice[u8]) -> u32:
+	if values.len!=40: return 256
+	var errors: u32=0
+	if not at_typography_near(a: f64_from_bits(values.read_u64_le(0)), b: f64_from_bits(values.read_u64_le(8))): errors=1
+	let expected=f64_from_bits(values.read_u64_le(32))
+	if not at_typography_close(a: f64_from_bits(values.read_u64_le(16)), b: expected, tolerance: at_typography_width): errors=errors|2
+	if not at_typography_close(a: f64_from_bits(values.read_u64_le(24)), b: expected, tolerance: at_typography_width): errors=errors|4
+	return errors
+
+fn at_typography_tabular(advances: Slice[u8]) -> bool:
+	facets fuel
+	if advances.len!=80: return false
+	let w=f64_from_bits(advances.read_u64_le(0))
+	if not (w>0.0): return false
+	for i in 0..<10:
+		if not at_typography_near(a: f64_from_bits(advances.read_u64_le(i*8)), b: w): return false
+	return true
+
+// Null, false and true have tags 0, 1 and 2. The pairs are italic,
+// numeric, underline and strike. Only expectedNumeric requires digits.
+@export_abi
+pub fn at_typography_ink(flags, sizes, advances: Slice[u8]) -> u32:
+	facets fuel
+	if flags.len!=8 or sizes.len!=16: return 256
+	var errors: u32=0
+	for i in 0..<4:
+		if flags[i*2]==0 or flags[i*2]!=flags[i*2+1]:
+			errors=errors|(as_u32(1)<<i)
+	if not at_typography_near(a: f64_from_bits(sizes.read_u64_le(0)), b: f64_from_bits(sizes.read_u64_le(8))): errors=errors|16
+	if flags[3]==2 and not at_typography_tabular(advances): errors=errors|32
+	return errors
+
+@export_abi
+pub fn at_typography_paragraph(lines, ink: u64, count, expected_count, mode, expected_mode: Slice[u8]) -> u32:
+	var errors: u32=0
+	if ink!=lines: errors=1
+	if not at_typography_exact(a: count, b: expected_count): errors=errors|2
+	if not at_typography_exact(a: mode, b: expected_mode): errors=errors|4
+	return errors

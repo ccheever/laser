@@ -304,3 +304,70 @@ fn diagnostic_bytes() {
     diagnostic(5,&[],layout_totals(&[&[][..];5],&l).unwrap_err());
     diagnostic(6,&[],layout_totals(&[&fixtures::uniforms(13,Stages::Fragment)],&l).unwrap_err());
 }
+
+#[test]
+fn split_loans(){
+    for k in [BindingKind::Uniform,BindingKind::Sampler,BindingKind::StorageRead,BindingKind::Texture,
+            BindingKind::StorageTextureWriteRgba16Float] {
+        let col=match k {BindingKind::Uniform=>0,BindingKind::Sampler=>4,BindingKind::StorageRead=>1,BindingKind::Texture=>2,_=>3};
+        let mut rows=vec![];
+        let mut sums=[0u64;20];
+        for i in 0..20 {
+            let stage=[Stages::Vertex,Stages::Fragment,Stages::VertexFragment,Stages::Compute][i%4];
+            rows.push(BindingLayout{binding:i as u32,kind:k,visibility:stage});
+            let (words,code)=descriptor_words(&[&rows],&fixtures::limits());
+            let mut q=words[..13].to_vec();
+            q.extend(sums);
+            q.extend([1,k as u64,stage as u64]);
+            sums[col]+=1;
+            for (j,s) in [Stages::Vertex,Stages::Fragment,Stages::Compute].into_iter().enumerate(){
+                if s==stage || (j<2 && stage==Stages::VertexFragment){sums[5+5*j+col]+=1;}
+            }
+            let mut after=q.clone();
+            after[13..33].copy_from_slice(&sums);
+            compare!(gv_admission_counts,q.clone(),after.clone(),code);
+            q[33]=0;after[33]=0;
+            compare!(gv_admission_counts,q.clone(),after.clone(),0);
+            q[33]=3;after[33]=3;
+            compare!(gv_admission_counts,q,after,code);
+        }
+    }
+    for a in [(0,2,2),(1,1,1),(1,2,u64::MAX)] {
+        for b in [(1,1,8),(1,2,8),(0,2,2),(1,2,1)] {
+            let rows=[a,b].map(|(group,binding,min_binding_size)|ShaderBindingReflection{group,binding,
+                min_binding_size,kind:BindingKind::Uniform,visibility:Stages::Vertex});
+            let entry=ShaderEntryReflection{name:"".into(),stage:Stages::Vertex,bindings:rows.to_vec(),vertex_inputs:vec![]};
+            let m=minimums(&[&entry]);
+            let (&(g,h),&n)=m.iter().next().unwrap();
+            let q=[a.0 as u64,a.1 as u64,a.2,b.0 as u64,b.1 as u64,b.2];
+            let mut after=q;
+            after[..3].copy_from_slice(&[g as u64,h as u64,n]);
+            let mask=u32::from((g,h)==(a.0,a.1))+2*u32::from((g,h)==(b.0,b.1));
+            compare!(gv_admission_merge,q,after,mask);
+        }
+    }
+}
+
+#[test]
+fn descriptor_notifications(){
+    for stage in [Stages::Vertex,Stages::Fragment,Stages::VertexFragment,Stages::Compute] {
+        for row in 0..4 {
+            let mut q=[0u64;36];
+            q[33]=2;
+            q[34]=BindingKind::Uniform as u64;
+            q[35]=stage as u64;
+            let at=13+5*row;
+            q[at]=u32::MAX as u64;
+            let mut after=q;
+            let mut status=0;
+            for (i,s) in [None,Some(Stages::Vertex),Some(Stages::Fragment),Some(Stages::Compute)].into_iter().enumerate(){
+                if s.is_none() || s==Some(stage) || (stage==Stages::VertexFragment && (i==1 || i==2)){
+                    let k=13+5*i;
+                    if let Some(n)=(q[k] as u32).checked_add(1){after[k]=n as u64;}
+                    else {status=256;after=q;break;}
+                }
+            }
+            compare!(gv_admission_counts,q,after,status);
+        }
+    }
+}

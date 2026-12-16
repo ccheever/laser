@@ -1,0 +1,123 @@
+// Definition rows hold the packet offset, optional unused reason,
+// path number and whether the declaration wins anywhere. Path rows
+// are sorted by the original path. Keep each name's first source
+// index, generated spelling and possible collision separately.
+const FORMA_DP_DEF: u32=4
+const FORMA_DP_PATH: u32=8
+
+fn forma_dp_span(s: Slice[u8],at,i: u32,edit spans: Slice[u32]) -> bool:
+	let stop=at+4+s.read_u32_le(at)
+	spans[3*i]=at+4
+	spans[3*i+1]=stop
+	spans[3*i+2]=stop
+	return true
+
+// Compare two counted UTF-8 fields inside the binary packet. Unlike a
+// standalone condition array, the enclosing packet also has non-text
+// fields. The core heap orders ties by their original indices.
+fn forma_dp_sort(s: Slice[u8],spans: Slice[u32],n: u32,edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n: order[i]=i
+	var parent=n/2
+	while parent>0:
+		parent-=1
+		let settled=forma_sink(s:,spans:,edit order:,start: parent,n:)
+	var end=n
+	while end>1:
+		end-=1
+		let last=order[end]
+		order[end]=order[0]
+		order[0]=last
+		let settled=forma_sink(s:,spans:,edit order:,start: 0,n: end)
+	return true
+
+fn forma_dp_index(s: Slice[u8],edit tab: Slice[u32],edit spans: Slice[u32],edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=tab[4]
+	let defs=tab[5]
+	if n>order.len or n>spans.len/3 or n>(tab.len-defs)/(FORMA_DP_DEF+FORMA_DP_PATH): return false
+	let paths=defs+FORMA_DP_DEF*n
+	tab[6]=paths
+	var cur=s.read_u32_le(FORMA_DT_DEFS+4)
+	for i in 0..<n:
+		let off=s.read_u32_le(cur+4)
+		let d=defs+FORMA_DP_DEF*i
+		tab[d]=off
+		tab[d+1]=0
+		tab[d+2]=FORMA_SHORT
+		tab[d+3]=0
+		if not forma_dp_span(s:,at: s.read_u32_le(off+8),i:,edit spans:): return false
+		cur=s.read_u32_le(cur)
+	var unused=s.read_u32_le(FORMA_DT_UNUSED+4)
+	for j in 0..<s.read_u32_le(FORMA_DT_UNUSED):
+		tab[defs+FORMA_DP_DEF*s.read_u32_le(unused+4)+1]=s.read_u32_le(unused+8)
+		unused=s.read_u32_le(unused)
+	let sorted=forma_dp_sort(s:,spans:,n:,edit order:)
+	var count: u32=0
+	var prev: u32=0
+	for j in 0..<n:
+		let i=order[j]
+		let d=defs+i*FORMA_DP_DEF
+		if tab[d+1]!=0: continue
+		let key=s.read_u32_le(tab[d]+8)
+		if forma_dt_cmp(s:,a: key,b: prev)!=1:
+			let pos=paths+count*FORMA_DP_PATH
+			tab[pos]=key
+			tab[pos+1]=i
+			for k in 2..<FORMA_DP_PATH: tab[pos+k]=0
+			count+=1
+			prev=key
+		tab[d+2]=count-1
+	tab[7]=count
+	tab[8]=paths+count*FORMA_DP_PATH
+	return true
+
+fn forma_dp_name(prefix,path: Slice[u8],edit tmp: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos=forma_add(edit dst: tmp,pos: 0,s: prefix)
+	var i: u32=0
+	while true:
+		let end=forma_find(s: path,start: i,byte: 46)
+		pos=forma_add(edit dst: tmp,pos:,s: b".")
+		pos=forma_dt_segment(s: path.tail(i).take(end-i),axis: false,edit dst: tmp,pos:)
+		if pos==FORMA_SHORT or end==path.len: return pos
+		i=end+1
+	return pos
+
+fn forma_dp_names(edit s: Slice[u8],prefix: Slice[u8],edit tab: Slice[u32],edit spans: Slice[u32],edit order: Slice[u32],edit tmp: Slice[u8],edit budget: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let base=tab[6]
+	for i in 0..<tab[4]:
+		let row=tab[tab[5]+i*FORMA_DP_DEF+2]
+		if row==FORMA_SHORT: continue
+		let r=base+row*FORMA_DP_PATH
+		if tab[r+1]!=i: continue
+		let at=tab[r]
+		let len=s.read_u32_le(at)
+		if forma_spend(edit state: budget,amount: 2*(as_u64(prefix.len)+as_u64(len)))!=0: return 1
+		let n=forma_dp_name(prefix:,path: s.tail(at+4).take(len),edit tmp:)
+		if n==FORMA_SHORT: return n
+		let name=forma_dt_text(edit dst: s,s: tmp.take(n),axis: false)
+		if name==0: return FORMA_SHORT
+		tab[r+2]=name
+		if not forma_dp_span(s:,at: name,i: row,edit spans:): return FORMA_SHORT
+	let count=tab[7]
+	let sorted=forma_dp_sort(s:,spans:,n: count,edit order:)
+	var i: u32=0
+	while i<count:
+		var first=base+order[i]*FORMA_DP_PATH
+		var j=i+1
+		while j<count:
+			let at=base+order[j]*FORMA_DP_PATH
+			if forma_dt_cmp(s:,a: tab[first+2],b: tab[at+2])!=1: break
+			if tab[at+1]<tab[first+1]: first=at
+			j+=1
+		var k=i
+		while k<j:
+			let at=base+order[k]*FORMA_DP_PATH
+			if at!=first:
+				tab[at+2]=0
+				tab[at+3]=first
+			k+=1
+		i=j
+	return 0

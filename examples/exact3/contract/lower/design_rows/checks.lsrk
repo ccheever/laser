@@ -1,0 +1,72 @@
+from "types.lsrk" import ClRow, ClTyping, ClBroken
+from "row_check.lsrk" import ClRowCheck, cl_row_check_begin, cl_row_check_next, cl_row_check_reply, cl_row_check_publish
+
+// The cursor is a loan owned by K. It holds the generation, context,
+// ordinal and serial, then the four mutable inputs of next, followed
+// by the pending request and two slots for the published broken row.
+// The immutable row, declaration, typing and style loans never change.
+fn cl_dr_issue(s: ClRowCheck, edit cursor: Slice[u64]) -> u32:
+  requires cursor.len==12
+  cursor[0]=s.generation
+  cursor[1]=as_u64(s.context)
+  cursor[2]=as_u64(s.ordinal)
+  cursor[3]=s.serial
+  cursor[4]=as_u64(s.completed)
+  cursor[5]=as_u64(s.uses)
+  cursor[6]=as_u64(s.numeric)
+  cursor[7]=as_u64(s.part)
+  cursor[8]=as_u64(s.op)
+  cursor[9]=as_u64(s.input)
+  cursor[10]=4294967295
+  cursor[11]=4294967295
+  return s.op
+
+// Font IDs are local to the row. Its own fonts follow the ancestors.
+// An empty reply starts a row. A completion echoes the operation and
+// serial followed by the value, displayed diagnostic and span handles.
+// 11 seals the verdict. No component is requested after a failure.
+@export_abi
+pub fn cl_rows_ask(generation: u64, context, ordinal, target: u32, inherited, fonts, computed: bool, name: Slice[u8], within: Slice[u32], styles: Slice[u8], reply: Slice[u64], edit cursor: Slice[u64], edit verdicts: Slice[u32], edit passed: Slice[u8]) -> u32:
+  facets fuel
+  if generation==0 or context==CL_NONE or ordinal>=verdicts.len or ordinal>=passed.len or cursor.len!=12 or within.len==CL_NONE: return CL_NONE
+  if verdicts[ordinal]!=CL_NONE: return CL_NONE
+  var own=CL_NONE
+  var typed=CL_NONE
+  if fonts: own=within.len
+  if computed: typed=ordinal
+  let row=ClRow(attr: ordinal,places: ordinal,fonts: own,computed: typed,within: ordinal)
+  let typing=ClTyping(scope: typed,shapes: typed)
+  var s=cl_row_check_begin(generation:,context:,ordinal:,row:,typing:,target:,inherited:,ancestors: within.len,physical: styles.len)
+  if reply.len==0:
+    if cursor[0]!=0: return CL_NONE
+  else:
+    if reply.len!=5 or cursor[0]!=generation or cursor[1]!=as_u64(context) or cursor[2]!=as_u64(ordinal): return CL_NONE
+    if cursor[4]>as_u64(within.len)+1 or cursor[5]>4294967295 or cursor[6]>2 or cursor[7]>as_u64(styles.len): return CL_NONE
+    if reply[0]!=cursor[8] or reply[1]!=cursor[3] or reply[2]>4294967295 or reply[3]>4294967295 or reply[4]>4294967295: return CL_NONE
+    s.serial=cursor[3]
+    s.completed=as_u32(cursor[4])
+    s.uses=as_u32(cursor[5])
+    s.numeric=as_u32(cursor[6])
+    s.part=as_u32(cursor[7])
+    var walked=cursor[4]+cursor[7]
+    if s.numeric!=0: walked+=1
+    if s.serial!=walked: return CL_NONE
+    let op=cl_row_check_next(edit state: s,generation:,name:,within:,styles:)
+    if op==CL_NONE or op==0 or as_u64(op)!=cursor[8] or as_u64(s.input)!=cursor[9]: return CL_NONE
+    if not cl_row_check_reply(edit state: s,generation:,serial: reply[1],op:,value: as_u32(reply[2]),error: as_u32(reply[3]),span: as_u32(reply[4])): return CL_NONE
+  if s.phase==0:
+    let op=cl_row_check_next(edit state: s,generation:,name:,within:,styles:)
+    if op==CL_NONE: return CL_NONE
+    if op!=0: return cl_dr_issue(s:,edit cursor:)
+  var broken: Arena[ClBroken]=arena_new(0)
+  if not cl_row_check_publish(edit state: s,generation:,edit verdicts:,edit broken:): return CL_NONE
+  passed[ordinal]=0
+  if verdicts[ordinal]==CL_NONE-1: passed[ordinal]=1
+  cursor[0]=generation
+  cursor[8]=11
+  cursor[10]=4294967295
+  cursor[11]=4294967295
+  if broken.len!=0:
+    cursor[10]=as_u64(broken.at(0).row)
+    cursor[11]=as_u64(broken.at(0).error)
+  return 11

@@ -1,0 +1,30 @@
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_victim
+
+// Input is the completed serial followed by serials in key order. Preserve
+// original positions across removals so the caller can release each opaque
+// holding without asking K to search again or holding an iterator open.
+fn gv_objects_trim_rows(edit rows: Arena[GvPassCacheRow], edit q: Slice[u64]) -> u32:
+	facets fuel
+	requires rows.len==0
+	if q.len==0: return 3
+	for i in 1..<q.len:
+		let row=GvPassCacheRow(kind: 0, identity: as_u64(i), handle: 0, serial: q[i], views: 0, pending: 0)
+		if not rows.push(row): return 3
+	let completed=q[0]
+	var count: u32=0
+	while rows.len>32:
+		let victim=gv_pass_cache_victim(rows:, kind: 0, completed:)
+		if victim==rows.len: break
+		let row=rows.at(victim)
+		count+=1
+		q[count]=row.identity
+		rows[victim]=rows.at(rows.len-1)
+		rows.pop()
+	q[0]=as_u64(count)
+	return 0
+
+@export_abi
+pub fn gv_objects_trim(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var rows: Arena[GvPassCacheRow]=arena_new(0)
+	return gv_objects_trim_rows(edit rows:, edit q:)

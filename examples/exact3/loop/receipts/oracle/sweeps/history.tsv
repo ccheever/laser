@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+history.lsrk	52	1	==	!=	refused	95	if row==count or not lo_receipts_eq(text: diff, a: rows[at], b: path):
+history.lsrk	52	1	not	(removed)	refused	132	if row==count or not lo_receipts_eq(text: diff, a: rows[at], b: path):
+history.lsrk	55	1	>	>=	refused	87	while k>at:
+history.lsrk	78	1	and	or	refused	139	if limit-p>=2 and s[p]==0 and s[p+1]==second: return p
+history.lsrk	111	1	end==log.len	true	refused	90	if end==log.len: break
+history.lsrk	125	1	hit==1	true	refused	97	if hit==1:
+history.lsrk	135	1	!=	==	refused	104	if code!=0 or base_validate(path)!=as_u64(path.len): return LO_RECEIPTS_BAD
+history.lsrk	138	1	need>as_u64(dst.len)	false	SURVIVED	135	if need>as_u64(dst.len): return need

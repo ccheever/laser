@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shelf.lsrk	5	1	==	!=	refused	32	requires rows.len==5
+shelf.lsrk	7	1	<	<=	refused	6	for i in 0..<5:
+shelf.lsrk	9	3	3	2	refused	32	rows[i]=ShelfBody(kind:,x:p[0],y:p[1],half_x:p[2],half_y:p[3])
+shelf.lsrk	9	3	2	1	refused	23	rows[i]=ShelfBody(kind:,x:p[0],y:p[1],half_x:p[2],half_y:p[3])
+shelf.lsrk	9	3	1	0	refused	23	rows[i]=ShelfBody(kind:,x:p[0],y:p[1],half_x:p[2],half_y:p[3])
+shelf.lsrk	9	3	2	3	refused	21	rows[i]=ShelfBody(kind:,x:p[0],y:p[1],half_x:p[2],half_y:p[3])
+shelf.lsrk	10	3	0	1	refused	30	return ShelfLayout(paddle:1,first_box:2,x:rows[1].x,touches:0)
+shelf.lsrk	10	3	2	1	refused	31	return ShelfLayout(paddle:1,first_box:2,x:rows[1].x,touches:0)
+shelf.lsrk	10	3	1	0	refused	23	return ShelfLayout(paddle:1,first_box:2,x:rows[1].x,touches:0)
+shelf.lsrk	10	3	2	3	refused	30	return ShelfLayout(paddle:1,first_box:2,x:rows[1].x,touches:0)
+shelf.lsrk	10	3	1	2	refused	28	return ShelfLayout(paddle:1,first_box:2,x:rows[1].x,touches:0)
+shelf.lsrk	16	1	<	<=	refused	6	for i in 0..<phases.len:
+shelf.lsrk	17	1	phases[i]!=0	false	refused	23	if phases[i]!=0:
+shelf.lsrk	17	1	phases[i]!=0	true	refused	32	if phases[i]!=0:
+shelf.lsrk	17	1	!=	==	refused	30	if phases[i]!=0:
+shelf.lsrk	18	1	checked and touches==0xffffffff	true	refused	23	if checked and touches==0xffffffff:
+shelf.lsrk	18	1	and	or	refused	33	if checked and touches==0xffffffff:
+shelf.lsrk	18	1	checked and touches==0xffffffff	false	refused	24	if checked and touches==0xffffffff:
+shelf.lsrk	18	1	==	!=	refused	32	if checked and touches==0xffffffff:
+shelf.lsrk	18	3	0xffffffff	0x100000000	refused	4	if checked and touches==0xffffffff:
+shelf.lsrk	20	2	+%	-%	refused	30	return ShelfContact(touches:touches+%1,overflow:0)
+shelf.lsrk	20	3	1	0	refused	24	return ShelfContact(touches:touches+%1,overflow:0)
+shelf.lsrk	20	3	1	2	refused	24	return ShelfContact(touches:touches+%1,overflow:0)
+shelf.lsrk	27	1	==	!=	refused	23	requires flags.len==3
+shelf.lsrk	27	3	3	2	refused	26	requires flags.len==3
+shelf.lsrk	27	3	3	4	refused	25	requires flags.len==3
+shelf.lsrk	28	1	==	!=	refused	22	requires present.len==3
+shelf.lsrk	28	3	3	4	refused	25	requires present.len==3
+shelf.lsrk	29	1	<	<=	refused	7	for i in 0..<3:
+shelf.lsrk	29	3	3	2	refused	26	for i in 0..<3:
+shelf.lsrk	30	1	==	!=	refused	27	if present[i]==0: return 2
+shelf.lsrk	30	1	present[i]==0	true	refused	24	if present[i]==0: return 2
+shelf.lsrk	30	1	present[i]==0	false	refused	22	if present[i]==0: return 2
+shelf.lsrk	30	3	0	1	refused	31	if present[i]==0: return 2
+shelf.lsrk	30	3	2	3	refused	25	if present[i]==0: return 2
+shelf.lsrk	31	1	(flags[i]&mask)==0	false	refused	23	if (flags[i]&mask)==0: return 0
+shelf.lsrk	31	1	==	!=	refused	34	if (flags[i]&mask)==0: return 0
+shelf.lsrk	31	1	(flags[i]&mask)==0	true	refused	30	if (flags[i]&mask)==0: return 0
+shelf.lsrk	31	2	&	|	refused	28	if (flags[i]&mask)==0: return 0
+shelf.lsrk	31	3	0	1	refused	33	if (flags[i]&mask)==0: return 0

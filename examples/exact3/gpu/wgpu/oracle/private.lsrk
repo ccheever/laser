@@ -586,18 +586,65 @@ pub fn test_wg_canvas_descriptor() -> bool:
 	if c.width!=4294967295 or c.height!=0 or c.usage!=18 or c.latency!=2: return false
 	return c.format==0 and c.mode==0 and c.alpha==1 and c.space==0
 
-pub fn test_wg_example() -> bool:
+fn wg_check_example(after: u32, present: bool, action: u32, expected: Slice[u8]) -> bool:
 	var buf: FixedArray[u8,64]=fixed_new()
-	if wg_example(after: 0, present: false, edit dst: buf.as_mut_slice())!=1: return false
-	if wg_example(after: 1, present: true, edit dst: buf.as_mut_slice())!=2: return false
-	if wg_example(after: 2, present: true, edit dst: buf.as_mut_slice())!=3: return false
-	let missing=wg_example(after: 2, present: false, edit dst: buf.as_mut_slice())
-	if as_u32(missing)!=6 or (missing>>32)!=32 or not buf.as_slice().eq_at(0,b"pass the baked fixture directory"): return false
-	let extra=wg_example(after: 3, present: true, edit dst: buf.as_mut_slice())
-	if as_u32(extra)!=7 or (extra>>32)!=39 or not buf.as_slice().eq_at(0,b"assertion failed: args.next().is_none()"): return false
-	let load=wg_example(after: 3, present: false, edit dst: buf.as_mut_slice())
-	if as_u32(load)!=4 or (load>>32)!=10 or not buf.as_slice().eq_at(0,b"wgpu.frame"): return false
-	if wg_example(after: 1, present: false, edit dst: buf.as_mut_slice())!=8: return false
-	if wg_example(after: 4, present: false, edit dst: buf.as_mut_slice())!=9: return false
-	if wg_example(after: 4, present: true, edit dst: buf.as_mut_slice())!=5: return false
-	return wg_example(after: 5, present: true, edit dst: buf.as_mut_slice())==0
+	let got=wg_example(after:, present:, edit dst: buf.as_mut_slice())
+	return as_u32(got)==action and (got>>32)==as_u64(expected.len) and bytes_match(buf: buf.as_slice(), expected:)
+
+pub fn test_wg_toggle_keep_during_flight() -> bool:
+	var b: FixedArray[u64,10]=fixed_new()
+	if not wg_seed_belt(edit belt: b.as_mut_slice(), option: 2, enabled: true): return false
+	let keep=wg_meter(belt: b.as_slice(), slot: 9)!=0
+	for i in 0..<6:
+		if wg_belt(edit belt: b.as_mut_slice(), event: 3, count: 0, keep:)!=1: return false
+	if b[3]!=6 or not wg_seed_belt(edit belt: b.as_mut_slice(), option: 2, enabled: false): return false
+	let limited=wg_meter(belt: b.as_slice(), slot: 9)!=0
+	if limited: return false
+	// Two returns arrive before the other four. Only free chunks count.
+	for i in 0..<2:
+		if wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: limited)!=1: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 6, count: 0, keep: limited)!=2 or b[3]!=4: return false
+	if wg_belt(edit belt: b.as_mut_slice(), event: 1, count: 1, keep: limited)!=1 or b[4]!=0: return false
+	for i in 0..<3:
+		if wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: limited)!=1: return false
+	return wg_belt(edit belt: b.as_mut_slice(), event: 4, count: 0, keep: limited)==0 and b[2]==4 and b[3]==0
+
+pub fn test_wg_refusal_loan() -> bool:
+	var small: FixedArray[u8,51]=fixed_new()
+	var exact: FixedArray[u8,52]=fixed_new()
+	if wg_feature_error(code: 3, edit dst: small.as_mut_slice())!=52: return false
+	for i in 0..<51:
+		if small[i]!=0: return false
+	if wg_feature_error(code: 3, edit dst: exact.as_mut_slice())!=52: return false
+	return exact.as_slice().eq_at(0,b"unknown capability; fix: request listed capabilities")
+
+pub fn test_wg_callback_requests() -> bool:
+	if wg_callback(generation: 0, loss: true)!=3: return false
+	return wg_callback(generation: 4294967295, loss: false)==18446744069414584324
+
+pub fn test_wg_platform_parts() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if wg_platform_part(code: 0, value: 0, detail: b"x", first: false, last: true, edit dst: dst.as_mut_slice())!=1 or dst[0]!=120: return false
+	if wg_platform_part(code: 1, value: 0, detail: b"x", first: false, last: false, edit dst: dst.as_mut_slice())!=1: return false
+	for i in 2..<6:
+		if wg_platform_part(code: i, value: 0, detail: b"x", first: false, last: true, edit dst: dst.as_mut_slice())!=0: return false
+	for i in 6..<12:
+		if i==10: continue
+		if wg_platform_part(code: i, value: 0, detail: b"a", first: false, last: false, edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return false
+		if wg_platform_part(code: i, value: 0, detail: b"b", first: false, last: true, edit dst: dst.as_mut_slice())<2 or not dst.as_slice().eq_at(0,b"b; fix: "): return false
+	return true
+
+pub fn test_wg_platform_split_equal() -> bool:
+	var whole: FixedArray[u8,160]=fixed_new()
+	var part: FixedArray[u8,160]=fixed_new()
+	for code in 0..<12:
+		let all=wg_platform_reason(code:, value: 99, detail: b"abcd", edit dst: whole.as_mut_slice())
+		let n=wg_platform_part(code:, value: 99, detail: b"ab", first: true, last: false, edit dst: part.as_mut_slice())
+		if n>all: return false
+		for i in 0..<n:
+			if part[i]!=whole[i]: return false
+		let m=wg_platform_part(code:, value: 99, detail: b"cd", first: false, last: true, edit dst: part.as_mut_slice())
+		if n+m!=all: return false
+		for i in 0..<m:
+			if part[i]!=whole[n+i]: return false
+	return wg_callback(generation: 7, loss: true)==30064771075 and wg_callback(generation: 7, loss: false)==30064771076

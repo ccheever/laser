@@ -1,0 +1,38 @@
+pub fn test_cli_build_bounds() -> bool:
+	var ticket: FixedArray[u32,10]=fixed_new()
+	var log: FixedArray[i64,5]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_build_step(args: b"a\x00", session: 1, generation: 2, history: log.as_slice(), edit ticket: ticket.as_mut_slice().take_mut(9))!=-1: return false
+	if cli_build_step(args: b"a\x00", session: 1, generation: 2, history: log.as_slice().take(4), edit ticket: ticket.as_mut_slice())!=-2: return false
+	if cli_build_step(args: b"", session: 1, generation: 2, history: log.as_slice(), edit ticket: ticket.as_mut_slice())!=2: return false
+	for i in 0..<5:
+		if cli_build_step(args: b"a\x00", session: 1, generation: 2, history: log.as_slice(), edit ticket: ticket.as_mut_slice())!=-2: return false
+		if i==0: log[i]=1
+		if i==1: log[i]=2
+		if i==2: log[2]=1
+		if i==3:
+			log[2]=0
+			log[4]=32
+			log[3]=2
+	if cli_build_report(errors: b"", warnings: b"", errors_only: true, edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	if cli_build_report(errors: b"\x00", warnings: b"", errors_only: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_build_report(errors: b"a\x00\x00", warnings: b"", errors_only: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_build_report(errors: b"bad", warnings: b"", errors_only: false, edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_build_report(errors: b"", warnings: b"", errors_only: false, edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"[]\n")
+
+pub fn test_cli_build_missing_declarations() -> bool:
+	var ticket: FixedArray[u32,10]=fixed_new()
+	var log: FixedArray[i64,20]=fixed_new()
+	for i in 0..<4:
+		log[i*5+2]=as_i64(i)
+	log[4]=32
+	log[9]=34
+	log[13]=1
+	log[14]=35
+	log[19]=36
+	if cli_build_step(args: b"a\x00", session: 0, generation: 0, history: log.as_slice(), edit ticket: ticket.as_mut_slice())!=-2: return false
+	if ticket[5]!=0: return false
+	log[18]=1
+	if cli_build_step(args: b"a\x00", session: 0, generation: 0, history: log.as_slice(), edit ticket: ticket.as_mut_slice())!=0: return false
+	return ticket[3]==37 and ticket[5]==576

@@ -109,8 +109,10 @@ if mode=="build":
     print(evidence["rung1"])
     sys.exit()
 stock()
-env.pop("TERM_SKIP",None)
+for var in ("TERM_SKIP","TERM_PERTURB","TERM_WATCH"): env.pop(var,None)
 if mode=="check" or mode=="record":
+    from sweeps import verify
+    evidence["sweeps"]=verify()
     stock_log=cargo("test")
     evidence["reference_passed"]=sum(map(int,re.findall(r"test result: ok\. (\d+) passed",stock_log)))
     assert evidence["reference_passed"]
@@ -198,12 +200,13 @@ if mode!="harvest":
     (crate/"examples/metrics.inc").write_text("{"+metrics.replace("Metrics::new(","[",1).rstrip()[:-1]+"]}")
     cap=original("keys","const MAX_PASTE_BYTES:", ";")+";\n"
     (crate/"examples/expanded.inc").write_text(cap+Path("oracle/expanded.rs").read_text())
+    shutil.copyfile("oracle/adapter/clusters.rs",crate/"examples/clusters.inc")
     shutil.copyfile("oracle/generated.rs",crate/"examples/generated.rs")
     cargo("rustc","--features","png-images","--example","generated","--","-Copt-level=3","-Coverflow-checks=yes","-L",work,"-lstatic=terminal")
     counts=run(Path(env["CARGO_TARGET_DIR"])/"debug/examples/generated")
     print(counts,flush=True)
     evidence["generated"]={op:int(n) for op,n in map(str.split,counts.splitlines())}
-    assert set(evidence["generated"])==set("decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar blit piece trim field viewport motion publication cache overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
+    assert set(evidence["generated"])==set("stream decoder parse chord format fit mode link paste query cluster header osc color protocol grapheme width rows glyph edit shortcut scalar blit piece trim field viewport motion publication cache overlay fixture line metrics reduce write hit scroller primary digit columns offer room window".split())
     assert min(evidence["generated"].values())>=1_000_000
     (crate/"examples/generated.rs").unlink()
     from floats import compare
@@ -259,9 +262,14 @@ run(laser,"build",work/"cases.lsrk","--target=wasm32","--release","--lean","-o",
 evidence["wasm"] = int(run("node","oracle/wasm.js",work/"terminal.wasm"))
 assert evidence["wasm"]==count
 from adapter import adapt
+import profiles
+stock_profile=profiles.profile_source(crate,False)
 env["TERM_LIB"] = str(work)
 (crate/"examples/harvest.rs").unlink()
 adapt(crate, work)
+evidence["overflow_profiles"]=profiles.compare(stock_profile,crate,work,run)
+from adapter.perturb import consumers
+consumers(crate)
 for name in ("keys","measure"):
     production=(crate/f"src/{name}.rs").read_text().split("#[cfg(test)]",1)[0]
     assert not re.search(r"vte::|unicode_(width|segmentation)::|Unicode(Segmentation|WidthStr)::|\.(graphemes|grapheme_indices|width)\(",production), name
@@ -287,6 +295,10 @@ for package in ("exact-terminal","llp-terminal"):
 
 
 evidence["answer_controls"]=answer_controls(evidence["integration"],work,run)
+controls=[c for pkg in evidence["integration"].values() for c in pkg["negative_controls"].values()]
+evidence["answer_perturbations"]=dict(entries=len(controls),
+    detected=Counter(c["perturbed"]["refused_by"] for c in controls),
+    trace_only_skips=Counter(c["perturbed"]["refused_by"] for c in controls if c["refused_by"]=="trace"))
 
 # Additional opt-in path. Keep the default Cargo counts separate.
 env["TERM_WITNESS"]=str(work/"ibex.calls")

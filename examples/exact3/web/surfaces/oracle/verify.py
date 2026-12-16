@@ -39,7 +39,7 @@ def generated(d,laser,src,tree,libs):
     n,documents,batches=map(int,sp.check_output([exe]).split())
     assert n>=1000000 and documents==n and batches>0
     return dict(command='laser build generator.lsrk --lean --release --static-lib libgenerator.a --emit-abi genabi + rustc -O generated.rs + ./generated',
-        seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['css_windows','hash_windows','template_windows','brotli_size','emit_windows','sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
+        seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['head_windows','css_windows','hash_windows','template_windows','brotli_size','emit_windows','sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
 
 def adapter_probe(d,tree,libs):
     import ownership

@@ -25,6 +25,8 @@ pub fn test_web_split_shape_limits() -> bool:
 	rows[2]=2
 	if web_split_admitted(docs: rows.as_slice(), written: 0, eligible: 1, count_docs: 0)!=-3: return false
 	if web_split_tab(tab: b"x", panel: 2, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_split_tab(tab: b"\xff", panel: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	if web_split_tab(tab: b"x", panel: 0, edit dst: dst.as_mut_slice())!=0: return false
 	if web_split_tab(tab: b"\xff", panel: 1, edit dst: dst.as_mut_slice())!=-2: return false
 	if web_split_tab(tab: b"", panel: 1, edit dst: dst.as_mut_slice())!=108: return false
 	if web_split_tab(tab: b"x", panel: 1, edit dst: dst.as_mut_slice().take_mut(56))!=-1: return false
@@ -124,3 +126,57 @@ pub fn test_web_split_publication_spans() -> bool:
 	if web_regions_data_split(store: b"\xffone", rows: rows.as_slice(), library: b"", present: 0, omit: 0, edit paths: paths.as_mut_slice(), edit info: info.as_mut_slice(), edit order: order.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit runtime: runtime.as_mut_slice(), edit markup: markup.as_mut_slice(), edit digest: digest.as_mut_slice())!=-2: return false
 	if web_regions_data_split(store: b"xone", rows: rows.as_slice(), library: b"", present: 0, omit: 0, edit paths: paths.as_mut_slice(), edit info: info.as_mut_slice(), edit order: order.as_mut_slice(), edit pairs: pairs.as_mut_slice(), edit runtime: runtime.as_mut_slice(), edit markup: markup.as_mut_slice(), edit digest: digest.as_mut_slice())!=1682: return false
 	return true
+
+pub fn test_web_split_arm_indexes() -> bool:
+	facets no_gc, fuel
+	var blank: FixedArray[u32,4]=fixed_new()
+	var dispatch: FixedArray[u32,4]=fixed_new()
+	var selectors: FixedArray[u32,4]=fixed_new()
+	var routes: FixedArray[u32,3]=fixed_new()
+	var mark: FixedArray[u32,4]=fixed_new()
+	var graph: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let e=blank.as_slice().take(0)
+	for i in 0..<11:
+		routes[0]=0
+		routes[2]=1
+		dispatch[0]=0
+		dispatch[2]=0
+		selectors[0]=0
+		selectors[2]=0
+		selectors[3]=0
+		var cap: u32=4
+		var end_cap: u32=1
+		var code: i64=-3
+		if i==0: code=0
+		if i==1: routes[0]=1
+		if i==2: routes[2]=2
+		if i==3: dispatch[0]=1
+		if i==4: dispatch[2]=1
+		if i==5: selectors[0]=1
+		if i==6: selectors[2]=1
+		if i==7: selectors[3]=1
+		if i==8:
+			cap=3
+			code=-1
+		if i==9:
+			end_cap=0
+			code=-1
+		if i==10:
+			routes[2]=0
+			code=0
+		if web_split_arms(store: b"", names: blank.as_slice().take(2), mods: blank.as_slice(), stmts: e, decl: e, refs: e, symbols: e, dispatch: dispatch.as_slice(), selectors: selectors.as_slice(), routes: routes.as_slice(), edit mark: mark.as_mut_slice().take_mut(cap), edit graph: graph.as_mut_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(end_cap))!=code: return false
+	return true
+
+pub fn test_web_split_reserved_names() -> bool:
+	facets no_gc, fuel
+	var names: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	let store=b"$aregionTurnregionArmregionArmsregionScoperegionVisitregionEntryregionLoadedregionModuleother"
+	let lens=b"\x02\x0a\x09\x0a\x0b\x0b\x0b\x0c\x0c\x05"
+	for i in 0..<lens.len:
+		names[1]=as_u32(lens[i])
+		if web_split_taken(store:, names: names.as_slice(), symbols: ids.as_slice())!=(i<9): return false
+		names[0]+=names[1]
+	return names[0]==store.len

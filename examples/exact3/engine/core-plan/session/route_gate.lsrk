@@ -1,0 +1,23 @@
+// The fold selects a proposed router value. Validate it through
+// the link before either decode. A missing decode suppresses a reset
+// without refusing an already admitted write.
+pub fn cp_session_route_gate(proposed, routes, linked, reset: bool, request: u32, yes: bool) -> u32:
+	facets no_gc
+	if request==0:
+		if yes: return 0
+		if not proposed: return 5
+		if not routes or not linked: return 7
+		return 1
+	if not proposed or not routes or not linked: return 0
+	if request==1:
+		if not yes: return 7
+		if not reset: return 5
+		return 2
+	if not reset: return 0
+	if request==2 or request==3:
+		if not yes: return 5
+		return request+1
+	if request==4:
+		if yes: return 6
+		return 5
+	return 0

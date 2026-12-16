@@ -17,7 +17,7 @@ shown revision. Input never retains a borrowed row across a call.
 | install_key_receiver, install_hover_receiver | ce_install_key_receiver, ce_install_hover_receiver | Input sets key and hover bits |
 | install_gesture_receiver | ce_install_gesture_receiver | Stateless no-op |
 | key_payload_bound | ce_key_payload_bound | Input checks native key byte count |
-| native_decision, live_alert_target | ce_native_decision, ce_live_alert_target | Input returns last decision and checks shown generation |
+| native_decision, live_alert_target | ce_input_record_decision, ce_native_decision, ce_live_alert_target | Input returns last decision and checks shown generation |
 | set_image_intrinsic | ce_set_image_intrinsic | Input validates size before session and image table change |
 | prepare_list_viewports, list_placement | ce_prepare_list_viewports, ce_list_placement | Input schedules window measurement and queries session |
 | horizontal_scroll, report_scroll | ce_horizontal_scroll, ce_report_scroll | Input selects axis and decodes observations |
@@ -26,7 +26,8 @@ shown revision. Input never retains a borrowed row across a call.
 | ShownInputs::shown_identity, post_shown | ce_shown_identity, ce_post_shown | Input checks epoch and wraps before queue transfer |
 | dispatch_published_shown | ce_dispatch_published_shown | Input checks order and generation before action or enqueue |
 | dispatch, navigable, displayed, mask | ce_dispatch, ce_input_navigable, ce_input_displayed, ce_input_mask | Input routes events, guards stale work and masks journal |
-| parse_core_gesture_commit, height_release_allowed | ce_parse_core_gesture_commit, ce_input_height_release_allowed | Input owns numeric scratch, field order and ancestor validation |
+| parse_core_gesture_commit, height_release_allowed, height_owner | ce_parse_core_gesture_commit, ce_input_height_release_allowed, ce_input_height_row, ce_input_height_style | K owns length refusal, numeric scratch, field order, column selection, name matching and parent traversal |
+| dispatch_native_dialog | ce_input_dialog_action, ce_input_dialog, ce_input_record_decision | K chooses the event and commands to retain. Session dispatches actions and exposes its command queue |
 | collect_host_commands, resolve_host_commands | ce_collect_host_commands, CeInputCommands.add, resolve, ce_input_host_project | Input stages command payloads then resolves against projection |
 | dispatch_native_reorder_drop, publish_reorder | ce_dispatch_native_reorder_drop, ce_input_project_reorder, ce_input_render_reorder | Input checks list and item identity then builds ordered side rows |
 | routing_tests/local_drag.rs | Rust oracle | Original two cases retain scene expectations |
@@ -58,14 +59,18 @@ for the timing and memory baseline. The oracle and adapter are scaffolding.
 ## Current boundary
 
 The gesture parser and height release check run entirely in K. The
-bridge reads an ancestor sequence, encodes property facts and constructs
-the public plan values from checked words. Each of the other files has
-a remaining Rust owner.
+bridge supplies a 64-bit byte count and the first 256 bytes. Every
+longer gesture is refused in K before any further loan. K also owns a
+six-word height cursor. The bridge reads the requested slot or style,
+lends matching name and ID ranges of up to 4,096 bytes and constructs
+public plan values from checked words. Only K advances the cursor or
+decides when a style is needed. The five other production files still
+depend on Rust owners.
 
 | Module | K owns today | Rust and session owners still needed |
 | --- | --- | --- |
-| input | Posting, display and navigation checks, drag routing, password and mask decisions, checked and range payloads, key argument selection, event admission, link modes, haptic selection, named window construction, revision search, publication order, projection validity, shown handles, turn indices and command flights | Scene reprojection, typed event unpacking, remaining specialized handlers, actual action and route calls, journal entries and window intents |
-| input_scroll | Range parsing, axis, motion, extent, clipping and corrected shifts, settlement and retry bound, observation routing, argument arity and geometry, repeated write coalescing, coverage cache and header path | Measurement, session mutation, window and viewport storage, edge callbacks and action dispatch |
+| input | Posting, display and navigation checks, drag routing, password and mask decisions, checked and range payloads, key argument selection, event admission, link modes, dialog routing, haptic selection, native decisions, named window construction, revision search, publication order, projection validity, shown handles, turn indices and command flights | Scene reprojection, typed event unpacking, remaining specialized handlers, actual action and route calls, journal entries and window intents |
+| input_scroll | Range parsing, axis, motion, extent, clipping and corrected shifts, settlement and retry bound, observation routing, argument arity and geometry, repeated write coalescing, coverage cache, header path and covered header membership (the lead's CeCoveredSlots) | Measurement, session mutation, window and viewport storage, edge callbacks and action dispatch |
 | submit | Capture flag, refused revisions, sorted CeComposition rows and compacting UTF-8 pool, first-hold and retirement decisions, literal bytecode work queue, capture path, field and native flags, post and shown checks, refresh and size validation | Construction authority, live epoch, reader and binding access, event queue, submission and publication effects |
 | host_commands | Platform and arity selection, scheme, opacity, picture, reveal, scroll delta, projected preorder, ID lookup, ambiguity, pending and resolved packets and receipt matching | Reader and argument conversion, Session command drain and reveal_row, application scheme effect |
 | reorder | Payload reader from scene, liveness gates, group uniqueness, membership and anchor choice, slot and generation index, property equality, key prefixes, payload formatting, three ordered publication phases | Reader properties, pending drops, handler invocation, publication inserts |
@@ -93,26 +98,43 @@ payloads, stale acknowledgements and both refusal paths.
 
 ## Source accounting
 
-The eleven production K files total 1,898 lines. The unchanged vendor
-copies add 1,083 lines. Scaffolding consists of 1,366 lines in
-oracle/adapter, 2,519 lines of harness and tests including both shell
+The eleven production K files total 1,943 lines. The unchanged vendor
+copies add 1,083 lines. Scaffolding consists of 1,416 lines in
+oracle/adapter, 2,874 lines of harness and tests including both shell
 scripts, and 33 lines of reduced examples under repro. Counts exclude
 vectors, generated artifacts and documentation. Recompute with
 `wc -l *.lsrk`, `wc -l oracle/adapter/*.{py,rs}`,
-`wc -l check.sh oracle/*.{lsrk,sh,py,rs}` and `wc -l repro/*.lsrk`.
+`wc -l check.sh oracle/*.{lsrk,sh,py,rs,js}` and `wc -l repro/*.lsrk`.
 
 ## Reproduction
 
-Run `./check.sh` with the environment in the parent plan. It compares
-the checked-in vectors with a fresh harvest, builds both targets, replays
-them, runs seeded negatives, links the archive in a scratch copy of the
-workspace and tests the engine and worker. A final native receiver trace compares the sorted
-index, retained bytes and release state after each of a million operations. The two stock failures must
-match their integrated diagnostics. A successful check of that comparison
-still reports `passed: false` for integration in evidence.json.
-`./check.sh k` runs the K checks without a Rust tree. `./check.sh bench`
-runs the separate paired baseline. To repeat the broader sampled fault
-search, pass the implementation filenames to `./oracle/sweep.sh`.
-input_records.lsrk contains only declarations. Each sweep writes a
-TSV and its compiler version under oracle/sweeps. Run
-`python3 -B oracle/remaining.py` for the retained-line counts.
+Run `./check.sh` with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE in the environment.
+The full check also uses kmutate from PATH. On macOS an explicit
+SDKROOT takes precedence. Otherwise the script looks for an SDK 26
+sibling of the SDK selected by xcrun to avoid the unsupported
+arm64e.x1 target in the SDK 27 stub.
+
+The check compares the existing evidence with the compiler and joined
+source before building. It compares all vectors with a fresh harvest,
+runs native and Wasm replay, repeats every seeded fault in scratch and
+links the archive in a copy of the workspace. oracle/bindings.py then
+forces every K entry the engine tests reach. A million receiver steps
+run against Rust after the engine and worker tests. Failure names and
+diagnostics must agree with the stock control. Matching a stock failure
+keeps `passed` false in evidence.json.
+
+* `./check.sh k` builds and tests K without a Rust tree.
+* `./check.sh bench` runs the paired gesture baseline.
+* `./check.sh record` deliberately replaces stale identities and
+  harvests vectors again. Append changed implementation filenames
+  to regenerate their fault manifests and pins. The other manifests
+  identify faults for live replay. Only a completed full run publishes
+  evidence.json.
+* `./oracle/sweep.sh gesture_commit.lsrk` runs a standalone sweep.
+  input_records.lsrk has declarations only.
+* `python3 -B oracle/remaining.py` measures retained Rust source lines.
+
+The scroll oracle compares NaN results by class. It compares all other
+floating results bit for bit, including signed zeros. Its optimized
+Rust probe checks all four zero pairs for the selected target.

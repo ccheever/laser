@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-coordinate_one.lsrk	6	1	ids[i]==id	true	refused	2	if ids[i]==id: return true
-coordinate_one.lsrk	12	1	count<5 or count>words.len	false	refused	2	if count<5 or count>words.len: return 0
-coordinate_one.lsrk	12	1	<	<=	refused	2	if count<5 or count>words.len: return 0
-coordinate_one.lsrk	12	1	or	and	refused	2	if count<5 or count>words.len: return 0
-coordinate_one.lsrk	22	1	<	<=	refused	3	while pos<count:
-coordinate_one.lsrk	22	1	pos<count	false	refused	2	while pos<count:
-coordinate_one.lsrk	26	1	>	>=	refused	2	if size==0 or size>count-pos: return 0
-coordinate_one.lsrk	31	1	==	!=	refused	2	if op==21 and b==32:
-coordinate_one.lsrk	31	1	op==21 and b==32	true	refused	3	if op==21 and b==32:
-coordinate_one.lsrk	32	1	==	!=	refused	2	if c==1: sint=a
-coordinate_one.lsrk	32	1	c==1	true	refused	3	if c==1: sint=a
-coordinate_one.lsrk	34	1	op==23 and b==uint and uint!=0	true	refused	3	if op==23 and b==uint and uint!=0:
-coordinate_one.lsrk	34	1	op==23 and b==uint and uint!=0	false	refused	2	if op==23 and b==uint and uint!=0:
-coordinate_one.lsrk	34	1	==	!=	refused	3	if op==23 and b==uint and uint!=0:
-coordinate_one.lsrk	35	1	not vectors.push(a)	false	refused	3	if not vectors.push(a): return 0
-coordinate_one.lsrk	36	1	==	!=	refused	3	if op==43 and c==1:
-coordinate_one.lsrk	36	1	==	!=	refused	2	if op==43 and c==1:
-coordinate_one.lsrk	37	1	a==sint and sint!=0	true	refused	3	if a==sint and sint!=0:
-coordinate_one.lsrk	37	1	!=	==	refused	2	if a==sint and sint!=0:
-coordinate_one.lsrk	37	1	==	!=	refused	3	if a==sint and sint!=0:
-coordinate_one.lsrk	38	1	not ones.push(b)	false	refused	2	if not ones.push(b): return 0
-coordinate_one.lsrk	38	1	not ones.push(b)	true	refused	3	if not ones.push(b): return 0
-coordinate_one.lsrk	38	1	not	(removed)	refused	3	if not ones.push(b): return 0
-coordinate_one.lsrk	39	1	!=	==	refused	3	else if a==uint and uint!=0:
-coordinate_one.lsrk	39	1	and	or	refused	2	else if a==uint and uint!=0:
-coordinate_one.lsrk	42	1	and	or	refused	3	if op==44 and size>=3 and gb_contains(ids: vectors, id: words[pos+1]):
-coordinate_one.lsrk	42	1	and	or	refused	2	if op==44 and size>=3 and gb_contains(ids: vectors, id: words[pos+1]):
-coordinate_one.lsrk	42	1	op==44 and size>=3 and gb_contains(ids: vectors, id: words[pos+1])	false	refused	2	if op==44 and size>=3 and gb_contains(ids: vectors, id: words[pos+1]):
-coordinate_one.lsrk	42	1	>=	>	refused	3	if op==44 and size>=3 and gb_contains(ids: vectors, id: words[pos+1]):
-coordinate_one.lsrk	43	1	true	false	refused	3	var all_ones=true
-coordinate_one.lsrk	44	1	<	<=	refused	0	for i in pos+3..<end:
-coordinate_one.lsrk	45	1	not	(removed)	refused	3	if not gb_contains(ids: ones, id: words[i]):
-coordinate_one.lsrk	48	1	all_ones	true	refused	2	if all_ones:
-coordinate_one.lsrk	49	1	one==0	false	refused	3	if one==0:
-coordinate_one.lsrk	50	1	words.len-count<4 or fresh==4294967295 or fresh==0	false	refused	3	if words.len-count<4 or fresh==4294967295 or fresh==0: return 0
-coordinate_one.lsrk	50	1	==	!=	refused	3	if words.len-count<4 or fresh==4294967295 or fresh==0: return 0
-coordinate_one.lsrk	50	1	or	and	refused	2	if words.len-count<4 or fresh==4294967295 or fresh==0: return 0
-coordinate_one.lsrk	50	1	words.len-count<4 or fresh==4294967295 or fresh==0	true	refused	3	if words.len-count<4 or fresh==4294967295 or fresh==0: return 0
-coordinate_one.lsrk	56	1	insert==0	false	refused	2	if insert==0: return count
-coordinate_one.lsrk	56	1	insert==0	true	refused	3	if insert==0: return count
+coordinate_one.lsrk	7	1	or	and	refused	1	if count<4 or count>words.len: return 0
+coordinate_one.lsrk	7	1	count<4 or count>words.len	false	refused	1	if count<4 or count>words.len: return 0
+coordinate_one.lsrk	7	1	<	<=	refused	1	if count<4 or count>words.len: return 0
+coordinate_one.lsrk	7	1	count<4 or count>words.len	true	refused	1	if count<4 or count>words.len: return 0
+coordinate_one.lsrk	7	1	>	>=	refused	1	if count<4 or count>words.len: return 0
+coordinate_one.lsrk	8	1	count==4	true	refused	1	if count==4: return count
+coordinate_one.lsrk	8	1	count==4	false	refused	1	if count==4: return count
+coordinate_one.lsrk	8	1	==	!=	refused	1	if count==4: return count
+coordinate_one.lsrk	10	1	not stream.gb_begin(bound: words[3])	true	refused	1	if not stream.gb_begin(bound: words[3]): return 0
+coordinate_one.lsrk	10	1	not	(removed)	refused	1	if not stream.gb_begin(bound: words[3]): return 0
+coordinate_one.lsrk	10	1	not stream.gb_begin(bound: words[3])	false	refused	1	if not stream.gb_begin(bound: words[3]): return 0
+coordinate_one.lsrk	11	3	5	6	refused	1	var pos: u32=5
+coordinate_one.lsrk	11	3	5	4	refused	1	var pos: u32=5
+coordinate_one.lsrk	13	1	<	<=	refused	0	for step in 5..<count:
+coordinate_one.lsrk	14	1	pos==count	false	SURVIVED	3	if pos==count: break
+coordinate_one.lsrk	14	1	==	!=	refused	1	if pos==count: break
+coordinate_one.lsrk	14	1	pos==count	true	refused	1	if pos==count: break
+coordinate_one.lsrk	16	1	==	!=	refused	1	if size==0: break
+coordinate_one.lsrk	16	1	size==0	true	refused	1	if size==0: break
+coordinate_one.lsrk	16	1	size==0	false	SURVIVED	3	if size==0: break
+coordinate_one.lsrk	18	1	pos!=count	false	refused	1	if pos!=count: return 0
+coordinate_one.lsrk	18	1	pos!=count	true	refused	1	if pos!=count: return 0
+coordinate_one.lsrk	18	1	!=	==	refused	1	if pos!=count: return 0
+coordinate_one.lsrk	19	3	5	4	refused	1	let at=stream.gb_end(edit header: words.take_mut(5))
+coordinate_one.lsrk	20	1	at==0	true	refused	1	if at==0: return count
+coordinate_one.lsrk	20	1	at==0	false	refused	1	if at==0: return count
+coordinate_one.lsrk	20	1	==	!=	refused	1	if at==0: return count
+coordinate_one.lsrk	21	1	at>as_u64(count) or words.len-count<4	false	refused	1	if at>as_u64(count) or words.len-count<4: return 0
+coordinate_one.lsrk	21	1	<	<=	refused	1	if at>as_u64(count) or words.len-count<4: return 0
+coordinate_one.lsrk	21	1	>	>=	SURVIVED	2	if at>as_u64(count) or words.len-count<4: return 0
+coordinate_one.lsrk	21	1	or	and	refused	1	if at>as_u64(count) or words.len-count<4: return 0
+coordinate_one.lsrk	21	1	at>as_u64(count) or words.len-count<4	true	refused	1	if at>as_u64(count) or words.len-count<4: return 0
+coordinate_one.lsrk	21	2	-	+	refused	1	if at>as_u64(count) or words.len-count<4: return 0
+coordinate_one.lsrk	22	1	not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true)	true	refused	1	if not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true): return 0
+coordinate_one.lsrk	22	1	not	(removed)	refused	1	if not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true): return 0
+coordinate_one.lsrk	22	1	true	false	refused	1	if not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true): return 0
+coordinate_one.lsrk	22	1	not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true)	false	refused	1	if not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true): return 0
+coordinate_one.lsrk	22	2	+	-	refused	1	if not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true): return 0
+coordinate_one.lsrk	22	3	0	1	SURVIVED	2	if not stream.gb_shift(edit words: words.take_mut(count+4).tail_mut(as_u32(at)), first: true): return 0
+coordinate_one.lsrk	23	2	+	-	refused	1	return count+4

@@ -1,0 +1,103 @@
+pub fn test_ses_resident_factory() -> bool:
+	var e=ses_resident_engines(session: 91)
+	let first=ses_resident_make(edit engines: e, input: 4)
+	if first.session!=91 or first.resource!=1 or first.serial!=1 or first.op!=48 or first.payload!=4 or first.epoch!=1: return false
+	var bad=first
+	bad.op=49
+	if ses_resident_made(edit engines: e, request: bad, ok: true): return false
+	bad=first
+	bad.resource=2
+	if ses_resident_made(edit engines: e, request: bad, ok: true): return false
+	if not ses_resident_made(edit engines: e, request: first, ok: false): return false
+	var a=e.actor
+	var point=a.tip
+	point.turns=3
+	var seen=a.seen
+	seen.presented=7
+	var small: FixedArray[SesResidentCall,1]=fixed_new()
+	var rows: FixedArray[SesResidentCall,2]=fixed_new()
+	for i in 0..<5:
+		let req=ses_resident_make(edit engines: e, input: i)
+		if req.serial!=3+2*as_u64(i) or req.payload!=i: return false
+		if ses_resident_made(edit engines: e, request: first, ok: true): return false
+		if not ses_resident_made(edit engines: e, request: req, ok: true): return false
+		let r=e.registry
+		if r.candidate!=3-r.live or r.candidate==0: return false
+		if ses_resident_lend(edit engines: e, serial: first.serial): return false
+		if not ses_resident_lend(edit engines: e, serial: req.serial): return false
+		let blocked=ses_resident_publish(edit engines: e, serial: req.serial, journal: 4, calls: 3, n: 2, cursor: 1, point:, seen:, ok: true, reset: false, edit between: rows.as_mut_slice())
+		if blocked.code!=2 or blocked.release.serial!=0: return false
+		if ses_resident_compare_loan(edit engines: e, serial: first.serial, left: b"a", right: b"a", equal: true): return false
+		let bytes=b"ab"
+		var j: u32=0
+		if i==1: j=1
+		let same=ses_resident_compare_loan(edit engines: e, serial: req.serial, left: b"a", right: bytes.tail(j).take(1), equal: i!=0)
+		if same!=(i>=2): return false
+		if i>=3:
+			let retry=ses_resident_publish(edit engines: e, serial: req.serial, journal: 4, calls: 3, n: 2, cursor: 1, point:, seen:, ok: true, reset: true, edit between: small.as_mut_slice())
+			if retry.code!=1 or retry.release.serial!=0: return false
+		let result=ses_resident_publish(edit engines: e, serial: req.serial, journal: 4, calls: 3, n: 2, cursor: 1, point:, seen:, ok: i!=2, reset: true, edit between: rows.as_mut_slice())
+		let release=result.release
+		if release.serial!=req.serial+1 or release.op!=49: return false
+		let after=e.registry
+		a=e.actor
+		let state=a.state
+		if state.engine!=after.live or state.generation!=after.generation: return false
+		if i<3:
+			if result.code!=5 or release.resource!=r.candidate or after.live!=1 or after.generation!=1 or state.journal!=0: return false
+		else:
+			if result.code!=0 or release.resource!=r.live or after.live!=r.candidate or after.generation!=r.generation+1: return false
+			if state.journal!=2 or state.between!=2 or a.seen.presented!=0 or a.tip.turns!=3: return false
+			let marker=rows[1]
+			if marker.entry.tag!=2 or marker.entry.turn!=2: return false
+		if ses_resident_make(edit engines: e, input: 3).serial!=0: return false
+		bad=release
+		bad.op=48
+		if ses_resident_dropped(edit engines: e, request: bad): return false
+		bad=release
+		bad.resource=0
+		if ses_resident_dropped(edit engines: e, request: bad): return false
+		if not ses_resident_dropped(edit engines: e, request: release): return false
+		if ses_resident_dropped(edit engines: e, request: release): return false
+	return true
+
+pub fn test_ses_resident_post_loan() -> bool:
+	var e=ses_resident_engines(session: 23)
+	if ses_resident_post(edit engines: e, event: 0).serial!=0: return false
+	let req=ses_resident_post(edit engines: e, event: 8)
+	if req.serial!=1 or req.resource!=1 or req.payload!=8 or req.op!=6 or req.session!=23 or req.capacity!=1: return false
+	if ses_resident_post(edit engines: e, event: 4).serial!=0: return false
+	var bad=req
+	bad.op=7
+	if ses_resident_posted(edit engines: e, request: bad, verdict: 5)!=0: return false
+	bad=req
+	bad.capacity=2
+	if ses_resident_posted(edit engines: e, request: bad, verdict: 5)!=0: return false
+	bad=req
+	bad.payload=7
+	if ses_resident_posted(edit engines: e, request: bad, verdict: 5)!=0: return false
+	bad=req
+	bad.session=24
+	if ses_resident_posted(edit engines: e, request: bad, verdict: 5)!=0: return false
+	if ses_resident_posted(edit engines: e, request: req, verdict: 0)!=0: return false
+	let handle=ses_resident_posted(edit engines: e, request: req, verdict: 5)
+	if handle!=5 or ses_resident_consumed(edit engines: e, serial: 1, verdict: 4): return false
+	if ses_resident_make(edit engines: e, input: 0).serial!=0: return false
+	if not ses_resident_consumed(edit engines: e, serial: req.serial, verdict: handle): return false
+	if ses_resident_consumed(edit engines: e, serial: req.serial, verdict: handle): return false
+	return ses_resident_post(edit engines: e, event: 8).serial==2
+
+pub fn test_ses_resident_registry_limits() -> bool:
+	var e=ses_resident_engines(session: 0)
+	var r=e.registry
+	r.generation=18446744073709551615
+	e.registry=r
+	if ses_resident_make(edit engines: e, input: 0).serial!=0: return false
+	r.generation=1
+	r.next=18446744073709551614
+	e.registry=r
+	if ses_resident_make(edit engines: e, input: 0).serial!=0: return false
+	var a=e.actor
+	a.serial=18446744073709551615
+	e.actor=a
+	return ses_resident_post(edit engines: e, event: 1).serial==0

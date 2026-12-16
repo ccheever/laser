@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+steps.lsrk	9	1	roles	true	refused	1	if roles:
+steps.lsrk	9	1	roles	false	refused	1	if roles:
+steps.lsrk	10	1	true	false	refused	1	key=cli_designs_role(b:,key: b.tail(key+4).take(b.read_u32_le(key)),alias: true)
+steps.lsrk	12	1	false	true	refused	1	if not cli_fp_add_name(edit table:,first:,key:,row:,width: b.read_u32_le(key)): return false
+steps.lsrk	13	1	true	false	refused	1	return true
+steps.lsrk	18	1	not cli_fp_index_list(b:,list: b.read_u32_le(design+4*j),first:,roles:,edit table:)	false	refused	1	if not cli_fp_index_list(b:,list: b.read_u32_le(design+4*j),first:,roles:,edit table:): return false
+steps.lsrk	19	1	true	false	refused	1	return true
+steps.lsrk	29	1	<	<=	refused	0	for i in 0..<b.read_u32_le(whens):
+steps.lsrk	33	1	size<minimum	true	refused	1	if size<minimum: continue
+steps.lsrk	34	1	true	false	refused	1	var all=true
+steps.lsrk	44	1	width==0	true	refused	1	if width==0: return best
+steps.lsrk	46	1	not dark and b.read_u32_le(axis+8)!=0	false	refused	1	if not dark and b.read_u32_le(axis+8)!=0:
+steps.lsrk	46	1	and	or	refused	1	if not dark and b.read_u32_le(axis+8)!=0:
+steps.lsrk	47	1	false	true	refused	1	found=false
+steps.lsrk	52	1	not found	false	refused	1	if not found:
+steps.lsrk	52	1	not	(removed)	refused	1	if not found:
+steps.lsrk	55	1	all	false	refused	1	if all:
+steps.lsrk	72	1	tag.len==0	false	refused	1	if tag.len==0: return -1
+steps.lsrk	75	1	not cli_fp_index_list(b:,list: b.read_u32_le(4),first: 0,roles: false,edit table:)	false	refused	1	if not cli_fp_index_list(b:,list: b.read_u32_le(4),first: 0,roles: false,edit table:): return -3
+steps.lsrk	75	1	not	(removed)	refused	1	if not cli_fp_index_list(b:,list: b.read_u32_le(4),first: 0,roles: false,edit table:): return -3
+steps.lsrk	75	1	false	true	refused	1	if not cli_fp_index_list(b:,list: b.read_u32_le(4),first: 0,roles: false,edit table:): return -3
+steps.lsrk	80	1	not	(removed)	refused	1	if not cli_fp_index_design(b:,design: app,first: names.roles,roles: true,edit table:): return -3
+steps.lsrk	80	1	not cli_fp_index_design(b:,design: app,first: names.roles,roles: true,edit table:)	true	refused	1	if not cli_fp_index_design(b:,design: app,first: names.roles,roles: true,edit table:): return -3
+steps.lsrk	83	1	<	<=	refused	0	for i in 0..<b.read_u32_le(pkgs):
+steps.lsrk	85	1	not cli_fp_index_design(b:,design: b.read_u32_le(source+8),first: names.packages,roles: false,edit table:)	false	refused	1	if not cli_fp_index_design(b:,design: b.read_u32_le(source+8),first: names.packages,roles: false,edit table:): return -3
+steps.lsrk	90	1	not cli_bare(key)	false	refused	1	if not cli_bare(key): break
+steps.lsrk	92	1	q!=CLI_FP_NONE	false	refused	1	if q!=CLI_FP_NONE:
+steps.lsrk	97	1	!=	==	refused	1	if t==CLI_FP_NONE and role!=CLI_FP_NONE:
+steps.lsrk	97	1	==	!=	refused	1	if t==CLI_FP_NONE and role!=CLI_FP_NONE:
+steps.lsrk	97	1	t==CLI_FP_NONE and role!=CLI_FP_NONE	true	refused	1	if t==CLI_FP_NONE and role!=CLI_FP_NONE:
+steps.lsrk	97	1	and	or	refused	1	if t==CLI_FP_NONE and role!=CLI_FP_NONE:
+steps.lsrk	99	1	!=	==	refused	1	if t!=CLI_FP_NONE:
+steps.lsrk	101	1	==	!=	refused	1	if name==CLI_FP_NONE: name=b.read_u32_le(t)
+steps.lsrk	105	1	pkg!=CLI_FP_NONE	false	refused	1	if pkg!=CLI_FP_NONE:
+steps.lsrk	110	1	false	true	refused	1	else if role!=CLI_FP_NONE and cli_designs_role(b:,key:,alias: false)!=CLI_FP_NONE:
+steps.lsrk	115	1	current.step.level==4	true	refused	1	if current.step.level==4: text=cli_fp_trim(b:,id: current.step.name)
+steps.lsrk	115	1	current.step.level==4	false	refused	1	if current.step.level==4: text=cli_fp_trim(b:,id: current.step.name)
+steps.lsrk	116	1	>	>=	refused	1	if text.size>dst.len: return -1
+steps.lsrk	116	1	text.size>dst.len	false	refused	1	if text.size>dst.len: return -1
+steps.lsrk	117	1	<	<=	refused	0	for i in 0..<text.size: dst[i]=b[text.start+i]

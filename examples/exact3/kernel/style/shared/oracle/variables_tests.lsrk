@@ -1,0 +1,340 @@
+from "api.lsrk" import KsThemeTable, KsThemeMeasurement, KsTokenReads, ks_theme_table, ks_theme_put, ks_theme_reads, ks_theme_note, ks_theme_recorded, ks_theme_record_end, ks_theme_take_named, ks_theme_measurement, ks_theme_follow, ks_scale_substitute
+
+fn ks_tv_css(v: Slice[u8]) -> bool:
+	facets fuel
+	let n=as_u32(v[1])+as_u32(v[2])*256
+	let expr=v.tail(3).take(n)
+	let want=v.tail(3+n)
+	var dst: FixedArray[u8,200]=fixed_new()
+	let column=as_u32(v[0])
+	let size=ks_scale_substitute(expr:,column:,edit dst: dst.as_mut_slice().take_mut(0))
+	if size!=as_u64(want.len): return false
+	if ks_scale_substitute(expr:,column:,edit dst: dst.as_mut_slice())!=size: return false
+	return dst.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_scale_invalid() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	if ks_scale_substitute(expr: b"space.md",column: 5,edit dst: dst.as_mut_slice())!= ~as_u64(0): return false
+	if ks_scale_substitute(expr: b"\xff",column: 0,edit dst: dst.as_mut_slice())!= ~as_u64(0): return false
+	let n=ks_scale_substitute(expr: b"space.md+radius.full",column: 0,edit dst: dst.as_mut_slice())
+	return n==11 and dst.as_slice().eq_at(0,b"16px+")
+
+@export_abi
+pub fn test_theme_scoped_names() -> bool:
+	facets fuel
+	let pool=b"token1token30token1"
+	var spans: FixedArray[u64,3]=fixed_new()
+	var reads=ks_theme_reads()
+	if not ks_theme_note(pool:,first: 0,size: 6,edit reads:,edit spans: spans.as_mut_slice()): return false
+	let outer=reads
+	if outer.named!=(as_u64(1)<<57) or reads.used!=0: return false
+	reads=ks_theme_recorded(outer)
+	if not ks_theme_note(pool:,first: 0,size: 6,edit reads:,edit spans: spans.as_mut_slice()): return false
+	if not ks_theme_note(pool:,first: 6,size: 7,edit reads:,edit spans: spans.as_mut_slice()): return false
+	if not ks_theme_note(pool:,first: 13,size: 6,edit reads:,edit spans: spans.as_mut_slice().take_mut(2)): return false
+	if reads.used!=2 or reads.named!=outer.named: return false
+	if spans[0]!=0x600000000 or spans[1]!=0x700000006: return false
+	let saved=reads
+	reads=ks_theme_recorded(saved)
+	if ks_theme_record_end(saved: outer,edit state: reads)!= ~as_u64(0): return false
+	if ks_theme_note(pool:,first: 13,size: 6,edit reads:,edit spans: spans.as_mut_slice().take_mut(2)): return false
+	if ks_theme_note(pool:,first: 13,size: 7,edit reads:,edit spans: spans.as_mut_slice()): return false
+	if not ks_theme_note(pool:,first: 13,size: 6,edit reads:,edit spans: spans.as_mut_slice()): return false
+	if ks_theme_take_named(edit state: reads)!=outer.named or reads.named!=0: return false
+	if ks_theme_record_end(saved:,edit state: reads)!=0x100000002: return false
+	if reads.named!=saved.named or reads.used!=2 or reads.level!=1: return false
+	if ks_theme_record_end(saved: outer,edit state: reads)!=0x200000000: return false
+	if ks_theme_record_end(saved: outer,edit state: reads)!= ~as_u64(0): return false
+	return reads.named==outer.named and reads.used==0 and reads.level==0
+
+@export_abi
+pub fn test_theme_measure_alias() -> bool:
+	facets fuel
+	let pool=b"card.pad space.md  4px token1token30"
+	var rows: FixedArray[u32,24]=fixed_new()
+	var spans: FixedArray[u64,4]=fixed_new()
+	var reads=ks_theme_recorded(ks_theme_reads())
+	var table=ks_theme_table(3)
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 0,size: 8,value: 8,length: 10,kind: 1,flags: 0): return false
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 1,name: 9,size: 8,value: 18,length: 5,kind: 1,flags: 2): return false
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 2,name: 23,size: 6,value: 28,length: 1,kind: 2,flags: 0): return false
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 3,name: 29,size: 7,value: 34,length: 1,kind: 2,flags: 0): return false
+	let miss=ks_theme_follow(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice())
+	if miss.action!=0 or reads.used!=1: return false
+	let found=ks_theme_follow(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 12,depth: 0,edit reads:,edit spans: spans.as_mut_slice())
+	if found.action!=1 or found.entry!=1 or found.kind!=1 or found.depth!=1: return false
+	if found.first!=18 or found.size!=5 or reads.used!=2: return false
+	let end=ks_theme_follow(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 12,depth: 8,edit reads:,edit spans: spans.as_mut_slice())
+	if end.action!=1 or end.first!=8 or end.size!=10 or end.depth!=8: return false
+	for i in 0..<2:
+		let number=ks_theme_follow(table:,rows: rows.as_slice(),pool:,first: 23+6*i,size: 6+i,takes: 16,depth: 0,edit reads:,edit spans: spans.as_mut_slice())
+		if number.action!=1 or number.kind!=2 or number.entry!=2+i: return false
+	return reads.used==4 and spans[0]==0x800000000 and spans[1]==0x800000009 and spans[2]==0x600000017 and spans[3]==0x70000001d
+
+@export_abi
+pub fn test_theme_measure_routes() -> bool:
+	facets fuel
+	let pool=b"space.mdcalc(space.md)card.pad"
+	var rows: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var reads=ks_theme_recorded(ks_theme_reads())
+	var table=ks_theme_table(7)
+	let fallback=ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice())
+	if fallback.action!=2 or fallback.entry!=0xffffffff or reads.used!=1: return false
+	if ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 8,depth: 0,edit reads:,edit spans: spans.as_mut_slice()).action!=0: return false
+	let math=ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 8,size: 14,takes: 8,depth: 7,edit reads:,edit spans: spans.as_mut_slice())
+	if math.action!=6 or math.depth!=8: return false
+	if ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 8,size: 14,takes: 8,depth: 8,edit reads:,edit spans: spans.as_mut_slice()).action!=0: return false
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 0,size: 8,value: 0,length: 8,kind: 1,flags: 0): return false
+	let same=ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 2,edit reads:,edit spans: spans.as_mut_slice())
+	if same.action!=2 or same.entry!=0 or same.depth!=2: return false
+	for i in 0..<2:
+		if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 22,size: 8,value: 8,length: 14,kind: 1+2*i,flags: 0): return false
+		let folded=ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 22,size: 8,takes: 0xffff,depth: 3,edit reads:,edit spans: spans.as_mut_slice())
+		if folded.action!=4+i or folded.depth!=4 or folded.first!=8 or folded.size!=14: return false
+	return true
+
+@export_abi
+pub fn test_theme_table_guards() -> bool:
+	facets fuel
+	let pool=b"space.md4px"
+	var rows: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var reads=ks_theme_recorded(ks_theme_reads())
+	var table=ks_theme_table(7)
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 0,size: 8,value: 8,length: 3,kind: 1,flags: 0): return false
+	for i in 0..<6:
+		let original=rows[i]
+		rows[i]=0xffffffff
+		if ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice()).action!=7: return false
+		rows[i]=original
+	if ks_theme_measurement(table:,rows: rows.as_slice().take(5),pool:,first: 0,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice()).action!=7: return false
+	if ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 9,edit reads:,edit spans: spans.as_mut_slice()).action!=7: return false
+	if ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 12,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice()).action!=7: return false
+	if ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice().take_mut(0)).action!=7: return false
+	if ks_theme_measurement(table: ks_theme_table(0),rows: rows.as_slice(),pool:,first: 0,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice().take_mut(0)).action!=7: return false
+	return reads.named==0 and reads.used==0
+
+@export_abi
+pub fn test_theme_read_guards() -> bool:
+	facets fuel
+	let pool=b"space.md"
+	var spans: FixedArray[u64,1]=fixed_new()
+	var reads=ks_theme_recorded(ks_theme_reads())
+	reads.first=1
+	if ks_theme_note(pool:,first: 0,size: 8,edit reads:,edit spans: spans.as_mut_slice()): return false
+	reads.first=0
+	reads.used=2
+	if ks_theme_note(pool:,first: 0,size: 8,edit reads:,edit spans: spans.as_mut_slice()): return false
+	reads.used=1
+	spans[0]=0x900000000
+	if ks_theme_note(pool:,first: 0,size: 8,edit reads:,edit spans: spans.as_mut_slice()): return false
+	let saved=reads
+	reads=ks_theme_recorded(saved)
+	reads.used=0
+	return ks_theme_record_end(saved:,edit state: reads)== ~as_u64(0) and reads.named==0
+
+@export_abi
+pub fn test_theme_scope_mismatch() -> bool:
+	facets fuel
+	let plain=ks_theme_reads()
+	var state=ks_theme_recorded(plain)
+	state.first=1
+	state.used=1
+	if ks_theme_record_end(saved: plain,edit state:)!= ~as_u64(0): return false
+	state.first=0
+	state.level=2
+	if ks_theme_record_end(saved: plain,edit state:)!= ~as_u64(0): return false
+	return state.level==2 and state.first==0 and state.used==1
+
+@export_abi
+pub fn test_theme_max_kind_and_absent_key() -> bool:
+	facets fuel
+	let pool=b"testspace.md"
+	var rows: FixedArray[u32,6]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var reads=ks_theme_recorded(ks_theme_reads())
+	var table=ks_theme_table(4)
+	if not ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 0,size: 4,value: 0,length: 4,kind: 6,flags: 3): return false
+	let hit=ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 0,size: 4,takes: 8192,depth: 0,edit reads:,edit spans: spans.as_mut_slice())
+	if hit.action!=1 or hit.kind!=6 or hit.entry!=0: return false
+	reads=ks_theme_recorded(ks_theme_reads())
+	let fallback=ks_theme_measurement(table:,rows: rows.as_slice(),pool:,first: 4,size: 8,takes: 4,depth: 0,edit reads:,edit spans: spans.as_mut_slice())
+	return fallback.action==2 and fallback.entry==0xffffffff and reads.used==1 and spans[0]==0x800000004
+
+@export_abi
+pub fn test_variables_0() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x00\x00")
+
+@export_abi
+pub fn test_variables_1() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x08\x00\x73\x70\x61\x63\x65\x2e\x6d\x64\x31\x36\x70\x78")
+
+@export_abi
+pub fn test_variables_2() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x1d\x00\x63\x61\x6c\x63\x28\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x2b\x20\x32\x20\x2a\x20\x73\x70\x61\x63\x65\x2e\x78\x73\x29\x63\x61\x6c\x63\x28\x31\x36\x70\x78\x20\x2b\x20\x32\x20\x2a\x20\x35\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_3() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x1a\x00\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x53\x50\x41\x43\x45\x2e\x53\x4d\x38\x70\x78\x20\x38\x70\x78\x20\x53\x50\x41\x43\x45\x2e\x53\x4d")
+
+@export_abi
+pub fn test_variables_4() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x1b\x00\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x2c\x32\x30\x70\x78\x29\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x39\x39\x39\x39\x70\x78\x2c\x32\x30\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_5() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x28\x00\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x31\x36\x70\x78\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64")
+
+@export_abi
+pub fn test_variables_6() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x00\x5e\x00\x73\x70\x61\x63\x65\x2e\x78\x73\x2c\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x2c\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2c\x20\x73\x70\x61\x63\x65\x2e\x6c\x67\x2c\x20\x73\x70\x61\x63\x65\x2e\x78\x6c\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x73\x6d\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6d\x64\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6c\x67\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x35\x70\x78\x2c\x20\x38\x70\x78\x2c\x20\x31\x36\x70\x78\x2c\x20\x32\x30\x70\x78\x2c\x20\x33\x35\x70\x78\x2c\x20\x35\x2e\x36\x70\x78\x2c\x20\x31\x37\x70\x78\x2c\x20\x32\x36\x70\x78\x2c\x20\x39\x39\x39\x39\x70\x78")
+
+@export_abi
+pub fn test_variables_7() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x00\x00")
+
+@export_abi
+pub fn test_variables_8() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x08\x00\x73\x70\x61\x63\x65\x2e\x6d\x64\x31\x30\x70\x78")
+
+@export_abi
+pub fn test_variables_9() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x1d\x00\x63\x61\x6c\x63\x28\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x2b\x20\x32\x20\x2a\x20\x73\x70\x61\x63\x65\x2e\x78\x73\x29\x63\x61\x6c\x63\x28\x31\x30\x70\x78\x20\x2b\x20\x32\x20\x2a\x20\x36\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_10() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x1a\x00\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x53\x50\x41\x43\x45\x2e\x53\x4d\x38\x70\x78\x20\x38\x70\x78\x20\x53\x50\x41\x43\x45\x2e\x53\x4d")
+
+@export_abi
+pub fn test_variables_11() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x1b\x00\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x2c\x32\x30\x70\x78\x29\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x39\x39\x39\x39\x70\x78\x2c\x32\x30\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_12() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x28\x00\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x31\x30\x70\x78\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64")
+
+@export_abi
+pub fn test_variables_13() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x01\x5e\x00\x73\x70\x61\x63\x65\x2e\x78\x73\x2c\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x2c\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2c\x20\x73\x70\x61\x63\x65\x2e\x6c\x67\x2c\x20\x73\x70\x61\x63\x65\x2e\x78\x6c\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x73\x6d\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6d\x64\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6c\x67\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x36\x70\x78\x2c\x20\x38\x70\x78\x2c\x20\x31\x30\x70\x78\x2c\x20\x32\x30\x70\x78\x2c\x20\x33\x30\x70\x78\x2c\x20\x35\x70\x78\x2c\x20\x36\x70\x78\x2c\x20\x31\x30\x70\x78\x2c\x20\x39\x39\x39\x39\x70\x78")
+
+@export_abi
+pub fn test_variables_14() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x00\x00")
+
+@export_abi
+pub fn test_variables_15() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x08\x00\x73\x70\x61\x63\x65\x2e\x6d\x64\x31\x36\x70\x78")
+
+@export_abi
+pub fn test_variables_16() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x1d\x00\x63\x61\x6c\x63\x28\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x2b\x20\x32\x20\x2a\x20\x73\x70\x61\x63\x65\x2e\x78\x73\x29\x63\x61\x6c\x63\x28\x31\x36\x70\x78\x20\x2b\x20\x32\x20\x2a\x20\x34\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_17() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x1a\x00\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x53\x50\x41\x43\x45\x2e\x53\x4d\x38\x70\x78\x20\x38\x70\x78\x20\x53\x50\x41\x43\x45\x2e\x53\x4d")
+
+@export_abi
+pub fn test_variables_18() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x1b\x00\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x2c\x32\x30\x70\x78\x29\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x39\x39\x39\x39\x70\x78\x2c\x32\x30\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_19() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x28\x00\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x31\x36\x70\x78\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64")
+
+@export_abi
+pub fn test_variables_20() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x02\x5e\x00\x73\x70\x61\x63\x65\x2e\x78\x73\x2c\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x2c\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2c\x20\x73\x70\x61\x63\x65\x2e\x6c\x67\x2c\x20\x73\x70\x61\x63\x65\x2e\x78\x6c\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x73\x6d\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6d\x64\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6c\x67\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x34\x70\x78\x2c\x20\x38\x70\x78\x2c\x20\x31\x36\x70\x78\x2c\x20\x32\x34\x70\x78\x2c\x20\x33\x32\x70\x78\x2c\x20\x34\x70\x78\x2c\x20\x38\x70\x78\x2c\x20\x31\x32\x70\x78\x2c\x20\x39\x39\x39\x39\x70\x78")
+
+@export_abi
+pub fn test_variables_21() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x00\x00")
+
+@export_abi
+pub fn test_variables_22() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x08\x00\x73\x70\x61\x63\x65\x2e\x6d\x64\x31\x36\x70\x78")
+
+@export_abi
+pub fn test_variables_23() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x1d\x00\x63\x61\x6c\x63\x28\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x2b\x20\x32\x20\x2a\x20\x73\x70\x61\x63\x65\x2e\x78\x73\x29\x63\x61\x6c\x63\x28\x31\x36\x70\x78\x20\x2b\x20\x32\x20\x2a\x20\x34\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_24() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x1a\x00\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x53\x50\x41\x43\x45\x2e\x53\x4d\x38\x70\x78\x20\x38\x70\x78\x20\x53\x50\x41\x43\x45\x2e\x53\x4d")
+
+@export_abi
+pub fn test_variables_25() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x1b\x00\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x2c\x32\x30\x70\x78\x29\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x39\x39\x39\x39\x70\x78\x2c\x32\x30\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_26() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x28\x00\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x31\x36\x70\x78\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64")
+
+@export_abi
+pub fn test_variables_27() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x03\x5e\x00\x73\x70\x61\x63\x65\x2e\x78\x73\x2c\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x2c\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2c\x20\x73\x70\x61\x63\x65\x2e\x6c\x67\x2c\x20\x73\x70\x61\x63\x65\x2e\x78\x6c\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x73\x6d\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6d\x64\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6c\x67\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x34\x70\x78\x2c\x20\x38\x70\x78\x2c\x20\x31\x36\x70\x78\x2c\x20\x32\x34\x70\x78\x2c\x20\x33\x32\x70\x78\x2c\x20\x34\x70\x78\x2c\x20\x38\x70\x78\x2c\x20\x31\x32\x70\x78\x2c\x20\x39\x39\x39\x39\x70\x78")
+
+@export_abi
+pub fn test_variables_28() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x00\x00")
+
+@export_abi
+pub fn test_variables_29() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x08\x00\x73\x70\x61\x63\x65\x2e\x6d\x64\x31\x63\x68")
+
+@export_abi
+pub fn test_variables_30() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x1d\x00\x63\x61\x6c\x63\x28\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x2b\x20\x32\x20\x2a\x20\x73\x70\x61\x63\x65\x2e\x78\x73\x29\x63\x61\x6c\x63\x28\x31\x63\x68\x20\x2b\x20\x32\x20\x2a\x20\x30\x63\x68\x29")
+
+@export_abi
+pub fn test_variables_31() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x1a\x00\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x20\x53\x50\x41\x43\x45\x2e\x53\x4d\x31\x63\x68\x20\x31\x63\x68\x20\x53\x50\x41\x43\x45\x2e\x53\x4d")
+
+@export_abi
+pub fn test_variables_32() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x1b\x00\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x2c\x32\x30\x70\x78\x29\x63\x6c\x61\x6d\x70\x28\x30\x70\x78\x2c\x30\x63\x68\x2c\x32\x30\x70\x78\x29")
+
+@export_abi
+pub fn test_variables_33() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x28\x00\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64\x78\x73\x70\x61\x63\x65\x2e\x6d\x64\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2d\x20\x31\x63\x68\xce\xb2\x20\x5f\x73\x70\x61\x63\x65\x2e\x6d\x64")
+
+@export_abi
+pub fn test_variables_34() -> bool:
+	facets fuel
+	return ks_tv_css(b"\x04\x5e\x00\x73\x70\x61\x63\x65\x2e\x78\x73\x2c\x20\x73\x70\x61\x63\x65\x2e\x73\x6d\x2c\x20\x73\x70\x61\x63\x65\x2e\x6d\x64\x2c\x20\x73\x70\x61\x63\x65\x2e\x6c\x67\x2c\x20\x73\x70\x61\x63\x65\x2e\x78\x6c\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x73\x6d\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6d\x64\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x6c\x67\x2c\x20\x72\x61\x64\x69\x75\x73\x2e\x66\x75\x6c\x6c\x30\x63\x68\x2c\x20\x31\x63\x68\x2c\x20\x31\x63\x68\x2c\x20\x32\x63\x68\x2c\x20\x32\x63\x68\x2c\x20\x30\x63\x68\x2c\x20\x30\x63\x68\x2c\x20\x30\x63\x68\x2c\x20\x30\x63\x68")

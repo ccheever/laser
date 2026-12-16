@@ -1,0 +1,31 @@
+const AT_SWIFT_IBEX: Slice[u8]=b"void *exact_ibex_carrier_create(const uint8_t *, size_t, const uint8_t *, size_t);\nbool exact_ibex_carrier_call(void *, const uint8_t *, size_t, const uint8_t *, size_t, const uint8_t **, size_t *);\nconst uint8_t *exact_ibex_carrier_error(void *, size_t *);\nvoid exact_ibex_carrier_free(void *);\nbool exact_ibex_carrier_pump_session(void *, void *);\n"
+const AT_SWIFT_TIER2: Slice[u8]=b"const void *exact_session_font_ref(void *, uint32_t, uint32_t);\nuint64_t exact_session_tier2_invalidate_env(void *);\n"
+const AT_SWIFT_STRESS: Slice[u8]=b"const uint8_t *exact_session_tier2_benchmark(void *, size_t *);\nsize_t exact_tier2_benchmark_into(uint32_t, uint8_t *, size_t);\nconst uint8_t *exact_session_stress_prepare(void *, uint32_t, size_t *);\nconst uint8_t *exact_session_stress_reflow(void *, float, float, float, uint32_t, size_t *);\n"
+const AT_SWIFT_WORKER_HEADER: Slice[u8]=b"typedef void *(*ExactWorkerCtxCreate)(void);\ntypedef void (*ExactWorkerCtxDrop)(void *);\ntypedef void (*ExactWorkerStyledMeasure)(void *, const ExactSceneMeasureRun *, size_t, const ExactSceneMeasureParagraph *, const uint8_t *, size_t, float, ExactSceneMetrics *);\nvoid *exact_worker_create_styled_ctx_inputs(const uint8_t *, size_t, uint64_t, float, float, float, ExactWorkerCtxCreate, ExactWorkerCtxDrop, ExactWorkerStyledMeasure, void *);\nvoid exact_worker_set_wake(void *, void *, void (*)(void *), void (*)(void *));\n"
+const AT_SWIFT_WORKER: Slice[u8]=b"func attachWorkerHost(_ view: SessionView, _ session: UnsafeMutableRawPointer) { WorkerSessionHost.attach(to: view, session: session) }\nfunc closeWorkerHost(_ view: SessionView) { WorkerSessionHost.detach(from: view) }\n"
+const AT_SWIFT_RASTER: Slice[u8]=b"func prepareRowRasterApply(_ view: SessionView, _ snapshot: Snapshot, _ touched: inout Set<UInt32>, _ gates: inout Set<UInt32>, _ geometry: inout [UInt32], _ replaced: inout [UInt32], _ reordered: inout [UInt32], _ moved: inout [UInt32], _ removed: [UInt32]) { RowRasterHost.prepareApply(view, snapshot: snapshot, touched: &touched, gates: &gates, geometry: &geometry, replaced: &replaced, reordered: &reordered, moved: &moved, removed: removed) }\nfunc finishRowRasterApply(_ view: SessionView, _ snapshot: Snapshot) { RowRasterHost.finishApply(view, snapshot: snapshot) }\nfunc setRowRasterScrolling(_ view: SessionView, _ scrolling: Bool) { RowRasterHost.setScrolling(view, scrolling: scrolling) }\nfunc setRowRasterScrollerActive(_ view: SessionView, _ scrollId: UInt32, _ active: Bool) { RowRasterHost.setScrollerActive(view, scrollId: scrollId, active: active) }\nfunc checkRowRasterPendingScroll(_ view: SessionView, _ scroll: UIScrollView) { RowRasterHost.materializeApproachingRows(view, scroll: scroll) }\nfunc refreshRowRasterTraits(_ view: SessionView) { RowRasterHost.refreshTraits(view) }\nfunc closeRowRasterHost(_ view: SessionView) { RowRasterHost.detach(from: view) }\n"
+const AT_SWIFT_DELIVERY: Slice[u8]=b"func prepareScreenDeliveryPlan(_ screen: ScreenController) -> Data? {\n  if DeliveryHost.attached(to: screen) == nil { DeliveryHost.attach(DeliveryHost.launchBundled(), to: screen) }\n  return DeliveryHost.loadPlan(attachedTo: screen)\n}\nfunc prepareDeliveryHost(_ view: SessionView) {\n  if DeliveryHost.attached(to: view) != nil { return }\n  if let screen = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController as? ScreenController }).first(where: { DeliveryHost.attached(to: $0) != nil }) {\n    DeliveryHost.transfer(from: screen, to: view)\n    return\n  }\n  DeliveryHost.attach(DeliveryHost.launchBundled(), to: view)\n}\nfunc loadDeliveryPlan(_ view: SessionView) -> Data? {\n  DeliveryHost.loadPlan(attachedTo: view)\n}\nfunc markDeliveryFirstPixel(_ view: SessionView) { DeliveryHost.attached(to: view)?.notifyFirstPixelAndScheduleHealth() }\nfunc closeDeliveryHost(_ view: SessionView) { DeliveryHost.detach(from: view) }\n"
+const AT_SWIFT_ORIGIN: Slice[u8]=b"func originDeliveryPlan(_ startup: OriginStartup) -> String? { DeliveryHost.originPlanPath(attachedTo: startup) }\nfunc transferOriginDelivery(_ startup: OriginStartup, to view: SessionView) { DeliveryHost.transfer(from: startup, to: view) }\nfunc closeOriginDelivery(_ startup: OriginStartup) { DeliveryHost.detach(from: startup) }\n"
+	
+@export_abi
+pub fn at_swift_header(which: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	if which==0:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_IBEX)
+	else if which==1:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_TIER2)
+	else if which==2:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_STRESS)
+	else if which==3:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_WORKER_HEADER)
+	else if which==4:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_WORKER)
+	else if which==5:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_RASTER)
+	else if which==6:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_DELIVERY)
+	else if which==7:
+		at_swift_put(edit dst:, edit n:, s: AT_SWIFT_ORIGIN)
+	else: return -4294967296
+	return at_swift_finish(n:, capacity: dst.len)

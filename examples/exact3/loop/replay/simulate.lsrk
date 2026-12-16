@@ -1,0 +1,134 @@
+from "schedule.lsrk" import lo_schedule_next
+from "types.lsrk" import LoRun
+
+const LO_REPLAY_WORKERS: u32=18
+const LO_REPLAY_NONE: u32=0xffffffff
+
+fn lo_replay_fits(span: u64, capacity: u32) -> bool:
+	let start=as_u32(span>>32)
+	return start<=capacity and as_u32(span)<=capacity-start
+
+fn lo_replay_valid(jobs, names: Slice[u64], text: Slice[u8], offsets, edges: Slice[u32], early: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	if n==0 or jobs.len%9!=0 or jobs.len/9!=n: return false
+	if offsets.len!=n+1 or offsets[0]!=0 or offsets[n]!=edges.len or early.len<n-1: return false
+	for i in 0..<n:
+		if offsets[i]>offsets[i+1]: return false
+		if i<n-1 and early[i]>1: return false
+		if jobs[i*9+1]>1 or jobs[i*9+2]>1: return false
+		if not lo_replay_fits(span: jobs[i*9+7], capacity: names.len): return false
+		if not lo_replay_fits(span: jobs[i*9+8], capacity: names.len): return false
+	for i in 0..<names.len:
+		if not lo_replay_fits(span: names[i], capacity: text.len): return false
+	return true
+
+fn lo_replay_emit(edit trace: Slice[u64], at: u32, row: LoRun) -> unit:
+	trace[at*3]=as_u64(row.index)
+	trace[at*3+1]=row.start_bits
+	trace[at*3+2]=row.end_bits
+
+// Positive floats sort by bits. Reverse the negative half for total_cmp.
+fn lo_replay_rank(v: u64) -> u64:
+	let sign=as_u64(1)<<63
+	if v>=sign: return v^0xffffffffffffffff
+	return v|sign
+
+fn lo_replay_candidates(offsets, edges: Slice[u32], early, state: Slice[u8], compilation: u32, limit: u64, edit eligible: Slice[u32], edit result_words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=compilation+1
+	var count: u32=0
+	for i in 0..<compilation:
+		if state[i]!=0: continue
+		result_words[0]+=1
+		if result_words[0]>limit: return LO_REPLAY_NONE
+		if early[i]==0 and state[compilation]!=2: continue
+		var ready=true
+		for j in offsets[i]..<offsets[i+1]:
+			result_words[0]+=1
+			if result_words[0]>limit: return LO_REPLAY_NONE
+			let p=edges[j]
+			if p>=n or state[p]!=2:
+				ready=false
+				break
+		if ready:
+			eligible[count]=i
+			count+=1
+	return count
+
+fn lo_replay_complete(running: u32, ends: Slice[u64], edit active: Slice[u32], edit state: Slice[u8], edit clock: u64) -> u32:
+	facets no_gc, fuel
+	var first=ends[active[0]]
+	for j in 1..<running:
+		let t=ends[active[j]]
+		if lo_replay_rank(t)<lo_replay_rank(first): first=t
+	clock=first
+	let now=f64_from_bits(first)
+	var kept: u32=0
+	for j in 0..<running:
+		let i=active[j]
+		let t=f64_from_bits(ends[i])
+		if t<=now: state[i]=2
+		if t>now:
+			active[kept]=i
+			kept+=1
+	return kept
+
+// Four result words hold charged visits, limit, published runs and makespan.
+// 1 deadlock, 2 denied visit, 3 short loan, 4 invalid projection, 5 slot overflow.
+// State bytes are pending, active or completed in input order. Rebuilding
+// candidates in this order preserves stable admission even on equal end times.
+@export_abi
+pub fn lo_replay_simulate(jobs, names: Slice[u64], text: Slice[u8], offsets, edges: Slice[u32], seconds: Slice[u64], early: Slice[u8], workers: u32, extra, checked: bool, edit state: Slice[u8], edit active: Slice[u32], edit eligible: Slice[u32], edit ends: Slice[u64], edit trace: Slice[u64], edit result_words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let n=seconds.len
+	if not lo_replay_valid(jobs:, names:, text:, offsets:, edges:, early:, n:): return 4
+	if result_words.len<4 or state.len<n or active.len<n or eligible.len<n-1 or ends.len<n or trace.len/3<n: return 3
+	// n <= u32::MAX/9 and edges.len <= u32::MAX. The Rust saturating
+	// limit and its first denied probe both fit without saturation.
+	let limit=as_u64(n)*(as_u64(n)+as_u64(edges.len))*2
+	let compilation=n-1
+	for i in 0..<n: state[i]=0
+	active[0]=compilation
+	state[compilation]=1
+	ends[compilation]=seconds[compilation]
+	lo_replay_emit(edit trace:, at: 0, row: LoRun(index: compilation, start_bits: 0, end_bits: seconds[compilation]))
+	result_words[0]=0
+	result_words[1]=limit
+	result_words[2]=1
+	result_words[3]=0
+	var now: u64=0
+	var running: u32=1
+	var published: u32=1
+	var scan: FixedArray[u64, 3]=fixed_new()
+	while published<n or running!=0:
+		while running<workers:
+			let count=lo_replay_candidates(offsets:, edges:, early:, state: state.take(n), compilation:, limit:, edit eligible:, edit result_words:)
+			if count==LO_REPLAY_NONE: return 2
+			let chosen=lo_schedule_next(jobs:, names:, text:, pending: eligible.take(count), active: active.take(running), credit: limit-result_words[0], extra:, checked:, edit progress: scan.as_mut_slice())
+			result_words[0]+=scan[0]
+			if scan[2]==1: return 2
+			if scan[2]==2: return 5
+			if chosen==LO_REPLAY_NONE: break
+			let end_bits=lo_replay_plus(left: now,right: seconds[chosen])
+			lo_replay_emit(edit trace:, at: published, row: LoRun(index: chosen, start_bits: now, end_bits: end_bits))
+			published+=1
+			result_words[2]=as_u64(published)
+			ends[chosen]=end_bits
+			active[running]=chosen
+			state[chosen]=1
+			running+=1
+		if running==0: return 1
+		let survivors=lo_replay_complete(running:, ends: ends.take(n), edit active:, edit state:, edit clock: now)
+		// A completion must retire at least the first minimum.
+		if survivors>=running: return 4
+		running=survivors
+	result_words[3]=now
+	return 0
+
+// Floating arithmetic in K canonicalizes NaN. Keep the operand payload
+// and quiet signaling inputs before publishing any timestamp.
+fn lo_replay_plus(left, right: u64) -> u64:
+	if (left&0x7fffffffffffffff)>0x7ff0000000000000: return left|0x8000000000000
+	if (right&0x7fffffffffffffff)>0x7ff0000000000000: return right|0x8000000000000
+	return f64_to_bits(f64_from_bits(left)+f64_from_bits(right))

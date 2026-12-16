@@ -1,5 +1,6 @@
 """Build an isolated release example with both real Rust and instrumented K."""
 from pathlib import Path
+from collections import Counter
 import json, os, re, shutil, subprocess
 
 s = Path(os.environ['EC_DIR'])
@@ -41,6 +42,16 @@ seeds = {
               'run': ('run','Sample::default()'), 'run_with': ('run_with','Sample::default()')},
     'rows': {'positioned': ('positioned_press_laws','Vec::new()')},
 }
+# Enumerate public adapter functions and trait entries from the actual
+# sources. Adding an entry without a negative control breaks the check.
+discovered={}
+for path in Path('oracle/adapter').glob('*.rs'):
+    body=path.read_text()
+    functions=re.findall(r'(?m)^\s*(?:pub(?:\(super\))? fn (\w+)|(?:unsafe )?fn (measure|alloc|dealloc|realloc)\b)',body)
+    actual=Counter(a or b for a,b in functions)
+    assert actual==Counter(f for f,_ in seeds.get(path.stem,{}).values()),(path,actual)
+    if actual: discovered[path.name]=sorted(actual.elements())
+assert sum(map(len,discovered.values()))==sum(map(len,seeds.values()))
 for name, entries in seeds.items():
     body=(src/(name+'.rs')).read_text()
     if name in ('resident','rows'):
@@ -69,6 +80,7 @@ for name in ('challenge','generated'):
 rows=(Path(os.environ['RUST_TREE'])/'engine/cost/src/rows.rs').read_text()
 reduce=rows[rows.index('    let phases ='):].rstrip()
 reduce=reduce[:reduce.index('                let mut e = core_engine')]+'''
+                let _ = row;
                 let [press,take,applier,acknowledge] =
                     std::array::from_fn(|_| input.next().unwrap());
 '''+reduce[reduce.index('                for (min, cost)'):]
@@ -99,6 +111,6 @@ assert sorted(witnesses+skipped)==sorted(k for entries in seeds.values() for k i
 assert not skipped or (os.uname().sysname!='Darwin' and set(skipped)=={'run','run_with','rows_run','positioned'})
 generated=json.loads(lines[-1])
 assert generated['press_reports']==8192
-assert set(generated)-{'press_reports'}=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor','law','calibration','drain','witness'}
+assert set(generated)-{'press_reports'}=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor','law','calibration','drain','witness','chunked_plain','chunked_styled'}
 assert all(n>=1000000 for k,n in generated.items() if k!='press_reports')
-(s/'challenge.json').write_text(json.dumps(dict(refused_bypasses=witnesses,not_run=skipped,generated=generated)))
+(s/'challenge.json').write_text(json.dumps(dict(entries=discovered,refused_bypasses=witnesses,not_run=skipped,generated=generated)))

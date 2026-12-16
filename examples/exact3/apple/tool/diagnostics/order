@@ -5,7 +5,6 @@ vendor/base/006/radix.lsrk
 vendor/base/006/number.lsrk
 vendor/base/006/pull.lsrk
 vendor/base/006/json.lsrk
-vendor/diag/revision.lsrk
 vendor/op/json.lsrk
 vendor/op/diag.lsrk
 vendor/op/records.lsrk

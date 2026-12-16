@@ -1,0 +1,141 @@
+// Directory entries arrive in host enumeration order, relative to root
+// or (for inside=true) to the scratch directory. Ignore before stat.
+@export_abi
+pub fn lo_trace_snapshot(inside:bool, path,id:Slice[u8], edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not inside: return lo_trace_put(edit dst:,at:0,data:path)
+	if path.len!=0:
+		if path.len<8 or not path.eq_at(0,b"products"): return LO_TRACE_NONE
+		if path.len>8 and path[8]!=47: return LO_TRACE_NONE
+	var p=lo_trace_put(edit dst:,at:0,data:b"target/hourly/row-")
+	p=lo_trace_put(edit dst:,at:p,data:id)
+	p=lo_trace_byte(edit dst:,at:p,c:47)
+	return lo_trace_put(edit dst:,at:p,data:path)
+
+// Snapshot rows share the audit index layout. Columns 1..3 are seconds,
+// nanoseconds and byte count. Resolve repeated lossy names last-wins.
+@export_abi
+pub fn lo_trace_delta(text:Slice[u8], files:Slice[u64], before:u32, edit writes:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if files.len%4!=0 or before>files.len/4: return LO_TRACE_NONE
+	var a:Arena[u32]=arena_new(0)
+	var b:Arena[u32]=arena_new(0)
+	for i in 0..<files.len/4:
+		let j=i*4
+		if not lo_trace_fits(s:lo_catalog_span(files[j]),size:text.len): return LO_TRACE_NONE
+		if i<before:
+			if not lo_trace_insert(w:files,text:,edit index:a,key:j,identity:false,replace:true): return LO_TRACE_NONE
+		else:
+			if not lo_trace_insert(w:files,text:,edit index:b,key:j,identity:false,replace:true): return LO_TRACE_NONE
+	var i:u32=0
+	var j:u32=0
+	var n:u32=0
+	while i<a.len or j<b.len:
+		var left:u32=0
+		var right:u32=0
+		var cmp:u32=2
+		if j<b.len: right=b.at(j)
+		if i<a.len:
+			left=a.at(i)
+			cmp=0
+			if j<b.len: cmp=lo_trace_cmp(w:files,text:,a:left,b:right,identity:false)
+		if cmp!=0: j+=1
+		if cmp!=2: i+=1
+		if cmp==1 and files[left+1]==files[right+1] and files[left+2]==files[right+2] and files[left+3]==files[right+3]: continue
+		if n>=writes.len: return LO_TRACE_NONE
+		if cmp==2: left=right
+		writes[n]=files[left]
+		n+=1
+	return n
+
+// Sorted spans are also used for the set of currently booted devices.
+// A repeated boot does not acquire a second slot.
+fn lo_trace_set(text:Slice[u8], edit keys:Arena[u64], key:u64, add:bool) -> bool:
+	facets no_gc, fuel
+	var i:u32=0
+	while i<keys.len:
+		let order=lo_catalog_compare(text:,a:lo_catalog_span(keys.at(i)),b:lo_catalog_span(key))
+		if order==1:
+			if not add:
+				while i+1<keys.len:
+					let next=keys.at(i+1)
+					keys[i]=next
+					i+=1
+				keys.pop()
+			return true
+		if order==2: break
+		i+=1
+	if not add: return true
+	var j=keys.len
+	if not keys.push(key): return false
+	while j>i:
+		let prev=keys.at(j-1)
+		keys[j]=prev
+		j-=1
+	keys[i]=key
+	return true
+
+@export_abi
+pub fn lo_trace_events(events:Slice[u8], reserved:bool, slots:u64, edit result:Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if result.len<3 or base_validate(events)!=as_u64(events.len): return false
+	var verbs:Arena[u64]=arena_new(0)
+	var devices:Arena[u64]=arena_new(0)
+	var peak:u64=0
+	var i:u32=0
+	while i<events.len:
+		let start=i
+		while i<events.len and events[i]!=10:
+			i+=1
+		var end=i
+		if i<events.len:
+			i+=1
+			if end>start and events[end-1]==13: end-=1
+		var space=start
+		while space<end and events[space]!=32:
+			space+=1
+		if space==end: continue
+		let verb=lo_trace_span(start:,count:space-start)
+		if not lo_trace_set(text:events,edit keys:verbs,key:verb,add:true): return false
+		let call=events.tail(start).take(space-start)
+		let boot=lo_trace_equal(a:call,b:b"boot")
+		if boot or lo_trace_equal(a:call,b:b"shutdown") or lo_trace_equal(a:call,b:b"delete"):
+			let device=lo_trace_span(start:space+1,count:end-space-1)
+			if not lo_trace_set(text:events,edit keys:devices,key:device,add:boot): return false
+			if as_u64(devices.len)>peak: peak=as_u64(devices.len)
+	if verbs.len>result.len-3: return false
+	if reserved and slots>peak: peak=slots
+	result[0]=0
+	if reserved or peak!=0: result[0]=1
+	result[1]=peak
+	result[2]=as_u64(verbs.len)
+	for k in 0..<verbs.len:
+		result[3+k]=verbs.at(k)
+	return true
+
+// The OS lends opaque path handles. A zero event starts with target,
+// 1 ends a directory, 2 and 3 offer a directory and a leaf respectively.
+// Word zero is the depth, word one the next handle for enumeration.
+// Return 0 done, 1 enumerate, 2 continue, 3 retain metadata, 4 grow.
+@export_abi
+pub fn lo_trace_directory(event,handle:u32, edit stack:Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if stack.len<2: return 4
+	if event==0:
+		stack[0]=0
+		stack[1]=handle
+		return 1
+	let n=stack[0]
+	if n>stack.len-2: return LO_TRACE_NONE
+	if event==1:
+		if n==0: return 0
+		stack[0]=n-1
+		stack[1]=stack[n+1]
+		return 1
+	if event==2:
+		if n==stack.len-2: return 4
+		stack[n+2]=handle
+		stack[0]=n+1
+		return 2
+	if event==3: return 3
+	return LO_TRACE_NONE

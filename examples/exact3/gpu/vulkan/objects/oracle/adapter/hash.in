@@ -1,0 +1,21 @@
+impl Hasher for FxHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for part in bytes.chunks(4096) {
+            let mut q = vec![self.0];
+            q.extend(part.iter().map(|&b| u64::from(b)));
+            assert_eq!(gv_objects_bridge::gv_objects_hash(&mut q).unwrap(), 0);
+            self.0 = q[0];
+        }
+    }
+    fn write_u32(&mut self, word: u32) {
+        self.write_u64(u64::from(word));
+    }
+    fn write_u64(&mut self, word: u64) {
+        let mut q = [self.0, word];
+        assert_eq!(gv_objects_bridge::gv_objects_hash(&mut q).unwrap(), 0);
+        self.0 = q[0];
+    }
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}

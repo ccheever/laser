@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+    "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb",
+    "scripts": "a2a8a2c70f56376928bb2e3698b975fa6d3ebd7eb7a80aa27fd5a02e9d4dfaa6",
+    "builder": "1b2835398efe56523212158011ab7e09c36cb831528244bc90d7418e030a8964",
+    "vectors": "37fb3ccbd5e0d80f0c53c66ab180a33691fbd5d8f0eeabd5b0c580870fcd88f5",
+    "source": "201324767ca6d861d71ed4046b92113e990396f8014c6026b21b15642c490c12",
+    "records": "c28e7f293491ad0cfaa7c4f810c2e882fa9bc8afa0d23facba18a4fc4423af70",
+    "module": "fab0fb9f495abb716833f55ce944145c3f3b2ca97d68bcaa2ae7946f1b5bbeac",
+    "client": "24dc67d4cd45f01e6fc8f2c962130c839820f500613f8f753d177a7d1d02c079"
+  },
+  "trials": "7afe78eebf906317330dbc9e90727705b9efcff263fea34bc873c7509942d7e8",
+  "result": {
+    "file": "linked/arc_ranges.lsrk",
+    "seeded": "40",
+    "refused": "40",
+    "timeout": "0",
+    "survived": "0",
+    "refused_after_new_tests": "0",
+    "equivalent": "0"
+  }
+}

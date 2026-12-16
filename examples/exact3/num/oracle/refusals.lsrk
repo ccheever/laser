@@ -66,7 +66,7 @@ pub fn test_num_segment_progress() -> bool:
 fn num_bad_format(bits: u64, mode: u32) -> bool:
 	var dst: FixedArray[u8, 64]=fixed_new()
 	let w=num_format(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0)
-	let d=num_debug(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0, pretty: false)
+	let d=num_debug(edit dst: dst.as_mut_slice(), bits:, mode:, frac: 0, flags: 0, width: 0, precision: 4294967295, align: 1, fill: 32)
 	return num_rejected(w:, end: 0, left: 64) and num_rejected(w: d, end: 0, left: 64)
 
 pub fn test_num_invalid_modes_and_size() -> bool:
@@ -198,3 +198,23 @@ pub fn test_num_plan_short_tail() -> bool:
 	var rows: FixedArray[NumAction, 1]=fixed_new()
 	let w=num_plan(template: b"{}", argc: 0, edit rows: rows.as_mut_slice())
 	return w.status==1 and w.needed==2 and w.end==0 and w.left==1
+
+pub fn test_num_debug_options() -> bool:
+	var buf: FixedArray[u8, 12]=fixed_new()
+	let bad=num_debug(edit dst: buf.as_mut_slice(), bits: 0, mode: 3, frac: 0, flags: 0, width: 0, precision: 0, align: 3, fill: 32)
+	if not num_rejected(w: bad, end: 0, left: 12): return false
+	let scalar=num_debug(edit dst: buf.as_mut_slice(), bits: 0, mode: 3, frac: 0, flags: 0, width: 0, precision: 0, align: 2, fill: 1114112)
+	if not num_rejected(w: scalar, end: 0, left: 12): return false
+	let at=num_debug(edit dst: buf.as_mut_slice(), bits: 4294967295, mode: 1, frac: 0, flags: 0, width: 0, precision: 0, align: 2, fill: 1114111)
+	if at.status!=1 or at.needed!=15 or at.left!=12 or at.end!=0: return false
+	let wide=num_debug(edit dst: buf.as_mut_slice(), bits: 0, mode: 3, frac: 18446744073709551615, flags: 0, width: 4294967295, precision: 0, align: 2, fill: 65536)
+	return wide.status==1 and wide.needed==34359738306 and wide.end==0 and wide.left==12
+
+pub fn test_num_debug_indent() -> bool:
+	var buf: FixedArray[u8, 5]=fixed_new()
+	let exact=num_debug_pad(edit dst: buf.as_mut_slice(), pos: 0, fill: 10, count: 1, flags: 4)
+	if exact!=5 or buf[0]!=10 or buf[4]!=32: return false
+	let short=num_debug_pad(edit dst: buf.as_mut_slice(), pos: 1, fill: 10, count: 1, flags: 4)
+	if short!=6 or buf[1]!=32: return false
+	let blank=num_debug_pad(edit dst: buf.as_mut_slice(), pos: 1, fill: 10, count: 1, flags: 0)
+	return blank==2 and buf[1]==10

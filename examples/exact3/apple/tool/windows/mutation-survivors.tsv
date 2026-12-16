@@ -1,0 +1,3 @@
+file	line	was	became	reason
+routes.lsrk	110	>	>=	Only the minimum positive normal binary64 has exponent field 1 and significand 2^52. Its shortest round trip 2.2250738585072014e-308 is above the exact value 2.225073858507201383...e-308. Narrowing only the lower endpoint cannot disqualify that answer or admit a shorter one. The Rust session vector exercises this exact value.
+region.lsrk	17	>=	>	With exactly eight bytes left only the bare --exact- prefix could match. Every supported local region needs a longer suffix, so the omitted final iteration always returns false.

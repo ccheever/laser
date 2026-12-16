@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 import tempfile
 from unittest.mock import patch
-from adapter.install import install
+from importlib import import_module
+installer=import_module("adapter.install")
 
 
 def key(base,case,archive,interface):
@@ -15,8 +16,8 @@ def key(base,case,archive,interface):
     (tree/"Cargo.lock").write_text('[[package]]\nname = "exact-session"\ndependencies = [\n]\n')
     (tree/"libsession.a").write_bytes(archive)
     (tree/"session.rs").write_text(interface)
-    with patch("adapter.install.overlays",return_value={}):
-        install(tree,tree)
+    with patch.object(installer,"overlays",return_value={}), patch.object(installer,"connect"):
+        installer.install(tree,tree)
     output=session/"ses_bindings"
     pkg=re.search(r'^name = "(ses_bindings_\w+)"$',(output/"Cargo.toml").read_text(),re.M)[1]
     assert (tree/"Cargo.lock").read_text().count('"'+pkg+'"')==2

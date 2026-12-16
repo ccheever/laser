@@ -1,0 +1,32 @@
+fn lo_inventory_link_case(root, target: Slice[u8], failed, error: bool, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	var expected=2*as_u64(want.len)
+	if error: expected+=1
+	if lo_inventory_resolve_link(root:,name:b"z",target:,failed:,edit dst:dst.as_mut_slice().take_mut(0))!=expected: return false
+	if lo_inventory_resolve_link(root:,name:b"z",target:,failed:,edit dst:dst.as_mut_slice().take_mut(want.len))!=expected: return false
+	return dst.as_slice().eq_at(0,want)
+
+pub fn test_lo_inventory_link_suffix() -> bool:
+	facets no_gc, fuel
+	if not lo_inventory_link_case(root:b"",target:b"/abc",failed:false,error:false,want:b"/abc"): return false
+	if not lo_inventory_link_case(root:b"/",target:b"/abc",failed:false,error:false,want:b"abc"): return false
+	if not lo_inventory_link_case(root:b"//",target:b"/",failed:false,error:false,want:b""): return false
+	if not lo_inventory_link_case(root:b"/a",target:b"/a",failed:false,error:false,want:b""): return false
+	if not lo_inventory_link_case(root:b"///.//.a/b/.",target:b"/.a/b/c",failed:false,error:false,want:b"c"): return false
+	if not lo_inventory_link_case(root:b"/a/./b",target:b"/a/b/c/d",failed:false,error:false,want:b"c/d"): return false
+	return lo_inventory_link_case(root:b"/\xff",target:b"/\xff/z",failed:false,error:false,want:b"z")
+
+pub fn test_lo_inventory_link_errors() -> bool:
+	facets no_gc, fuel
+	let escape=b"z: link escapes the repository"
+	if not lo_inventory_link_case(root:b".",target:b"/a",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/",target:b"",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/",target:b"a",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/a",target:b"/ab",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/ab",target:b"/a",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/a/b",target:b"/a",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/a/..",target:b"/a/bc",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/x",target:b"/y",failed:false,error:true,want:escape): return false
+	if not lo_inventory_link_case(root:b"/a",target:b"/a/\xff",failed:false,error:true,want:b"z: link target is not UTF-8"): return false
+	return lo_inventory_link_case(root:b"/a",target:b"denied",failed:true,error:true,want:b"z: resolve source link: denied")

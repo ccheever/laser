@@ -15,4 +15,4 @@ def audio(root):
     link=root/"libasound.so"
     if not link.exists(): link.symlink_to(path)
     (root/"alsa.pc").write_text(f"Name: alsa\nDescription: installed ALSA runtime\nVersion: {version}\nLibs: -L{root} -lasound\n")
-    os.environ["PKG_CONFIG_PATH"]=os.pathsep.join([str(root),os.getenv("PKG_CONFIG_PATH","")])
+    os.environ["PKG_CONFIG_PATH"]=os.pathsep.join(filter(None, [str(root), os.getenv("PKG_CONFIG_PATH")]))

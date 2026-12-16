@@ -9,8 +9,9 @@
   "rung3": {},
   "commands": [
     "rustc --version",
-    "cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events"
+    "env EVENT_VECTORS=$TMPDIR/normal.jsonl cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events",
+    "env EVENT_VECTORS=$TMPDIR/audit.jsonl EXACT_CONTROL_AUDIT=1 cargo test --offline --locked -p exact-static-web --lib -- --exact event_oracle::harvest_web_events"
   ],
-  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
+  "source_sha256": "b1e57c3fa34347bd01eadd6eb42f08f2a12c05e639b31a895cf610c4b089d2d3",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

@@ -1,0 +1,6 @@
+host layer lifecycle: passed
+window on a screen of Some(120) frames a second
+teardown first update after the stop: 200 cycles; threads back to the first cycle's 10 after 8.693917ms
+teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.304795459s
+teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.557051792s
+pacing: 0 failures

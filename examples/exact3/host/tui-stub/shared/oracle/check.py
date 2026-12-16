@@ -47,12 +47,9 @@ def mutate(file):
     stem=Path(file).stem
     d=project("mut-"+stem,jobs[selected])
     report=d/"mut.tsv"
-    command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B make.py && "$LASER" test main.lsrk'
-    report.unlink(missing_ok=True)
-    r=subprocess.run(["kmutate",Path(file).name,"--root",".","--run",command,"--out",report],cwd=d)
-    assert r.returncode in (0,1)
-    rows=list(csv.DictReader(report.open(),delimiter="\t"))
-    assert rows
+    import sweep
+    command = 'python3 -B make.py && "$LASER" test main.lsrk'
+    rows = sweep.run(d, Path(file).name, "main.lsrk", command, report)
     known=Path("shared/mutation-survivors.tsv")
     accepted=set()
     if known.exists():
@@ -89,4 +86,4 @@ for name,files in jobs.items():
     print(name,n)
 Path("shared/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 import rows
-rows.verify()
+rows.verify(incremental=True)

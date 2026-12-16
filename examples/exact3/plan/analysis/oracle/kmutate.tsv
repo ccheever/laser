@@ -448,7 +448,7 @@ reader.lsrk	158	1	q.pos==PA_FULL	true	refused	0	if q.pos==PA_FULL: return PA_FUL
 reader.lsrk	158	1	q.pos==PA_FULL	false	refused	0	if q.pos==PA_FULL: return PA_FULL
 reader.lsrk	160	1	pa_peek(s:, at: r.at)!=58	true	refused	0	if pa_peek(s:, at: r.at)!=58: return 15
 reader.lsrk	165	1	not pa_index_key(edit w:, text: d, key: d.tail(r.text).take(n), parent:, node:)	false	refused	0	if not pa_index_key(edit w:, text: d, key: d.tail(r.text).take(n), parent:, node:):
-reader.lsrk	179	1	>	>=	SURVIVED	0	if node>w.len or w.len-node<PA_NODE_WORDS: return PA_FULL
+reader.lsrk	179	1	>	>=	SURVIVED	7	if node>w.len or w.len-node<PA_NODE_WORDS: return PA_FULL
 reader.lsrk	179	1	node>w.len or w.len-node<PA_NODE_WORDS	false	refused	0	if node>w.len or w.len-node<PA_NODE_WORDS: return PA_FULL
 reader.lsrk	180	1	!=	==	refused	0	if parent!=0 and w[parent]==6:
 reader.lsrk	182	1	error!=0	false	refused	0	if error!=0: return error
@@ -464,11 +464,11 @@ row_deps.lsrk	5	1	d.len-pos<5	false	refused	0	if d.len-pos<5: return PA_FULL
 row_deps.lsrk	5	1	<	<=	refused	0	if d.len-pos<5: return PA_FULL
 row_deps.lsrk	5	1	d.len-pos<5	true	refused	0	if d.len-pos<5: return PA_FULL
 row_deps.lsrk	25	1	<	<=	refused	0	while i<n/2:
-row_deps.lsrk	27	1	<	<=	SURVIVED	0	if j+1<n and pa_input(d:, i: j)<pa_input(d:, i: j+1): j+=1
+row_deps.lsrk	27	1	<	<=	SURVIVED	4	if j+1<n and pa_input(d:, i: j)<pa_input(d:, i: j+1): j+=1
 row_deps.lsrk	28	1	pa_input(d:, i:)>=pa_input(d:, i: j)	false	refused	0	if pa_input(d:, i:)>=pa_input(d:, i: j): break
 row_deps.lsrk	39	1	<	<=	refused	0	for i in 1..<n:
 row_deps.lsrk	44	1	pa_input(d:, i: write-1)!=pa_input(d:, i:)	false	refused	0	if pa_input(d:, i: write-1)!=pa_input(d:, i:):
-row_deps.lsrk	45	1	write!=i	true	SURVIVED	1	if write!=i:
+row_deps.lsrk	45	1	write!=i	true	SURVIVED	4	if write!=i:
 row_deps.lsrk	51	1	(mask>>63)!=0	true	refused	0	if (mask>>63)!=0:
 row_deps.lsrk	74	1	next==0	false	refused	0	if next==0:
 row_deps.lsrk	81	1	==	!=	refused	0	if op==6: tag=0
@@ -493,7 +493,7 @@ row_deps.lsrk	126	1	or	and	refused	0	if kind==1 or kind==2: depth+=1
 row_deps.lsrk	131	1	d.len<9	true	refused	0	if d.len<9: return PA_FULL
 row_deps.lsrk	131	1	d.len<9	false	refused	0	if d.len<9: return PA_FULL
 row_deps.lsrk	141	1	depth==PA_FULL	false	refused	0	if depth==PA_FULL: continue
-row_deps.lsrk	144	1	s.read_u32_le(r+24)!=0	true	SURVIVED	1	if s.read_u32_le(r+24)!=0:
+row_deps.lsrk	144	1	s.read_u32_le(r+24)!=0	true	SURVIVED	4	if s.read_u32_le(r+24)!=0:
 row_deps.lsrk	148	1	<	<=	refused	0	for i in 0..<nodes:
 row_deps.lsrk	151	1	depth==PA_FULL	false	refused	0	if depth==PA_FULL: continue
 row_deps.lsrk	155	1	group==1	false	refused	0	if group==1:

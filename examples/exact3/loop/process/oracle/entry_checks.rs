@@ -94,6 +94,19 @@ fn lo_entry_witness() {
     if enabled("step_run") || enabled("lossy") || enabled("capture_text") {
         assert_eq!(capture_lossy(dir,&["sh","-c","printf '\\377'"],&[],None).unwrap(),"�");
     }
+    if enabled("step_run") || enabled("output_row") {
+        // The Output row of a failed command: K writes it, Rust only converts.
+        let failed=shell(dir,"printf x; exit 3",Instant::now()+Duration::from_secs(60)).unwrap();
+        assert_eq!((failed.success,failed.timed_out,failed.code,failed.log.as_str()),(false,false,Some(3),"x"));
+        let passed=shell(dir,"exit 0",Instant::now()+Duration::from_secs(60)).unwrap();
+        assert_eq!((passed.success,passed.timed_out,passed.code),(true,false,Some(0)));
+    }
+    if enabled("command_output") || enabled("output_row") {
+        let stopped=command_output(Err("budget-exceeded: no time".into())).unwrap();
+        assert_eq!((stopped.success,stopped.timed_out,stopped.code,stopped.log.as_str(),stopped.elapsed_ms,stopped.cpu_ms),
+                   (false,true,None,"budget-exceeded: no time",0,0));
+        assert_eq!(command_output(Err("interrupted".into())).err().as_deref(),Some("interrupted"));
+    }
     if enabled("step_reap") {
         let groups=tempfile::tempdir().unwrap();
         let mut child=Command::new("sleep").arg("300").process_group(0).spawn().unwrap();

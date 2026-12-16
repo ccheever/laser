@@ -128,17 +128,16 @@ fn check(
     flag: bool,
 ) -> Result<(), NotificationError> {
     use NotificationError::*;
+    let detail =
+        |code| String::from_utf8(bytes(|d| k::nt_message(code, b.as_bytes(), d).unwrap())).unwrap();
     Err(
         match k::nt_check(op, dead, a.as_bytes(), b.as_bytes(), x, y, flag).unwrap() {
             0 => return Ok(()),
             1 => Destroyed,
-            2 => InvalidChannel("channel requires non-empty id/name and importance 0..=5".into()),
-            3 => InvalidChannel(format!("unknown channel {b}")),
-            4 => InvalidTrigger("repeating delay trigger must be >= 60_000 ms".into()),
-            5 => InvalidTrigger("calendar trigger hour/minute out of range".into()),
+            code @ (2 | 3) => InvalidChannel(detail(code)),
+            code @ (4 | 5 | 8) => InvalidTrigger(detail(code)),
             6 => InvalidVapidKey,
             7 => NotSubscribed,
-            8 => InvalidTrigger("reminder id must be 1..=128 non-empty bytes".into()),
             _ => unreachable!(),
         },
     )

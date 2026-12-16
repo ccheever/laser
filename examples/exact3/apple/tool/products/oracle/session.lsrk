@@ -1,0 +1,45 @@
+fn at_products_worker_case(i: u32, expected: bool) -> bool:
+	facets no_gc, fuel
+	var flags: FixedArray[u8,33]=fixed_new()
+	if i<flags.len: flags[i]=1
+	return at_products_worker(enabled: i!=33, selected: i!=34, exclusions: flags.as_slice())==expected
+
+fn at_products_create_case(i: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	for trial in 0..<2:
+		let room=expected.len-trial
+		let n=at_products_create(resident: (i&1)!=0, selected: (i&2)!=0, companion: (i&4)!=0, styled: (i&8)!=0, scroll: (i&16)!=0, reports: (i&32)!=0, edit dst: dst.as_mut_slice().take_mut(room))
+		if trial==0:
+			if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+			dst[0]=0
+		else:
+			if n!=0-as_i64(expected.len) or dst[0]!=0: return false
+	return true
+
+fn at_products_header_case(i: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=at_products_declaration(resident: (i&1)!=0, selected: (i&2)!=0, origin: (i&4)!=0, worker: (i&16)!=0, styled: (i&8)!=0, create: b"dialog_create", edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_at_products_session_limits() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u8,32]=fixed_new()
+	var long: FixedArray[u8,34]=fixed_new()
+	if at_products_worker(enabled: true, selected: true, exclusions: long.as_slice()): return false
+	if at_products_worker(enabled: true, selected: true, exclusions: short.as_slice()): return false
+	return at_products_declaration(resident: false, selected: true, origin: false, worker: false, styled: false, create: b"\x80", edit dst: short.as_mut_slice())== -9223372036854775807
+
+pub fn test_at_products_capture_precedence() -> bool:
+	facets no_gc, fuel
+	for i in 0..<64:
+		let action=at_products_capture(origin: (i&1)!=0, styled: (i&2)!=0, scroll: (i&4)!=0, reports: (i&8)!=0, canvas: (i&16)!=0, reloadable: (i&32)!=0)
+		if (i&1)!=0 and ((i&2)==0 or (i&12)==0):
+			if action!=3: return false
+		else:
+			if (i&16)!=0:
+				if action!=0: return false
+			else:
+				if action!=2-(i>>5): return false
+	return true
