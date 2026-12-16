@@ -160,6 +160,9 @@ def check():
         "overflow weekday": ("(days+%4)%7", "(days%7+4)%7"),
         "prefix": ("changed and not prefix", "changed"),
         "shape growth": ("shape>rows[p+10]", "shape>=rows[p+10]"),
+        "unreserved tag clear": ("if rows[p+9]!=0:\n\t\t\t\tlet _=cp_clocks_emit", "if true:\n\t\t\t\tlet _=cp_clocks_emit"),
+        "lost reservation": ("if rows[p+9]!=0:\n\t\t\t\tlet _=cp_clocks_emit", "if false:\n\t\t\t\tlet _=cp_clocks_emit"),
+        "exact context buffer": ("+1>as_u64(text.len)", "+1>=as_u64(text.len)"),
         "tag loss": ("if rows[p+1]==0:", "if rows[p+1]!=0:"),
         "presence": ("rows[p+8]!=0", "rows[p+8]==0"),
     }
