@@ -1,67 +1,74 @@
 # Properties and text
 
-Run `./check.sh` here in the crate environment to rebuild,
-compare and write evidence.json. Use `./check.sh build` for
-the K-only production library. See [the ABI](NOTES.md) and
-[the file ledger](coverage.csv). All entries below use the
-`ks_pt_` prefix.
+Run `./check.sh` here in the pinned crate environment. It builds a
+focused library from the production join, compares stock and integrated
+Rust in private offline workspaces and writes [evidence.json](evidence.json).
+The native and Wasm builds use the same declaration set. The test binary
+also contains the recorded vectors and boundary probes.
 
-| Rust surface | K entry | Rust work still present |
+- `./check.sh build` needs no Rust source. It verifies and builds both targets.
+- `./check.sh imports` runs the sibling-module part of the gate alone. It records the results in [imports.json](imports.json).
+- `./check.sh bench` records raw paired release timings and peak RSS for
+  position fallback parsing and option labels in [baseline.json](baseline.json).
+- `./check.sh combined` invokes the parent gate with the group selected.
+  It also checks the other writers' ledgers. The parent invokes our
+  focused K replay through `KS_JOINED_CHECK=1` in its disposable checkout.
+- `python3 -B oracle/sweep.py props run` exercises one file with kmutate.
+  Use the stem of any module in [SOURCES.txt](SOURCES.txt). Inputs and
+  results stay under CARGO_TARGET_DIR. `python3 -B oracle/sweep.py record`
+  collects a full set after checking original digests and survivor reasons.
+
+See the [ledger](coverage.csv), [loan and publication rules](NOTES.md),
+[findings](research.md) and [lead's shared interfaces](../EXPORTS.md).
+The lead owns shared declarations, provider selection and the crate gate.
+The result here applies only to the ten assigned paths.
+
+## Public interface and ownership
+
+| Rust surface | K counterpart | Owner and boundary |
 |---|---|---|
-| PropList get, str, bool, contains, set, remove, heading, link | position, update, heading, link | PropValue variants, typed access, conversions and SmolStr storage. List construction, iteration, len, is_empty and clear. |
-| control_kind, default_control_size, is_option_node and option_label | control, size, option, label | Typed property reads, Choice and ControlKind carriers, lookup of the requested current metric and final string allocation |
-| Range of, sanitize and shown, Progress of and fraction | range, sanitize, progress, fraction | Carriers, numeric field access and raising the requested clamp panic |
-| text_maxlength and limit_text | maxlength, limit | Input type default, conversion to platform index and final borrow |
-| decorations Range::clamped, Edit::between and boundary, Decorations::resolve | clamp, edit, boundary, resolve | Span, Decorations and Resolved own the names, text and output vector |
-| Monospace::measure | measure | Default font, FromStyleRows from_style and from_rows, the TextStyle and Paragraph projection, TextRun and other schema carriers and scratch allocation |
-| TextDecorationLine, ScrollSnapType, ScrollSnapAlign and TouchAction | enum, name, flags | Published enums, SnapAlign, ALL slices, static packed spelling storage and test modules |
-| FontFeatures and FontVariations parse, check, get, css and from_axes where applicable | font, lookup, font_text, axes | Fixed typed arrays, returned borrows, feature error strings and public carriers |
+| PropValue Str, Bool, Int, Float and From for &str, String, bool, i64, f64 | KsPropValue, KsText, ks_pt_read_value, ks_pt_shared_capacity, ks_pt_string | K validates tags, preserves integer and float bits, selects inline storage through 23 bytes and writes UTF-8. Rust constructs the public SmolStr and owns its actual shared lifetime. |
+| PropValue kind, as_str, as_bool, as_int, as_float | ks_prop_value_kind, ks_prop_value_as_str, ks_prop_value_as_bool, ks_prop_value_as_int, ks_prop_value_as_float | K checks the typed read. Rust lends the actual string. ks_pt_retain and ks_pt_release exercise the K text owner separately. |
+| PropList new, len, is_empty, clear, iter | KsPropList, KsPropEntry, ks_prop_list_new, ks_pt_prefix, ks_prop_list_len, ks_prop_list_is_empty, ks_prop_list_clear, ks_prop_list_iter, ks_pt_entry | K controls the live prefix and iteration order. Const construction and payload storage remain Rust. |
+| PropList get, str, bool, contains, set, remove, heading, link | ks_pt_position, ks_pt_pool_write, ks_pt_update, ks_pt_heading, ks_pt_link and the typed reads | K selects every key and value slot, reuses holes and transfers displaced handles. The host lends Vec storage and converts between slots and typed references. |
+| ControlKind, control_kind, default_control_size, is_option_node | ks_control_control_kind, ks_control_default_control_size, ks_control_default_size, ks_control_metric_lookup, ks_control_is_option_node | K classifies nodes and reads the schema metrics through box_controls. The host supplies the active column and property loans. |
+| Choice and option_label | KsChoice, ks_control_choice_copy, ks_control_option_label | K preflights and copies both strings, preserving view and disabled. K collapses HTML whitespace. Rust provides public String storage. |
+| control Range of, sanitize, shown and Progress of, fraction | KsRange, KsProgress, ks_range_of, ks_pt_sanitize, ks_progress_of, ks_pt_fraction | K selects numeric defaults, clamps and rounds. Rust raises the invalid-bounds panic K requests. |
+| text_maxlength, limit_text | ks_control_text_maxlength, ks_control_limit_text, KsSpan | K counts UTF-16 units. The host supplies the platform limit and lends the exact returned UTF-8 range. |
+| decorations Range clamped, Edit between, boundary | KsDecorationsRange, KsSpanEdit, ks_pt_clamp, ks_pt_edit, ks_pt_boundary | K compares scalar prefixes and suffixes, then moves UTF-16 boundaries. |
+| Span, Decorations resolve, Resolved | KsDecorationSpan, KsDecorations, KsResolved, ks_decorations_reconcile, ks_decorations_resolve, ks_pt_copy_text | K selects survivors, order, original name indices and provisional state. The app owns the original record. The result receives independent names through caller-supplied output storage. |
+| FromStyleRows from_style and from_rows for TextStyle and Paragraph | KsTextRows, KsParagraphRows, KsPropertySnapshot, KsRowValue, KsLineHeight, ks_from_style_rows_request, ks_from_style_rows_take, ks_from_style_rows_finish | K creates snapshots, calls ks_mono_from_style_rows and ks_style_props_row_projection through the shared selector, copies inherited font lists and calls ks_mono_resolve_rows. Rust invokes the consumer's FnOnce closure and converts schema values. |
+| Monospace default and measure | KsMonospace, ks_monospace_new, ks_pt_default_font, ks_pt_run_offsets, ks_monospace_run, ks_pt_measure | K owns checked run offsets, whitespace, word splitting, wrapping, clamping, inline boxes, trimming and metrics. Rust supplies run loans and scratch. |
+| AxisOffer, FontEdges, InlineBox, InlineEdges, Markup, MarkupAtoms, Paragraph, SymbolRequest, TextEdges, TextMetrics, TextRun, TextStyle | Borrowed schema data in the text and paragraph projections, KsSpan run table, sc_ascent and sc_trimmed | These schema reexports retain their public types. The caller holds backing text, markup and symbols. |
+| FontFeatures and FontVariations | ks_pt_font, ks_pt_font_error, ks_pt_font_view, ks_pt_lookup, ks_pt_font_text, ks_pt_axes | The shared schema provider owns parsing, diagnostics, fixed pair limits, lookup, serialization and axis construction. The host lends the typed prefix and static diagnostic string. |
+| SnapAlign and tests of ScrollSnapType, ScrollSnapAlign, TextDecorationLine and TouchAction | ks_pt_enum, ks_pt_name, ks_pt_flags, sc_axes, sc_mandatory, sc_along, sc_pans, sc_pinch | K selects spellings, axes and flags. Rust retains the typed enum, ALL slices and test registration. The five-line decoration module only imports tests. |
 
-The raw bindings take ordinary scalar and slice arguments. The
-generated comparison shares the bridge and packer used by the
-integrated build, while stock answers come from the original
-methods. It records positive and negative outcomes per entry.
-For numeric and text functions with no parse failure this means
-the two sides of a branch, such as a positive displayed value,
-a stepped range, an edit, a baseline or a nonempty label.
+## Evidence boundaries
 
-All non-NaN results compare by bits, including the sign of
-zero. Generated arithmetic compares NaNs by class. The reference
-uses libm 0.2.16 for round and floor, with a separate count of
-differences from native platform operations. The map comparison
-uses a second stream with the same seed. At every step it checks
-the previous payload, the key order and every live value. These
-state transitions do not inflate the grammar entry count.
+The fixed example captures Rust results, including the inherited row
+request, masks and resulting image. The generated comparison uses a
+seeded grammar and an independent map stream. At every update it compares
+the displaced value, live order and payloads. Numeric results compare by
+bits except generated NaNs, which compare by class. A rustc -O probe and
+four real line measurements exercise mixed signed zeros. Reference math
+uses libm 0.2.16 and records differences from the platform separately.
 
-The adapter uses 35 added lines in the four style source
-modules, one module declaration, 59 added in schema source
-and 13 in its private build script. The shared bridge takes
-185 Rust lines and the packer 52. The example, reference and
-generator take 1,083 lines plus a 33-line math observer.
-These counts exclude the generated bindings. No adapter or
-oracle lines are counted as ported source.
+The binding audit runs the example once with tracing and once per binding
+with its K call skipped. It requires a different result or failed process
+for each. Unit-suite traces are separate. The fault harness runs isolated
+renamed variants in batches, retaining an unmodified positive control.
+Each batch must return a complete three-arm report with exactly the
+expected failing tests. The sampled sweeps have a separate digest ledger.
+A changed dependency can make an old sample historical even when its
+target file has not changed.
 
-## Interface for the remaining work
+## Scaffolding
 
-The short ABI names in the first table are the existing scalar bindings.
-The following additions use the shared declarations in ../types.lsrk and
-the provider in ../shared/linked/mono.lsrk. The ABI borrows for one call.
-
-| Rust item | K counterpart and owner |
-|---|---|
-| PropValue::{Str, Bool, Int, Float}, From<&str>, From<String>, From<bool>, From<i64>, From<f64> | KsPropValue and ks_prop_value_* constructors. The property owner holds string bytes and immutable long text references. |
-| PropValue::{kind, as_str, as_bool, as_int, as_float} | ks_prop_value_kind and ks_prop_value_as_* check the tag before the caller borrows or reads the payload. |
-| PropList::{new, len, is_empty, iter, clear} | KsPropList and ks_prop_list_* manage the published prefix and retirement. The Rust interface requires references to Rust enum values. |
-| ControlKind, Choice, Range, Progress | Schema tag, KsChoice, KsRange and KsProgress. The caller holds choice strings and supplies current metrics. The control call owns default selection and numeric resolution. |
-| decorations::{Range, Span, Edit, Decorations, Resolved} | KsDecorationsRange, KsDecorationSpan, KsSpanEdit, KsDecorations and KsResolved. ks_decorations_resolve publishes compacted spans and copied names independently of the app record. |
-| FromStyleRows::{from_style, from_rows} for TextStyle and Paragraph | ks_from_style_rows_* builds the request, projects the selected fields into an independent snapshot and resolves line height and alignment after the last callback. Rust transports the closure and result types. |
-| Monospace::{default, measure} | KsMonospace, ks_monospace_new and ks_pt_measure. The call owns line state and borrows run and glyph storage. |
-| AxisOffer, FontEdges, InlineBox, InlineEdges, Markup, MarkupAtoms, Paragraph, SymbolRequest, TextEdges, TextMetrics, TextRun, TextStyle | Borrowed schema data. Only measurement and projection use these reexports here. The caller retains runs, markup and symbols. |
-| FontFeatures, FontVariations, SnapAlign | Schema pair storage and SC_FEATURE_MAX, SC_FEATURE_LIMIT, SC_AXIS_MAX, sc_font_error and sc_along. K owns the live prefix and diagnostics. The public Rust types transport typed values and borrows. |
-| style/decoration.rs | Test module registration only. The oracle includes its two-keyword and rejection cases. |
-
-The timing workload for this group is option-label collapse over empty,
-single-word, ASCII whitespace, vertical-tab and multilingual inputs.
-Compare every output, warm both builds, rotate stock, integrated and
-stock control, and report raw paired time and peak process RSS. Use
-the median paired percentage only to describe this run.
+The disposable overlay adds 333 Rust lines across style, schema and the
+private build script, including the inlined choice, field, projection and
+value forwards. The bridge and packer add 227 and 53 lines. The stock
+example, reference helpers, grammar, math observer, label benchmark and
+signed-zero probe use 876, 144, 420, 33, 26 and 9 Rust lines respectively.
+The fixed example also uses the 40-line field packer. The Python overlay
+installer takes 172 lines. Generated bindings, test harnesses and adapters
+carry no source coverage.
