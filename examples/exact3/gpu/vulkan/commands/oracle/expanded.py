@@ -14,7 +14,13 @@ def stage(crate):
     run=take("encode.rs","    fn write_run(","fn copy(")
     run=run[:run.index("            #[cfg(test)]")]+run[run.index("            for (k, piece)"): ]
     (src/"upload_body.rs").write_text(take("encode.rs","const COPY_REGIONS","pub(super) struct Recording")+"impl Recorder {\n"+run)
-    mods=["use render::model;\n"]
+    (src/"borrowed_body.rs").write_text(take("ffi/borrowed.rs","pub(crate) struct Target","impl Target {")+
+        take("ffi/borrowed/tests.rs","fn source()","#[test]"))
+    (src/"native_calls.rs").write_text(take("ffi/encode.rs","impl Encoder {","    pub fn viewport")+
+        take("ffi/encode.rs","    pub fn bind_vertex")+
+        take("ffi/copies.rs","impl Encoder {","    pub fn draw(")+"}\n"+take("ffi/copies.rs","fn region2"))
+    (src/"encoder_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","#[test]"))
+    mods=["use render::model; mod trace { pub use super::native::Seed; }\n"]
     for p in sorted(Path("oracle").glob("*.in")):
         (src/f"gv_{p.stem}.rs").write_text(p.read_text())
         mods.append(f'#[path="../src/gv_{p.stem}.rs"] mod {p.stem};\n')

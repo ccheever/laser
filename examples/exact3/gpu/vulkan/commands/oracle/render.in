@@ -13,6 +13,7 @@ mod resources {
     pub struct Group { pub set:vk::DescriptorSet }
 }
 pub mod model {
+    pub fn index(_:ash::vk::IndexType) {}
     pub fn sampling<'a>(_:impl Iterator<Item=&'a super::resources::Group>) {}
 }
 struct Raw<T> { raw:T }

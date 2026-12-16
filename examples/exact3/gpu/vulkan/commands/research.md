@@ -51,3 +51,19 @@ the two MiB split. A K test supplies 257 disjoint regions. The Rust oracle
 uses the shipping run size with the test-only LongCopy injection removed.
 A mutated empty-write check prompted a case with an out-of-range empty
 span. The actual mapped staging bytes still belong to the access provider.
+
+## Encoder and queue effects
+
+The pool oracle now runs Context::begin with both modes, fresh and
+recycled loans and an injected failure at each fallible call. The native
+sink receives actual ash structures. The loader comparison observes
+legacy, core and extension decisions and selected arguments. It cannot
+establish pointer lifetime, struct padding or valid device objects.
+An equivalent mutation exposed duplicate handling of the render path.
+The implementation now shares the loader choice with copies.
+
+Borrowed submission compares the original methods against synthetic
+queue answers. Refusal bytes, unchanged serial, error precedence, empty
+drain and a stalled oldest flight are observable. The queue retains its
+own error text. K writes the retirement prefix and the host formats the
+native Debug suffix. A surviving mutation required an exactly sized text loan.

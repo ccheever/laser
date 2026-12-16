@@ -3,10 +3,10 @@ gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk classify.lsrk upload.ls
 gpu/vulkan/src/render.rs,441,src,partial,2,commands.lsrk render.lsrk,K owns RenderState transitions and ordered calls. Attachment setup and access collection remain Rust.
 gpu/vulkan/src/compute.rs,129,src,complete,2,compute.lsrk,K owns pass progress and binding maps plus ordered access and dispatch requests. Caller supplies admitted resources and executes effects.
 gpu/vulkan/src/ffi/compute.rs,68,src,complete,2,compute.lsrk,K selects compute binding and dispatch arguments and publishes or reclaims pipeline results. Host owns raw Vulkan dispatch.
-gpu/vulkan/src/ffi/commands.rs,249,src,partial,2,pool.lsrk,K owns both four-entry caches and overflow releases. Native begin and rollback still Rust.
-gpu/vulkan/src/ffi/copies.rs,241,src,partial,2,render.lsrk,Direct and indirect draw arguments compared at the native call. Copies remain Rust.
-gpu/vulkan/src/ffi/encode.rs,194,src,untouched,0,,Command buffer and barrier submission require native handles.
-gpu/vulkan/src/ffi/borrowed.rs,131,src,partial,2,commands.lsrk,K checks the single shared presentation condition. Rust still owns diagnostic text and image submission.
+gpu/vulkan/src/ffi/commands.rs,249,src,partial,2,pool.lsrk encoder.lsrk,Both caches and begin lifecycle including reset and failed allocation rollback. Queue still stores the live loan and pairs. Driver issues requests.
+gpu/vulkan/src/ffi/copies.rs,241,src,partial,2,native.lsrk render.lsrk upload.lsrk,K chooses native loaders and layouts and lowers draws and buffer batches. Image region materialization remains Rust.
+gpu/vulkan/src/ffi/encode.rs,194,src,partial,2,native.lsrk render.lsrk,"K selects clear, barrier, vertex/index binding, render paths and draw state. Raw Vulkan dispatch and barrier arrays stay with host."
+gpu/vulkan/src/ffi/borrowed.rs,131,src,partial,2,borrowed.lsrk commands.lsrk,"K owns validation, diagnostics and progress across run, live, wait, reap. Host retains live queue, attachment and view."
 gpu/vulkan/src/ffi/borrowed/tests.rs,190,test,untouched,0,,Original source frame and target edits replayed. Both ignored pixel tests lack a Vulkan driver.
 gpu/vulkan/tests/support/draw_states.rs,453,test,untouched,0,,Valid changes and launch passes plus all invalid prefixes reach K. Admission of the final invalid draws and pixel checks are outside this comparison.
 gpu/vulkan/tests/support/tests.rs,139,test,untouched,0,,Integrated device cases require a live queue and registration.

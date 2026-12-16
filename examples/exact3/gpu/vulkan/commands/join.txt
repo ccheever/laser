@@ -4,3 +4,6 @@ render.lsrk
 compute.lsrk
 classify.lsrk
 upload.lsrk
+native.lsrk
+borrowed.lsrk
+encoder.lsrk

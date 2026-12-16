@@ -1,0 +1,101 @@
+use ash::vk::{self,Handle as _};
+use std::{cell::{Cell,RefCell},rc::Rc};
+type Result<T>=std::result::Result<T,vk::Result>;
+enum Point {AllocateCommand,Begin}
+struct Sink {
+    trace:RefCell<Vec<[u64;4]>>,
+    count:Cell<u64>,
+    failure:u64
+}
+impl Sink {
+    fn record(&self,op:u64,target:u64,arg:u64)->Result<()> {
+        self.trace.borrow_mut().push([op,target,arg,self.count.get()]);
+        if op==self.failure {Err(vk::Result::ERROR_DEVICE_LOST)} else {Ok(())}
+    }
+    fn create_command_pool(&self,info:&vk::CommandPoolCreateInfo,_:Option<()>)->Result<vk::CommandPool>{
+        self.record(1794,info.queue_family_index as u64,info.flags.as_raw() as u64)?;
+        Ok(vk::CommandPool::from_raw(1<<50))
+    }
+    fn allocate_command_buffers(&self,info:&vk::CommandBufferAllocateInfo)->Result<Vec<vk::CommandBuffer>>{
+        assert_eq!(info.level,vk::CommandBufferLevel::PRIMARY);
+        self.record(1795,info.command_pool.as_raw(),info.command_buffer_count as u64)?;
+        Ok(vec![vk::CommandBuffer::from_raw(1<<52)])
+    }
+    fn destroy_command_pool(&self,p:vk::CommandPool,_:Option<()>) { self.record(1800,p.as_raw(),0).unwrap(); }
+    fn free_command_buffers(&self,_:vk::CommandPool,_:&[vk::CommandBuffer]){unreachable!()}
+    fn reset_command_pool(&self,p:vk::CommandPool,f:vk::CommandPoolResetFlags)->Result<()> {
+        self.record(1796,p.as_raw(),f.as_raw() as u64)
+    }
+    fn reset_command_buffer(&self,c:vk::CommandBuffer,f:vk::CommandBufferResetFlags)->Result<()> {
+        self.record(1797,c.as_raw(),f.as_raw() as u64)
+    }
+    fn begin_command_buffer(&self,c:vk::CommandBuffer,i:&vk::CommandBufferBeginInfo)->Result<()> {
+        self.record(1799,c.as_raw(),i.flags.as_raw() as u64)
+    }
+}
+struct Context{raw:Sink,commands:RefCell<original::SharedPool>,family:u32}
+impl Context{
+    fn count(&self,held:bool){self.raw.count.set(held as u64)}
+    fn inject(&self,p:Point)->Result<()> {
+        self.raw.record(match p{Point::AllocateCommand=>1793,Point::Begin=>1798},0,0)
+    }
+}
+trait Mode {type PoolCache:original::PoolCache;const PACED:bool;}
+struct Plain;
+struct Paced;
+impl Mode for Plain {type PoolCache=();const PACED:bool=false;}
+impl Mode for Paced {type PoolCache=original::DedicatedPools;const PACED:bool=true;}
+mod original {
+    use super::*;
+    use std::mem::size_of;
+    macro_rules! native {($($x:tt)*)=>{}}
+    include!("encoder_body.rs");
+}
+fn cases<M:Mode>() {
+    use original::PoolCache;
+    for recycled in [false,true] {
+        let path=match (M::PACED,recycled){
+            (_,false) if M::PACED=>vec![0,1793,1794,1795,1798,1799],
+            (_,false)=>vec![0,1793,1795,1798,1799],
+            (true,true)=>vec![0,1793,1796,1798,1799],
+            _=>vec![0,1793,1797,1798,1799],
+        };
+        for failure in path {
+            let raw=Sink{trace:Default::default(),count:Default::default(),failure};
+            let shared=vk::CommandPool::from_raw(u64::MAX);
+            let cx=Rc::new(Context{raw,commands:RefCell::new(original::SharedPool::new(shared)),family:23});
+            let cache=M::PoolCache::default();
+            let pool=if M::PACED {1<<50}else{u64::MAX};
+            if recycled {
+                let owner=cache.hold(vk::CommandPool::from_raw(pool));
+                assert!(M::PoolCache::recycle(&owner,&cx.commands,vk::CommandBuffer::from_raw(1<<52)).is_none());
+            }
+            let result=cx.begin::<M>(&cache);
+            let mut q=[M::PACED as u64,recycled as u64,17,1<<48,0,0,0,0,23,pool,1<<52,0,0,0,0];
+            for &event in cx.raw.trace.borrow().iter(){
+                let mut out=q;
+                out[3]+=1;
+                out[4]=event[0];
+                out[11..].copy_from_slice(&event);
+                compare!(gv_commands_encoder,q,out,1);
+                q=out;
+                q[5]=q[2];q[6]=q[3];q[7]=(event[0]==failure) as u64;
+            }
+            let mut out=q;
+            out[4]=1;
+            out[11..].fill(0);
+            let status=if result.is_err(){
+                if failure!=1793 && cache.take(&cx.commands).is_some(){out[14]=2;}
+                2
+            } else {
+                out[14]=cx.raw.count.get();
+                0
+            };
+            compare!(gv_commands_encoder,q,out,status);
+            drop(result);
+            assert_eq!(cx.raw.count.get(),0);
+        }
+    }
+}
+#[test]
+fn command_buffers(){cases::<Plain>();cases::<Paced>();}
