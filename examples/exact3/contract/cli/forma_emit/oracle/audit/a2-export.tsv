@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+export.lsrk	9	1	and	or	refused	10	if s.len>0 and s[0]==47: last=1
+export.lsrk	10	1	false	true	refused	17	var found=false
+export.lsrk	16	1	and	or	refused	16	while at<s.len and s[at]!=47:
+export.lsrk	16	1	at<s.len and s[at]!=47	false	refused	177	while at<s.len and s[at]!=47:
+export.lsrk	16	1	!=	==	refused	177	while at<s.len and s[at]!=47:
+export.lsrk	18	1	start>0 and at-start==1 and s[start]==46	true	refused	15	if start>0 and at-start==1 and s[start]==46: continue
+export.lsrk	18	1	start>0 and at-start==1 and s[start]==46	false	refused	19	if start>0 and at-start==1 and s[start]==46: continue
+export.lsrk	18	1	and	or	refused	25	if start>0 and at-start==1 and s[start]==46: continue
+export.lsrk	23	1	not	(removed)	refused	12	if not found:
+export.lsrk	27	1	>	>=	refused	17	if parent>0 and s[parent-1]!=47:
+export.lsrk	33	1	==	!=	refused	12	if s.len==0: return -2
+export.lsrk	34	1	<	<=	refused	0	for i in 0..<s.len:
+export.lsrk	36	1	not	(removed)	refused	10	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	36	1	<=	<	refused	24	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	36	1	<=	<	refused	13	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	36	1	and	or	refused	14	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	36	1	not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102))	true	refused	17	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	36	1	or	and	refused	19	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	44	1	bytes>left or left>0x7fffffffffffffff	false	refused	18	if bytes>left or left>0x7fffffffffffffff: return -1
+export.lsrk	44	1	>	>=	refused	18	if bytes>left or left>0x7fffffffffffffff: return -1
+export.lsrk	68	1	root<n/2	false	refused	24	while root<n/2:
+export.lsrk	70	1	child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child))	false	refused	13	if child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child)):
+export.lsrk	70	1	child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child))	true	refused	19	if child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child)):
+export.lsrk	70	1	and	or	refused	14	if child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child)):
+export.lsrk	70	1	<	<=	refused	16	if child+1<n and cli_fe_older(s:, a: heap.at(child+1), b: heap.at(child)):
+export.lsrk	81	1	<	<=	SURVIVED	65	if s.len<12: return -2
+export.lsrk	81	1	s.len<12	true	refused	17	if s.len<12: return -2
+export.lsrk	83	1	>	>=	SURVIVED	51	if n>(s.len-12)/4: return -2
+export.lsrk	83	1	n>(s.len-12)/4	false	SURVIVED	45	if n>(s.len-12)/4: return -2
+export.lsrk	88	1	or	and	refused	14	if end<at or end>s.len or end-at<12: return -2
+export.lsrk	88	1	or	and	refused	16	if end<at or end>s.len or end-at<12: return -2
+export.lsrk	88	1	<	<=	refused	17	if end<at or end>s.len or end-at<12: return -2
+export.lsrk	89	1	end-at>17 and s.eq_at(end-5,b".json")	true	refused	14	if end-at>17 and s.eq_at(end-5,b".json"):
+export.lsrk	89	1	end-at>17 and s.eq_at(end-5,b".json")	false	refused	16	if end-at>17 and s.eq_at(end-5,b".json"):
+export.lsrk	93	1	at!=s.len	true	refused	17	if at!=s.len: return -2
+export.lsrk	95	1	<	<=	refused	0	for j in 0..<half:
+export.lsrk	97	1	<	<=	refused	0	for j in 0..<used:
+export.lsrk	110	1	count<0	true	refused	11	if count<0: return count
+export.lsrk	111	1	>	>=	refused	14	if sorted.len>ids.len: return -1
+export.lsrk	111	1	sorted.len>ids.len	false	refused	15	if sorted.len>ids.len: return -1

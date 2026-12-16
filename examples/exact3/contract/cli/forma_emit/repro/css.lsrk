@@ -1,2 +1,2 @@
-// admission_with_overlay needs the app compiler from ../driver.
-from "provider.lsrk" import cli_compile_path_all_in
+// cli_compile_path_all_in constructs a call. Its warned producer is outstanding.
+from "provider.lsrk" import cli_compile_path_warned_in

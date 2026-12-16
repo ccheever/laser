@@ -7,7 +7,13 @@ order, selection, overflow and accumulation. Stage source_steps with
 shared/oracle/stage_sources.py before importing shared/import_sources.lsrk.
 sources.lsrk supplies the selector to the helper. Join sort.lsrk directly.
 The walk calls cli_import_begin, cli_import_entry and cli_import_supply.
-cli_fe_sources sorts the final packet including ties by contents.
+cli_fe_sources sorts bounded packets including ties by contents.
+For large fields cli_fe_part validates scalar-aligned input windows
+and cli_fe_order selects the merge permutation in 64-bit offsets.
+The original String stays in the transport. For large baseline listings
+the host sends pages of at most 4,096 OS entries to cli_kept. The same
+merge in descending order compares biased timestamps then raw names.
+cli_fe_prune applies the pin and retention limit after global ordering.
 
 The host still needs path handles, metadata including file-link targets,
 an iterator retained across reads, next-entry and UTF-8 read completions,
@@ -15,15 +21,20 @@ lossy relative path conversion and original OS errors. No arena pointer
 survives a call. The current ABI reconstructs prior rows for file events.
 For large inputs please expose an entry method with the existing source
 count and a supply method that appends to a fresh segment, or supply a
-persistent K-owned walk with an effect continuation. The current packet
-requires name and text bytes plus the index to fit u32. A segmented byte
-store is needed beyond that limit. The full command also needs checked
+persistent K-owned walk with an effect continuation. Only normalized OS paths, offsets and
+inline bodies of at most 64 KiB belong to the walk packet now. The full command also needs checked
 DTCG and other importer results, the isolated worker, baseline recognition
 and JSON request and response handling.
 
 ### CSS admission and session::with_cx
 
-At aa4e82d684 the CSS path imports CliCssAdmission from
+At 31a620780c driver/compile.lsrk defines cli_compile_path and
+cli_compile_path_all_in. Both construct CliCompileCall requests.
+The producer bodies cli_compile_file_once and cli_compile_path_warned_in
+listed by driver/NOTES.md are still unavailable. Please connect them
+before using this path for checked designs or for icon fixtures.
+
+The CSS path imports CliCssAdmission from
 shared/css_admission.lsrk. The app row flows to cli_css_admit after
 folding. The host probes is_file only on the M request. cli_css_file
 returns that result, cli_css_dispatch stages a design only for the
