@@ -7,6 +7,40 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Checked producer handoff
+
+For components.rs, providers.lsrk takes a list-preserving preorder loan
+of the original component. It uses cl_view_find and cl_view_next with
+the component child of cl_walk_open, cl_locals_find and nested checked
+regions. The Each list sees its outer frame and its key sees the body
+frame, including for an empty body. Name-only analysis has a private
+root with a single Unknown type loan. The syntax producer still lends
+scoped_operands, scoped_child_lists and attribute_values. The frame
+stack here is for the read projection. Entry must supply persistent
+checked component bindings and the builder's complete generation to
+lower the bodies. The shared records do not implement selective
+expansion, declaration installation or transaction publication.
+
+The message store preserves the original Rust Span by ordinal across
+diagnostic formatting. Rust keeps expression_id crate-private. The
+original Span loan must stay live until syntax supplies the source
+occurrence. documents.lsrk reads both full published CsAstLease files
+and isolated expression or attribute fragments. The live adapter has
+typed Rust objects, with no public six-buffer document export for
+arbitrary expanded expressions. It supplies actual leaf fragments and
+retains the foreign traversal for composite syntax. The full-file path
+runs against the lead's original duplicate-attribute fixture.
+
+checked_types.lsrk canonicalizes nested types and queries
+cl_facts_coercion for the compiled value and the checked argument.
+Each check borrows one scoped result and the two producer identities.
+Both valid carrier codes retain the original component body as in
+the pinned builder. A shared lease with every inference, action
+signature, origin and builder assignment still needs the checked
+producer. The earlier aggregate issue involving controls was
+addressed in the parent manifest at 03cc742837.
+
+
 ### Published services
 
 For components.rs, visits.lsrk imports ClOccurrence and ClExpansionOwner.

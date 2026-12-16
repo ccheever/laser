@@ -5,6 +5,19 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
+    if name in ('providers','scope_reads','families','documents','checked_types'):
+        from seams import providers
+        path=group/(name+'.lsrk')
+        from cli import reachable
+        import re
+        code=providers(parent,[path],True)+join.joined(path)+'\n'+(root/path.name).read_text()
+        if name=='documents':
+            from seams import document_fixture
+            code=code.replace('// FILE_FIXTURE',document_fixture(parent))
+        cases=re.findall(r'pub fn (test_cl_components_\w+)\(',code)
+        assert cases
+        (group/'fault.lsrk').write_text(reachable(code,cases))
+        return subprocess.call([os.environ['LASER'],'test','fault.lsrk'],cwd=group)
     if name in ('visits','thunks','class_rows','subjects'):
         from seams import imports
         path=group/(name+'.lsrk')

@@ -103,8 +103,12 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows'):
-            text+='\n'+(root/(name+'.lsrk')).read_text()
+        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows','providers','documents','checked_types'):
+            part=(root/(name+'.lsrk')).read_text()
+            if name=='documents':
+                from seams import document_fixture
+                part=part.replace('// FILE_FIXTURE',document_fixture(parent))
+            text+='\n'+part
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
             text+=f'\npub fn test_cl_components_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -119,9 +123,9 @@ def main(mode):
     compiler=digest(Path(shutil.which(laser)).read_bytes())
     body='\n'.join(join.joined(group/f) for f in (group/'sources.txt').read_text().split())
     from folds import dependency
-    from seams import imports
+    from seams import imports,providers
     paths=[group/f for f in (group/'sources.txt').read_text().split()]
-    source=imports(parent,work,paths)+join.import_records(dependency(parent,join)+'\n'+body)
+    source=imports(parent,work,paths)+join.import_records(dependency(parent,join)+'\n'+providers(parent,paths)+body)
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     (work/'components.lsrk').write_text(source)
     native=['build','components.lsrk','--release','--lean','--static-lib','libcomponents.a','--emit-abi','abi']
@@ -187,7 +191,7 @@ def main(mode):
         pin='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039'
         latest='3214567e49a7c269f30b969994aa3e2fde1541a2'
         if file in ('thunks.lsrk','visits.lsrk','subjects.lsrk'): pin=[pin,latest]
-        if file=='class_rows.lsrk': pin=latest
+        if file in ('class_rows.lsrk','providers.lsrk','scope_reads.lsrk','families.lsrk','documents.lsrk','checked_types.lsrk'): pin=latest
         broad[file]=dict(pin=pin,
             source_sha256=digest((group/file).read_bytes()),table_sha256=digest(table.read_bytes()),
             tried=sum(results.values()),refused=results['refused'],equivalent=results['SURVIVED'])

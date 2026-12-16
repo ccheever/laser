@@ -15,6 +15,7 @@ def install(lower):
     code=replace(code,'fn display_only(', 'fn expr_reads', (here/'display.rs').read_text())
     code=code.replace('fn component_reads(component: &Component) -> (BTreeSet<&str>, Vec<usize>)','fn initial_reads(component:&Component)->BTreeSet<&str>')
     code=replace(code,'    let order = derive_order(', '\n}', '    names')
+    code=replace(code,"    fn view<'a>(nodes:", "    crate::components_frames::extra_framed_reads", "    let (_,mut names)=view_projection(component,true);\n")
     code=replace(code,'fn derive_depth(', '/// Whether an element', '')
     code=replace(code,'/// Whether an element', 'pub(crate) struct Prepared', (here.parent/'contexts.rs').read_text()+(here/'contexts.rs').read_text())
     code=replace(code,"fn derive_order<","impl<'a> Lowerer", (here/'occurrences.rs').read_text()+(here/'raw_derives.rs').read_text()+(here/'derives.rs').read_text())
@@ -23,7 +24,14 @@ def install(lower):
     from .preparation import admission
     from .directory import install_directory
     code=install_directory(code,replace)
-    p.write_text(code+'\n'+(here.parent/'view.rs').read_text()+admission(replace))
+    view=(here.parent/'view.rs').read_text().replace('Node::walk(&c.view)','crate::components::view_projection(c,false).0')
+    view=replace(view,'                    let ident=', '                    rows.extend([6,',"""
+                    let flags=crate::components::document_value(&a.value,Some(a)).map_or_else(
+                        ||u32::from(a.value.walk().any(|e|matches!(e,Expr::Ident(id,_) if id==contract_syntax::EXACT_RM_RESOURCE))),
+                        |(flags,_)|flags);
+                    let handler=contract_analyze::is_handler(&a.name,&a.value);
+""").replace('u32::from(ident)+2*u32::from(handler)+4*u32::from(auto)','flags+2*u32::from(handler)')
+    p.write_text(code+'\n'+view+admission(replace)+(here/'forest.rs').read_text()+(here/'checked.rs').read_text())
     p=lower/'components_frames.rs'
     code=replace(p.read_text(),'pub(crate) fn reachable_component_use_counts','/// Link each selectively','')
     code=replace(code,'pub(crate) fn prune_nested_dag','/// Resolve an action',(here/'graph.rs').read_text())
@@ -34,7 +42,7 @@ def install(lower):
     code=replace(code,'fn stmts_pure_local(', '/// Whether `c` has any', (here/'reads.rs').read_text())
     code=replace(code,'/// Collect identifiers', '/// Link each selectively','')
     code=code[:code.index('/// Whether `value` on a')]+(here/'style.rs').read_text()
-    p.write_text(code+'\n'+(here.parent/'view.rs').read_text())
+    p.write_text(code+'\n'+view)
     (lower/'components_frames').mkdir(exist_ok=True)
     shutil.copy(here/'graph_input.rs',lower/'components_frames/graph.rs')
 

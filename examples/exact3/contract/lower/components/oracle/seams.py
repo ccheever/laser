@@ -32,3 +32,31 @@ def imports(parent,work,paths):
         from shared import stage_expressions
         stage_expressions(parent,work)
     return out
+
+# Follow the parent's single-definition join. Select whole declarations
+# from the published providers for the standalone and fault drivers.
+def providers(parent,paths,isolated=False):
+    from cli import reachable
+    from join import joined, library
+    files=['shared/'+p for p in ('locals','scope_walk','checked_job','messages','views','font_store','filters','facts','syntax_index')]
+    files+=['vendor/contract/types/shared/'+p for p in ('lexical','checked','inferred','checked_shapes','ternaries')]
+    files+=['vendor/contract/syntax/shared/document']
+    roots=[]
+    for path in paths:
+        for line in path.read_text().splitlines():
+            if not line.startswith('from '): continue
+            if Path(line.split('"')[1]).stem in {Path(f).name for f in files}:
+                roots.extend(line.split(' import ')[1].split(', '))
+    if not roots: return ''
+    extra=''
+    if isolated:
+        extra=library()+'\n'
+        files+=['shared/'+p for p in ('occurrences','classes')]
+    text=extra+'\n'.join(joined(parent/(p+'.lsrk')).expandtabs(2) for p in files)
+    selected=text if isolated else reachable(text,roots)
+    return selected.replace('pub fn ','fn ').replace('@export_abi\n','')+'\n'
+
+def document_fixture(parent):
+    # Borrow the lead's authored duplicate-attribute test inputs unchanged.
+    fixture=(parent/'shared/syntax_index_test.lsrk').read_text()
+    return fixture[fixture.index('  var rows:'):fixture.index('  var entries:')]

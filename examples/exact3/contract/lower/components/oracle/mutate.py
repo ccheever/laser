@@ -3,6 +3,11 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('document','flags=4','flags=1','fragment',''),
+    ('type_table','flags=flags&6','flags=flags|6','checked_values',''),
+    ('checked','visit:,scope:,want:)','visit:,scope:,want: have)','checked_values',''),
+    ('forest','if root!=0','if root==0','scoped_view',''),
+    ('diagnostic','if code>5','if code>=5','message',''),
     ('class_rows','ordinal: used-1','ordinal: used','class_sources',''),
     ('frame_visits','original!=id','original==id','frame_names',''),
     ('sharing_subject','return bodies.at(body).code_id','return 0','subject_guard',''),

@@ -1,6 +1,7 @@
 cl_components_bodies
 cl_components_candidate
 cl_components_catalog
+cl_components_checked
 cl_components_children
 cl_components_contexts
 cl_components_converge
@@ -8,7 +9,9 @@ cl_components_counts
 cl_components_declare
 cl_components_def_name
 cl_components_derives
+cl_components_document
 cl_components_family
+cl_components_forest
 cl_components_frame_visits
 cl_components_frames
 cl_components_groups
@@ -30,6 +33,7 @@ cl_components_results
 cl_components_select
 cl_components_style_reads
 cl_components_targets
+cl_components_type_table
 cl_components_use
 cl_components_vertices
 cl_components_view_reads
