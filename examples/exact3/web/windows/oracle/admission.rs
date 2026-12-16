@@ -49,7 +49,7 @@ fn main() {
                     .collect();
                 println!(
                     "{kind}\t{ev:?}\t{ids:?}\t{enabled}\t{}",
-                    result.err().unwrap_or_default()
+                    result.err().unwrap_or_else(|| "Ok(())".into())
                 );
             }
         }

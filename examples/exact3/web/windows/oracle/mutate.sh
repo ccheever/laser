@@ -6,12 +6,21 @@ export WINDOWS_SHARED="$(cd ../shared && pwd)"
 export WINDOWS_FACTS="$(cd ../facts && pwd)"
 work="$CARGO_TARGET_DIR/webwindows-mutate"
 mkdir -p "$work"
-export TMPDIR="$work" CARGO_TARGET_DIR="$work/target"
-result=0
-for path in ${@:-*.lsrk}; do
+export TMPDIR="$work"
+python3 -B oracle/pilot.py
+if [ "$#" = 0 ]; then set -- *.lsrk; fi
+for path in "$@"; do
+    export MUTANT_FILE="$path"
     echo "Testing $path"
-    kmutate "$path" --root . --max 1 --timeout 600 --out "$work/$path.tsv" \
-      --run 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; export CARGO_TARGET_DIR="$TMPDIR/target"; ./check.sh replay' || result=1
+    python3 -B oracle/mutation_report.py stamp "$path" > "$work/$path.inputs"
+    : > "$work/$path.rejected"
+    : > "$work/$path.invalid"
+    rm -f "$work/$path.tsv"
+    kmutate "$path" --root . --max 40 --jobs 2 --timeout 900 --out "$work/$path.tsv" \
+       --fast 'python3 -B oracle/probe.py "$MUTANT_FILE" quick' \
+       --run 'python3 -B oracle/probe.py "$MUTANT_FILE" all' || {
+        test -s "$work/$path.tsv" && grep -iq survived "$work/$path.tsv" || exit 1
+    }
+    if [ -s "$work/$path.invalid" ]; then cat "$work/$path.invalid"; exit 1; fi
+    python3 -B oracle/mutation_report.py archive "$work" "$path"
 done
-if [ "$#" = 0 ]; then python3 -B oracle/mutation_report.py "$work"; fi
-exit "$result"

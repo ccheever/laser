@@ -36,6 +36,7 @@ def replay(stage):
     rows=Path('oracle/admission.tsv').read_text().splitlines()
     for i,line in enumerate(rows):
         kind,events,words,enabled,error=line.split('\t')
+        if error=="Ok(())": error=""
         ids=json.loads(words)
         ev=literal(bytes(json.loads(events)).hex())
         n=len(error)
