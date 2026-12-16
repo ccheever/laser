@@ -25,8 +25,10 @@ under the external target directory. The checked-in reports are snapshots.
 
 ## What moved in Update 7
 
-No row changed status. Each remaining source file has a K reproducer
-for its open interface and a separate implementation commit.
+No row changed status. After the audit repairs K also took over byte
+assembly for the three partial modules. It interleaves the metadata
+and payloads of EXAW saves and assembles dynamic mount, thread and
+panic messages. Rust lends the buffers and formats opaque errors.
 
 - **ffi.rs** now asks K which signal or release slot to invoke and
   which context to pass. K sequences drawable resizing before session
@@ -48,26 +50,29 @@ Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 on macOS arm64.
 Linux was not run. All 300 vendored files matched their digests.
 All six base files matched the latest snapshot, 007.
 
-- All 584 vectors matched fresh Rust answers. All 67 K tests passed
+- All 584 vectors matched fresh Rust answers. All 69 K tests passed
   on optimized native, ASan/UBSan, Pilot and Wasm. The four imported
   test modules completed six tests. Lean approved 285/380 sites with
   95 runtime checks remaining. Standalone Wasm passed without Rust.
-- One million generated iterations exercised 23 entries. Separate runs
+- One million generated iterations exercised 24 entries. Separate runs
   matched 4,096 key actions, 4,096 floating-point cases, 1,112,064
   Unicode scalars, a million projection inputs and 128 rounding vectors.
-  The platform and locked libm rounding results agreed.
-- All 132 generated bindings rejected early and stale returns. All
-  165 Apple call sites retained a dependency on a changed result or
-  edited record. Two non-Apple sites were excluded. The 16 runtime
+  The platform and locked libm rounding results agreed. A separate
+  test matched all 12 multi-window save comparisons and preserved a
+  UTF-8 character across the 16 MiB window boundary.
+- All 133 generated bindings rejected early and stale returns. All
+  166 Apple call sites retained a dependency on a changed result or
+  edited record. Two non-Apple sites were excluded. The 18 runtime
   probes passed with ordinary and changed archives. The seeded Rust
   cue-count bypass failed both the compiler and runtime controls.
-- The 16 mutation groups on 3214567e refused 592/611. All 19 survivors
+- The 17 mutation groups on 3214567e refused 632/651. All 19 survivors
   have individual equivalence explanations in mutation-survivors.tsv.
-  The [audit response](AUDIT-RESPONSE.md) distinguishes the eight new
-  sweeps from the four reviewer confirmations and four retained runs.
+  The [audit response](AUDIT-RESPONSE.md) distinguishes the eight audit
+  reruns, four reviewer confirmations and four retained runs. The new
+  assembly module refused all 40 faults.
 - Nine timing pairs and five memory pairs had identical event-time
-  checksums. The median for 1,048,576 conversions was 4.072 ms Rust
-  and 3.694 ms K. Median process peak RSS was 6,094,848 bytes for
+  checksums. The median for 1,048,576 conversions was 4.290 ms Rust
+  and 4.172 ms K. Median process peak RSS was 6,111,232 bytes for
   both. The measurements vary on this shared host.
 - Stock and integrated Chronobounce each passed 7/7. The integrated
   Apple case called all five required K entries. Of 74 Apple tests,
@@ -77,6 +82,9 @@ All six base files matched the latest snapshot, 007.
   symlinked Cargo target. All 60 isolated anchor trials passed and
   the two-contact and snapshot configuration passed 66/66. The strict
   result is false because of M4.
+- The staged repository check passed in 33.22 seconds, including
+  22/22 regression cases, issue format and 2,475 references across
+  337 LLP documents.
 
 ## Failures
 
@@ -87,8 +95,8 @@ tests/d33_and_m3_m4.rs line 259.
 M4: resumed visible RenderedWorld must resume producing pictures (pics=3, hidden=3, ended=false, refusal=None)
 ```
 
-In three alternating isolated M4 pairs stock passed 0/3 and integrated
-passed 1/3. All five failures had the same picture counts. The
+In three alternating isolated M4 pairs stock passed 1/3 and integrated
+passed 1/3. All four failures had the same picture counts. The
 check compares failures by name and records strict_pass separately.
 
 A separate Rust-only trace in oracle/diagnose.json shows the mount

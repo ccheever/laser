@@ -21,10 +21,10 @@ and the [status report](REPORT.md).
 |---|---|
 | clocks.lsrk stores the epoch and mark, computes elapsed time and exact timestamp rounding, and requests fallback | Wall, continuous and monotonic clock reads |
 | store.lsrk selects paths, slot search, lock and IO order, comparison, inhibition, failure and diagnostic bytes | Path conversion, file lifetime, IO buffers, atomic operations and temporary chunk loans |
-| ffi.lsrk, wake.lsrk and session.lsrk select callback slots, order drawable resizing and mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
+| ffi.lsrk, wake.lsrk, assembly.lsrk, retry.lsrk and session.lsrk assemble mount diagnostics, select callback slots, order drawable resizing and mount text loans and validate HID, UTF-8, pressure, pointer phases, contact inputs, plane separation, registry match, window and destination guards | C pointer loans, main-queue release, wake context, handle lookup, ObjC objects, audio execution and snapshots |
 | host.lsrk and session.lsrk own deadlines, park decisions, output flags, refusal ring order, capability masks, save actions and wakes | Thread parks, atomics, locks, layer, executor, reply payloads and retained saves |
-| lib.lsrk, controls.lsrk, retry.lsrk and session.lsrk own view and safe-area state, newest-record retry and byte windows, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, buffer loans, Fragment formatting, audio and thread lifetime |
-| hosted.lsrk, envelope.lsrk, controls.lsrk, fixture.lsrk, history.lsrk, keys.lsrk and scene.lsrk own anchor history, touch and focus state, fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, buffer loans and GPU command payloads |
+| lib.lsrk, assembly.lsrk, controls.lsrk, retry.lsrk and session.lsrk own view and safe-area state, newest-record retry and byte windows, gamepad and message admission, readiness publication before gamepad demand, suspension, panic selection, public messages and shutdown | World table expansion, session and guest handles, payload downcasts, synchronization, buffer loans, Fragment formatting, audio and thread lifetime |
+| hosted.lsrk, envelope.lsrk, assembly.lsrk, retry.lsrk, controls.lsrk, fixture.lsrk, history.lsrk, keys.lsrk and scene.lsrk own anchor history, touch and focus state, fixture observations, release order, frame debt, absence, input gates, key retention, origin, EXAW, restoration route, scene state and texture lifecycle | Sim, registration, typed queue, application logic, ECS queries, buffer loans and GPU command payloads |
 | rendered.lsrk owns callback order, anchor comparison, publication, refusal, sequence, device admission, side limits and wake policy | Rust game-hosted rendering, guest dispatch, locks and payloads |
 
 Only the operations named above are implemented. The following design
@@ -165,6 +165,13 @@ changes the test. It is excluded from the verification counts.
 
 ## Protocol
 
+aw_piece returns a source slot, offset and byte count for each part
+of a message or EXAW envelope. A zero slot finishes the stream. An
+empty part with a nonzero slot still advances the cursor. The caller
+lends the three inputs and allocates the output. K chooses the order
+and the windows and writes them with aw_loan and aw_stash. This also
+works when the sum of the section lengths exceeds a u32.
+
 A zeroed AwFifo or AwInbox starts empty. AwFifo returns a one-based
 slot while its caller holds the queue lock. Zero means no transfer.
 AwInbox bit 0 replaces the record and bit 1 takes it. When only bit 0
@@ -195,13 +202,13 @@ inline Rust fragments.
 
 | Component | Lines |
 |---|---:|
-| Local K implementation and shared declarations | 1,497 |
+| Local K implementation and shared declarations | 1,521 |
 | Unchanged dependency K | 31,689 |
-| Rust adapter files and include fragments | 783 |
-| Python overlay and native linker | 643 |
-| Rust probes, differential and benchmark | 607 |
-| K replay and private checks | 933 |
-| Other Python harness | 1,335 |
+| Rust adapter files and include fragments | 810 |
+| Python overlay and native linker | 639 |
+| Rust probes, differential and benchmark | 640 |
+| K replay and private checks | 956 |
+| Other Python harness | 1,348 |
 | Node runner | 15 |
 | Shell entry and SDK selection | 46 |
 | Rejected K interface examples | 10 |

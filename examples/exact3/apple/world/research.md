@@ -600,3 +600,42 @@ failed M4 with three pictures and no refusal. Both Chronobounce runs
 passed 7/7. The anchor repeats passed 20 each in stock, integrated and
 traced builds. These isolated copies additionally wait for Picture.
 The default suites retain the original assertions and timing.
+
+## Save and message assembly after the second review
+
+The EXAW writer must preserve Rust's length casts and still append
+every payload byte. Passing the whole save through one ABI slice
+would narrow the combined length. The previous driver placed the
+three metadata windows itself. The current K operation aw_piece
+selects the input, offset and byte count for each transfer. The same
+operation orders prefix, detail and suffix for dynamic diagnostics.
+aw_loan and aw_stash write the selected range in windows up to 16 MiB.
+A zero-length payload is distinct from the terminal slot. Rust still
+allocates the Vec, lends ranges and converts the finished UTF-8.
+Opaque Fragment and platform error formatting still require Rust.
+
+The fixed tests include a logical 4,294,967,297-byte section, both
+adjacent invalid metadata lengths, empty sections and termination.
+The million-case Rust comparison exercises the actual split writer and
+message assembly. The assembly sweep refused 40/40 with the focused
+command. All other groups retained the same focused tests and stamps.
+
+The separate large-buffer probe compared 12 combinations of empty,
+short and multi-window sections against the single-call K writer. It
+also checked a retry and a message containing a UTF-8 character split
+at the loan boundary. All passed. This is additional consistency
+evidence, separate from the Rust differential. Run after ./check.sh k.
+
+```sh
+q="$CARGO_TARGET_DIR/aw"
+mkdir -p "$q/large"
+cp oracle/large.rs oracle/adapter/assembly.inc "$q/large/"
+cp "$q/abi/world.rs" "$q/large/k.rs"
+rustc --edition=2021 -O "$q/large/large.rs" -L "$q" -l static=world -o "$q/large/check"
+"$q/large/check"
+```
+
+The nine event-time pairs had medians of 4,290,417 ns for Rust and
+4,172,292 ns for K. The five peak-RSS pairs had medians of 6,111,232
+bytes for both. Every arm produced checksum 8956586666667008.
+These are event-time baselines only. They do not measure save throughput.

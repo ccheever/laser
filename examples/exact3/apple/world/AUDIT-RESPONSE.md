@@ -30,7 +30,10 @@ directory symlink. No profile or deps directory is assumed.
 stamp and in the result. The digest includes the implementation,
 shared types, focused replay, original vectors and answers, survivor
 notes, harness sources and vendor inventory. A changed pin invalidates
-the entry. No survey in this snapshot relies on compiler 9d7587d8.
+the entry. In a scratch check with the process launcher intercepted,
+all 17 current entries were reused. Changing only the environment pin
+requested kmutate at the first file. No survey in this snapshot relies
+on compiler 9d7587d8.
 
 - The independent rerun on 3214567e confirmed clocks 36/40, store
   39/40, host 38/40 and rendered 40/40 refused. Those four entries
@@ -43,6 +46,7 @@ the entry. No survey in this snapshot relies on compiler 9d7587d8.
   For retained entries I checked that both the full join and focused
   test selections were unchanged after the declaration fix below.
 
+The later assembly module refused all 40 of its seeded faults.
 The complete list of equivalent faults is in
 [mutation-survivors.tsv](mutation-survivors.tsv). Each sweep uses seed
 17, at most 40 faults and two jobs. The full command checks the stamps.
@@ -79,12 +83,14 @@ refusals, timed waits, cue capacity, refresh and publication. The
 surface fixture uses the actual refresh_surface and record bodies.
 The close adapter now explicitly executes the requested wake release.
 
-I seeded the reviewer's exact bypass in a scratch adapter, retaining
+Before adding assembly I seeded the reviewer's exact bypass in a scratch adapter, retaining
 the aw_cues call and using 32usize.saturating_sub(queue.len()) instead.
 The optimized check lost only rendered_aw_cues_1 among the 165 Apple
 sites. The ordinary archive passed 16/16. The changed archive passed
 15/16 and the cue test failed with 32 instead of 1. Both controls
-therefore rejected the bypass. Generated binding controls run separately.
+therefore rejected the bypass. The subsequent assembly work adds
+one live site and two runtime probes for EXAW and panic messages.
+Generated binding controls run separately.
 
 ## Additional observations
 

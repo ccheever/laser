@@ -33,7 +33,7 @@
   ],
   "wait": "until(|| (session.frame_count() >= 2).then_some(())).expect(\"second frame accounted\");",
   "repeat_sha256": "cce201bf841a6d38fcdfef0835d795dca15a1dc7758402166ce51a21803804e7",
-  "source_sha256": "4382ae9cf62d20f1c69ab23bbacc4be74c496023c197ddfe3a429bc34ebe6a5a",
+  "source_sha256": "dc438d2a6442322688da1d7580d1699677edbf846b6e57d305cbb9b1ee6d34bd",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "passed": {
