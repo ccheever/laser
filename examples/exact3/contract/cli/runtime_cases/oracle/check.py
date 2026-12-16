@@ -205,7 +205,8 @@ def integrated():
     integration.compare(out)
     save()
     entries=challenge.inject(work)
-    _,control=integration.focused(work,opts,run,report['test_names'])
+    control_artifacts,control=integration.focused(work,opts,run,report['test_names'])
+    assert rust(control_artifacts)==adapted
     assert focus['bindings']==control['bindings']
     out['stock_substitutions_refused']=challenge.verify(work,opts,control,entries)
     save()

@@ -73,6 +73,30 @@ def inject(work):
     assert set(entries.values())==set(faults)
     return entries
 
+def trace_challenge(work,opts,name,binding):
+    # dispatch_event can recover a rejected node through its test-id route.
+    # Compare the intermediate result before that fallback, even if every
+    # final Rust assertion passed.
+    expected=Path('oracle/vectors.jsonl').read_bytes()
+    def trace(stock):
+        target=work/(name+('-stock' if stock else '-fault')+'.trace')
+        target.unlink(missing_ok=True)
+        env=dict(opts,RC_CHALLENGE=name,TRACE=str(target))
+        env.pop('RC_STOCK',None)
+        if stock: env['RC_STOCK']='1'
+        run=subprocess.run(['./harvest','--test-threads=1'],cwd=work,env=env,
+                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        target.with_suffix('.log').write_bytes(run.stdout)
+        assert run.returncode==0,(name,run.stdout[-500:])
+        return target.read_bytes()
+    wrong=trace(False)
+    assert expected!=wrong,'ignored altered K result '+name
+    assert trace(True)==expected,'stock trace changed '+name
+    import json
+    changes=[json.loads(a) for a,b in zip(expected.splitlines(),wrong.splitlines()) if a!=b]
+    assert changes
+    return dict(binding=binding,binary='harvest',witness=changes[0][0],changed_records=len(changes))
+
 def verify(work,opts,focus,entries):
     refused={}
     for name,binding in entries.items():
@@ -100,6 +124,7 @@ def verify(work,opts,focus,entries):
             print('Refused stock substitution',name,failed[0],flush=True)
             break
         else:
-            raise AssertionError('ignored altered K result '+name)
+            refused[name]=trace_challenge(work,opts,name,binding)
+            print('Refused stock substitution via trace',name,refused[name]['changed_records'],flush=True)
     assert set(refused)==set(entries)
     return refused
