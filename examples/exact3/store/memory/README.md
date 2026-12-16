@@ -100,7 +100,7 @@ After all stages run, a stale compiler or Rust pin, source hash, Lean
 total or required comparison count fails the check. Inspect the new
 report in the build directory before updating the committed copy.
 
-The differential harness has 576 local lines and 591 shared lines
+The differential harness has 576 local lines and 596 shared lines
 in store/api/oracle. These include the generated-input tests and call
 counter harness. The adapter has 342 local lines and 211
 shared lines. Counts exclude the entry script, mutation data, generated

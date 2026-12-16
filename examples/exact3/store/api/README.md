@@ -12,7 +12,7 @@ Neither path retains a slice across a call.
 | Epoch, Value | u64, copied bytes in a Slice[u8] | directory, then reader for each copy |
 | Durability Strict / Relaxed | SAPI_STRICT / SAPI_RELAXED | caller |
 | Space disk, reclaimable, allowance | SapiSpace with explicit allowance presence, sapi_space | reporting store |
-| Refusal KeyOutOfBounds, ReservedKey, BatchOutOfBounds, Superseded, Busy, Full, HostFailure, AccessDenied, NotAByteStore, UnsupportedFormat, DifferentStoreKind, DifferentPartition, CannotRecover | SapiResult with status and two u64 details, validated reason slice for string variants | producer owns reason until sapi_display copies it |
+| Refusal KeyOutOfBounds, ReservedKey, BatchOutOfBounds, Superseded, Busy, Full, HostFailure, AccessDenied, NotAByteStore, UnsupportedFormat, DifferentStoreKind, DifferentPartition, CannotRecover | SapiResult with status and two u64 details, SapiRefusal with kind and reason code, validated reason slice for string variants | producer owns reason until sapi_display copies it |
 | StoreKind NumberedFiles, NativeFileDirectory, Sqlite, Display | numeric tags 0..2, sapi_kind | ROM |
 | Refusal Display, Error | sapi_display and status | caller owns output |
 | validate_key | sapi_validate_key | borrows binary key |
@@ -143,7 +143,7 @@ After all stages run, a stale compiler or Rust pin, source hash, Lean
 total or required comparison count fails the check. Inspect the new
 report in the build directory before updating the committed copy.
 
-The differential harness has 455 local lines and 591 shared lines
+The differential harness has 501 local lines and 596 shared lines
 in store/api/oracle. These include the generated-input tests and call
 counter harness. The adapter has 328 local lines and 211
 shared lines. Counts exclude the entry script, mutation data, generated

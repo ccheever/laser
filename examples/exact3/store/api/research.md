@@ -28,19 +28,34 @@ or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 11 K tests with
+[observed] [Evidence](evidence.json) records 14 K tests with
 2,146 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 2,146 debug and
-2,146 release commands. Tests rejected 22 source mutations.
+2,146 release commands. Tests rejected 25 source mutations.
 The Rust adapter runs passed 7 tests with 0 ignored.
 These counts include dependent tests.
 
-On compiler 3214567e Lean approved 167/325 sites on
+On compiler 3214567e Lean approved 169/327 sites on
 each target, leaving 158 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
 The integrated build joins its private types with the ABI. No base
 snapshot is vendored in this crate.
+
+## Shared refusal v1
+
+[observed] Three of the 14 tests also ran as an isolated sibling
+import. Optimized native, ASan/UBSan, Pilot and Wasm passed all three.
+Lean approved both sites in [shared/refusal.lsrk](shared/refusal.lsrk)
+on native64 and wasm32. The portable refusal carries the same 13
+status tags as SapiResult. It has no imports. See [EXPORTS.md](EXPORTS.md)
+for reason ownership and numeric payloads.
+
+A temporary consumer imported this module alongside the existing
+sw_file_error from store/web/A/format.lsrk and its vendored constants.
+The five file statuses mapped to kinds 13, 13, 6, 7 and 8. The test
+checked the code and the resolved recovery and I/O messages on the
+three K arms and Wasm. No web files or coverage rows changed.
 
 ## Third audit
 

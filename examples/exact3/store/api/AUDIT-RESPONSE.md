@@ -56,8 +56,8 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 11 tests on all three K arms,
-22 refused mutations, 7 integration passes and 0 ignored.
+[Evidence](evidence.json) records 14 tests on all three K arms,
+25 refused mutations, 7 integration passes and 0 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
 
 ## Round 2
@@ -136,10 +136,19 @@ both EmptyStore reads, range, visit and refusal text.
 
 The previous 378c10b8 sweep of native/backing.lsrk stands. On 3214567e
 the 40-edit sample of store.lsrk failed every edit. The ABI sample is
-listed below. The joined module now has 167/325 sites approved on both
+listed below. At round 3 the joined module had 167/325 sites approved on both
 targets. The two extra checks in the unchanged shrinking copy in
 sapi_resize are reported in the lane's BLOCKERS.md. One other check in
 sapi_entry was discharged. Two new UTF-8 test calls retain their checks.
 
 Of 40 ABI edits, 39 failed and one flipped the unused iteration
 direction during range validation. It remains in mutation-survivors.tsv.
+
+## Refusal v1 follow-up
+
+The shared record adds three import tests and three regular mutations
+for AccessDenied, the highest kind and preservation of the reason code.
+A separate kmutate sweep on 3214567e exercised all 27 generated edits
+in shared/refusal.lsrk against the joined tests and frozen Rust vectors.
+All 27 were refused and none timed out. The current full module has
+169/327 sites approved on each target.
