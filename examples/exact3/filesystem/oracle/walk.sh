@@ -1,0 +1,10 @@
+set -eu
+dest="$TMPDIR/overlay/filesystem/examples"
+mkdir -p "$dest"
+cp oracle/walk.rs "$dest/"
+mkdir -p "$dest/host"
+cp oracle/adapter/host.rs "$dest/host/mod.rs"
+cd "$TMPDIR/overlay"
+cargo rustc --offline --locked --release -p exact-filesystem --example walk -- -L "native=$TMPDIR"
+"$CARGO_TARGET_DIR/release/examples/walk"
+rm -f "$dest/walk.rs" "$dest/host/mod.rs"

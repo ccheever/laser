@@ -73,6 +73,18 @@ fn math_cases(){
     math::clamp_ordered(3.,-1.,2.);
     math::det_min(1.,-2.);
     let _=math::canonical_quat(Quat{x:f32::INFINITY,..Quat::IDENTITY});
+    for (w,x,y,z) in [(0.,0.,0.6,-0.6),(0.,0.,-0.6,0.6),(0.,0.,0.,-0.6),
+                      (-0.,0.,-0.,0.6),(0.,0.,0.,0.),(-0.,-0.,-0.,-0.),
+                      (0.,-0.6,0.6,0.),(-0.6,0.6,0.,0.),(0.6,-0.6,0.,0.)] {
+        let q=Quat{x,y,z,w};
+        let _=math::canonical_quat(q);
+        let _=math::check_pose(Pose{rotation:q,..Pose::IDENTITY});
+    }
+    for bits in [0x39ffffff,0x3a000000,0x3a000001]{
+        for angle in [f32::from_bits(bits),-f32::from_bits(bits)]{
+            math::rotation_about_axis(Vec3::Y,angle);
+        }
+    }
     let _=math::joint_coefficients(h,1.,0.25/h,1.);
     for (length,freq,damp) in [(1.,20.,0.),(0.,0.,0.),(-1.,30.,1.),(1.,90.,0.),
         (f32::NAN,0.,1.),(1.,1.,f32::INFINITY),(1.,1.,f32::MAX)]{

@@ -50,13 +50,13 @@ fn capture_leases(){
         fs::write(child.join("lease.json"),input).unwrap();
         let result=exact_apple_tool::simulator::leases(&root);
         println!("pub fn test_ios_lease_{i}() -> bool:\n\tfacets fuel");
-        println!("\tvar dst: FixedArray[u8,128]=fixed_new()\n\tvar diag: FixedArray[u8,128]=fixed_new()\n\tvar tape: FixedArray[u32,64]=fixed_new()");
-        println!("\tlet n=ios_lease_json(s: b\"{}\", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())",literal(input.as_bytes()));
+        println!("\tvar dst: FixedArray[u8,128]=fixed_new()\n\tvar diag: FixedArray[u8,128]=fixed_new()");
+        println!("\tlet n=ios_lease_json(s: b\"{}\", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())",literal(input.as_bytes()));
         match result {
             Ok(list)=>{
                 let text=serde_json::to_vec(&list).unwrap();
                 println!("\tif n!={}: return false",text.len()-1);
-                println!("\tif ios_lease_json(s: b\"\", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!={}: return false",text.len());
+                println!("\tif ios_lease_json(s: b\"\", at: as_u32(n), finish: true, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!={}: return false",text.len());
                 println!("\treturn dst.as_slice().eq_at(0,b\"{}\")",literal(&text));
             }
             Err(msg)=>println!("\treturn n==-{} and diag.as_slice().eq_at(0,b\"{}\")",msg.len()+2,literal(msg.as_bytes()))

@@ -1,8 +1,8 @@
-# Design boundary probes for Laser 335a4d45
+# Design boundary probes on Laser 3214567e
 
 Stage types.lsrk from the parent directory alongside each probe in
 scratch. Use `laser build NAME.lsrk --release --lean --static-lib libNAME.a`.
-These are negative examples outside sources.txt. The first six show what
+These probes stay outside sources.txt. The first six show what
 goes wrong when a caller uses a handle without its backing store. Each
 example deliberately requests a payload from a number. The required fix
 is a loan from the producer. Keep the checked, generation-local handles.
@@ -16,11 +16,10 @@ is a loan from the producer. Keep the checked, generation-local handles.
 | scheme | 91 | Checked token and CSS rows after the last Forma phase |
 | retained | 67 | Captured font files through the last grouped read |
 
-The two remaining probes isolate compiler restrictions. The visitor
-takes ClRead as an operation parameter. Storage needs a local array
-of imported ClThemeEntry. The current code works around both with
-scalar slots, slices and operations over ordinals. Neither restriction
-justifies duplicating the shared declarations.
+The visitor takes ClRead as an operation parameter and still fails.
+Storage now builds with a local array of imported ClThemeEntry.
+The previous LSR1003 was lifted in Update 7. The live store uses
+arenas because the checked tuple lists have input-dependent sizes.
 
     scan.lsrk: K line 5: [LSR0107] unsupported call target in K
     theme.lsrk: K line 6: [LSR0107] unsupported call target in K
@@ -30,4 +29,4 @@ justifies duplicating the shared declarations.
     [LSR0107] unsupported call target in K
     retained.lsrk: K line 5: [LSR0106] no field `files` on `u32`
     visitor.lsrk: K line 3: use a scalar, Slice[T] or edit name: Slice[T] in fn inputs
-    storage.lsrk: K line 4: [LSR1003] a local record array needs a locally declared row
+    storage.lsrk: built 2 modules

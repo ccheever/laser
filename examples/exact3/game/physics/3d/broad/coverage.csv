@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/physics/3d/src/tree.rs,359,src,partial,1,tree.lsrk query.lsrk list.lsrk,K maintains bounds and free slots and streams overlap batches. Native host lends growing buffers. Tree-only original suites passed. Combined mutation and suite runs pending.
-game/physics/3d/src/broadphase.rs,1092,src,partial,1,predict.lsrk tree.lsrk query.lsrk,K owns bounds and candidate filters including target-only and cold cases. Rust still acquires World marks and stores proxies and incidence and handles refresh.
+game/physics/3d/src/broadphase.rs,1092,src,partial,1,predict.lsrk tree.lsrk query.lsrk ../shared/proxy.lsrk proxy.lsrk,"K validates proxy material and rolling resistance and filters candidate rows by root, masks and bounds. Derived slots and change tracking remain in Rust."
 game/physics/3d/tests/unit/overlaps.rs,216,test,replayed,1,tree.lsrk query.lsrk list.lsrk,All eleven original overlap cases ran against the tree projection including ignored tests. See tree-integration.json.
 game/physics/3d/tests/unit/expand.rs,80,test,untouched,0,,Rust
 game/physics/3d/tests/unit/fallback.rs,96,test,untouched,0,,Rust

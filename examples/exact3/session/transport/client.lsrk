@@ -1,0 +1,171 @@
+from "types.lsrk" import SesClient, SesCapability
+from "text.lsrk" import base_validate
+
+// Attach from a directory (10) or a supplied reader (11). The stream
+// slots are local to the line. Slot 1 reads and slot 2 writes.
+@export_abi
+pub fn ses_client_attach(session, epoch: u64, supplied: bool) -> SesRequest:
+	var op: u32=10
+	if supplied: op=11
+	return SesRequest(session:,epoch:,serial: 1,op:,resource: 1,payload: 0,capacity: 0)
+
+@export_abi
+pub fn ses_client_new() -> SesClient:
+	return SesClient(stream: 0,seq: 0,checkpoint: 0,refusals: 0)
+
+// Transitions produce 0 ready, 1 request pending, 2 host failure,
+// 3 stale or unsolicited completion, 4 detached.
+@export_abi
+pub fn ses_client_done(edit q: SesRequest, edit line: SesClient, c: SesCompletion) -> u32:
+	if not ses_transport_delivered(q:,c:): return 3
+	let op=q.op
+	if op<10 or op==13 or op>15: return 3
+	q.serial+=1
+	q.op=0
+	if op==14:
+		if line.stream==0: return 2
+		q.resource=2
+		q.op=15
+		return 1
+	if op==15:
+		line.stream=0
+		line.checkpoint=0
+		line.refusals=0
+		return 4
+	if c.status!=0:
+		if op!=11: return 2
+		q.op=14
+		return 1
+	if op==10:
+		q.op=11
+		return 1
+	if op==11:
+		line.stream=1
+		return 0
+	q.resource=1
+	q.op=13
+	return 1
+
+@export_abi
+pub fn ses_client_detach(edit q: SesRequest, line: SesClient) -> bool:
+	if line.stream==0 or q.op!=0: return false
+	q.op=14
+	q.resource=1
+	return true
+
+@export_abi
+pub fn ses_client_call(edit q: SesRequest, edit line: SesClient, op: u32) -> bool:
+	if line.stream==0 or q.op!=0: return false
+	line.seq+=1
+	q.op=12
+	q.resource=2
+	q.payload=op
+	return true
+
+fn ses_transport_copy(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> i64:
+	facets fuel
+	if at>dst.len or text.len>dst.len-at: return -1
+	for i in 0..<text.len: dst[at+i]=text[i]
+	return as_i64(at+text.len)
+
+// 0 answer, 1 server refusal, 2 transport failure, 3 out of order,
+// 4 stale, 5 grow and retry the same completion, 6 invalid text.
+// Sequence mismatch matters only for a successful wire result.
+@export_abi
+pub fn ses_client_reply(edit q: SesRequest, edit line: SesClient, c: SesCompletion, seq: u64, checkpoint: Slice[u8], edit saved: Slice[u8]) -> u32:
+	if q.op!=13 or not ses_transport_delivered(q:,c:): return 4
+	if c.status<=1 and (c.status==1 or seq==line.seq) and checkpoint.len!=0:
+		if base_validate(s: checkpoint)!=as_u64(checkpoint.len): return 6
+		if ses_transport_copy(edit dst: saved,at: 0,text: checkpoint)<0: return 5
+		line.checkpoint=checkpoint.len
+	q.op=0
+	q.serial+=1
+	if c.status>1: return 2
+	if c.status==1: return 1
+	if seq!=line.seq: return 3
+	return 0
+
+@export_abi
+pub fn ses_client_checkpoint(line: SesClient, saved: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if line.checkpoint>saved.len: return -1
+	return ses_transport_copy(edit dst:,at: 0,text: saved.take(line.checkpoint))
+
+// Triples of (code, first, end) index the concatenated UTF-8 loan.
+// Storage growth cannot publish a row or repeat a wire request.
+@export_abi
+pub fn ses_client_record(edit line: SesClient, code: u32, text: Slice[u8], edit rows: Slice[u32], edit data: Slice[u8]) -> u32:
+	if code>8 or base_validate(s: text)!=as_u64(text.len): return 2
+	if line.refusals>=rows.len/3: return 1
+	let i=line.refusals*3
+	var first: u32=0
+	if i!=0: first=rows[i-1]
+	let end=ses_transport_copy(edit dst: data,at: first,text:)
+	if end<0: return 1
+	rows[i]=code
+	rows[i+1]=first
+	rows[i+2]=as_u32(end)
+	line.refusals+=1
+	return 0
+
+@export_abi
+pub fn ses_client_refusal(line: SesClient, index: u32, rows: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if index>=line.refusals or index>=rows.len/3: return -1
+	let i=index*3
+	let first=rows[i+1]
+	let end=rows[i+2]
+	if first>end or end>data.len: return -1
+	let n=ses_transport_copy(edit dst:,at: 0,text: data.tail(first).take(end-first))
+	if n<0: return -1
+	return (as_i64(rows[i])<<32)|n
+
+@export_abi
+pub fn ses_client_info(cap: SesCapability) -> SesCapability:
+	requires cap.kind<=3
+	return cap
+
+// Op and Answer ordinals follow session/api. A returned zero transfers
+// the typed payload. A mismatch is logged before returning a fallback.
+@export_abi
+pub fn ses_client_pick(op, answer: u32) -> u32:
+	if op==6 or op==7 or op==8 or op==13 or op==18 or op==19 or op==20:
+		if answer==13 or (op==8 and answer==16): return 0
+		if op==7: return 2
+		return 1
+	if op==17:
+		if answer==19: return 0
+		return 4
+	if op==21:
+		if answer==20: return 0
+		return 5
+	if op==15 or op==30:
+		if answer==17: return 0
+	else if op==16:
+		if answer==18: return 0
+	else if op==26:
+		if answer==21: return 0
+	else if op==27:
+		if answer==23: return 0
+	else: return 6
+	return 3
+
+@export_abi
+pub fn ses_client_message(kind: u32, actual, expected: u64, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if kind==3: return ses_transport_copy(edit dst:,at: 0,text: b"the session refused the request")
+	if kind==4: return ses_transport_copy(edit dst:,at: 0,text: b"Start the session again with `exact open`.")
+	if kind==1:
+		let start=ses_transport_copy(edit dst:,at: 0,text: b"the reply to request ")
+		if start<0: return -1
+		let n=base_padded(x: actual,hex: false,upper: false,width: 0,at: as_u32(start),edit dst:)
+		if n<0: return -1
+		let mid=ses_transport_copy(edit dst:,at: as_u32(n),text: b" came for ")
+		if mid<0: return -1
+		return base_padded(x: expected,hex: false,upper: false,width: 0,at: as_u32(mid),edit dst:)
+	if base_validate(s: detail)!=as_u64(detail.len): return -2
+	var n: i64=0
+	if kind==0:
+		n=ses_transport_copy(edit dst:,at: 0,text: b"the session's transport failed: ")
+	else if kind==2:
+		n=ses_transport_copy(edit dst:,at: 0,text: b"another answer: ")
+	else: return -2
+	if n<0: return -1
+	return ses_transport_copy(edit dst:,at: as_u32(n),text: detail)

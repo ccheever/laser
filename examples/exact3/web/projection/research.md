@@ -229,3 +229,10 @@ LSR0102 and LSR0203. A scratch filename with a hyphen was also rejected
 as an invalid native K module name. Calling the file resolved.lsrk and
 removing the redundant import gave zero diagnostics on 10 modules.
 See NOTES.md for the proposed change. No sibling source changed.
+
+The post-merge gate on 335a4d45 with snapshot 007 passed the same 29
+tests on all three arms and the 11 named mutation witnesses. Both
+Lean counts, the native and Wasm comparisons and the four linked title
+checks were unchanged. Repeating check.sh stage produced byte-identical
+replay, projection, webnodes, images, sanitize and text modules. The
+recorded mixed failures keep the combined result false.

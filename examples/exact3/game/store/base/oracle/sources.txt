@@ -1,0 +1,2 @@
+registration.lsrk
+page/layout.lsrk

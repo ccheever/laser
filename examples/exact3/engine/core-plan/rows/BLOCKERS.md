@@ -1,0 +1,70 @@
+# Rows
+
+## Friction
+
+An edited fixed-array prefix written as `flags.as_mut_slice().take(n)`
+gave LSR0105 (expected MutSlice[u8], found Slice[u8]) and LSR1003.
+Used `flags.as_mut_slice().take_mut(n)` as in WORKAROUNDS 75. A prefix
+operation that preserved the loan mode would make the intended edit clear.
+
+### Mutable word scratch
+
+```
+pub fn f() -> u32:
+	var a: Arena[u32]=arena_new(0)
+	return a.as_mut_slice().len
+```
+
+The run sorting pass in rows/runs.rs needs two orders of the
+same triples. Building the helper in owner mode with a.as_mut_slice()
+on the word arena reported `native K build: LSR0107 unknown Arena
+method \`as_mut_slice\``. Borrowing initialized u32s like bytes would
+remove the second scratch loan. The caller now lends by_old.
+
+Combining sort, coalescing and gap selection in one body reported
+`store.cp_rows_structure_runs (function 11): Lean cutpoint check
+failed. Function not proved.` Splitting the traversals gave an
+ordinary Lean build with runtime checks. A line for the failing
+loop would have located this faster.
+
+## Upstream fixture and link requirements
+
+Both cargo runs exit 101 with the same assertion at
+engine/core-plan/tests/census.rs in app_and_declared_fixture_plans.
+
+    census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+
+Both outputs hash to 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The reference tree and tests stay pinned.
+
+The outstanding integration issue is a product interface. See the parent
+NEEDS.md requests for typed arbitrary Plan values, mutable evaluation Scope,
+mounted program/row handles and staged graph slots with rollback. The
+session has no linked K provider for these yet. In rows.rs Program::render
+needs a nested evaluation and collection loan. In remade.rs remake needs
+that loan inside another turn. In install.rs staged_live consumes
+Instances<Value> and must retire exactly the old mounted entries after
+commit. In append.rs the provider owns projection::landing and its
+mutable key ledger and calls through Forest and Scope. Local numeric
+tokens cannot give a second owner authority to publish that state.
+These are shared product dependencies, separate from the compiler issues.
+
+### Retained patch and identity lifetimes
+
+In rows/runs.rs RunPatch::identities returns a Vec of str loans into
+either the old Kept array or the inserted String array. Installation
+moves that same patch into new storage and must preserve the identity
+references until the session retires the patch. CpRunPatch and CpRows
+have numeric fields, but a shared owner for the records and their
+string pool has not landed. The group returns K selectors and retains
+the typed patch in Rust for now. Moving just the temporary triple sort
+into a new session would leave those loans untracked.
+
+### Additional friction
+
+The large order replay on the new compiler identified the precise loop
+as a failed cutpoint. Moving command replay to cp_rows_commands preserved
+all assertions and passed Lean. A first link of a working scratch overlay
+failed when new generated bindings and the archive were built at different
+times. Freezing both for the duration of Cargo's run fixed the mismatch.
+Neither problem remains a reason to block a source file.

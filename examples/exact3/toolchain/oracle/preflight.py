@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from source import assemble, groups
+from mutations import mutation_modules
 
 
 def digest(data):
@@ -26,8 +27,7 @@ def validate(root):
             if payload:
                 # The same edits also run against the joined graph.
                 joined = assemble(root, work)
-            if group == 'catalog':
-                bodies.append((work / 'catalog_history.lsrk').read_text())
+            bodies.extend(mutation_modules(work, group).values())
         seeds = json.loads((oracle / 'seeds.json').read_bytes())
         keys = set()
         for index, (old, new) in enumerate(seeds):

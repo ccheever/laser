@@ -70,3 +70,26 @@ pub fn lists_published_edit_is_refused_before_lending_the_view() {
     list.give();
     list[0] = LayoutPoint::default();
 }
+
+// Internal views that no public method shows: the chunks Rust's reference
+// audit walks, the chunk slices receipts read and the single-chunk fast
+// path. Each comes from a different K call, so each must agree with the
+// public iteration and with the others as Rust's enum guarantees: an
+// inline list has no chunks, chunks hold the stored children in order,
+// and only a list of two or more chunks lacks a single slice.
+#[doc(hidden)]
+pub fn lists_chunk_views_agree(list: &ChildList) -> bool {
+    let all: Vec<PlacedChild> = list.iter().copied().collect();
+    let chunks: Vec<Vec<PlacedChild>> = list.chunks().map(|c| c.to_vec()).collect();
+    if let Some(inline) = list.inline_slice() {
+        return chunks.is_empty()
+            && inline == &all[..]
+            && list.chunk_slice(0) == inline
+            && list.chunk_slice(1).is_empty()
+            && list.single_slice() == Some(inline);
+    }
+    chunks.concat() == all
+        && (0..chunks.len() + 2).all(|i| list.chunk_slice(i) == chunks.get(i).map_or(&[][..], |c| &c[..]))
+        && list.single_slice().is_some() == (chunks.len() <= 1)
+        && list.single_slice().is_none_or(|s| s == &all[..])
+}

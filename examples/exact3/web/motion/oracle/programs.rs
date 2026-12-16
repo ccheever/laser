@@ -392,3 +392,184 @@ fn zz_audit_exclusive() {
         ))
     ));
 }
+
+#[test]
+fn zz_pair_finite() {
+    let mut m = Motion::new();
+    assert!(m.transitions(7, "translate 100ms, scale 100ms"));
+    m.observe(7, [0., 0., 0., 0., 1., 0., 1.], None, 0.)
+        .unwrap();
+    let (s, _, _) = m.begin_pair(7, [0., 0., 1.], 0.1).unwrap().unwrap();
+    for (i, v) in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY]
+        .into_iter()
+        .enumerate()
+    {
+        for c in 0..3 {
+            let mut pair = [3., 4., 1.];
+            pair[(c + 2) % 3] = v;
+            assert!(matches!(
+                m.update_pair(s, pair, 0.2 + i as f64 / 10.),
+                Err(EngineError::NonFinite)
+            ));
+        }
+    }
+    assert!(m.update_pair(s, [3., 4., f64::MAX], 0.5).unwrap());
+    assert!(m.update_pair(s, [3., 4., 1.], 0.6).unwrap());
+}
+
+#[test]
+fn zz_manual_and_gesture_serials() {
+    use PointerPhase::*;
+    let mut m = Motion::new();
+    for id in [20, 21] {
+        assert!(m.transitions(id, "translate 100ms"));
+        m.observe(id, [0., 0., 0., 0., 1., 0., 1.], None, 0.)
+            .unwrap();
+    }
+    let (manual, _) = m
+        .begin(20, Property::Translate, Value::ZERO, 0.)
+        .unwrap()
+        .unwrap();
+    m.register_gesture_dsl(21, "pan").unwrap();
+    for (phase, x, time) in [(Down, 10., 0.1), (Move, 60., 0.12), (Move, 90., 0.14)] {
+        let events = m
+            .gesture_pointer(PointerSample::new(1, phase, x, 10., time), &[21])
+            .unwrap();
+        if time == 0.14 {
+            assert!(!events.is_empty());
+        }
+    }
+    let pan = manual + 1;
+    assert_eq!(m.held(pan), None);
+    assert!(!m.live(pan));
+    assert_eq!(m.measured(pan, 0.15).x, 0.);
+    assert!(!m.track(pan, 0.15, Value::new(5., 5.)));
+    assert!(!m.update(pan, Value::new(5., 5.), 0.15).unwrap());
+    assert!(!m.end(pan, None, 0.16).unwrap());
+    assert_eq!(m.held(manual), Some((20, Property::Translate)));
+    assert!(m.live(manual));
+    assert!(m.track(manual, 0.15, Value::new(5., 5.)));
+    assert!(m.update(manual, Value::new(5., 5.), 0.16).unwrap());
+    assert!(m.end(manual, None, 0.17).unwrap());
+    assert!(!m.gesture_cancel_node(21).is_empty());
+    assert!(m.gesture_next_deadline().is_none());
+}
+
+#[test]
+fn zz_photo_clamp() {
+    use PointerPhase::*;
+    for speed in [5000., 9999., 10000., 10001., 20000., -20000.] {
+        let mut m = Motion::new();
+        assert!(m.transitions(22, "translate 100ms, scale 100ms"));
+        m.observe(22, [0., 0., 0., 0., 1., 0., 1.], None, 0.)
+            .unwrap();
+        m.register_gesture_dsl(22, "photo-transform").unwrap();
+        let mut velocity = None;
+        for i in 0..=8 {
+            let time = 0.008 * i as f64;
+            let phase = match i {
+                0 => Down,
+                8 => Up,
+                _ => Move,
+            };
+            for id in [1, 2] {
+                let t = time.min(0.056);
+                let x = 100. * id as f64 + speed * t;
+                let sample = PointerSample::new(id, phase, x, 100. - 3500. * t, time);
+                for e in m.gesture_pointer(sample, &[22]).unwrap() {
+                    if let GestureProgramEvent::Lifecycle {
+                        property: Property::Translate,
+                        kind: GestureEventKind::Ended,
+                        velocity: v,
+                        ..
+                    } = e
+                    {
+                        velocity = Some(v);
+                    }
+                }
+            }
+        }
+        let [vx, vy] = velocity.unwrap();
+        assert!(vx.abs() <= 10000. && vy.abs() <= 10000.);
+        if speed.abs() > 10000. {
+            assert_eq!(vx, speed.signum() * 10000.);
+        }
+        if speed.abs() < 10000. {
+            assert!(vx.abs() < 10000.);
+        }
+    }
+}
+
+#[test]
+fn zz_velocity_w_cache() {
+    let mut m = Motion::new();
+    assert!(m.transitions(24, "translate -exact-spring(180, 12, 1)"));
+    m.observe(24, [0., 0., 0., 0., 1., 0., 1.], None, 0.)
+        .unwrap();
+    let mut out = Vec::new();
+    for w in [5., 6.] {
+        let v = Some(Value::four(0., 0., 0., w));
+        if w == 6. {
+            m.observe(24, [50., 0., 0., 10., 1., 0., 1.], v, 0.1)
+                .unwrap();
+        }
+        m.observe(24, [100., 0., 0., 10., 1., 0., 1.], v, 0.1)
+            .unwrap();
+        out.clear();
+        m.lower(0.1, &mut out).unwrap();
+        assert_eq!(out.len(), 2011);
+        out.clear();
+        m.lower(0.1, &mut out).unwrap();
+        assert!(out.is_empty());
+    }
+}
+
+#[test]
+fn zz_sparse_nodes() {
+    // Drop a middle node while both old and replacement stop tables
+    // are live. Force reuse with high, low and adjacent unsigned IDs.
+    let mut m = Motion::new();
+    let observe =
+        |m: &mut Motion, id, x, t| m.observe(id, [x, 0., 0., 0., 1., 0., 1.], None, t).unwrap();
+    let curve = "translate 1s linear(0, 0.25 50%, 1)";
+    for id in [42, 7, u64::MAX, 0, 1 << 63] {
+        assert!(m.transitions(id, curve));
+        observe(&mut m, id, 0., 0.);
+        observe(&mut m, id, 10., 0.);
+    }
+    let ids = m.register_gesture_dsl(42, "tap").unwrap();
+    assert!(m.transitions(u64::MAX, "translate 1s linear(0, 0.75 50%, 1)"));
+    m.remove(7);
+    m.remove(42);
+    m.remove_gesture_program(ids[0]);
+    let mut out = Vec::new();
+    m.lower(0.5, &mut out).unwrap();
+    assert!(out.is_empty());
+    assert_eq!(
+        m.engine.value(u64::MAX, Property::Translate).unwrap().x,
+        2.5
+    );
+    observe(&mut m, u64::MAX, 20., 0.5);
+    m.lower(1., &mut out).unwrap();
+    assert_eq!(
+        m.engine.value(u64::MAX, Property::Translate).unwrap().x,
+        15.625
+    );
+    for id in [0, u64::MAX, 1 << 63] {
+        m.remove(id);
+    }
+    for id in [9, 1, 8, 2, 7] {
+        assert!(m.transitions(id, "opacity -exact-spring(180, 12, 1)"));
+        observe(&mut m, id, 0., 1.);
+    }
+    m.remove(1);
+    m.remove(8);
+    m.remove(2);
+    for id in [9, 7] {
+        m.observe(id, [0., 0., 0., 0., 1., 0., 0.], None, 1.)
+            .unwrap();
+    }
+    m.lower(1., &mut out).unwrap();
+    assert_eq!(out[1], 7.);
+    assert_eq!(out[7 + out[6] as usize * 4 + 1], 9.);
+}

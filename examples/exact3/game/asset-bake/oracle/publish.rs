@@ -67,7 +67,7 @@ pub fn variants(){
         input.files.extend([("m.glb".into(),models::textured("paint.png",true)),("paint.png".into(),png.clone())]);
         input.files.sort();
         input.declared.push(game::declared("m.glb",5,&[],1));
-        let baked=bake(&input,&Memo::default(),Seeds::default()).unwrap();
+        let mut baked=bake(&input,&Memo::default(),Seeds::default()).unwrap();
         let mut records=Vec::new();
         let mut joint=Vec::new();
         let encs=settings::manifest(&text).unwrap().model_pictures.resolved();
@@ -91,6 +91,13 @@ pub fn variants(){
             trailer.push(row[20]as u64);
         }
         assert!(baked.paths.contains("model-pictures"));
+        if list=="rgba8"{
+            let missing=records[1];
+            baked.records.retain(|(d,_)|*d!=missing);
+            let e=model_picture::bake_dual_family(&baked).err().unwrap();
+            assert_eq!(e.id,"A-bundle");
+            println!("bundlefault 0 1 {} {} {missing}",hex(e.message.as_bytes()),hex(e.fix.as_bytes()));
+        }
         println!("variants {} {} {} {}",hex(name),serialize(&records),serialize(&joint),serialize(&trailer));
     }
 }

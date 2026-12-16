@@ -1,0 +1,70 @@
+pub fn test_gc_history_arg_ranks() -> bool:
+	facets fuel
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var tiny: Arena[GcQueuedArgs]=arena_new(1)
+	var args=gc_args_new(value: 31, paused: false, limit: 3)
+	var times: FixedArray[u64, 5]=fixed_new()
+	var kinds: FixedArray[u8, 5]=fixed_new()
+	let ticks=times.as_mut_slice()
+	let tags=kinds.as_mut_slice()
+	var count: u32=1
+	var folded=false
+	ticks[0]=1
+	tags[0]=2
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags:, edit count:, now: 2, at: 1, value: 2, paused: false): return false
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks: ticks.take_mut(1), edit tags:, edit count:, now: 1, at: 1, value: 2, paused: false): return false
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags: tags.take_mut(1), edit count:, now: 1, at: 1, value: 2, paused: false): return false
+	tags[0]=4
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags:, edit count:, now: 1, at: 1, value: 2, paused: false): return false
+	if args.count!=0 or count!=1 or tags[0]!=4: return false
+	tags[0]=2
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags:, edit count:, now: 1, at: 3, value: 9, paused: false): return false
+	if gc_history_arg_insert(edit args:, edit rows:, edit spare: tiny, edit ticks:, edit tags:, edit count:, now: 1, at: 1, value: 2, paused: true): return false
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags:, edit count:, now: 1, at: 1, value: 2, paused: true): return false
+	if count!=3 or tags[0]!=2 or tags[1]!=4 or ticks[2]!=3: return false
+	if gc_history_arg_tick(edit args:, edit rows:, edit ticks:, edit tags:, edit count:, now: 1, edit folded:): return false
+	if not folded: return false
+	folded=false
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks:, edit tags:, edit count:, now: 1, at: 1, value: 7, paused: false): return false
+	let plan=gc_args_preview(state: args, edit rows:, now: 1, folded: false)
+	if plan.paused or not plan.folded or plan.due!=2: return false
+	tags[2]=0
+	if gc_history_arg_tick(edit args:, edit rows:, edit ticks:, edit tags:, edit count:, now: 1, edit folded:): return false
+	if folded or args.count!=3 or args.current.value!=31 or count!=4: return false
+	tags[2]=4
+	if not gc_history_arg_tick(edit args:, edit rows:, edit ticks:, edit tags:, edit count:, now: 1, edit folded:): return false
+	if not folded or args.current.value!=7 or args.setup.value!=31 or count!=1 or ticks[0]!=3 or tags[0]!=4: return false
+	if not gc_history_arg_tick(edit args:, edit rows:, edit ticks:, edit tags:, edit count:, now: 3, edit folded:): return false
+	if count!=0 or args.current.value!=9: return false
+	var other=gc_args_new(value: 1, paused: false, limit: 1)
+	return not gc_history_arg_insert(edit args: other, edit rows: tiny, edit spare:, edit ticks:, edit tags:, edit count:, now: 0, at: 0, value: 2, paused: false)
+
+pub fn test_gc_history_arg_preview() -> bool:
+	facets fuel
+	var times: FixedArray[u64, 3]=fixed_new()
+	times[1]=1
+	times[2]=1
+	let mask=b"\x01\x01\x00"
+	let early=gc_history_preview(now: 0, initial: false, folded: false, ticks: times.as_slice(), flags: mask)
+	if not early.paused or not early.folded: return false
+	let now=gc_history_preview(now: 1, initial: false, folded: false, ticks: times.as_slice(), flags: mask)
+	if now.paused or not now.folded: return false
+	let carry=gc_history_preview(now: 2, initial: false, folded: true, ticks: times.as_slice(), flags: b"\x00\x00\x00")
+	return carry.folded and not carry.paused
+
+pub fn test_gc_history_mixed_suffix() -> bool:
+	facets fuel
+	var times: FixedArray[u64, 3]=fixed_new()
+	var kinds: FixedArray[u8, 3]=fixed_new()
+	times[0]=4
+	times[1]=7
+	kinds[0]=2
+	kinds[1]=3
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var args=gc_args_new(value: 3, paused: false, limit: 1)
+	var count: u32=2
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit ticks: times.as_mut_slice(), edit tags: kinds.as_mut_slice(), edit count:, now: 0, at: 1, value: 8, paused: false): return false
+	if times[0]!=1 or times[1]!=4 or times[2]!=7: return false
+	return count==3 and kinds[0]==4 and kinds[1]==2 and kinds[2]==3

@@ -161,4 +161,25 @@ for(const [n,h] of [[0,20],[4,6],[4,14]]) {
   assert.equal(call('resolved_node_literal_value',p,slice(b),view,0,b.length,
     slice(new BigUint64Array(n),8),slice(new Uint32Array(2),4),slice(Buffer.alloc(h))),-1n)
 }
-console.log(JSON.stringify({calls}))
+// Replay the Rust limits directly through the production ABI. Do this
+// independently of the native runner and the separate Pilot fixtures.
+let limits=0
+for(const line of lines('limits')){
+  reset()
+  const [words,code,rows,off,n,alias,value]=line.map(x=>JSON.parse(x))
+  const plan=slice(words,4), b=slice(code), node=slice(rows,4)
+  const result=slice(new Uint32Array(4),4)
+  const a=call('resolved_node_argument_alias',plan,b,node,off,n,result)
+  assert.equal(a,alias.length?4n:0n,'alias limit '+limits)
+  if(alias.length){
+    const [start,len,offset,length]=new Uint32Array(w.memory.buffer,result+8,4)
+    assert.deepEqual([offset,length,...code.slice(start,start+len)],alias)
+  }
+  const steps=slice(new BigUint64Array(2048),8), mem=slice(new Uint32Array(1024),4), h=slice(Buffer.alloc(8192))
+  const got=call('resolved_node_literal_value',plan,b,node,off,n,steps,mem,h)
+  assert.equal(Number(got>>32n),value.length,'derive limit '+limits)
+  assert.deepEqual(bytes(h,value.length,Number(got&0xffffffffn)),Buffer.from(value))
+  limits++
+}
+assert.ok(limits)
+console.log(JSON.stringify({calls,limits}))
