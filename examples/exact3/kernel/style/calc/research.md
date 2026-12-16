@@ -298,3 +298,15 @@ Rust lines. The other six, 2,208 lines, remain partial for the
 specific operations in NOTES.md. In particular the unbounded
 authored source path has no demonstrated transport for a string
 larger than a K slice. The group has no crate-wide rung claim.
+
+## Update 7 rerun before the storage changes
+
+[observed] The requested pre-edit group check passed on 3214567e49.
+The compiler hash matched the previous run. Native and Wasm each
+reported 954 approved sites and 768 residual sites. All 348 primary
+and three boundary tests passed on all four targets. The 112 primary
+mutation reports matched the compiler binary and mutated replay.
+Six additional mutations failed their boundary tests. Stock and
+integrated matched 1,679 vectors, 153 style tests and 30 SVG tests.
+All 37 binding skips were detected. The 16 million generated inputs
+agreed. This pre-edit evidence is in the corresponding Git commit.
