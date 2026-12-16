@@ -102,3 +102,36 @@ the queue size equality is refused by the subsequent exact size check,
 and the URL terminator cannot itself begin a path. See mutation-survivors.tsv
 for locations. This is a sample. It does not establish exhaustive fault
 coverage.
+
+## Rerun with the expanded module
+
+The same 420000 calls in oracle/bench-result.txt took a median of
+190833 ns in optimized Rust and 459000 ns through K. The combined
+process peak was 3031040 bytes. The respective ranges of 174583–533375
+and 456083–803916 ns show substantial variation on the shared machine.
+Treat these as predicate measurements only. The experiments do not
+justify a production switch.
+
+## Final comparison
+
+The production module spans six K files. Lean approved 343 sites and
+retained 174 runtime checks per target. Each of the three laser test
+arms passed 366 cases. The same 366 entry points passed in Wasm. There
+were 351 recorded inputs and 15 state or boundary probes. The follow-up
+suite reran those 15 probes alongside three new ones. All 23 named K
+changes failed a test. All 23 default-answer adapter bypasses failed the
+contract. The contract addresses delegated calls directly in some cases,
+so a bypass count alone cannot establish integrated ownership.
+
+The native generator exercised build derivation, preparation and path
+replacement on a million iterations each. It found 46706 accepted builds,
+166557 build-only preparations and 99968 invalid byte sequences. Invalid
+sequences are refusal probes on the command inputs. The path corpus is
+valid UTF-8 after lossy conversion. Each valid input is checked against
+the corresponding stock function.
+
+Both original runs had 81 passes, three failures and four ignored cases.
+One Linux-only case is excluded on Darwin. The separate stress check is
+recorded above. Cases in the assigned files also call unported services
+and three default cases fail. No test file is credited as
+fully replayed. Cargo metadata found zero dependent packages.
