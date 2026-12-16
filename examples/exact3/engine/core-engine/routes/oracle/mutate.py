@@ -19,8 +19,8 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
         sys.exit(0)
     elif name in ('visits','reader'):
         src=P(d)/'routes.lsrk'
-        files=['routing.lsrk','rows.lsrk','visits.lsrk'] if name=='visits' else ['cache.lsrk','reader_row.lsrk','reader.lsrk']
-        src.write_text(providers.deps().replace('  ','\t')+providers.join(files+['oracle/'+name+'_test.lsrk']))
+        files=['routing.lsrk','visits.lsrk'] if name=='visits' else ['cache.lsrk','reader_row.lsrk','reader.lsrk']
+        src.write_text(providers.deps().replace('  ','\t')+providers.shared('visit_store')+providers.join(files+['oracle/'+name+'_test.lsrk']))
         subprocess.run([os.environ['LASER'],'test',src],check=True)
         (P(d)/'book.rs').write_text(P('oracle/book.rs' if name=='visits' else 'oracle/reader.rs').read_text())
         subprocess.run([os.environ['LASER'],'build',src,'--lean','--target=native64','--release','--emit-abi','abi','--static-lib','abi/libroutes.a'],cwd=d,check=True)
@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     elif name=='flight':
         code=providers.join(['dialogs.lsrk','flight_row.lsrk','flight.lsrk','oracle/flight_test.lsrk'])
     elif name=='actions':
-        code=providers.take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached').replace('  ','\t')+providers.join(['navigation.lsrk','actions.lsrk','oracle/actions_test.lsrk'])
+        code=providers.take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached').replace('  ','\t')+providers.shared('visit_store')+providers.join(['navigation.lsrk','actions.lsrk','oracle/actions_test.lsrk'])
     elif name in ('mounts','cursor'):
         code=providers.take('vendor/base/007/number.lsrk','base_integer').replace('  ','\t')+providers.join(['cache.lsrk',name+'.lsrk','oracle/'+name+'_test.lsrk'])
     elif name=='cache':

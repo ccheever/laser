@@ -16,7 +16,7 @@ dialog transfer. Clearing an open session drops both pending and flight data.
 | Rust | K | Owner |
 |---|---|---|
 | checked (session_routes) | ce_session_routes | link location admission |
-| Entries, rows, pushed | CeRoutesVisit, ce_routes_index, ce_routes_inspector | route projection and inspector placement |
+| Entries, rows, pushed | CeRoutesVisit, ce_routes_index, ce_routes_inspector, ce_routes_publication, ce_routes_visit_at | route projection and inspector placement |
 | replace, reset | ce_routes_command_kind, ce_routes_apply, ce_reset | route transaction and reset broadcast |
 | attach_inspector | ce_attach_inspector | visit, detail and generation-qualified slot |
 | dismiss_modal, dismiss | ce_routes_command_kind, ce_routes_apply | route intent and presentation |
@@ -48,7 +48,7 @@ lead's types.lsrk remain the outer engine descriptors.
 |---|---|---|
 | covered.rs | ce_routes_interval publishes selected orders. ce_routes_mounts sorts and deduplicates generation-qualified slots. ce_routes_cover tests the change, requests a projection on a miss, writes the cache and checks the ancestor path. ce_routes_scan requests one entry at a time. | The Cell lends a contiguous word buffer across calls on a shared engine reference. Session and scene supply rows, parents, number resolution and projection. The adapter sizes loans and forwards requests. |
 | dialogs.rs | CeRoutesFlight holds selection, occupied counts and the bound revision. ce_routes_dispatch joins identifier lookup and ordered filtering. ce_routes_deliver binds or drains. ce_routes_receive releases exactly one matching flight. CeRoutesSlot indexes the reader. K also owns names, canonical key matching, guard traversal and precedence. | Session drains matching commands, provides a reader and delivers the selected press. The adapter lends buffers and mirrors the presented node slice for submit.rs. The engine acknowledges a revision before K consumes it. |
-| routing.rs | ce_routes_apply edits the provider graph from typed words and UTF-8. ce_routes_index owns sorted visit rows and pushed metadata. ce_routes_inspector validates the live pair and edits placement. ce_routes_fences edits the shared queue's triples. ce_routes_render composes URL fragments and location errors. | Publication and state still require Rust Rows<Entry> and BTreeSet snapshots. The bridge calls session, journal and window services and transports the development diagnostic via thread-local storage. This file remains partial. |
+| routing.rs | ce_routes_apply edits the provider graph from typed words and UTF-8. ce_routes_index owns sorted visit rows and pushed metadata. ce_routes_inspector validates the live pair and edits placement. ce_routes_fences edits the shared queue's triples. ce_routes_render composes URL fragments and location errors. | The scene consumes Rows<Entry> converted directly at publication. The shared visit index supplies pushed status, text spans and inspector placement. The bridge calls session, journal and window services and transports the development diagnostic via thread-local storage. |
 
 A zero name handle means missing. The name pool owns bytes and end
 offsets. Command words carry the action above the node or identifier.
