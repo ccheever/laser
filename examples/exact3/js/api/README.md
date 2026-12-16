@@ -6,7 +6,7 @@ Experimental K interface for js/api. K names below use the ja_ prefix. Enum tags
 |---|---|---|
 | execution_mode module and root reexports | execution_mode.lsrk | One immutable table |
 | ExecutionMode, GlobalAccess, SubtleCryptoGroup | mode 0..3, access 0..4, group 0..2 | Caller values |
-| GlobalRule (name, stateless, actor, build_bake, driven_verify_stateless, driven_verify_actor), access | name, packed five policy bytes, access | K selects from any supplied row |
+| GlobalRule (name, stateless, actor, build_bake, driven_verify_stateless, driven_verify_actor), access | name, columns, row_access | K selects from any supplied row |
 | EXECUTION_MODE_GLOBALS, SCRUBBED_WEB_WORKER_GLOBALS | name, policy, scrub | K ROM in declaration order |
 | global_access | global_access | K validates and searches the name |
 | DEFAULT_MEMORY_LIMIT_BYTES, DEFAULT_RUNAWAY_TIMEOUT_MS, DEFAULT_MAX_STACK_BYTES | defaults fields 0..2 | K constants |
@@ -28,18 +28,12 @@ The full check compares the K vectors with the stock Rust fixtures and runs the 
 
 The runner stages only the writable packages, links unchanged workspace members and reuses Cargo dependencies inside one crate's scratch directory. It caches the stock vectors and entry traces by executable and input digest. It rebuilds the K targets with Lean and runs the differential, mutations and integration on each invocation. It prints each matching base snapshot and requires byte equality with the newest. With Git history available, run `python3 ../api/oracle/sweep.py` here to check the separate historical kmutate logs against their recorded revisions, dependencies and compiler pins.
 
-The shared harness in `js/api/oracle` uses 690 Python lines across check, integration, batch, assets, bypass and substitute. The sweep verifier adds 31 Python lines. Wasm replay uses 11 Node lines. Each Rust adapter also uses the shared 45-line diagnostic helper. Counts exclude generated bindings, retained declarations and unmodified Rust tests.
+The shared harness in `js/api/oracle` uses 739 Python lines across check, integration, batch, assets, bypass and substitute. The history and checkout sweep verifiers add 89 Python lines. Wasm replay uses 11 Node lines. Each Rust adapter also uses the shared 45-line diagnostic helper. Counts exclude generated bindings, retained declarations and unmodified Rust tests.
 
-The Rust harness has 275 vector lines, 203 generated comparison lines, 91 entry trace lines, 50 lines projecting K constants, 134 session test lines and 26 benchmark lines. Rust adapter bodies occupy 403 lines.
+The Rust harness has 275 vector lines, 234 generated comparison lines, 91 entry trace lines, 51 lines projecting K constants, 134 session test lines and 26 benchmark lines. Rust adapter bodies occupy 402 lines.
 
-The production entry uses JaSession in owner.lsrk. It owns the state machine, ordered record arena, active configuration, immutable module and signature descriptors. The keys, ordered argument handles, optional result handle, fault details, source names and console bytes are all read back from K. The adapter projects the module into Rust on each call. It holds the generic factory, VM, typed Shape values and a typed view of records. Plan values are projected from the K tape. See research.md for verification scope. API adapter installation takes 13 lines of Python. The listed Rust line counts exclude generated bindings and retained trait and type declarations. The public Rust tables are generated in scratch by reading ja_name and ja_policy. The bridge exposes GlobalRule::access as a runtime function. Rust const evaluation is unavailable through the ABI.
+The production entry uses JaSession in owner.lsrk. It owns the state machine, ordered record arena, active configuration, immutable module and signature descriptors. The keys, ordered argument handles, optional result handle, fault details, source names and console bytes are all read back from K. The adapter projects the module into Rust on each call. It holds the generic factory, VM, typed Shape values and a typed view of records. Plan values are projected from the K tape. See research.md for verification scope. API adapter installation takes 13 lines of Python. The listed Rust line counts exclude generated bindings and retained trait and type declarations. The public Rust tables are generated in scratch by reading ja_name and ja_columns. The bridge exposes GlobalRule::access as a runtime function. Rust const evaluation is unavailable through the ABI.
 
-The mutation logs and the compiler used for each file are listed in mutation-pins.tsv. For mutation testing, run the following in a fresh copy or checkout with the same compiler and scratch environment. Each invocation operates inside a kmutate copy. The two Python replay drivers total 86 lines. The session replay repeats with eight bytes of text storage and two argument handles to force allocation failures. The helper and ABI tests add 103 lines of K.
+The full check verifies the current dependencies, fixtures, logs and recorded pins against mutation-inputs.json. The 21-line mode runner includes the 17-line column fixture and all committed mode cases. Reproduce this sweep with `kmutate execution_mode.lsrk --root . --fast 'python3 oracle/mutate_mode.py fast' --run 'python3 oracle/mutate_mode.py' --timeout 90 --max 40 --jobs 2`. Other files retain their historical results and pins.
 
-```sh
-kmutate execution_mode.lsrk --root . --run 'python3 oracle/mutate_mode.py'
-for f in dispatch faults decode plan types owner
-do
-  kmutate --timeout 90 "$f.lsrk" --root . --run "python3 oracle/mutate.py $f"
-done
-```
+To reproduce the const restriction, build repro/const_access.lsrk with `"$LASER" build repro/const_access.lsrk --lean --release --emit-abi "$TMPDIR" --static-lib "$TMPDIR/libconst.a"`. Then run `K_ABI="$TMPDIR/const_access.rs" rustc --edition 2021 --crate-type lib --out-dir "$TMPDIR" repro/const_access.rs`. Rustc 1.100.1 reports E0015 at the call to k::access.
