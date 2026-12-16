@@ -1,0 +1,18 @@
+// images/reuse.rs waits for server counters from the return leg.
+// A missing initial request invalidates the whole measurement.
+fn at_revisits(counts: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var total: i64=0
+	for i in 0..<counts.len:
+		if counts[i]==0: return -1
+		total+=as_i64(counts[i]-1)
+	return total
+
+@export_abi
+pub fn test_at_sources_revisits() -> bool:
+	var counts: FixedArray[u32, 3]=fixed_new()
+	counts[0]=1
+	counts[1]=2
+	if at_revisits(counts.as_slice())!=-1: return false
+	counts[2]=3
+	return at_revisits(counts.as_slice())==3
