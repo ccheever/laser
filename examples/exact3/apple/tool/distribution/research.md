@@ -22,8 +22,8 @@ claim for the isolated writer or integrated path.
 
 The private oracle compiles the original modules by path. Its catalogue
 double records the Cargo output input rather than running a device build.
-The four real manifest lookups belong to Contract. K selects the body,
-source and callback from that typed result. Rust debug quoting differs
+The four real manifest lookups use the Contract validator. K selects
+the body, source and callback from that typed result. Rust debug quoting differs
 from JSON for NUL and invisible scalars. The diagnostics Unicode table is
 shared unchanged. The original template has exactly one replacement.
 A whole-string comparison caught by construction covers the surrounding
@@ -97,8 +97,8 @@ wall clock. K serializes those typed fields, including optional values and
 ordered grant and capability lists. A fixed issue time and a reserved
 loopback URL reproduce the simulator test's bootstrap without connecting.
 Three compiled Hello variants and one malformed plan exercise metadata
-generation. Their updates, network activity, crash recovery and rollback
-need the original simulator tests.
+generation. HostSession can exercise the signed updates and rollback
+offline. Only the device journey observes app launch, HTTP and UI.
 
 The Loader files come unchanged from the loader group, including its
 Plan types and launch fixture. A separate prefixed library keeps those
@@ -113,14 +113,14 @@ selection, without observing a linker's output from a device build.
 
 ## Performance baseline
 
-For the 4 KiB plan the median arm times were 12.763 ms for Rust and
-38.349 ms for K per thousand calls. Across the nine pairs the median
-ratio was 2.91, with a range of 2.81 to 3.18. Corresponding Rust noise
-pairs ranged from 0.68 to 1.11. The shared machine and the limited
+For the 4 KiB plan the median arm times were 16.445 ms for Rust and
+45.534 ms for K per thousand calls. Across the nine pairs the median
+ratio was 2.84, with a range of 0.43 to 3.37. Corresponding Rust noise
+pairs ranged from 0.77 to 2.01. The shared machine and the limited
 workload make this a baseline only. The measured K path is slower.
 It hashes twice while sizing and emitting. Both outputs contain 459
 bytes in a 512-byte allocation. Fresh-process median peak RSS was
-2,310,144 bytes for Rust and 2,195,456 bytes for K. RSS includes process
+2,326,528 bytes for Rust and 2,228,224 bytes for K. RSS includes process
 and library overhead. It does not isolate allocator high-water marks.
 There is no timing claim about filesystem staging or the integrated
 build. Shipping Rust remains unchanged.
@@ -153,16 +153,17 @@ module tests and the dependent suite.
 The decimal writer initially failed with “invalid assignment target” on
 compound multiply assignment. Explicit multiplication and assignment
 kept the algorithm in K. The use of separate result loans also keeps
-the allocation policy visible. Each call uses one writable window,
-and a retry gets the exact required byte count. A buffer or input
-larger than the binding's u32 width still needs a chunked protocol.
+the allocation policy visible. Most writers use one writable window,
+and a retry gets the exact required byte count. Callbacks now stream.
+Large manifests, aggregate recipes, asset inputs and Cargo streams
+remain limited by individual u32 loans.
 
 ## Combined graph
 
 I used the lead's combined.build and combined.wasm_build at the merged
-integration revision 9103dc16d5. Its 15 present groups contributed 510
-source paths. Both builds verified 16,973 of 26,580 sites. The Wasm smoke
-test found 913 exports and made five calls. This is a compatibility check,
+integration revision 31a620780c. Its 15 present groups contributed 512
+source paths. Both builds verified 17,004 of 26,617 sites. The Wasm smoke
+test found 918 exports and made five calls. This is a compatibility check,
 separate from the two sign-in map probes and the distribution test counts.
 The production distribution library also built with an absent RUST_TREE.
 
@@ -170,5 +171,63 @@ The final stock and linked tool commands each passed 424 library,
 four binary and two sign-in cases, with one library failure and 46
 ignored cases across four targets. The focused seven are a subset of
 the library count. The Swift line limit failure is identical in both.
-All 11 call-bypass controls and 11 distorted-output controls refused
+All 11 call-bypass controls and 14 distorted-output controls refused
 the change. The benchmark and adapters are independent of that limit.
+
+## Ownership on compiler 3214567e
+
+The Cargo recipe and both link operations now lower to one K array of
+argument records. K measures the batch before publishing any offset or
+byte. A one-byte-short destination leaves both loans unchanged. The
+generated comparator compiles the original build_archive, link and hooks
+functions from the pinned source. A command double captures argv and
+returns a matching artifact row. The original Cargo filter and map still
+have separate in-memory models, as described above. There are no float
+parameters in the assigned API.
+
+A separate K module uses the vendored Contract tree, widgets and auth
+declarations plus the transitive Grants origin and name functions. Its
+source projection keeps declarations intact and uses the original private
+CliMfNode. The Rust loan contains field lengths, parent IDs, leaf tags
+and unformatted strings. K links children in key order, classifies absence,
+validates the selected account and web fields, and returns a byte span or
+the original diagnostic. The check compares that result with
+contract::Manifest::auth, including unrecognized keys, web session paths
+and Unicode. Wasm memory can grow during arena allocation. The provider
+runner obtains the current memory view before reading the answer.
+
+The EXLS bridge now takes a method and URL, zero or more pairs of header
+bytes, then the body. K edits the span table, enforces the eight-row and
+sixteen-header bounds, counts only closed rows and hashes the plan when
+publishing. Rust still decodes Plan and derives the launch set, checks
+route guards and resolves a request. The signed bootstrap input also
+still needs Delivery's parse_and_validate implementation. These limits
+remain visible even with passing comparisons.
+
+The device-free store experiment uses the original simulator test's keys,
+signing, forgery, release, plan and boot-record rewrite code. Rust checks
+the signature and timestamp errors, streams each missing blob and checks
+the opened plan bytes. Delivery's K boot functions replay 17 launches
+over three scenarios. The normal path recovers sequence 2 and quarantines
+3 after two failed launches. Losing both attempt records leaves 3 active.
+The dead-origin seed supplies no reply to the first check. The replay
+does not measure URLSession, a simulator process or the real clock.
+The sign-in test's own hook and archive extractors also accept K output.
+Its sheet completions still need a running app.
+
+The original 275 mutation samples remain pinned. Separate samples cover
+the argument rows, request accumulator, manifest bridge and fragments.
+Each new sweep uses two jobs, fixed Wasm vectors first, and at most
+40 mutations. Of 423 samples, 406 were refused immediately and seven
+more by supplementary probes. The ten equivalent changes are explained
+in mutation-survivors.tsv. The extra template corruption is separate.
+
+## Final comparison
+
+The main suite passed 542 cases per build. The Contract and Loader
+suites added 40 and 23 respectively, for 605 per build. Both joined
+map probes passed separately. Each of the six generated comparisons
+ran one million inputs with zero differences. The host comparison
+passed 128 exact-macos cases and ignored 77 in both configurations.
+The full command exited 0 with the stock failure recorded in both arms.
+See evidence.json for counts, pins and commands.

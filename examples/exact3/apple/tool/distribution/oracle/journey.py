@@ -1,6 +1,6 @@
 """Drive the simulator test's releases through the real store, without sockets."""
 from pathlib import Path
-import json, re
+import hashlib, re
 
 def extract(root, examples):
     src=(root/"apple/tool/tests/delivery_simulator.rs").read_text()
@@ -22,7 +22,10 @@ def extract(root, examples):
 
 def tests(rows):
     boot=Path("vendor/delivery/boot.lsrk").read_text()
-    assert boot==Path("../../../delivery/boot.lsrk").read_text()
+    # The lead's isolated copy contains apple/tool and base only.
+    assert hashlib.sha256(boot.encode()).hexdigest()=="6f2ea368b495fdfd8681f6034e5f00d824c59f256872b2e8bb858e36c52902a6"
+    peer=Path("../../../delivery/boot.lsrk")
+    if peer.is_file(): assert peer.read_text()==boot
     yield "\n"+re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),boot,flags=re.M)
     yield "\n"+Path("oracle/journey.lsrk").read_text()
     for seed, launches in rows:
