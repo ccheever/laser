@@ -1741,3 +1741,45 @@ Its archives contain 4,119 refusals and 116 equivalent edits.
 | window | 8 | 64 | 1,000,000 | 16 | 80 | 82 | 11 |
 | jni | 6 | 82 | 4,000,000 | 20 | 90 | 90 | 13 |
 | Total | 165 | 6,889 | 34,000,000 | 239 | 2,354 | 2,386 | 251 |
+
+## Installing the Tier-2 text provider
+
+The Android text owner supplies the portable shaper, TaSession and
+TaJni. The 22 copied files match the provider at aa4e82d684. Its
+programs build separately because the generated session and bridge
+bindings carry different owners. The Tier-2 feature check replaces
+the provider inside the disposable Cargo workspace. The default
+joined feature set does not include that optional dependency.
+
+Three shared modules now have text consumers. A reentrant platform
+measurement can publish while the outer call still holds its own
+continuation. Equal keys replace a single entry. Distinct keys leave
+two entries. The original and replacement both passed those cases.
+The face cursor retains its previous value when an output loan fails.
+The session asks for reset before publishing a revision, and for
+entries before a count.
+
+The first mock-table build failed with E0433 on ptr in the isolated
+lookup module. The generator now imports std::ptr in that module.
+The next reference run recorded 577 table calls in 28 boots. Ten
+succeeded. Eighteen returned the bridge initialization diagnostic.
+The provider-backed test compares complete handles, lookup strings,
+method IDs, returned values, cleanup order and terminal errors. The
+tests run on the host. A device run and the product-specific factory
+remain outside that comparison.
+
+The initial replay fixture attempted to edit a read-only prefix and
+call an unavailable equality method. Separate 52-byte and 53-byte
+output loans and an exact length check with eq_at fixed those errors.
+The optimized Rust probe checks both min and max on the four ordered
+zero pairs. An arm64 mutation of the maximum at negative zero first
+escaped. The new case gives it positive natural width. K tests both
+architectures, with the direct Rust comparison on x86-64 only.
+
+An initial boot sweep used a limit above the 40-edit fleet cap and
+was stopped. The final two sweeps use 40 edits each, two workers and
+a fast Wasm stage before the full replay. Neither timed out. The
+two surviving edits return the same value at the affected boundary.
+The input digests in text/oracle/sweep.json cover the new sweeps.
+The snapshots of the other three implementation files predate this
+change and remain separate in the group evidence.
