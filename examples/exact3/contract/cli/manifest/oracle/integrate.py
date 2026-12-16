@@ -52,3 +52,29 @@ def integrate(ready=None):
     for name in outcomes:
         if outcomes[name]['exit']!=0:
             failures.append(name+' exited '+str(outcomes[name]['exit']))
+    controls(tree, env)
+
+
+def controls(tree, env):
+    import json
+    run(3,'control_install',['python3',oracle/'adapter/control.py'],cwd=tree,**env)
+    names=json.loads((work/'control-list.json').read_text())
+    output=run(3,'control_build',['cargo','test','--offline','--locked','-p','contract','--lib',
+                                   '--no-run','--message-format=json'],cwd=tree,**env)
+    executables=[entry['executable'] for line in output.splitlines() if line.startswith('{')
+                 for entry in [json.loads(line)] if entry.get('executable')]
+    assert len(executables)==1
+    args=[executables[0],'--exact','manifest::cli_manifest_response_dependency']
+    rejected=[]
+    for name in names:
+        for bypass in [False,True]:
+            step=('bypass_' if bypass else 'use_')+name
+            result=run(3,step,args,cwd=tree,exits=(101,) if bypass else (0,),
+                       TMPDIR=env['TMPDIR'],MF_PROBE=name,MF_BYPASS=name if bypass else '')
+            if bypass:
+                assert 'K response discarded by '+name in result
+                rejected.append(name)
+            else:
+                assert '1 passed' in result
+    assert len(rejected)==len(names)>0
+    evidence['adapter_controls']=dict(entries=len(names),rejected=rejected)
