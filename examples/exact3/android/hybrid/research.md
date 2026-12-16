@@ -1949,3 +1949,22 @@ reference motion crate and stopped at the motion provider assertion
 on the target symlink. A focused probe connected the three affected
 adapters for dialogs, views and delta successfully. The root check
 builds the normal reference workspace and includes the motion link.
+
+## Combined results with retained delta state
+
+The check at c0bb1888a1 passed all fourteen groups on compiler
+3214567e49. The compiler checksum matched before and after the
+run. The two targets each approved 3,953 sites and kept 3,045
+checks. The delta group gained 120 approvals and the joined release
+gained 40 on each target. None fell. The original host suite passed
+47 tests. The joined adapter passed 179 with 12 ignored and the
+alternate tab run passed 12 with one ignored.
+
+The joined engine, delta and shared modules ran again, with twelve
+unchanged standalone results reused. Together the groups passed
+173 three-arm tests, 7,913 Wasm vectors and 37 million comparisons.
+The controls refused 320 bypasses, 272 directed edits and 2,517
+of 2,554 mechanical edits. The shared modules again passed 117
+three-arm tests and Wasm cases, 36 million comparisons and 4,119
+of 4,235 edits refused. All 31 imported records and four joined
+sums passed. This run preceded the additional gesture checks.

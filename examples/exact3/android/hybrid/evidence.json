@@ -166,6 +166,9 @@
     "dialogs/stack.lsrk",
     "dialogs/writer.lsrk",
     "dialogs/turn.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/retained_api.lsrk",
+    "shared/names_api.lsrk",
     "shared/frame_api.lsrk",
     "delta/frame.lsrk",
     "delta/motion.lsrk",
@@ -173,6 +176,8 @@
     "delta/rgba.lsrk",
     "delta/rows.lsrk",
     "delta/tree.lsrk",
+    "delta/retained.lsrk",
+    "delta/sets.lsrk",
     "shared/error_api.lsrk",
     "flight/state.lsrk",
     "flight/take.lsrk",
@@ -188,12 +193,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3913,
-      "residual": 2999
+      "approved": 3953,
+      "residual": 3045
     },
     "wasm32": {
-      "approved": 3913,
-      "residual": 2999
+      "approved": 3953,
+      "residual": 3045
     }
   },
   "differential": {
@@ -562,7 +567,7 @@
         "exit": 0,
         "evidence": "colours/evidence.json",
         "input_sha256": "cdbefb3efdf71c1437387ca5b0087da5339df3aa77d779259bfa06815cbdcade",
-        "reused": false,
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 521,
@@ -754,21 +759,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "delta/evidence.json",
-        "input_sha256": "c5001393a210a95931c34ab42c343ab3a4974391e2e6808d4338c84d4921c374",
-        "reused": true,
+        "input_sha256": "d112259d5dbb92da9fcc39803b82aaae182de6efbf5fafc7fbeb8f437de7c219",
+        "reused": false,
         "rung1": {
           "native": {
-            "approved": 253,
-            "residual": 285
+            "approved": 373,
+            "residual": 464
           },
           "wasm32": {
-            "approved": 253,
-            "residual": 285
+            "approved": 373,
+            "residual": 464
           }
         },
-        "bypasses": 24,
-        "vectors": 2579,
-        "wasm": 2579,
+        "bypasses": 37,
+        "vectors": 3130,
+        "wasm": 3130,
         "native": {
           "string": [
             1000000,
@@ -777,9 +782,18 @@
           ],
           "rgba": [
             1000000
+          ],
+          "retained": [
+            1000000,
+            977345,
+            724665,
+            102529,
+            1978,
+            73,
+            25854432
           ]
         },
-        "faults": 20
+        "faults": 30
       },
       "flight": {
         "command": "./check.sh",
