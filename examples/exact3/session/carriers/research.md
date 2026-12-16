@@ -211,3 +211,22 @@ The initial sweep crossed a live compiler replacement and is retained
 as diagnostic output only. The other implementation files are unchanged.
 The lead's combined.assemble produced the same module as the group
 build after stripping blank lines and comments.
+
+The 3214567e isolated comparison initially passed eight stock cases
+and seven linked ones. Running only the repeated-answer case twice
+per build, linked first then stock first, passed both controls and
+one linked run. In the upstream test seed, Wake::admit returns before
+looking up any answer ticket. The previous adapter still ran the
+ordinary path first. That changed the first ticket's slot even under
+the seed. After dispatching the seeded admission first, the unchanged
+full isolated suite passed 8/8 on each side. This includes the fault
+that must observe 20,000 answers and 20,001 turns. See oracle/pipe-3214567e.txt,
+oracle/pipe-repeat-3214567e.txt and oracle/pipe-order-3214567e.txt.
+The successful pair cannot establish that the ordering caused the
+earlier deadline misses.
+
+The new wake baseline in oracle/timing-3214567e.txt reports medians
+of 73,434,250 ns for Rust and 104,704,875 ns for K. The seven pairs
+are highly variable. The 88-byte Rust Wake includes the queue headers
+and callback. The 4-byte K flags exclude those resources. The two
+numbers cannot establish an allocation advantage. Keep shipping Rust.

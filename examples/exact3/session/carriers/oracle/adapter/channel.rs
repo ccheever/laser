@@ -389,11 +389,13 @@ impl Inbox {
         let (tag, key) = kind(&heard);
         let mut w = self.lock();
         loop {
-            let mut slot = ses_carrier_put(&mut w.h, generation, tag, key).unwrap();
-            #[cfg(test)]
-            if w.admit_unmatched && tag == 0 && slot == 0 {
-                slot = ses_test_carrier_unmatched(&mut w.h, generation).unwrap();
+            let slot = match tag {
+                // Rust's seeded admit returns before looking up the ticket.
+                #[cfg(test)]
+                0 if w.admit_unmatched => ses_test_carrier_unmatched(&mut w.h, generation),
+                _ => ses_carrier_put(&mut w.h, generation, tag, key),
             }
+            .unwrap();
             match slot {
                 0 => return,
                 3 => w.grow(),

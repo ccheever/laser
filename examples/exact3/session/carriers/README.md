@@ -63,7 +63,7 @@ downloads are attempted. Only unfiltered parent test binaries receive
 
 The four implementation files total 540 lines, excluding the unchanged
 base text provider. Scaffolding includes 527 lines of Rust oracle code,
-638 of Rust adapter code, 207 of Python harness code, 484 of Python
+640 of Rust adapter code, 207 of Python harness code, 484 of Python
 adapter and probe code, 363 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.
