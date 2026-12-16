@@ -323,3 +323,33 @@ The comparison checks its last byte through a two-byte window. Input
 slices still have u32 lengths. The host lends initialized output
 chunks and converts the completed UTF-8 to String. The public home
 selection is still supplied by the origin provider.
+
+## Second-pass samples
+
+[observed] [Raw data](oracle/ownership_bench.csv) records ns for 10000
+calls using preassembled inputs, with 21 paired measurements per row.
+The last column shows the sixth, eleventh and sixteenth sorted paired
+K minus Rust differences, in ns.
+
+Work | Rust median | K median | Rust repeat | Paired differences
+---|---:|---:|---:|---:
+Two duplicate families and sounds | 195458 | 355625 | 200250 | 118166 / 187208 / 202292
+Two module flags and a local type | 84583 | 418958 | 74958 | 284041 / 341708 / 360875
+Six basenames, three retained | 1141000 | 273083 | 1265625 | -989917 / -869083 / -814917
+Hit in four canonical keys | 197958 | 259750 | 216542 | -51292 / 61499 / 137708
+Two public path replacements | 1335792 | 1889458 | 1389417 | 442582 / 586916 / 712167
+
+[inferred] The raw-name filter and ordering beat the Rust Path
+comparison on this input. Other sections lose at the median. The
+ordered cache lookup interval includes zero. The K media loan costs
+16 bytes per family, 16 per face and eight per sound plus bytes and
+one selection byte per declaration. Rust receives short borrowed
+names and fixed arrays in this comparison. The shipping Rust method
+also clones strings. Neither direction of bias is ruled out. Rust
+uses predecoded module strings and a Path map, K uses generated bindings
+with packed storage. Full payload construction, allocation overhead,
+filesystem, project-wide compiler cost and peak RSS remain open.
+The repeated Rust sample can benefit from warmer data. These results
+are section baselines. No integrated speed claim or recommendation
+to switch the implementation follows.
+

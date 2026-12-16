@@ -121,3 +121,13 @@ def boundaries(count):
     fields=['extensions','digests','ts_candidates','inline_flags','byte_limits']
     assert counts==[count]*len(fields)
     evidence['rungs']['2'][-1]['comparisons']=dict(zip(fields,counts))
+
+
+def ownership_bench():
+    from section import sections
+    shutil.copyfile(oracle/'ownership_bench.rs',work/'ownership_bench.rs')
+    flags = [v for name in sections for v in ('-l','static='+name)]
+    rustc('ownership_bench','ownership_bench','-L','native=.',*flags)
+    rows=run(2,'ownership_bench',['./ownership_bench'])
+    assert len(rows.splitlines())==1+21*len(sections)
+    print(rows)
