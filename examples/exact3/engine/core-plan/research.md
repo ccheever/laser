@@ -2745,3 +2745,11 @@ reach another provider. A static paint literal terminates before any
 evaluator request. The original loop supplied 8,192 combinations
 of provider and product flags, including lower, evaluation and style
 failures. The Rust probe lends the individual provider replies.
+
+### Publication during layout
+
+The original publication block supplies a theme only for a present
+property. A style publication with a missing value must report type
+mismatch without a provider call. The control mask can excuse a
+malformed property but never a failed style. The harness records
+the provider calls, journal, final error, graph target and view.

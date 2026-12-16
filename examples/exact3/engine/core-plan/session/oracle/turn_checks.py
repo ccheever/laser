@@ -56,6 +56,7 @@ CASES = {
     235: ("program_step", ("program_step_invalid",)),
     236: ("regboot_step", ("regboot_step_invalid",)),
     237: ("fieldboot_step", ("fieldboot_step_invalid",)),
+    238: ("publish_step", ("publish_step_invalid",)),
 }
 
 

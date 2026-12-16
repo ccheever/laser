@@ -411,6 +411,10 @@ impl Session {
     first=mount_pin.index("            let b = p.binding(index);",mount_pin.index("    let mut fields = Vec::with_capacity(order.len());"))
     code=mount_pin[first:mount_pin.index("\n        }\n        fields.push(bindings);",first)]
     (work/"original_fieldboot.rs").write_text("{"+code.replace("crate::","")+"}")
+    first=mount_pin.index("                let target = if let Some(forms) = forms {")
+    code=mount_pin[first:mount_pin.index("\n            }\n            if let Some((parent, cut, ..)) = &region",first)]
+    (work/"original_publish_step.rs").write_text("{"+code.replace("crate::","")+"}")
+    shutil.copy(Path(__file__).with_name("publish_step.rs"),work)
     shutil.copy(Path(__file__).with_name("fieldboot_step.rs"),work)
     shutil.copy(Path(__file__).with_name("regboot_step.rs"),work)
     shutil.copy(Path(__file__).with_name("program_step.rs"),work)

@@ -85,3 +85,14 @@ QUEUE_EDITS.update({
     "fieldboot_step_failure": ("if reply!=0: return 13\n\tif phase==7:", "if reply==0: return 13\n\tif phase==7:"),
     "fieldboot_step_journal": ("phase==8 or phase==10:\n\t\tif reply!=0: return 15", "phase==8 or phase==9:\n\t\tif reply!=0: return 15"),
 })
+
+QUEUE_EDITS.update({
+    "publish_step_view": ("((ordinal+1)<<32)|1", "(ordinal<<32)|1"),
+    "publish_step_forms": ("if forms: return ((ordinal+1)<<32)|1", "if not forms: return ((ordinal+1)<<32)|1"),
+    "publish_step_theme": ("if theme and present: return 2", "if present: return 2"),
+    "publish_step_value": ("if theme and present: return 2", "if theme: return 2"),
+    "publish_step_style": ("if forms or cp_session_property_error(mask:", "if cp_session_property_error(mask:"),
+    "publish_step_refuse": ("malformed_style: reply==1): return 7", "malformed_style: reply==2): return 7"),
+    "publish_step_reads": ("if not reads: return 0\n\tif forms:", "if reads: return 0\n\tif forms:"),
+    "publish_step_target": ("if forms: return 5\n\treturn 4", "if forms: return 4\n\treturn 5"),
+})

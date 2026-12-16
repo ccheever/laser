@@ -1915,3 +1915,11 @@ host paint before lowering. Pagination needs both data and the
 paginated selection. The evaluator journal is merged before style
 preparation. Op 237 observes lookup order, the first failure, journal
 length and whether the binding reached the mounted table.
+
+## Select publication and subscription targets in K
+
+cp_session_publish_step issues style, theme or property requests in
+the mounted site callback. The upper word of a style request carries
+its view. K tests the property fault against the control mask and
+requests a graph subscription only for accepted publications with
+nonempty reads. Op 238 includes the last representable view.
