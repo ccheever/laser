@@ -173,10 +173,50 @@ fn thresholds() -> usize {
     }
     total
 }
+fn selectors(i: usize, token: &str, hits: &mut [usize]) {
+    use exact_kernel_style::{clip::ClipPath,svg::filter::FilterList};
+    let mut shape = [0; 130];
+    let mut rows = [0; 84];
+    let mut commands = [0; 128];
+    let mut select = |kind, s:&str| {
+        let v=k::ks_fx_select(2, i%2==0, kind, s.as_bytes(), &mut shape, &mut rows, &mut commands).unwrap();
+        assert_eq!(v.route, if i%2==0 {2} else {1});
+        assert!(matches!(v.status,0|2),"{i} {kind} {s:?}");
+        if v.status==0 { hits[kind as usize]+=1; Some(v) } else { None }
+    };
+    let n=i%4096;
+    let filter=match i%7 {
+        0=>format!("blur({n}px) saturate({i}%)"),
+        1=>format!("blur(-{n}px)"),
+        2=>format!("drop-shadow(0 {n}px {n}px red)"),
+        3=>format!("contrast({n}%)\ninvert()"),
+        4=>format!("url(#a{i})"),
+        5=>format!("hue-rotate({i}deg)"),
+        _=>format!("blur(({token})"),
+    };
+    let want=FilterList::parse(&filter).map(|p|p.0.len() as u32);
+    assert_eq!(select(0,&filter).map(|p|p.count),want,"filter {i} {filter:?}");
+    let clip=match i%7 {
+        0=>format!("path('M0 0L{n} {i}Z')"),
+        1=>format!("url(#a{i})"),
+        2=>format!("circle({n}px)"),
+        3=>format!("inset(0 {n}px)"),
+        4=>format!("url(no-id{i})"),
+        5=>format!("path('broken ({token}"),
+        _=>String::from("none"),
+    };
+    let want=ClipPath::parse(&clip).map(|p|{
+        if let Some(id)=p.url() { (1,id.len() as u32) }
+        else if !p.commands().is_empty() { (2,p.commands().len() as u32) }
+        else if p==ClipPath::default() { (0,0) } else { (3,0) }
+    });
+    let got=select(1,&clip).map(|p|(p.clip.tag,p.clip.commands));
+    assert_eq!(got,want,"clip {i} {clip:?}");
+}
 fn main() {
     st::link_backdrop_filter();
     let mut g = G(495158);
-    let mut counts = [0usize; 13];
+    let mut counts = [0usize; 15];
     let mut props = StyleProps::default();
     let mut env = Env::default();
     let count = 1_000_000;
@@ -191,6 +231,7 @@ fn main() {
         if i % 50021 == 0 {
             s = format!("{} 1", "\u{2001}".repeat(i % 8192))
         }
+        selectors(i,&s,&mut counts[13..]);
         let bytes = s.as_bytes();
         for kind in 1..=6 {
             let expect = vector(kind, &s);
@@ -257,6 +298,10 @@ fn main() {
         for kind in 1..=4 {
             let a = paint(kind, &s);
             let b = c::paint(kind, &s);
+            if kind<=2 {
+                let fast=c::shadow(kind,&s,4);
+                assert_eq!(a.as_ref().ok(),fast.as_ref(),"shadow picker {kind} {i} {s:?}");
+            }
             assert_eq!(a, b, "paint {kind} {i} {s:?}");
             if kind == 1 || kind == 2 || kind == 4 {
                 let text = match kind {

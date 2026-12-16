@@ -19,6 +19,7 @@ fn test_ks_fx_requests() -> bool:
 		let request=ks_fx_border(style: 3,side: i,authored: wide,current: ink,event: 0,reply: missing)
 		if request.tag!=8 or request.bits!=17: return false
 		if ks_fx_border(style: 3,side: i,authored: wide,current: ink,event: 3,reply: missing).tag!=7: return false
+		if ks_fx_border(style: 3,side: i,authored: wide,current: ink,event: 4,reply: missing).tag!=9: return false
 		let kept=ks_fx_border(style: 3,side: i,authored: wide,current: ink,event: 2,reply: missing)
 		if kept.tag!=4 or kept.bits!=17: return false
 		if ks_fx_border(style: 3,side: i,authored: wide,current: ink,event: 2,reply: ink).bits!=ink.bits: return false

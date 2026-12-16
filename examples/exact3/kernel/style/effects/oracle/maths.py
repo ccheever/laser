@@ -36,7 +36,7 @@ def generated(cargo,ex,stage,env):
     result,triples,stats=out.splitlines()
     n,raw=result.split(' ',1)
     counts=json.loads(raw)
-    names='velocity rotate axis translate translate_z perspective stretch backdrop box glyph stroke palette f32_row'.split()
+    names='velocity rotate axis translate translate_z perspective stretch backdrop box glyph stroke palette f32_row filter_picker clip_picker'.split()
     assert int(n)>=1000000 and len(counts)==len(names) and all(0<x<int(n) for x in counts)
     stage['effects_generated']=dict(per_entry=int(n),seed='495158',accepted=dict(zip(names,counts)),platform=metrics(stats),border_samples=int(n),threshold_triples=int(triples))
     print('effects',n,counts,flush=True)

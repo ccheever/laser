@@ -22,8 +22,9 @@ copy of a dependency was needed. K owns the token boundaries,
 error priority, color request order, slot allocation, commit point
 and CSS layout. The [adapter](oracle/bridge.inc) supplies stack
 space and translates the published results to Rust carriers.
-No K call retains a borrowed input. The color registry, fallback
-and gradient spelling requests go to other style modules.
+No K call retains a borrowed input. Shared K owns the color
+fallback and gradient spelling. The registry still owns resource
+identity, thread scope and string lifetimes.
 
 [observed] The link bits replace OnceLock decisions. Host mutexes
 guard each word. Native backdrop checks still require publication.
@@ -33,8 +34,8 @@ on Wasm. There was no Rust browser integration run. The public
 Rust parser accepts an arbitrary picker over Effects and an
 arbitrary return type. A public K function even with a scalar
 callback failed with LSR0105 on compiler 3214567e. A private
-specialization needs to know its target. The function table,
-picker and invocation remain in Rust, leaving effects.rs partial.
+specialization needs to know its target. The function table and generic
+invocation remain in Rust, leaving effects.rs partial.
 
 ## Correctness and misses
 
@@ -78,8 +79,8 @@ empty-word change reaches the same refusal in sc_axis.
 kind and row-count guards. A malformed resume can select a different
 error or append a ninth shadow with spare storage. The new misuse
 test distinguishes both. The [final sweep](oracle/sweeps.tsv) rejected
-261 of 275 sampled changes with zero timeouts. Each of the remaining
-14 has an [equivalence explanation](mutation-survivors.tsv). Samples
+348 of 360 sampled changes with zero timeouts. Each of the remaining
+12 has an [equivalence explanation](mutation-survivors.tsv). Samples
 are capped at 40 per file. They do not exhaust the possible edits.
 [The replay manifest](oracle/sweep-state.json) records the current
 test inputs and pin. The extra resume case caused a rerun of layers.
@@ -88,14 +89,19 @@ surrounding spaces were missing from the original vector set. The
 test suites still covered them. The updated harvest preserves those
 spaces with an escape, adds six mixed whitespace cases, and checks
 both platform color fallback shades. All 3,456 earlier records remain
-unchanged. Backdrop, paint and staged layer samples were rerun for
-the extra records. Other modules retain their previous samples.
+unchanged. The steering merge interrupted a repeat paint sample.
+The new sweep replaces exactly the edited units, links, layers,
+sides, pigments and dispatch. The four unchanged implementations
+retain their samples. A targeted sides rerun after the additional
+reply check passed four unchanged tests and refused the edit
+with one failed test. Use oracle/recheck.py sides.lsrk 80 to
+repeat that step with the original failing TSV and the new test.
 
 ## Comparison
 
 [observed] The [evidence](evidence.json) covers 3,480 fixed records
 on the stock, libm and integrated builds. The [generator](oracle/grammar.rs)
-uses seed 495158 and compares one million iterations across 13
+uses seed 495158 and compares one million iterations across 15
 entries, with one million border probes as well. Translation and
 its z projection share a reader. The generator also checks CSS and
 wire rendering, structured backdrop lists, nonfinite inputs, wide
@@ -106,13 +112,13 @@ dark cutoff 0.014443844. These are separate reachability tests.
 [observed] K agrees with libm 0.2.16. Among the generated platform
 calls, 269,978 of 2,871,209 powf results differed by one ULP.
 All 796,064 floorf calls agreed. The fixed records added 16 one-ULP
-differences in 183 powf calls and none in 224 floorf calls. Results
+differences in 189 powf calls and none in 224 floorf calls. Results
 are specific to the Linux host and pinned toolchain in the evidence.
 
 ## Time and memory
 
 [observed] The exploratory backdrop baseline had a median paired
-increase of 76.9%. The [final samples](baseline.json) use the
+increase of 76.9%. The [paired samples](baseline.json) use the
 [shared position-try workload](../oracle/bench.rs) and the
 [backdrop workload](oracle/bench.rs). Each parses seven strings,
 renders successes, retains refusals and drops the results. Both
@@ -124,16 +130,17 @@ changes. RSS is the median process peak including the host.
 
 | Workload | Rust ms | K via adapter ms | Control ms | Paired change | Middle seven | Rust / K MiB |
 |---|---:|---:|---:|---:|---:|---:|
-| Position-try fallback | 37.01 | 34.85 | 35.89 | -13.7% | -22.4% to -5.0% | 1.50 / 1.50 |
-| Backdrop | 34.69 | 55.55 | 34.89 | +59.0% | +30.9% to +76.1% | 1.50 / 2.25 |
+| Position-try fallback | 74.29 | 64.91 | 69.69 | -5.1% | -45.1% to +35.4% | 1.50 / 1.50 |
+| Backdrop | 85.43 | 116.78 | 78.08 | +52.3% | -3.7% to +132.9% | 1.50 / 2.25 |
 
-[observed] The Rust control changes ranged from -43.0% to +49.4%
-for fallback and -41.4% to +69.6% for backdrop. Timing includes
+[observed] The Rust control changes ranged from -50.5% to +88.6%
+for fallback and -76.8% to +269.0% for backdrop. Timing includes
 crossing the ABI, synchronization and allocating Rust output
 carriers. The K parser uses bounded rows and no per-token heap
 allocation. These runs cannot separate the cost of each part.
-The shared fallback belongs to the lead and only enters the timing
-overlay. The backdrop regression and control spread preclude a
+The measurements overlapped the full verification run on a shared
+host. The shared fallback belongs to the lead and only enters the
+timing overlay. The backdrop regression and control spread preclude a
 replacement decision.
 
 ## Published callbacks
@@ -193,3 +200,41 @@ the SVG owner's existing row conversion for filters. The private
 ClipPath projection belongs to shapes. The public generic API accepts
 a function which can choose a third grammar and an arbitrary result.
 This case still uses a Rust invocation after the K link check.
+
+[observed] The first paint-resource sweep missed a bound but unlinked
+shadow, a wide color after the first row, the difference between
+transparent black and refusal, and a short profile scratch reply.
+Additional probes distinguish all four. An out-of-range wide
+continuation also exposed a missing assertion. The dispatch sweep's
+first selector omitted its opening comment. This caused the runner
+to use the entire library for each change. I interrupted that sample
+and restarted it with the original comment preserved, the same limit
+and the full replay on any fast-pass survivor.
+
+## Integrated checks after the shared interface merge
+
+[observed] The production join at 6af607bf61 produced byte-identical
+source, static library and Wasm module in an independent build with
+no Rust tree configured. The K replay and Node ran the same 164 tests.
+The unmodified style and SVG file suites passed 153 and 30 tests on
+both releases, respectively. Their separate runtime traces contain
+19 and four distinct effects bindings. The example exercised all 22
+bindings and detected each skipped call in a separate process.
+
+[observed] The two new generated selectors compare filter acceptance
+and operation count, plus clip acceptance, tag and command or URL
+length. They do not certify every private field of either owner's
+result. The direct filter case checks the blur tag and value bits.
+Other generated checks compare parsed values, signed zeros, error
+text, CSS, wire and refusal order. Private probes cover invalid
+continuations, capacity, short writes, retry and unlinked grammars.
+These checks cover this group. Only the lead can certify the crate.
+
+[observed] Native and Wasm verification each counted 9,363 approved
+sites and 4,227 remaining runtime checks across 1,763 functions.
+The three native test arms were optimized, ASan and UBSan, and Pilot.
+The unchanged replay and all nine file controls passed before the
+negative run. All 94 [explicit faults](oracle/mutations.tsv) failed
+their tests. The check verified the 360 sample records against 188
+input hashes. This evidence supports six complete rows at rung 3
+and one partial row at rung 3 for the public picker.

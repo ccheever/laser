@@ -16,6 +16,10 @@ def mutation_pass(c,group,body,fixture):
     units=[group.here.parent/p for p in (group.here.parent/'SOURCES.txt').read_text().splitlines()]
     with (group.here/'mutations.tsv').open() as stream:
         for name,a,b in csv.reader(stream,delimiter='\t'):
+            if name=='rotate':
+                # The shared dispatch also tests these two modes.
+                suffix=':\n\t\tvar a: FixedArray[f32,4]'
+                a,b=a+suffix,b+suffix
             assert body.count(a)==1 and a!=b,name
             unit,=[p for p in units if a in p.read_text()]
             if unit not in controls:
@@ -23,7 +27,7 @@ def mutation_pass(c,group,body,fixture):
                 positive(unit.stem,src)
                 controls[unit]=src
             src=controls[unit]
-            if src.count(a)!=1 or unit.stem=='layers' or name=='web':
+            if src.count(a)!=1 or name=='web':
                 src=body+'\n'+fixture
             assert src.count(a)==1,name
             path=c.work/('fx_fault_'+name+'.lsrk')

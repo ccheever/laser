@@ -203,9 +203,9 @@ def check():
             maths.generated(c.cargo,ex,c.stage,env)
     finally:
         manifest.write_text(original)
+    validate(ex,env)
     import sweep_state
     report['rung2']['sampled_mutations']=sweep_state.verify()
-    validate(ex,env)
     report['group_rung3']=True
 
 if __name__=='__main__':

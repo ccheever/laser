@@ -45,22 +45,22 @@
       }
     },
     "vectors": {
-      "count": 3456,
-      "sha256": "67199500ea4e79b83465e06ede6c42e5fc33e2e571b34bc1064cce85d0e77531"
+      "count": 3480,
+      "sha256": "8bd24bc6ac2c832d9ad9a2315419c1512f93f2fa322db584fb74f6af3363ba5a"
     }
   },
   "rung1": {
-    "sha256": "63ee554a3e506937831474e32ee41c22f282889247fd529a18c1aa131c00cb24",
+    "sha256": "5b9f47226c9ca7aa1b7fb771efcb5d03dc0db1bb49c953b10f0f011d11bfdd9b",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/effects-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/effects-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/effects-run/abi --static-lib $CARGO_TARGET_DIR/effects-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 8438,
-      "residual": 3900,
-      "functions": 1525,
-      "verified": 858
+      "approved": 9363,
+      "residual": 4227,
+      "functions": 1763,
+      "verified": 1017
     }
   },
   "rung2": {
@@ -78,6 +78,8 @@
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_positive_links.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_positive_layers.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_positive_sides.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_positive_pigments.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_positive_dispatch.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_axisZero.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_axisWord.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_axisX.lsrk --json",
@@ -156,11 +158,26 @@
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_insetFallback.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_insetProfile.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_insetPair.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_insetAlpha.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_insetAlpha.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_shadowRoute.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_legacyPigment.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_wirePigment.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_snapshotCells.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_snapshotScale.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_borrowedHalf.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_borderIdentity.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_borderCap.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_scalarStyle.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_scalarError.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_axisLink.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_filterState.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_paletteLink.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_strokeLink.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/effects-run/fx_fault_effectsState.lsrk --json"
     ],
     "platform": {
       "powf": {
-        "inputs": 183,
+        "inputs": 189,
         "different": 16,
         "max_ulp": 1
       },
@@ -171,8 +188,8 @@
       }
     },
     "vectors": {
-      "count": 3456,
-      "sha256": "67199500ea4e79b83465e06ede6c42e5fc33e2e571b34bc1064cce85d0e77531"
+      "count": 3480,
+      "sha256": "8bd24bc6ac2c832d9ad9a2315419c1512f93f2fa322db584fb74f6af3363ba5a"
     },
     "effects_generated": {
       "per_entry": 1000000,
@@ -190,7 +207,9 @@
         "glyph": 35236,
         "stroke": 47704,
         "palette": 39889,
-        "f32_row": 74256
+        "f32_row": 74256,
+        "filter_picker": 714321,
+        "clip_picker": 714286
       },
       "platform": {
         "powf": {
@@ -207,64 +226,13 @@
       "border_samples": 1000000,
       "threshold_triples": 16777216
     },
-    "sampled_mutations": [
-      {
-        "file": "space.lsrk",
-        "seeded": "40",
-        "refused": "39",
-        "timeout": "0",
-        "equivalent": "1"
-      },
-      {
-        "file": "backdrop.lsrk",
-        "seeded": "40",
-        "refused": "38",
-        "timeout": "0",
-        "equivalent": "2"
-      },
-      {
-        "file": "paint.lsrk",
-        "seeded": "40",
-        "refused": "40",
-        "timeout": "0",
-        "equivalent": "0"
-      },
-      {
-        "file": "border.lsrk",
-        "seeded": "40",
-        "refused": "34",
-        "timeout": "0",
-        "equivalent": "6"
-      },
-      {
-        "file": "links.lsrk",
-        "seeded": "35",
-        "refused": "34",
-        "timeout": "0",
-        "equivalent": "1"
-      },
-      {
-        "file": "layers.lsrk",
-        "seeded": "40",
-        "refused": "37",
-        "timeout": "0",
-        "equivalent": "3"
-      },
-      {
-        "file": "sides.lsrk",
-        "seeded": "40",
-        "refused": "39",
-        "timeout": "0",
-        "equivalent": "1"
-      }
-    ],
-    "passed": 154,
+    "passed": 164,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "tests": 154,
+    "tests": 164,
     "refused": [
       "axisZero",
       "axisWord",
@@ -344,7 +312,87 @@
       "insetFallback",
       "insetProfile",
       "insetPair",
-      "insetAlpha"
+      "insetAlpha",
+      "shadowRoute",
+      "legacyPigment",
+      "wirePigment",
+      "snapshotCells",
+      "snapshotScale",
+      "borrowedHalf",
+      "borderIdentity",
+      "borderCap",
+      "scalarStyle",
+      "scalarError",
+      "axisLink",
+      "filterState",
+      "paletteLink",
+      "strokeLink",
+      "effectsState"
+    ],
+    "sampled_mutations": [
+      {
+        "file": "space.lsrk",
+        "seeded": "40",
+        "refused": "39",
+        "timeout": "0",
+        "equivalent": "1"
+      },
+      {
+        "file": "backdrop.lsrk",
+        "seeded": "40",
+        "refused": "38",
+        "timeout": "0",
+        "equivalent": "2"
+      },
+      {
+        "file": "paint.lsrk",
+        "seeded": "40",
+        "refused": "40",
+        "timeout": "0",
+        "equivalent": "0"
+      },
+      {
+        "file": "border.lsrk",
+        "seeded": "40",
+        "refused": "34",
+        "timeout": "0",
+        "equivalent": "6"
+      },
+      {
+        "file": "links.lsrk",
+        "seeded": "40",
+        "refused": "40",
+        "timeout": "0",
+        "equivalent": "0"
+      },
+      {
+        "file": "layers.lsrk",
+        "seeded": "40",
+        "refused": "40",
+        "timeout": "0",
+        "equivalent": "0"
+      },
+      {
+        "file": "sides.lsrk",
+        "seeded": "40",
+        "refused": "40",
+        "timeout": "0",
+        "equivalent": "0"
+      },
+      {
+        "file": "pigments.lsrk",
+        "seeded": "40",
+        "refused": "37",
+        "timeout": "0",
+        "equivalent": "3"
+      },
+      {
+        "file": "dispatch.lsrk",
+        "seeded": "40",
+        "refused": "40",
+        "timeout": "0",
+        "equivalent": "0"
+      }
     ]
   },
   "rung3": {
@@ -356,8 +404,8 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/effects-run/abi --extern=laser_style=$CARGO_TARGET_DIR/effects-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/effects-run/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/effects-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture"
     ],
     "vectors": {
-      "count": 3456,
-      "sha256": "67199500ea4e79b83465e06ede6c42e5fc33e2e571b34bc1064cce85d0e77531"
+      "count": 3480,
+      "sha256": "8bd24bc6ac2c832d9ad9a2315419c1512f93f2fa322db584fb74f6af3363ba5a"
     },
     "stock": {
       "exact-kernel-style": 153,
@@ -366,25 +414,30 @@
     "suite_bindings": {
       "exact-kernel-style": [
         "ks_fx_axis_css",
-        "ks_fx_backdrop",
         "ks_fx_backdrop_css",
-        "ks_fx_border",
         "ks_fx_empty",
+        "ks_fx_filter",
         "ks_fx_initial_axis",
-        "ks_fx_inset_css",
         "ks_fx_is_3d",
         "ks_fx_layer",
-        "ks_fx_layers",
         "ks_fx_link",
         "ks_fx_paint_css",
+        "ks_fx_pigment",
+        "ks_fx_prepare",
+        "ks_fx_publish_border",
+        "ks_fx_scalar",
+        "ks_fx_select",
+        "ks_fx_session",
         "ks_fx_shade",
-        "ks_fx_space",
-        "ks_fx_value"
+        "ks_fx_shadow",
+        "ks_fx_spelling",
+        "ks_fx_transform"
       ],
       "exact-svg-file": [
         "ks_fx_initial_axis",
         "ks_fx_link",
-        "ks_fx_value"
+        "ks_fx_scalar",
+        "ks_fx_select"
       ]
     },
     "overlay": {
@@ -396,19 +449,15 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_fx_backdrop": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_fx_backdrop_css": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_fx_border": {
+      "ks_fx_empty": {
         "exit": 101,
         "output_changed": true
       },
-      "ks_fx_empty": {
+      "ks_fx_filter": {
         "exit": 101,
         "output_changed": true
       },
@@ -420,20 +469,12 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_fx_inset_css": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_fx_is_3d": {
         "exit": 101,
         "output_changed": true
       },
       "ks_fx_layer": {
         "exit": 0,
-        "output_changed": true
-      },
-      "ks_fx_layers": {
-        "exit": 101,
         "output_changed": true
       },
       "ks_fx_link": {
@@ -444,24 +485,52 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_fx_pigment": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_fx_prepare": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_fx_publish_border": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_fx_scalar": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_fx_select": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_fx_session": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_fx_shade": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_fx_space": {
+      "ks_fx_shadow": {
         "exit": 101,
         "output_changed": true
       },
-      "ks_fx_value": {
+      "ks_fx_spelling": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_fx_transform": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_fx_wide": {
         "exit": 101,
         "output_changed": true
       },
-      "ks_fx_width": {
-        "exit": 0,
+      "ks_fx_widths": {
+        "exit": 101,
         "output_changed": true
       }
     }
@@ -473,10 +542,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/effects-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/effects-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/effects-run/abi"
     ],
     "wasm32": {
-      "approved": 8438,
-      "residual": 3900,
-      "functions": 1525,
-      "verified": 858
+      "approved": 9363,
+      "residual": 4227,
+      "functions": 1763,
+      "verified": 1017
     },
     "tests": [
       "laser_test_ks_fx_slices",
@@ -487,8 +556,17 @@
       "laser_test_ks_fx_layer_refusals",
       "laser_test_ks_fx_palette_limit",
       "laser_test_ks_fx_invalid_resume",
+      "laser_test_ks_fx_palette_gate",
+      "laser_test_ks_fx_stroke_gate",
       "laser_test_ks_fx_requests",
       "laser_test_ks_fx_wide_output",
+      "laser_test_ks_fx_snapshot_widths",
+      "laser_test_ks_fx_borrowed_border",
+      "laser_test_ks_fx_shadow_entry",
+      "laser_test_ks_fx_pigments",
+      "laser_test_ks_fx_transform_gate",
+      "laser_test_ks_fx_filter_gate",
+      "laser_test_ks_fx_selector",
       "laser_test_ks_effects_0",
       "laser_test_ks_effects_24",
       "laser_test_ks_effects_48",
@@ -632,7 +710,8 @@
       "laser_test_ks_effects_3360",
       "laser_test_ks_effects_3384",
       "laser_test_ks_effects_3408",
-      "laser_test_ks_effects_3432"
+      "laser_test_ks_effects_3432",
+      "laser_test_ks_effects_3456"
     ]
   },
   "crate_rung3": false,

@@ -13,11 +13,11 @@ def replay(unit):
     cases=group.tests()
     kind=unit.stem
     marker='\n// End of focused source.\n'
-    if kind!='dispatch' and (group.here/unit.name).exists():
+    if kind not in ('dispatch','layers') and (group.here/unit.name).exists():
         cases=(group.here/unit.name).read_text()
         # Keep the entire mutated file, including its leading comments.
         return focus(body,joined(unit)+'\n',cases)+'\n'+cases
-    if kind in ('paint','space','border','backdrop','dispatch'):
+    if kind in ('paint','space','border','backdrop','dispatch','layers'):
         # The dispatcher chooses the relevant Rust records at run time.
         # Drop unrelated paths here so a single mutation needs a smaller build.
         cases=(group.here/'replay.lsrk').read_text()
@@ -25,7 +25,11 @@ def replay(unit):
         cases=cases[:test]
         a=cases.index('\t\tif m<=9:')
         b=cases.index('\t\ti+=20',a)
-        if kind=='paint':
+        if kind=='layers':
+            cases=cases[:a]+'''\t\tif not ks_fx_check_layers(kind: m-10,s:,r: body.tail(a+b).take(c),w:): return false
+'''+cases[b:]+'\n'+(group.here/'layers.lsrk').read_text()
+            modes=range(11,15)
+        elif kind=='paint':
             cases=cases[:a]+'''\t\tif not ks_fx_check_paint(kind: m-10,s:,t:,r: body.tail(a+b).take(c),w:): return false
 '''+cases[b:]
             modes=range(11,15)
@@ -45,7 +49,16 @@ def replay(unit):
             cases+=f'\n@export_abi\nfn test_ks_effects_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_effects(b"{word}")\n'
         # Keep all misuse and boundary tests in the full replay.
         marker='\n// Tests.\n'
-        combined=focus(body+cases+marker,marker,' '.join(re.findall('fn (test_ks_effects_\\d+)',cases))+' '+unit.read_text()+(' test_ks_fx_transform_gate test_ks_fx_filter_gate test_ks_fx_selector' if kind=='dispatch' else ''))
+        wanted=' '.join(re.findall(r'fn (test_ks_effects_\d+)',cases))+' '+unit.read_text()
+        if kind in ('dispatch','layers'):
+            wanted+=' '+' '.join(re.findall(r'fn (test_ks_fx_\w+)',(group.here/unit.name).read_text()))
+        combined=focus(body+cases+marker,marker,wanted)
+        # Focus can omit the comment immediately before the first
+        # declaration. Keep that comment with the file for splicing.
+        original=joined(unit)
+        core=original[original.index('@export_abi'):] if kind=='dispatch' else original
+        if original not in combined and combined.count(core)==1:
+            combined=combined.replace(core,original)
         return combined
     return body+'\n'+cases
 
