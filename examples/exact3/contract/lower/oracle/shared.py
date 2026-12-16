@@ -5,6 +5,7 @@ import runpy
 import shutil
 from cli import check_cli, declarations, reachable, stage_cli
 from parity_report import parity_report
+from linked_style import check_linked_style
 from join import import_records, joined, library
 
 
@@ -205,4 +206,5 @@ def shared_checks(run, src, work, laser):
                                        for dep in [*deps,'fields']}
     # A shared native export collision is invisible to individual consumers.
     results['cli_plan']['combined_consumer']=check_cli(src,work)
+    results['style_check']['linked_consumer']=check_linked_style(work/'atom_consumer')
     return results

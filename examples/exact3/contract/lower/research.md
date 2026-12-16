@@ -1705,3 +1705,43 @@ in the high word. The CLI helper sources are byte-identical to the
 cases on each target, 24 direct and 48 groups of 690 Rust comparisons,
 with 2,766/4,241 Lean sites certified on Wasm. These checks cover
 the published interface. The live CLI still owns its call sites.
+
+## 562 production inputs with Plan admission
+
+The `./check.sh shared` snapshot at 864ba5b32c passed all 94 direct
+tests in 29 service modules on the three parity arms and on Wasm,
+97 guarded refusals, 29 capacity cases, 143 record probes for 647
+fields and three joined Wasm calls. Its CLI suite was still the
+71-test version. The 72-test consumer ran separately. Verification
+and native and Wasm release builds all reported 31,912/50,298 Lean
+sites with 18,386 residual. See join_562_admission.
+
+The 562-file build has the same Rust ABI except for the Lean count
+in the provenance comment. The two archives have different member
+names and internal symbol IDs. I linked each archive in full with
+an empty main and compared the stripped executables byte for byte.
+Both had SHA-256 c39de94f397ef2a67e3dbdb2aba6e7d756829ad12b4e94d71096cc7c0d975627.
+The two joined Wasm files also matched. This is a build comparison.
+The Rust test receipt is for 559 files. The new private builder
+operations have separate direct tests.
+
+## Linking literal color rows
+
+The kernel style bundle was generated unchanged at 03cc742837 with
+`python3 -B shared/vendor.py DEST value scale shadows`. The first
+consumer had an unparenthesized shift. After correction, the duplicate
+base_Decimal definition prevented loading both modules. The staging
+step compares both shared declarations with the vendored base fields
+before importing them once in the generated sibling. The source copy
+in vendor/kernel/style/linked.lsrk remains unchanged.
+
+[The consumer](oracle/linked_style.lsrk) asks for a hover color, four
+border sides and a malformed background color. It checks physical
+IDs from the CLI against the atom planner and the kernel. A refusal
+publishes no paint row. A successful result retains its authored bytes
+even when the CSS renderer uses a different spelling. All three tests
+passed on native, sanitizer, Pilot and Wasm, with 2,787 of 4,428
+Wasm sites certified. See linked_style_3214567e. This tests the
+handoff on literal colors after substitution. The Rust adapter still
+uses the existing style service. The atoms/style.rs ledger stays
+partial pending full checked expression and color integration.
