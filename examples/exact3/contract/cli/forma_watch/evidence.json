@@ -17,8 +17,8 @@
       "command": "$LASER build watch.lsrk --lean --release --static-lib libwatch.a --emit-abi abi",
       "exit": 0,
       "rung": 1,
-      "approved": 662,
-      "residual": 387
+      "approved": 821,
+      "residual": 488
     },
     {
       "command": "rustc --edition=2021 -O names.rs -L . -l static=watch",
@@ -55,7 +55,6 @@
       "rung": 0,
       "entries": [
         "cli_app_params",
-        "cli_checker_step",
         "cli_digest_of",
         "cli_fingerprint",
         "cli_fingerprint_read",
@@ -68,15 +67,17 @@
         "cli_fw_frame",
         "cli_fw_fresh",
         "cli_fw_index",
+        "cli_fw_intern",
         "cli_fw_moved",
-        "cli_fw_pins",
+        "cli_fw_read",
+        "cli_fw_render",
         "cli_fw_rows",
+        "cli_fw_session",
         "cli_fw_touched",
         "cli_fw_unopened",
         "cli_fw_varies",
         "cli_fw_visit",
         "cli_params_design",
-        "cli_retention_key",
         "cli_row_names",
         "cli_scrub_fold",
         "cli_slot_chains",
@@ -85,8 +86,9 @@
         "cli_walk_facts",
         "cli_write_checks"
       ],
-      "observed": 30,
-      "absent_rejected": 30
+      "observed": 31,
+      "absent_rejected": 31,
+      "substitution_rejected": 31
     },
     {
       "command": "rustc --edition=2021 -O observations.rs",
@@ -124,10 +126,43 @@
       "events": 160
     },
     {
+      "command": "rustc --edition=2021 -O --cfg test keybytes.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./keybytes 1114112",
+      "exit": 0,
+      "rung": 2,
+      "random": 1112064
+    },
+    {
+      "command": "rustc --edition=2021 -O --cfg test symbols.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./symbols 1000000",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000
+    },
+    {
+      "command": "rustc --edition=2021 -O --cfg test session.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./session 1000000",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000
+    },
+    {
       "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "rung": 2,
-      "passed": 35,
+      "passed": 45,
       "arms": [
         "O3",
         "ASan/UBSan",
@@ -138,19 +173,19 @@
       "command": "$LASER build wasm.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fw_run -o tests.wasm",
       "exit": 0,
       "rung": 1,
-      "approved": 1373,
-      "residual": 427
+      "approved": 1670,
+      "residual": 543
     },
     {
       "command": "node wasm.js",
       "exit": 0,
       "rung": 2,
-      "passed": 35
+      "passed": 45
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "bc124123fe132582936f7837dad22336f4ca4add3e2d25496ae369093ffd8892",
-  "tests_sha256": "56423b1e790edafe8045eb1e75ef919a327646c023189facce2b49d0420ed068",
+  "sha256": "00e774106e7b759ecf5628647ca54b15dc2c9ccb960a9e88eb927e21a19c7b95",
+  "tests_sha256": "28a1035ce232014865cadfd004ce685115054d032718bb2e790d4342f37afe2d",
   "base_snapshot": "007",
   "source_files": [
     "retention.lsrk",
@@ -158,12 +193,108 @@
     "checker.lsrk",
     "walk.lsrk",
     "scrub.lsrk",
-    "fingerprint.lsrk"
+    "fingerprint.lsrk",
+    "keybytes.lsrk",
+    "symbols.lsrk",
+    "session.lsrk"
   ],
   "oracle_source_hashes": {
     "forma_check.rs": "4f343a2a762eede22cc323d328e6df93928faedb2dce3188265b076541181058",
     "forma_scrub.rs": "bf41c18429512f378cac0243b6ab779350ebfaa3986ccf181b21f15ad409c320",
     "forma_walk.rs": "709a868a6adf4161863d4fa757e92bb0510d486c0bb95b3e8912374c760eee78"
+  },
+  "integration": {
+    "stock": {
+      "contract": {
+        "ok": 2273,
+        "ignored": 2,
+        "FAILED": 119
+      },
+      "exact-agent-mcp": {
+        "ok": 19
+      }
+    },
+    "adapted": {
+      "contract": {
+        "ok": 2274,
+        "ignored": 2,
+        "FAILED": 118
+      },
+      "exact-agent-mcp": {
+        "ok": 19
+      }
+    },
+    "stock_exit": 101,
+    "adapted_exit": 101,
+    "added_failures": [],
+    "missing_failures": [
+      "three_packages_pass_offline_before_build_and_keep_unused_slices_out"
+    ],
+    "focus": 56,
+    "cases": {
+      "forma_limits": 8,
+      "forma_resolve_batch": 5,
+      "forma_retention_reuse": 26,
+      "forma_scrub_fold": 2,
+      "forma_walk_cache": 6
+    },
+    "with_k": {
+      "forma_limits": 4,
+      "forma_resolve_batch": 5,
+      "forma_retention_reuse": 25,
+      "forma_scrub_fold": 2,
+      "forma_walk_cache": 6
+    },
+    "runtime_entries": [
+      "cli_app_params",
+      "cli_digest_of",
+      "cli_fingerprint",
+      "cli_fingerprint_read",
+      "cli_fw_build",
+      "cli_fw_conflicts",
+      "cli_fw_diagnostic",
+      "cli_fw_entry",
+      "cli_fw_external",
+      "cli_fw_file",
+      "cli_fw_frame",
+      "cli_fw_fresh",
+      "cli_fw_index",
+      "cli_fw_intern",
+      "cli_fw_moved",
+      "cli_fw_read",
+      "cli_fw_render",
+      "cli_fw_rows",
+      "cli_fw_session",
+      "cli_fw_touched",
+      "cli_fw_unopened",
+      "cli_fw_varies",
+      "cli_fw_visit",
+      "cli_params_design",
+      "cli_row_names",
+      "cli_scrub_fold",
+      "cli_slot_chains",
+      "cli_sources_key",
+      "cli_walk",
+      "cli_walk_facts",
+      "cli_write_checks"
+    ],
+    "supplementary_cases": [
+      "forma_limits::a_profile_colour_past_the_bound_is_refused_by_the_build_too",
+      "forma_limits::many_profile_colours_are_taken_in_moments",
+      "forma_limits::the_build_refuses_past_the_axes_and_when_caps",
+      "forma_limits::the_builds_scheme_and_retention_walks_are_linear",
+      "forma_retention_reuse::the_retention_build_says_what_the_whole_build_does"
+    ],
+    "supplementary_snapshots": 17,
+    "test_profile_opt_level": 1,
+    "command": "python3 -Bu oracle/integration.py stock adapted trace capture",
+    "rung3": false,
+    "details": [
+      "oracle/suites.json",
+      "oracle/trace.json",
+      "oracle/input-replay.json",
+      "oracle/private.json"
+    ]
   },
   "mutations": [
     {
@@ -248,59 +379,57 @@
       ],
       "possible_native_timeouts": [],
       "refused_below_timeout": 39
+    },
+    {
+      "group": "keybytes",
+      "hash": "bd3f0ffc8e3ef6760ef25f2a097e7a4fe3b9f59f6b61f6cf61a6efe245eb2cfa",
+      "fast": "cat debug_data.lsrk names.lsrk walk.lsrk retention.lsrk keybytes.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat debug_data.lsrk names.lsrk walk.lsrk retention.lsrk keybytes.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "symbols",
+      "hash": "5db15013d581965fe5b24e7a4f6f84dd8a2ef5ee93fbd119274370677469d503",
+      "fast": "cat imports.txt symbols.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat imports.txt symbols.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "session",
+      "hash": "1e19b0fcb5deea903ce9c6b291e65e952e000833c0c0bbed97a239688cb3e800",
+      "fast": "cat imports.txt checker.lsrk symbols.lsrk session.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat imports.txt checker.lsrk symbols.lsrk session.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        {
+          "file": "session.lsrk",
+          "line": "39",
+          "class": "1",
+          "was": "item.first!=used",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "16",
+          "source": "if item.first!=used: data.copy(used,item.first,item.size)",
+          "reason": "Only adds a copy when source and destination are the same live byte range. The private store invariant gives first + size <= head.used <= data.len. An overlapping slice copy onto itself is identity, including for zero bytes. Marks, IDs, counts and return value are unchanged."
+        }
+      ],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 39
     }
   ],
-  "sweep_invocation": "python3 -Bu oracle/sweep.py retention names checker walk scrub fingerprint",
-  "integration": {
-    "stock": {
-      "contract": {
-        "ok": 2273,
-        "ignored": 2,
-        "FAILED": 119
-      },
-      "exact-agent-mcp": {
-        "ok": 19
-      }
-    },
-    "adapted": {
-      "contract": {
-        "ok": 2274,
-        "ignored": 2,
-        "FAILED": 118
-      },
-      "exact-agent-mcp": {
-        "ok": 19
-      }
-    },
-    "stock_exit": 101,
-    "adapted_exit": 101,
-    "added_failures": [],
-    "missing_failures": [
-      "resource_clock_advice_grows_with_derives"
-    ],
-    "focus": 56,
-    "cases": {
-      "forma_limits": 8,
-      "forma_resolve_batch": 5,
-      "forma_retention_reuse": 26,
-      "forma_scrub_fold": 2,
-      "forma_walk_cache": 6
-    },
-    "with_k": {
-      "forma_limits": 4,
-      "forma_resolve_batch": 5,
-      "forma_retention_reuse": 25,
-      "forma_scrub_fold": 2,
-      "forma_walk_cache": 6
-    },
-    "test_profile_opt_level": 1,
-    "command": "python3 -Bu oracle/integration.py stock adapted trace",
-    "rung3": false,
-    "details": [
-      "oracle/suites.json",
-      "oracle/trace.json"
-    ]
-  },
+  "sweep_invocation": [
+    "python3 -Bu oracle/sweep.py names checker retention walk fingerprint scrub",
+    "python3 -Bu oracle/new_sweep.py keybytes symbols session"
+  ],
   "errors": [],
   "mode": "check",
   "rung3": false,
