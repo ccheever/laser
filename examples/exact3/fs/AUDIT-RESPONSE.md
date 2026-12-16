@@ -3,10 +3,13 @@
 ## Round 2 review at 31a620780c (compiler 3214567e)
 
 The verdict was VERIFIED WITH GAPS. Two findings (G1, G2) and two
-observations (X3, X5) follow. Every count below comes from one
-unedited `./check.sh` on Linux at c5c46d0dab, compiler 3214567e, which
-passed in 6 min 12 s. A clean `git archive` export also passed
-`./check.sh k` with RUST_TREE unset.
+observations (X3, X5) follow, then a wrong answer I found myself (R1).
+The counts for G1 to X5 come from one unedited `./check.sh` on Linux
+at c5c46d0dab, compiler 3214567e, which passed in 6 min 12 s. A clean
+`git archive` export also passed `./check.sh k` with RUST_TREE unset.
+The R1 repair at 9d88fb3ada changed some counts. Its section gives
+the final ones, from an unedited `./check.sh` that passed in 10 min
+37 s.
 
 ### G1 · The adapter's bindings were not pinned
 
@@ -95,6 +98,96 @@ ascending one has 11.
    parts. See BLOCKERS.md. This is untested and is not claimed.
 5. No floating point in the K or in adapter decisions.
 6. and 7. G2 above. The stock suite passes 7 of 7.
+
+### R1 · The granted root was called the app root (found in this round)
+
+How I found it. I probed the 4 GiB limit (below) and then mid-size
+paths. Separate fresh fixtures for each library showed a wrong answer
+with no length involved. Every operation whose operand normalizes to
+the granted root itself (`ROOT`, `ROOT/`, `ROOT/.`, `ROOT/d/..`)
+answered `operation needs a path below the app root`. Rust answers
+`below the granted root` (`fs.rs:603`, `Below.name`). An `app:/data`
+flock without a lock table also answered `flock requires a session
+LockTable`, where Rust first refuses the missing leaf
+(`app_fs_unix.rs:649-651`).
+
+Vector first. `oracle/extra.rs` `granted_roots()` runs 17 operations
+on five spellings of the root, and rename and copy in both directions,
+under a native grant, `home:/g` and `app:/data`. That is 315 cases on
+each library. Before the fix the two transcripts differed in 67 lines.
+
+Change. K chooses the root's name from the namespace
+(`efs_below_reason`, `app_fs_unix.lsrk`). The adapter's `Parent`
+stores that reason and passes it back to `efs_unix_detail`, which has
+the new reason 33. In `efs_dispatch`, `efs_app_flock` refuses an app
+root with no leaf before the lock table, and `efs_dispatch_error`
+gives it the app-root text. The new binding is the 120th entry in
+`oracle/adapter-bindings`.
+
+Check. The extra transcript (530 lines) equals Rust's. The K tests
+`test_efs_private_root_reason` and `test_efs_private_app_flock_root`
+cover both sides of each new branch, and focused rows R1 to R3 are
+refused.
+
+Sweep after the repair. Editing `fs.lsrk` and `app_fs_unix.lsrk`
+changed the 40 faults kmutate samples in them. Ten survived. Nine
+now have tests on both sides of the guard, in
+`oracle/regressions/fs.lsrk` and `app_fs_unix.lsrk`:
+
+- an absent destination is not inspected
+- protected-tail bounds
+- reach stop by device and inode
+- perform copy and realpath requests
+- Rust's four missing-leaf and missing-parent texts
+- the line-error buffer bound
+- removal progress
+- `invalid entries`
+
+I applied each fault by hand, and the file's Pilot replay refused it.
+The tenth, `fs.lsrk:199` (`<` became `<=`), is equivalent: the empty
+tail breaks the loop. It is recorded in `mutation-survivors.tsv`.
+
+Final counts at 9d88fb3ada:
+
+| Check | Result |
+|---|---|
+| Three-arm replay | 698 cases (614 vectors, 84 K tests) |
+| Focused mutations | 125 of 125 refused |
+| Lean, native64 and wasm32 | 1,605 approved, 744 residual each |
+| Wasm under Node | 698 |
+| kmutate | 600 faults: 587 refused by tests, 4 invalid syntax, 9 recorded equivalents, all under 3214567e |
+| Bindings | 120 refused one at a time |
+| Whole-library bypass | 143 entries rejected |
+| Extra observations | 530 |
+| Seven Rust tests | pass through the adapter |
+
+The four Windows files kept their recorded results (same pin and
+hashes).
+
+### Open · Public inputs of 2³² bytes or more (R12)
+
+The auditor listed this as untested. I tested it. `./check.sh
+oversize` (`oracle/oversize.rs`) maps 2³²-byte strings and calls
+12 public entries on both libraries. It **fails**. The result is in
+BLOCKERS.md and REPORT.md. `normalize` and `digest` agree with Rust.
+The others panic in the generated u32 conversion of a single loan,
+while Rust answers:
+
+- `is_known_folder`
+- `open_read`
+- `run`
+- `resolve_sqlite`
+- `resolve_known_folder`
+- `LockTable::take` and `unlock`
+
+Passing these fields in parts needs a windowed protocol through
+namespace, dispatch, grant selection, the reach walk and each verbatim
+diagnostic, as `wide.lsrk` already does for normalize. That work is
+not done. At 9d88fb3ada the mode reports `oversize same 6 differ 30`
+over three input shapes (all slashes, a long `/tmp/` name, a long
+`app:/` name). It is not part of the default check: one run took
+18 min 47 s with the build and peaked near 30 GB, mostly in Rust
+building multi-GiB answers.
 
 ### Not done in this round
 

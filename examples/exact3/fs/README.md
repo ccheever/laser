@@ -227,6 +227,15 @@ loan on those interfaces can still fail length conversion in the
 generated wrapper. The bridge unwraps those results. The differential
 does not establish general parity beyond that range.
 
+`./check.sh oversize` measures this. It calls twelve public entries
+with 2³²-byte strings on both libraries, in three shapes. At 9d88fb3ada
+it fails with 6 agreeing and 30 differing. `normalize` and `digest`
+agree. `is_known_folder`, `open_read`, `run`, `resolve_sqlite`,
+`resolve_known_folder` and `LockTable::take` and `unlock` panic in the
+u32 conversion, where Rust answers. The fs.rs, fs_roots.rs, fs_more.rs
+and app_fs_unix.rs rows are therefore partial. A run takes about
+19 minutes and 30 GB, so the default check does not include it.
+
 ## Delivered boundary
 
 The order file joins the checked-in K sources in scratch. The Rust
