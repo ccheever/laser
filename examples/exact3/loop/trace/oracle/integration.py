@@ -1,3 +1,4 @@
+import controls
 import os, shutil, re, subprocess
 from pathlib import Path
 
@@ -14,6 +15,11 @@ def test(tree,work,mode):
     developer=Path('/Applications/Xcode.app/Contents/Developer')
     if (developer/'usr/bin/simctl').exists():
         env.setdefault('DEVELOPER_DIR',str(developer))
+    witness=work/'witness'
+    if mode=='adapter':
+        if witness.exists():shutil.rmtree(witness)
+        witness.mkdir()
+        env['TRACE_WITNESS']=str(witness)
     for path in ['src/checks/tests/apple_trace.rs','src/hourly/apple_trace_tests.rs','tests/apple_trace_refresh.rs']:
         assert (dest/'loop'/path).read_bytes()==(tree/'loop'/path).read_bytes()
     cmd=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--lib','--test','apple_trace_refresh','--','apple_trace','recorded_apple_writers','apple_simulator_calls','--test-threads=1']
@@ -24,4 +30,40 @@ def test(tree,work,mode):
     ok=re.findall(r'^test (\S+) \.\.\. (?:hourly:.*\n)?ok$',log,re.M)
     failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
     assert ok and (proc.returncode==0 or failed)
-    return dict(command=' '.join(cmd),passed=ok,failed=failed,exit=proc.returncode)
+    assert len(ok)==sum(int(n) for n in re.findall(r'test result: \w+\. (\d+) passed',log)),(ok,log[-1500:])
+    if mode=='adapter':
+        names=sorted(f.name for f in witness.iterdir())
+        assert {'lo_trace_parse','lo_trace_changed','lo_trace_refusals','lo_trace_message','lo_trace_recording','lo_trace_recorded_for','lo_trace_identities','lo_trace_mac','lo_trace_request','lo_trace_coverage','lo_trace_step'}<=set(names),names
+    return dict(command=' '.join(cmd),passed=ok,failed=failed,exit=proc.returncode,entries=names if mode=='adapter' else [])
+
+def install(tree,work,copy=True):
+    dest=work/'adapter'
+    if copy: indexed(tree,dest)
+    crate=dest/'loop'
+    src=crate/'src/hourly'
+    target=src/'apple_trace.rs'
+    target.write_text('\n'.join(Path('oracle/adapter',f+'.rs').read_text() for f in ['trace','host']))
+    controls.instrument(work,src/'trace_bindings.rs')
+    build=crate/'build.rs'
+    build.write_text((tree/'loop/build.rs').read_text().replace('fn main() {',f'''fn main() {{
+    println!("cargo:rustc-link-search=native={work}");
+    println!("cargo:rustc-link-lib=static=trace");
+    println!("cargo:rerun-if-changed={work}/libtrace.a");'''))
+
+def capture(tree,work):
+    import json
+    dest=work/'stock'
+    module=dest/'loop/src/hourly/apple_trace.rs'
+    original=(tree/'loop/src/hourly/apple_trace.rs').read_text()
+    module.write_text(original.replace('pub(crate) fn refusals(', 'pub(crate) fn stock_refusals(')+'\n'+Path('oracle/audit.rs').read_text())
+    audit=work/'audit.jsonl'
+    audit.write_text('')
+    env=dict(os.environ,CARGO_TARGET_DIR=str(work/'stock-target'),TRACE_AUDIT=str(audit),TRACE_CAPTURE=str(work/'capture.json'))
+    cmd=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--','checks::tests::apple_trace::','observe_trace_capture','--test-threads=1']
+    try:
+        proc=subprocess.run(cmd,cwd=dest,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        if proc.returncode: print(proc.stdout[-2500:])
+        proc.check_returncode()
+    finally:
+        module.write_text(original)
+    return {'command':' '.join(cmd),'audits':len(audit.read_text().splitlines()),'captures':len(json.loads((work/'capture.json').read_text()))}

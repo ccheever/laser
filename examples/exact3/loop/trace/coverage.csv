@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/checks/tests/apple_trace.rs,278,test,untouched,0,,Revision fixtures
-loop/src/hourly/apple_trace.rs,408,src,partial,1,message.lsrk codec.lsrk parse.lsrk audit.lsrk selection.lsrk capture.lsrk,Observation and audit kernels built. Host driver pending
-loop/src/hourly/apple_trace_tests.rs,241,test,untouched,0,,Includes guard and scheduler tests
-loop/tests/apple_trace_refresh.rs,115,test,untouched,0,,Requires macOS
+loop/src/checks/tests/apple_trace.rs,278,test,replayed,1,audit.lsrk parse.lsrk codec.lsrk message.lsrk,All ten original cases in indexed overlay and 21 captured audits
+loop/src/hourly/apple_trace.rs,408,src,partial,1,message.lsrk codec.lsrk parse.lsrk audit.lsrk selection.lsrk capture.lsrk refresh.lsrk,K owns row algorithms and refresh sequencing. Rust still walks directories and assembles outputs. See README
+loop/src/hourly/apple_trace_tests.rs,241,test,partial,1,codec.lsrk parse.lsrk audit.lsrk,Original tests run. Guard and reservation cases bypass the observation module
+loop/tests/apple_trace_refresh.rs,115,test,replayed,1,refresh.lsrk selection.lsrk capture.lsrk codec.lsrk,Real macOS dispatch and interruption via the K overlay

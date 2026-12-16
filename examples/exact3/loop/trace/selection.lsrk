@@ -78,11 +78,10 @@ pub fn lo_trace_request(text:Slice[u8], ids,mac,names,commands:Slice[u64], marke
 			return lo_trace_put(edit dst:err,at:p,data:b": request each hourly command once")
 	return 0
 
-@export_abi
-pub fn lo_trace_needed(requested:Slice[u32], edges:Slice[u64], parents:Slice[u32], edit selected:Slice[u8]) -> bool:
+fn lo_trace_walk(budget:u32, requested:Slice[u32], edges:Slice[u64], parents:Slice[u32], edit selected:Slice[u8]) -> bool:
 	facets no_gc, fuel
 	if selected.len!=edges.len: return false
-	var pending:Arena[u32]=arena_new(0)
+	var pending:Arena[u32]=arena_new(budget)
 	for i in 0..<selected.len:
 		selected[i]=0
 	for i in 0..<requested.len:
@@ -98,3 +97,8 @@ pub fn lo_trace_needed(requested:Slice[u32], edges:Slice[u64], parents:Slice[u32
 		for i in 0..<s.count:
 			if not pending.push(parents[s.start+i]): return false
 	return true
+
+@export_abi
+pub fn lo_trace_needed(requested:Slice[u32], edges:Slice[u64], parents:Slice[u32], edit selected:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return lo_trace_walk(budget:0,requested:,edges:,parents:,edit selected:)
