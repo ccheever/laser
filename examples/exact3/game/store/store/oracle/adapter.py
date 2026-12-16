@@ -69,3 +69,4 @@ def install(src, stock, replace, body):
     runpy.run_path(str(Path(__file__).with_name('schema.py')))['install'](src, replace)
     runpy.run_path(str(Path(__file__).with_name('adapter')/'state.py'))['install'](src, replace, body)
     runpy.run_path(str(Path(__file__).with_name('adapter')/'graph.py'))['install'](src, replace)
+    runpy.run_path(str(Path(__file__).with_name('history.py')))['install'](src, replace, body)

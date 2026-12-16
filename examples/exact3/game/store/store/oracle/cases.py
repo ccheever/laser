@@ -78,6 +78,8 @@ def compare(here, rust, stocklog, work):
     calls &= {'store.'+n for n in linked}
     calls.update('schema.' +n for n in re.findall(r'^\s*fn (gs_schema_\w+)\(',
                  (here/'schema_owner.lsrk').read_text(),re.M))
+    calls.update('history.'+n for n in re.findall(r'^\s*fn (gs_history_\w+)\(',
+                 (here/'history_owner.lsrk').read_text(),re.M))
     result = dict(stock=baseline, commands=[
         'cargo test --locked --offline -p exact-game-store -p exact-game-core',
         'TEST --list --format terse',

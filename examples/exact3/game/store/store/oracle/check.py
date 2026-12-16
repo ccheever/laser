@@ -28,7 +28,7 @@ if mode not in (['audit'],['all'],['slice'],['vectors'],['bench'],['bytes'],['mi
 if mode==['audit']:
     import sweep
     env.setdefault('LANE_ROOT',str(scratch))
-    sweep.check(here,scratch.parent,pin,True)
+    sweep.check(here,scratch.parent,pin)
     sys.exit()
 if mode in (['bytes'],['miri']):
     name = 'bytecheck' if mode==['bytes'] else 'miri'

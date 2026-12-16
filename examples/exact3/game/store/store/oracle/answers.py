@@ -4,6 +4,7 @@ Keep the K call. A caller that discards the answer should survive this test.
 Run these controls separately so the joined Cargo artifacts stay intact.
 """
 import json
+import arithmetic
 import os
 from pathlib import Path
 import re
@@ -38,9 +39,6 @@ choices = {
     'column_erase': ('mask', 'out_ret = 0;'),
     'column_prepare': ('a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes', 'out_ret = true;'),
     'column_detach': ('unique', 'out_ret = present;'),
-    'column_turn': ('window', 'bits.fill(0); starts.fill(0);'),
-    'column_mark': (reuse, 'out_ret = 0;'),
-    'column_publish': (sparse, 'out_ret = 2;'),
 }
 
 
@@ -65,13 +63,14 @@ def check(here, rust, work, rounds=4096):
         shutil.copyfile(rust/'game/store/tests'/name,tests/name)
     fixture=(tests/'store.rs').read_text().split('#[test]')[0]
     (tests/'effects.rs').write_text(fixture+(here/'oracle/effects.rs').read_text())
+    (tests/'history.rs').write_text(fixture+(here/'oracle/history_cases.rs').read_text())
     source=(build/'probes/store.rs').read_text()
     exports={n for p in here.glob('*.lsrk') for n in re.findall(r'^pub fn gs_(\w+)\(',p.read_text(),re.M)}
     # The graph now calls gs_bind inside the owner. Discover all external
     # calls from the generated consumer in addition to scanning the exports.
     consumers = {n for p in (crate/'src').rglob('*.rs')
                  for n in re.findall(r'\bgs_(\w+)\s*\(', p.read_text())}
-    assert exports==choices.keys() | {'bind'}
+    assert exports==choices.keys() | {'bind','column_turn','column_mark','column_publish'}
     assert exports & consumers == choices.keys(), (exports & consumers) ^ choices.keys()
     (tests/'graph.rs').write_text((tests/'fallback_contract.rs').read_text().split('#[test]')[0]
                                   +(here/'oracle/graph.rs').read_text())
@@ -105,8 +104,8 @@ def check(here, rust, work, rounds=4096):
     (original/'Cargo.toml').write_text(stock_manifest)
     shutil.copyfile(project/'Cargo.lock',original/'Cargo.lock')
     stock=compile_tests(original)
-    def generated(app):
-        output=subprocess.check_output([app['graph'],'graph_transitions','--exact','--nocapture'],
+    def generated(app,kind='graph'):
+        output=subprocess.check_output([app[kind],kind+'_transitions','--exact','--nocapture'],
             env=dict(env,GRAPH_CASES=str(rounds),STORE_TEST_PROBE=''), text=True)
         return [line for line in output.splitlines() if line.startswith('CHECK ')]
     expected,actual=generated(stock),generated(programs)
@@ -114,6 +113,12 @@ def check(here, rust, work, rounds=4096):
     for left,right in zip(expected,actual):
         assert left==right,(left,right)
     print(len(actual),'generated fallback transitions matched',flush=True)
+
+    left_rows,right_rows=generated(stock,'history'),generated(programs,'history')
+    assert left_rows and len(left_rows)==len(right_rows)
+    for left,right in zip(left_rows,right_rows):
+        assert left==right,(left,right)
+    print(len(left_rows),'generated page history transitions matched',flush=True)
 
     # The stock executable supplies a correct public result without K.
     # The identical test must satisfy the call witness only on the adapter.
@@ -161,7 +166,21 @@ def check(here, rust, work, rounds=4096):
             bad=run(mode+':'+name)
             assert bad.returncode and label+' '+name in bad.stdout and 'test result: FAILED' in bad.stdout,(name, mode, bad.stdout[-500:])
     print(len(schema_entries),'schema entries refused both bypass and wrong value')
-    report=dict(stock_substitutions=refused_stock,
+    history_entries=set(re.findall(r'^\s*fn (gs_history_\w+)\(', (here/'history_owner.lsrk').read_text(),re.M))
+    assert history_entries
+    for name in sorted(history_entries):
+        case={'gs_history_announce':'derive_marked_preserves_hashes_restores_and_last_word_presence',
+              'gs_history_read':'a_changed_page_is_given_with_the_span_of_its_marked_rows',
+              'gs_history_publish':sparse, 'gs_history_turn':'window'}.get(name,owned)
+        binary='effects' if case=='window' else 'store'
+        witness('history.'+name,binary,case)
+        args=[programs[binary],case,'--exact','--nocapture']
+        for mode,label in [('skip','SKIPPED'),('wrong','REPLACED')]:
+            bad=run(mode+':'+name)
+            assert bad.returncode and label+' '+name in bad.stdout and 'test result: FAILED' in bad.stdout,(name, mode, bad.stdout[-500:])
+    print(len(history_entries),'history entries refused both bypass and wrong value')
+    report=dict(arithmetic=arithmetic.check(here,work,env), generated_history=dict(seed=0x67736565, transitions=len(left_rows),rounds=rounds),
+                history_controls=sorted(history_entries),stock_substitutions=refused_stock,
                 generated_graph=dict(seed=0xc759113a, rounds=rounds, transitions=len(actual),
                     refused=sum(not line.endswith(' ""') for line in actual)),
                 schema_controls=sorted(schema_entries), commands=[' '.join(cmd),'STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture'],

@@ -1,10 +1,15 @@
 """Install session handles in place of Rust edge arrays and allocator copies."""
 import re
+from pathlib import Path
 
 
 def install(src, replace):
     lib = src/'lib.rs'
-    s = lib.read_text()
+    flags=(Path(__file__).parent.parent/'flags.rs').read_text()
+    build=src.parent/'build.rs'
+    build.write_text(build.read_text().replace('fn main() {','fn main() { game_arithmetic();')+flags)
+    s = lib.read_text().replace('gs_schema_base(0, C::LIST.0, C::INDEX)',
+                                'gs_schema_base(0, C::LIST.0, C::INDEX, cfg!(store_wrapping))')
     s = s.replace('        let bases = Rc::new(std::cell::RefCell::new(bases));', '''
         let bases = Rc::new(std::cell::RefCell::new(bases));
         for (slot, column) in columns.iter_mut().enumerate() {

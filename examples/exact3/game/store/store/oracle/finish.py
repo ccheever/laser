@@ -16,7 +16,8 @@ def finish(here, rust, scratch, audit):
     fresh = json.loads((stage/'evidence.json').read_text())
     assert not fresh['failures'] and fresh['groups']['store']['check']=='passed'
     assert all((stage/'store'/p).read_bytes()==(here/p).read_bytes() for p in (
-        'oracle/schema.py','oracle/adapter/state.py','oracle/adapter/graph.py',
+        'oracle/history.py','oracle/arithmetic.py','oracle/arithmetic.rs','oracle/flags.rs',
+        'oracle/graph.rs','oracle/history_cases.rs','oracle/schema.py','oracle/adapter/state.py','oracle/adapter/graph.py',
         'oracle/replay.lsrk','oracle/adapter.py','oracle/adapter/column.py',
         'oracle/probes.tsv','oracle/mutations.tsv','oracle/observe.rs','oracle/pages.rs'))
     pairs = compare(here, rust, scratch.parent/'stock.log', work)
@@ -54,7 +55,9 @@ def finish(here, rust, scratch, audit):
     report['portable_mutations']=dict(details='portable-mutations.json',cached=bool(cached),
          compiler=portable['inputs']['pin'],refused=len(portable['rejected']))
     assert set(substitutions['stock_substitutions'])==set(report['rung3']['rejected_bypasses']) | {
-        'schema.'+name for name in substitutions['schema_controls']}
+        'schema.'+name for name in substitutions['schema_controls']} | {
+        'history.'+name for name in substitutions['history_controls']}
+    assert audit['contracts']['history']==json.loads((build/'history-proof.json').read_text())
     report.update(sweep=dict(totals=audit['totals'], contracts=audit['contracts'],
                              command='./check.sh audit', inputs_sha256=audit['inputs_sha256'],
                              details='seam-mutations.json'),

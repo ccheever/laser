@@ -58,7 +58,7 @@ impl Shared {
         let width = self.table.kind.rows;
         let row = crate::k::gs_column_ready(index, width as u32).unwrap() as usize;
         assert!(row < width);
-        let (rows, marks, recent) = self.hot.get();''')
+        let rows = self.hot.get();''')
     t=t.replace('let (page, row) = self.split(index);\n        if crate::k::gs_column_prepare',
                 'let (page, _) = self.split(index);\n        if crate::k::gs_column_prepare')
     col.write_text(t)

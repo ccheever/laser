@@ -1,4 +1,4 @@
-"""Supplement the original sweep for the two edited implementations only."""
+"""Supplement the original sweep for the edited implementations only."""
 from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
@@ -11,15 +11,21 @@ import tempfile
 
 import contracts
 import schema
+import history
 
-FILES={'store/schema_owner.lsrk':'python3 -B store/oracle/schema.py',
+FILES={'store/history_owner.lsrk':'python3 -B store/oracle/history.py',
+       'store/schema_owner.lsrk':'python3 -B store/oracle/schema.py',
        'store/state.lsrk':'python3 -B oracle/mutation.py store/state.lsrk'}
 
 
 def fingerprint(here,pin,file):
     root=here.parent
     paths={root/file,root/'shared/groups/fields.lsrk'}
-    if file=='store/schema_owner.lsrk':
+    if file=='store/history_owner.lsrk':
+        paths.update([root/'types.lsrk',root/'base/page/table.lsrk',here/'column.lsrk',here/'change.lsrk',
+            here/'oracle/history.py',here/'oracle/history_fast.lsrk',here/'oracle/history_session.rs',
+            here/'oracle/owner_fast.py',here/'oracle/schema.py'])
+    elif file=='store/schema_owner.lsrk':
         paths.update([root/'shared/listed.lsrk',here/'bind.lsrk',here/'oracle/schema.py',
                       here/'oracle/schema_session.rs',here/'oracle/owner_fast.py',here/'oracle/schema_fast.lsrk'])
     else:
@@ -43,6 +49,8 @@ def args(file,log):
     command=FILES[file]
     stage='owner_fast.py' if file.endswith('_owner.lsrk') else 'fast.py'
     fast='python3 -B store/oracle/'+stage+' '+file
+    if file=='store/history_owner.lsrk':
+        fast=command+' fast'
     if (Path(os.environ['LANE_ROOT'])/'lane-env.sh').is_file():
         fast='source "$LANE_ROOT/lane-env.sh" && '+fast
         command='source "$LANE_ROOT/lane-env.sh" && '+command
@@ -88,6 +96,7 @@ def check(here,scratch,pin,refresh=False):
     key=inputs(here,pin)
     schema.probe(scratch/'schema_check')
     abi=contracts.check(here,scratch)
+    abi['history']=history.probe(scratch/'history_check')
     path=here/'seam-mutations.json'
     previous={}
     if not refresh and path.exists():
@@ -100,7 +109,7 @@ def check(here,scratch,pin,refresh=False):
             state['inputs']['files'].pop('store/oracle/schema.py',None)
         fast_hash=hashlib.sha256((here/'oracle/fast.py').read_bytes()).hexdigest()
         previous={k:v for k,v in previous.items() if v.get('fast_sha256',fast_hash)==fast_hash}
-        if set(previous)==FILES.keys() and key==saved['inputs_sha256'] and abi['rejected']==saved['contracts']['rejected']:
+        if set(previous)==FILES.keys() and key==saved['inputs_sha256'] and abi==saved['contracts']:
             print('Matched store seam mutation sweep',key,flush=True)
             return saved
     def one(file):

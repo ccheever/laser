@@ -56,13 +56,16 @@ owner GsSchema:
 	// Bit 32 selects a bound absolute slot. Otherwise add the component
 	// index to the returned base with gs_listed_slot. The caller checks
 	// the concrete TypeId. An absent list differs from an unknown member.
-	fn gs_schema_base(list: u64, index: u32) -> u64:
+	fn gs_schema_base(list: u64, index: u32, wrapping: bool) -> u64:
 		facets no_gc, fuel
 		if remaining!=0: return 18446744073709551615
 		for i in 0..<bases.len:
 			let base=bases.at(i)
 			if base.list==list:
-				// Preserve the host's order of overflow and mismatch checks.
+				// Only unchecked arithmetic wraps before the host type check.
+				if wrapping and index>4294967295-base.base:
+					let slot=as_u64(index)+as_u64(base.base)-4294967296
+					return 4294967296+slot
 				if index>=columns-base.base: return as_u64(base.base)
 				let ordinal=keys.at(base.base+index)
 				if ordinal==4294967295: return as_u64(base.base)
