@@ -58,13 +58,13 @@ fn gv_admission_pair(a: Slice[u64], vertex, fragment: u32, edit info: Slice[u64]
 			if not found:
 				info[0]=a[input]
 				return 73
-		if ni!=0 and (a[fi+3*ni-2]+1)*4>a[11]: return 74
+		if ni!=0 and as_u64((as_u32(a[fi+3*ni-2])+%1)*%4)>a[11]: return 74
 		let fo=as_u32(a[fragment+6])
 		let no=as_u32(a[fo])
 		for i in 0..<no:
 			let at=fo+1+i*3
 			if a[at]>=a[12] or (a[at]<a[17] and a[at+1]!=0): return 74
-	if nv!=0 and (a[vo+3*nv-2]+1)*4>a[10]: return 74
+	if nv!=0 and as_u64((as_u32(a[vo+3*nv-2])+%1)*%4)>a[10]: return 74
 	return 0
 
 // Feed a field in the manifest's canonical little-endian order. The
