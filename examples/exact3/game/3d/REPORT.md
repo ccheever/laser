@@ -1938,3 +1938,19 @@ with 1,531 directed changes, 444 early returns and six adapter
 substitutions caught. All 176 version 2 entries completed. This
 accounts for four rows and 1,698 lines. Only the 115-line upload
 row became complete at this step. Three rows still needed playback.
+
+## Adopting the playback index
+
+The [three-record check](shared/checks/playing_slots.json) at 909cbbf41b
+verified 4,852 sites and retained 3,766 runtime checks on each target.
+It passed 374 batches, rejected 1,544 edits and caught 449 early
+returns and nine adapter substitutions. All 179 version 2 entries
+completed. The validator added during the runs was also applied to
+the raw reports from all three checks. The last three rows account
+for 1,583 lines already included in the animation total.
+
+The three full runs wrote their receipts after the steering message
+interrupted foreground monitoring. They continued in the original
+scratch directories. The full receipt names the 12 checked group
+reports by SHA-256. The final native archive has the same digest as
+the one in the separate development receipt.
