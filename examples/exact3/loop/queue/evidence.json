@@ -1,0 +1,33 @@
+{
+  "group": "queue",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "laser --version",
+    "rustc --version",
+    "cargo run --quiet --offline --locked -p exact-loop --example kinds -- $RUST_TREE/loop/src/queue/merge_tests.rs $RUST_TREE/loop/src/queue/tests.rs $RUST_TREE/loop/src/queue/tests/regressions.rs $RUST_TREE/loop/tests/queue_receipts.rs $RUST_TREE/loop/tests/queue_receipts/landing_timing.rs $RUST_TREE/loop/tests/queue_receipts/preview.rs",
+    "laser build queue.lsrk --lean --release --json --static-lib libqueue.a --emit-abi abi",
+    "laser build queue.lsrk --lean --release --json --target=wasm32 -o queue.wasm",
+    "laser test tests.lsrk --json"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 0,
+      "residual": 6
+    },
+    "wasm32": {
+      "approved": 0,
+      "residual": 6
+    }
+  },
+  "rung2": {
+    "vectors": 45,
+    "three_arm_tests": 1
+  },
+  "rung3": {
+    "claimed": false
+  },
+  "passed": true
+}

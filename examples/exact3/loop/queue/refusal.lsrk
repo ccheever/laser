@@ -1,0 +1,10 @@
+// Bit positions follow BTreeSet string order. Zero means unclassified.
+@export_abi
+pub fn lo_queue_kind(reason: Slice[u8]) -> u32:
+	if reason.len>=13 and reason.eq_at(0,b"check-failed:"): return 1
+	if reason.len>=12 and reason.eq_at(0,b"interrupted:"): return 2
+	if reason.len>=15 and reason.eq_at(0,b"merge-conflict:"): return 4
+	if reason.len>=8 and reason.eq_at(0,b"message:"): return 8
+	if reason.len>=10 and reason.eq_at(0,b"ownership:"): return 16
+	if reason.len>=13 and reason.eq_at(0,b"table-schema:"): return 32
+	return 0
