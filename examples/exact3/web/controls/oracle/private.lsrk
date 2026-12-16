@@ -612,3 +612,11 @@ pub fn test_web_controls_payload_tags() -> bool:
 	if web_control_reader_value(tag: 5, index: 0, edit d: d.as_mut_slice())!=-3: return false
 	if web_control_reader_value(tag: 4, index: 0, edit d: d.as_mut_slice())!=0: return false
 	return web_control_reader_join(a: 257, b: 0)==258
+
+pub fn test_web_controls_split_flags() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if web_control_text_rows(bits: 0, reader: 0, part: 2, edit d: d.as_mut_slice())!=0: return false
+	if web_control_text_rows(bits: 1024, reader: 0, part: 2, edit d: d.as_mut_slice())!=0: return false
+	if web_control_text_rows(bits: 32768, reader: 0, part: 2, edit d: d.as_mut_slice())!=0: return false
+	if web_control_text_rows(bits: 33792, reader: 0, part: 2, edit d: d.as_mut_slice())<=0: return false
+	return d.as_slice().eq_at(0,b"function controlRow(")

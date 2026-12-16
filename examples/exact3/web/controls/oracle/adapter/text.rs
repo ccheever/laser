@@ -8,20 +8,20 @@ pub(super) enum Reader {
     Mixed,
 }
 impl Reader {
-    pub(super) fn parts(self) -> (u64,u64) {
+    pub(super) fn parts(self) -> (u64, u64) {
         match self {
-            Self::Single => (0,0),
-            Self::Multi(i) => (1,i as u64),
-            Self::Either(i) => (2,i as u64),
-            Self::Absent => (3,0),
-            Self::Mixed => (4,0),
+            Self::Single => (0, 0),
+            Self::Multi(i) => (1, i as u64),
+            Self::Either(i) => (2, i as u64),
+            Self::Absent => (3, 0),
+            Self::Mixed => (4, 0),
         }
     }
     pub(super) fn join(self, other: Self) -> Self {
-        let (x,a)=self.parts();
-        let (y,b)=other.parts();
-        let result=k::web_control_reader_choose(x,a,y,b).unwrap();
-        let index=if result & 256 == 0 {a} else {b} as usize;
+        let (x, a) = self.parts();
+        let (y, b) = other.parts();
+        let result = k::web_control_reader_choose(x, a, y, b).unwrap();
+        let index = if result & 256 == 0 { a } else { b } as usize;
         match result & 255 {
             0 => Self::Single,
             1 => Self::Multi(index),
@@ -32,8 +32,8 @@ impl Reader {
         }
     }
     pub(super) fn input(self) -> Option<String> {
-        let (tag,index)=self.parts();
-        let s = written(|d| k::web_control_reader_value(tag,index,d));
+        let (tag, index) = self.parts();
+        let s = written(|d| k::web_control_reader_value(tag, index, d));
         (!s.is_empty()).then_some(s)
     }
 }
