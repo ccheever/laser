@@ -29,7 +29,7 @@ def stack(stage,tree,env):
 
 def suites():
     helper = repo.parent/'oracle/adapter/integrate.py'
-    fixtures = target.parent/'command-fixtures'
+    fixtures = target/'..'/'command-fixtures'
     fixtures.mkdir(exist_ok=True)
     tree = work/'tree'
     env = dict(CARGO_TARGET_DIR=tree/'target', TMPDIR=fixtures,
@@ -40,6 +40,11 @@ def suites():
         required.update(module+'::'+case for case in re.findall(r'#\[test\]\s*fn (\w+)',path.read_text()))
     required |= {'build::options_tests::an_entry_takes_an_output_and_no_map',
                  'verify::tests::runs_cargo_from_the_sdk_root_so_the_toolchain_pin_applies'}
+    evidence['integration_scope'] = {
+        'rung_3_met': False,
+        'reason': 'Partial CLI overlay. Producer work and dependent library calls still run Rust.',
+        'native_ts_pack_set': 'EXACT_TS_TOOLS_DIR' in os.environ,
+    }
     suites = {}
     for stage in ['stock','adapted']:
         if stage=='stock':
@@ -65,6 +70,7 @@ def suites():
             if package=='contract': rows+=list(probes.items())
             failed = sorted(k for k,v in rows if v in ('FAILED','aborted'))
             counts = {status:sum(v==status for k,v in rows) for status in ('ok','FAILED','ignored','aborted')}
+            assert len(dict(rows))==len(rows), 'ambiguous test names'
             suites[stage][package]=dict(rows)
             entry[package] = dict(counts=counts,failures=failed)
             print(stage,package,counts)
@@ -79,7 +85,8 @@ def suites():
     for package,stock in suites['stock'].items():
         adapted=suites['adapted'][package]
         new=sorted(k for k,v in adapted.items() if v in ('aborted','FAILED') and stock.get(k)!=v)
-        missing=sorted(stock.keys()-adapted.keys())
+        missing=sorted(k for k,v in stock.items()
+                       if k not in adapted or (v!='ignored' and adapted[k]=='ignored'))
         evidence.setdefault('integration_delta',{})[package]=dict(new=new,missing=missing)
         if new or missing:
             failures.append('integration delta '+package)

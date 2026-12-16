@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/build.rs,636,build,partial,2,options.lsrk dispatch.lsrk build_flow.lsrk,Options at rung 2. Preflight and callback traces and JSON assembly tested separately. Rust still drives compilation.
-contract/cli/src/build/ts.rs,196,src,partial,1,ts.lsrk,Payload and sidecar order. Rust still owns environment request JSON and driver I/O.
-contract/cli/src/main.rs,950,src,partial,1,dispatch.lsrk usage.lsrk,Argument and usage dispatch. Rust still runs most producers.
+contract/cli/src/build/ts.rs,196,src,partial,2,ts.lsrk ts_path.lsrk,Unix candidate search and payload validation and sidecar order. Rust owns live lookup and request/response JSON and child I/O.
+contract/cli/src/main.rs,950,src,partial,2,dispatch.lsrk usage.lsrk,Verb selection and usage and stdout policy. Handlers still parse successful jobs and call Rust producers.
 contract/cli/src/verify.rs,118,src,complete,2,options.lsrk verify.lsrk,Unix. K owns requests and output. Host executes one OS operation at a time.
-contract/cli/tests/it/ahead.rs,194,test,untouched,0,,command
-contract/cli/tests/it/build_refusals.rs,218,test,untouched,0,,command
-contract/cli/tests/it/build_warnings.rs,129,test,untouched,0,,command
-contract/cli/tests/it/main.rs,199,test,untouched,0,,command
+contract/cli/tests/it/ahead.rs,194,test,untouched,0,,Three Rust cases require live compile_path_all and compile_path_source_all.
+contract/cli/tests/it/build_refusals.rs,218,test,untouched,0,,Three CLI cases exercised the overlay. Fourth test returns early without EXACT_TS_TOOLS_DIR.
+contract/cli/tests/it/build_warnings.rs,129,test,untouched,0,,Two CLI cases exercise dispatch. Direct check_path_source needs edits.
+contract/cli/tests/it/main.rs,199,test,untouched,0,,Module registration only. No independent case. Registered suite still needs producers.

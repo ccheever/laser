@@ -18,10 +18,42 @@ all loans on return. No reference survives its call.
 | build.rs run, Options, options | cli_build_run, cli_build_options | Command owns argument indices and flags, requests an overlay or widget, releases the session after reporting. |
 | build.rs report_all, print_errors, print_warnings, build_entry, build, write_output | cli_build_report, cli_build_step | Command orders diagnostics and sidecars. Driver owns plans and warnings. Publisher owns replacement and rollback. |
 | build/ts.rs BuiltTs | CliBuiltTs in shared.lsrk | Command owns the three result IDs until publication. |
-| build/ts.rs build, publish_ts | cli_command_ts_build, cli_command_ts_publish | Command owns driver selection, payload decoding and sidecar order. Host owns child and pipes. |
+| build/ts.rs build, publish_ts | cli_command_ts_path, cli_command_ts_build, cli_command_ts_publish | K selects a Unix candidate, decodes bytecode and orders sidecar IDs. Rust still performs live search, request and response JSON, child operations and publication. |
 | verify.rs USAGE, run, difftest_command | CLI_VERIFY_USAGE, cli_verify_run | Command owns passthrough order, canonicalization and probe requests, working directory, Cargo argv and status. |
 | tests/it/ahead.rs Ahead, load, check | Rust oracle only | Rust owns temporary ledger and app fixtures. Driver must supply compilation results. |
 | tests/it/main.rs exact_runner and module list | Rust test registration | Rust test harness owns the module tree. |
 
-Use ./check.sh for verification and ./check.sh bench for paired measurements.
-Scaffolding at interface freeze is zero lines.
+## Reproduction
+
+From this directory run `./check.sh` with the environment described in
+[PORTING.md](../../../PORTING.md). Use a dedicated Cargo target directory.
+The script creates an isolated test tree there. It records both the stock
+and overlay results, runs each stack probe separately and checks for
+regressions. Inspect the actual suite exits in [evidence.json](evidence.json).
+Passing the comparison cannot qualify this partial overlay for rung 3.
+
+Use `./check.sh bench` for paired options measurements. After the suite
+run, `python3 oracle/integrated_bench.py` times the command failure path
+with the same scratch outputs. It requires a Unix host. Both experiments
+retain shipping Rust. See [research.md](research.md) for limitations.
+
+## What runs
+
+Seven handwritten K modules own the operations identified in
+[coverage.csv](coverage.csv). See [NOTES.md](NOTES.md) for storage and
+effect protocols. The adapter uses K for dispatch, terminal usage,
+stdout error policy, options, verify, TS payload validation and build JSON
+framing. It retains Rust handlers for live producer calls. The build
+controller, Unix path selection, publication ID order and vocabulary join
+have separate probes. Each adapter call has a control that omits the call
+and must fail its postcondition. Windows process behavior is untested.
+
+The harness and adapter are scaffolding. Counts exclude generated ABI
+bindings and shared tooling from sibling directories.
+
+| Material | Lines |
+|---|---:|
+| Harness and test generators | 1,366 |
+| Adapter and installer | 222 |
+| check.sh | 10 |
+| Rust observation rows | 409 |

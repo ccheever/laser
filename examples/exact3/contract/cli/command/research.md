@@ -178,3 +178,49 @@ match every named case. The stock target failures include
 "regions.container". Their names and raw exit statuses belong in the
 evidence. The K overlay cannot establish integrated equivalence or speed
 while the baseline is red and producer bodies remain in Rust.
+
+## Integrated timing plan
+
+[planned] After the suite comparison, time a new process executing
+build --json (no input). It exercises the command selection and
+structured failure and needs no external producer. Check exact status
+and both output streams first. Compare matched optimized Rust and
+the experimental overlay, then Cargo's optimized command as the
+shipping-source control. Alternate ordering over 15 pairs and repeat
+Rust to estimate noise. Record child peak RSS and elapsed time per call.
+Process startup, root discovery, linking and ABI marshalling belong to
+this measurement. A slower section or unresolved end-to-end timing
+leaves the original in place.
+
+[observed] The [15 paired launches](oracle/integrated.txt) all returned
+exit 2 with identical output on both streams. Matched Rust, overlay,
+Cargo Rust and repeat Rust medians were 14.61, 17.57, 15.96 and
+16.14 ms. Per-pair overlay/Rust median was 1.011, range 0.684–2.878.
+Order statistics four and twelve span 0.781–1.495. Relative to Cargo
+the median was 1.089, range 0.386–3.423. The repeat Rust/Rust median
+was 1.014, range 0.398–1.570. Startup noise obscures the difference.
+Median child peak RSS in bytes from Darwin wait4 was 3,948,544,
+3,506,176, 3,817,472 and 3,948,544 respectively. RSS includes process
+and framework pages and cannot isolate K allocation. Both matched
+binaries use rustc -O and abort on panic with the same release libraries.
+The Cargo control uses the shipping sources with release LTO disabled,
+as in the harness. K's section comparison includes argument validation
+on materialized byte loans. Investigate repeated scans and packing
+before trying to optimize whole-command timing. Keep every validation
+at the external boundary. No speed or memory adoption claim.
+
+[observed] Isolating all 15 stack tests produced 2,275 successes, 116
+failures, two ignored tests and one abort in each contract suite.
+All 19 exact-agent-mcp tests passed both times. No result changed.
+The dependent uses the Rust library. Its passes do not establish K
+runtime coverage of the CLI. The 12 assigned test results include one
+early return when the native TypeScript tool pack is absent.
+The four test files remain outside the replay count.
+
+[observed] The final run of all seven modules passed 510 cases on each
+target. Direct Lean verification approved 252 sites with 146 residuals.
+The samples rejected 276 of 280 changes with zero timeouts. Three TS
+version formatter changes and one path store have the same observable
+result. See [the equivalence ledger](mutation-survivors.tsv). All other
+seeded mutations were refused. The samples are bounded and do not prove
+that every possible mutation would be rejected.
