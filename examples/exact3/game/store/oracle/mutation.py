@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -97,6 +98,10 @@ def check(file):
         extra = Path(group)/'oracle/sources.txt'
         if group == 'shared':
             root = Path(file).with_name(Path(file).stem+'_test.lsrk')
+            if root.parent == Path("shared/core"):
+                for p in [*root.parent.glob("*.lsrk"), Path("shared/kind.lsrk")]:
+                    shutil.copyfile(p, Path(directory)/p.name)
+                root = Path(directory)/root.name
             out = subprocess.run([os.environ['LASER'], 'test', root, '--json'], text=True, stdout=subprocess.PIPE)
             if out.returncode:
                 sys.exit(out.returncode)
