@@ -274,3 +274,9 @@ Use numbered_insert, numbered_find and numbered_remove for Legacy.numbers. Apply
 [`shared/guest.lsrk`](shared/guest.lsrk) exports `GuestCommand`, `guest_open`, `guest_draw`, `guest_receipt`.
 
 Use guest_open to bind the decoded command and guest_draw to advance its seed. Drive guest_receipt once per write, flush and recorder reply.
+
+### Volume.with_log
+
+[`shared/log_call.lsrk`](shared/log_call.lsrk) exports `log_call`.
+
+Use log_call after borrowing the descriptor in Volume::with_log. Reject a non-log before arming. Dispatch the selected cover, segment or append operation.

@@ -262,6 +262,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/segments.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
 | `src/native/segments.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
 | `src/native/segments.rs` | [`shared/segment_image.lsrk`](shared/segment_image.lsrk) | Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate. |
+| `src/native/segments.rs` | [`shared/log_call.lsrk`](shared/log_call.lsrk) | Use log_call after borrowing the descriptor in Volume::with_log. Reject a non-log before arming. Dispatch the selected cover, segment or append operation. |
 
 ### recovery
 
