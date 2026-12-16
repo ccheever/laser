@@ -37,7 +37,7 @@ def suite(rows,cases):
     unique=list(map(json.loads,dict.fromkeys(rows)))
     for key,size in [('tree',3),('ink',10),('tint',6)]:
         result+=generate(key,[case(r) for r in unique if r[0]==key],size)
-    return result+symbol_tests(unique)+svg_tests(unique)+motion_tests(unique)+Path("oracle/limits.lsrk").read_text()
+    return result+symbol_tests(unique)+svg_tests(unique)+motion_tests(unique)+Path("oracle/limits.lsrk").read_text()+Path("oracle/edges.lsrk").read_text()
 
 def symbol_tests(unique):
     checks=[]

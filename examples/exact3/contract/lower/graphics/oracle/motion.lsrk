@@ -69,6 +69,8 @@ fn cl_graphics_frame_case(text: Slice[u8], width: u32, known: bool, mask, kind: 
   attrs[3]=text.len-width
   if known: attrs[4]=1
   let result=cl_svg_frames(name: b"demo",text:,frames: frames.as_slice(),selectors: selectors.as_slice(),attrs: attrs.as_slice(),theme: b"",tokens: b"",edit site: site.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit hint: hint.as_mut_slice(),edit issues: issues.as_mut_slice(),edit messages: messages.as_mut_slice(),edit css: css.as_mut_slice())
+  // A property refusal is decided here, never by the rule parser.
+  if kind==2 and (result>>32)==0: return false
   if (result>>32)!=0:
     return (result>>32)==1 and issues[0]==0 and issues[1]==kind and issues[2]==message.len and messages.as_slice().eq_at(0,message)
   return cl_graphics_rule_case(css: css.as_slice().take(as_u32(result)),mask:,message:,check: kind==1)

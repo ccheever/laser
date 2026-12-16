@@ -93,7 +93,7 @@ pub(crate) fn live(l: &mut Lowerer) {
             };
             println!("VECTOR {}",json!(["compose",spec,result]));
         }
-        for (k,v) in [("opacity","0.5"),("opacity","bad"),("scale","1 2"),("scale","1"),("scale","?"),("r","5"),("fill","red"),("color","accent"),("border-color","blue"),("backgroundColor","blue"),("height","20"),("no-such","3"),("animation-timing-function","ease"),("stroke-dashoffset","3"),("box-shadow","none"),("font-weight","700")]{
+        for (k,v) in [("opacity","0.5"),("opacity","bad"),("scale","1 2"),("scale","1"),("scale","?"),("r","5"),("fill","red"),("color","accent"),("border-color","blue"),("backgroundColor","blue"),("height","20"),("no-such","3"),("animation-timing-function","ease"),("stroke-dashoffset","3"),("box-shadow","none"),("font-weight","700"),("color","-exact-tint"),("fill","-exact-labl"),("border-color","secondary-label"),("box-shadow","0 0 2px -exact-tint"),("opacity","secondary-label"),("stroke","1px"),("translate","-exact-tint")]{
             let span=Span::default();
             let mut file=File::default();
             file.keyframes.push(KeyframesDecl{name:"demo".into(),span,frames:vec![KeyframeDecl{selectors:vec![0.,100.],attrs:vec![input(0,k,v)],span}]});
@@ -155,6 +155,10 @@ fn choices() {
             ),
             Expr::Binary(BinOp::Add, Box::new(dynamic()), Box::new(word(s)), span),
             Expr::Binary(BinOp::Add, Box::new(word("2")), Box::new(word(s)), span),
+            // A bound choice and a choice inside a sum are explored, not unknown.
+            bind(choice(word("1px"), word(s)), dynamic()),
+            Expr::Binary(BinOp::Add, Box::new(word("2")), Box::new(choice(word("px"), word(s))), span),
+            Expr::Binary(BinOp::Add, Box::new(choice(word("1"), word(s))), Box::new(word("px")), span),
         ] {
             for length in [false, true] {
                 let mut g = Choices::default();

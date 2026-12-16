@@ -161,6 +161,10 @@ fn roles() {
                 "symbol:🍎",
                 "symbol:ba",
                 "symbol:gearshapex",
+                // DEL is ASCII: one edit from a role. A non-ASCII letter is
+                // two bytes and so never one edit.
+                "symbol:bac\u{7f}",
+                "symbol:b\u{e4}ck",
             ] {
                 collect(&icon(s), &mut cx, prior);
             }
@@ -176,6 +180,30 @@ fn roles() {
     for name in ["icon.test", "sf/gearshape", "sf/other.name", "sf/add"] {
         collect(&icon(&format!("symbol:{name}")), &mut cx, false);
     }
+    // A template with no parts, or one that starts with an expression,
+    // is computed; so is a template beside literal text.
+    collect(&Expr::Template(vec![], loc(3)), &mut cx, false);
+    collect(
+        &Expr::Template(
+            vec![
+                TemplatePart::Expr(Expr::Ident("computed".into(), loc(1))),
+                TemplatePart::Text("https://".into()),
+            ],
+            loc(3),
+        ),
+        &mut cx,
+        false,
+    );
+    // An icon may be named by the empty string; `symbol:` then names it.
+    cx.icons.push(crate::icons::Resolved {
+        name: "".into(),
+        sf: "circle".into(),
+        view_box: "0 0 1 1".into(),
+        path: "M0".into(),
+        svg: "b.svg".into(),
+    });
+    collect(&icon("symbol:"), &mut cx, false);
+    cx.icons.pop();
     for name in ["sy", "symbol:", "zzz", ""] {
         for v in [icon("gear"), Expr::Ident("computed".into(), loc(1))] {
             let nested = Expr::Template(vec![TemplatePart::Expr(v)], loc(2));

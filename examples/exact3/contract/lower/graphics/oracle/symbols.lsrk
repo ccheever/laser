@@ -25,10 +25,43 @@ fn cl_graphics_symbol_case(text, exprs, data, catalog: Slice[u8], op: u32, prior
     if prior: return n==CL_NONE
     return n==message.len and bytes.as_slice().eq_at(0,message)
   n=cl_symbols(text:,e: e.as_slice().take(m),data:,cat: cat.as_slice().take(k),op:,prior:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit bytes: bytes.as_mut_slice())
-  return cl_graphics_effects(actual: dst.as_slice(),n:,expected:,bytes: bytes.as_slice(),message:)
+  if not cl_graphics_effects(actual: dst.as_slice(),n:,expected:,bytes: bytes.as_slice(),message:): return false
+  return cl_graphics_symbol_short(text:,e: e.as_slice().take(m),data:,cat: cat.as_slice().take(k),op:,prior:,edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice(),edit bytes: bytes.as_mut_slice(),rows: n,size: message.len)
+
+// Every buffer shorter than the answer needs is refused with CL_NONE:
+// the staging text, the rows and the message bytes, one at a time.
+fn cl_graphics_symbol_short(text: Slice[u8], e: Slice[u32], data: Slice[u8], cat: Slice[u32], op: u32, prior: bool, edit tmp: Slice[u8], edit dst: Slice[u32], edit bytes: Slice[u8], rows, size: u32) -> bool:
+  facets no_gc, fuel
+  if text.len>0 and cl_symbols(text:,e:,data:,cat:,op:,prior:,edit tmp: tmp.take_mut(text.len-1),edit dst:,edit bytes:)!=CL_NONE: return false
+  if cl_symbols(text:,e:,data:,cat:,op:,prior:,edit tmp: tmp.take_mut(text.len),edit dst:,edit bytes:)!=rows: return false
+  for d in 0..<rows:
+    if cl_symbols(text:,e:,data:,cat:,op:,prior:,edit tmp:,edit dst: dst.take_mut(d),edit bytes:)!=CL_NONE: return false
+  for b in 0..<size:
+    if cl_symbols(text:,e:,data:,cat:,op:,prior:,edit tmp:,edit dst:,edit bytes: bytes.take_mut(b))!=CL_NONE: return false
+  return true
 
 @export_abi
 pub fn test_cl_graphics_symbols_empty_token() -> bool:
   facets no_gc, fuel
   var buf: FixedArray[u8,1]=fixed_new()
   return cl_graphics_token(sf: b"",edit dst: buf.as_mut_slice(),pos: 1)==1
+
+// A catalogue row is a kind then five byte ranges over valid UTF-8 data.
+@export_abi
+pub fn test_cl_graphics_symbols_catalog() -> bool:
+  facets no_gc, fuel
+  var cat: FixedArray[u32,11]=fixed_new()
+  if not cl_graphics_catalog(data: b"ab",cat: cat.as_slice()): return false
+  if cl_graphics_catalog(data: b"\xff",cat: cat.as_slice()): return false
+  if cl_graphics_catalog(data: b"ab",cat: cat.as_slice().take(10)): return false
+  cat[1]=2
+  if not cl_graphics_catalog(data: b"ab",cat: cat.as_slice()): return false
+  cat[1]=3
+  if cl_graphics_catalog(data: b"ab",cat: cat.as_slice()): return false
+  cat[1]=0
+  cat[2]=3
+  if cl_graphics_catalog(data: b"ab",cat: cat.as_slice()): return false
+  cat[2]=2
+  if not cl_graphics_catalog(data: b"ab",cat: cat.as_slice()): return false
+  cat[0]=4
+  return not cl_graphics_catalog(data: b"ab",cat: cat.as_slice())
