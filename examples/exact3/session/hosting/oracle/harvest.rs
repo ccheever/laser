@@ -39,6 +39,20 @@ fn reply() -> Completion {
 fn harvest_hosting() {
     let plain=Sent::Record(Record::Press("read".into()));
     assert_eq!(plain.digest_input(),format!("{plain:?}"));
+    for &expected in Verdict::ALL.iter() {
+        let sent=Sent::Reply(0,reply(),expected);
+        for &actual in Verdict::ALL.iter() {
+            let result=sent.replayed(usize::MAX,JournalReceipt{
+                answer:Answer{at:Revisions::default(),result:Ok(Answered::Replied(actual))},
+                disposition:JournalDisposition::Keep,
+            });
+            if actual==expected {
+                assert!(result.is_ok());
+            } else {
+                assert_eq!(result.err().unwrap(),format!("reply in event {} replayed as {actual:?}, expected {expected:?}",usize::MAX));
+            }
+        }
+    }
     let mut out=String::new();
     let mut seed=91973_u64;
     for n in 0..80 {

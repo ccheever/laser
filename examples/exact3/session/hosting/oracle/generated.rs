@@ -45,6 +45,12 @@ fn main() {
         let expected=std::str::from_utf8(&subject).ok().and_then(|s|s.strip_suffix("/publication")).map_or(u32::MAX,|s|s.len() as u32);
         assert_eq!(ffi::ses_host_build(&subject).unwrap(),expected,"{subject:?}");
         subjects+=usize::from(expected!=u32::MAX);
+        let detail=String::from_utf8_lossy(&data);
+        let mut message=vec![0;detail.len()+160];
+        let index=next();
+        let size=ffi::ses_host_reason(index,2,5,0,0,0,0,detail.as_bytes(),&mut message).unwrap();
+        let want=format!("reply in event {index} replayed as {detail}");
+        assert_eq!(&message[..size as usize],want.as_bytes(),"{index} {detail:?}");
         let cut=next() as usize%(data.len()+1);
         let sample=if i%3==0 {&data[cut..]} else {fragments[next() as usize%fragments.len()]};
         let found=sample.is_empty()||data.windows(sample.len()).any(|w|w==sample);

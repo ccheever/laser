@@ -46,9 +46,19 @@ impl Sent {
             Self::ReopenedToken(record,_)=>format!("{record:?}"),
             other=>format!("{other:?}"),
         };
-        let mut bytes=vec![0;debug.len()+16];
-        let n=k::ses_host_digest_input(tag,debug.as_bytes(),&mut bytes).unwrap();
-        bytes.truncate(n as usize);
+        let mut bytes=Vec::with_capacity(debug.len()+16);
+        let mut tail=debug.as_bytes();
+        let mut mode=tag;
+        loop {
+            let (page,rest)=tail.split_at(tail.len().min(u32::MAX as usize-16));
+            let at=bytes.len();
+            bytes.resize(at+page.len()+16,0);
+            let n=k::ses_host_digest_input(mode,page,&mut bytes[at..]).unwrap();
+            bytes.truncate(at+n as usize);
+            if rest.is_empty(){break}
+            tail=rest;
+            mode=0;
+        }
         String::from_utf8(bytes).unwrap()
     }
     pub(super) fn is_edit(&self) -> bool {
@@ -62,19 +72,19 @@ impl Sent {
     }
     pub(super) fn replayed(&self,index:usize,receipt:JournalReceipt)->Result<Answer,String> {
         let (tag,_)=self.projection();
-        let expected=if let Self::Reply(_,_,v)=self {Some(v)} else {None};
+        let expected=if let Self::Reply(_,_,v)=self {*v as u32} else {0};
         let (answer,v,_)=project(receipt.answer.result.as_ref().ok());
-        let disposition=receipt.disposition;
-        match k::ses_host_replayed(tag,expected.map_or(0,|v|*v as u32),disposition as u32,answer,v).unwrap() {
-            0=>Ok(receipt.answer),
-            1=>{
-                let expected=if tag==1 {JournalDisposition::SecureType} else {JournalDisposition::Keep};
-                Err(format!("replay event {index} changed journal disposition from {expected:?} to {disposition:?}"))
-            }
-            2=>Err(format!("reply in event {index} replayed as {:?}",receipt.answer.result.unwrap())),
-            3=>Err(format!("reply in event {index} replayed as {:?}, expected {:?}",receipt.answer.result.unwrap().reply_verdict().unwrap(),expected.unwrap())),
-            _=>unreachable!(),
-        }
+        let d=receipt.disposition as u32;
+        let status=k::ses_host_replayed(tag,expected,d,answer,v).unwrap();
+        if status==0 {return Ok(receipt.answer)}
+        let detail=if status==2 {format!("{:?}",receipt.answer.result.unwrap())} else {String::new()};
+        let cut=detail.floor_char_boundary(u32::MAX as usize-160);
+        let mut dst=vec![0;cut+160];
+        let n=k::ses_host_reason(index as u64,status,tag,expected,d,answer,v,
+                                 &detail.as_bytes()[..cut],&mut dst).unwrap();
+        dst.truncate(usize::try_from(n).unwrap());
+        dst.extend_from_slice(&detail.as_bytes()[cut..]);
+        Err(String::from_utf8(dst).unwrap())
     }
 }
 

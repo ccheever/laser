@@ -1,4 +1,11 @@
 {
+  "diagnostics.lsrk": {
+    "inputs": "6d0882717115353fe3ca9311c7bb8e14eb5d297fd2673913956a91cb7ec0bebb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 10,
+    "result": "3f8117c1e99e9aef73bae2c04f2f880218514ee742f3f08a6fed9b0e6752bc06",
+    "seeded": 10
+  },
   "hosts.lsrk": {
     "inputs": "238014c8debadaa0d2d4cf98f6c88696464ab8ff7303772a1c60106c2b5ff74a",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

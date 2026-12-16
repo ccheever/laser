@@ -47,3 +47,4 @@ ses_host_link	count==0 && matched && before.ticket==after.ticket && before!=afte
 ses_host_commit	true	0	1
 ses_host_progress	true	point.answer!=answer	!answer
 ses_host_rewind	true	edits.iter().filter(|&&e|e<=n as u64).count() as u64	4294967296
+ses_host_reason	status==3 && answer==11 && expected==0 && verdict==1	format!("reply in event {index} replayed as Queued, expected Accepted").len() as i64	0
