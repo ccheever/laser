@@ -1,0 +1,23 @@
+pub fn test_cli_fw_session_storage() -> bool:
+	facets fuel
+	var head=CliFwStore(count: 0,used: 0,indexed: 0)
+	var rows: FixedArray[CliFwAtom,16]=fixed_new()
+	var data: FixedArray[u8,40]=fixed_new()
+	var table: FixedArray[u64,64]=fixed_new()
+	var s: FixedArray[u32,207]=fixed_new()
+	let ops=b"\x00\x01\x02\x03\x02\x07\x01\x02"
+	let expected=b"\x01\x02\x06\x01\x01\x01\x02\x01"
+	for i in 0..<ops.len:
+		let op=as_u32(ops[i])
+		let v=cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice(),op:,key: b"key",print: b"print",job: b"job")
+		if v!=as_i64(as_u32(expected[i])): return false
+		if i==0 and (head.count!=1 or head.used!=3): return false
+		if i==3 and (head.count!=2 or head.used!=6 or not data.as_slice().eq_at(0,b"keyjob")): return false
+		let busy=cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 10,key: b"")
+		if busy!=(i==3 or i==4): return false
+	if not data.as_slice().eq_at(0,b"keyprint") or head.count!=2 or head.used!=8: return false
+	if not cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 12,key: b"key"): return false
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 11,key: b"key"): return false
+	if cli_fw_session(edit head:,edit rows: rows.as_mut_slice(),edit data: data.as_mut_slice(),edit table: table.as_mut_slice(),edit s: s.as_mut_slice(),op: 8,key: b"broken",print: b"q",job: b"job2")!=1: return false
+	if cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 11,key: b"absent"): return false
+	return cli_fw_read(head:,rows: rows.as_slice(),data: data.as_slice(),s: s.as_slice(),op: 11,key: b"broken")

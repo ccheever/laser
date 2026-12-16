@@ -1,17 +1,14 @@
 struct Paths {
-    values:Vec<PathBuf>,
+    names:fw::WatchPool,
     ids:Vec<u32>,
 }
 impl Paths {
-    fn new()->Self {Self{values:vec![],ids:vec![0;8]}}
+    fn new()->Self {Self{names:Default::default(),ids:vec![0;8]}}
     fn push(&mut self,path:PathBuf,unique:bool)->bool {
-        let id=self.values.iter().position(|p|p==&path).unwrap_or_else(||{
-            self.values.push(path);
-            self.values.len()-1
-        });
+        let id=self.names.intern(path.as_os_str().as_encoded_bytes(),true);
         loop {
-            match fw::cli_fingerprint(&mut self.ids,id.try_into().unwrap(),unique).unwrap() {
-                -1=>self.ids.resize(self.ids.len().saturating_mul(2).min(u32::MAX as usize),0),
+            match fw::cli_fingerprint(&mut self.ids,id,unique).unwrap() {
+                -1=>fw::grow(&mut self.ids,u32::MAX as usize),
                 0=>return false,
                 1=>return true,
                 _=>unreachable!()
@@ -19,9 +16,10 @@ impl Paths {
         }
     }
     fn pop(&mut self)->Option<&Path>{
+        use std::os::unix::ffi::OsStrExt;
         match fw::cli_fingerprint(&mut self.ids,u32::MAX,false).unwrap() {
             -4=>None,
-            id=>Some(&self.values[usize::try_from(id).unwrap()])
+            id=>Some(Path::new(std::ffi::OsStr::from_bytes(self.names.bytes(id.try_into().unwrap()))))
         }
     }
 }

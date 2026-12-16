@@ -1,0 +1,75 @@
+fn cli_fw_mark(edit rows: Slice[CliFwAtom], id: u32) -> bool:
+	rows[id].mark=1
+	return true
+
+// The session owns the job bytes through completion or disconnect. The
+// host sends an independent Job over its OS channel. Pin lists never
+// escape the call, so compaction can renumber every live reference.
+fn cli_fw_release(edit head: CliFwStore, edit rows: Slice[CliFwAtom], edit data: Slice[u8], edit s: Slice[u32]) -> bool:
+	requires head.count<=rows.len
+	requires head.used<=data.len
+	requires s.len>=197
+	facets fuel
+	for i in 0..<head.count:
+		rows[i].mark=0
+	for i in 0..<s[0]:
+		let _=cli_fw_mark(edit rows:,id: s[CLI_FW_KEYS+2*i])
+	for i in 0..<s[1]:
+		let _=cli_fw_mark(edit rows:,id: s[5+3*i])
+		let _=cli_fw_mark(edit rows:,id: s[6+3*i])
+	if s[3]!=0: let _=cli_fw_mark(edit rows:,id: s[4])
+	var count: u32=0
+	for i in 0..<head.count:
+		if rows[i].mark==0: continue
+		count+=1
+		rows[i].mark=count
+	if count==head.count: return true
+	for i in 0..<s[0]:
+		let at=CLI_FW_KEYS+2*i
+		s[at]=rows[s[at]].mark-1
+	for i in 0..<s[1]:
+		let at=5+3*i
+		s[at]=rows[s[at]].mark-1
+		s[at+1]=rows[s[at+1]].mark-1
+	if s[3]!=0: s[4]=rows[s[4]].mark-1
+	var used: u32=0
+	for i in 0..<head.count:
+		let item=rows[i]
+		if item.mark==0: continue
+		if item.first!=used: data.copy(used,item.first,item.size)
+		rows[item.mark-1]=CliFwAtom(first: used,size: item.size,mark: 0)
+		used+=item.size
+	head.count=count
+	head.used=used
+	head.indexed=0
+	return true
+
+// Retrying a short offer sees at most unpublished interned strings.
+// External reads use the published verdict/counts and cannot observe them.
+@export_abi
+pub fn cli_fw_session(edit head: CliFwStore, edit rows: Slice[CliFwAtom], edit data: Slice[u8], edit table: Slice[u64], edit s: Slice[u32], op: u32, key, print, job: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<CLI_FW_KEYS: return 4
+	if op>8 or s[0]>(s.len-CLI_FW_KEYS)/2 or s[1]>64: return 5
+	let k=cli_fw_intern(edit head:,edit rows:,edit data:,edit table:,key:,raw: false)
+	if k<0: return k
+	let p=cli_fw_intern(edit head:,edit rows:,edit data:,edit table:,key: print,raw: false)
+	if p<0: return p
+	let j=cli_fw_intern(edit head:,edit rows:,edit data:,edit table:,key: job,raw: true)
+	if j<0: return j
+	let answer=cli_checker_step(edit s:,op:,key: as_u32(k),fingerprint: as_u32(p),job: as_u32(j))
+	if answer==4: return 4
+	let _=cli_fw_release(edit head:,edit rows:,edit data:,edit s:)
+	return as_i64(answer)
+
+@export_abi
+pub fn cli_fw_read(head: CliFwStore, rows: Slice[CliFwAtom], data: Slice[u8], s: Slice[u32], op: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<CLI_FW_KEYS or s[0]>(s.len-CLI_FW_KEYS)/2 or head.count>rows.len: return false
+	if op==10: return cli_checker_busy(s)
+	for i in 0..<head.count:
+		let r=rows[i]
+		if r.size!=key.len or not data.eq_at(r.first,key): continue
+		if op==11: return cli_checker_seen_failed(s:,key: i)
+		if op==12: return cli_checker_seen_passed(s:,key: i)
+	return false

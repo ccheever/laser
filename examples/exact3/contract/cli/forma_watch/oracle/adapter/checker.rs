@@ -6,44 +6,46 @@ impl Completed {
 }
 pub(super) struct Checker {
     worker: Option<Worker>,
-    sent: Option<Job>,
-    strings: Vec<Option<String>>,
+    pool: fw::WatchPool,
     done: Completed,
 }
 impl Default for Checker {
     fn default()->Self {
-        Self {worker:None,sent:None,strings:vec![],done:Completed(vec![0;327])}
+        Self {worker:None,pool:Default::default(),done:Completed(vec![0;327])}
     }
 }
 impl Checker {
-    fn intern(&mut self, text:&str)->u32 {
-        if let Some(i)=self.strings.iter().position(|x|x.as_deref()==Some(text)) {
-            return i.try_into().unwrap();
-        }
-        let i=self.strings.iter().position(Option::is_none).unwrap_or(self.strings.len());
-        if i==self.strings.len() { self.strings.push(None); }
-        self.strings[i]=Some(text.into());
-        i.try_into().unwrap()
-    }
     fn step(&mut self, op:u32,key:&str,job:Option<&Job>)->u32 {
-        let k=self.intern(key);
-        let p=job.map_or(0,|j|self.intern(&j.print));
-        // A job identity is compared only with the one remaining sent pin.
-        let id=self.done.0[4] ^ u32::from(job!=self.sent.as_ref());
-        let result=loop {
-            let v=fw::cli_checker_step(&mut self.done.0,op,k,p,id).unwrap();
-            assert_ne!(v,5);
-            if v!=4 {break v;}
-            self.done.0.resize(self.done.0.len().checked_add(128).unwrap(),0);
-        };
-        if self.done.0[3]==0 { self.sent=None; }
-        else if id==self.done.0[4] && self.sent.as_ref()!=job { self.sent=job.cloned(); }
-        let mut ids=vec![0;self.done.0.len()];
-        let n=usize::try_from(fw::cli_fw_pins(&self.done.0,&mut ids).unwrap()).unwrap();
-        for (i,v) in self.strings.iter_mut().enumerate() {
-            if !ids[..n].contains(&(i as u32)){*v=None}
+        // Borrowed structural encoding. Path components preserve Path equality
+        // across redundant separators. No Rust copy survives the call.
+        fn field(dst:&mut Vec<u8>,s:&[u8]){
+            dst.extend_from_slice(&(s.len() as u64).to_le_bytes());
+            dst.extend_from_slice(s);
         }
-        result
+        fn path(dst:&mut Vec<u8>,p:&Path){
+            for c in p.components() {field(dst,c.as_os_str().as_encoded_bytes())}
+            field(dst,&[]);
+        }
+        let mut bytes=Vec::new();
+        if let Some(j)=job {
+            path(&mut bytes,&j.root);
+            path(&mut bytes,&j.dir);
+            field(&mut bytes,j.key.as_bytes());
+            for paths in [&j.inputs,&j.manifests] {
+                bytes.extend_from_slice(&(paths.len() as u64).to_le_bytes());
+                for p in paths {path(&mut bytes,p)}
+            }
+            field(&mut bytes,j.print.as_bytes());
+        }
+        let pool=&mut self.pool;
+        loop {
+            let result=fw::cli_fw_session(&mut pool.head,&mut pool.rows,&mut pool.data,&mut pool.table,
+                &mut self.done.0,op,key.as_bytes(),job.map_or(&[][..],|j|j.print.as_bytes()),&bytes).unwrap();
+            if pool.retry(result) { continue }
+            if result==4 {fw::grow(&mut self.done.0,u32::MAX as usize);continue}
+            assert_ne!(result,5);
+            return result.try_into().unwrap()
+        }
     }
     pub fn made(&mut self,key:&str) {assert_eq!(self.step(0,key,None),1);}
     pub fn poll(&mut self) {
@@ -83,8 +85,8 @@ impl Checker {
         self.step(if ok {3}else{4},&j.key,Some(&j))==1
     }
     fn query(&self,op:u32,key:&str)->bool {
-        let k=self.strings.iter().position(|x|x.as_deref()==Some(key)).map_or(u32::MAX,|n|n as u32);
-        fw::cli_checker_step(&mut self.done.0.clone(),op,k,0,0).unwrap()==1
+        let pool=&self.pool;
+        fw::cli_fw_read(pool.head,&pool.rows,&pool.data,&self.done.0,op,key.as_bytes()).unwrap()
     }
     pub fn failed(&mut self,key:&str)->bool {self.poll();self.query(11,key)}
     pub fn seen_failed(&self,key:&str)->bool {self.query(11,key)}

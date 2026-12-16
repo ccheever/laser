@@ -1,4 +1,4 @@
-mod fw { include!("abi/watch.rs"); }
+mod fw { include!("abi/watch.rs"); include!("pool.rs"); }
 mod walk {
     pub fn fact_line(kind:u32,p:&std::path::Path,value:&str)->String {
         let path=p.to_string_lossy();
