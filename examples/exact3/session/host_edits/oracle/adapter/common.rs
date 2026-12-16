@@ -1,7 +1,8 @@
 use ses_bindings as k;
 
 pub(super) fn message(kind: u32, a: &str, b: &str, detail: Option<&str>, start: usize, end: usize) -> String {
-    let mut bytes = vec![0; a.len()+b.len()+detail.unwrap_or_default().len()+256];
+    let size = a.len() as u64 + b.len() as u64 + detail.unwrap_or_default().len() as u64 + 256;
+    let mut bytes = vec![0; size.min(u32::MAX as u64) as usize];
     let n = k::ses_host_refusal(kind,a.as_bytes(),b.as_bytes(),
         detail.unwrap_or_default().as_bytes(),start as u64,end as u64,detail.is_some(),&mut bytes).unwrap();
     bytes.truncate(n.try_into().unwrap());

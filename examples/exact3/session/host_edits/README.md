@@ -8,29 +8,28 @@ the surrounding host, compiler and journal owners to run without Rust.
 ## Interface and state
 
 Offsets count UTF-8 bytes. Journal points count accepted entries. Links
-are one-based so zero can represent absence. The public descriptor
-[SesAcceptedEdit](../types.lsrk) carries an argument splice reference in
-the replay view. Its checkpoint refers to the retained journal.
+are one-based so zero can represent absence. [SesHostLink](lookup.lsrk) stays with the saved
+splice. SesHostVisit lends a batch of journal points and links to K.
 
 | Rust item | K counterpart | Ownership at the adapter |
 |---|---|---|
-| Running::edit_style, style_selection | ses_host_select | K gates held selection and refusal order. Rust still resolves named targets, calls the typed reader and inspector, validates the mounted identity, builds the record and charges the send. |
+| Running::edit_style, style_selection | ses_host_select, ses_host_read | K gates held selection and refusal order. Rust still resolves named targets, calls the typed reader and inspector, validates the mounted identity, builds the record and charges the send. |
 | Held::styled | ses_host_style, ses_host_revision, ses_host_offer, ses_host_complete, ses_host_reply | K chooses the carrier route, checks revision and permit observations, advances the outstanding request, and decides acceptance, restore or refusal. Rust keeps the selected target, checked compiler result, permit, writer, lease, staged candidate and host callbacks. |
 | Held::shift_selection | ses_host_shift | K gates changes on growth and identity difference. Rust applies the authored shift and appends the optional identity to Held. |
 | protocol_refusal, protocol_error, edit_refused | ses_host_refusal, kind 5 | K writes the protocol message. Rust supplies Debug of Answered, builds Diagnostic and Fix, preserves revisions and serializes Answer into Said. |
-| AcceptedEdit with point, id, source, head and previous, AcceptedEdit::saved, Held::undo_head | SesAcceptedEdit, ses_host_saved, ses_host_head | K checks availability and computes the head through an inverse or barrier. Held retains the edit vector, IDs, payloads and predecessor indices until truncation or close. |
-| UndoEdit::Splice, Barrier, SavedSplice with splice, undid and argument, new, style, argument, design | ses_host_path, ses_host_design, ses_host_splice, ses_host_saved | K selects an inside path spelling, finds the UTF-8 cut, hashes the file and fills the saved image. Rust canonicalizes paths, marks argument and inverse entries and retains the SourceSplice strings. |
-| argument_splice | ses_host_argument | K searches the prefix in order. Rust projects one temporary numeric view and borrows the chosen splice from Held. |
+| AcceptedEdit with point, id, source, head and previous, AcceptedEdit::saved, Held::undo_head | SesHostVisit, ses_host_saved, ses_host_head | K checks availability and computes the head through an inverse or barrier. Held retains the edit vector, IDs, payloads and predecessor indices until truncation or close. |
+| UndoEdit::Splice, Barrier, SavedSplice with splice, undid and argument, new, style, argument, design | SesHostLink, ses_host_link, ses_host_path, ses_host_design, ses_host_splice, ses_host_saved | K selects an inside path spelling, finds the UTF-8 cut, hashes the file and fills three separate loans and sets argument and inverse links. Rust canonicalizes paths and retains the SourceSplice strings. |
+| argument_splice | ses_host_argument | K searches the prefix in order. Rust projects up to 64 rows per call and borrows the chosen splice from Held. |
 | Running::undo, undo_with, Held::undo | ses_host_undo, ses_host_expect, ses_host_inverse, ses_host_offer, ses_host_complete, ses_host_shift | K checks eligibility and expected ID, validates the saved digest, generates the inverse and signed lines, and dispatches replies. Rust borrows the head, record and carrier, executes the writer and commit, increments sent on growth and builds Said. |
 | InverseInputs::journal and file, UndoInputs | input loans to ses_host_inverse and the offer | Rust implements both reads. The probe counts visits including refused attempts. |
 | source_moved, nothing_to_undo | ses_host_refusal, kinds 4 and 1 | K writes the message and recovery suffix into a caller loan. Rust supplies typed fix commands and diagnostics. |
 
-[Style](style.lsrk) consumes an immutable host and offer reference per
-request. The adapter uses one local slot per synchronous invocation.
+[Style](style.lsrk) holds the outstanding SesRequest, journal tag and route
+in a single SesHostOffer updated on completion. The adapter uses one local slot per synchronous invocation.
 It cannot resume an offer in another process. A stale completion returns
 zero without advancing the request. [Splice](splice.lsrk) publishes a
 digest, cut and replacement only on success. Discard scratch output
-after a negative status. Loans and indices are limited to u32. Some
+after a negative status. Text loans and offsets are limited to u32. Journal points and links use u64. Some
 Rust conversions still assume a representable size and a valid saved
 journal. The full host must enforce these invariants before handoff.
 

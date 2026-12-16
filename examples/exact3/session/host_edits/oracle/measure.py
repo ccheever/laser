@@ -18,7 +18,21 @@ def with_probes(tree,dest):
             if key=="undo":
                 assert fixture.count("use exact_session_web::Web;")==1
                 fixture=fixture.replace("use exact_session_web::Web;","use self::Probe as Web;")
-                extra+=Path("oracle/head.rs").read_text()
+                head=Path("oracle/head.rs").read_text()
+                if b"link: k::SesHostLink" in files[path]:
+                    # The probe constructs literal fixtures. Copy the same
+                    # input metadata into the linked representation.
+                    mirror=b"undid: Option<usize>" in files[path]
+                    def project(undid,arg):
+                        fields=f"undid: {undid}, argument: {arg},"
+                        return (fields if mirror else "")+(
+                            f"link:k::SesHostLink{{inverse:({undid}).map_or(0,|x:usize|x as u64+1),argument:u32::from({arg})}},")
+                    head=head.replace("undid: None,\n                argument: i % 4 == 0,",project("None","i % 4 == 0"))
+                    expr="if i % 6 >= 4 { held.edits.last().unwrap().head } else { None }"
+                    head=head.replace("undid: "+expr+",\n                argument: false,",project(expr,"false"))
+                    head=head.replace("if saved.argument","if saved.link.argument!=0")
+                    head=head.replace("=> s.undid,", "=> s.link.inverse.checked_sub(1).map(|i|i as usize),")
+                extra+=head
             with path.open("a") as f:
                 f.write("\n#[cfg(test)] mod measured {\n"+fixture+"\n"+extra+"\n}\n")
             env[f"SES_{key.upper()}_OUT"]=str(dest/(key+".json"))

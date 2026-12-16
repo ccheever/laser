@@ -14,7 +14,8 @@ def replace(s,a,b,new):
 
 def undo(s):
     s=replace(s,"    pub(super) fn undo_head","    fn undo(","")
-    s=replace(s,"impl SavedSplice {","trait InverseInputs",part("undo"))
+    s=replace(s,"    undid: Option<usize>,","trait InverseInputs","    link: k::SesHostLink,\n}\n\n"+part("undo")+"\n")
+    s=s.replace("inverse.undid = Some(index);","inverse.link = k::ses_host_link(index as u64+1,false).unwrap();")
     s=s.replace("        let Some(UndoEdit::Splice(saved)) = &self.source else {",
         """        assert!(k::ses_host_saved(matches!(self.source,Some(UndoEdit::Splice(_))),false,false).unwrap());
         let Some(UndoEdit::Splice(saved)) = &self.source else {""")
@@ -27,7 +28,7 @@ def undo(s):
     s=replace(s,'format!("The last edit cannot','\n                )','message(2,name,"",None,0,0),')
     s=replace(s,'format!(\n                        "The next edit','\n                )',
               'message(3,&accepted.id,&forward.file,None,forward.start,end),')
-    s=replace(s,"        let before = inputs","        inverse.undid",part("inverse"))
+    s=replace(s,"        let before = inputs","        inverse.link",part("inverse"))
     s=replace(s,"        carrier.ready()","        Ok(Said::Edited",part("send"))
     s=replace(s,"    let mut message = format!","    style::edit_refused(",
               "    let message=message(4,file,edit,recovery,0,0);\n")

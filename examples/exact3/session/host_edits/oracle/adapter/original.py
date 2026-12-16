@@ -17,11 +17,12 @@ BODIES={
     },
     "undo": {
         "saved":"saved",
-        "style":"splice",
-        "design":"design path splice",
+        "style":"splice link",
+        "argument":"link",
+        "design":"design path splice link",
         "argument_splice":"argument saved",
         "undo_head":"head",
-        "undo":"inverse expect splice offer complete refusal",
+        "undo":"inverse expect splice offer complete refusal link",
         "source_moved":"refusal",
         "nothing_to_undo":"refusal",
         "undo_with":"undo shift",
@@ -63,6 +64,15 @@ def controls(tree,names):
                 first=rust.index("    fn new(file:")
                 last=rust.index("\n}",first)
                 s+="\nimpl SavedSplice {\n"+rust[first:last]+"\n}\n"
+                # Test-only mirrors expose the original field names to the
+                # restored bodies. Production has just the generated link.
+                s=s.replace("    link: k::SesHostLink,", "    link: k::SesHostLink,\n    undid: Option<usize>, argument: bool,")
+                s=s.replace("after_sha256:digest.into()}, link:", "after_sha256:digest.into()}, undid:None, argument:false, link:")
+                s=s.replace("            undid: None,","            link: k::SesHostLink::default(), undid: None,")
+                s=s.replace("self.link = k::ses_host_link(0,true).unwrap();","self.argument=true; self.link=k::ses_host_link(0,true).unwrap();")
+                s=s.replace("self.argument = true;", "self.argument=true; self.link.argument=1;")
+                s=s.replace("inverse.link = k::ses_host_link", "inverse.undid=Some(index); inverse.link = k::ses_host_link")
+                s=s.replace("inverse.undid = Some(index);", "inverse.undid=Some(index); inverse.link.inverse=index as u64+1;")
             dest.write_text(s)
         assert set(covered)==set(names),(set(names)-covered.keys(),covered.keys()-set(names))
         yield dict(covered)

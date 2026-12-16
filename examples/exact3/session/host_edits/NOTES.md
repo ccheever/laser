@@ -37,3 +37,12 @@ compilation handle, selected identity, lease, staged writer, permit
 and generation, plus completion and cancellation for a submitted
 commit. The current local SesHostOffer carries the mode, journal tag
 and SesRequest only. It does not own a cross-call captured callback.
+
+For undo.rs please publish a hosting-owned journal handle with
+generation, append and truncate operations, a borrow of the current
+head and its predecessor, and a scoped borrow of the file, was,
+written, digest and id bytes. The owner must keep them alive across
+accepted edits and retire them on reopen or close. The local
+SesHostLink contains the one-based inverse index and argument flag.
+SesHostVisit adds a u64 point and presence tag. Neither is an
+alternative owner of Held or a redefinition of SesAcceptedEdit.

@@ -15,6 +15,8 @@ def faultable(text):
         symbols.append(name)
         if ty=="SesHostOffer":
             changed="{ out_ret.request.op=99; out_ret }"
+        elif ty=="SesHostLink":
+            changed="{ out_ret.inverse=u64::MAX; out_ret }"
         elif ty=="bool":
             changed="!out_ret"
         elif ty=="i64":

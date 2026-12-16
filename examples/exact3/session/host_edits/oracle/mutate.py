@@ -13,7 +13,7 @@ def rows(path):
 
 def verify(file,out,code):
     tests=rows(out)
-    assert len(tests)==(20 if file=="lookup" else 40)
+    assert len(tests)==40
     def key(row):
         return tuple(row[col] for col in ["file","line","was","became"])
     equivalent={key(row) for row in rows(Path("mutation-survivors.tsv")) if row["reason"]}
