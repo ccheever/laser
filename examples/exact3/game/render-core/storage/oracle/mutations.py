@@ -182,3 +182,7 @@ edits.extend([
     ('route_limit','count>0x80000000-start','count>=0x80000000-start'),
     ('route_conversion','if run: return (as_u64(holes)<<32)|2','if run: return 2'),
 ])
+edits.extend([
+    ('lease_generation','generation: successor-1','generation: successor'),
+    ('lease_extent','len>0x7fffffff-index','len>=0x7fffffff-index'),
+])

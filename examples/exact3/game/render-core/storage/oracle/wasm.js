@@ -14,6 +14,7 @@ for (const name of tests) {
 console.log(tests.length);
 // Probe the last legal chunk directory without placing 8 MiB on a K
 // test stack. The descriptor is the wasm32 (pointer, length) loan.
+if (process.argv[2] === "subset" && !api.laser_rc_chunks_take) process.exit(0);
 const maximum=8388607;
 const heap=api.memory.grow(129)*65536;
 const view=new DataView(api.memory.buffer);

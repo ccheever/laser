@@ -12,7 +12,7 @@ def order_module(original):
 
 def poses_module(original):
     adapter=Path(__file__).resolve().parent/'adapter'
-    original=original.replace('held: KeyMap<u32, ', 'held: Index<')
+    original=original.replace('held: KeyMap<u32, ', 'held: Index<').replace('held: Index<(PoseRange,','held: Index<(k::RcPoseRange,')
     original=original.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Owners')
     original=original.replace('{KeyMap, KeySet, OrderedMap, PackKey}', 'PackKey')
     original+=(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()

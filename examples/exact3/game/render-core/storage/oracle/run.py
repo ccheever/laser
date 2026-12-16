@@ -63,7 +63,7 @@ impl Dirty {
     for row in run('./reference').splitlines():
         case,data=row.split(' ',1)
         results[case].append(data)
-    if mode=='check' or mode=='smoke':
+    if mode in ('check','smoke','integrate'):
         from prepare import order_module, poses_module
         (work/'poses.rs').write_text(poses_module(poses))
         (work/'order.rs').write_text(order_module(body))
@@ -154,6 +154,11 @@ def check():
     wasm=int(run('node',oracle/'wasm.js'))
     assert native==wasm
     if mode=='smoke': return
+    if mode=='integrate':
+        from integration import integrate
+        result=integrate(run,work,rust,target)
+        (work/'integration.json').write_text(json.dumps(result,indent=2))
+        return
     from mutations import edits
     missed=[]
     for label,before,after in edits:
@@ -179,6 +184,9 @@ def check():
         exact3=pin('exact3-pin','EXACT3_PIN'), compiler=pin('compiler-pin','LASER_PIN'),
         rungs={1:{k:verify[k] for k in ['total_fns','verified_fns','lean_total_sites','lean_approved_sites','lean_residuals']},
                2:dict(inputs={k:len(v.splitlines()) for k,v in data.items() if k!='stream'},native_trace_operations=14240,generation_frames=512,scoped_owner_rounds=32,scoped_owner_operations=4032,mutations=len(edits),wasm=wasm,native=wasm,arms=3)})
+    if not os.environ.get('RC_JOIN_CHECK'):
+        from integration import integrate
+        evidence['rungs'][3]=integrate(run,work,rust,target)
     print('Storage Lean',verify['lean_approved_sites'],'of',verify['lean_total_sites'],
           'residuals',len(verify['lean_residuals']))
     print(evidence['rungs'][2])

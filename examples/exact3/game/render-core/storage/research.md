@@ -297,3 +297,14 @@ One operation per chunk could reduce order probes once the records
 owner supplies stable handles. A single K operation could combine
 scope packing with owner comparison. A callback still requires an
 explicit handoff. Keep that loan short and preserve failure order.
+
+## Continuation from the lead
+
+[observed] The original joined implementation passed 46 three-arm and
+Wasm cases here. The first continuation replaces Rust's construction
+of held tokens with rc_pose_issue. The unmodified allocator supplied
+three exact grant vectors. The 48-case smoke run included the highest
+representable exclusive end, zero successor, zero length and overflow.
+The caller still advances the generation before asking for a run.
+The comparison covers native churn, including the four stale variants.
+There is no new external library. The lead supplies game-data and math.

@@ -269,3 +269,16 @@ pub fn harvest_scope(){
         }
     }
 }
+
+pub fn harvest_leases() {
+    let mut p=Instances::default();
+    for (n,owner,renderer) in [(1,0,0),(4097,4,0x1234_5678_ffff_ffff),(3,u32::MAX,u64::MAX)] {
+        let generation=p.generation;
+        let r=p.take_run(n,owner,renderer);
+        super::words("leases",&[r.first & !INSTANCE,n,generation,owner,renderer as u32,(renderer>>32) as u32,
+            r.first,r.len,r.generation,r.owner,r.renderer as u32,(r.renderer>>32) as u32]);
+        assert!(p.named(r).is_some());
+        p.give_run(r);
+        assert!(p.named(r).is_none());
+    }
+}

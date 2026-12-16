@@ -1,0 +1,11 @@
+from "types.lsrk" import RcPoseRange
+
+// Only an allocator grant may be published. The last tagged slot has no
+// representable exclusive end. The caller advances the generation before
+// taking a run and must present that successor here.
+@export_abi
+pub fn rc_pose_issue(index, len, successor, owner: u32, renderer: u64) -> RcPoseRange:
+	facets no_gc
+	if successor==0 or len==0 or index>=0x7fffffff or len>0x7fffffff-index:
+		return RcPoseRange(first: 0,owner: 0,renderer: 0,len: 0,generation: 0)
+	return RcPoseRange(first: index|0x80000000,owner:,renderer:,len:,generation: successor-1)

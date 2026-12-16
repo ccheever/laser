@@ -502,3 +502,24 @@ pub fn test_rc_routing() -> bool:
 	if rc_slots_route(many: false,run: true,holes: 2)!=0x200000002: return false
 	if rc_slots_route(many: true,run: true,holes: 1)!=1: return false
 	return rc_slots_route(many: true,run: false,holes: 1)==1
+
+fn rc_replay_leases(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<48: return false
+		let grant=rc_pose_issue(index: r.read_u32_le(0),len: r.read_u32_le(4),successor: rc_pose_next(r.read_u32_le(8)),owner: r.read_u32_le(12),renderer: r.read_u64_le(16))
+		let expected=RcPoseRange(first: r.read_u32_le(24),owner: r.read_u32_le(36),renderer: r.read_u64_le(40),len: r.read_u32_le(28),generation: r.read_u32_le(32))
+		if not rc_pose_named(held: grant,wanted: expected): return false
+		offset+=48
+	return true
+
+pub fn test_rc_lease_limits() -> bool:
+	facets no_gc
+	let last=rc_pose_issue(index: 0x7ffffffe,len: 1,successor: 0xffffffff,owner: 1,renderer: 2)
+	if last.first!=0xfffffffe or last.generation!=0xfffffffe or last.len!=1: return false
+	if rc_pose_issue(index: 0x7fffffff,len: 1,successor: 1,owner: 1,renderer: 2).len!=0: return false
+	if rc_pose_issue(index: 0x7ffffffe,len: 2,successor: 1,owner: 1,renderer: 2).len!=0: return false
+	if rc_pose_issue(index: 0,len: 2,successor: 0,owner: 1,renderer: 2).len!=0: return false
+	return rc_pose_issue(index: 0,len: 0,successor: 1,owner: 1,renderer: 2).first==0
