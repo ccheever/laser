@@ -28,7 +28,14 @@ built=run(laser,'build','combined.lsrk','--release','--lean','--static-lib',
           'libcombined.a','--emit-abi','combined_abi',cwd=folder)
 print(built,flush=True)
 input_tree=folder/'input'
-install(overlay(input_tree,tree))
+lower=overlay(input_tree,tree)
+install(lower)
+# The parent currently stages the asset adapters without their
+# document projection. Use the same module as assets/oracle/integrate.py.
+if 'asset_document' not in (parent/'oracle/adapter/group_projections.py').read_text():
+    shutil.copyfile(parent/'assets/oracle/document.rs',lower/'asset_document.rs')
+    with (lower/'lib.rs').open('a') as lib:
+        lib.write('\nmod asset_document;\n')
 env['RUST_TREE']=str(input_tree)
 # The current parent installer owns the expression, collection, params
 # and graph loans. Use its unmodified test and call gates.
