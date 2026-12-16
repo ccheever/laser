@@ -201,3 +201,8 @@ the Plan body interner and adapt the checked Functions value-return
 convention for collections, sources, states and values. The group
 driver demonstrates this in scratch. See BLOCKERS.md for the errors
 on the unadapted join.
+
+The staged join passed the parent gates with the adaptations above.
+The 205 lower tests reached 22 bindings here and 177 engine-origin
+tests reached three. The standalone supplemental query supplies
+additional row coverage. See joined.json and oracle/joined-suites.tsv.

@@ -155,3 +155,9 @@ projects the ordered pairs for Graph::project through the K function
 lookup. States and values take the pair by value in scratch. The
 group script owns these staging changes. The parent checkout and
 its shared test expectations remain unchanged.
+
+The staged join passed with 558 inputs at 8f9cfc2ecb. All 32 suites
+and probes passed their parent gates, including the separately enabled
+width and session cases. See joined.json and oracle/joined-suites.tsv.
+These changes address scratch integration only. The live capture
+boundary above remains open.

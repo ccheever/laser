@@ -413,3 +413,22 @@ paths for 63,263 files. The benchmark was run on the shared Linux host.
 Its seven pairs show large scheduling variation. It covers plain Place
 construction only. The joined installer was revised separately in
 scratch after the standalone archive was made.
+
+### Joined verification at 8f9cfc2ecb
+
+The 558-file join includes expressions/visits.lsrk from the sibling
+service alongside the standard manifest. The combined overlay uses
+the current parameter installer and the same Plan body interner for
+both K visitors. The scratch conversions and earlier failed attempts
+are recorded in BLOCKERS.md. The parent's call inventory, required
+bindings, operand checks and original tests stayed enabled.
+
+The joined lower suite passed 205 active tests and completed 415
+distinct K bindings, 22 in this group. The 177 active engine-origin
+tests completed 236 bindings, including three in this group. The
+additional evaluation, CLI and termination suites passed 25, 110 and
+12 cases respectively. All five ignored tests passed separately,
+followed by 25 probes. The full command returned zero. These results
+exercise the published interfaces wherever the active callers lend
+their inputs. The missing retained generation still prevents credit
+for theme/rows.rs as a whole.
