@@ -129,3 +129,14 @@ def install(src,work):
     a=s.index('        let pairs: serde_json::Map')
     b=s.index('        let file = optional',a)
     path.write_text(s[:a]+'        let pairs=crate::fv::pair_loan(&folding,&self.vocab).write(24,0);\n'+s[b:])
+    path=src/'forma_packages.rs'
+    s=path.read_text()
+    a=s.index('    read.sort();')
+    b=s.index('\n}',a)
+    s=s[:a]+'    crate::fv::asset_loan(&read).write(26,0).as_str().unwrap().to_owned()'+s[b:]
+    a=s.index('    for list in [&mut roots')
+    b=s.index('    // Each install path',a)
+    s=s[:a]+s[b:]
+    a=s.index('    installs.sort();')
+    b=s.index('\n}',a)
+    path.write_text(s[:a]+'    crate::fv::watch_loan([&installs,&links,&roots]).write(25,0)'+s[b:])

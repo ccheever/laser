@@ -12,4 +12,5 @@ overrides.lsrk
 icons.lsrk
 shadow.lsrk
 pairs.lsrk
+watch.lsrk
 dispatch.lsrk

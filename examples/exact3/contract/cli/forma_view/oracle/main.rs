@@ -77,6 +77,7 @@ fn main() {
         _ => {
             answer_vectors();
             package_vectors();
+            watch_vectors();
             explain_vectors();
             base_vectors();
             shadow_vectors();
@@ -429,19 +430,31 @@ fn server_vectors() {
         .unwrap()
         .replace("\\n", "\n");
     let vocab = contract_lower::forma_vocab();
-    for d in [pair.as_str(),"forma t\n\ntheme\n  longer = #000  scheme=fixed\n"]{
-        let mut f=exact_forma::check(d,&vocab).unwrap();
-        f.design.dials=exact_forma::parse("forma t\n\ndials\n  roundness: number = 1 in 0..2\n").unwrap().dials;
-        for pass in 0..3{
-            if pass==1{
-                f.design.tokens[0].meta.extend([("extra".to_string(),"abc".to_owned()),("again".into(),"b".into())]);
-                f.tokens[0].pairs=vec!["Absent".into()];
-                if f.tokens.len()>1{f.tokens[0].name=f.tokens[1].name.clone();}
+    for d in [
+        pair.as_str(),
+        "forma t\n\ntheme\n  longer = #000  scheme=fixed\n",
+    ] {
+        let mut f = exact_forma::check(d, &vocab).unwrap();
+        f.design.dials = exact_forma::parse("forma t\n\ndials\n  roundness: number = 1 in 0..2\n")
+            .unwrap()
+            .dials;
+        for pass in 0..3 {
+            if pass == 1 {
+                f.design.tokens[0].meta.extend([
+                    ("extra".to_string(), "abc".to_owned()),
+                    ("again".into(), "b".into()),
+                ]);
+                f.tokens[0].pairs = vec!["Absent".into()];
+                if f.tokens.len() > 1 {
+                    f.tokens[0].name = f.tokens[1].name.clone();
+                }
             }
-            if pass==2{f.tokens[0].name="param.test".into();}
-            let (meta,pairs)=original_meta(&f,&vocab);
-            vector(19,0,fv::meta_loan(&f),meta);
-            vector(24,0,fv::pair_loan(&f,&vocab),pairs);
+            if pass == 2 {
+                f.tokens[0].name = "param.test".into();
+            }
+            let (meta, pairs) = original_meta(&f, &vocab);
+            vector(19, 0, fv::meta_loan(&f), meta);
+            vector(24, 0, fv::pair_loan(&f, &vocab), pairs);
         }
     }
     let dir = env::current_dir().unwrap().join("server");
@@ -754,5 +767,43 @@ fn shadow_vectors() {
                 }
             }
         }
+    }
+}
+
+fn watch_vectors() {
+    let items = vec![
+        ("z".to_owned(), Some(vec![1, 2, 3, 4])),
+        ("a/é".to_owned(), None),
+        ("z".to_owned(), None),
+        ("z".to_owned(), Some(vec![0xff, 0, 0, 0, 5])),
+        ("a/é".to_owned(), Some(vec![])),
+        ("z".to_owned(), Some(vec![1, 2])),
+        ("z".to_owned(), Some(vec![1, 2, 3, 4, 0, 5])),
+        ("z".to_owned(), Some(vec![1, 2, 3, 4])),
+    ];
+    for i in 0..=items.len() {
+        vector(
+            26,
+            0,
+            fv::asset_loan(&items[..i]),
+            json!(asset_reference(items[..i].to_vec())),
+        );
+    }
+    let mut roots = Vec::new();
+    for (links, installs) in [
+        (vec![], vec![]),
+        (vec!["b", "b", "a"], vec!["z", "a", "Z", "b"]),
+        (vec!["é", "z"], vec!["", "x", "a", "x"]),
+    ] {
+        let own = |v: Vec<&str>| v.into_iter().map(str::to_owned).collect::<Vec<_>>();
+        let links = own(links);
+        let installs = own(installs);
+        vector(
+            25,
+            0,
+            fv::watch_loan([&installs, &links, &roots]),
+            watch_reference(roots.clone(), links, installs),
+        );
+        roots = own(vec!["z", "a", "z", "b"]);
     }
 }

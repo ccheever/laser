@@ -97,6 +97,12 @@ def compile_oracle():
     start=ops.index("pub(crate) fn files_json(")
     header+='mod forma_ops { use serde_json::{json,Value}; '+ops[start:ops.index('\n}',start)+2]+'}\n'
     header+=f'#[path="{src}/forma_explain.rs"] mod explain;\n'
+    packages=(src/'forma_packages.rs').read_text()
+    a=packages.index('    read.sort();')
+    header+='fn asset_reference(mut read:Vec<(String,Option<Vec<u8>>)>) -> String { use forma_serve::digest;'+packages[a:packages.index('\n}',a)+2]+'\n'
+    a=packages.index('    for list in [&mut roots')
+    b=packages.index('    installs.sort();',a)
+    header+='fn watch_reference(mut roots:Vec<String>,mut links:Vec<String>,mut installs:Vec<String>)->Value{'+packages[a:packages.index('    // Each install path',a)]+packages[b:packages.index('\n}',b)+2]+'\n'
     base=(src/'forma_base.rs').read_text()
     header+=base[base.index('use exact_kernel_style'):base.index('use serde_json')]+ 'use serde_json::Value;\n'
     header+='use answers::modes_of;\n'

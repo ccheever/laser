@@ -25,4 +25,6 @@ pub fn cli_fv_write(op: u32, arg: u64, s: Slice[u8], edit dst: Slice[u8]) -> i64
 	if op==22: return cli_fv_icon_uses(s:,edit dst:)
 	if op==23: return cli_fv_shadows(s:,one: arg!=0,edit dst:)
 	if op==24: return cli_fv_pairs(s:,edit dst:)
+	if op==25: return cli_fv_watched(s:,edit dst:)
+	if op==26: return cli_fv_assets(s:,edit dst:)
 	return -2

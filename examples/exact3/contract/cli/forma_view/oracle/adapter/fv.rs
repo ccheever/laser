@@ -506,3 +506,31 @@ pub(crate) fn pair_loan(f: &exact_forma::Folding, vocab: &exact_forma::Vocab) ->
     }
     l
 }
+
+pub(crate) fn asset_loan(read: &[(String, Option<Vec<u8>>)]) -> Loan {
+    let mut l = Loan::default();
+    for (path, data) in read {
+        l.text(path);
+        if let Some(data) = data {
+            l.num(data.len().try_into().unwrap());
+            for chunk in data.chunks(4) {
+                let mut bytes = [0; 4];
+                bytes[..chunk.len()].copy_from_slice(chunk);
+                l.num(u32::from_le_bytes(bytes));
+            }
+        } else {
+            l.opt(None)
+        }
+    }
+    l
+}
+pub(crate) fn watch_loan(groups: [&[String]; 3]) -> Loan {
+    let mut l = Loan::default();
+    for (tag, paths) in groups.iter().enumerate() {
+        for path in *paths {
+            l.num(tag as u32);
+            l.text(path)
+        }
+    }
+    l
+}

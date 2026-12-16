@@ -100,3 +100,14 @@ vectors include synthetic duplicate keys and the param prefix. Both
 negative controls run for each response at the generated binding. The
 trace counter only advances after a successful return with a published
 result. The bypass supplies the correct Rust answer without entering K.
+
+The watcher supplies three separate lists of path candidates. K sorts
+and deduplicates their displayed strings. The graph and filesystem still
+select directories and perform canonicalization. The asset digest sorts
+by path and then optional file bytes, retains duplicates, and includes
+a zero separator after each path and body. A missing file contributes
+the literal (none). Bytes travel four per scalar slot and can include
+NUL and invalid UTF-8. The original sort and digest blocks supply Rust
+answers. This comparison starts after confined reads. Insertion sort
+and the path selection scans are quadratic. No large graph timing is
+available. The parent graph and file request protocol are still needed.
