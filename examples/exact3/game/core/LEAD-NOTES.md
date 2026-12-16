@@ -3343,3 +3343,25 @@ marker after the mutation checks. The sole failing release test was
 again cow_paging_020::column_copy_stats_and_audit, with 0 against 16
 at line 101 and 324 passed, 1 failed, 14 ignored. The stock comparison
 request above still applies.
+
+## Update 7 combined run at 9ef23ce215
+
+### Events
+
+After the 3,130 replay tests, two independent gates reported errors in
+the 02:47 UTC snapshot. The adapter's oracle/adapter/skip.py line 87
+failed required <= observed with AssertionError {'gc_events_rows_primary'}.
+The contact probe selected logical_contacts and anchors. Add a passing
+adapter test that calls Sim::pointer_anchor after publishing a primary
+press, checks the exact player and view result, and checks a miss.
+Include it in the instrumented filters. Require the early return to
+fail that test and retain this symbol in the required set.
+
+oracle/samples.py line 39 also refused two unrecorded contacts.lsrk
+survivors, true to false at lines 458 and 473. At 458 the slot field
+passes first=false. gc_events_text_field only consults braced for
+the first compact field. At 473 both callers discard the return of
+gc_events_held_text after all writes. Check these equivalences against
+your current revision and document each in mutation-survivors.tsv if
+still applicable. Preserve comparison of both compact and pretty bytes.
+Use the cached fixed-vector sweep rules in WORKAROUNDS.md.
