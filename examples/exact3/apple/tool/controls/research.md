@@ -87,3 +87,15 @@ The first repository gate ended with
 `LLP references and metadata: spawnSync python3 ETIMEDOUT` and
 `Gate exceeded its 60-second budget.` All four components then passed
 separately, including 22 cap regressions and 2,305 references in 337 LLPs.
+
+The repository gate retry timed out on the same Python step. In the
+joined library, the original Swift ratchet was the only failure.
+The stock and overlay output lines containing
+`Swift has 23066 lines, ceiling 23000; reduce its source` matched
+byte for byte. No source-limit adjustment is part of the port.
+
+The complete default exact-macos run passed 128 and ignored 77 across
+14 suites against the joined archive. These passes establish dependent
+compatibility for this run. They do not show that each dependent case
+itself invokes a control hook. Runtime call evidence comes from the
+separate instrumented adapter probe.

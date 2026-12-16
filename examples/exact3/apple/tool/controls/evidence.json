@@ -5,19 +5,243 @@
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "inventory": {
+    "files": 6,
+    "lines": 1140
+  },
+  "dependencies": {
+    "snapshot": "007",
+    "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+  },
   "rung1": {
     "command": "laser build apple_tool.lsrk --release --lean --static-lib libat.a --emit-abi abi",
     "approved": 30,
     "residual": 14
   },
   "rung2": {
-    "oracle": "cargo run --offline --locked -p exact-apple-tool --example at_reference",
-    "editor": {
-      "command": "laser test editors.lsrk --json --native-timeout-ms 3600000",
-      "passed": 2
+    "vectors": 245,
+    "cases": {
+      "native": {
+        "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
+        "passed": 246
+      },
+      "wasm_build": {
+        "command": "laser build replay_wasm.lsrk --release --lean --target=wasm32 -o replay.wasm",
+        "approved": 518,
+        "residual": 14
+      },
+      "wasm_passed": 246,
+      "wasm_command": "node oracle/wasm.js $AT_WORK/replay.wasm 246"
+    },
+    "borrowed_and_materialized": {
+      "native": {
+        "command": "laser test tables.lsrk --json --native-timeout-ms 3600000",
+        "passed": 132
+      },
+      "wasm_build": {
+        "command": "laser build tables_wasm.lsrk --release --lean --target=wasm32 -o tables.wasm",
+        "approved": 1089,
+        "residual": 59
+      },
+      "wasm_passed": 132,
+      "wasm_command": "node oracle/wasm.js $AT_WORK/tables.wasm 132"
+    },
+    "rust": {
+      "commands": [
+        "cargo run --offline --locked -p exact-apple-tool --example at_reference",
+        "cargo run --offline --locked -p exact-apple-tool --example controls_fixtures"
+      ],
+      "generated": {
+        "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_generated --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK -l static=at",
+        "individual": 1000000,
+        "plans": 1000000
+      }
+    },
+    "seeds": {
+      "event": 6,
+      "order": 17,
+      "header": 1,
+      "pan": 1,
+      "shown": 6,
+      "direct": 2,
+      "date": 8,
+      "editor": 1,
+      "capacity": 22
+    },
+    "seed_command": "laser test mutant.lsrk --json --native-timeout-ms 3600000",
+    "survey": {
+      "identity": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+        "inputs_sha256": "ed2e8d7a22fc99b770cf050457d72e846fc72384dc00980cab78abc1572b86de"
+      },
+      "results": {
+        "append": {
+          "attempted": 12,
+          "refused": 11,
+          "equivalent": 1
+        },
+        "gesture_hooks": {
+          "attempted": 60,
+          "refused": 60,
+          "equivalent": 0
+        },
+        "control_hooks": {
+          "attempted": 11,
+          "refused": 11,
+          "equivalent": 0
+        },
+        "plan": {
+          "attempted": 5,
+          "refused": 5,
+          "equivalent": 0
+        }
+      },
+      "command": "kmutate controls/UNIT.lsrk --root . --jobs 1 --max 1000 --seed 1 --out $AT_WORK/UNIT.tsv --run 'python3 -B controls/oracle/sweep.py UNIT'"
+    },
+    "answer_checks": {
+      "build": {
+        "command": "laser build wrong.lsrk --release --lean --static-lib libwrong.a",
+        "approved": 30,
+        "residual": 14
+      },
+      "refused": [
+        "emit_control_hooks",
+        "emit_pan",
+        "emit_textarea_type",
+        "gesture_bridge_c_header",
+        "is_gesture_commit",
+        "plan_uses_gesture_commits"
+      ],
+      "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_answers --message-format=json -- -L native=$AT_WORK -l static=wrong"
+    },
+    "platforms": {
+      "command": "rustc --edition=2021 platform.rs -L native=. -l static=at -o fragment",
+      "date_picker": {
+        "command": "xcrun swiftc main.swift -o picker",
+        "zones": [
+          "America/Los_Angeles",
+          "Pacific/Kiritimati",
+          "Pacific/Pago_Pago"
+        ],
+        "sync_sites": 9
+      },
+      "textarea": {
+        "compiled": [
+          "xcrun swiftc -parse-as-library -target arm64-apple-ios16.0-simulator -swift-version 5 -D FIELD -D FIELD_POLICY -D FIELD_INPUT -D FIELD_CHANGE -D CAPTURED_SHOWN -D CANVAS_FIELD_EVENTS Field.swift TextArea.swift Harness.swift -o fixed6 -sdk $SIM_SDK",
+          "xcrun swiftc -parse-as-library -target arm64-apple-ios16.0-simulator -swift-version 5 -D FIELD -D FIELD_POLICY -D FIELD_INPUT -D FIELD_CHANGE -D CAPTURED_SHOWN Field.swift TextArea.swift Harness.swift -o fixed5 -sdk $SIM_SDK",
+          "xcrun swiftc -parse-as-library -target arm64-apple-ios16.0-simulator -swift-version 5 -D FIELD -D FIELD_POLICY -D FIELD_INPUT -D FIELD_CHANGE -D CAPTURED_SHOWN -D CANVAS_FIELD_EVENTS Field.swift TextArea.swift Harness.swift -o growing6 -sdk $SIM_SDK",
+          "xcrun swiftc -parse-as-library -target arm64-apple-ios16.0-simulator -swift-version 5 -D FIELD -D FIELD_POLICY -D FIELD_INPUT -D FIELD_CHANGE -D CAPTURED_SHOWN Field.swift TextArea.swift Harness.swift -o growing5 -sdk $SIM_SDK"
+        ],
+        "executed": false
+      }
     }
   },
   "rung3": {
-    "claimed": false
+    "claimed": false,
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+      "exit": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467,
+      "failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+      ],
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+      ]
+    },
+    "library": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "exit": 101,
+      "suites": 1,
+      "passed": 423,
+      "failed": 1,
+      "ignored": 43,
+      "measured": 0,
+      "filtered": 1,
+      "failures": [
+        "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+      ],
+      "output": [
+        "called `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])"
+      ]
+    },
+    "matched_stock": true,
+    "adapter": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example at_adapter --message-format=json",
+      "observed_calls": {
+        "gesture_bridge_c_header": 2,
+        "is_gesture_commit": 92,
+        "plan_uses_gesture_commits": 130,
+        "emit_pan": 4,
+        "emit_textarea_type": 4,
+        "emit_control_hooks": 32
+      },
+      "bypasses_refused": 6
+    },
+    "joined": {
+      "groups": [
+        "controls",
+        "selection"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "f546714aae17a33d01f01a887c9c4f78994e76dbe90173b8fdf7400f46a93d52",
+      "approved": 6283,
+      "residual": 4012
+    },
+    "suites": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 build::swift_hooks::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 52,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 416,
+        "output": []
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 build::swift_hooks::tests::pan::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 466,
+        "output": []
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test date_picker -- --test-threads=1",
+        "exit": 0,
+        "suites": 1,
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0,
+        "output": []
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "measured": 0,
+        "filtered": 0,
+        "output": []
+      }
+    ],
+    "excluded": "terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+    "passed_comparison": true
   }
 }
