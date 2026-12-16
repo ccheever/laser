@@ -5,16 +5,18 @@ SHA-256 helpers used by the windowed writer. Those definitions come from
 the records group's linked base helpers. The lead join can deduplicate
 them. Supply chunks' policy and sanitize's escape functions as before.
 
-The shared WebSpan and WebFile lengths are u32. For heads and drafts
-larger than a slice we need one agreed paged byte store across chunks,
-sanitize, publication and surfaces. Please add a descriptor keyed by a
-store handle, u64 start and u64 count, plus operations to lend a bounded
-range and publish the finished page list. Preserve the frozen rows. The
-consumers here are web_emit_streaming_document_head (import map, inline
-CSS, origins and the four results) and web_surfaces_attach (paths, active
-documents, region scripts and unpublished replacements). The current
-web_files_load and web_files_store flatten to a single slice with u32
-lengths. The two negative probes in repro illustrate the remaining limits.
+The shared WebSpan and WebFile lengths are u32. The streaming head no
+longer waits on this: head.lsrk takes its fields in caller-lent windows
+and carries its own state. web_surfaces_attach still needs one agreed
+paged byte store for paths, active documents, region scripts and
+unpublished replacements. shared/file_map.lsrk, the type it would publish
+into, keeps u32 offsets in Arena[u8] and u32 lengths in its flat list.
+Please add a descriptor keyed by a store handle, u64 start and u64 count,
+plus operations to lend a bounded range and publish the finished page
+list, and preserve the frozen rows. Until then publish.rs is partial: a
+set of active documents over 4 GiB panics at span conversion in the
+adapter, or returns a capacity error, where Rust answers. The negative
+probe in repro/packed.lsrk illustrates the limit.
 
 The adapter can already leave an opaque body with the caller. For sorted
 document paths, web_surfaces_payload returns 0 for a retained body, 1 for
