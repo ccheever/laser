@@ -1,3 +1,16 @@
+// The host publishes this single, immutable grammar word. Repeated
+// publications commute, including when two threads link concurrently.
+const KS_TIME_CLOCK: Slice[u8]=b"-exact-clock("
+const KS_TIME_KIND: Slice[u8]=b"exact LLP 1055.002"
+
+@export_abi
+fn ks_timeline_link() -> u32:
+	return 1
+
+@export_abi
+fn ks_timeline_is_linked(state: u32) -> bool:
+	return state==1
+
 // mode 0 drag, 1 animation, 2 scope, 3 scroll name, 4 range,
 // 5 view inset, 6 stored anonymous value. v is scratch until success.
 fn ks_timeline_letter(c: u8) -> bool:
@@ -16,7 +29,7 @@ fn ks_timeline_dashed(s: Slice[u8]) -> bool:
 @export_abi
 fn ks_animation_timeline_clock(s: Slice[u8]) -> KsSpan:
 	let none=KsSpan(first: 0,count: 0)
-	if s.len<15 or not s.eq_at(0,b"-exact-clock(") or s[s.len-1]!=41: return none
+	if s.len<15 or not s.eq_at(0,KS_TIME_CLOCK) or s[s.len-1]!=41: return none
 	let span=ks_shape_trim(s.tail(13).take(s.len-14))
 	let first=13+span.first
 	if span.count==0 or not ks_timeline_letter(s[first]): return none
@@ -122,7 +135,7 @@ fn ks_timeline_parse(mode: u32,s: Slice[u8],linked: bool,edit v: Slice[u64],edit
 			let clock=ks_animation_timeline_clock(t)
 			if clock.count!=0:
 				v[0]=2
-				var p=num_bytes(edit dst:,pos: 0,s: b"-exact-clock(")
+				var p=num_bytes(edit dst:,pos: 0,s: KS_TIME_CLOCK)
 				p=num_bytes(edit dst:,pos: p,s: t.tail(clock.first).take(clock.count))
 				p=num_byte(edit dst:,pos: p,c: 41)
 				return ks_shape_size(p:,cap: dst.len)

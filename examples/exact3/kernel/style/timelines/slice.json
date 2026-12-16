@@ -1,0 +1,41 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "setup": {
+    "commands": [
+      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "rustc --version",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example timelines"
+    ]
+  },
+  "rung1": {
+    "sha256": "90f8529b20876e5b04e20fbc641c98c26084a2cf9531c2d96f3bb64ce4adc282",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ks-build/timelines.lsrk --lean --target=native64 --json"
+    ],
+    "native64": {
+      "approved": 429,
+      "residual": 260,
+      "functions": 83,
+      "verified": 35
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $CARGO_TARGET_DIR/ks-build/timelines_replay.lsrk --json"
+    ],
+    "vectors": 2152,
+    "passed": 93,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "rung3": {},
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

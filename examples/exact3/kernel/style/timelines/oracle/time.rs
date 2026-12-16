@@ -1,10 +1,11 @@
 use laser_style as k;
-static LINKED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+use std::sync::atomic::{AtomicU32, Ordering};
+static LINKED: AtomicU32 = AtomicU32::new(0);
 pub fn link() {
-    let _ = LINKED.set(());
+    LINKED.store(k::ks_timeline_link().unwrap(), Ordering::Release);
 }
 pub fn is_linked() -> bool {
-    LINKED.get().is_some()
+    k::ks_timeline_is_linked(LINKED.load(Ordering::Acquire)).unwrap()
 }
 type Words = [u64; 5];
 fn convert(mut f: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
