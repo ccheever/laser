@@ -1,12 +1,10 @@
 ## For the lead
 
-Please reconcile the root inventory with the standalone owner rule
-in PLAN.md. combined.py rejects workers/compiler.lsrk, compiler_owner.lsrk,
-handoff.lsrk and warm_queue.lsrk, then would reject the five files in
-admission/owner.txt. The workers notes require a separate native owner.
-The scratch `joined manifests` run stages the listed sources and adds
-the admission owner with its imports from interfaces.lsrk and shared.lsrk.
-The ordinary shared invocation remains a failing check.
+The production join now reads owner.txt. The admission join check
+uses the resulting vulkan.lsrk directly, including validation_view.
+The oracle stages exact-gpu-manifest under dev-dependencies. The
+reported viewport input has a permanent K test and Rust differential.
+Linux x86_64 passed. Darwin arm64 still needs a local run.
 
 The shared manifest vendor contains base/001/text.lsrk from before
 snapshot 007. Please refresh it in the parent directory. Admission
@@ -19,16 +17,15 @@ FFI calls. The keys reference the current frame and registry only.
 Preflight borrows live objects. Publishing a generation, installing a
 chain and resizing an offscreen target belong to their respective owners.
 
-GvObjectEntry.payload and GvShaderEntry.reflection are indices, but no
-published row maps those indices to typed validation view group entries,
-attachment mip sizes or shader reflection lists. Please publish the
-payload span layout, registry generation and consumer lifetime from
-the queue and objects owners. For each group binding we need binding
-number, resource kind, handle index and generation, offset and byte size.
-For each shader entry we need name and interface spans, local size,
-binding and vertex-input spans and the layout digest list. Neither the
-actual device nor the queue's live Rust references can be retained
-across a K invocation.
+The preflight owner now consumes GvDescriptorView, GvAttachmentMip,
+GvBindingView and GvMinimum with the published cursor. Please expose the
+actual GvObjectEntry.payload registry and frame generation to the queue
+callback. The current ValidationView lends Rust slices through group,
+compute_group, bindings and layout. Each synchronous borrow gets a local
+generation and its own error token. There is no frame error table here.
+attachment_size returns the resolved size only. We need the view's base
+mip and backing span to index the original chain. attachment supplies
+sample count and format separately. GvAttachmentMip has neither field.
 
 The object fields in src/resources.rs lines 512, 526 and 561 take
 BTreeMap<(u32,u32),u64>. Please use the shared minimums span for those
@@ -44,17 +41,3 @@ constructor argument at resources.rs line 1124.
 
 GvFormatSnapshot lacks max_extent.depth. The 2D admission checks never
 read it. Add a max_depth field before a consumer requires 3D images.
-For very large reflected sets, please publish chunkable binding spans
-and a continuation cursor for ordered minimums across object loans.
-
-The pipeline owner consumes GvMinimum from shared.lsrk and the shader,
-object, pass and format lookups from the admission owner. Rendering
-and compute still need a canonical checked descriptor view. Please
-add a span of GvMinimum rows per selected pipeline and indexable group
-binding spans with their resource fields. Dispatch now borrows up to 4,096
-bindings per request for one minimum at a time. The bridge still has to
-obtain those lists from ValidationView. For a shader entry, publish
-the checked name slice and reflection offsets with the generation.
-Please specify how a consumer returns the shared view's own error
-at the exact point where the descriptor, binding or entry is read.
-The adapter currently collects the view before entering K.

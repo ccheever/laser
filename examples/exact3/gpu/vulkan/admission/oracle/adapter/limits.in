@@ -104,7 +104,7 @@ pub(super) fn check_transient_texture(d:&TextureDesc,levels:u32,lazy:bool)->Resu
 // Preserve the iterator shape used by the unmodified whole-check tests.
 // Only K inserts, orders or combines keys. This representation has no map.
 #[derive(Default)]
-pub(crate) struct Minimums(Vec<((u32,u32),u64)>);
+pub(crate) struct Minimums(pub(crate) Vec<((u32,u32),u64)>);
 impl<'a> IntoIterator for &'a Minimums {
     type Item=(&'a (u32,u32),&'a u64);
     type IntoIter=std::iter::Map<std::slice::Iter<'a,((u32,u32),u64)>,

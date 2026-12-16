@@ -3622,9 +3622,9 @@
     "preflight.lsrk": {
       "inputs": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "source": "42b4ea37a4fce95963c12cae87371f58e0d37e21b5640ffbce9cec0ceb483101",
+        "source": "79293de28d3af431a9e73bb3f6d841f2b3b34d0a838b2f4c13efe188200bc514",
         "guards": "b2608c89ac5b543a1dc74b74932a23004b28e7ed992ff0df47163fdd2a78aa38",
-        "vectors": "e1a271d074903ad0c1f322b431369445a738ec5bc99d1d0d296201c100ef8de2",
+        "vectors": "c6548e6833569b25eee7bdfe1796e03003fce139f52ae8c14bdebe741012117e",
         "providers": {
           "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
           "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
@@ -3649,15 +3649,29 @@
           "was": "i!=0",
           "became": "true",
           "result": "SURVIVED",
-          "seconds": "2",
+          "seconds": "3",
           "source": "if i!=0:"
         }
       ],
       "faults": [
         [
-          "42",
+          "62",
           "1",
-          "e.space==space and e.slot==slot",
+          "not rows.push(e)",
+          "false",
+          "refused"
+        ],
+        [
+          "62",
+          "1",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "63",
+          "1",
+          "i!=0",
           "false",
           "refused"
         ],
@@ -3676,262 +3690,248 @@
           "refused"
         ],
         [
-          "65",
+          "70",
           "1",
-          "path.side==0",
+          "old.first==e.first and old.second==e.second and old.offset==e.offset and old.bytes==e.bytes",
           "true",
           "refused"
         ],
         [
-          "70",
+          "89",
           "1",
-          "==",
-          "!=",
+          ">",
+          ">=",
           "refused"
         ],
         [
-          "91",
+          "90",
           "1",
-          "gv_admission_rebind(edit rows:, e:)==255",
+          "y+h>high",
+          "true",
+          "refused"
+        ],
+        [
+          "110",
+          "1",
+          "bytes>a[2]",
+          "true",
+          "refused"
+        ],
+        [
+          "117",
+          "1",
+          "op==3 or op==40",
           "false",
           "refused"
         ],
         [
-          "91",
+          "121",
           "1",
-          "gv_admission_rebind(edit rows:, e:)==255",
+          "op==6",
           "true",
           "refused"
         ],
         [
-          "96",
+          "126",
           "1",
           "==",
           "!=",
           "refused"
         ],
         [
-          "103",
+          "126",
+          "1",
+          "a[j]==1",
+          "true",
+          "refused"
+        ],
+        [
+          "131",
           "1",
           "<",
           "<=",
           "refused"
         ],
         [
-          "106",
-          "1",
-          "or",
-          "and",
-          "refused"
-        ],
-        [
-          "115",
-          "1",
-          "==",
-          "!=",
-          "refused"
-        ],
-        [
-          "116",
-          "1",
-          "a[j+3]!=1 or (a[j+2]==4)!=(kind==4)",
-          "true",
-          "refused"
-        ],
-        [
-          "116",
-          "1",
-          "or",
-          "and",
-          "refused"
-        ],
-        [
-          "120",
+          "131",
           "1",
           "k<rows.len",
-          "true",
-          "refused"
-        ],
-        [
-          "121",
-          "1",
-          "!=",
-          "==",
-          "refused"
-        ],
-        [
-          "127",
-          "1",
-          "==",
-          "!=",
-          "refused"
-        ],
-        [
-          "129",
-          "1",
-          "err!=0",
-          "true",
-          "refused"
-        ],
-        [
-          "129",
-          "1",
-          "err!=0",
           "false",
           "refused"
         ],
         [
-          "131",
+          "135",
           "1",
-          "op>=19 and op<=22",
-          "true",
+          "kind==0",
+          "false",
           "refused"
         ],
         [
-          "134",
+          "140",
           "1",
-          "==",
           "!=",
+          "==",
           "refused"
         ],
         [
-          "137",
+          "142",
           "1",
-          "or",
           "and",
-          "refused"
-        ],
-        [
-          "141",
-          "1",
-          "==",
-          "!=",
-          "refused"
-        ],
-        [
-          "142",
-          "1",
-          "op==12",
-          "true",
-          "refused"
-        ],
-        [
-          "142",
-          "1",
-          "==",
-          "!=",
+          "or",
           "refused"
         ],
         [
           "144",
           "1",
+          "op==28",
+          "false",
+          "refused"
+        ],
+        [
+          "145",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "145",
+          "1",
+          "a[1]==0",
+          "true",
+          "refused"
+        ],
+        [
+          "146",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "148",
+          "1",
           "or",
           "and",
           "refused"
         ],
         [
-          "155",
+          "148",
           "1",
-          "op==14 or op==34",
+          "op==11 or op==24 or op==27",
           "true",
           "refused"
         ],
         [
-          "165",
+          "148",
           "1",
-          ">=",
-          ">",
+          "==",
+          "!=",
           "refused"
         ],
         [
-          "169",
+          "152",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "155",
+          "1",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "166",
+          "1",
+          "op==14 or op==34",
+          "false",
+          "refused"
+        ],
+        [
+          "167",
+          "1",
+          "a[0]>=a[3]",
+          "true",
+          "refused"
+        ],
+        [
+          "168",
+          "1",
+          "op==34",
+          "true",
+          "refused"
+        ],
+        [
+          "180",
           "1",
           "i<rows.len",
           "true",
           "refused"
         ],
         [
-          "174",
+          "188",
           "1",
-          "op==16",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "190",
+          "1",
+          "op==25",
           "false",
           "refused"
         ],
         [
-          "177",
-          "1",
-          "op==17 and not gv_admission_viewport(a)",
-          "false",
-          "refused"
-        ],
-        [
-          "183",
-          "1",
-          "a[2]==0 or a[3]==0 or a[2]>a[5] or a[3]>a[6] or a[4]!=a[7]",
-          "false",
-          "refused"
-        ],
-        [
-          "183",
+          "194",
           "1",
           "==",
           "!=",
           "refused"
         ],
         [
-          "185",
+          "196",
           "1",
-          "or",
-          "and",
-          "refused"
-        ],
-        [
-          "189",
-          "1",
-          "op==33 and pass.compute!=a[0]",
-          "true",
-          "refused"
-        ],
-        [
-          "193",
-          "1",
-          "op==35 and (a[0]>a[3] or a[1]>a[4] or a[2]>a[5])",
+          "op==32 or op==37",
           "false",
           "refused"
         ],
         [
-          "198",
+          "200",
           "1",
-          "a[pos]>a[pos+1]",
-          "true",
+          "!=",
+          "==",
           "refused"
         ],
         [
-          "209",
+          "204",
           "1",
-          "q.len<2 or q[1]<2 or q[1]>as_u64(q.len)",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "208",
+          "1",
+          "pos<a.len",
           "false",
           "refused"
         ],
         [
-          "209",
+          "227",
           "1",
-          "or",
-          "and",
+          "at<end",
+          "false",
           "refused"
         ],
         [
-          "217",
+          "228",
           "1",
           "end-at<2",
           "false",
-          "refused"
-        ],
-        [
-          "224",
-          "1",
-          "!=",
-          "==",
           "refused"
         ]
       ],
@@ -3940,17 +3940,17 @@
           "first": 1,
           "count": 40,
           "log": [
-            "kmutate: preflight.lsrk: 806 possible faults, trying 40; unchanged copy passed in 1 s",
+            "kmutate: preflight.lsrk: 828 possible faults, trying 40; unchanged copy passed in 1 s",
             "kmutate: preflight.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED",
-            "kmutate: preflight.lsrk: the fast command refused 24; the whole command ran on the other 16"
+            "kmutate: preflight.lsrk: the fast command refused 25; the whole command ran on the other 15"
           ]
         }
       ],
-      "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk before preflight.lsrk after snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin fast < \"$S/fast.bin\"",
-      "run": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { test -x check-bin || { (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk before preflight.lsrk after snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin; }; } && ./check-bin < \"$S/cases.bin\"",
-      "dispatch": "df9d4845d3fe025dd99cd226adc203b4c93f6e45ac38f9ff6a2dd220675fab3f",
-      "all_vectors": "9320958f5015e804ad5bb587e20ff862ee3299e3ef9e25ac01f41417f5f4157d",
-      "all_guards": "68acf36146c8b34a4611f05426c4500664f6324e4967ad9b5aaa7a79d9fd9aa9"
+      "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk before preflight.lsrk after snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk view.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin fast < \"$S/fast.bin\"",
+      "run": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { test -x check-bin || { (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk before preflight.lsrk after snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk view.lsrk guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin; }; } && ./check-bin < \"$S/cases.bin\"",
+      "dispatch": "4fb34d41745a3be619139dbbf0af1378ccaf3af977942426b2a27919931ae3b6",
+      "all_vectors": "25459bec2e6e9bc974d1e4fc9860f5658b364140982cacf193b0ea0f9577a71c",
+      "all_guards": "f41c48fb2b1f4a37dc6c99cf868cd79cbb17c8d2c52b71dace4b0891097d8082"
     },
     "snapshot.lsrk": {
       "total": 40,
@@ -5140,6 +5140,330 @@
         }
       },
       "baseline": "Imported from 31a620780c. Script hashes verified from migration onward."
+    },
+    "view.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "source": "865a5dc68245827ae1a35b0a076ccc73b6b37dcb89e04dcf46889888772badb1",
+        "guards": "27632a4cca05affec597a8b38ad22066917c8993a3c79197afb01edc49fdc3e7",
+        "vectors": "c6d108325df0ed68666a51539a2e41c94fa57cc6cbdf4c2f7e68204c0720b7f2",
+        "providers": {
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "types.lsrk": "5e30db6d7a3a269416c2e4a76638ade23e6c1d362ea603eb135eef68158e1027",
+          "hash.lsrk": "ffde9dec720eaa6b0a3917f20f8927daf907d8ae8fb474621175a865f639d083",
+          "convert.lsrk": "8251dc8c5b26eb7a6deca0c484bc2beba4cdbba21dcd58971d306dd2fa9dcb4a"
+        },
+        "shared": {
+          "validation_view.lsrk": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa"
+        },
+        "tools": {
+          "history.py": "8f02a2d3f9bcc93b82837684b3164b9ff06d1638f795c4c5c8923297fac64c7d",
+          "sweep.py": "00439f8ef417ae7bc3999f864b488d52e961d3418890aa2a9389adf81ceb6d27",
+          "driver.c": "98d6d30f53d79d9491706fff5b1b89a9a75da0729793ca11a80829df700a6d22",
+          "program.py": "66d5ca11dbe583655b3b3215555c4ee51f1811e78a44212bb2ec2fe5f405dac3"
+        }
+      },
+      "total": 40,
+      "refused": 40,
+      "survivors": [],
+      "faults": [
+        [
+          "19",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "26",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "28",
+          "1",
+          "q[0]==0",
+          "true",
+          "refused"
+        ],
+        [
+          "30",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "37",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "40",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "41",
+          "1",
+          "q[0]==1",
+          "true",
+          "refused"
+        ],
+        [
+          "44",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "48",
+          "1",
+          "not gv_view_span(start: cursor.next, count: n, capacity: cursor.end)",
+          "false",
+          "refused"
+        ],
+        [
+          "53",
+          "1",
+          "e!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "56",
+          "1",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "60",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "60",
+          "1",
+          "cursor.next==cursor.end",
+          "true",
+          "refused"
+        ],
+        [
+          "61",
+          "1",
+          "n==0",
+          "true",
+          "refused"
+        ],
+        [
+          "69",
+          "1",
+          "q.len<15",
+          "false",
+          "refused"
+        ],
+        [
+          "70",
+          "1",
+          "q[14]!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "71",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "71",
+          "1",
+          "q[0]==0 and q[1]==0",
+          "true",
+          "refused"
+        ],
+        [
+          "71",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "81",
+          "1",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "81",
+          "1",
+          "q[0]>q[10] or as_u64(mip.width)>q[11] or as_u64(mip.height)>q[12]",
+          "false",
+          "refused"
+        ],
+        [
+          "81",
+          "1",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "90",
+          "1",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "96",
+          "1",
+          "err!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "98",
+          "1",
+          "cursor.error!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "98",
+          "1",
+          "cursor.error!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "98",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "100",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "100",
+          "1",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "105",
+          "1",
+          "e!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "105",
+          "1",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "106",
+          "1",
+          "as_u64(row.binding)==q[8]",
+          "false",
+          "refused"
+        ],
+        [
+          "106",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "111",
+          "1",
+          "cursor.next==cursor.end",
+          "true",
+          "refused"
+        ],
+        [
+          "111",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "120",
+          "1",
+          "q[14]!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "134",
+          "1",
+          "row.kind==1 and (q[13]&4096)==0",
+          "false",
+          "refused"
+        ],
+        [
+          "134",
+          "1",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "135",
+          "1",
+          "row.kind==2 and q[13]!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "135",
+          "1",
+          "and",
+          "or",
+          "refused"
+        ]
+      ],
+      "batches": [
+        {
+          "first": 1,
+          "count": 40,
+          "log": [
+            "kmutate: view.lsrk: 532 possible faults, trying 40; unchanged copy passed in 3 s",
+            "kmutate: view.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED",
+            "kmutate: view.lsrk: the fast command refused 35; the whole command ran on the other 5"
+          ]
+        }
+      ],
+      "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk before view.lsrk after guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin && ./check-bin fast < \"$S/fast.bin\"",
+      "run": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { test -x check-bin || { (cat prefix; sed \"/^from /d\" admission.lsrk limits.lsrk pipelines.lsrk draw.lsrk preflight.lsrk snapshot.lsrk diagnostics.lsrk maps.lsrk property.lsrk stream.lsrk select.lsrk image.lsrk before view.lsrk after guards) > check.lsrk && \"$LASER\" build check.lsrk --dev --lean --static-lib libcheck.a && cc \"$S/driver.o\" libcheck.a -lm -o check-bin; }; } && ./check-bin < \"$S/cases.bin\"",
+      "dispatch": "c286a4fb1191b0aadef173f7d3a24e5e0cf09aa69fba70105367e60b7c0b5185",
+      "all_vectors": "25459bec2e6e9bc974d1e4fc9860f5658b364140982cacf193b0ea0f9577a71c",
+      "all_guards": "981f5cc1957667138ef5e9d0054dbccff6a545d98002896ea4405e66a1ea668a"
     }
   },
   "commands": [

@@ -36,7 +36,7 @@ if mode=="k":
 g.group = "wide"
 oracle = work/"oracle"
 shutil.copytree("oracle",oracle,dirs_exist_ok=True)
-guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards","draw_guards"]
+guards=["guards","more_guards","owner_guards","property_guards","stream_guards","select_guards","dispatch_guards","image_guards","draw_guards","view_guards"]
 (oracle/"guards.lsrk").write_text("".join(Path("oracle/"+name+".lsrk").read_text() for name in guards))
 saved = root/"oracle/expanded"
 if saved.exists(): shutil.copyfile(saved,oracle/"vectors")
