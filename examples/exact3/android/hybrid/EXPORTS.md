@@ -607,3 +607,15 @@ verdict as the publication reply.
 opaque Exchange values. Size the transport in u64 words before enqueue.
 The pending count includes a completed request whose start notification
 has yet to be delivered. All ones indicates invalid input.
+
+## Tier 2 shaper callbacks
+
+[shared/shaper.lsrk](shared/shaper.lsrk) defines `AhShaperCall(op:
+u32)`. Its operations are `ah_shaper_create`, `ah_shaper_find`,
+`ah_shaper_edit`.
+
+[shared/shaper_api.lsrk](shared/shaper_api.lsrk) exposes
+`ah_tier_request`, `ah_tier_reply`. Request operation zero for
+invalidation or one for faces. Supply shaper presence separately. On
+each reply advance from reset to revision publication or from entries to
+count. Zero from either function ends the call.

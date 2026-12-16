@@ -1560,3 +1560,18 @@ The effects adapter passed 77 tests with one ignored. It rejected
 bypasses of `ah_exchange_size`, `ah_exchange_pending`. All 2 K tests
 passed on three arms and wasm32. A million native comparisons covered
 2,848,599 queued, 1,448,083 released and 46,971 refused cases.
+
+## Isolated trial for shaper — Tier 2 shaper callbacks
+
+K uses a tagged action and a named predicate to select reset and
+revision publication or enumeration and count. The bridge retains the
+platform shaper. The text math comparison separately reported no
+mismatches in a million cases. The first implementation duplicated the
+terminal tests inside its match. The mutation sweep exposed
+indistinguishable paths. The simplified match selects a stored action
+and a single predicate now controls follow-up.
+
+The text adapter passed 51 tests with none ignored. It rejected bypasses
+of `ah_tier_request`, `ah_tier_reply`. The K test passed on three arms
+and wasm32. A million native comparisons covered 166,961 resets, 166,693
+face requests and 666,346 absent shapers.

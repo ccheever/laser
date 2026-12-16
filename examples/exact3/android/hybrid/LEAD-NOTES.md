@@ -981,3 +981,18 @@ Use `ah_exchange_size` to reserve the transport and
 In lib.rs retain the transport until queued start notifications and
 aborts are both drained. A completed loader loan can be absent while the
 corresponding notification is still queued.
+
+## Tier 2 shaper callbacks
+
+### Text
+
+Import `shared/shaper_api.lsrk`. In tier2_text.rs replace
+Tier2SessionOps callback selection with `ah_tier_request` and
+`ah_tier_reply`. Pass the current face cursor to the entries operation
+and commit the returned count only after transfer.
+
+### JNI
+
+In jni/tier2.rs preserve the environment and shaper handle for the
+request. Perform only the returned reset, publish, entries or count
+operation.
