@@ -2,7 +2,27 @@
 
 ## For the lead
 
-The local integration branch at 9103dc16d5 contains derives, windows,
+**style-parts consumed, zero rows promoted.** In web/src/binding-styles.rs
+(306 lines), [parts.lsrk](parts.lsrk) imports WebStyleCss and WebFile
+from the shared modules. All six Parts fields now receive K results.
+The shared Rust conversions are sufficient for this crossing.
+
+The remaining dependency is expr-eval. Please expose
+[web_expr_finite](repro/styles.lsrk) with a continuation over the original
+plan, expression span and lexical scope. Each step must yield the next
+ordered value with its mode context, accept the printed leaf or first
+error, then yield another value or finish with the expression, helper
+effects and census updates. Preserve earlier effects when a later leaf
+fails. A failed routed link may still take the ink fallback. A printed
+finite helper or a list of preclassified facts cannot implement that
+interaction. The adapter still calls Rust for mode, motion, stops,
+scoped values and the census changes outside Parts.
+
+For a future integrated pass, let the resource owner keep the shared
+arenas across bindings and cross once at the end of a node. Repacking
+the whole prefix per write regressed on both measured node sizes.
+
+The local integration branch at 2eb275736a contains derives, windows,
 expressions and shapes. Preserve WebPlan, WebScope and WebTimers as
 published. The bindings probes lend raw tables for the lifetime of one
 call. A missing table is distinct from an empty table.
@@ -52,9 +72,9 @@ generation-scoped handles and preserve first-refusal ordering.
 * The new shared/plan_view.lsrk supplies parent lookup over flat plan
   words. It has no lexical names, derivation publication or finite-value
   callbacks. Keep the generation of those facts aligned with WebPlan.
-  We import WebSpan, WebRowPlanDeps and WebStyleParts from types.lsrk.
-  Please expose the style census commit operation for declared masks,
-  shadow alternatives, paint offsets and ordered errors.
+  We import WebSpan and WebRowPlanDeps from types.lsrk. The census
+  provider still needs to publish shadow alternatives, root-height and
+  paired-paint effects in order.
 
 The membership reader uses active/walk.lsrk for the local-slot test
 in bindings.rs and the reached-slot closure in binding-members.rs.
@@ -82,7 +102,7 @@ for the exact overlay generation and source points.
 Please align the route codec and location declarations in routing
 and regions with core-eval/vendor/route, and give history and split
 different private names for web_split_stack. The [full join](combined.json)
-at 9103dc16d5 reports ten conflicts. Removing just routing exposes
+at 2eb275736a reports ten conflicts. Removing just routing exposes
 the same route declarations in regions. Removing both still leaves
 web_split_stack. The binding imports match core-eval byte for byte.
 

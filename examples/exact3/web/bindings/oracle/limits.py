@@ -10,6 +10,8 @@ def verify(run,evidence):
     folder=work/'limits'
     folder.mkdir(exist_ok=True)
     shutil.copyfile('../types.lsrk',folder/'types.lsrk')
+    from assembly import stage_shared
+    stage_shared(folder)
     shutil.copyfile('vendor/base/007/fields.lsrk',folder/'fields.lsrk')
     suite=assemble()+'\n'+Path('oracle/private.lsrk').read_text()+'\n'+Path('oracle/boundaries.lsrk').read_text()
     from allocation import allocation_tests

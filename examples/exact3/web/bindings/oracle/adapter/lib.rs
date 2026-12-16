@@ -75,3 +75,34 @@ pub fn extended(
         };
     }
 }
+
+#[path = "../../../shared/adapter/file_map.rs"]
+pub mod file_map;
+#[path = "../../../shared/adapter/style_parts.rs"]
+pub mod style_parts;
+
+pub type StyleRows = (Vec<String>, Vec<(u16, String)>, Option<String>, Vec<(usize, usize)>);
+
+pub fn publish_style(
+    writes: u32, style: u16, site: u32, text: &str,
+    statics: &[String], live: &[(u16, String)], ink: Option<&str>, paint: &[(usize, usize)],
+) -> StyleRows {
+    let prior = style_parts::flat(statics, live, ink);
+    let old = style_parts::paint_words(paint);
+    let mut pairs = vec![0; (old.len() + 2).min(u32::MAX as usize)];
+    let mut dst = vec![0; (prior.len() + 2 * (8 + text.len())).min(u32::MAX as usize)];
+    let packed = web_bindings_style_publish(
+        writes, style.into(), site, &prior, text.as_bytes(), &old, &mut pairs, &mut dst,
+    ).unwrap();
+    let sizes = u64::try_from(packed).expect("invalid style result");
+    let rows = style_parts::unflat(&dst[..sizes as u32 as usize]);
+    let (statics, live, ink) = style_parts::split(rows);
+    (statics, live, ink, style_parts::paint_pairs(&pairs[..2 * (sizes >> 32) as usize]))
+}
+
+pub fn style_tokens(tokens: &file_map::Files, name: &str, value: &str) -> file_map::Files {
+    let prior = file_map::flat(tokens);
+    let mut dst = vec![0; (prior.len() + 8 + name.len() + value.len()).min(u32::MAX as usize)];
+    let n = web_bindings_style_token(&prior, name.as_bytes(), value.as_bytes(), &mut dst).unwrap();
+    file_map::unflat(&dst[..usize::try_from(n).expect("invalid token result")])
+}

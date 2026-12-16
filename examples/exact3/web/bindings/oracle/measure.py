@@ -45,3 +45,21 @@ def measure(run,evidence):
         report.update(workload=workload,sha256=evidence['rung1']['sha256'])
         if name!='rollback': path=Path(name+'-baseline.json')
         path.write_text(json.dumps(report,indent=2)+'\n')
+
+def style_measure(run,evidence):
+    for count in (4,32):
+        driver=work/'style-driver'
+        flags=['--cfg','many_styles'] if count==32 else []
+        run('rustc','-O','--edition=2021',*flags,'oracle/style-bench.rs','-L',work,
+            '-lstatic=webbindings','-o',driver,env=dict(os.environ,
+            ADAPTER=str(Path('oracle/adapter/lib.rs').resolve()),BINDINGS=str(work/'webbindings.rs')))
+        # bench writes baseline.json in its working directory.
+        here=Path.cwd()
+        try:
+            os.chdir(work)
+            benchmark(driver,evidence,f'{count} post-lowering CSS publications per node with owned state')
+            report=json.loads(Path('baseline.json').read_text())
+        finally:
+            os.chdir(here)
+        report.update(sha256=evidence['rung1']['sha256'])
+        Path(f'style-{count}-baseline.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -8,6 +8,8 @@ def verify(run,evidence):
     dest=work/'frames'
     dest.mkdir(exist_ok=True)
     shutil.copyfile('../types.lsrk',dest/'types.lsrk')
+    from assembly import stage_shared
+    stage_shared(dest)
     shutil.copyfile('vendor/base/007/fields.lsrk',dest/'fields.lsrk')
     provider=Path('../expressions/frames.lsrk')
     header,body=provider.read_text().split('\n',1)

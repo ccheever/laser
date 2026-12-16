@@ -20,10 +20,31 @@ fn compare_parts(
     assert_eq!(n, value.len() as i64);
     assert_eq!(dst, value.as_bytes());
     let expected = parts_reference(flags, css);
+    use exact_kernel_style::{StyleId, StyleMask};
+    let style = StyleId::ALL[i % StyleId::ALL.len()];
+    let mut mask = StyleMask::default();
+    mask.words[0] = 5;
+    let mut want = mask;
+    if flags & 1 != 0 {
+        want.set(style);
+    }
     assert_eq!(
-        crate::web_k::web_bindings_style_parts(flags, css.as_bytes()).unwrap(),
+        crate::web_k::web_bindings_style_parts(
+            flags,
+            style as u32,
+            css.as_bytes(),
+            &mut mask.words
+        )
+        .unwrap(),
         expected
     );
+    assert_eq!(mask, want, "{i} {flags} {css:?}");
+    want.set(style);
+    assert_eq!(
+        crate::web_k::web_bindings_style_parts(64, style as u32, &[], &mut mask.words).unwrap(),
+        4
+    );
+    assert_eq!(mask, want, "{i} pointer");
     if let Some(out) = record {
         out.push(serde_json::json!([
             27,

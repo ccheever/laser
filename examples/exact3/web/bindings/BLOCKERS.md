@@ -90,7 +90,7 @@ assembling its source in the harness.
 
 ## Remaining source dependencies
 
-Each row identifies a single missing operation at 9103dc16d5. These
+Each row identifies a single missing operation at 2eb275736a. These
 consumer signatures specify what the provider must expose. The
 compiler can express the calls once an implementation exists.
 `python3 -B repro/check.py` first searches production provider files
@@ -105,7 +105,7 @@ upper bounds on the remaining Rust code in those units.
 | [binding_elide.rs](repro/elide.lsrk) | 82–99, 289–302, 348–371, 373–389, 395–400 | 79/537 | Enumerate visible scope values with individual byte spans. Mode 2 of web_expr_scope already joins them. Rust still obtains the lexical environment and supplies the census callbacks. K now builds the normalized row and stores its key and domination result. |
 | [binding-stops.rs](repro/stops.lsrk) | 86–90, 164–165, 199–204, 226–297, 300–308, 311–327, 333–343, 359–361 | 125/361 | Resolve function edges in a CompileSession with overlaid files. The session callback now queues operation 32. Its completion still calls Rust. Rust supplies source parsing and the overlaid session. K decodes Location, Reference and Symbols and performs call-site lookup. |
 | [binding-members.rs](repro/members.lsrk) | 13–31, 60–89, 167–205, 216–258, 261–278, 294–298, 327–329 | 157/329 | Build the enclosing scope at an arbitrary arm. web_expr_frames only resolves an already constructed frame table. Rust traverses the routed tree and supplies lazy windows. K closes slot and resource dependencies, groups code runs and renders When, Match and Each. |
-| [binding-styles.rs](repro/styles.lsrk) | 50–134, 141–146, 148–190, 195–279, 295–303 | 228/306 | Enumerate finite expression values under scope with ordered census effects. The finite helper emits JavaScript support. Rust still supplies mode leaves and applies the style deltas. K quotes the CSS and chooses declaration, shadow and paint writes. |
+| [binding-styles.rs](repro/styles.lsrk) | 59–95, 104–134, 141–146, 148–166, 168–173, 175–190, 197–229, 231–251, 253–279, 285–292, 301 | 205/306 | Enumerate scoped finite values in order, resume with the printed leaf or error and publish census effects. Rust still calls mode, motion, stops, scoped value and census helpers. K applies every Parts change using shared/style_parts.lsrk. |
 
 The diagnostics from those five probes, in table order, follow.
 
