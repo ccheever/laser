@@ -59,6 +59,11 @@ http.lsrk	62	1	hosts==0	false	refused	if hosts==0: return 4
 http.lsrk	63	1	hosts!=1	false	refused	if hosts!=1: return 6
 http.lsrk	80	1	false	true	refused	if c<32 or c==58 or c==127: return false
 http.lsrk	83	1	==	!=	refused	if c==0 or c==10 or c==13: return false
+projection.lsrk	7	1	==	!=	refused	if tag==3: return as_u64(ls_refusal(non_loopback: true, edit dst: value))<<32
+projection.lsrk	11	1	==	!=	refused	if result[0]==6: start=ls_put(edit dst: value, at: 0, data: b"http://[::1]:")
+projection.lsrk	21	1	>	>=	refused	if words.len<2 or path.len>data.len or nonce.len>data.len-path.len: return false
+projection.lsrk	59	1	tag!=1	true	refused	if tag!=1:
+projection.lsrk	59	1	!=	==	refused	if tag!=1:
 query.lsrk	24	1	<	<=	refused	while i<s.len:
 query.lsrk	31	1	a<16 and b<16	true	refused	if a<16 and b<16:
 query.lsrk	82	1	count<2	true	refused	if count<2: return as_i64(count)
@@ -131,8 +136,3 @@ websocket.lsrk	41	1	i<20	true	refused	if i<20:
 websocket.lsrk	44	1	i<40	false	refused	else if i<40: k=0x6ed9eba1
 websocket.lsrk	44	1	<	<=	refused	else if i<40: k=0x6ed9eba1
 websocket.lsrk	45	1	<	<=	refused	else if i<60:
-projection.lsrk	7	1	==	!=	refused	if tag==3: return as_u64(ls_refusal(non_loopback: true, edit dst: value))<<32
-projection.lsrk	11	1	==	!=	refused	if result[0]==6: start=ls_put(edit dst: value, at: 0, data: b"http://[::1]:")
-projection.lsrk	21	1	>	>=	refused	if words.len<2 or path.len>data.len or nonce.len>data.len-path.len: return false
-projection.lsrk	59	1	tag!=1	true	refused	if tag!=1:
-projection.lsrk	59	1	!=	==	refused	if tag!=1:

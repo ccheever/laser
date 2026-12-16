@@ -111,14 +111,15 @@ Host information, test paths and thread scheduling can differ.
 
 * `./check.sh` builds with Lean, compares Rust answers with the committed
   vectors, runs three-arm parity, Wasm, generated comparisons, both Rust
-  suites, negative controls and the mutation scan. It writes evidence.json.
+  suites, negative controls and mutation archive verification. It writes evidence.json.
   The runner checks each vendored base file against the latest published
   snapshot before building. The five negative controls in the scratch
   binding each skip one K entry in a different module. The named Rust
   tests must fail after that change. The runner also requires a completed
   binding call for every expected entry across the local tests. It lists
   unobserved entries in the evidence. The generic header check is called
-  inside K and directly by the generator. The door refusal helper also runs inside K. The control binary exercises the unsupported fallback on Unix
+  inside K and directly by the generator. The door refusal helper also runs inside K.
+  The control binary exercises the unsupported fallback on Unix
   under another function name. Live Windows and unsupported hosts remain
   untested.
   A separate example compares the two reducer overflow panics, nearby
@@ -128,7 +129,10 @@ Host information, test paths and thread scheduling can differ.
   On other systems the runner prints SKIP with the test name and reason
   and records them in dependent_hourly.
 * `./check.sh integrate` builds the library and runs the original Rust
-  suites, the reducer limit example and the adapter controls. It also
+  suites, the reducer limit example and the adapter controls. A separate
+  integrated test compares all nine exports against freshly harvested
+  Rust answers for 1,000,009 rows. Each invocation must take its expected
+  K path. One correct shortcut per export and A8 and A9 must fail. It also
   substitutes a correct Rust answer for nativeListenerPort in scratch.
   The JNI test must still pass and the per-invocation check must reject
   the substitution. A separate binary tests 47 individual changes to K
@@ -140,21 +144,18 @@ Host information, test paths and thread scheduling can differ.
   match the committed event list. See [the audit response](AUDIT-RESPONSE.md).
 * `./check.sh build` needs no Rust source. `./check.sh replay` checks the
   committed vectors and private tests. `./check.sh probe` runs them on Wasm.
-* `./check.sh scan` samples each implementation file using only the tests
-  whose call graph reaches that file. For a split run on the same sources,
-  `./check.sh collect` reruns the other checks and reads the scratch scan
-  reports. It checks the compiler pin and binary digest, sample size, hash of the selected
-  program and each affected line. Every survivor needs an explanation.
-  The sample is 40 faults each for wake and FFI, up to five elsewhere. Use the default command for a clean audit.
-* `./check.sh reuse` repeats the build and all comparisons and controls.
-  It verifies the archived sweep in oracle/scan.json against the joined
-  K digest, every local K file, vectors, replay tests, mutation driver,
-  Wasm runner, report and exception ledger. It checks each selected
-  program hash and refusal count. Each file retains its own compiler pin
-  and executable digest. Reuse verifies the 13 original programs against
-  the original joined source and tests, then checks the new projection
-  program against the extended source and tests. Use the default command
-  for fresh sampling.
+* `./check.sh reuse` is equivalent to the default check. Both verify
+  the recorded sweep against the current selected test program for
+  every file and the exact hashes of sources, vectors, vendor files,
+  mutation driver, Wasm runner, report and exception ledger. Each
+  file retains its measured compiler pin and executable digest.
+* `./check.sh scan FILE.lsrk` samples a changed file. Two workers at
+  most run kmutate, each with one job. A fast probe replays the affected
+  Wasm cases. The full Wasm probe handles survivors. The sample is 40
+  faults for wake or FFI and up to five elsewhere. For a fresh campaign
+  use `./check.sh scan` and `./check.sh collect` on the same checkout
+  and compiler with a shared target directory. The latter runs the
+  whole check and collects those scratch results.
 * `./check.sh bench` measures a fixed mixed Host corpus. The rule is
   alternating elapsed times per call with process peak RSS. The output directory receives baseline.json.
 
@@ -180,14 +181,14 @@ also have distinct counts under `wake_arguments`.
 ## Physical source lines
 
 The local implementation has 1,132 K lines. Unchanged vendor files add
-11,378 K lines. Scaffolding is excluded from coverage.
+11,455 K lines. Scaffolding is excluded from coverage.
 
 | Scaffolding | Lines |
 |---|---:|
 | Rust adapter in oracle/adapter | 1,901 |
-| Rust oracle, generator, traces, controls and benchmark | 1,596 |
+| Rust oracle, generator, traces, controls and benchmark | 1,716 |
 | K comparison and private tests | 630 |
-| Python drivers, including integration | 883 |
+| Python drivers, including integration | 1,023 |
 | JavaScript Wasm runner | 11 |
 | check.sh | 12 |
 

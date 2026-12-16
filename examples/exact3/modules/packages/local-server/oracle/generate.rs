@@ -5,7 +5,7 @@ mod k {
 use exact_pkg_local_server::{self as ls, callback as cb, LocalServerError};
 use std::net::{IpAddr, SocketAddr};
 
-include!("ffi_inputs.rs");
+include!("ffi_inputs.inc");
 fn check_map(
     map: &std::collections::BTreeMap<String, String>,
     count: i64,
