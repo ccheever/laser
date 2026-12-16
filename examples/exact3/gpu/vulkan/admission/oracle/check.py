@@ -25,6 +25,8 @@ def stage(crate):
     text=initial(crate)
     fixture=(crate/"tests/support/preflight_tests.rs").read_text()
     fixture=fixture[fixture.index("fn limits()"):fixture.index("#[test]")]
+    inline=(crate/"src/preflight/limits.rs").read_text()
+    fixture+="use exact_gpu_manifest::vulkan::StageInterface;"+inline[inline.index("fn f16_artifact()"):inline.index("    #[test]")]
     text+=Path("oracle/extended.in").read_text()
     text+="mod fixtures { use super::*;"+fixture.replace("fn ","pub fn ")+"}"
     return text
@@ -44,6 +46,9 @@ report=json.loads((g.S/"arms.log").read_text())
 assert report["ok"] and [e["status"] for e in report["entries"]]==["complete"]
 if mode=="record": shutil.copyfile(oracle/"vectors",saved)
 os.chdir(root)
+if mode in ("check","sweep","record"):
+    from sweep import sweep
+    data["mutations"]=sweep(g,files,prefix,entries)
 data["commands"]=g.commands
 Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 if mode=="bench":

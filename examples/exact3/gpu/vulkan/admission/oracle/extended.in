@@ -9,10 +9,22 @@ mod convert;
 mod ffi {
     use super::*;
     #[derive(Default)]
-    pub struct Context;
+    pub struct Context {
+        pub flags:u32,
+        pub probes:std::cell::RefCell<Vec<(u64,Vec<u64>)>>,
+    }
     impl Context {
-        pub fn format_features(&self, _: vk::Format) -> vk::FormatProperties { Default::default() }
-        pub fn image_limits(&self, _: vk::Format, _: vk::ImageUsageFlags) -> Result<vk::ImageFormatProperties,()> { Err(()) }
+        pub fn format_features(&self,f:vk::Format)->vk::FormatProperties {
+            self.probes.borrow_mut().push((f.as_raw() as u64,vec![]));
+            vk::FormatProperties{optimal_tiling_features:vk::FormatFeatureFlags::from_raw(self.flags),..Default::default()}
+        }
+        pub fn image_limits(&self,f:vk::Format,u:vk::ImageUsageFlags)->Result<vk::ImageFormatProperties,()> {
+            let mut rows=self.probes.borrow_mut();
+            let last=rows.last_mut().unwrap();
+            assert_eq!(last.0,f.as_raw() as u64);
+            last.1.push(u.as_raw() as u64);
+            Err(())
+        }
     }
 }
 
@@ -84,4 +96,123 @@ fn stage_limits() {
         }
     }
     for n in 0..=5 { descriptors(&vec![&[][..];n],&l); }
+}
+
+#[test]
+fn format_queries() {
+    for flags in [0,u32::MAX,32768,32896,33280,32769,32770,49152,512,128] {
+        let cx=ffi::Context{flags,..Default::default()};
+        let snapshot=formats(&cx);
+        assert!(snapshot.images.is_empty());
+        let rows=cx.probes.into_inner();
+        assert_eq!(rows.len(),22);
+        for (i,(f,usages)) in rows.into_iter().enumerate() {
+            let mut q=[0u64;37];
+            q[0]=i as u64;
+            q[1]=flags as u64;
+            let mut after=q;
+            after[2]=f;
+            after[3..3+usages.len()].copy_from_slice(&usages);
+            compare!(gv_admission_formats,q,after,usages.len() as u32);
+        }
+    }
+}
+
+#[test]
+fn reflected_minima() {
+    let mut seed=0xadda10u64;
+    let mut next=|| {seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);seed>>32};
+    for i in 0..48 {
+        let mut rows=vec![];
+        let mut q=vec![];
+        for j in 0..8 {
+            let (g,b,n)=if i==0 {(u32::MAX,0,[0,1,1,2,1,0,u64::MAX,7][j])}
+                        else {(next() as u32%3,next() as u32%3,next()%5)};
+            rows.push(ShaderBindingReflection{group:g,binding:b,visibility:Stages::Vertex,
+                kind:BindingKind::Uniform,min_binding_size:n});
+            q.extend([g as u64,b as u64,n]);
+        }
+        let entry=|bindings|ShaderEntryReflection{name:"".into(),stage:Stages::Vertex,bindings,vertex_inputs:vec![]};
+        let m=minimums(&[&entry(rows[..4].to_vec()),&entry(rows[4..].to_vec())]);
+        let mut after=vec![0;q.len()];
+        for (dst,(&(g,b),&n)) in after.chunks_mut(3).zip(&m) {
+            dst.copy_from_slice(&[g as u64,b as u64,n]);
+        }
+        compare!(gv_admission_minimums,q,after,m.len() as u32);
+    }
+}
+
+#[test]
+fn caps() {
+    let mut a=fixtures::f16_artifact();
+    let original=a.modules[0].clone();
+    for cap in [1,8,9,10,4432,4433,4434,4435] {
+        for count in [0,1,2,9] {
+            for grants in [Capabilities::SHADER_F16,Capabilities::BASE_INSTANCE] {
+                let mut m=original.clone();
+                m[7]=(count<<16)|17;
+                m[8]=cap;
+                a.modules=vec![vec![0;5],m];
+                let mut q=vec![grants.0 as u64];
+                for words in &a.modules {
+                    q.push(words.len() as u64);
+                    q.extend(words.iter().map(|&x|x as u64));
+                }
+                let err=check_shader_capabilities(&a,grants).is_err();
+                compare!(gv_admission_shader,q.clone(),q,err as u32);
+            }
+        }
+    }
+    for ins in [vec![2<<16|1,9],vec![1<<16|17],vec![17,9],vec![3<<16|17,9],
+                vec![4<<16|1,2<<16|17,9,0],vec![2<<16|17,9]] {
+        let mut words=vec![0;5];
+        words.extend(ins);
+        let mut q=vec![0,words.len() as u64];
+        q.extend(words.iter().map(|&x|x as u64));
+        a.modules=vec![words];
+        let err=check_shader_capabilities(&a,Capabilities::default()).is_err();
+        compare!(gv_admission_shader,q.clone(),q,err as u32);
+    }
+    for usage in [24,25,28,8,0] {
+        for levels in [0,1,2] {
+            for layers in [0,1] {
+                for lazy in [true,false] {
+                    let d=TextureDesc{size:Size{width:64,height:64},format:Format::Rgba8Unorm,
+                        usage:TextureUsage(usage),samples:SampleCount::Four,layers};
+                    let q=[usage as u64,levels as u64,layers as u64,lazy as u64];
+                    let code=match check_transient_texture(&d,levels,lazy) {
+                        Ok(())=>0, Err(s) if s.contains("usage")=>1, Err(_)=>2,
+                    };
+                    compare!(gv_admission_transient,q,q,code);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn support_boundaries() {
+    let mut l=fixtures::limits();
+    for (kind,offset,size,align) in [
+        (BindingKind::Uniform,16,16,16),(BindingKind::Uniform,256,16,16),
+        (BindingKind::StorageRead,16,16,16),(BindingKind::StorageRead,256,16,16),
+        (BindingKind::Uniform,256,16,512),(BindingKind::Uniform,0,65537,16)] {
+        l.min_uniform_buffer_offset_alignment=align;
+        let q=[(kind==BindingKind::Uniform) as u64,offset,size,align,16,65536,1<<27];
+        compare!(gv_admission_binding,q,q,binding(kind,offset,size,&l).is_err() as u32);
+    }
+    for (w,h,f,n) in [(3,2,Format::Rgba8Unorm,1<<20),(1024,1024,Format::Rgba8Unorm,(4<<20)-1),
+        (u32::MAX,u32::MAX,Format::Rgba16Float,u64::MAX)] {
+        let q=[f as u64,w as u64,h as u64,n,0];
+        let mut expected=q;
+        let r=footprint(Size{width:w,height:h},f,n);
+        if let Ok(bytes)=r {expected[4]=bytes as u64;}
+        compare!(gv_admission_footprint,q,expected,r.is_err() as u32);
+    }
+    for [x,y,z] in [[16,16,1],[16,16,2],[256,1,1],[1,1,65],[0,1,1],[32,16,1]] {
+        l.max_compute_work_group_size=[128,128,64];
+        l.max_compute_work_group_invocations=256;
+        let q=[x as u64,y as u64,z as u64,128,128,64,256];
+        compare!(gv_admission_compute,q,q,check_compute_workgroup_size([x,y,z],&l).is_err() as u32);
+    }
 }

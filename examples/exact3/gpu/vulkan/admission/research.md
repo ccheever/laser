@@ -21,3 +21,18 @@ and each class limit set to zero in isolation. All seven early returns
 were detected. The expanded set compared 764 vectors in 75 three-arm tests.
 Local counters die at return. Their input is flattened only after the caller
 has resolved layouts. This leaves lookup order to test at the frame boundary.
+
+## Reflection and format queries
+
+The first campaign found that an unconditional capability read and a read
+past the declared module escaped the fixtures. A mutated zero word count
+also hung the unbounded instruction walk. The replay now includes a
+non-capability carrying 9, malformed counts, a trailing single word and an
+instruction with embedded opcode bits. A counted scan advances only on
+instruction boundaries. Query order is compared even when all image
+queries fail. The Rust snapshot still owns the collected answers.
+
+The paired footprint run in oracle/footprint.csv included FFI and used
+one process for both arms. Median batch times were 1,556,486 ns for Rust
+and 4,510,803 ns for K. Linux reported 11,520 KiB peak RSS for the combined
+child. This does not isolate the allocator or prove a throughput ratio.
