@@ -32,3 +32,9 @@ the caller publishes completed lengths.
 The group has no direct exact-motion call. It consumes normalized declarations.
 No shipping Rust files change. Check and oracle scaffolding are excluded from
 port totals.
+
+With the lane environment active and RUST_TREE set to the reference
+workspace, run ./check.sh for replay or ./check.sh bench for the paired
+samples. ./check.sh build needs no Rust sources. The first output line
+names a fresh scratch directory containing the logs and, on a successful
+full check, evidence.json. The tracked copy is the last verified snapshot.
