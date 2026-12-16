@@ -1,0 +1,8 @@
+from "types.lsrk" import EaSerial
+
+@export_abi
+pub fn ea_reserve(edit counter: EaSerial) -> u64:
+	facets no_gc
+	if counter.value==0xffffffffffffffff: return 0
+	counter.value+=1
+	return counter.value

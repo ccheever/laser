@@ -81,8 +81,18 @@ samples with both results. The first redirect run overlapped edits
 to the test files, so its refusals at lines 257 and 285 cannot be
 trusted. The rerun found both surviving, and both now fail replay
 (traces 68 and 69 and test_id_redirect_survivors). The other five
-files (bytes, challenge, cli, service, store) were sampled with the
-same seed once all tests were in.
+files (bytes, challenge, cli, service, store) were sampled once with
+the same seed. That run found the CLI fault bits unpinned in replay.
+The full differential compares them but kmutate runs only replay.
+It also found the configuration bound and held-row ordering in the
+store unpinned. test_id_arg_fault_bits, test_id_register_bounds and
+test_id_held_order now refuse those mutants (checked by hand).
+
+Totals over the nine files: 1,229 distinct mutants. 43 survived
+their last kmutate run and 10 of those were refused by hand after the
+new tests. The remaining 33 are in mutation-survivors.tsv. They are
+equivalent, need a failed allocation or need an input above
+1,431,655,765 bytes.
 
 - redirect: test_id_redirect_survivors refuses a bad second hex digit
   in a host escape and a leading single colon in an IPv6 literal. It

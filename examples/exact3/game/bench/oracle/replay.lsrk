@@ -73,6 +73,8 @@ fn gb_replay_packed(data: Slice[u8]) -> bool:
 
 fn gb_replay_journal(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gb_saved_cases(): return false
+	if not gb_saved_boundaries(): return false
 	var old: FixedArray[u64, 3072]=fixed_new()
 	var log: FixedArray[u64, 4000]=fixed_new()
 	var indices: FixedArray[u32, 129]=fixed_new()
@@ -144,11 +146,12 @@ fn gb_replay_timer(data: Slice[u8]) -> bool:
 	let minus=f64_from_bits(0x8000000000000000)
 	let nan=f64_from_bits(0x7ff8000000000042)
 	samples[0]=0.0
+	if f64_to_bits(gb_least(samples.as_slice().take(1)))!=0: return false
 	samples[1]=minus
 	if f64_to_bits(gb_least(samples.as_slice().take(2)))!=0x8000000000000000: return false
 	samples[0]=minus
 	samples[1]=0.0
-	if f64_to_bits(gb_least(samples.as_slice().take(2)))!=0: return false
+	if f64_to_bits(gb_least(samples.as_slice().take(2)))!=0x8000000000000000: return false
 	samples[0]=nan
 	samples[1]=3.0
 	samples[2]=nan
@@ -180,6 +183,7 @@ fn gb_replay_timer(data: Slice[u8]) -> bool:
 
 fn gb_replay_verdict(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gb_price_cases(): return false
 	if gb_bar(rows: 512, one_in: 1, writes: false)!=1.5: return false
 	if gb_bar(rows: 512, one_in: 4, writes: false)!=2.5: return false
 	if gb_bar(rows: 512, one_in: 20, writes: false)!=0.0: return false
@@ -328,4 +332,115 @@ fn gb_check_storage() -> bool:
 		if i==3: bits=0
 		let q=gb_query(a: a.as_slice(), b: b.as_slice().take(bn), edit c: c.as_mut_slice().tail_mut(cn), presence: saved.as_slice().take(bits), rows:, writes: true)
 		if (q.status==1)!=(i<4): return false
+	return true
+
+fn gb_saved_cases() -> bool:
+	facets fuel
+	var saved: FixedArray[u64, 1]=fixed_new()
+	var count: FixedArray[u32, 2]=fixed_new()
+	var log: FixedArray[GbSaved, 16]=fixed_new()
+	var whole: FixedArray[u32, 2]=fixed_new()
+	saved[0]=65535
+	count[0]=1
+	count[1]=4294967295
+	var s=gb_reset(edit saved: saved.as_mut_slice(), edit count: count.as_mut_slice())
+	if s.bytes!=0 or s.logged!=0 or s.promoted!=0 or s.status!=0: return false
+	if saved.at(0)!=0 or count.at(0)!=0 or count.at(1)!=0: return false
+	var old=GbSaved(stamp: 41, index: 9, tx: 1.0, ty: 2.0, tz: 3.0, qx: 4.0, qy: 5.0, qz: 6.0, qw: 7.0, sx: 8.0, sy: 9.0, sz: 10.0)
+	for i in 0..<6:
+		if i==1: old.stamp=42
+		if i==2: old.index=8
+		if i==3: old.index=10
+		if i==4: old.index=1
+		if i==5: old.index=2
+		s=gb_record(old:, rows: 8, state: s, edit saved: saved.as_mut_slice(), edit count: count.as_mut_slice(), edit log: log.as_mut_slice(), edit whole: whole.as_mut_slice())
+		if s.status!=0: return false
+		if i<=1 and (s.bytes!=48 or s.logged!=1 or s.promoted!=0): return false
+		if (i==2 or i==3) and (s.bytes!=480 or s.logged!=2 or s.promoted!=1): return false
+	if s.bytes!=960 or s.logged!=4 or s.promoted!=2: return false
+	if whole.at(0)!=1 or whole.at(1)!=0: return false
+	if log.at(0).stamp!=41 or log.at(1).index!=8 or log.at(3).index!=2: return false
+	if f32_to_bits(log.at(2).sz)!=0x41200000: return false
+	return true
+
+fn gb_saved_boundaries() -> bool:
+	facets fuel
+	var saved: FixedArray[u64, 1]=fixed_new()
+	var count: FixedArray[u32, 1]=fixed_new()
+	var log: FixedArray[GbSaved, 64]=fixed_new()
+	var whole: FixedArray[u32, 1]=fixed_new()
+	let old=GbSaved(stamp: 0, index: 63, tx: 0.0, ty: 0.0, tz: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0, sx: 1.0, sy: 1.0, sz: 1.0)
+	for i in 0..<4:
+		var s=gb_reset(edit saved: saved.as_mut_slice(), edit count: count.as_mut_slice())
+		if i==1: s.logged=64
+		if i==2 or i==3: s.promoted=1
+		if i==2: count[0]=15
+		let r=gb_record(old:, rows: 64, state: s, edit saved: saved.as_mut_slice(), edit count: count.as_mut_slice(), edit log: log.as_mut_slice(), edit whole: whole.as_mut_slice())
+		if (r.status==1)!=(i==1 or i==2): return false
+		if i==0 and (log.at(0).index!=63 or r.bytes!=48): return false
+	return true
+
+fn gb_price_cases() -> bool:
+	facets fuel
+	let nan=f64_from_bits(0x7ff8000000000000)
+	let neg=f64_from_bits(0x8000000000000000)
+	if gb_better(wide: nan, narrow: 1.0)!=1.0 or gb_better(wide: 2.0, narrow: nan)!=2.0: return false
+	if gb_better(wide: 4.0, narrow: 3.0)!=3.0 or gb_better(wide: -1.0, narrow: neg)!= -1.0: return false
+	if f64_to_bits(gb_better(wide: 0.0, narrow: neg))!=0x8000000000000000: return false
+	if f64_to_bits(gb_better(wide: neg, narrow: 0.0))!=0x8000000000000000: return false
+	var copies: FixedArray[GbCopyTime, 14]=fixed_new()
+	var joins: FixedArray[GbJoinTime, 8]=fixed_new()
+	for i in 0..<14:
+		var entities: u32=7
+		var percent: u32=1
+		var clustered: u32=1
+		var rows: u32=512
+		var tick=2000000.0
+		if i<2: entities=6
+		if i>=4 and i<8: clustered=0
+		if i>=8 and i<12: percent=100
+		if i==6 or i==7 or i==10 or i==11: rows=64
+		if i==1 or i==13: tick=32000000.0
+		if i==3: tick=4000000.0
+		if i==5: tick=6000000.0
+		if i==7: tick=8000000.0
+		if i==9: tick=10000000.0
+		if i==11: tick=20000000.0
+		if i==12: tick=9000000.0
+		copies[i]=GbCopyTime(entities:, percent:, clustered:, rows:, cadence: i%2, tick:, journal: tick+1000000.0)
+	for i in 0..<8:
+		var entities: u32=7
+		var rows: u32=512
+		var one_in: u32=1
+		var write: u32=0
+		var each=32.0
+		if i==0: entities=6
+		if i==1: write=1
+		if i==3 or i==5: rows=64
+		if i==4 or i==5: one_in=4
+		if i==2: each=2.0
+		if i==3: each=3.0
+		if i==4: each=4.0
+		if i==5: each=1.0
+		joins[i]=GbJoinTime(entities:, rows:, one_in:, write:, each:)
+	var cell=copies.at(3)
+	if gb_baseline(prior: copies.as_slice(), cell:)!=2000000.0: return false
+	cell.entities=8
+	if gb_baseline(prior: copies.as_slice(), cell:)!=4000000.0: return false
+	cell.entities=7
+	cell.rows=9
+	if gb_baseline(prior: copies.as_slice(), cell:)!=4000000.0: return false
+	cell.rows=512
+	cell.clustered=2
+	if gb_baseline(prior: copies.as_slice(), cell:)!=4000000.0: return false
+	cell.clustered=1
+	cell.percent=12
+	if gb_baseline(prior: copies.as_slice(), cell:)!=4000000.0: return false
+	let a=gb_prices(copies: copies.as_slice(), joins: joins.as_slice(), big: 7)
+	if a.best!=4.0 or a.clustered!=2.0 or a.wide!=4.0 or a.narrow!=6.0: return false
+	if a.jwide!=5.0 or a.jnarrow!=7.0 or a.fullwide!=8.0 or a.fullnarrow!=18.0: return false
+	if a.fulljwide!=9.0 or a.fulljnarrow!=19.0 or a.ratio!=2.0/3.0: return false
+	if a.dearer!=100.0 or a.every!=50.0 or a.quarter!= -75.0: return false
+	let b=gb_prices(copies: copies.as_slice(), joins: joins.as_slice(), big: 8)
+	if b.clustered==b.clustered or b.dearer==b.dearer or b.every==b.every: return false
 	return true

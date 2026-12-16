@@ -11,7 +11,7 @@ import subprocess
 
 # These tests never instantiate an engine or issue a viewport call.
 # Keep them in the stock and adapted Cargo rosters. Their source files
-# cannot be marked replayed until the named dependencies are exercised.
+# need a separate dependency replay. clearance.py covers the owners case.
 DEPENDENCIES = {
     'env_math_preserves_f64_cancellation_and_2_to_25_clamping': 'exact_core_layout::math::eval_ops',
     'keyboard_geometry_only_on_root_main': 'contract::compile',

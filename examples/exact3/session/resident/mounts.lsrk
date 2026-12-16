@@ -1,0 +1,94 @@
+from "types.lsrk" import SesSpan, SesMounts
+from "vendor/base/text.lsrk" import base_compare, base_validate
+
+// Keys are vectors of strings, not concatenated strings. Each span in
+// keys addresses a single UTF-8 component, including an empty one.
+pub record SesResidentMountKey:
+	address: u64
+	keys: SesSpan
+
+fn ses_resident_compare(a, b: SesResidentMountKey, words: Slice[SesSpan], data: Slice[u8]) -> i32:
+	if a.address<b.address: return -1
+	if a.address>b.address: return 1
+	let x=a.keys
+	let y=b.keys
+	for i in 0..<x.count:
+		if i>=y.count: return 1
+		let p=words[x.first+i]
+		let q=words[y.first+i]
+		let d=base_compare(a: data.tail(p.first).take(p.count), b: data.tail(q.first).take(q.count))
+		if d!=0: return d
+	if x.count<y.count: return -1
+	return 0
+
+// The heap stores only input indices. The greater child moves up until
+// the saved row is at least as large or the hole is a leaf.
+fn ses_resident_sift(edit heap: Arena[u32], at, n: u32, rows: Slice[SesResidentMountKey], words: Slice[SesSpan], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let saved=heap.at(at)
+	var hole=at
+	while hole<n/2:
+		var child=hole*2+1
+		let left=heap.at(child)
+		if child+1<n:
+			let right=heap.at(child+1)
+			if ses_resident_compare(a: rows[left], b: rows[right], words:, data:)<0: child+=1
+		let larger=heap.at(child)
+		if ses_resident_compare(a: rows[saved], b: rows[larger], words:, data:)>=0: break
+		heap[hole]=larger
+		hole=child
+	heap[hole]=saved
+	return true
+
+// One sort replaces both BTreeSets and the adapter's key-rank map.
+// A group of equal keys contributes at most one row, and only if it
+// appears on one side of the cut. Outputs index the original scene.
+@export_abi
+pub fn ses_resident_mount_delta(rows: Slice[SesResidentMountKey], cut: u32, words: Slice[SesSpan], data: Slice[u8], edit added: Slice[u32], edit removed: Slice[u32]) -> SesMounts:
+	facets fuel
+	let bad=SesMounts(added: 0, removed: 0, ended: 0)
+	let n=rows.len
+	if cut>n or removed.len<cut or added.len<n-cut: return bad
+	for i in 0..<words.len:
+		let p=words[i]
+		if p.first>data.len or p.count>data.len-p.first: return bad
+		if base_validate(data.tail(p.first).take(p.count))!=as_u64(p.count): return bad
+	var heap: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		let row=rows[i]
+		let p=row.keys
+		if p.first>words.len or p.count>words.len-p.first: return bad
+		if not heap.push(i): return bad
+	var root=n/2
+	while root>0:
+		root-=1
+		let built=ses_resident_sift(edit heap:, at: root, n:, rows:, words:, data:)
+	var end=n
+	while end>1:
+		end-=1
+		let top=heap.at(0)
+		let tail=heap.at(end)
+		heap[end]=top
+		heap[0]=tail
+		let sorted=ses_resident_sift(edit heap:, at: 0, n: end, rows:, words:, data:)
+	var i: u32=0
+	var plus: u32=0
+	var minus: u32=0
+	while i<n:
+		let first=heap.at(i)
+		var old=first<cut
+		var fresh=not old
+		i+=1
+		while i<n:
+			let next=heap.at(i)
+			if ses_resident_compare(a: rows[first], b: rows[next], words:, data:)!=0: break
+			if next<cut: old=true
+			else: fresh=true
+			i+=1
+		if old and not fresh:
+			removed[minus]=first
+			minus+=1
+		if fresh and not old:
+			added[plus]=first-cut
+			plus+=1
+	return SesMounts(added: plus, removed: minus, ended: 1)

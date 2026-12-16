@@ -9,6 +9,11 @@ import subprocess
 
 text=Path('replay.lsrk').read_text()
 seeds=[
+    ('gamehz','if hz!=reg.hz or page_rows!=reg.page_rows','if hz==reg.hz or page_rows!=reg.page_rows'),
+    ('membership','body: 3, limit: dst.len','body: 1, limit: dst.len'),
+    ('scalarbits','bits: r.ty, code: r.code','bits: 0, code: r.code'),
+    ('tickword','tick: item.tick)','tick: 0)'),
+    ('heldview','value: item.view)','value: 0)'),
     ('currentword','state.current.value=gc_saves_word(current)','state.current.value=gc_saves_word(setup)'),
     ('queuedpause','if row.paused: flags[i]=1','if not row.paused: flags[i]=1'),
     ('liveempty','if cell.claims==0:\n\t\tdst', 'if cell.size==0:\n\t\tdst'),
@@ -50,7 +55,7 @@ seeds=[
     ('rate','return saved==current\n','return saved!=current\n'),
 ]
 # Select one or more tests known to exercise each decision.
-cases=dict(currentword=['words'],queuedpause=['queue'],liveempty=['value'],badmarker=['unpack'],description=['description'],orderpart=['arrange'],binding=['bind'],computed=['initialisers'],omitbyte=['omitted_resource'],overflow=['restore_limit'],wrapping=['restore_limit'],head=['head_50'],storage=['case_0'],order=['case_0','case_19','case_20'],
+cases=dict(gamehz=['registered'],membership=['members'],scalarbits=['scalar'],tickword=['directories'],heldview=['directory_errors'],currentword=['words'],queuedpause=['queue'],liveempty=['value'],badmarker=['unpack'],description=['description'],orderpart=['arrange'],binding=['bind'],computed=['initialisers'],omitbyte=['omitted_resource'],overflow=['restore_limit'],wrapping=['restore_limit'],head=['head_50'],storage=['case_0'],order=['case_0','case_19','case_20'],
            content=['case_30','case_31','case_32'],pending=['case_0'],route=['route_0'],
            refusal=['refusal_102'],outcome=['outcome_counters'],writer=['write_0'],
            hash=['digest_0'],plan=['plan_steps'],classes=['resource_classes'],legacy=['legacy_input'],

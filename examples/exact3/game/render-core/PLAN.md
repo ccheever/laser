@@ -1,15 +1,17 @@
 # Render core group handoff
 
-The lead owns schedule and storage and takes remaining open groups in
-dependency order, unless already staffed on merge. The schema froze in 5e03c9cd.
+Schedule is done. The lead is porting device. The eleven other
+groups are open for assignment. Each has an existing implementation
+and test harness. Continue from the committed coverage ledger.
+The original schema froze in 5e03c9cd.
 Assign one writer per group. The lead owns all root files, types.lsrk,
 vendor/ and the original schedule oracle. Each new group writes only
 inside its own `<group>/` directory. Keep sources and sources.order there,
 with a local check.sh, coverage.csv, evidence.json and research.md.
 Use `<group>/oracle/` for tests, vectors and adapters. Request changes
 under `## For the lead` in `<group>/NOTES.md`. Read LEAD-NOTES.md
-at each merge. Each file gets a single coverage claim. The lead keeps the schedule
-claims in the root coverage.csv and the storage claims in storage/.
+at each merge. Each file gets a single coverage claim. The lead keeps schedule
+claims in the root coverage.csv. Each other group keeps its own ledger.
 The complete 128-path manifest and line counts are in inventory.csv.
 Use BRIEF.md counts, which include the terminal empty row for each file.
 The frame writer owns the Rust lib.rs
@@ -20,7 +22,8 @@ Rust file that defines the method. Leave all Rust originals in place.
 
 [types.lsrk](types.lsrk) is frozen at SHA-256
 `aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8`.
-It is the single declaration site of every shared record and tagged sum.
+Keep all original declarations there. New shared records and their
+operations live in shared/ under the lead. See [exports](EXPORTS.md).
 Use Rc names for records, RC_ for constants and rc_ for functions. Qualify
 private functions by group and test entries with test_rc_. Keep all
 private owner state and invariant-bearing constructors in their own module.
@@ -143,8 +146,10 @@ memory, failure and ownership evidence.
 [GROUPS.tsv](GROUPS.tsv) gives the same partition with full paths for
 dispatch. The needs column names in-crate integration dependencies.
 A ready group can start on the schema and its own oracle immediately.
-The 850-line schedule slice is complete and stays together. Open groups are available to the lead one at a time under the latest steering. External
-providers appear in the wave table above.
+The 850-line schedule slice is complete and stays together. The coordinator assigns open
+groups. A missing dependency can use a local stand-in while the
+provider is being written. Record it and adopt the provider on merge.
+External providers appear in the wave table above.
 
 Paths below are relative to the indicated directory and omit the .rs
 suffix. Counts include the terminal empty line as in the brief.

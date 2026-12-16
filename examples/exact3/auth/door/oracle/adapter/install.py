@@ -67,6 +67,8 @@ path = "lib.rs"
         old=dst.read_text()
         tests=old[old.index('#[cfg(test)]'):] if '#[cfg(test)]' in old else ''
         dst.write_text(path.read_text()+'\n'+tests)
+    with (door/'src/work.rs').open('a') as dst:
+        dst.write('\n'+(adapter/'reader.inc').read_text())
     from . import bridges
     bridges.shared(door/'src')
     with (door/'src/shared.rs').open('a') as shared:

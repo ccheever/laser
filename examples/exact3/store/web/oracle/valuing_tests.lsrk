@@ -1,5 +1,5 @@
 @export_abi
-pub fn test_sw_valueget_0() -> bool:
+pub fn test_sw_valuingget_0() -> bool:
 	// A get checks the file, reads, counts and compares the checksum.
 	var b: FixedArray[u8, 20]=fixed_new()
 	if not sw_tv_put(edit b: b.as_mut_slice(), at: 0, file: 2, offset: 4096, length: 20, sum: 77): return false
@@ -17,7 +17,7 @@ pub fn test_sw_valueget_0() -> bool:
 	return sw_tv_ended(r:, op: 20, tag: 0, offset: 0, length: 0)
 
 @export_abi
-pub fn test_sw_valueget_1() -> bool:
+pub fn test_sw_valuingget_1() -> bool:
 	// A checksum that differs is damage 6; refusals of the check or the
 	// read, and a short read, answer the host's refusal.
 	var b: FixedArray[u8, 20]=fixed_new()
@@ -47,7 +47,7 @@ pub fn test_sw_valueget_1() -> bool:
 	return sw_tv_ended(r:, op: 22, tag: 0, offset: 0, length: 0)
 
 @export_abi
-pub fn test_sw_valueget_2() -> bool:
+pub fn test_sw_valuingget_2() -> bool:
 	// Range damage before any request, in the reference's order.
 	var b: FixedArray[u8, 20]=fixed_new()
 	var s: FixedArray[u32, 2]=fixed_new()
@@ -70,7 +70,7 @@ pub fn test_sw_valueget_2() -> bool:
 	return s[0]==0
 
 @export_abi
-pub fn test_sw_valueget_3() -> bool:
+pub fn test_sw_valuingget_3() -> bool:
 	// Seeds: unchecked values skip the checksum; a changed value is
 	// changed after the check.
 	var b: FixedArray[u8, 20]=fixed_new()
@@ -104,7 +104,7 @@ pub fn test_sw_valueget_3() -> bool:
 	return sw_value_get(edit s: s.as_mut_slice(), edit r:, pointer: b.as_slice(), listed: true, end: 8192)==6
 
 @export_abi
-pub fn test_sw_valueget_4() -> bool:
+pub fn test_sw_valuingget_4() -> bool:
 	// A turn without an answer, a bad position or bad words asks nothing.
 	var b: FixedArray[u8, 20]=fixed_new()
 	if not sw_tv_put(edit b: b.as_mut_slice(), at: 0, file: 2, offset: 4096, length: 20, sum: 77): return false
@@ -122,7 +122,7 @@ pub fn test_sw_valueget_4() -> bool:
 	return sw_value_get(edit s: t.as_mut_slice(), edit r:, pointer: b.as_slice(), listed: true, end: 8192)==SW_NONE
 
 @export_abi
-pub fn test_sw_valuegather_0() -> bool:
+pub fn test_sw_valuinggather_0() -> bool:
 	// Advice, then each extent checked and read, then each value in
 	// request order: counted and checked, or read alone.
 	var b: FixedArray[u8, 80]=fixed_new()
@@ -169,7 +169,7 @@ pub fn test_sw_valuegather_0() -> bool:
 	return sw_tv_ended(r:, op: 20, tag: 0, offset: 0, length: 0) and s[4]==4
 
 @export_abi
-pub fn test_sw_valuegather_1() -> bool:
+pub fn test_sw_valuinggather_1() -> bool:
 	// Late advice follows the reads; without two or more values there is
 	// none. A short run of two is read alone; a lone short read is
 	// refused at its value's turn; a refused check answers at once.
@@ -214,7 +214,7 @@ pub fn test_sw_valuegather_1() -> bool:
 	return sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())==22 and r.tag==0
 
 @export_abi
-pub fn test_sw_valuegather_2() -> bool:
+pub fn test_sw_valuinggather_2() -> bool:
 	// Seeds: refusals retried as short reads, short reads trusted, a lone
 	// short read refused at once.
 	var b: FixedArray[u8, 80]=fixed_new()
@@ -261,7 +261,7 @@ pub fn test_sw_valuegather_2() -> bool:
 	return sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())==23 and r.tag==1
 
 @export_abi
-pub fn test_sw_valuegather_3() -> bool:
+pub fn test_sw_valuinggather_3() -> bool:
 	// Checks of the final values: a differing checksum, unchecked and
 	// changed values, a refused lone read, a pointer that does not decode.
 	var b: FixedArray[u8, 80]=fixed_new()
@@ -319,7 +319,7 @@ pub fn test_sw_valuegather_3() -> bool:
 	return sw_value_gather(edit s: t.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), pointer: b.as_slice())==SW_NONE
 
 @export_abi
-pub fn test_sw_valuegather_4() -> bool:
+pub fn test_sw_valuinggather_4() -> bool:
 	// Advice names at most 64 extents a call, from the first not yet
 	// advised, and none without extents.
 	var ext: FixedArray[u64, 260]=fixed_new()
@@ -349,7 +349,7 @@ pub fn test_sw_valuegather_4() -> bool:
 	return sw_tv_asked(r:, op: 10, file: 0, offset: 0, length: 0, tag: 0, count: 1)
 
 @export_abi
-pub fn test_sw_valuewindow_0() -> bool:
+pub fn test_sw_valuingwindow_0() -> bool:
 	// A window reads extent 0 at its first value, lends both values from
 	// it, frees it once both are lent, and reads a lone value alone.
 	var b: FixedArray[u8, 80]=fixed_new()
@@ -394,7 +394,7 @@ pub fn test_sw_valuewindow_0() -> bool:
 	return sw_tv_ended(r:, op: 25, tag: 3, offset: 0, length: 0)
 
 @export_abi
-pub fn test_sw_valuewindow_1() -> bool:
+pub fn test_sw_valuingwindow_1() -> bool:
 	// A short extent is freed and its values read alone; a refused check
 	// or read answers its refusal; seeds retry a host refusal as short
 	// and trust a short read.
@@ -457,7 +457,7 @@ pub fn test_sw_valuewindow_1() -> bool:
 	return sw_tv_asked(r:, op: 4, file: 0, offset: 0, length: 30, tag: 0, count: 0)
 
 @export_abi
-pub fn test_sw_valuewindow_2() -> bool:
+pub fn test_sw_valuingwindow_2() -> bool:
 	// Checks: a differing checksum, unchecked values, a changed copy, an
 	// extent freed before it was read, a pointer that does not decode.
 	var b: FixedArray[u8, 80]=fixed_new()
@@ -503,7 +503,7 @@ pub fn test_sw_valuewindow_2() -> bool:
 	return sw_value_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), pointer: b.as_slice().take(19), at: 3)==25
 
 @export_abi
-pub fn test_sw_valuewindow_3() -> bool:
+pub fn test_sw_valuingwindow_3() -> bool:
 	// Words, holds and frees.
 	var ext: FixedArray[u64, 8]=fixed_new()
 	ext[3]=2
@@ -540,7 +540,7 @@ pub fn test_sw_valuewindow_3() -> bool:
 	return sw_value_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), pointer: b"", at: 0)==25
 
 @export_abi
-pub fn test_sw_valueapart_0() -> bool:
+pub fn test_sw_valuingapart_0() -> bool:
 	// Values kept in their rows: absent, inline, a pointer already, short
 	// of the threshold, or never put apart.
 	var s: FixedArray[u32, 1]=fixed_new()
@@ -556,7 +556,7 @@ pub fn test_sw_valueapart_0() -> bool:
 	return sw_value_threshold(seeded: true, set: 77)==77 and sw_value_threshold(seeded: false, set: 5)==5
 
 @export_abi
-pub fn test_sw_valueapart_1() -> bool:
+pub fn test_sw_valuingapart_1() -> bool:
 	// A value at the threshold is appended, placed, measured and summed.
 	var s: FixedArray[u32, 1]=fixed_new()
 	var r=sw_value_row()
@@ -577,7 +577,7 @@ pub fn test_sw_valueapart_1() -> bool:
 	return q.file==7 and q.offset==8192 and q.length==1024 and q.checksum==4294967295 and sw_value_bit(p: q)==128
 
 @export_abi
-pub fn test_sw_valueapart_2() -> bool:
+pub fn test_sw_valuingapart_2() -> bool:
 	// A refused append answers its refusal; a value past 4 GiB is full
 	// once appended; a sum past 32 bits asks nothing.
 	var s: FixedArray[u32, 1]=fixed_new()
@@ -605,7 +605,7 @@ pub fn test_sw_valueapart_2() -> bool:
 	return sw_value_apart(edit s: t.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 1, threshold: 1024, never: false)==SW_NONE
 
 @export_abi
-pub fn test_sw_valuechange_0() -> bool:
+pub fn test_sw_valuingchange_0() -> bool:
 	// Changes past the published key wait unless drops count at once;
 	// others take the file's spare, then move its referenced bytes.
 	var s: FixedArray[u32, 2]=fixed_new()
@@ -629,7 +629,7 @@ pub fn test_sw_valuechange_0() -> bool:
 	return sw_value_change(edit s: t.as_mut_slice(), edit r:, key: b"k", through: b"k", limited: true, file: 4, bytes: 20, valid: true, referenced: 120)==SW_NONE
 
 @export_abi
-pub fn test_sw_valuechange_1() -> bool:
+pub fn test_sw_valuingchange_1() -> bool:
 	// A file not of values, bytes below zero and past the top are damage;
 	// the edges are not.
 	var s: FixedArray[u32, 2]=fixed_new()
@@ -654,3 +654,399 @@ pub fn test_sw_valuechange_1() -> bool:
 	if not sw_tv_staged(edit s: s.as_mut_slice(), edit r:, bytes: -9223372036854775807-1): return false
 	if sw_value_change(edit s: s.as_mut_slice(), edit r:, key: b"k", through: b"k", limited: true, file: 4, bytes: -9223372036854775807-1, valid: true, referenced: 18446744073709551615)!=13: return false
 	return r.length==9223372036854775807
+
+@export_abi
+pub fn test_sw_valuingwindow_4() -> bool:
+	// Extent 1 read at its first value and both its values lent; then
+	// freed before value 0 checks extent 0.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 8]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	if not sw_tv_pairs(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var held: FixedArray[u32, 5]=fixed_new()
+	if not sw_value_hold(ext: ext.as_slice(), edit held: held.as_mut_slice()): return false
+	var s: FixedArray[u32, 2]=fixed_new()
+	var r=sw_value_row()
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 8, file: 3, offset: 8192, length: 40, tag: 1, count: 0, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 4, file: 0, offset: 0, length: 40, tag: 1, count: 0, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 4, file: 0, offset: 0, length: 0, tag: 1, count: 2, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 5, file: 0, offset: 0, length: 20, tag: 1, count: 0, state: 2, answer: 12): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=24: return false
+	if not sw_tv_ended(r:, op: 24, tag: 1, offset: 0, length: 20): return false
+	if held[0]!=0 or held[1]!=0 or held[2]!=2 or held[3]!=1 or held[4]!=1: return false
+	// The last value of extent 1, lent at 20 without a read.
+	s[0]=0
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 3, op: 4, file: 0, offset: 0, length: 0, tag: 1, count: 2, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 3, op: 5, file: 0, offset: 20, length: 20, tag: 1, count: 0, state: 2, answer: 14): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 3)!=24: return false
+	if not sw_tv_ended(r:, op: 24, tag: 1, offset: 20, length: 20): return false
+	if held[0]!=2 or held[3]!=1 or held[4]!=0 or held[2]!=2: return false
+	// Value 0: extent 1 freed first.
+	s[0]=0
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0, op: 9, file: 0, offset: 0, length: 0, tag: 1, count: 0, state: 2, answer: 0): return false
+	if held[0]!=0 or held[3]!=3 or held[1]!=0: return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=1: return false
+	return sw_tv_asked(r:, op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0)
+
+@export_abi
+pub fn test_sw_valuingwindow_5() -> bool:
+	// Refusals and short reads of extent 1, with and without the seeds.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 8]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	if not sw_tv_pairs(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var held: FixedArray[u32, 5]=fixed_new()
+	if not sw_value_hold(ext: ext.as_slice(), edit held: held.as_mut_slice()): return false
+	var s: FixedArray[u32, 2]=fixed_new()
+	var r=sw_value_row()
+	// A refused check.
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 4, answer: 1): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=22: return false
+	if not sw_tv_ended(r:, op: 22, tag: 1, offset: 0, length: 0): return false
+	// A refused read, without the retry seed.
+	s[0]=0
+	s[1]=1
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 8, file: 3, offset: 8192, length: 40, tag: 1, count: 0, state: 4, answer: 4): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=22: return false
+	if not sw_tv_ended(r:, op: 22, tag: 1, offset: 0, length: 0) or held[3]!=0: return false
+	// A short read, untrusted: extent 1 read short, freed, its value owned.
+	s[0]=0
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 8, file: 3, offset: 8192, length: 40, tag: 1, count: 0, state: 3, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 9, file: 0, offset: 0, length: 0, tag: 1, count: 0, state: 2, answer: 0): return false
+	if held[3]!=2 or held[1]!=0 or held[4]!=2: return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=25: return false
+	if not sw_tv_ended(r:, op: 25, tag: 1, offset: 0, length: 0): return false
+	// Its other value, once short, is owned at once.
+	s[0]=0
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 3)!=25: return false
+	if not sw_tv_ended(r:, op: 25, tag: 3, offset: 0, length: 0): return false
+	// Trusted: a short read counts as whole.
+	held[3]=0
+	s[0]=0
+	s[1]=33
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 8, file: 3, offset: 8192, length: 40, tag: 1, count: 0, state: 3, answer: 0): return false
+	if not sw_tv_wturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1, op: 4, file: 0, offset: 0, length: 40, tag: 1, count: 0, state: 2, answer: 0): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=4 or held[3]!=1: return false
+	// Unchecked values skip the checksum: the value is lent at once.
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=24: return false
+	return sw_tv_ended(r:, op: 24, tag: 1, offset: 0, length: 20) and held[4]==1
+
+@export_abi
+pub fn test_sw_valuingwindow_6() -> bool:
+	// Holds the reference never makes: each asks nothing or is damage.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 8]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	if not sw_tv_pairs(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var held: FixedArray[u32, 5]=fixed_new()
+	if not sw_value_hold(ext: ext.as_slice(), edit held: held.as_mut_slice()): return false
+	var s: FixedArray[u32, 2]=fixed_new()
+	var r=sw_value_row()
+	// Freed, with a value left beside it: damage 7.
+	held[2]=1
+	held[3]=3
+	held[4]=1
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=21: return false
+	if not sw_tv_ended(r:, op: 21, tag: 7, offset: 0, length: 0): return false
+	// Read, with none left.
+	held[3]=1
+	held[4]=0
+	r=sw_value_row()
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=4294967295: return false
+	// A value past its extent's end, or longer than what follows it.
+	held[4]=2
+	places[3]=41
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=4294967295: return false
+	if held[4]!=1 or held[0]!=0: return false
+	held[4]=2
+	places[3]=21
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=4294967295: return false
+	if held[4]!=1 or held[0]!=0: return false
+	// An empty value at the extent's very end is lent.
+	held[4]=2
+	places[3]=40
+	if not sw_tv_put(edit b: b.as_mut_slice(), at: 1, file: 3, offset: 8192, length: 0, sum: 12): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=4: return false
+	if not sw_tv_asked(r:, op: 4, file: 0, offset: 0, length: 0, tag: 1, count: 2): return false
+	// A hold naming an extent past the last.
+	s[0]=0
+	r=sw_value_row()
+	held[0]=3
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 1)!=4294967295: return false
+	held[0]=0
+	// One bad word at a time.
+	var three: FixedArray[u32, 3]=fixed_new()
+	if sw_tv_window(edit s: three.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=4294967295: return false
+	var nine: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<8:
+		nine[i]=ext[i]
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: nine.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=4294967295: return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice().take_mut(4), b: b.as_slice(), at: 0)!=4294967295: return false
+	if sw_value_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), pointer: b.as_slice().take(20), at: 4)!=4294967295: return false
+	places[0]=3
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=4294967295: return false
+	// A turn with the row still asked.
+	places[0]=1
+	s[0]=2
+	r=sw_value_row()
+	if not sw_io_ask(edit r:, op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=4294967295: return false
+	// Spent words of an even count.
+	var even: FixedArray[u32, 4]=fixed_new()
+	even[0]=2
+	if sw_value_spent(edit held: even.as_mut_slice())!=4294967295 or even[3]!=0: return false
+	even[0]=1
+	return sw_value_spent(edit held: even.as_mut_slice())==1 and even[1]==3 and even[0]==0
+
+@export_abi
+pub fn test_sw_valuinggather_5() -> bool:
+	// Three extents with advice: the reads name each extent's first
+	// member, and unchecked values are only counted.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 12]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	var outcomes: FixedArray[u32, 3]=fixed_new()
+	if not sw_tv_three(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit order: order.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var s: FixedArray[u32, 6]=fixed_new()
+	s[1]=9
+	var r=sw_value_row()
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 7, file: 0, offset: 0, length: 0, tag: 0, count: 3, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 2, offset: 4096, length: 30, tag: 0, count: 2, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 4, file: 0, offset: 0, length: 30, tag: 0, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 3, offset: 8192, length: 10, tag: 2, count: 1, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 4, file: 0, offset: 0, length: 10, tag: 1, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 5, offset: 0, length: 0, tag: 2, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 5, offset: 12288, length: 20, tag: 3, count: 1, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 4, file: 0, offset: 0, length: 20, tag: 2, count: 0, state: 2): return false
+	for at in 0..<4:
+		if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 4, file: 0, offset: 0, length: 0, tag: at, count: 2, state: 2): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=20: return false
+	return sw_tv_ended(r:, op: 20, tag: 0, offset: 0, length: 0) and s[3]==4
+
+@export_abi
+pub fn test_sw_valuinggather_6() -> bool:
+	// Only the unchecked seed: no advice, a short run of two read alone,
+	// a lone short read refused at its turn, and a refused read with no
+	// retry seed answers at once. Stale words are reset at the start.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 12]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	var outcomes: FixedArray[u32, 3]=fixed_new()
+	if not sw_tv_three(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit order: order.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var s: FixedArray[u32, 6]=fixed_new()
+	s[1]=1
+	s[2]=1
+	s[3]=7
+	s[4]=1
+	s[5]=1
+	var r=sw_value_row()
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0, state: 2): return false
+	if s[5]!=4 or s[4]!=0: return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 2, offset: 4096, length: 30, tag: 0, count: 2, state: 3): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2): return false
+	if outcomes[0]!=1: return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 3, offset: 8192, length: 10, tag: 2, count: 1, state: 3): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 5, offset: 0, length: 0, tag: 2, count: 0, state: 2): return false
+	if outcomes[1]!=2: return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 5, offset: 12288, length: 20, tag: 3, count: 1, state: 4): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=22: return false
+	if not sw_tv_ended(r:, op: 22, tag: 2, offset: 0, length: 0): return false
+	// The same without the refusal: value 0 read alone, then value 1 refused short.
+	s[0]=0
+	r=sw_value_row()
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 2, offset: 4096, length: 30, tag: 0, count: 2, state: 3): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 3, offset: 8192, length: 10, tag: 2, count: 1, state: 3): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 5, offset: 0, length: 0, tag: 2, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 5, offset: 12288, length: 20, tag: 3, count: 1, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 4, file: 0, offset: 0, length: 20, tag: 2, count: 0, state: 2): return false
+	// Value 0 alone, refused: its refusal, named by its position.
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 10, file: 0, offset: 0, length: 0, tag: 0, count: 1, state: 2): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=23: return false
+	if not sw_tv_ended(r:, op: 23, tag: 1, offset: 0, length: 0): return false
+	// A refused lone read.
+	s[0]=5
+	s[4]=2
+	r=sw_value_row()
+	if not sw_io_ask(edit r:, op: 10, file: 0, offset: 0, length: 0, tag: 2, count: 1): return false
+	if not sw_tv_answer(edit r:, state: 4, answer: 1): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=22: return false
+	return sw_tv_ended(r:, op: 22, tag: 2, offset: 0, length: 0)
+
+@export_abi
+pub fn test_sw_valuinggather_7() -> bool:
+	// The immediate seed refuses a lone short read at its extent; words
+	// the reference never makes ask nothing.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 12]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	var outcomes: FixedArray[u32, 3]=fixed_new()
+	if not sw_tv_three(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit order: order.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var s: FixedArray[u32, 6]=fixed_new()
+	s[1]=65
+	var r=sw_value_row()
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 2, offset: 4096, length: 30, tag: 0, count: 2, state: 3): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 1, file: 3, offset: 0, length: 0, tag: 1, count: 0, state: 2): return false
+	if not sw_tv_gturn(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice(), op: 3, file: 3, offset: 8192, length: 10, tag: 2, count: 1, state: 3): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=23: return false
+	if not sw_tv_ended(r:, op: 23, tag: 1, offset: 0, length: 0): return false
+	// Advice past the extents; an extent past the outcomes; a place past
+	// the outcomes; an unknown position; a turn with the row still asked.
+	r=sw_value_row()
+	s[0]=1
+	s[5]=4
+	if not sw_io_ask(edit r:, op: 7, file: 0, offset: 0, length: 0, tag: 0, count: 1): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=4294967295: return false
+	s[0]=2
+	s[2]=3
+	if not sw_io_ask(edit r:, op: 1, file: 0, offset: 0, length: 0, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=4294967295: return false
+	s[0]=5
+	s[4]=0
+	places[2]=4
+	places[0]=4
+	if not sw_io_ask(edit r:, op: 10, file: 0, offset: 0, length: 0, tag: 0, count: 1): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=4294967295: return false
+	s[0]=9
+	if not sw_io_ask(edit r:, op: 10, file: 0, offset: 0, length: 0, tag: 0, count: 1): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=4294967295: return false
+	s[0]=8
+	if not sw_io_ask(edit r:, op: 6, file: 0, offset: 0, length: 0, tag: 0, count: 1): return false
+	return sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())==4294967295
+
+// A row left with every field set, as a host's answered row is.
+fn sw_tv_used() -> SwIo:
+	var r=sw_value_row()
+	if not sw_io_ask(edit r:, op: 9, file: 1, offset: 5, length: 6, tag: 7, count: 3): return r
+	if not sw_tv_answer(edit r:, state: 2, answer: 9): return r
+	return r
+
+@export_abi
+pub fn test_sw_valuingapart_3() -> bool:
+	// Each end clears the row it ends.
+	var s: FixedArray[u32, 1]=fixed_new()
+	var r=sw_tv_used()
+	var p=sw_value_pointer()
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: false, pointer: true, bytes: 5000, threshold: 1024, never: false)!=28: return false
+	if not sw_tv_ended(r:, op: 28, tag: 1, offset: 0, length: 0) or r.file!=1: return false
+	r=sw_tv_used()
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 1024, threshold: 1024, never: false)!=11: return false
+	if not sw_tv_answer(edit r:, state: 4, answer: 9): return false
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 1024, threshold: 1024, never: false)!=22: return false
+	if not sw_tv_ended(r:, op: 22, tag: 0, offset: 0, length: 0): return false
+	s[0]=0
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 4294967296, threshold: 1024, never: false)!=11: return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 9): return false
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 4294967296, threshold: 1024, never: false)!=27: return false
+	if not sw_tv_ended(r:, op: 27, tag: 0, offset: 0, length: 0): return false
+	s[0]=0
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 1024, threshold: 1024, never: false)!=11: return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 9): return false
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 1024, threshold: 1024, never: false)!=5: return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 9): return false
+	if sw_value_apart(edit s: s.as_mut_slice(), edit r:, edit p:, present: true, log: true, pointer: false, bytes: 1024, threshold: 1024, never: false)!=20: return false
+	return sw_tv_ended(r:, op: 20, tag: 0, offset: 0, length: 0) and p.checksum==9
+
+@export_abi
+pub fn test_sw_valuingchange_2() -> bool:
+	// Each end clears the row it ends; a change of no bytes keeps the
+	// referenced count; an unknown position asks nothing.
+	var s: FixedArray[u32, 2]=fixed_new()
+	var r=sw_tv_used()
+	if sw_value_change(edit s: s.as_mut_slice(), edit r:, key: b"l", through: b"k", limited: true, file: 4, bytes: 5, valid: true, referenced: 0)!=20: return false
+	if not sw_tv_ended(r:, op: 20, tag: 0, offset: 0, length: 0): return false
+	r=sw_value_row()
+	if not sw_tv_staged(edit s: s.as_mut_slice(), edit r:, bytes: 0): return false
+	if sw_value_change(edit s: s.as_mut_slice(), edit r:, key: b"k", through: b"k", limited: true, file: 4, bytes: 0, valid: true, referenced: 77)!=13: return false
+	if not sw_tv_asked(r:, op: 13, file: 4, offset: 0, length: 77, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 9): return false
+	if sw_value_change(edit s: s.as_mut_slice(), edit r:, key: b"k", through: b"k", limited: true, file: 4, bytes: 0, valid: true, referenced: 77)!=20: return false
+	if not sw_tv_ended(r:, op: 20, tag: 0, offset: 0, length: 0): return false
+	s[0]=3
+	if not sw_io_ask(edit r:, op: 13, file: 4, offset: 0, length: 0, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	return sw_value_change(edit s: s.as_mut_slice(), edit r:, key: b"k", through: b"k", limited: true, file: 4, bytes: 0, valid: true, referenced: 77)==SW_NONE
+
+@export_abi
+pub fn test_sw_valuingwindow_7() -> bool:
+	// A value with no extent, met after an extent is spent: the extent
+	// is freed, then the value is owned. Without the free's answer the
+	// turn asks nothing. Positions past the last ask nothing.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 8]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	if not sw_tv_pairs(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	places[0]=0
+	var held: FixedArray[u32, 5]=fixed_new()
+	if not sw_value_hold(ext: ext.as_slice(), edit held: held.as_mut_slice()): return false
+	held[0]=2
+	held[3]=1
+	held[4]=0
+	var s: FixedArray[u32, 2]=fixed_new()
+	var r=sw_value_row()
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=9: return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=4294967295: return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=25: return false
+	if not sw_tv_ended(r:, op: 25, tag: 0, offset: 0, length: 0): return false
+	// A spent extent, then a value of a short extent: freed, then owned.
+	held[0]=2
+	held[1]=2
+	places[0]=1
+	s[0]=0
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=9: return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=4294967295: return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)!=25: return false
+	// Past the last step.
+	s[0]=8
+	if not sw_io_ask(edit r:, op: 5, file: 0, offset: 0, length: 0, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 12): return false
+	held[1]=1
+	held[2]=2
+	return sw_tv_window(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), places: places.as_slice(), edit held: held.as_mut_slice(), b: b.as_slice(), at: 0)==4294967295
+
+@export_abi
+pub fn test_sw_valuinggather_8() -> bool:
+	// A turn after a free row asks nothing.
+	var b: FixedArray[u8, 80]=fixed_new()
+	var ext: FixedArray[u64, 8]=fixed_new()
+	var order: FixedArray[u32, 3]=fixed_new()
+	var places: FixedArray[u64, 8]=fixed_new()
+	var outcomes: FixedArray[u32, 2]=fixed_new()
+	if not sw_tv_four(edit b: b.as_mut_slice(), edit ext: ext.as_mut_slice(), edit order: order.as_mut_slice(), edit places: places.as_mut_slice()): return false
+	var s: FixedArray[u32, 6]=fixed_new()
+	var r=sw_value_row()
+	for at in 1..<9:
+		s[0]=at
+		if sw_tv_gather(edit s: s.as_mut_slice(), edit r:, ext: ext.as_slice(), order: order.as_slice(), places: places.as_slice(), edit outcomes: outcomes.as_mut_slice(), b: b.as_slice())!=4294967295: return false
+		if r.state!=0 or r.op!=0: return false
+	return true
+
+@export_abi
+pub fn test_sw_valuingget_5() -> bool:
+	// A get past its last position asks nothing.
+	var b: FixedArray[u8, 20]=fixed_new()
+	if not sw_tv_put(edit b: b.as_mut_slice(), at: 0, file: 2, offset: 4096, length: 20, sum: 77): return false
+	var s: FixedArray[u32, 2]=fixed_new()
+	var r=sw_value_row()
+	s[0]=6
+	if not sw_io_ask(edit r:, op: 5, file: 2, offset: 0, length: 20, tag: 0, count: 1): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 77): return false
+	return sw_value_get(edit s: s.as_mut_slice(), edit r:, pointer: b.as_slice(), listed: true, end: 8192)==4294967295

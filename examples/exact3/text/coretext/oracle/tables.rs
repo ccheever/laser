@@ -168,6 +168,20 @@ fn tables() -> Vec<(u32, Vec<u8>)> {
             l.push((tag,layout(context+1,&[2,14,20,20,20,1,offset,1,1,45,1,45,1,1,0])));
         }
     }
+    // A1. Version 0 accepts flags in the low byte only.
+    for cov in [0, 1, 255, 256, 257, 512] {
+        l.push((1, words(&[0, 1, 0, 14, cov, 0, 0, 0, 0])));
+    }
+    // A2. Even coverage beyond the last pair set must be well formed.
+    for (first, last) in [(50, 40), (41, 40), (40, 40), (39, 40), (0, 65535)] {
+        l.push((2, layout(2, &[1, 10, 0, 0, 0, 2, 1, first, last, 0])));
+    }
+    // A4. The first row is the only row. A nonzero class-zero
+    // adjustment is unsafe, even with no explicit class memberships.
+    for adjustment in [0, 1, 65535] {
+        l.push((2, layout(2, &[2, 18, 1, 0, 24, 32, 1, 1, adjustment,
+                                1, 1, 45, 1, 45, 1, 0, 1, 3, 1, 0])));
+    }
     l
 }
 
@@ -193,7 +207,10 @@ fn check(tag: u32, d: &[u8], a: &mut [u64], mut record: Option<&mut Vec<u8>>, fu
         assert!(ok, "rejected {tag} {d:?}");
         assert_eq!(a[6144], flags as u64, "{tag} {d:?}");
         if !full && record.is_none() {
-            for gid in [0, 3, 45, 65535, d.last().copied().unwrap_or(0) as u16] {
+            // Check every glyph-sized field in generated inputs, including
+            // both endpoints of each range and both sides of every pair.
+            let fields = d.chunks_exact(2).map(|w| u16::from_be_bytes([w[0],w[1]]));
+            for gid in [0, 3, 45, 65535, d.last().copied().unwrap_or(0) as u16].into_iter().chain(fields) {
                 for (bank, value) in [
                     (0,Some(touched.contains(gid))),
                     (2,barrier_unsafe.as_ref().map(|set| set.contains(gid))),
@@ -268,7 +285,9 @@ fn cmap(d: &[u8], cp: u32, v: Option<&mut Vec<u8>>) {
         v.extend(d);
     }
 }
+include!("wide.rs");
 fn main() {
+    table_limits();
     let mut a = vec![0; 6147];
     let mut v = vec![];
     let rows = tables();
@@ -318,6 +337,24 @@ fn main() {
             cmap(&d,cp,Some(&mut cv));
             cases+=1;
         }
+    }
+    // A6. At U+001F the audit group wraps to glyph 4. Cover
+    // max, zero, one, and both glyph-width boundaries as well.
+    for gid in [0xffffffe0u32, 0xffffffe1, 0xffffffe2, 0xffffffe5, 65504, 65505] {
+        let d = words(&[0, 1, 0, 4, 0, 12, 12, 0, 0, 0, 0, 0, 0, 1,
+                        0, 0, 65535, 65535, (gid >> 16) as u16, gid as u16]);
+        for cp in [31, 32, 33] {
+            cmap(&d, cp, Some(&mut cv));
+            cases += 1;
+        }
+    }
+    // A8. idRangeOffset points immediately beyond the record.
+    // Check a missing word, one byte, then a full glyph at each extreme.
+    for suffix in [&[][..], &[255], &[0,0], &[0,1], &[255,255]] {
+        let mut d = words(&[0, 1, 0, 4, 0, 12, 4, 26, 0, 2, 0, 0, 0, 32, 0, 32, 2, 2]);
+        d.extend_from_slice(suffix);
+        cmap(&d, 32, Some(&mut cv));
+        cases += 1;
     }
     fs::write("cmap.bin", cv).unwrap();
     println!("table_vectors {} cmap_vectors {}", rows.len(), cases);
@@ -390,4 +427,40 @@ fn main() {
         generated += 1;
     }
     println!("generated_kern {generated} generated_gpos {generated} generated_gsub {generated} generated_cmap {generated}");
+
+    // Independently draw fields in well-framed subtables. Keep ranges
+    // short so the walk of an accepted range has a fixed upper bound.
+    let mut structured = 0;
+    for i in 0..1_000_000 {
+        let x = next() as u16;
+        let y = next() as u16;
+        let cov = [0,1,255,256,257,512][i % 6];
+        let kern = words(&[0,1,0,20,cov,1,0,0,0,x,y,next() as u16]);
+        check(1,&kern,&mut a,None,false);
+        let first = x.min(65519);
+        let end = first + (y & 15);
+        let (lo,hi) = if i & 1 == 0 { (first,end) } else { (end,first) };
+        let pos = if i % 4 < 2 {
+            layout(2,&[1,10,0,0,0,2,1,lo,hi,0])
+        } else {
+            let adjustment = if i % 4 == 2 { 0 } else { next() as u16 };
+            layout(2,&[2,18,1,0,24,32,1,1,adjustment,1,1,x,1,x,1,0,1,y,1,0])
+        };
+        check(2,&pos,&mut a,None,false);
+        let sub = layout(5,&[3,1,0,8,2,1,lo,hi,0]);
+        check(4,&sub,&mut a,None,false);
+
+        // Probe inside each group, including sums on both sides of
+        // u32 overflow and the 16-bit glyph boundary.
+        let start = if i % 2 == 0 { 0 } else { next() as u32 % 0x100000 };
+        let cp = start + u32::from(y);
+        let glyph = [0,1,65535,65536,u32::MAX,u32::from(x)][i % 6];
+        let mut map = words(&[0,1,0,4,0,12,12,0,0,28,0,0,0,1]);
+        for field in [start, cp, glyph.wrapping_sub(cp-start)] {
+            map.extend(field.to_be_bytes());
+        }
+        cmap(&map,cp,None);
+        structured += 1;
+    }
+    println!("structured_kern {structured} structured_gpos {structured} structured_gsub {structured} structured_cmap {structured}");
 }

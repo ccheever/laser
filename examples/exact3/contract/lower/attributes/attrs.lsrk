@@ -1,3 +1,7 @@
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
+from "messages.lsrk" import ClMessage, cl_messages_add, cl_messages_find, cl_messages_write
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_infer, cl_occ_clear
+
 @export_abi
 pub fn cl_check_layout_pan(a: Slice[u8], edit dst: Slice[u8]) -> u64:
   if not cl_tags_valid(a): return CL_TAGS_BAD
@@ -204,7 +208,8 @@ pub fn cl_attrs_geometry(parts: Slice[u8],edit shape: Slice[u8],edit pair: Slice
     if words==1:
       if not cl_same(a:word,b:b"round"): return 0
     else:
-      if words>2 or used>=2: return 0
+      // Only positions 0 and 2 can consume a splice.
+      if words>2: return 0
       if not cl_attributes_pixel(word:,part:source[used],edit result:candidate.as_mut_slice().tail_mut(words)): return 0
       if candidate[words+1]!=0:
         if words==2 and negative[used]!=0: return 0
@@ -328,3 +333,58 @@ pub fn cl_attrs_bind_transfer(queue,schema,codes: Slice[u32],written: bool,edit 
   for i in 0..<count:
     if not cl_bind_read(batch:,cells:,generation:1,index:i,edit row:rows.tail_mut(5*i)): return CL_NONE
   return count
+
+// Borrowed catalogue entries have static storage in the caller. A
+// nonzero answer names the selected descriptor plus one.
+@export_abi
+pub fn cl_attrs_target(name,text: Slice[u8],nodes: Slice[u32]) -> u32:
+  facets fuel
+  let selected=cl_tags_attr_valued(name:,text:,nodes:)
+  if selected==CL_NONE: return 0
+  return selected+1
+
+// A compiled expression can supply several styles. Preserve all IDs
+// in schema order and keep the original written bit on each Plan row.
+@export_abi
+pub fn cl_attrs_publish(kind: u32,ids: Slice[u32],offset,length: u32,written: bool,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if kind>1 or ids.len>rows.len/5: return CL_NONE
+  var batch=cl_bind_begin(generation:1)
+  var cells: Arena[u64]=arena_new(0)
+  for i in 0..<ids.len:
+    if ids[i]>65535: return CL_NONE
+    if not cl_bind_push(edit batch:,edit cells:,generation:1,kind:,id:ids[i],offset:,length:,written:,limit:CL_NONE): return CL_NONE
+  for i in 0..<batch.count:
+    if not cl_bind_read(batch:,cells:,generation:1,index:i,edit row:rows.tail_mut(5*i)): return CL_NONE
+  return batch.count
+
+// The adapter lends the original Span, including its private expression
+// extent. Return its handle along with the foundation diagnostic words.
+@export_abi
+pub fn cl_attrs_message(input: Slice[u8],origin: u32,span: Slice[u32],edit words: Slice[u32],edit bytes: Slice[u8]) -> u32:
+  facets fuel
+  if origin==CL_NONE: return CL_NONE
+  var split: u32=0
+  while split<input.len and input[split]!=0: split+=1
+  if split==0 or split==input.len: return CL_NONE
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  let index=cl_messages_add(edit rows:messages,edit data:,generation:1,origin:,span:,id:input.take(split),message:input.tail(split+1))
+  // A refused add rolls back both arenas. Find then returns CL_NONE.
+  if not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:): return CL_NONE
+  return cl_messages_find(rows:messages,generation:1,index:)
+
+// Positional, ARIA and ordinary property compilation use different
+// conversions. A failed inference must never be treated as Unknown.
+@export_abi
+pub fn cl_attrs_conversion(aria,text,key: bool,ty: u32) -> u32:
+  facets fuel
+  if ty>12 and ty!=CL_NONE: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  let id=cl_occ_add(edit rows:visits,generation:1,node:0,parent:CL_NONE,scope:0)
+  if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:,type_id:ty): return CL_NONE
+  let answer=visits.at(id)
+  if not cl_occ_clear(edit rows:visits,edit memo:) or answer.inference!=2: return CL_NONE
+  let tag=answer.inferred_type
+  return as_u32((aria and tag==5) or ((text or key) and tag==3))

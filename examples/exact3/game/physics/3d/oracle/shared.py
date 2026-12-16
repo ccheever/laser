@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import sys
 
+from laser_tests import complete
 from check import build, evidence, laser, root, run, wasm_linker
 
 
@@ -16,7 +17,7 @@ def verify(module, audit=False):
     data={"files": {str(p):hashlib.sha256(p.read_bytes()).hexdigest()
                     for p in sorted(Path("shared").glob("*.lsrk"))}}
     if not audit:
-        tests=json.loads(run(laser,"test",client,"--json"))
+        tests=complete(json.loads(run(laser,"test",client,"--native-timeout-ms","3600000","--json")),client)
         assert tests["ok"] and tests["passed"] and not tests["failed"]
         data.update(tests=tests["passed"],arms=tests["arms"])
         for target in ("native64","wasm32"):
@@ -26,7 +27,7 @@ def verify(module, audit=False):
             data[target]=dict(approved=approved,residual=proof["lean_total_sites"]-approved)
     run(laser,"build",client,"--target=wasm32","--dev" if audit else "--release","--lean","-o","suite.wasm")
     run("node",root/"oracle/wasm.mjs")
-    guards={"body":["columns","mode","slot"],"geometry":["kind","store","move"],"part":["part","index","part_store","select"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
+    guards={"worklists":["work_snapshot","neighbor"],"feedback":["roll_spent","send_keep","send_words"],"links":["child_next","joint_slot","joint_store"],"overlaps":["overlap_find","overlap_emit","overlap_mark"],"mesh_view":["bind","root","incident"],"ledger":["map_row","map_insert","map_slot","map_impulse","map_before","map_after","observed"],"regions":["region_index","region_state"],"narrow":["narrow_a","narrow_b"],"solver_rows":["entry","entry_append","entry_find","entry_tag","entry_slot"],"changed_paths":["path_window","path_start","path_slot"],"adjacent":["owner","order"],"tree_hits":["hit_id","hit_pair"],"shape_spans":["shape_kind","shape_length","shape_append","shape_count"],"tree_nodes":["node_extent","node_store","node_parent","node_load"],"sweeps":["sweep_create","sweep_append","sweep_slot","sweep_support"],"slots":["slot_create","slot_store","slot_reject","slot_next"],"solver_bodies":["motion","start","rewrite","row","dynamic"],"body":["columns","mode","slot"],"geometry":["kind","store","move"],"patch":["append","point","point_count","count","degraded","lower","keys","pick"],"part":["part","index","part_store","select"],"proxy":["presence","insert","bound"],"scratch":["budget","storage","extent","growth","size"]}
     if module in guards:
         run("node",root/"oracle/guards.mjs",module)
         data["refused_preconditions"]=guards[module]

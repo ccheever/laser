@@ -1,0 +1,118 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_life, gc_box_fill, gc_box_clone, gc_box_clear
+from "equality.lsrk" import GcLookRule, gc_look_rule, gc_look_same
+
+// The registered Compared and Allocated Looks have different equality
+// operations. A caught comparison is a sticky interruption. A successful
+// sibling declaration cannot publish past it.
+pub record GcFramesPicture:
+	serial: u32
+	place: u32
+	count: u32
+	value: u32
+	sibling: u32
+	deadline: u64
+	breaks: u32
+	pending: u32
+	interrupted: bool
+
+pub fn gc_frames_compared(old, fresh: u32, interrupt: bool) -> u32:
+	var rule=gc_look_rule(kind: 2, armed: false)
+	var bits=as_u64(fresh)
+	if interrupt: bits+=4294967296
+	let before=GcLookBuffer(look: 1, value: as_u64(old), claims: 1, generation: 1, next: 0)
+	let after=GcLookBuffer(look: 1, value: bits, claims: 1, generation: 1, next: 0)
+	let same=gc_look_same(edit rule:, before:, after:)
+	if same==2: return 2
+	return 1-same
+
+pub fn gc_frames_show(edit image: GcFramesPicture, route, value: u32, interrupt, clear_abort: bool) -> bool:
+	if route>=4: return false
+	var next=image
+	next.interrupted=false
+	if image.serial==0: next.count+=1
+	next.deadline=as_u64(value)+10
+	// Entity, instance on entity, always, and global instance.
+	var place: u32=0
+	if route==1: place=1
+	if route==3: place=2
+	if image.serial==0: next.count+=1
+	next.place=place
+	let result=gc_frames_compared(old: image.value, fresh: value, interrupt:)
+	if result==2: next.interrupted=true
+	if result==1: next.value=value
+	if image.serial==0: next.count+=1
+	let sibling=gc_frames_compared(old: image.sibling, fresh: 7, interrupt: false)
+	if sibling==1: next.sibling=7
+	if next.interrupted and not clear_abort:
+		image.interrupted=true
+		return false
+	next.serial+=1
+	next.breaks=image.pending
+	next.pending=0
+	image=next
+	return true
+
+pub record GcFramesAllocation:
+	token: u64
+	staged: GcLookBox
+	published: GcLookBox
+	life: GcLookLife
+	events: u32
+	first: u64
+	second: u64
+
+pub fn gc_frames_candidate(edit pool: GcLookPool, edit buffers: Arena[GcLookBuffer], value: u64, armed: bool) -> GcFramesAllocation:
+	facets fuel
+	requires buffers.len<=pool.limit
+	var staged=gc_box_empty(2)
+	var life=gc_box_life(3)
+	life.armed=armed
+	let ok=gc_box_fill(edit pool:, edit rows: buffers, edit box: staged, value:)
+	return GcFramesAllocation(token: staged.token, staged:, published: gc_box_empty(2), life:, events: 0, first: 0, second: 0)
+
+pub fn gc_frames_allocate(edit pool: GcLookPool, edit buffers: Arena[GcLookBuffer], edit rows: Arena[GcFramesAllocation], n: u32) -> bool:
+	facets fuel
+	requires buffers.len<=pool.limit
+	for i in 0..<n:
+		var row=gc_frames_candidate(edit pool:, edit buffers:, value: as_u64(i), armed: i==0)
+		if row.token==0: return false
+		var copy=row.published
+		var life=row.life
+		if gc_box_clone(edit life:, edit rows: buffers, source: row.staged, edit dst: copy)!=1: return false
+		row.published=copy
+		row.life=life
+		if not rows.push(row): return false
+	return true
+
+pub fn gc_frames_drop_copy(edit pool: GcLookPool, edit buffers: Arena[GcLookBuffer], edit drops: Arena[u64], edit row: GcFramesAllocation, staged: bool) -> bool:
+	facets fuel
+	requires buffers.len<=pool.limit
+	var box=row.published
+	if staged: box=row.staged
+	var life=row.life
+	let start=drops.len
+	let code=gc_box_clear(edit life:, edit pool:, edit rows: buffers, edit box:, edit trace: drops)
+	if staged:
+		row.staged=box
+	else:
+		row.published=box
+	row.life=life
+	if drops.len>start:
+		if row.events==0:
+			row.first=drops.at(start)
+		else:
+			row.second=drops.at(start)
+		row.events+=1
+	return code==1
+
+pub fn gc_frames_restage(edit pool: GcLookPool, edit buffers: Arena[GcLookBuffer], edit drops: Arena[u64], prior: GcFramesAllocation, edit candidate: GcFramesAllocation) -> bool:
+	facets fuel
+	requires buffers.len<=pool.limit
+	if prior.published.token==0: return false
+	let before=gc_buffer_find(edit rows: buffers, token: prior.published.token)
+	let after=gc_buffer_find(edit rows: buffers, token: candidate.staged.token)
+	var rule=gc_look_rule(kind: 3, armed: false)
+	let same=gc_look_same(edit rule:, before:, after:)
+	let ok=gc_frames_drop_copy(edit pool:, edit buffers:, edit drops:, edit row: candidate, staged: true)
+	return ok and same==1

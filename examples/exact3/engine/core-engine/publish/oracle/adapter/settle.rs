@@ -9,7 +9,7 @@
         #[cfg(not(exact_native))]
         let facts=(false,false,false);
         #[cfg(not(exact_core_no_std))]
-        let matches=self.window.in_flight_host_commands.as_ref().is_some_and(|(ack,_)| *ack==shown);
+        let matches=self.window.resolved_host_commands.matches(shown);
         #[cfg(exact_core_no_std)]
         let matches=false;
         #[cfg(exact_native)]
@@ -26,7 +26,7 @@
         #[cfg(all(exact_native,not(exact_core_no_std)))]
         if effects&4!=0 {self.clear_dialog_flight(shown);}
         #[cfg(not(exact_core_no_std))]
-        if effects&8!=0 {self.window.in_flight_host_commands=None;}
+        if effects&8!=0 {self.window.resolved_host_commands.take(Some(shown),true);}
         #[cfg(exact_native)]
         {self.view.held.0=held[0];}
         self.session.as_ref().unwrap().core().table_work().count(|c| c.acknowledgement_visits+=held[2]);

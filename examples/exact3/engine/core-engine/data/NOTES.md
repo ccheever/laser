@@ -29,3 +29,38 @@ the deferred and live lists in K. The remaining typed transaction and
 journal calls need the core-plan data provider. The two message loans
 in the scratch window replace the previous Rust free list and string
 pool.
+
+### Shared interfaces at 03cc742837
+
+The data adapter uses the shared conditional map for both image
+constructors. Keep the two Default::default() initializations. The K
+descriptor and its typed backing loan belong to a single image. The
+services selector covers all 12 operations in both DataPath impls.
+Only data and select are observable in ce_request_data. Please expose
+a stable read of the engine's CeEngineServices row at the adapter ABI
+when the shell persists it, so each call can reuse the same descriptor.
+
+Clock and replay calls use the state ce_record conversion and the shared
+journal store. The suffix starts after the previously retained turns.
+The engine owner still needs a persistent CeTurnStore, matching handle
+loan and typed API Turn store shared by all writers, including forget
+and contiguous borrowing. A slice-based append and take for conditional
+rows would also avoid copying the live prefix into a local arena.
+
+The data installer now provides host request, completion and publication.
+The combined installer in oracle/adapter/landed.py independently replaces
+the tail of update_host_facts. Remove that replacement when adopting the
+data installer. Until then the installer keeps the original insertion
+point for that driver. The independent data check exercises the data
+implementation. Both paths use the shared CeFactsUpdate protocol.
+
+Still required from core-plan are typed HostFacts candidate loans, the
+session update result, due head and transaction, answer delivery, the
+kept image and key operations, plan values and codecs. The closure
+environment and external clock remain with the host. A general callback
+ABI is no longer required to select the host request.
+
+The full lead assembler currently reports CeProjection in both
+types.lsrk (record) and snapshot/mount.lsrk (owner). Please give the
+snapshot owner its own name or stage its separate owner artifact. The
+unmodified data and state dependency graph assembles and checks.

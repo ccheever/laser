@@ -78,7 +78,7 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
+    assert mode in ('check','differential','build','bench','provider-bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
     if mode=='frames':
         from frames import verify
         return verify(run,evidence)
@@ -102,6 +102,9 @@ def main():
     if mode=="proof-bits":
         from proof_bits import verify
         return verify(run,evidence)
+    if mode=="provider-bench":
+        from provider_bench import measure
+        return measure(evidence)
     if mode=="constant-bench":
         from constant_bench import measure
         return measure(run,evidence)
@@ -192,6 +195,12 @@ def main():
         ('nodes>=48','nodes>48'),('field.arg0!=1','field.arg0!=2'),('if routes[i]==name','if routes[i]!=name'),
         ('remove persist from','remove bad from'),('result== -7','result== -6'),('marks.at(id)!=0','marks.at(id)==0'),
         ('let zero=(bits&0x7fffffffffffffff)==0','let zero=bits==0'),
+        ('if x>CE_INF: return a','if x>CE_INF: return CE_NAN'),
+        ('if y>CE_INF: return b','if y>CE_INF: return CE_NAN'),
+        ('return a|quiet','return a'),('return b|quiet','return b'),
+        ('if key==128: break','if key==128: return -2'),
+        ('target=row.target','target=0xffffffffffffffff'),
+        ('return wide+2','return wide'),
         ('count-ready-1','count-ready-0'),('if depth>=64: return 0','if depth>=63: return 0'),
         ('if status==106 and id<slots','if status==105 and id<slots'),
         ('if status==107 and id<plan','if status==105 and id<plan'),
