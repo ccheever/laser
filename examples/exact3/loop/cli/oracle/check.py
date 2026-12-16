@@ -111,6 +111,9 @@ def main(mode):
         pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else env['EXACT3_PIN']
         evidence=dict(exact3=pin,laser=env['K_PIN'],host=platform.platform(),
                       rustc=run(['rustc','--version']).strip(),rung1=build(folder))
+        if mode=='bench':
+            from bench import bench
+            return bench(run,folder,tree)
         fresh=capture()
         if mode=='record': vec.write_text('\n'.join(fresh)+'\n')
         assert fresh==vec.read_text().splitlines()
