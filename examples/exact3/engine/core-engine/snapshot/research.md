@@ -449,3 +449,22 @@ The property row projection still takes a caller-supplied snapshot.
 Both probes in repro/ failed with LSR0102 at line 4193. The new
 core-eval request 169 defers route projection until requested. The
 engine still needs a live provider to construct the reply.
+
+### Final stock comparison
+
+Integration 6af607bf61 left the inputs unchanged. The generated
+comparison exercised one million cases per entry. The run included
+636,097 valid keys, 541,214 decoded values, 386,369 lowered programs
+and 171,652 primary-key finds. The 13 native projection cases rejected
+ten changed results or omissions. A refused second pair insert
+prevented publication. Replacing the refusal with success failed its
+test. The native comparison matched 1,637 observations and rejected
+seven changes plus all 15 correct-answer bypasses.
+
+The dependent passed seven cases. The engine library passed 94,
+including both snapshot tests, with four ignored. Full and stock
+contract builds both failed on the missing clipboard field. The
+remaining 19 engine targets passed 156 with four failures and two
+ignored. The stock oracle passed ten with the same four failures.
+Lake was unavailable for the reference build. The evidence preserves
+all four failing Cargo exits and both comparison and suite results.

@@ -92,6 +92,18 @@ export failed its storage ledger assertion. [Research notes](research.md)
 separate that failure from the module diagnostic. Core-eval request
 169 still needs a live route table. Both partial rows remain partial.
 
+### Final run with compiler 3214567e and integration 6af607bf61
+
+The [evidence](evidence.json) records a successful comparison with
+stock and a failed engine suite. The dependent passed all seven tests.
+The engine library passed 94 with four ignored, including passes for
+both snapshot tests. The full gate and stock contract each failed to
+compile the same Links initializer missing clipboard. The remaining
+19 engine targets had 156 passes, two ignored and four failures.
+Stock oracle had ten passes and the same four failures because Lake
+could not be started. Rung 3 remains unclaimed. The final merged
+inputs match the K, vector, Rust source and mutation hashes.
+
 ## Round one archive
 
 The reviewer found six surviving changes and three expensive input
