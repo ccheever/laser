@@ -240,3 +240,30 @@ that sweep and discarded the counts. The fixed Wasm check now also
 checks a visit bound on these small graphs. The original source is
 restored before the generated stage. Both stalled edits fail
 test_cli_perm_2 under this check.
+
+[observed] Two earlier clean runs differed by one CPU-time assertion
+each. See oracle/audit-attempts.json for the different test names
+and measurements. The original schedule overlapped differential
+work with stock and then ran the adapter. The current schedule runs
+both suites after all the differential work. This removes one source
+of uneven load. It cannot remove other users' CPU activity or prove
+that contention caused either result. The gate still fails for a
+single new or missing failure.
+
+[observed] The first sequential run still differed on the 10 ms
+assertion. The unchanged adapted binary failed that case three times
+and passed five times in isolation. Its test body builds contract_lower
+rows and runs exact_forma and contract_lower directly. It does not call
+the package helpers. I therefore ran both arms with the same two
+physical cores available and recorded the Linux CPU mask. That mask
+is a measurement condition on this host. It is not in check.sh.
+
+[observed] The controlled full run finished in 796 seconds from a
+clean Linux checkout at 078439e9a0. Contract had 2,274 passes, 117
+failures and four ignored per arm, and both dependent runs passed
+19 cases. Every named outcome agreed. The check compared 577 Rust
+records, 100,000 extra predicates, 806 boundary cases and a million
+rounds for 40 measured operations. All 764 fixed K cases passed on
+all four targets. The mutation ledger covers 288 edits, 276 refused
+and 12 reviewed as equivalent. None of the four original runtime
+failures in packages.rs was resolved.

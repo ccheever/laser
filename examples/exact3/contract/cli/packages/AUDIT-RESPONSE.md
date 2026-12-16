@@ -13,10 +13,22 @@ were Wasm, the mutation sweep and the integrated suites. The Linux
 check uses the environment's Laser, rustc, Cargo and Rust tree. The
 first clean rerun reached all four Wasm groups. I stopped its first
 permissions sweep because two edits caused infinite loops. No result
-from that interrupted sweep is retained. The final gate compares
+from that interrupted sweep is retained. The first three comparisons
+also had differing CPU-budget test outcomes outside this group.
+[Earlier attempts](oracle/audit-attempts.json) retain the names and
+timing output. The default check now finishes differential work
+before starting either Cargo arm. The isolated timing probe produced
+both outcomes on one unchanged executable. The controlled Linux run
+used the same two CPUs for both suites. The final gate compares
 every named stock and adapted outcome and requires a complete trace
 of the 16 packages.rs cases. Matched stock failures still preclude
 rung 3.
+
+The controlled run from a clean Linux checkout at 078439e9a0 took
+13 minutes 16 seconds and exited 0 with no failed steps. Both arms
+had 2,274 passes, 117 failures and four ignored in Contract. All 19
+dependent tests passed in each. The 764 K tests also passed without
+a Rust checkout on native, ASan/UBSan, Pilot and Wasm.
 
 ## G2. Replay and generated checks
 
