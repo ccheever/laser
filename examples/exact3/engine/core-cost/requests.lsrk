@@ -51,3 +51,15 @@ pub record CCHeld:
 	start: u32
 	end: u32
 	slot: u32
+
+pub record CCCapture:
+	active: u32
+	instructions: u64
+
+pub record CCRoot:
+	present: u32
+	slot: u32
+	generation: u32
+	width: i32
+	height: i32
+	widened: i32

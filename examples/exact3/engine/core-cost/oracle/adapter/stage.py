@@ -22,7 +22,8 @@ save('judge','use crate::drive::Op;\n'+j[j.index("pub const DECODE"):j.index("im
 c=read('calibrate')
 c=c.replace("if reads[i].input > bound_gross {","if crate::k::cc_calibrate(reads[0].input,envelopes[0],reads[i].input,envelopes[i]).unwrap()!=0 {")
 c=c.replace("let why = law(growth, bound, None).err()?;","if crate::k::cc_layout(insns[0],insns[SIZES.iter().position(|&n|n==b).unwrap()]).unwrap()==0{return None;} let why = law(growth,bound,None).unwrap_err();")
-c=c.replace("c.set(0)","c.set(crate::k::cc_capture(0,false,0,0).unwrap())").replace("c.get() + cost.instructions","crate::k::cc_capture_mode(cfg!(debug_assertions),1,true,c.get(),cost.instructions).unwrap()").replace("space.width + 64","crate::k::cc_dirty_mode(cfg!(debug_assertions),DIRTY_ALL,active,true,space.width).unwrap()")
+c=block(c,'thread_local! {','/// Run `f`',frag('capture'))
+c=c.replace('LAYOUT_INSNS.with(|c| c.set(c.get() + cost.instructions));','capture(1,cost.instructions);')
 save('calibrate',c)
 save("classes",read("classes").replace("grid::coordinate(core.into(), reference.into())","[Class::Equal,Class::Unit,Class::Differs][crate::k::cc_grid(core.into(),reference.into()).unwrap() as usize]"))
 save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
@@ -157,9 +158,15 @@ c=block(read('classes'),'let mut origin =','let mut out = vec![];', 'let origin=
 c=c.replace('for item in &tables.items {','for (i,item) in tables.items.iter().enumerate() {').replace('origin[&node]','(origin[2*i],origin[2*i+1])')
 save('classes',c)
 c=read('calibrate')
-c=c.replace('if DIRTY_ALL {','if crate::k::cc_instrument(0,DIRTY_ALL,false,root_space.is_some(),false,0).unwrap()==1 {',1)
-c=c.replace('if DIRTY_ALL {','if crate::k::cc_instrument(1,DIRTY_ALL,false,true,false,0).unwrap()==1 {')
-c=c.replace('if DIRTY_ALL && active {','if crate::k::cc_instrument(2,DIRTY_ALL,active,self.root.is_some(),false,0).unwrap()==2 {')
+c=c.replace('root: Option<(SlotId, Constraints)>','root: [crate::k::CCRoot;1]').replace('root: None','root: Default::default()')
+c=block(c,'        if DIRTY_ALL {','        self.inner.mount','''        let space=root_space.unwrap_or_default();
+        crate::k::cc_root(0,DIRTY_ALL,false,root_space.is_some(),cfg!(debug_assertions),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
+c=block(c,'        if DIRTY_ALL {','        self.inner.constrain_root','''        crate::k::cc_root(1,DIRTY_ALL,false,true,cfg!(debug_assertions),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
+c=block(c,'        let active = LAYOUT_ACTIVE','        let inner = self.inner.flush','''        let active=capture(3,0)!=0;
+        if crate::k::cc_root(2,DIRTY_ALL,active,false,cfg!(debug_assertions),0,0,0,0,&mut self.root).unwrap()==2 {
+            let r=self.root[0];
+            let _=self.inner.constrain_root(SlotId{slot:r.slot,generation:r.generation},Constraints::new(r.widened,r.height));
+        }''')
 c=c.replace('if !self.active {','if crate::k::cc_instrument(3,false,self.active,false,cfg!(target_os="macos"),0).unwrap()==0 {')
 c=c.replace('for iter in 0..9 {','for iter in (0u32..).take_while(|&i|crate::k::cc_instrument(4,false,false,false,true,i).unwrap()==4) {')
 save('calibrate',c)
