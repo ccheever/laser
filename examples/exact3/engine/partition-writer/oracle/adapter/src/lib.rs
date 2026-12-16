@@ -20,7 +20,7 @@ use bindings::ffi;
 
 use exact_collection::{Engine, PreparedOpen};
 pub use exact_collection::{OriginLinks, ProjectedOrigin};
-use exact_collection_api::origin::{check_catalog, StoreWhy};
+use exact_collection_api::origin::{StoreWhy, check_catalog};
 use exact_collection_api::{CollectionId, Descriptor, SourceId};
 use exact_collection_door::{
     CollectionOp, CollectionReply, CollectionWork, EditDelivery, EditReply, OriginPort,
@@ -561,12 +561,12 @@ impl<'a, D: StoreDirectory, C> Writer<'a, D, C> {
                 23 => {
                     break CollectionReply::Replaced(Err(ReplaceRefusal::Store(
                         exact_collection_api::Refusal::WrongPage,
-                    )))
+                    )));
                 }
                 24 => {
                     break CollectionReply::Replaced(Err(ReplaceRefusal::Store(
                         exact_collection_api::Refusal::Exhausted,
-                    )))
+                    )));
                 }
                 25 => break refused(&op, OriginRefusal::Store(StoreWhy::RetryWhenAvailable)),
                 26 => break refused(&op, OriginRefusal::Store(StoreWhy::ReopenStore)),
@@ -854,7 +854,18 @@ fn failure(why: &exact_collection_api::Refusal) -> u32 {
     }
 }
 fn same(a: &str, b: &str) -> bool {
-    ffi::pw_same(a.as_bytes(), b.as_bytes()).unwrap_or(false)
+    let (mut a, mut b) = (a.as_bytes(), b.as_bytes());
+    loop {
+        let (x, xs) = a.split_at(a.len().min(65536));
+        let (y, ys) = b.split_at(b.len().min(65536));
+        if !ffi::pw_same(x, y).unwrap() {
+            return false;
+        }
+        if xs.is_empty() && ys.is_empty() {
+            return true;
+        }
+        (a, b) = (xs, ys);
+    }
 }
 fn admit(op: &CollectionOp, paged: bool) -> Result<SlotKind, Refused> {
     let limit = match op {
