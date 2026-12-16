@@ -1,0 +1,32 @@
+{
+  "groups": [
+    "controls",
+    "diagnostics",
+    "symbols",
+    "ordering",
+    "selection",
+    "seeds",
+    "catalogue_inputs",
+    "world",
+    "packages",
+    "haptics",
+    "devices",
+    "catalogue"
+  ],
+  "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+  "source_count": 353,
+  "sha256": "e48527d396553d42049da4499fd906e11f37df2c20857add8adebfdd62c48ba7",
+  "errors": [
+    "apple_join.lsrk: K line 26796: [LSR0102] unknown K function `base_toml_get`",
+    "apple_join.lsrk: K line 26869: [LSR0102] unknown K function `base_toml`",
+    "apple_join.lsrk: K line 26906: [LSR0102] unknown K function `base_toml`",
+    "apple_join.lsrk: K line 27514: [LSR0102] unknown K function `base_toml_sorted`",
+    "apple_join.lsrk: K line 27515: [LSR0105] integer literal 4294967297 does not fit `u32`",
+    "apple_join.lsrk: K line 27515: [LSR0105] integer literal -4294967297 does not fit `u32`",
+    "apple_join.lsrk: K line 27622: [LSR0102] unknown K function `base_toml_sorted`",
+    "apple_join.lsrk: K line 27623: [LSR0105] integer literal 4294967297 does not fit `u32`",
+    "apple_join.lsrk: K line 27623: [LSR0105] integer literal -4294967297 does not fit `u32`"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "integration": "3dfd1fda9dafa39660e354da0529934ee7715da8"
+}
