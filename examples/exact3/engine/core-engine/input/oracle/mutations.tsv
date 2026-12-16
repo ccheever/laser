@@ -1,5 +1,5 @@
-value.len>256	value.len>=256
-if found!=0: return false	if found==0: return false
+total>256	total>=256
+if state[2]!=0: return 0	if state[2]==0: return 0
 kind!=6 or bytes<=256	kind!=6 or bytes<256
 slash<text.len and text[slash]!=47	slash<text.len and text[slash]==47
 if kind==36 and step==1	if kind==35 and step==1
