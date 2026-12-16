@@ -101,3 +101,16 @@ for op in [1,3]:
     e=e.replace('        self.invalidate();',
         f'        if crate::gc::gc_engine_derived_capability_invalidate({op}).unwrap().invalidate!=0 {{ self.invalidate(); }}',1)
 path.write_text(e)
+
+# Dispatch the three compiled core columns inside the existing change
+# guard and scratch epoch. Open game callbacks retain the stock path.
+with (src/'hier.rs').open('a') as f:
+    f.write((here/'rebuild.rs').read_text())
+path = src/'sim.rs'
+s = path.read_text()
+needle = '                if let Some(rebuild) = entry.rebuild {'
+assert s.count(needle) == 1
+path.write_text(s.replace(needle, '''                if crate::hier::schema_rebuild(&mut sim.world, slot, entry.id) {
+                    continue;
+                }
+''' + needle))

@@ -301,3 +301,43 @@ resource.lsrk	45	1	not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit
 resource.lsrk	45	1	not	(removed)	refused	1	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
 resource.lsrk	45	1	not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:)	false	refused	1	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
 resource.lsrk	45	1	false	true	refused	2	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+closed.lsrk	18	1	not gc_game_register_bind(edit reg:, edit lists:, name:)	false	refused	2	if not gc_game_register_bind(edit reg:, edit lists:, name:): return bad
+closed.lsrk	18	1	not	(removed)	refused	2	if not gc_game_register_bind(edit reg:, edit lists:, name:): return bad
+closed.lsrk	19	1	!=	==	refused	2	if catalog.len!=reg.count*4: return bad
+closed.lsrk	23	1	not	(removed)	refused	2	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: item): return bad
+closed.lsrk	23	1	not gc_game_register_list(reg:, edit lists:, index: i, edit result: item)	false	refused	2	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: item): return bad
+closed.lsrk	23	1	not gc_game_register_list(reg:, edit lists:, index: i, edit result: item)	true	refused	1	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: item): return bad
+closed.lsrk	25	1	<	<=	refused	0	for j in 0..<reg.count:
+closed.lsrk	27	1	catalog[at]!=item.id	false	refused	2	if catalog[at]!=item.id: continue
+closed.lsrk	27	1	catalog[at]!=item.id	true	refused	1	if catalog[at]!=item.id: continue
+closed.lsrk	28	1	catalog[at+1]!=as_u64(item.columns)	false	refused	2	if catalog[at+1]!=as_u64(item.columns): return bad
+closed.lsrk	29	1	catalog[at+2]!=as_u64(item.looks)	false	refused	2	if catalog[at+2]!=as_u64(item.looks): return bad
+closed.lsrk	29	1	catalog[at+2]!=as_u64(item.looks)	true	refused	2	if catalog[at+2]!=as_u64(item.looks): return bad
+closed.lsrk	30	1	!=	==	refused	2	if catalog[at+3]!=as_u64(item.resources): return bad
+closed.lsrk	30	1	catalog[at+3]!=as_u64(item.resources)	true	refused	2	if catalog[at+3]!=as_u64(item.resources): return bad
+closed.lsrk	31	1	i==0	false	refused	2	if i==0: bound.first=j
+closed.lsrk	31	1	i==0	true	refused	2	if i==0: bound.first=j
+closed.lsrk	31	1	==	!=	refused	3	if i==0: bound.first=j
+closed.lsrk	33	1	true	false	refused	2	found=true
+closed.lsrk	35	1	not	(removed)	refused	2	if not found: return bad
+closed.lsrk	35	1	not found	false	refused	3	if not found: return bad
+closed.lsrk	35	1	not found	true	refused	2	if not found: return bad
+closed.lsrk	36	1	==	!=	refused	2	if reg.count==2 and bound.first==bound.second: return bad
+closed.lsrk	36	1	reg.count==2 and bound.first==bound.second	false	SURVIVED	2	if reg.count==2 and bound.first==bound.second: return bad
+closed.lsrk	36	1	and	or	refused	2	if reg.count==2 and bound.first==bound.second: return bad
+closed.lsrk	38	1	==	!=	refused	2	if bound.written==4294967295: return bad
+closed.lsrk	38	1	bound.written==4294967295	false	refused	3	if bound.written==4294967295: return bad
+closed.lsrk	47	1	!=	==	refused	2	if src.len%3!=0: return 4294967295
+closed.lsrk	47	1	src.len%3!=0	true	refused	2	if src.len%3!=0: return 4294967295
+closed.lsrk	51	1	<	<=	refused	0	for i in 0..<src.len/3:
+closed.lsrk	54	1	!=	==	refused	2	let row=GcRebuildSource(entity: src[at], transform: (bits&1)!=0, parented: (bits&2)!=0, posed: (bits&4)!=0, matrix: (bits&8)!=0, frame: src[at+2])
+closed.lsrk	54	1	!=	==	refused	2	let row=GcRebuildSource(entity: src[at], transform: (bits&1)!=0, parented: (bits&2)!=0, posed: (bits&4)!=0, matrix: (bits&8)!=0, frame: src[at+2])
+closed.lsrk	54	1	!=	==	refused	2	let row=GcRebuildSource(entity: src[at], transform: (bits&1)!=0, parented: (bits&2)!=0, posed: (bits&4)!=0, matrix: (bits&8)!=0, frame: src[at+2])
+closed.lsrk	55	1	not rows.push(row)	true	refused	2	if not rows.push(row): return 4294967295
+closed.lsrk	55	1	not rows.push(row)	false	refused	2	if not rows.push(row): return 4294967295
+closed.lsrk	57	1	!=	==	refused	2	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n:)!=1: return 4294967295
+closed.lsrk	58	1	col.body==0	false	refused	2	if col.body==0: return 4294967294
+closed.lsrk	60	1	<	<=	refused	0	for i in 0..<col.count:
+closed.lsrk	61	1	not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell)	false	refused	2	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+closed.lsrk	61	1	not	(removed)	refused	2	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+closed.lsrk	61	1	not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell)	true	refused	2	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295

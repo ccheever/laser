@@ -36,6 +36,23 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+The four game catalogs bind via shared/registration.lsrk. Schema checks
+each compiled ID and all three member counts before using descriptors.
+Registration and Args shape are fields of Calls in src/sim.rs. There is
+no Game::registration invocation in src/registry.rs at this Rust pin.
+The closed adapter replaces both projections for Scene, Field, Ordinary
+and Example. A general registration still needs game-specific makers,
+initializers, paging, hooks and typed shape metadata. The shape wire
+bytes omit authoring names. Preserve those separately in Content.
+
+The core membership, pose and matrix columns now use shared/rebuild.lsrk
+in the scratch simulation. Selection runs after normal READS validation
+and inside the change guard. The Rust Tree still walks roots and owns
+the Frame values and typed store. Other ColumnEntry callbacks need their
+own bodies and typed result codecs, including arbitrary World edits,
+scratch operations and unwinding. The zero cache body alone cannot
+preserve the scratch assertion and side effects in scratch_boundaries.rs.
+
 The resource roster now resolves through gc_schema_resource_slot.
 A list's local ordinal selects its static reader. The unique declared
 ID is the stable kind, including zero and u64::MAX. The shared payload

@@ -514,6 +514,8 @@ fn main() {
     count("denials", denials);
     count("payload", payloads(&mut r));
     count("slots", slots(&mut r));
+    count("games", bindings(&mut r));
+    count("rebuild", columns(&mut r));
 }
 
 // A byte-owned type like save/resource_work.rs::Wide. The other type is
@@ -616,6 +618,103 @@ fn slots(r: &mut Stream) -> u32 {
             Ok(want.unwrap_or((u32::MAX, 0, 0))),
             "slot {i} rows={rows:?} ordinal={index}"
         );
+    }
+    accepted
+}
+
+// Field's compiled member counts stay fixed while the qualified name,
+// pool order, ID, width and destination limits vary independently.
+fn bindings(r: &mut Stream) -> u32 {
+    let pose = Registration::new().lists()[0];
+    let mut accepted = 0;
+    for i in 0..CASES {
+        let n = if i % 23 == 0 { 0 } else { 1 + r.pick(38) };
+        let name: Vec<_> = (0..n).map(|_| r.next() as u8).collect();
+        let id = data::fnv1a(&name);
+        let mut catalog = [pose.id.0, pose.columns.len() as u64, 0, 0, id, 1, 1, 0];
+        let first = r.pick(2);
+        if first == 1 {
+            catalog.rotate_left(4);
+        }
+        let mut shape = [0xff; 2];
+        let mut len = 8;
+        let mut cap = 1;
+        let mut tag = 1;
+        let fault = r.pick(10);
+        match fault {
+            0 => tag = u32::MAX,
+            1 => len = r.pick(8),
+            2 => cap = 0,
+            3 | 4 => catalog[r.pick(8)] ^= 1u64 << r.pick(64),
+            _ => {}
+        }
+        let got = gc::gc_schema_game(tag, &name, &catalog[..len], &mut shape[..cap]).unwrap();
+        let ok = fault >= 5 && n != 0 && id != pose.id.0;
+        if ok {
+            accepted += 1;
+            assert_eq!(
+                (
+                    got.count,
+                    got.first,
+                    got.second,
+                    got.hz,
+                    got.page_rows,
+                    got.written,
+                    shape
+                ),
+                (2, first as u32, 1 - first as u32, 60, 512, 1, [3, 255]),
+                "game {i} {name:?} {catalog:?}"
+            );
+        } else {
+            assert_eq!(
+                got.count, 0,
+                "game {i} tag={tag} {name:?} {catalog:?} len={len} cap={cap}"
+            );
+        }
+    }
+    accepted
+}
+
+fn columns(r: &mut Stream) -> u32 {
+    let mut accepted = 0;
+    for i in 0..CASES {
+        let body = r.pick(7) as u32;
+        let mut src = Vec::new();
+        let mut want = Vec::new();
+        for _ in 0..r.pick(12) {
+            let (entity, bits, frame) = (r.next(), r.next(), r.next());
+            src.extend([entity, bits, frame]);
+            let selected = match body {
+                2 => bits & 1 != 0,
+                3 => bits & 2 != 0,
+                4 => bits & 6 == 6,
+                5 => bits & 14 == 14,
+                _ => false,
+            };
+            if selected {
+                want.extend([entity, if body >= 4 { frame } else { 0 }]);
+            }
+        }
+        let cap = match r.pick(3) {
+            0 => want.len(),
+            1 => want.len().saturating_sub(1),
+            _ => 24,
+        };
+        let mut dst = [u64::MAX; 24];
+        let got = gc::gc_schema_rebuild(body, &src, &mut dst[..cap]).unwrap();
+        let expected = if body > 5 || cap < want.len() {
+            want.clear();
+            u32::MAX
+        } else {
+            accepted += 1;
+            if body == 0 {
+                u32::MAX - 1
+            } else {
+                want.len() as u32 / 2
+            }
+        };
+        assert!(got==expected && dst.starts_with(&want) && dst[want.len()..].iter().all(|&x|x==u64::MAX),
+                "rebuild {i} body={body} src={src:?} cap={cap} expected={expected} {want:?} got={got} {dst:?}");
     }
     accepted
 }

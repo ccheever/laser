@@ -1,5 +1,5 @@
-from hashlib import sha256
 """Run the transitive test set for one implementation in a kmutate copy."""
+from hashlib import sha256
 import importlib.util
 import os
 from pathlib import Path
@@ -34,7 +34,8 @@ def join(core, root):
     spec = importlib.util.spec_from_file_location('core_shared', core/'oracle/shared.py')
     shared = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(shared)
-    base += shared.internal((core/'shared/payload.lsrk').resolve())
+    for name in ('payload','registration','rebuild'):
+        base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
     return base+''.join(manifest(root,'join'))
 
 
@@ -62,14 +63,17 @@ def fixtures(root):
     private += 'record GDSeq:'+ (vendor/'types.lsrk').read_text().split('record GDSeq:')[1].split('record GDHint:')[0]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['wire','fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
-    return private + (root/'oracle/private.lsrk').read_text() + (root/'oracle/resource_test.lsrk').read_text()
+    return private + ''.join((root/'oracle'/name).read_text() for name in
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk'))
 
 
 def focus(text, subject, entries=None):
     # All assertions that call a function defined in the selected file,
     # including via private helpers. Keep transitive dependencies too.
     definition = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\([^\n]*\n(?:[ \t][^\n]*\n|\n)*')
-    called = {m[1]:set(re.findall(r'\b(\w+)\(',m[0])) for m in definition.finditer(text)}
+    # A named callback passed to a shared helper is a dependency too.
+    names = {m[1] for m in definition.finditer(text)}
+    called = {m[1]:names.intersection(re.findall(r'\b\w+\b',m[0])) for m in definition.finditer(text)}
     affected = set(m[1] for m in definition.finditer(subject))
     while True:
         prev = len(affected)
