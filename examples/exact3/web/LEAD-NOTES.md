@@ -722,3 +722,160 @@ groups own.
 
 `Value` is now marked published by its owner in NEEDS.md (plan/values,
 rung 3). expr-eval stays open only for web's printer.
+
+## Decisions of the merge at a870f792e8 (07:49 CET), 2026-12-16
+
+`./check.sh build` now exists (oracle/build.py): it assembles every
+landed group as `./check.sh joined` does, verifies with Lean and builds
+native64 and wasm32, with no test and no Rust build. At a870f792e8 the
+join stopped on ten conflicting declarations, which controls, records,
+regions, viewport and projection all reported. Nine are fixed in the
+lead's join; one needs history.
+
+### bindings, routing, regions (rt* conflicts): fixed in the join, no change needed
+
+`routing/vendor/route/routing_route.lsrk` (and regions' identical
+`region_route.lsrk`) is the route owner's current K. bindings joins
+`engine/core-eval` unchanged, and core-eval carries its own older
+private copy of route's codec and location (rtQuoted, rtParse,
+rtComponent, rtSegment, rtSearch, rtFragment, rtCanonical, rtIncoming,
+rtProtocol). Both groups followed the vendor rule. The fault was the
+join: it pulls routing's whole module into the unit because the module
+imports `text.lsrk`, which bindings joins, and then the two private
+helper sets share one namespace. oracle/join.py now renames a private
+declaration of such a module (with every private declaration of that
+module that reaches it) inside that one file, under a tag of the file's
+bytes. In each group's own check that module boundary already makes them
+private. Identical modules share the tag and one copy. A `pub` name with
+two bodies is still a conflict. Keep vendoring unchanged files.
+
+### history: rename web_split_stack, web_split_columns, web_split_modal
+
+Failure (oracle/join.py at a870f792e8):
+`split/selector.lsrk: web_split_stack differs from history/route_split_cold.lsrk`.
+`web_split_*` is the split group's name (PLAN.md: include the group
+name). history's port of `web/src/route_split.rs` declares
+`pub fn web_split_stack`, `web_split_columns` and `web_split_modal` in
+route_split_cold.lsrk. Rename the three to `web_history_split_stack`,
+`web_history_split_columns` and `web_history_split_modal`, with their
+callers in history/oracle/adapter/bodies.rs and history/oracle/extra.lsrk.
+The lead built the whole crate with exactly this rename applied in a
+scratch copy (see "Joined build" below). split keeps its private helper.
+
+### chunks, lower, derives: rows leave the diagnostic seam (accepted)
+
+web/src/chunk_closure.rs, witness.rs and visit_writes.rs contain no
+`Diagnostic`, `diagnostic::` or `exact_diag` (grep of the pin). They
+return plain String errors or Oxc's diagnostics. SEAMS.tsv and NEEDS.md
+drop them from `diagnostic` (now 5 rows, 1,605 lines). chunk_closure.rs
+stays on js-ast. The plain-message operation derives and lower describe
+is not a shared type: keep it in your group's K (web_derives_failure,
+web_lower_review), byte for byte.
+
+### active: make walk.lsrk importable on its own
+
+bindings, events, expressions, regions, resources and lower import
+`active/walk.lsrk`. Its last two queries call the private
+`web_active_index` in auth.lsrk without an import, so walk.lsrk is not a
+module on its own, and every importer stages auth.lsrk beside it. Move
+`web_active_index` into walk.lsrk as `pub fn web_active_index` and import
+it in auth.lsrk (`from "walk.lsrk" import web_active_index`). Same body,
+same name. Until active does, the recipe for a partial join is: a group
+that imports walk.lsrk takes the whole active group as a peer
+(oracle/join.py `peers` already does this). Stage the importer's own
+order so `base/007/json.lsrk` precedes active's `vendor/markdown/json.lsrk`.
+
+### events: the active store's cutpoint failures
+
+events reports that web_active_live_binding, web_active_project,
+web_active_intersects, web_active_prepare_view and WebActiveStore.project
+fail cutpoint checks on 3214567e with active alone. See "Joined build"
+below for whether the whole unit verifies. If active alone fails, active
+should fix it under its own check. The lead does not edit active's K.
+
+### shapes: PlanBytes declared twice (owner's change, NEEDS.md)
+
+The plan owner's own reader (`plan/types.lsrk`, vendored unchanged by
+twelve groups as `vendor/plan/types.lsrk`) declares a private
+`record PlanBytes`, and its `plan/shared/records.lsrk` declares
+`pub record PlanBytes` with the same two u32 fields. One unit cannot hold
+both. The plan owner fixes this by importing PlanBytes in types.lsrk from
+shared/records.lsrk. It is recorded in NEEDS.md and in BLOCKERS.md
+Friction. Until then shapes keeps its second native module for
+row/project.lsrk. Do not fork the vendored types.lsrk.
+
+### census, data: diagnostic transport
+
+Vendor the diag owner's runtime unchanged and import it
+(`from "dg_owner.lsrk" import dg_run`). The join stages an imported
+vendor file as one side module and refuses two different copies of the
+same basename, so every group that imports it must vendor the same
+bytes. Chunked transport above u32::MAX is declined (see "Sizes").
+
+### Plan view, version 2: accepted columns
+
+These requests are plain columns of `exact_plan::Plan`, and two or more
+groups need each of them. The lead adds them to shared/plan_view.lsrk
+and shared/adapter/plan_view.rs as new tables. The existing tables keep
+their layouts. EXPORTS.md will give the words.
+
+| Table | Words | Asked by |
+| --- | --- | --- |
+| node surface | per node: surface id or NONE | draw, viewport, regions, shapes |
+| surfaces | name string id, first argument, argument count (argument code spans) | draw |
+| routes | name string id, pattern string id, notfound bit, RenderPolicy tag | routing, split, pages, regions |
+| derive facts | owner arm or NONE, unsettled bit | split, viewport, css, mutation |
+| timers | gate, key and action ids | viewport, mutation, regions |
+| component uses | parent, arm, argument start and count, frame use id, action target and curried range | mutation, regions |
+| mutation then ids, action argument ranges | per mutation and per action | viewport, mutation |
+| route arm | per region: Plan::route_arm or NONE | mutation, resources |
+
+Not plan columns, so not in the view: evaluated values, lowered
+expressions, finite alternatives, scoped constants, default-scope
+strings (expr-eval: expressions group); census flags, selections and
+view functions (census-maps); type, field and variant names (the plan
+owner's type tables, NEEDS.md); per-plan caches (keep them inside the
+consuming group).
+
+### lower, expressions: expression handles
+
+WebExprArgs (start, count into a one-based WebExpr handle stream),
+WebExprEntry and web_expr_lower_checked_owner belong to the expr-eval
+seam. The expressions group owns the evaluator and publishes the
+operations. The lead adds the WebExprArgs record to shared/ when
+expressions confirms the stream layout in its NOTES. types.lsrk stays
+frozen.
+
+### design, regions, pages: JSON reader requests
+
+A typed non-recursive event sink with exact f64 bits, serde's line and
+column for malformed `Vec<Value>`, and the typed Vec visitor's wrong-root
+wording belong to base's json-value (NEEDS.md). The host keeps those
+error paths until base publishes them.
+
+### Sizes (pages, output, surfaces, census): declined for now
+
+Slice lengths are u32 on both targets (Update 6). The shared map, spans
+and flat carriers stay u32. No test in the pinned suites crosses
+4 GiB. Inputs that do keep the host's refusal. Recorded as friction.
+
+### publication, transaction, output: map performance and lifetime
+
+A bulk load for unsorted producers, a suffix append, and an index kept
+alive across host calls are performance requests. They are deferred
+until a measured workload shows the cost (CLAUDE.md, the optimisation
+pass). The receipt, staging and installed-path state of output.rs is
+output's own K, not a shared type.
+
+### mutation, resources: baked branch and route ordinal
+
+`web_baked_branch(subject, data, derives)` (facts/baked_arms.lsrk) is
+public, and baked_arms.rs is complete at rung 3. Call it for each When
+region's subject: -1 is no baked branch (None), 0 the true arm, 1 the false arm. The settled
+route arm with the sparse unmatched-name guard is `Plan::route_arm`
+(web/src/plan.rs:530). Plan-view version 2 adds it as a per-region word:
+the arm, or NONE.
+
+### No request: controls, records, sources, modules, transaction
+
+Nothing to decide beyond the conflicts above.

@@ -9,9 +9,9 @@ host-io	callback	web/src/build_record.rs,web/src/modules.rs,web/src/world_bundle
 contract-session	object	web/src/binding-stops.rs,web/src/drawing_layout.rs,web/src/app_data_types.rs,web/src/app_data.rs,web/src/list_hint.rs,web/src/admission.rs,web/src/live_replies.rs,web/src/tokens.rs	3574	open
 route-table	storage	web/src/region_drafts.rs,web/src/literal_regions.rs,web/src/static_pages.rs,web/src/route_requests.rs,web/src/routes.rs	3547	published
 js-ast	object	web/src/chunk_closure.rs,web/src/app_data_esm.rs,web/src/regions/data_arms.rs,web/src/regions/data_library.rs,web/src/binding-members.rs	2739	open
-diagnostic	object	web/src/admission.rs,web/src/census.rs,web/src/app_data_rust.rs,web/src/app_data_types.rs,web/src/witness.rs,web/src/visit_writes.rs,web/src/chunk_closure.rs,web/src/static_pages.rs	2694	published
 engine	object	web/src/snapshot.rs,web/src/head.rs,web/src/native_route.rs,web/src/plan.rs	2295	open
 brotli	object	web/src/sdui.rs,web/src/sdui/stream.rs,web/src/sdui/webview.rs,web/src/output_measure.rs	1626	open
+diagnostic	object	web/src/admission.rs,web/src/census.rs,web/src/app_data_rust.rs,web/src/app_data_types.rs,web/src/static_pages.rs	1605	published
 version-sets	storage	web/src/bindings.rs	1494	open
 write-graph	object	web/src/address_check.rs,web/src/visit_writes.rs	907	open
 style-parts	payload	web/src/binding-styles.rs,web/src/viewport_pointer.rs	821	published
