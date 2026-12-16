@@ -1179,3 +1179,13 @@ line in input 1202. Matching a prefix with eq_at requires enough
 remaining bytes. Explicit width tests fixed it. Both ABI drivers
 then matched all 4,951 inputs. A changed JavaScript source marker
 caused the reader comparison to reject input 2265.
+
+## Layout and text measurement
+
+A single observer executable now dispatches each file through its
+own generated module. The text width tests already have a helper
+called cases, so the dispatcher gets a separate name. This keeps
+the original helper and its parameters intact. Each test still runs
+in a fresh process. Four extra probes exercise 50 calls beyond stock
+failures. The codec also reads the baked output when present, which
+keeps changes to either side of the bake visible.
