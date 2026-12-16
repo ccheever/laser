@@ -136,3 +136,15 @@ pub fn web_world_bundle_files(dir, manifest, names: Slice[u8], ends: Slice[u32],
 	if size<0: return size
 	bounds[4]=as_u32(size)
 	return web_modules_files_store(index: files, bytes: output, edit dst: assets)
+
+// The head writer returns zero for an empty set of origins. A zero return
+// here means the caller keeps the existing map, including any earlier script.
+@export_abi
+pub fn web_preview_files(prior: Slice[u8], head_size: u32, live: u8, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if live>1: return -3
+	if head_size==0 or live==0: return 0
+	var script: FixedArray[u8, 4096]=fixed_new()
+	let size=web_preview_asset(edit dst: script.as_mut_slice())
+	if size<0: return size
+	return web_modules_publish(prior:, kind: 0, path: b"exact-preview.mjs", content: script.as_slice().take(as_u32(size)), edit dst:)

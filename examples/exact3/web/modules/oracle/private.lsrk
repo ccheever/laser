@@ -558,3 +558,13 @@ pub fn test_web_modules_bundle_files() -> bool:
 			if n!=94 or bounds[0]!=83 or bounds[4]!=23: return false
 			if not assets.as_slice().eq_at(4,b"worlds/ready/") or not assets.as_slice().eq_at(90,b"null"): return false
 	return true
+
+pub fn test_web_modules_preview_files() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 3733]=fixed_new()
+	if web_preview_files(prior: b"", head_size: 0, live: 1, edit dst: dst.as_mut_slice())!=0: return false
+	if web_preview_files(prior: b"", head_size: 1, live: 0, edit dst: dst.as_mut_slice())!=0: return false
+	if web_preview_files(prior: b"", head_size: 1, live: 2, edit dst: dst.as_mut_slice())!= -3: return false
+	if web_preview_files(prior: b"", head_size: 1, live: 1, edit dst: dst.as_mut_slice().take_mut(3732))!= -1: return false
+	if web_preview_files(prior: b"", head_size: 1, live: 1, edit dst: dst.as_mut_slice())!=3733: return false
+	return dst.as_slice().eq_at(4,b"exact-preview.mjs") and dst.as_slice().eq_at(25,b"const origins = new Set(")

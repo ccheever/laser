@@ -33,6 +33,11 @@ inputs, addressed assets and late readiness markers on success. The
 remaining descriptor IO and constant evaluation need the filesystem
 and plan interfaces. The shared map has the operations we need.
 
+For preview.rs the head length and live flag reach web_preview_files.
+It decides whether to publish the exact script and returns a new map
+only when needed. Full origin processing and source provenance remain
+open independently of the shared type.
+
 No shared declaration changes. The build coordinator should retain the
 shipping product byte ceilings. Two stock tests exceed the 294 byte
 products Brotli ceiling by six. A source assertion in routes_tests.rs

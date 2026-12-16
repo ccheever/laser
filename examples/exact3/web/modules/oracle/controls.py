@@ -2,6 +2,7 @@
 import json
 
 SEEDS=[
+    ('inactive preview', 'if head_size==0 or live==0:', 'if head_size==0 and live==0:', 'preview_files'),
     ('bundle input prefix', 'if status.len==ends.len:', 'if status.len!=ends.len:', 'bundle_files'),
     ('local asset length', 'content: asset.take(size)', 'content: asset.take(0)', 'local_files'),
     ('world delivery precedence', 'flat: delivery): return -3', 'flat: prior): return -3', 'world_files'),

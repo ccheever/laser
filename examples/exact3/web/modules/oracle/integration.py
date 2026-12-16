@@ -119,6 +119,9 @@ def install(work,root):
         assert read(item).split('#[cfg(test)]',1)[1]==(src/item).read_text().split('#[cfg(test)]',1)[1]
     for item in ('src/modules/local_tests.rs','tests/support/app_imports.rs','tests/products.rs','tests/pinned_modules.rs'):
         assert (root/'web'/item).read_bytes()==(tree/'web'/item).read_bytes()
+    for item in ('modules_adapter.rs','modules/local.rs','world.rs','world_bundle.rs','preview.rs'):
+        code=(src/item).read_text().split('#[cfg(test)]',1)[0]
+        assert '::publication::' in code and not re.search(r'\b(?:assets|inputs)\s*\.\s*insert\b',code),item
     return tree
 
 def sections(text):

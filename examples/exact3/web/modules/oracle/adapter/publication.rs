@@ -75,3 +75,18 @@ pub fn bundle(
     inputs.truncate(bounds[4] as usize);
     String::from_utf8(descriptor[..bounds[0] as usize].to_vec()).unwrap()
 }
+
+pub fn preview(assets: &mut files::Files, head: &str, live: bool) {
+    let prior = files::flat(assets);
+    let mut dst = vec![0; prior.len() + 4096 + 32];
+    let n = k::web_preview_files(
+        &prior,
+        head.len().try_into().unwrap(),
+        live.into(),
+        &mut dst,
+    )
+    .unwrap();
+    if n != 0 {
+        *assets = files::unflat(&dst[..usize::try_from(n).expect("preview publication")]);
+    }
+}
