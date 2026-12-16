@@ -69,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 6.28 and 128.90
-ms, and 2,228,224 and 2,457,600 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 23.79 and 181.61
+ms, and 2,228,224 and 2,523,136 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -397,3 +397,19 @@ other strict comparison change on the same line. The regular sweep
 uses generated C ABI declarations and a fresh process per edit. This
 allows cache reuse of the 17 unchanged dependency modules. Each
 test must return a successful ABI status and a true result.
+
+I linked the benchmark driver to the new release archive and the
+unmodified reference. The medians above measure command argument
+conversion. They cannot estimate the cost of rebuilding a document
+or scope directory.
+
+The first repository gate passed all seven budget categories. The
+regression tests and issue checks then reported `spawnSync ... ETIMEDOUT`.
+The reference check reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+A second run also reported `budgets: spawnSync ... ETIMEDOUT`.
+Both ended with `Gate exceeded its 60-second budget.` All four steps
+passed individually, including 22 regression cases, issue formatting
+and 2,305 references in 337 LLP documents across 60,865 files with
+zero errors or unchecked references.
+The final combined `npm run check` on the staged files passed in
+32.50 seconds without changing the timeout or check commands.

@@ -13,55 +13,54 @@ not yet lower a whole application independently.
 
 ## Shared expression services
 
-No row was raised. In expr.rs K now controls the exact-name function
-index and declaration/body choice, scoped inference results and cleanup,
-checked reference fragments and closed-body admission. The live Rust
-visitor supplies syntax, lexical lookup, function expansion, branch
-inference and the active Plan builder. See NOTES.md for the missing
-interfaces and BLOCKERS.md for the affected line ranges.
+No row was raised. In expr.rs, K now reads the original function
+document and closed expression children, assigns local slots, resolves
+names and fields, interns checked types and records scoped ternary
+answers. Complete projected bodies use cl_checked_emit and
+cl_checked_admit. The general expression walk, expansion of shared
+bodies, branch inference and live Plan builder remain in Rust. See
+NOTES.md for the required interfaces and BLOCKERS.md for source ranges.
 
 ## Verification
 
-* A clean Git archive of `7b2a568f86` passed `./check.sh` on macOS arm64
-  with compiler `3214567e`, rustc 1.100.1 and Exact3
-  `fa6a2bcc`. The before and after manifests matched across
-  60,633 files and links. All seven shared base modules match snapshot
-  007. The earlier independent Linux run covered a preceding revision.
-* All 111 tests passed on native O3, ASan/UBSan and Pilot, and
-  all 111 passed on Wasm. The Rust-free run passed too.
-  The seven-module release build had 2,050 Lean-certified sites and
-  1,045 residual checks. The separate two-entry JSON batch reported
-  104 and 7 passing cases with both entries complete.
-* The public executable matched 284 records including Plan
-  reference fragments. All 64 individual bypasses changed
-  results or failed. The mixed executable matched 309 records and
-  rejected 65 bypasses. The latter includes the direct read control.
+* A clean archive of `489e4d79b0` passed `./check.sh` on macOS arm64
+  with compiler `3214567e`, rustc 1.100.1 and Exact3 `fa6a2bcc`.
+  The before and after manifests matched across 63,252 files and links.
+  The seven base files matched snapshot 007. All six imported
+  syntax and type modules matched their upstream sources.
+* All 117 tests passed on native O3, ASan/UBSan, Pilot and Wasm.
+  A separate Rust-free JSON batch completed both entries, 104 and
+  13 tests. The standalone K-only build before the last test addition
+  passed its 116 tests on all four targets. The 18-module release
+  build certified 2,500 sites with 1,534 residual checks.
+* The public executable matched 284 records and rejected all 70 bypasses.
+  The mixed executable matched 309 records and rejected all 71 bypasses.
+  Only the latter includes a direct read control.
 * Cargo passed 205 ordinary contract-lower tests, 3 ignored operand
-  tests run explicitly and 25 exact-core-eval tests. The static
-  decoder matched 399,236 accepted and 600,764 refused inputs.
-* The run rejected all 12 targeted faults and 43 of 44 sampled
-  edits to visits.lsrk. The 477 of 484 results for eleven unchanged
-  files are retained from `e879b9dfc` on compiler
-  `335a4d45` after checking their source and vector hashes.
-  See mutation-survivors.tsv for equivalent edits and AUDIT-RESPONSE.md
-  for the earlier independent findings.
+  tests run explicitly and 25 exact-core-eval tests. The decoder matched
+  399,236 accepted and 600,764 refused generated values.
+* All 12 targeted faults and 44 sampled edits of visits.lsrk were
+  rejected. The first exploratory sweep reported three survivors
+  before the new test. See research.md for the failures and fixes.
+  Results for eleven unchanged files carry forward from `e879b9dfc`
+  on compiler `335a4d45` after checking source, vector and test
+  hashes. Those samples rejected 477 of 484 edits. See
+  mutation-survivors.tsv for the remaining equivalent edits.
 
-The first two repository checks reported
-`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
-`Gate exceeded its 60-second budget.` The final `npm run check` passed
-in 28.77 seconds, including 22 regression cases, issue formatting and
-2,288 references across 337 LLP documents with no unchecked references.
+The final `npm run check` passed in 32.50 seconds, including all 22
+regression cases, issue formatting and 2,305 references in 337 documents
+with zero errors and zero unchecked. Two earlier runs reported
+`Gate exceeded its 60-second budget.` See research.md for the failures
+and the separate checks.
 
-The shared inventory passed for all 186 paths. A flat join of this
-group, its foundation and the three shared modules built with 2,086
-of 3,121 sites certified. At integration `e8e8008207` the all-group
-join stopped at `ValueError: unreviewed vendor difference` between
-`controls/vendor/color/common.lsrk` and `vendor/color/common.lsrk`.
-Both are outside this group. The 24 private vendored files matched
-their upstream copies.
+At integration `03cc742837`, the parent inventory covered all 186
+paths. The parent assembler collected 553 files and cleared the earlier
+color vendor conflict. It still omits visits.lsrk. The separate flat
+build of this group with foundation, the shared services and visits.lsrk
+passed Lean with 2,599 of 4,147 sites certified.
 
-Seven alternating optimized pairs of 100,000 playSound calls gave
-median times of 6.28 ms for Rust and 128.90 ms for K including packing
-and ABI overhead. Median peak RSS was 2,228,224 and 2,457,600 bytes
-respectively. Other jobs were active. Raw samples are in
-oracle/bench-current.csv.
+The release benchmark in oracle/bench-current.csv measured
+median times of 23.79 ms for Rust and 181.61 ms for K over seven
+alternating pairs of 100,000 playSound calls including ABI packing.
+Median peak RSS was 2,228,224 and 2,523,136 bytes respectively.
+Other jobs were active. This benchmark does not measure the new document and scope conversions.
