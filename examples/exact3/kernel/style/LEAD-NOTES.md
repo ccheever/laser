@@ -478,3 +478,71 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 - From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
 - From `paint` import `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_wire_parse_color` for `wire::parse_color`.
+
+## Decisions at 9103dc16d5 on compiler 3214567e
+
+The joined production build passed for native and wasm32 with Lean in
+48 seconds after removing four completed paths from the waiting lists.
+All 16 group directories have landed. The storage writer keeps its
+directory. The lead released the overlapping claim in 28fd386599.
+
+### calc
+
+`KS_JOINED_CHECK=1 ./check.sh` from calc in a clean archive completed
+its K control, then failed with `AssertionError` at
+`oracle/receipts.py:39` on `controls.json`, “mutation inputs changed”.
+Both receipts name compiler SHA-256 186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35.
+The executable here hashes to 831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe.
+The pin agrees. The core and action bodies and generated tests agree.
+The inputs differ for oracle/writers.py, shared/records.lsrk, the paint,
+projection, relative and tree entry points and tests, and motion vendor files.
+Please provide a local replay of affected controls on mismatched inputs.
+Keep the pin and the full vendor digest. Hash the shared declarations
+actually selected in each focused replay so unrelated new clients can land.
+
+Use the preorder pairs and local immutable pool as proposed. Keep the
+source text alive through the row conversion. A text key is the original
+byte span. A CSS reprint cannot substitute for it. Keep the generic Arc,
+Weak, hash, equality and final-drop carriers in the host until K can ask
+the host for each completion. Hold the lock until publication or retirement
+has checked the identity. A borrowed K snapshot does not give Rust a
+stable Node reference. Keep the slice limit explicit and refuse oversized
+sources before truncation. A windowed token reader needs a separate
+u64 cursor, token origin and end-of-source bit. The frozen layout stands.
+
+### environment
+
+`python3 -B environment/oracle/sweep_state.py` fails at line 40 under
+Python 3.9.6. For env.lsrk the observed Counter has 40 refused entries.
+The expected Counter also has an explicit SURVIVED key of zero.
+Python 3.9 considers them unequal. Use `counts == +Counter(...)` to
+omit zero counts on the expected side, or compare both counts and reject
+any unexpected keys. The same issue affects units, snapshot, names,
+session, readers and resolve. Verify the full manifest after the fix.
+
+Removed cells.rs and recounted env.rs at 936 lines. Keep the strict
+grid publisher and the detached input for inconsistent grids. Retain
+the 0xffffffff term sentinel and initialized, strict and warned states.
+Use calc's borrowed projection. For the grid walk take both comparisons
+and successive repetitions while the owning snapshot is pinned.
+
+### storage
+
+The aggregate now uses storage/coverage.csv for those twelve paths.
+The generator fixture keeps its existing name. Use the checked space
+requests and refuse an oversized image before allocation. A segmented
+image also needs cross-segment span reads. No narrowing is permitted.
+Use the target-specific basis fixture and both zero tie policies.
+The shared parser still needs offset, field, expected kind and reason
+across unknown-value skips. Keep the stock error carrier on failure.
+
+Use the projection import above and the relative selector for
+ks_style_props_set_resolved. Keep a source loan through each read.
+For with_rows pin the host Arc, detach the edited block, acquire all
+replacement children and stage kept colors and relative handles before
+changing either mask. Roll back the staged holds on failure. Keep
+unaffected rare and cold holds. Direct DerefMut edits must be synchronized
+before another projection. Retain child equality and payload owners in
+the host until all 20 borrowed children, including FontMath comparisons,
+support typed compare and release. The shared table stores references
+only. Keep the schema facade for the owner requests in NEEDS.md.

@@ -18,7 +18,7 @@ def groups():
             names.add(name)
             assigned=row["paths"].split(",")
             paths.extend(assigned)
-            owner=Path(".") if name=="storage" else Path(name)
+            owner=Path(name)
             ledger=owner/"coverage.csv"
             if ledger.is_file():
                 with ledger.open() as table:

@@ -3,9 +3,10 @@
 [GROUPS.tsv](GROUPS.tsv) assigns all 80 Rust files to 16 writers.
 The lead owns the frozen [types](types.lsrk), [public map](README.md),
 shared interfaces, vendor snapshots and combined checks. GROUPS.tsv
-records current availability. Storage has an existing root coverage.csv,
-K modules and adapter under oracle/adapter. Put new storage work in
-storage/ and coordinate changes to the root ledger with the lead.
+records current availability. The root coverage.csv projects the sixteen
+group ledgers once each. Storage owns storage/coverage.csv and its
+new modules in storage/. The lead maintains the root foundations
+and adapter under oracle/adapter.
 Storage combines the
 finished value parsers, schema and error work, and final integration.
 Its foundations come first. Its reexports and regression suite run last,

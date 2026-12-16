@@ -35,7 +35,7 @@ def waiting():
     sizes={}
     with open("GROUPS.tsv") as stream:
         for group in csv.DictReader(stream,delimiter="\t"):
-            owner=Path('.') if group['group']=='storage' else Path(group['group'])
+            owner=Path(group['group'])
             with (owner/'coverage.csv').open() as table:
                 for row in csv.DictReader(table):
                     if row['status']=='partial':

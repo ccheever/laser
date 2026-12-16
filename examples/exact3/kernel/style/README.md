@@ -1,6 +1,6 @@
 # exact-kernel-style in Laser K
 
-Experimental port against Exact3 fa6a2bcc. [Storage](coverage.csv) and
+Experimental port against Exact3 fa6a2bcc. [Aggregate coverage](coverage.csv) and
 the group ledgers listed in [GROUPS.tsv](GROUPS.tsv) track implemented
 behavior. See [shared exports](EXPORTS.md), [remaining dependencies](SEAMS.tsv)
 and [provider requests](NEEDS.md). This table specifies the intended interface, including
@@ -680,8 +680,8 @@ Bit 32 plus a length requests scratch capacity. Output shortfall uses
 
 ## Pre-audit checks
 
-The lead ledger covers storage. Each other group owns its paths in
-its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
+The lead ledger combines all sixteen group ledgers. Each group owns
+its paths in its own coverage.csv. Every assigned path appears exactly once. Keep the pixel helper with storage
 and its coverage entry with the rows group.
 
 The generated-input example compares the stock Rust parsers with
