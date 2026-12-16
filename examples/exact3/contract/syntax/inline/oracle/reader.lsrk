@@ -1,0 +1,13 @@
+// Read back the published component through the lead's document lease.
+// A mismatched child, stale lease or malformed expansion fails the adapter.
+@export_abi
+pub fn cs_in_read(id: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> u32:
+  if id>=rows.len/4 or rows[id*4]!=115 or dst.len<13: return CS_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0: return CS_NONE
+  for i in 0..<13: dst[i]=as_u32(cs_ast_field(lease:, edit entries:, cells:, node: id, field: i))
+  let root=cs_ast_child(lease:, edit entries:, edit links:, node: id, field: 0, index: 0)
+  if root!=dst[0]: return CS_NONE
+  return root
