@@ -7,7 +7,9 @@ import os
 def exercise_shared(work, run, verify, digest):
     laser = os.environ['LASER']
     checks = {}
-    for unit in sorted(Path('shared').glob('*.lsrk')):
+    units = sorted(Path('shared').glob('*.lsrk'))
+    units += sorted(p for p in Path('shared/groups').glob('*.lsrk') if p.name != 'fields.lsrk')
+    for unit in units:
         if unit.name.endswith('_test.lsrk'):
             continue
         client = unit.with_name(unit.stem+'_test.lsrk')

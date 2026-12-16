@@ -1,0 +1,132 @@
+from "fields.lsrk" import GsCodec
+from "fields.lsrk" import GsHandle
+from "fields.lsrk" import GsRun
+from "fields.lsrk" import GsEntity
+from "fields.lsrk" import GsBundleItem
+from "fields.lsrk" import GsSpan
+from "operations.lsrk" import gs_codec_shape
+from "operations.lsrk" import gs_codec_encode
+from "operations.lsrk" import gs_dense_slices
+from "operations.lsrk" import gs_visit_entity
+from "operations.lsrk" import gs_bundle_insert
+from "operations.lsrk" import gs_page_visit
+
+@export_abi
+pub fn test_gs_ops_codec() -> bool:
+	var codecs: Arena[GsCodec]=arena_new(0)
+	var item=GsCodec(id: 3, shape: 9, kind: 4, schema: 5)
+	if not codecs.push(item): return false
+	item.schema=6
+	item.shape=15
+	item.kind=5
+	if not codecs.push(item): return false
+	item.schema=0
+	if gs_codec_shape(edit codecs:, schema: 5, id: 6, edit found: item): return false
+	if gs_codec_shape(edit codecs:, schema: 7, id: 3, edit found: item): return false
+	if item.schema!=0: return false
+	if not gs_codec_shape(edit codecs:, schema: 6, id: 3, edit found: item): return false
+	if item.shape!=15 or item.kind!=5: return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let no: u32=4294967295
+	if gs_codec_encode(codec: item, low: 5, high: 4294967296, edit dst: dst.as_mut_slice())!=no: return false
+	if gs_codec_encode(codec: item, low: 4294967296, high: 5, edit dst: dst.as_mut_slice())!=no: return false
+	if gs_codec_encode(codec: item, low: 5, high: 2, edit dst: dst.as_mut_slice().take_mut(7))!=no: return false
+	if dst.as_slice().read_u64_le(0)!=0: return false
+	if gs_codec_encode(codec: item, low: 7, high: 4294967295, edit dst: dst.as_mut_slice())!=8: return false
+	if dst.as_slice().read_u64_le(0)!=0xffffffff00000007: return false
+	item.kind=4
+	if gs_codec_encode(codec: item, low: 0x0102030405060708, high: 0, edit dst: dst.as_mut_slice())!=8: return false
+	if dst.as_slice().read_u64_le(0)!=0x0102030405060708: return false
+	if gs_codec_encode(codec: item, low: 0, high: 1, edit dst: dst.as_mut_slice())!=no: return false
+	item.kind=3
+	if gs_codec_encode(codec: item, low: 4294967296, high: 0, edit dst: dst.as_mut_slice())!=no: return false
+	if gs_codec_encode(codec: item, low: 4294967295, high: 0, edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	if dst.as_slice().read_u64_le(0)!=0x01020304ffffffff: return false
+	item.kind=2
+	if gs_codec_encode(codec: item, low: 2, high: 0, edit dst: dst.as_mut_slice())!=no: return false
+	if gs_codec_encode(codec: item, low: 1, high: 0, edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	item.kind=1
+	if gs_codec_encode(codec: item, low: 256, high: 0, edit dst: dst.as_mut_slice())!=no: return false
+	if gs_codec_encode(codec: item, low: 3, high: 0, edit dst: dst.as_mut_slice().take_mut(0))!=no: return false
+	if gs_codec_encode(codec: item, low: 255, high: 0, edit dst: dst.as_mut_slice())!=1 or dst[0]!=255: return false
+	item.kind=0
+	if gs_codec_encode(codec: item, low: 1, high: 0, edit dst: dst.as_mut_slice())!=no: return false
+	if gs_codec_encode(codec: item, low: 0, high: 0, edit dst: dst.as_mut_slice())!=0: return false
+	item.kind=6
+	return gs_codec_encode(codec: item, low: 1, high: 0, edit dst: dst.as_mut_slice())==no
+
+@export_abi
+pub fn test_gs_ops_holds() -> bool:
+	var pages: FixedArray[GsHandle, 6]=fixed_new()
+	var holds: FixedArray[u32, 6]=fixed_new()
+	var runs: FixedArray[GsRun, 6]=fixed_new()
+	for i in 0..<6:
+		pages[i]=GsHandle(slot: i+3, generation: i+2)
+		holds[i]=i+7
+	if not gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice(), rows: 512, start: 511, len: 1, edit runs: runs.as_mut_slice()): return false
+	for i in 0..<6:
+		let r=runs[i]
+		if r.start!=511 or r.len!=1 or r.page.slot!=i+3 or r.page.generation!=i+2 or r.hold!=i+7: return false
+	if gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice(), rows: 64, start: 63, len: 2, edit runs: runs.as_mut_slice()): return false
+	if gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice(), rows: 128, start: 63, len: 2, edit runs: runs.as_mut_slice()): return false
+	if gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice(), rows: 64, start: 0, len: 0, edit runs: runs.as_mut_slice()): return false
+	if gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice().take(5), rows: 64, start: 0, len: 64, edit runs: runs.as_mut_slice()): return false
+	holds[5]=4294967295
+	if gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice(), rows: 64, start: 0, len: 64, edit runs: runs.as_mut_slice()): return false
+	holds[5]=12
+	pages[5]=GsHandle(slot: 4294967295, generation: 0)
+	if gs_dense_slices(pages: pages.as_slice(), holds: holds.as_slice(), rows: 64, start: 0, len: 64, edit runs: runs.as_mut_slice()): return false
+	return runs[0].start==511
+
+@export_abi
+pub fn test_gs_ops_bundle() -> bool:
+	var mask: FixedArray[u64, 1]=fixed_new()
+	var generations: FixedArray[u32, 64]=fixed_new()
+	generations[63]=8
+	mask[0]=0x8000000000000001
+	var entity=GsEntity(index: 0, generation: 0)
+	if not gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice(), base: 64, start: 1, edit entity:): return false
+	if entity.index!=127 or entity.generation!=8: return false
+	if gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice(), base: 4294967232, start: 1, edit entity:): return false
+	if gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice(), base: 0, start: 64, edit entity:): return false
+	var columns: FixedArray[GsHandle, 2]=fixed_new()
+	columns[1]=GsHandle(slot: 1, generation: 2)
+	var prior=GsHandle(slot: 3, generation: 5)
+	var item=GsBundleItem(entity:, column: 1, value: prior)
+	if not gs_bundle_insert(entity:, item:, edit columns: columns.as_mut_slice(), edit replaced: prior): return false
+	if columns[1].slot!=3 or prior.slot!=1 or prior.generation!=2: return false
+	entity.generation=9
+	if gs_bundle_insert(entity:, item:, edit columns: columns.as_mut_slice(), edit replaced: prior): return false
+	entity.generation=8
+	entity.index=1
+	if gs_bundle_insert(entity:, item:, edit columns: columns.as_mut_slice(), edit replaced: prior): return false
+	entity.index=127
+	item.column=2
+	if gs_bundle_insert(entity:, item:, edit columns: columns.as_mut_slice(), edit replaced: prior): return false
+	return columns[1].generation==5 and prior.slot==1
+
+@export_abi
+pub fn test_gs_ops_run() -> bool:
+	var primary: FixedArray[u64, 8]=fixed_new()
+	var fallback: FixedArray[u64, 8]=fixed_new()
+	primary[0]=0xc000000000000000
+	primary[1]=1
+	fallback[0]=0xe000000000000000
+	fallback[1]=7
+	var span=GsSpan(first: 0, count: 0)
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice().take(1), start: 0, past: 4, skip: false, edit span:)!=3: return false
+	if gs_page_visit(primary: primary.as_slice().take(2), fallback: fallback.as_slice().take(2), start: 0, past: 4, skip: false, edit span:)!=3: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 512, past: 512, skip: false, edit span:)!=0: return false
+	if gs_page_visit(primary: primary.as_slice().take(1), fallback: fallback.as_slice().take(1), start: 62, past: 64, skip: false, edit span:)!=1: return false
+	if span.first!=62 or span.count!=2: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 0, past: 67, skip: false, edit span:)!=2: return false
+	if span.first!=61 or span.count!=1: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 62, past: 67, skip: false, edit span:)!=1: return false
+	if span.first!=62 or span.count!=3: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 61, past: 67, skip: true, edit span:)!=1: return false
+	if span.first!=63 or span.count!=2: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 65, past: 66, skip: false, edit span:)!=2: return false
+	if span.first!=65 or span.count!=1: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 65, past: 66, skip: true, edit span:)!=0: return false
+	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 3, past: 2, skip: false, edit span:)!=3: return false
+	return gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 0, past: 513, skip: false, edit span:)==3

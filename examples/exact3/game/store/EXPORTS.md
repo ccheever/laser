@@ -175,3 +175,20 @@ The first two rows use [shared/lifecycle.lsrk](shared/lifecycle.lsrk). The remai
 | `sparse::Page` | 117 | `GsSparsePage, GsSparse` | Use 512 rows, eight presence words and a live count. Return empty pages to the inactive range. |
 
 For clone and drop, iterate word numbers 0 through (rows / 64) − 1. A GsRowStep state of 1 carries an absolute row and the next mask. State 0 ends that word. State 2 refuses an invalid width, word number or copied prefix. No published bit precedes a successful clone. See [the client](shared/lifecycle_test.lsrk). The owner calls the registered type-specific operation. A panicking callback must not resume this iteration.
+
+## Typed group operations
+
+Import [fields.lsrk](shared/groups/fields.lsrk) and [operations.lsrk](shared/groups/operations.lsrk) side by side for the group operations below. The [standalone client](shared/groups/operations_test.lsrk) shows six imported nested run records lent for one call. For an operation linked to a core provider, use its vendor set above. Each owner retains its storage and any live holds while the consumer uses a returned offset. The group that holds a Rust reference still projects that reference and calls any foreign visitor.
+
+| Rust operation | Lines waiting | K operation and source | Contract |
+|---|---:|---|---|
+| `page::Codec.encode` | 1,897 | [gs_codec_encode](shared/groups/operations.lsrk) | Encode unit, u8, bool, u32, u64 or Entity using the registered scalar tag. A refusal leaves the destination unchanged. |
+| `page::Codec.decode` | 1,801 | [gs_stage_scalar](shared/core/detached.lsrk) | Decode a complete isolated value. Reject a malformed flag, trailing bytes or a truncated value. The enclosing reader retains its own cursor. |
+| `page::Codec.shape` | 1,642 | [gs_codec_shape](shared/groups/operations.lsrk) | Resolve the descriptor by schema and id from the codec bank. Shape is its owner’s descriptor key. |
+| `query::Fetch.item` | 1,558 | [gs_fetch_find](shared/core/fetch.lsrk) | Find the live value offset under a term hold. Revalidate page, kind, version, presence and write authority. |
+| `dense::Dense.slices` | 1,368 | [gs_dense_slices](shared/groups/operations.lsrk) | After resolving the dense plan, supply one through six page handles and matching hold slots. A successful call fills the same number of GsRun records. |
+| `query::Query.for_each_entity` | 1,208 | [gs_visit_entity](shared/groups/operations.lsrk) | Pass one page of selected membership bits and its generations. Resume at the returned index minus the page base plus one. |
+| `Bundle.insert` | 1,133 | [gs_bundle_insert](shared/groups/operations.lsrk) | Use in declaration order on the selected live entity’s private column bank. A stale identity refuses the edit. Release the displaced value handle through its owner. |
+| `query::ReadObserver.column` | 1,018 | [gs_fetch_open](shared/core/fetch.lsrk) | Supply observer scratch before acquisition. The observed ids are ordered by data terms then filters. |
+| `prepared::PreparedMap.assign` | 936 | [gs_banks_batch](shared/core/banks.lsrk) | Apply the ordered projected assignments under the caller’s epoch. Settle or abort before reusing storage. |
+| `Page.for_each_run` | 625 | [gs_page_visit](shared/groups/operations.lsrk) | Return 1 for primary, 2 for fallback, 0 for end and 3 for invalid bounds. Pass zero fallback words when absent. Resume at first plus count. |
