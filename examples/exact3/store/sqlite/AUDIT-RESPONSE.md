@@ -49,6 +49,15 @@ native target guard and exports of the two Rust host types. Neither
 the foreign calls nor those exports can be moved by a record import.
 The native and module rows retain their audited status.
 
+### Linux verification
+
+The six samples rejected 239 of 240 edits. The remaining comparison
+after the op==12 return is equivalent. The new input checks rejected
+seven altered inputs and one wrong pin in separate scratch controls.
+The final full check exercised the raw names on disk and passed all
+six schema cases. Two earlier runs failed different gather timing
+assertions. The ratios, stock control and retest are in research.md.
+
 ## Round 1
 
 The review confirmed the marker scanner and all 12 replayed test files.

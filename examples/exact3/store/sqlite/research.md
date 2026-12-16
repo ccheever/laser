@@ -294,3 +294,26 @@ sq_create after op==12 already returned. Both programs return the
 same result. The full replay also accepts it. The explanation is in
 mutation-survivors.tsv. No timeout occurred. The previous ledgers lack
 the new input hashes and are retained as history only.
+
+Two Linux runs on CPU 76 failed warm_mixed_value_time at timing.rs:369.
+The first permuted gather ratio was 1.121 against 1.10. The isolated
+case on the same binary passed at 0.956. The second complete run passed
+the permuted comparison at 0.993 and failed the sequential one at
+1.257. The other five schema cases passed on both runs. The stock
+Rust timing case on CPU 25 passed both comparisons at 1.006 and 0.912.
+See the lane report for the outputs and workload details.
+
+The third full run used CPU 25 and the scratch filesystem for the
+temporary databases. The three archives had identical file manifests.
+All six unchanged schema cases passed in 1,342.74 seconds. The variation
+above still prevents a stable timing claim. The check passed 343 cases
+per native arm and rejected 94 explicit mutations. Lean approved 332
+sites and kept 127 checks. The four stock observations passed, including
+the real raw names. Eleven million generated comparisons matched.
+All 37 bypasses and 37 changed answers were detected. The unmodified
+ordinary, ignored and dependent suites reproduced their earlier counts.
+
+The new nine paired samples in oracle/paired-audit2.csv give median
+placement times of 4.363 ms for Rust and 5.616 ms for K. Both allocated
+zero bytes. The earlier checksum matched. This benchmark excludes
+filesystem and SQL calls.
