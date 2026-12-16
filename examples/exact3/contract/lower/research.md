@@ -1957,3 +1957,41 @@ account for the entire overlay change. The input audit compared
 source, tool, ABI and archive hashes. The separate shared rerun and
 the adapter build both produced combined.lsrk with SHA-256
 `b7270a0d3827e0df88d6e61ef302f1f7de34305a4a133d0d73d8d2312e815b97`.
+
+## 612-input verification at a1650ee834
+
+The corrected `./check.sh shared` passed. Its 41 services ran 147 cases
+on native O3, native ASan/UBSan, Pilot and release Wasm. They rejected
+116 contract violations and 41 allocation or capacity faults. The
+combined CLI consumer passed 83 cases and the linked style consumer
+passed three per target. The 143 frozen records and 647 fields passed
+import and access probes. The full verify, release static library and
+release Wasm build each certified 34,404 of 54,680 sites. The remaining
+20,276 keep runtime checks. Zero function cutpoint failures remained.
+Three joined Wasm calls passed.
+
+The independent static build used the same assemble and import_records
+steps and the same release flags and generated ABI as the shared check.
+The source, archive and Rust binding hashes match. With this archive
+`python3 -B oracle/adapter/run.py` in the scratch output directory
+passed the following stock tests.
+
+| Suite | Passed | K bindings reached |
+|---|---:|---:|
+| contract-lower | 205 | 412 |
+| exact-engine-origin | 177 | 249 |
+| exact-core-eval | 25 | 103 |
+| contract library | 110 | 408 |
+| termination_coverage | 12 | 198 |
+| operand_limits, explicitly rerun | 3 | 167 |
+| origin_model sessions, explicitly rerun | 2 | 176 |
+
+The default runs ignored the last five cases. The stock total of 534
+counts their explicit runs once. Another 25 probes passed. See
+`join_612_checked` and `adapter_612_checked` in [the evidence](evidence.json).
+Each installed adapter still covers only its listed K operations.
+[The outstanding requests](NEEDS.md), group-specific adoption and the
+incomplete all-groups run prevent a whole-crate claim. The earlier broad
+params CLI comparison with 117 failures is separate from the passing
+library and termination tests. The 186-row audit and the seven partial
+style rows retain their prior rungs.
