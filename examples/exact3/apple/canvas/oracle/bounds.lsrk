@@ -1,0 +1,18 @@
+@export_abi
+pub fn test_apple_canvas_space() -> bool:
+	facets fuel
+	let bytes=b"EC2D\x01\x00\x00\x00(\x00\x00\x00\x00\x00\x00\x003\x00\x00\x00\x00\x00\x00\x00"
+	var sizes: FixedArray[u32,1]=fixed_new()
+	var error: FixedArray[u8,1]=fixed_new()
+	var dst: FixedArray[AppleDrawCommand,1]=fixed_new()
+	if apple_canvas_records(bytes:, edit offsets: sizes.as_mut_slice(), edit error: error.as_mut_slice())!=-257: return false
+	sizes[0]=bytes.len
+	if apple_canvas_lower(bytes:, lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=-257: return false
+	if dst[0].op!=0: return false
+	sizes[0]+=1
+	if apple_canvas_lower(bytes:, lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=-258: return false
+	sizes[0]=16
+	if apple_canvas_lower(bytes:, lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=-258: return false
+	if apple_canvas_lower(bytes: bytes.take(16), lengths: sizes.as_slice(), edit dst: dst.as_mut_slice(), edit error: error.as_mut_slice())!=1: return false
+	if dst[0].op!=40: return false
+	return apple_canvas_records(bytes: b"", edit offsets: sizes.as_mut_slice(), edit error: error.as_mut_slice())==-257

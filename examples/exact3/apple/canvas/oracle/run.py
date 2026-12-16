@@ -1,0 +1,72 @@
+import json, os, platform, re, shutil, subprocess, sys
+from pathlib import Path
+from assemble import here, work, stage
+
+laser=os.environ['LASER']
+src=Path(os.environ['RUST_TREE']).resolve()
+tree=work/'exact'
+mode=sys.argv[1] if len(sys.argv)>1 else 'check'
+flags='--cfg exact_native --cfg exact_canvas_draw --cfg exact_apple_canvas --cfg exact_canvas_field_events --cfg exact_canvas_seek'
+env=dict(os.environ,RUSTFLAGS=flags)
+events=[]
+def run(cmd,cwd=work,fail=False,log=None):
+    cmd=list(map(str,cmd))
+    e=env.copy()
+    if sys.platform=='darwin' and cmd[:2]==[laser,'test']:e['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
+    p=subprocess.run(cmd,cwd=cwd,env=e,capture_output=True,text=True)
+    if log:(work/log).write_text(p.stderr+p.stdout)
+    events.append(dict(command=' '.join(cmd).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(work),'$WORK'),exit=p.returncode))
+    if bool(p.returncode)!=fail:
+        print(p.stderr[-2400:],p.stdout[-900:])
+        raise RuntimeError(events[-1])
+    return p.stdout
+
+def prepare():
+    if not tree.exists():
+        shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    for name in ['apple/src/lib.rs','apple/build.rs','apple/canvas/commands.rs','apple/canvas/session.rs','apple/canvas/min_content.rs']:
+        dst=tree/name
+        if not (src/name).exists():dst.unlink(missing_ok=True)
+        elif not dst.exists() or dst.read_bytes()!=(src/name).read_bytes():shutil.copyfile(src/name,dst)
+    examples=tree/'apple/examples'
+    examples.mkdir(exist_ok=True)
+    shutil.copyfile(here/'oracle/stock.rs',examples/'canvas_stock.rs')
+    raw=run(['cargo','run','--offline','--locked','-p','exact-apple-session','--features','canvas-draw','--example','canvas_stock'],tree,log='stock.log')
+    path=here/'oracle/stock.jsonl'
+    if mode=='refresh':path.write_text(raw)
+    assert raw==path.read_text(),'stock drift'
+    return list(map(json.loads,raw.splitlines()))
+
+def build():
+    code=stage()
+    (work/'unit.lsrk').write_text(code)
+    result=json.loads(run([laser,'build','unit.lsrk','--symbol-prefix','applecanvas_','--release','--lean','--emit-abi','./abi','--static-lib','./libapple_canvas.a','--json']))
+    assert result['ok'] and result['verification_mode']=='lean4'
+    if os.environ.get('APPLE_LIBRARIES'):
+        Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libapple_canvas.a')+'\n')
+    return dict(approved=result['lean_approved'],residual=result['lean_total']-result['lean_approved'])
+
+from cases import commands, replay
+
+def tests(rows):
+    return replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()
+
+def exercise(rows):
+    body=tests(rows)
+    expected=body.count('pub fn test_apple_canvas_')
+    code=stage()
+    (work/'exercise_full.lsrk').write_text(code+'\n'+body)
+    result=json.loads(run([laser,'test','exercise_full.lsrk','--json'],log='full.log'))
+    assert result['ok'] and result['passed']==expected and result['fuel_exhausted']==0
+    assert [x['status'] for x in result['entries']]==['complete']
+    assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    run([laser,'build','exercise_full.lsrk','--target=wasm32','--release','--lean','-o','full.wasm'])
+    wasm=int(run(['node',here.parent/'oracle/wasm.js','full.wasm']))
+    assert wasm==expected
+    print('full',expected,'per arm')
+    return dict(count=expected,arms=result['arms'],wasm=wasm)
+
+if __name__=='__main__':
+    if mode=='build': print(build())
+    elif mode=='quick':exercise(list(map(json.loads,Path('oracle/stock.jsonl').read_text().splitlines())))
+    else: exercise(prepare())

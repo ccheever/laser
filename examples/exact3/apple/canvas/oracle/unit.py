@@ -127,20 +127,13 @@ faults=[
 
 def install(tree):
     c,m,s=[tree/p for p in paths]
-    text=c.read_text()
-    old=portion(text,'    if !REPLAY.contains','    Ok(())')
-    c.write_text(text.replace(old,'''    let bits:Vec<_>=record.operands().map(f64::to_bits).collect();
-    match crate::k_canvas::apple_canvas_validate(op as u32,&bits).unwrap() {
-        0=>{},
-        1=>return Err(refusal("record only supported Canvas 2D commands")),
-        2=>return Err(refusal("record finite operands")),
-        3=>return Err(refusal("record an invertible matrix")),
-        4=>return Err(refusal("record an sRGB color with channels in 0–255 and alpha in 0–1")),
-        5=>return Err(refusal("record a positive line width")),
-        6=>return Err(refusal("record a nonzero or evenodd fill rule")),
-        _=>unreachable!("decoder guaranteed fixed arity")
-    }
-'''))
+    from pathlib import Path
+    adapter=Path(__file__).resolve().parent/'adapter'
+    c.write_text((adapter/'commands.rs').read_text())
+    provider=tree.parent/'canvas/src/list.rs'
+    loan=(adapter/'record.rs').read_text()
+    if loan not in provider.read_text():
+        with provider.open('a') as f:f.write('\n'+loan)
     text=m.read_text()
     text=text.replace('if matches!(ws, WhiteSpace::Nowrap | WhiteSpace::Pre) {','''if !crate::k_canvas::apple_canvas_wrap(match ws {
         WhiteSpace::Nowrap=>1, WhiteSpace::Pre=>2,_=>0
@@ -153,6 +146,9 @@ def install(tree):
             let content=&text[content_start..content_end];
 '''))
     text=s.read_text()
+    a=text.index('        *ran = false;')
+    b=text.index('\n    }',a)
+    text=text[:a]+(adapter/'turn.rs').read_text()+text[b:]
     text=text.replace(portion(text,'    const MAX_SIDE: u64','\n}'),'''    crate::k_canvas::apple_canvas_backing(width,height,charged,physical).unwrap()''')
     old=portion(text,'            Ok(Verdict::Queued) =>','            Err(error) => session.record')
     s.write_text(text.replace(old,'''            Ok(verdict)=>{
