@@ -39,6 +39,9 @@ def assemble():
     shutil.copy("../types.lsrk", build)
     for path in Path("sources.order").read_text().split():
         if path.startswith("vendor/"):
+            snapshot=sorted(Path("../../base/snapshot").glob("[0-9]*"))[-1]
+            assert Path(path).read_bytes()==(snapshot/Path(path).name).read_bytes()
+            evidence["base"]=snapshot.name
             shutil.copy(path,build)
         else:
             chunks.append(Path(path).read_text())
@@ -94,6 +97,13 @@ if mode=="mutant":
     test(source+"\n"+replay())
     sys.exit()
 verify(source)
+if mode=="library": sys.exit()
+if mode=="bench":
+    from bench import benchmark
+    result=json.dumps(benchmark(run,tree,build),indent=2)+"\n"
+    print(result)
+    Path("bench.json").write_text(result)
+    sys.exit()
 commands=[]
 suite(source+"\n"+replay())
 Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

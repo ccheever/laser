@@ -1,4 +1,3 @@
-from "types.lsrk" import SesRequest, SesCompletion
 
 // One attempt per epoch. The driver keeps physical handles in slots until
 // K requests disposal or transfers them together to the replay verifier.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+replay.lsrk	30	1	or	and	refused	7	if op==SES_HOST_DROP_DIR or op==SES_HOST_COPY or op==SES_HOST_LAUNCH: next.resource=state.directory
+replay.lsrk	31	1	op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD	false	refused	5	if op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD: next.resource=state.candidate
+replay.lsrk	31	1	==	!=	refused	6	if op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD: next.resource=state.candidate
+replay.lsrk	33	1	op!=0	true	refused	25	if op!=0: return 3
+replay.lsrk	33	1	op!=0	false	refused	7	if op!=0: return 3
+replay.lsrk	34	1	!=	==	refused	8	if state.cancelled!=0: return 4
+replay.lsrk	35	1	state.failure!=0	true	refused	24	if state.failure!=0: return 5
+replay.lsrk	35	1	!=	==	refused	18	if state.failure!=0: return 5
+replay.lsrk	43	1	or	and	refused	7	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
+replay.lsrk	43	1	==	!=	refused	7	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
+replay.lsrk	43	1	!=	==	refused	7	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
+replay.lsrk	43	1	r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial	false	refused	8	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
+replay.lsrk	43	1	or	and	refused	8	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
+replay.lsrk	44	1	done.count!=0	false	refused	5	if done.count!=0: return 2
+replay.lsrk	45	1	==	!=	refused	17	if done.status==0 and done.resource==0 and (r.op==SES_HOST_TEMP or r.op==SES_HOST_LAUNCH): return 2
+replay.lsrk	45	1	or	and	refused	19	if done.status==0 and done.resource==0 and (r.op==SES_HOST_TEMP or r.op==SES_HOST_LAUNCH): return 2
+replay.lsrk	45	1	and	or	refused	9	if done.status==0 and done.resource==0 and (r.op==SES_HOST_TEMP or r.op==SES_HOST_LAUNCH): return 2
+replay.lsrk	45	1	and	or	refused	7	if done.status==0 and done.resource==0 and (r.op==SES_HOST_TEMP or r.op==SES_HOST_LAUNCH): return 2
+replay.lsrk	46	1	==	!=	refused	5	if r.op==SES_HOST_DISCARD:
+replay.lsrk	46	1	r.op==SES_HOST_DISCARD	true	refused	7	if r.op==SES_HOST_DISCARD:
+replay.lsrk	46	1	r.op==SES_HOST_DISCARD	false	refused	8	if r.op==SES_HOST_DISCARD:
+replay.lsrk	49	1	r.op==SES_HOST_DROP_DIR	true	refused	7	if r.op==SES_HOST_DROP_DIR:
+replay.lsrk	53	1	done.status!=0	false	refused	9	if done.status!=0:
+replay.lsrk	57	1	r.op==SES_HOST_COPY or r.op==SES_HOST_LAUNCH	true	refused	8	if r.op==SES_HOST_COPY or r.op==SES_HOST_LAUNCH: state.candidate=done.resource
+replay.lsrk	57	1	or	and	refused	8	if r.op==SES_HOST_COPY or r.op==SES_HOST_LAUNCH: state.candidate=done.resource
+replay.lsrk	58	1	!=	==	refused	5	if state.failure!=0 or cancel:
+replay.lsrk	58	1	or	and	refused	24	if state.failure!=0 or cancel:
+replay.lsrk	58	1	state.failure!=0 or cancel	true	refused	8	if state.failure!=0 or cancel:
+replay.lsrk	59	1	state.candidate!=0	true	refused	17	if state.candidate!=0: return ses_host_issue(edit state:, op: SES_HOST_DISCARD)
+replay.lsrk	60	1	state.directory!=0	false	refused	8	if state.directory!=0: return ses_host_issue(edit state:, op: SES_HOST_DROP_DIR)
+replay.lsrk	63	1	==	!=	refused	14	if r.op==SES_HOST_TEMP: return ses_host_issue(edit state:, op: SES_HOST_COPY)
+replay.lsrk	63	1	r.op==SES_HOST_TEMP	true	refused	7	if r.op==SES_HOST_TEMP: return ses_host_issue(edit state:, op: SES_HOST_COPY)
+replay.lsrk	64	1	and	or	refused	10	if r.op==SES_HOST_COPY and state.candidate==0:
+replay.lsrk	66	1	==	!=	refused	8	if r.op==SES_HOST_LAUNCH: return ses_host_issue(edit state:, op: SES_HOST_RELAUNCH)
+replay.lsrk	71	1	<=	<	refused	13	if n<=as_u64(dst.len):
+replay.lsrk	71	1	n<=as_u64(dst.len)	false	refused	11	if n<=as_u64(dst.len):
+replay.lsrk	80	1	mode==0	false	refused	24	if mode==0: return ses_host_pair(a: b"replay-", b: b"", edit dst:)
+replay.lsrk	80	1	==	!=	refused	8	if mode==0: return ses_host_pair(a: b"replay-", b: b"", edit dst:)
+replay.lsrk	80	1	mode==0	true	refused	7	if mode==0: return ses_host_pair(a: b"replay-", b: b"", edit dst:)
+replay.lsrk	81	1	mode==1	false	refused	7	if mode==1: return ses_host_pair(a: b"", b: text, edit dst:)

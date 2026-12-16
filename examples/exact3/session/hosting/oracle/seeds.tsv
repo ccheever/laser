@@ -1,2 +1,4 @@
 skip cleanup	if state.candidate!=0: return	if state.candidate==0: return
 ignore epoch	r.epoch!=done.epoch	r.epoch==done.epoch
+retain secure payload	sent.payload=0	sent.payload=3
+ignore release owner	a.owner!=b.owner	a.owner==b.owner
