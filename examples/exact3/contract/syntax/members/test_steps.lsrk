@@ -45,6 +45,22 @@ pub fn cs_failure_line(step: u32, text: Slice[u8], kind: u32, counted: bool, tim
   else:
     if step!=10 or (kind!=CS_NONE and kind>=4): return CS_NONE
     n=cs_bytes(edit dst:, pos: 0, src: b"fail fetch \x22")
+  n=cs_failure_fragment(text:, at: n, edit dst:)
+  n=cs_bytes(edit dst:, pos: n, src: b"\x22")
+  if kind!=CS_NONE:
+    n=cs_bytes(edit dst:, pos: n, src: b" as ")
+    if call: n=cs_mem_word(table: CS_CALL_NAMES, tag: kind, at: n, edit dst:)
+    else: n=cs_mem_word(table: CS_FETCH_NAMES, tag: kind, at: n, edit dst:)
+  if not counted: return n
+  n=cs_bytes(edit dst:, pos: n, src: b" times ")
+  return cs_append_number(edit dst:, pos: n, num: times)
+
+// Chunks end on scalar boundaries. The caller emits the framing once.
+@export_abi
+pub fn cs_failure_fragment(text: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if at>dst.len: return CS_NONE
+  var n=at
   var i: u32=0
   while i<text.len:
     let c=cs_decode(text:, i:)
@@ -55,11 +71,4 @@ pub fn cs_failure_line(step: u32, text: Slice[u8], kind: u32, counted: bool, tim
       let tail=text.tail(i)
       n=cs_bytes(edit dst:, pos: n, src: tail.take(c.size))
     i+=c.size
-  n=cs_bytes(edit dst:, pos: n, src: b"\x22")
-  if kind!=CS_NONE:
-    n=cs_bytes(edit dst:, pos: n, src: b" as ")
-    if call: n=cs_mem_word(table: CS_CALL_NAMES, tag: kind, at: n, edit dst:)
-    else: n=cs_mem_word(table: CS_FETCH_NAMES, tag: kind, at: n, edit dst:)
-  if not counted: return n
-  n=cs_bytes(edit dst:, pos: n, src: b" times ")
-  return cs_append_number(edit dst:, pos: n, num: times)
+  return n

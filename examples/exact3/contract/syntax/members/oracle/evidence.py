@@ -33,6 +33,15 @@ def rust_counts(log):
     return [int(n) for n in re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored;',log)]
 
 entries, routes = numbers("routes.log", r'(\d+) ABI entries, (\d+) runtime routes verified and Rust fallbacks rejected')
+bodies, refused_bodies = numbers("controls.log", r'(\d+) adapter entries, (\d+) Rust fallbacks rejected')
+assert bodies == refused_bodies > 0
+profiles = {}
+for checks in ("yes", "no"):
+    args, cuts, boundaries = numbers(f"limits-{checks}.log",
+        r'(\d+) argument checks, (\d+) caught splice states, (\d+) logical loan boundaries')
+    profiles[checks] = dict(arguments=args, splice_states=cuts, logical_boundaries=boundaries)
+(wide,) = numbers("adapted-wide.log", r'(\d+) wide answers')
+assert digest("stock.bin") == digest("adapted.bin")
 flow, covered = numbers("routes.log", r'(\d+) result probes across (\d+) routes')
 assert covered == routes
 generated, invalid = numbers("generated.log", r'(\d+) generated cases per text entry, (\d+) invalid bytes')
@@ -98,7 +107,9 @@ data = dict(
                    retained_refusals=retained, survived=0 if sweep else None),
     integrated=dict(rung=3,command="./check.sh (cargo test --offline --locked -p contract-syntax -p contract-validate)",
                     layouts=layouts,step_kinds=kinds,panic_checks=probes,
-                    abi_entries=entries,runtime_routes=routes,stock_fallbacks_rejected=routes,
+                    abi_entries=entries,runtime_routes=routes,stock_routes_absent=routes,
+                    public_bodies=bodies, stock_fallbacks_rejected=refused_bodies,
+                    overflow_checks=profiles, wide_answers=wide, wide_sha256=digest("stock.bin"),
                     result_probes=flow,probed_routes=covered,
                     contract_syntax=reference,contract_validate=sum(integrated)-reference,
                     adapter_driver="CS_ROUTES=adapted.routes ./adapted > adapted.tsv && cmp answers.tsv adapted.tsv && python3 oracle/routes.py verify",
