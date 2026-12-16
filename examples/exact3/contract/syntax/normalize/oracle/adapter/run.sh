@@ -1,4 +1,4 @@
-unset NORM_SKIP
+unset NORM_SKIP NORM_CHALLENGE
 python3 -B "$group/oracle/adapter/install.py"
 (
   cd work
@@ -19,3 +19,4 @@ grep -E 'Running |test result:' integrated.log
   if NORM_SKIP=1 cargo test --offline --locked -p contract-syntax --test norm_probe >"$here/skip.log" 2>&1; then exit 1; fi
   grep 'normalization not observed' "$here/skip.log"
 ) >probe.log 2>&1 || { tail -40 probe.log; exit 1; }
+python3 -B "$group/oracle/adapter/control.py"

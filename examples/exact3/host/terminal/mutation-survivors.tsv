@@ -6,9 +6,6 @@ ibex.lsrk	26	false to true at column 63	The decode error passes status 1. Only a
 input.lsrk	73	< to <= at column 13	When caret equals n the last boundary equals the output length, which is at least after. Empty output implies after is zero. The loop stops in either case.
 input.lsrk	101	< to <= at column 11	At equality the caret fits in u32 and already equals the last stop.
 input.lsrk	106	< to <= at column 10	At equality the caret fits in u32 and already equals the grapheme count.
-measure.lsrk	100	>= to > at column 12	For natural width 2 both the early return and the final conversion produce 2.
-measure.lsrk	110	> to >= at column 10	When cols equals width the assignment stores the same maximum.
-measure.lsrk	208	> to >= at column 10	At exactly 0xffffffff saturation assigns the original value.
 paint.lsrk	8	< to <= at column 6	For either signed zero truncating -0.5 and 0.5 to i32 yields zero.
 paint.lsrk	67	as_u32(s>>32)<=j to false at column 9	Both entry points validate UTF-8 and cluster ends before this loop. A valid scalar advances by at least one byte.
 raster.lsrk	16	< to <= at column 6	Returning the floor 1 on equality returns n. The caller supplies a positive cap.
@@ -20,4 +17,7 @@ vt.lsrk	3	<= to < at column 10	Equal counters produce delta zero, then the delta
 vt.lsrk	35	or to and at column 15	Neither disjunct is reachable after the invalid scalar return. A valid decode consumes at least one byte within the slice.
 vt.lsrk	35	<= to < at column 10	Successful base_scalar strictly advances, so next cannot equal at.
 vt.lsrk	54	>= to > at column 8	At exact capacity term_copy rejects the nonempty suffix without writing. The final length guard returns the same failure before publishing an offset.
-measure.lsrk	192	+% and -% to checked	The width_bounds check proves every reachable edge preserves a nonnegative minimum and the largest input cannot overflow u64.
+measure.lsrk	8	>= to > at column 6	At 2^64 the next branch saturates 2^63 to i64::MAX and sets bit 63, also returning u64::MAX.
+measure.lsrk	25	limit==0 to false at column 5	The first positive width always fits an empty row. Every later positive width breaks at both limits 0 and 1. Zero widths are skipped before testing either limit.
+measure.lsrk	226	+% and -% to checked	For a valid width fold from zero, width_bounds verifies nonnegative transitions and at most two net cells per byte even across loans, so the biased intermediate fits u64.
+inline.lsrk	50	> to >= at column 12	The enclosing branch requires unequal rows in either direction. Equality never reaches this test.

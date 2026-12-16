@@ -1,0 +1,78 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_fmt --wasm-export laser_xcli_fmt_write --wasm-export laser_xcli_check_read --wasm-export laser_xcli_check --wasm-export laser_xcli_check_id --wasm-export laser_xcli_check_buffers --wasm-export laser_xcli_check_overlay --wasm-export laser_cli_overlay_put --wasm-export laser_xcli_session_buffer --wasm-export laser_cli_cx_key_step --wasm-export laser_xcli_session_call --wasm-export laser_xcli_session_done --wasm-export laser_xcli_admission_capacity --wasm-export laser_xcli_platform_guidance --wasm-export laser_xcli_site_new --wasm-export laser_xcli_site_add --wasm-export laser_xcli_site_ids --wasm-export laser_xcli_admit --wasm-export laser_xcli_admit_guidance --wasm-export laser_xcli_admit_style --wasm-export laser_xcli_admit_duplicate --wasm-export laser_xcli_admit_finding --wasm-export laser_xcli_module --wasm-export laser_xcli_module_failure --wasm-export laser_xcli_module_files --wasm-export laser_xcli_module_manifest --wasm-export laser_xcli_module_created --wasm-export laser_xcli_module_inspect --wasm-export laser_xcli_admission_step --wasm-export laser_xcli_module_receipt --wasm-export laser_xcli_check_issue --wasm-export laser_xcli_check_platform --wasm-export laser_xcli_check_target --wasm-export laser_xcli_check_report --wasm-export laser_xcli_admit_display --wasm-export laser_xcli_admit_lookup --wasm-export laser_xcli_admit_requests --wasm-export laser_xcli_admit_ranges --wasm-export laser_xcli_admit_next --wasm-export laser_xcli_admit_locale --wasm-export laser_xcli_admit_previous --wasm-export laser_xcli_style_edges --wasm-export laser_xcli_context_edges --wasm-export laser_xcli_admit_span --json",
+      "exit": 0
+    },
+    {
+      "cmd": "node ./admission/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 0
+    }
+  ],
+  "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "wasm32": {
+    "approved": 5520,
+    "residual": 3349,
+    "calls": 19696
+  },
+  "growth_mutations": {
+    "seeded": 21,
+    "refused": 18,
+    "equivalent": 3,
+    "inputs": "626906f7bc5070ce7f5665c124d8f20a5eab1a6314c4ecc2c4055620c897a09a",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "results": "c968f86ee1327f6a92570e74560b720ea014701523740ede20d1a7b5442ab4c1",
+    "command": "kmutate capacity.lsrk --root . --run cat capacity.lsrk capacity_edges.lsrk > growth.lsrk && \"$LASER\" test growth.lsrk --json --max 40 --jobs 1 --out capacity-mutations.tsv"
+  },
+  "tests": {
+    "ok": true,
+    "passed": 3,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 60081.719,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_xcli_admission_growth",
+            "status": "passed"
+          },
+          {
+            "name": "test_site_map_client",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_admission_events",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "scope": "Full Wasm vectors and focused site map, event and capacity replay"
+}

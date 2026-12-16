@@ -1,0 +1,3 @@
+file	line	was	became	reason
+guard.lsrk	49	n==LO_ARTIFACTS_NONE	false	The failed quote returns u32::MAX. At u32::MAX minus one there is at most one byte left. The seven-byte audit suffix cannot fit, so put returns the same sentinel without a write. Later appends propagate it.
+guard.lsrk	55	n==LO_ARTIFACTS_NONE	false	The failed quote returns u32::MAX. At u32::MAX minus one there is at most one byte left. The eight-byte target suffix cannot fit, so put returns the same sentinel without a write. Later appends propagate it.

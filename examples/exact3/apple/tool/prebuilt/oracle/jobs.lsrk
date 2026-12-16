@@ -1,0 +1,86 @@
+fn at_prebuilt_path(steps: Slice[u8], kind, hit, fail_at, cancel_at, mismatch: u32, code: u64, published: bool) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,15]=fixed_new()
+	var step: u32=0
+	for i in 0..<steps.len:
+		if step!=as_u32(steps[i]): return false
+		var answer: u32=0
+		if step==0: answer=kind
+		if step==5 and hit==1: answer=1
+		if step==6 and hit==3: answer=1
+		if step==7 and hit!=2: answer=1
+		if step==8 or step==27: answer=9
+		var err: u32=0
+		if step==fail_at: err=90
+		if i!=0:
+			let stale=at_prebuilt_prepare(edit j: j.as_mut_slice(),generation: 1,sequence: as_u64(i-1),step:,error: 0,value: 0,cancel: false,expected: b"",actual: b"")
+			if stale!=32: return false
+		let key=b"key"
+		var n: u32=3
+		if step==mismatch: n=2
+		step=at_prebuilt_prepare(edit j: j.as_mut_slice(),generation: 1,sequence: as_u64(i),step:,error: err,value: answer,cancel: step==cancel_at,expected: key,actual: key.take(n))
+	if step!=33 or j[4]!=code or j[3]!=0: return false
+	if (j[5]!=0)!=(cancel_at!=99): return false
+	if j[10]!=0 or j[11]!=0 or j[12]!=0 or j[14]!=0: return false
+	if published: return j[8]==9
+	return j[8]==4294967295
+
+pub fn test_commit_inputs() -> bool:
+	facets no_gc, fuel
+	for i in 0..<5:
+		if at_prebuilt_commit_inputs(stage: i,ok: false,expected: b"",current: b"")!=5: return false
+		if at_prebuilt_commit_inputs(stage: i,ok: true,expected: b"x",current: b"x")!=(i+1)%5: return false
+	return at_prebuilt_commit_inputs(stage: 3,ok: true,expected: b"a",current: b"b")==6
+
+fn at_prebuilt_packing(sim, present: bool, fail_at: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,11]=fixed_new()
+	var step: u32=0
+	for i in 0..<29:
+		var status: u32=0
+		if step==fail_at: status=19
+		var value: u32=0
+		if present: value=7
+		if step==27: value=5
+		var next: u32=0
+		if sim:
+			next=at_pack_dev_sim(edit j: j.as_mut_slice(),generation: 2,sequence: as_u64(i),step:,error: status,value:,cancel: false)
+		else:
+			next=at_pack_dev_device(edit j: j.as_mut_slice(),generation: 2,sequence: as_u64(i),step:,error: status,value:,cancel: false)
+		if status!=0: return next==28 and j[3]==0 and j[4]==19 and j[8]==4294967295 and (j[10]!=0)==(step>22)
+		if next==28: return step==27 and j[8]==5 and j[10]==1 and fail_at==99
+		if next==29: return false
+		if i==0:
+			if (sim and next!=1) or (not sim and next!=2): return false
+		else if step==1:
+			if next!=4: return false
+		else if not present and (step==5 or step==8 or step==10 or step==12 or step==14 or step==16):
+			if next!=step+2: return false
+		else if next!=step+1: return false
+		step=next
+	return false
+
+pub fn test_host_pack() -> bool:
+	facets no_gc, fuel
+	if not at_prebuilt_packing(sim: true,present: false,fail_at: 99): return false
+	if not at_prebuilt_packing(sim: false,present: true,fail_at: 99): return false
+	for j in 1..<28:
+		if not at_prebuilt_packing(sim: j==1,present: true,fail_at: j): return false
+	return true
+
+fn at_prebuilt_stamp_case(steps: Slice[u8], previous, kind, option, fail_at: u32, expected: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,14]=fixed_new()
+	var op: u32=0
+	for i in 0..<steps.len:
+		if op!=as_u32(steps[i]): return false
+		var value=option
+		if op==0: value=previous
+		if op==9: value=kind
+		if op==40: value=7
+		var err: u32=0
+		if op==fail_at: err=98
+		op=at_prebuilt_stamp(edit j: j.as_mut_slice(),generation: 4,sequence: as_u64(i),step: op,error: err,value:,cancel: false)
+	if j[4]!=expected or j[11]!=0 or j[3]!=0 or op!=42: return false
+	if expected==0: return j[8]==7
+	return j[8]==4294967295

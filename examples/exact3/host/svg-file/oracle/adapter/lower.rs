@@ -46,10 +46,13 @@ struct Loans {
 impl Loans {
     fn stylesheet(&mut self, doc: &mut Document, line: u32, s: &str) -> Result<(), Error> {
         let start = self.m[2] as usize;
-        self.sheet.resize(self.m[1] as usize + s.len(), 0);
+        self.sheet
+            .resize((self.m[1] as usize + s.len()).min(u32::MAX as usize), 0);
         loop {
-            self.rules.resize((self.rules.len() * 2).max(64), 0);
-            self.decl.resize((self.decl.len() * 2).max(64), 0);
+            self.rules
+                .resize((self.rules.len() * 2).clamp(64, u32::MAX as usize), 0);
+            self.decl
+                .resize((self.decl.len() * 2).clamp(64, u32::MAX as usize), 0);
             let rc = ffi::svg_sheet(
                 s.as_bytes(),
                 &mut self.sheet,
@@ -103,7 +106,7 @@ impl Loans {
         }
         let mut cap = 64;
         loop {
-            let mut buf = vec![0; cap * 4];
+            let mut buf = vec![0; (cap * 4).min(u32::MAX as usize)];
             let mut pairs = vec![0; cap];
             let rc = ffi::svg_cascade(
                 s,
@@ -124,8 +127,8 @@ impl Loans {
                 &mut vec![0; cap],
                 &mut vec![0; cap],
                 &mut vec![0; cap],
-                &mut vec![0; cap * 4],
-                &mut vec![0; cap * 4],
+                &mut vec![0; (cap * 4).min(u32::MAX as usize)],
+                &mut vec![0; (cap * 4).min(u32::MAX as usize)],
                 &mut self.info,
             )
             .unwrap();
@@ -134,7 +137,7 @@ impl Loans {
                     pairs.truncate(self.info[2] as usize);
                     return Ok((buf, pairs));
                 }
-                1 => cap *= 2,
+                1 => cap = crate::next_capacity(cap)?,
                 _ => return Err(Error::at(line as usize, message(rc, line, "", "", ""))),
             }
         }
@@ -142,15 +145,17 @@ impl Loans {
 
     fn font(&mut self, doc: &mut Document, s: &str) -> Option<u32> {
         let mut rows = [0; 192];
-        let mut buf = vec![0; s.len() * 3 + 1];
+        let mut buf = vec![0; (s.len() * 3 + 1).min(u32::MAX as usize)];
         let n = ffi::svg_families(s.as_bytes(), &mut buf, &mut rows).unwrap();
         if n == 0 {
             return None;
         }
         let rows = &rows[..n as usize];
         let start = self.font_state[0] as usize;
-        self.font_bytes
-            .resize(start + buf.len() + rows.len() * 2, 0);
+        self.font_bytes.resize(
+            (start + buf.len() + rows.len() * 2).min(u32::MAX as usize),
+            0,
+        );
         let id = ffi::svg_font_id(
             &buf,
             rows,
@@ -242,7 +247,14 @@ impl Loans {
                                 let mut dst = vec![0; v.len().max(512)];
                                 let len =
                                     ffi::svg_rejected(kind, bits, v.as_bytes(), &mut dst).unwrap();
-                                warn(doc, 11, 0, tag, name, text(&dst, 0, u32::try_from(len).unwrap()));
+                                warn(
+                                    doc,
+                                    11,
+                                    0,
+                                    tag,
+                                    name,
+                                    text(&dst, 0, u32::try_from(len).unwrap()),
+                                );
                                 break;
                             }
                         }
@@ -285,6 +297,11 @@ impl Loans {
 }
 
 pub fn parse(s: &[u8]) -> Result<Document, Error> {
+    let pages = crate::Pages::new(s, false)?;
+    lower_pages(pages)
+}
+pub(super) fn lower_pages(mut pages: crate::Pages<'_>) -> Result<Document, Error> {
+    let s = &pages.tape[..];
     let mut meta = [0; 10];
     let mut data = vec![0; crate::scan_capacity(s.len())?];
     let mut rows = vec![0; 128];
@@ -299,6 +316,8 @@ pub fn parse(s: &[u8]) -> Result<Document, Error> {
             _ => return Err(Error::at(meta[3] as usize, text(&data, 0, meta[4]))),
         }
     }
+    pages.relocate(&data, &rows[..meta[0] as usize]);
+    let s = &pages.tape[..];
     let mut doc = Document {
         ops: vec![],
         root: meta[7],
@@ -333,7 +352,7 @@ pub fn parse(s: &[u8]) -> Result<Document, Error> {
             2 => doc.ops.push(Op::SetProp {
                 id,
                 prop: PropId::Text,
-                value: PropValue::Str(text(&data, r[4], r[5]).into()),
+                value: PropValue::Str(pages.value(&data, r[4], r[5]).as_ref().into()),
             }),
             3 => {
                 let mut children = vec![];

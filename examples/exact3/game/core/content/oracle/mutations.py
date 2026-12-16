@@ -305,15 +305,64 @@ faults.extend([
 
 fragment='gc_content_fragment'
 faults.extend([
-    ([fragment], 'if code==121:', 'if false:', 547),
-    ([fragment], 'plan[1]=id','plan[1]=0',548),
-    ([fragment], 'plan[5]=a','plan[5]=b',550),
-    ([fragment], 'code<=494','code<494',552),
-    ([fragment], 'plan[7]=b','plan[7]=a',552),
-    ([fragment], 'code==498 or code==499','code==499',556),
-    ([fragment], 'if code==499:', 'if false:',557),
-    ([fragment], 'code>499','code>500',558),
-    ([fragment], 'code<490','code<489',558),
-    ([fragment], 'pairs.len<8','pairs.len<=8',548),
+    ([fragment], 'if code==121:', 'if false:', 563),
+    ([fragment], 'plan[1]=id','plan[1]=0',564),
+    ([fragment], 'plan[5]=a','plan[5]=b',566),
+    ([fragment], 'code<=494','code<494',568),
+    ([fragment], 'plan[7]=b','plan[7]=a',568),
+    ([fragment], 'code==498 or code==499','code==499',572),
+    ([fragment], 'if code==499:', 'if false:',573),
+    ([fragment], 'code>499','code>500',574),
+    ([fragment], 'code<490','code<489',574),
+    ([fragment], 'pairs.len<8','pairs.len<=8',564),
 ])
-faults.append((['gc_content_print'],'pos>dst.len','pos>=dst.len',559))
+faults.append((['gc_content_print'],'pos>dst.len','pos>=dst.len',575))
+
+# Independent audit at aa4e82d684. M2 and M3 already run at 201 and 202.
+# Keep the original f64 and nonnegative i8 cases alongside M1 and M6.
+faults.extend([
+    ([within, command, edge], 'x-x==0.0 and ', '', 511 + 5),  # M1
+    ([within, command, edge], 'hi<0.0', 'hi<=0.0', 511 + 36),  # M5
+    ([number, command, edge], 'value>=128', 'value>128', 511 + 40),  # M6
+    ([command, edge], '>as_u64(members.len/2)', '>=as_u64(members.len/2)', 511 + 47),  # M8
+    ([command, edge], 'limit=i+1\n\t\t\t\t\t\tbreak', 'limit=i+1', 511 + 43),  # M16
+])
+
+seeds = 'gc_content_seeds'
+faults.extend([
+    ([seeds], 'supplied: true', 'supplied: false', 576),
+    ([seeds], 'root: i', 'root: count', 576),
+    ([seeds], 'slot: row.slot', 'slot: i', 576),
+    ([seeds], 'let other=count-1-j', 'let other=j', 576),
+])
+
+faults.extend([
+    ([seeds], 'let other=count-1-j', 'let other=count-1+j', 576),
+    (['gc_content_command_text'], 'stack[j]>=nodes.len/6', 'false', 575),
+])
+
+resource = 'gc_content_resource_info'
+faults.extend([
+    ([resource], 'if names.len<used:', 'if names.len<=used:', 578),
+    ([resource], 'info[3]=about.form', 'info[3]=0', 578),
+    ([resource], 'types[about.root.name+i]', 'types[4+i]', 578),
+])
+
+style = 'gc_content_style_rows'
+look_error = 'gc_content_look_error'
+faults.extend([
+    ([style], 'n>keys.len-pos', 'n>=keys.len-pos', 579),
+    ([style], 'rows[p+5]=as_u64(i)', 'rows[p+5]=0', 579),
+    (['gc_content_style_read'], 'c.pos!=src.len', 'false', 579),
+    ([look_error], 'tag=3', 'tag=1', 580),
+    ([look_error], 'bits: b', 'bits: a', 582),
+])
+
+tracking = 'gc_content_record_look'
+faults.extend([
+    ([tracking], 'if bank.count==prior:', 'if false:', 590),
+    ([tracking], 'if inside: return 1', 'if inside: return 2', 590),
+    ([tracking], 'wake: false, faults:', 'wake: false, faults: 0', 590),
+])
+faults.append(([tracking], 'entries.len<3 or entries.len%3!=0',
+               'entries.len<3 and entries.len%3!=0', 590))

@@ -31,7 +31,10 @@ def evaluator_sources():
 \t\tif plan.len==24+4*plan.read_u32_le(12): return CE_BAD-8
 """ + start)
         parts.append(text)
-    redirect = []
+    from paging import pages
+    parts.append(pages((PROVIDER/'wire.lsrk').read_text()))
+    base = (PLAN/'vendor/base/text.lsrk').read_text().replace('@export_abi\n','')
+    redirect = [re.sub(r'^\t+',lambda m:'  '*len(m[0]),base,flags=re.M)]
     route = EVAL/'core-route'
     for stem in (route/'order').read_text().split():
         redirect.extend(line for line in (route/(stem+'.lsrk')).read_text().splitlines()
@@ -100,7 +103,7 @@ def facade(dest):
                 # the same error directly to the original core's ActionError.
                 start = part.index('#[derive(Clone, Copy)]\npub enum ValueError')
                 part = part[:start]+'pub use exact_core::vm::action::ValueError;\n'+part[part.index('pub fn check_value(',start):]
-                part = demand_routes(part)
+                part = page_adapter(answer_control(demand_routes(part), ''.join(decl)))
             out.write(bounded(part))
         for name in ['strings','lists','expressions']:
             out.write('pub mod '+name+' {\n'+bounded((home/(name+'.rs')).read_text())+'\n}\n')
@@ -217,3 +220,42 @@ def bounded(part):
     return part.replace('bytes.resize(256 + 2 * bytes.len(), 0);',
                         'assert!(bytes.len() < u32::MAX as usize, "wire capacity exhausted");\n'
                         'bytes.resize((256 + 2 * bytes.len()).min(u32::MAX as usize), 0);')
+
+
+def answer_control(part, original):
+    # Only the negative control can take this path. The reference is the
+    # function in the untouched oracle, including its original held_bits.
+    start = original.index('pub fn one_nan(value: Value)')
+    end = original.index('\n}',start)+2
+    body = original[start:end].replace('pub fn one_nan(', 'fn stock_one_nan(')
+    hook = '    assert!(k::ce_one_nan(&mut data).unwrap());'
+    assert part.count(hook)==1
+    part = part.replace(hook, '''    let accepted = k::ce_one_nan(&mut data).unwrap();
+    if std::env::var_os("CP_CASE_STOCK_NAN").is_some() {
+        eprintln!("@stock ce_one_nan");
+        return stock_one_nan(v);
+    }
+    assert!(accepted);''')
+    return part+'\n'+body.replace('fn stock_one_nan(value: Value) -> Value {',
+        'fn stock_one_nan(value: Value) -> Value {\n    use exact_core::vm::action::{held_bits, ONE_NAN};')+'\n'
+
+
+def page_adapter(part):
+    # The two legacy paths allocate from byte length, before they call K.
+    # Only use those paths for a bounded single page.
+    for signature,code in [
+        ('pub fn linked_body(bytes: &[u8]) -> Result<String, String> {',
+         'return page_rows(bytes,PAGE).map(|pages| page_text(&pages));'),
+        ('pub fn lower(bytes: &[u8]) -> Result<Vec<Step>, String> {','''
+        let mut out = Vec::new();
+        for page in page_rows(bytes,PAGE)? {
+            out.extend(page.chunks_exact(3).map(|row| Step {
+                run: symbol(u32::try_from(row[1]).unwrap()).unwrap(),
+                pc: usize::try_from(row[0]).unwrap(),
+                operand: row[2],
+            }));
+        }
+        return Ok(out);''')]:
+        assert part.count(signature)==1
+        part = part.replace(signature,signature+'\n    if bytes.len()>PAGE { '+code+' }')
+    return part+'\n'+Path(__file__).with_name('pages.rs').read_text()

@@ -1,0 +1,6 @@
+owner TestSlots:
+	headers: CeCoveredSlots=CeCoveredSlots(count:0,leaving:0,entering:0)
+	keys: Arena[u64]=arena_new(0)
+
+	fn contains(key:u64) -> bool:
+		return ce_headers_contains(set:headers,edit slots:keys.as_mut_slice(),key:)

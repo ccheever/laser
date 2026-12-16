@@ -21,6 +21,14 @@
         "residual": 163
       },
       {
+        "name": "keys_build",
+        "cwd": "$WORK",
+        "command": "$LASER build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a",
+        "exit": 0,
+        "approved": 143,
+        "residual": 108
+      },
+      {
         "name": "wasm_build",
         "cwd": "$WORK",
         "command": "$LASER build replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_import_member_paths --wasm-export laser_test_cli_recovery_0 --wasm-export laser_test_cli_recovery_12 --wasm-export laser_test_cli_recovery_24 --wasm-export laser_test_cli_recovery_36 --wasm-export laser_test_cli_recovery_48 --wasm-export laser_test_cli_recovery_60 --wasm-export laser_test_cli_recovery_72 --wasm-export laser_test_cli_recovery_84 --wasm-export laser_test_cli_recovery_96 --wasm-export laser_test_cli_recovery_108 --wasm-export laser_test_cli_recovery_120 --wasm-export laser_test_cli_recovery_132 --wasm-export laser_test_cli_recovery_144 --wasm-export laser_test_cli_recovery_156 --wasm-export laser_test_cli_recovery_168 --wasm-export laser_test_cli_recovery_180 --wasm-export laser_test_cli_recovery_192 --wasm-export laser_test_cli_recovery_204 --wasm-export laser_test_cli_recovery_216 --wasm-export laser_test_cli_recovery_228 --wasm-export laser_test_cli_recovery_240 --wasm-export laser_test_cli_recovery_252 --wasm-export laser_test_cli_recovery_264 --wasm-export laser_test_cli_recovery_276 --wasm-export laser_test_cli_recovery_288 --wasm-export laser_test_cli_recovery_300 --wasm-export laser_test_cli_recovery_312 --wasm-export laser_test_cli_recovery_324 --wasm-export laser_test_cli_apply_0 --wasm-export laser_test_cli_apply_1 --wasm-export laser_test_cli_apply_2 --wasm-export laser_test_cli_apply_3 --wasm-export laser_test_cli_apply_4 --wasm-export laser_test_cli_apply_5 --wasm-export laser_test_cli_apply_6 --wasm-export laser_test_cli_apply_7 --wasm-export laser_test_cli_apply_8 --wasm-export laser_test_cli_apply_9 --wasm-export laser_test_cli_apply_10 --wasm-export laser_test_cli_apply_11 --wasm-export laser_test_cli_apply_12 --wasm-export laser_test_cli_apply_13 --wasm-export laser_test_cli_apply_14 --wasm-export laser_test_cli_apply_15 --wasm-export laser_test_cli_apply_16 --wasm-export laser_test_cli_apply_17 --wasm-export laser_test_cli_apply_18 --wasm-export laser_test_cli_apply_19 --wasm-export laser_test_cli_apply_20 --wasm-export laser_test_cli_apply_21 --wasm-export laser_test_cli_apply_22 --wasm-export laser_test_cli_apply_23 --wasm-export laser_test_cli_apply_24 --wasm-export laser_test_cli_apply_25 --wasm-export laser_test_cli_apply_26 --wasm-export laser_test_cli_apply_27 --wasm-export laser_test_cli_apply_28 --wasm-export laser_test_cli_apply_29 --wasm-export laser_test_cli_apply_30 --wasm-export laser_test_cli_apply_31 --wasm-export laser_test_cli_apply_32 --wasm-export laser_test_cli_apply_33 --wasm-export laser_test_cli_apply_34 --wasm-export laser_test_cli_apply_35 --wasm-export laser_test_cli_apply_36 --wasm-export laser_test_cli_apply_37 --wasm-export laser_test_cli_apply_38 --wasm-export laser_test_cli_apply_39 --wasm-export laser_test_cli_apply_40 --wasm-export laser_test_cli_apply_41 --wasm-export laser_test_cli_apply_42 --wasm-export laser_test_cli_apply_43 --wasm-export laser_test_cli_apply_44 --wasm-export laser_test_cli_apply_45 --wasm-export laser_test_cli_apply_46 --wasm-export laser_test_cli_apply_47 --wasm-export laser_test_cli_recovery_storage --wasm-export laser_test_cli_recovery_hidden --wasm-export laser_test_cli_entry_sequence --wasm-export laser_test_cli_home_selection --wasm-export laser_test_cli_import_packages --wasm-export laser_test_cli_import_library --wasm-export laser_test_cli_import_helpers --wasm-export laser_test_cli_import_members --wasm-export laser_test_cli_import_graph -o imports.wasm",
@@ -43,6 +51,86 @@
         "exit": 0,
         "approved": 95,
         "residual": 24
+      },
+      {
+        "name": "fix_build",
+        "cwd": "$WORK",
+        "command": "$LASER build fix_walk.lsrk --release --lean --emit-abi abi --static-lib libfix_walk.a",
+        "exit": 0,
+        "approved": 155,
+        "residual": 95
+      },
+      {
+        "name": "fix_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build fix_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_reached_fixes_0 --wasm-export laser_test_cli_reached_fixes_1 --wasm-export laser_test_cli_reached_fixes_2 --wasm-export laser_test_cli_reached_fixes_3 --wasm-export laser_test_cli_reached_fixes_4 --wasm-export laser_test_cli_reached_fixes_5 --wasm-export laser_test_cli_reached_fixes_6 --wasm-export laser_test_cli_reached_fixes_7 --wasm-export laser_test_cli_reached_fixes_8 --wasm-export laser_test_cli_reached_fixes_9 --wasm-export laser_test_cli_reached_fixes_10 --wasm-export laser_test_cli_reached_fixes_11 --wasm-export laser_test_cli_reached_fixes_12 --wasm-export laser_test_cli_reached_fixes_13 --wasm-export laser_test_cli_reached_fixes_14 --wasm-export laser_test_cli_reached_fixes_15 --wasm-export laser_test_cli_reached_fixes_16 --wasm-export laser_test_cli_reached_fixes_17 --wasm-export laser_test_cli_reached_fixes_18 --wasm-export laser_test_cli_reached_fixes_19 --wasm-export laser_test_cli_reached_fixes_20 --wasm-export laser_test_cli_reached_fixes_21 --wasm-export laser_test_cli_reached_fixes_22 --wasm-export laser_test_cli_reached_fixes_23 --wasm-export laser_test_cli_fix_siblings --wasm-export laser_test_cli_fix_refusals --wasm-export laser_test_cli_fix_offsets --wasm-export laser_test_cli_fix_duplicate_endpoint -o fix.wasm",
+        "exit": 0,
+        "approved": 1501,
+        "residual": 103
+      },
+      {
+        "name": "keys_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build keys_test.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_key_invalid --wasm-export laser_test_cli_key_component --wasm-export laser_test_cli_key_limits --wasm-export laser_test_cli_key_vector_0 --wasm-export laser_test_cli_key_vector_1 --wasm-export laser_test_cli_key_vector_2 --wasm-export laser_test_cli_key_vector_3 --wasm-export laser_test_cli_key_vector_4 --wasm-export laser_test_cli_key_vector_5 --wasm-export laser_test_cli_key_vector_6 --wasm-export laser_test_cli_key_vector_7 --wasm-export laser_test_cli_key_vector_8 --wasm-export laser_test_cli_key_vector_9 --wasm-export laser_test_cli_key_vector_10 --wasm-export laser_test_cli_key_vector_11 --wasm-export laser_test_cli_key_vector_12 --wasm-export laser_test_cli_key_vector_13 --wasm-export laser_test_cli_key_vector_14 --wasm-export laser_test_cli_key_vector_15 --wasm-export laser_test_cli_key_vector_16 --wasm-export laser_test_cli_key_vector_17 --wasm-export laser_test_cli_key_vector_18 --wasm-export laser_test_cli_key_vector_19 --wasm-export laser_test_cli_key_vector_20 --wasm-export laser_test_cli_key_vector_21 --wasm-export laser_test_cli_key_vector_22 --wasm-export laser_test_cli_key_vector_23 -o keys.wasm",
+        "exit": 0,
+        "approved": 895,
+        "residual": 108
+      },
+      {
+        "name": "metadata_build",
+        "cwd": "$WORK",
+        "command": "$LASER build metadata.lsrk --release --lean --emit-abi abi --static-lib libmetadata.a",
+        "exit": 0,
+        "approved": 487,
+        "residual": 371
+      },
+      {
+        "name": "metadata_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build meta_cases.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_meta_shape --wasm-export laser_test_cli_meta_boundary -o metadata.wasm",
+        "exit": 0,
+        "approved": 521,
+        "residual": 377
+      },
+      {
+        "name": "paths_manifest",
+        "cwd": "$WORK",
+        "command": "$LASER build manifest.lsrk --release --lean --emit-abi abi --static-lib libmanifest.a",
+        "exit": 0,
+        "approved": 708,
+        "residual": 561
+      },
+      {
+        "name": "paths_exports",
+        "cwd": "$WORK",
+        "command": "$LASER build exports.lsrk --release --lean --emit-abi abi --static-lib libexports.a",
+        "exit": 0,
+        "approved": 569,
+        "residual": 452
+      },
+      {
+        "name": "choices_build",
+        "cwd": "$WORK",
+        "command": "$LASER build choices.lsrk --release --lean --emit-abi abi --static-lib libchoices.a",
+        "exit": 0,
+        "approved": 174,
+        "residual": 150
+      },
+      {
+        "name": "choices_wasm_build",
+        "cwd": "$WORK",
+        "command": "$LASER build choice_tests.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_choice_bounds --wasm-export laser_test_cli_choice_exhausted -o choices.wasm",
+        "exit": 0,
+        "approved": 233,
+        "residual": 249
+      },
+      {
+        "name": "formatter_build",
+        "cwd": "$WORK/formatter",
+        "command": "$LASER build joined.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libfmt.a",
+        "exit": 0,
+        "approved": 1735,
+        "residual": 1977
       }
     ],
     "2": [
@@ -83,6 +171,20 @@
         "command": "./recovery",
         "exit": 0,
         "vectors": 332
+      },
+      {
+        "name": "identity_build",
+        "cwd": "$WORK",
+        "command": "rustc @identity.args",
+        "exit": 0
+      },
+      {
+        "name": "identity",
+        "cwd": "$WORK",
+        "command": "./identity 1000000",
+        "exit": 0,
+        "comparisons": 1000000,
+        "seed": 421
       },
       {
         "name": "edit_build",
@@ -152,7 +254,36 @@
             "seconds": "10",
             "source": "if keys.len%6!=0 or hidden.len%7!=0 or flags.len!=keys.len/6: return false"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_members",
@@ -181,7 +312,36 @@
             "seconds": "11",
             "source": "if unit>=blocks.len: return -2"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_entry_file",
@@ -210,7 +370,36 @@
             "seconds": "14",
             "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)): return 3"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_home",
@@ -239,7 +428,36 @@
             "seconds": "13",
             "source": "if byte==92: byte=47"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_packages",
@@ -268,7 +486,36 @@
             "seconds": "13",
             "source": "while i>0:"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_library",
@@ -297,7 +544,36 @@
             "seconds": "10",
             "source": "if used.len>0 and used[0]==46: return -1"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_helpers",
@@ -326,7 +602,36 @@
             "seconds": "13",
             "source": "if lo!=names.len: return -2"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "audit_uses",
@@ -355,7 +660,36 @@
             "seconds": "13",
             "source": "if true:"
           }
-        ]
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/entry_file.lsrk": "7fadccc73e7b78c467133f34df6edd188c7c680dcbf98a77f3f68fc1b82cd7d3",
+          "contract/cli/imports/helpers.lsrk": "0c988e23c6d3ce5920951f0cbf256e66b7d055a6752be9035bc15b67369993f8",
+          "contract/cli/imports/home.lsrk": "83b7f0a00f8f924398437babd6bfcf4e6c8d30db55936855c8b2c684f398c589",
+          "contract/cli/imports/library.lsrk": "46d45c4bd877c63978d2d688a1caf42d404ca778c5271f4d3ffa3195306abeb8",
+          "contract/cli/imports/members.lsrk": "a3f3a3a7c354f2d39bdd8b299413c566764aeb2e81bd509e57dd4294f8922899",
+          "contract/cli/imports/oracle/audit.py": "c060e9df7af45fb9f4a8f7f221695d4b6ee1925ebcc04548edce1dfcdeeea8fc",
+          "contract/cli/imports/oracle/edits.tsv": "744b09877e4821087fd3b30218387e67ed7cf55922cc9390b864aa53fec87ed1",
+          "contract/cli/imports/oracle/members.tsv": "2bec35a7920d0d6c621c33e58a4f61b6e088e96aa7d69b27b478a27ec21f82d9",
+          "contract/cli/imports/oracle/recovery.py": "2d4e74a9a12b846e3524f490dffba2b7ce8cd2a645a3233ae13f4d8cf0626abf",
+          "contract/cli/imports/oracle/refused.tsv": "76839ea02649745c03ef0539166d09e56645279225564f44d4a8b31fc045e0ca",
+          "contract/cli/imports/oracle/stage.py": "2de5d5b6229804b8ef3afece52610cd8513a8624d7eb59a7f759242b1fa6fcb3",
+          "contract/cli/imports/order": "6fb451b7682aaf0ede503296da632cb5b8b393e7d39db7ee6a6ec42207811b28",
+          "contract/cli/imports/packages.lsrk": "449b00cd45101fe0259bc3927ab9888f1faa67f7bded68ae1200dd9951d0d83e",
+          "contract/cli/imports/recovery_test.lsrk": "357c6e1abad602db9894ddd2556b9a963dbfcde0ad290a300504d60eadfc89d1",
+          "contract/cli/imports/refused.lsrk": "5634d4d30f65576c6ad52c1ff105903f5a2bdc25c06556bf05eec28863c0a021",
+          "contract/cli/imports/uses.lsrk": "f3e47a0480b30e113c349baaa75bc105fa93d97e93c5a016cb7f612ff4f59e0a",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+          "contract/cli/imports/walk_test.lsrk": "bcd64d446d0a992e3942bb7d1c58e8345ed6745570805a1aecc0b17570ca0c0c",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/context.lsrk": "dbe5b194e70e3f437d13afc6377fe084b369b60bfdc281f1be7d4c33c5c850b4",
+          "contract/cli/shared/diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
       },
       {
         "name": "walk_build",
@@ -420,7 +754,2029 @@
             "seconds": "2",
             "source": "if n>=0: code[0]=2"
           }
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/member_join.lsrk": "b74608c2707b12712a6a973933cf176a29952a6625b89995f33cb3b28b709e28",
+          "contract/cli/imports/member_join_test.lsrk": "703e95e0c6b249b9ed290a699b6998284359c01638a504b0a97f06ff5afd042d",
+          "contract/cli/imports/oracle/member_join.py": "432a14890f1bd695b3242a4eed5f30b18d5e9b7d65bf1f7555677186830917c1",
+          "contract/cli/imports/vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+          "contract/cli/imports/vendor/contract/syntax/members/idioms.lsrk": "58772001338ad403cebe14ba828ba3e5f0f30b1e0e3c94b3d2865cbba5d6bd9f",
+          "contract/cli/imports/vendor/contract/syntax/members/members.lsrk": "e210c193b52984a30e889d8c42c80e5cd4c91a71cd655d611c0bec1b0dee1aad",
+          "contract/cli/imports/vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999"
+        }
+      },
+      {
+        "name": "fix_compare_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O fix_walk.rs -L native=. -l static=fix_walk -o fix_compare",
+        "exit": 0
+      },
+      {
+        "name": "fix_compare",
+        "cwd": "$WORK",
+        "command": "./fix_compare 1000000",
+        "exit": 0,
+        "graphs": 1000000,
+        "writable": 567937,
+        "excluded": 3924748,
+        "seed": 9157
+      },
+      {
+        "name": "fix_vectors",
+        "cwd": "$WORK",
+        "command": "./fix_compare 24 --record",
+        "exit": 0,
+        "vectors": 24
+      },
+      {
+        "name": "fix_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test fix_test.lsrk --json",
+        "exit": 0,
+        "passed": 28
+      },
+      {
+        "name": "fix_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js fix.wasm test_cli_reached_fixes_0 test_cli_reached_fixes_1 test_cli_reached_fixes_2 test_cli_reached_fixes_3 test_cli_reached_fixes_4 test_cli_reached_fixes_5 test_cli_reached_fixes_6 test_cli_reached_fixes_7 test_cli_reached_fixes_8 test_cli_reached_fixes_9 test_cli_reached_fixes_10 test_cli_reached_fixes_11 test_cli_reached_fixes_12 test_cli_reached_fixes_13 test_cli_reached_fixes_14 test_cli_reached_fixes_15 test_cli_reached_fixes_16 test_cli_reached_fixes_17 test_cli_reached_fixes_18 test_cli_reached_fixes_19 test_cli_reached_fixes_20 test_cli_reached_fixes_21 test_cli_reached_fixes_22 test_cli_reached_fixes_23 test_cli_fix_siblings test_cli_fix_refusals test_cli_fix_offsets test_cli_fix_duplicate_endpoint",
+        "exit": 0,
+        "passed": 28
+      },
+      {
+        "name": "audit_fix_walk",
+        "cwd": "$WORK/fix-audit",
+        "command": "kmutate fix_walk.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 90 --out $WORK/fix-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat fix_walk.lsrk acyclic.txt > fast.lsrk && \"$LASER\" test fast.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat fix_walk.lsrk acyclic.txt > fast.lsrk && \"$LASER\" test fast.lsrk && cat fix_walk.lsrk fix_cases.txt > test.lsrk && \"$LASER\" test test.lsrk && \"$LASER\" build fix_walk.lsrk --release --lean --emit-abi abi --static-lib libfix_walk.a && rustc --edition=2024 -O fix_walk.rs -L native=. -l static=fix_walk -o compare && ./compare 15000'",
+        "exit": 0,
+        "mutations": [
+          {
+            "file": "fix_walk.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "8",
+            "source": "return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "10",
+            "source": "return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "seen[id]!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen[id]!=0: return true"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "not todo.push(id)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not todo.push(id): return false"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not todo.push(id): return false"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "refused",
+            "seconds": "3",
+            "source": "requires hi<=edges.len"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "27",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for j in lo..<hi:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "target>=n",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if target>=n: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app.len!=ends.len or reached>ends.len or fixes.len%4!=0: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen.len<ends.len or write.len<count: return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen.len<ends.len or write.len<count: return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if seen.len<ends.len or write.len<count: return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "48",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<ends.len:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "app[i]>1 or ends[i]<end or ends[i]>edges.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if app[i]>1 or ends[i]<end or ends[i]>edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "not heads.push(4294967295)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if not heads.push(4294967295): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not heads.push(4294967295): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if end!=edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "53",
+            "class": "1",
+            "was": "end!=edges.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if end!=edges.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "not cli_fix_next(edit todo:,edit seen:,id: i)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "2",
+            "source": "if not cli_fix_next(edit todo:,edit seen:,id: i): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "not cli_fix_next(edit todo:,edit seen:,id: i)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if not cli_fix_next(edit todo:,edit seen:,id: i): return -1"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if id>=ends.len or hi<path_at or hi>paths.len or stop<at or stop>added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0))",
+            "became": "false",
+            "result": "refused",
+            "seconds": "0",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if app[id]==1 and size!=0 and (root.len==0 or (cli_fix_dot(root)==cli_fix_dot(path) and cli_under(root:,path:)>=0)):"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "75",
+            "class": "1",
+            "was": "path_at!=paths.len or at!=added.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if path_at!=paths.len or at!=added.len: return -2"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "77",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "while cursor<todo.len:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "77",
+            "class": "1",
+            "was": "cursor<todo.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "while cursor<todo.len:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "84",
+            "class": "1",
+            "was": "written<0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if written<0: return written"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "86",
+            "class": "1",
+            "was": "link!=4294967295",
+            "became": "false",
+            "result": "refused",
+            "seconds": "2",
+            "source": "while link!=4294967295:"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "3",
+            "source": "if proposed<0: return proposed"
+          },
+          {
+            "file": "fix_walk.lsrk",
+            "line": "93",
+            "class": "1",
+            "was": "seen[fixes[i*4]]==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if seen[fixes[i*4]]==0: write[i]=0"
+          }
+        ],
+        "recorded_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "contract/cli/imports/fix_walk.lsrk": "315cfe88dd138605be7bc8c6a934f057d4152b178ce09b59096e3f1230ccc7a9",
+          "contract/cli/imports/fix_walk_test.lsrk": "7049e1c26ae7495b6bbbd91d55813f92769a8888cf590ea44c52fe00f61b451d",
+          "contract/cli/imports/oracle/adapter/fix_walk.rs": "155adc10777b5b33ebc107f27baf5d5f2fab89033c3fca6a8f1ab5929bf1093b",
+          "contract/cli/imports/oracle/fix_walk.py": "d47f6720eaac11bfb5dc6bd05c4a98e001d9376781e1c7a35c71f47d4d5ea7c4",
+          "contract/cli/imports/oracle/fix_walk.rs": "0e0436dc57868a450dd30111a6428e64562760c499429aed0c60c29ceae5d279",
+          "contract/cli/imports/oracle/fix_walk.tsv": "ee3dc0d21cdc983fb09567ef4a255da369c53de44431d712bfce7c53ea81bc13",
+          "contract/cli/imports/oracle/sweeps.py": "b0eca2edff615e540f576ba5888d4a8489e3f28415ebfd3452b86ef10c52349f",
+          "contract/cli/imports/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "contract/cli/paths/workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "contract/cli/shared/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6"
+        }
+      },
+      {
+        "name": "fix_called_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O fix_called.rs -L native=. -l static=fix_walk -o fix_called",
+        "exit": 0
+      },
+      {
+        "name": "fix_called",
+        "cwd": "$WORK",
+        "command": "./fix_called 1000",
+        "exit": 0
+      },
+      {
+        "name": "fix_bypass_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O fix_bypass.rs -L native=. -l static=fix_walk -o fix_bypass",
+        "exit": 0
+      },
+      {
+        "name": "fix_bypass",
+        "cwd": "$WORK",
+        "command": "./fix_bypass 1000",
+        "exit": 101
+      },
+      {
+        "name": "keys_compare_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O keys.rs -L native=. -l static=name_table -o keys",
+        "exit": 0
+      },
+      {
+        "name": "keys_vectors",
+        "cwd": "$WORK",
+        "command": "./keys 12 --record",
+        "exit": 0,
+        "vectors": 24
+      },
+      {
+        "name": "keys_compare",
+        "cwd": "$WORK",
+        "command": "./keys 1000000",
+        "exit": 0,
+        "tables": 1000000,
+        "comparisons": 2000000,
+        "seed": 9357
+      },
+      {
+        "name": "keys_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test keys_test.lsrk --json",
+        "exit": 0,
+        "passed": 27
+      },
+      {
+        "name": "keys_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js keys.wasm test_cli_key_invalid test_cli_key_component test_cli_key_limits test_cli_key_vector_0 test_cli_key_vector_1 test_cli_key_vector_2 test_cli_key_vector_3 test_cli_key_vector_4 test_cli_key_vector_5 test_cli_key_vector_6 test_cli_key_vector_7 test_cli_key_vector_8 test_cli_key_vector_9 test_cli_key_vector_10 test_cli_key_vector_11 test_cli_key_vector_12 test_cli_key_vector_13 test_cli_key_vector_14 test_cli_key_vector_15 test_cli_key_vector_16 test_cli_key_vector_17 test_cli_key_vector_18 test_cli_key_vector_19 test_cli_key_vector_20 test_cli_key_vector_21 test_cli_key_vector_22 test_cli_key_vector_23",
+        "exit": 0,
+        "passed": 27
+      },
+      {
+        "name": "audit_name_table",
+        "cwd": "$WORK/keys-audit",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "name_table.lsrk": "213805a728edf82ca025bbb2c25737b76c3694095158f0ebf4d17f8d47c071ff",
+          "name_table_test.lsrk": "f945efe7b9b0f64d64959c6423eaf2a0b48fbc7edc455e7cf960ac6cff679dbc",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "keys.tsv": "d4389eebfd28ce132239340c13f1ec408b59e9e88a061beb6edfaecd7b774ea8",
+          "keys.rs": "af95873fba3908d543084c03d4b7cc50fadfc0604c7b352907cde66b3a2e7456",
+          "keys.py": "7493ca16fef655a9d781ba2b12052f2a39fa2cb16a6139f7c3fcc7052ac16cfe"
+        },
+        "mutations": [
+          {
+            "file": "name_table.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "14",
+            "source": "if pos==0 and path.len>0:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": "pos==0 and path.len>0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if pos==0 and path.len>0:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47))",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if value.len==0: return 0"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": "value[0]==47",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if value[0]==47: return 1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "value[0]==46",
+            "became": "true",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if value[0]==46: return 2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "17",
+            "class": "1",
+            "was": "value[0]==46",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if value[0]==46: return 2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if value.len==2 and value.eq_at(0,b\"..\"): return 3"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "SURVIVED",
+            "seconds": "20",
+            "source": "if left.end<=x and right.end<=y: break"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "16",
+            "source": "if left.end<=x and right.end<=y: break"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "left.end<=x and right.end<=y",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if left.end<=x and right.end<=y: break"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if ak<bk: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "35",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ak>bk: return 1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "c!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if c!=0: return c"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "c!=0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if c!=0: return c"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "50",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "16",
+            "source": "requires width>0"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "51",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "18",
+            "source": "requires rows.len>0"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "55",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for batch in 0..<batches:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "width<rows.len-start",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if width<rows.len-start: mid=start+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "57",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "20",
+            "source": "if width<rows.len-start: mid=start+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "width<rows.len-mid",
+            "became": "true",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if width<rows.len-mid: stop=mid+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "width<rows.len-mid",
+            "became": "false",
+            "result": "refused",
+            "seconds": "17",
+            "source": "if width<rows.len-mid: stop=mid+width"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "73",
+            "class": "1",
+            "was": "<=",
+            "became": "<",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "requires width<=n"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "74",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "17",
+            "source": "if width>=n-width: return n"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "4",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "ids.len<ends.len or order.len<ends.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "89",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "19",
+            "source": "if hi<lo or hi>bytes.len: return -2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "89",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if hi<lo or hi>bytes.len: return -2"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0): return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "90",
+            "class": "1",
+            "was": "not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "5",
+            "source": "if not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0): return -1"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "95",
+            "class": "1",
+            "was": "width<ends.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "14",
+            "source": "while width<ends.len:"
+          },
+          {
+            "file": "name_table.lsrk",
+            "line": "102",
+            "class": "1",
+            "was": "i==0 or cli_key_cmp(paths:,bytes:,rows:,a: first,b: index)!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if i==0 or cli_key_cmp(paths:,bytes:,rows:,a: first,b: index)!=0:"
+          }
+        ],
+        "command": [
+          "kmutate",
+          "name_table.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "180",
+          "--out",
+          "$WORK/keys-audit.tsv",
+          "--fast",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat name_table.lsrk name_table_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat name_table.lsrk name_table_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && cat name_table.lsrk keys_cases.txt > all.lsrk && \"$LASER\" test all.lsrk && \"$LASER\" build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a && rustc --edition=2024 -O keys.rs -L native=. -l static=name_table -o compare && ./compare 15000"
+        ],
+        "exit": 1
+      },
+      {
+        "name": "metadata_driver",
+        "cwd": "$WORK",
+        "command": "rustc @meta.args",
+        "exit": 0
+      },
+      {
+        "name": "metadata_compare",
+        "cwd": "$WORK",
+        "command": "./meta_test 1000000",
+        "exit": 0,
+        "comparisons": 1000000,
+        "seed": 137,
+        "features": [
+          "default",
+          "raw_value",
+          "std"
         ]
+      },
+      {
+        "name": "metadata_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test meta_cases.lsrk --json",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "name": "metadata_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js metadata.wasm test_cli_meta_shape test_cli_meta_boundary",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "name": "audit_metadata",
+        "cwd": "$WORK/meta-audit",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "metadata.lsrk": "d1b43d33d4fb685aefb1dbe47d19f8e3112e43da706fe2856a14b13d4b47ef9b",
+          "metadata_test.lsrk": "d5137849df5403a11ae5f08b16a9a66a0d2cec33182609bbf1c67e0dfab15a46",
+          "meta.py": "99652b03549f9a3500cdcb9c26625f1ce21868118f2f77a862e374ca9733bbe8",
+          "meta_test.rs": "addc79055f690531830d63b2fe3192f0609156845ccbcb22b7fb31c74fe5911a",
+          "metadata.rs": "a6f1dc0f7f70613f3181a1e0f4e736890dccc2ce9b4167ab7fac834445207ff5",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+          "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+          "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+        },
+        "mutations": [
+          {
+            "file": "metadata.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if fields.len<5 or buf.len<src.len: return -1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if fields.len<5 or buf.len<src.len: return -1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if fields.len<5 or buf.len<src.len: return -1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "fields.len<5 or buf.len<src.len",
+            "became": "true",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if fields.len<5 or buf.len<src.len: return -1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "fields.len<5 or buf.len<src.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if fields.len<5 or buf.len<src.len: return -1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "22",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<src.len:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "24",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "21",
+            "source": "if tag>=16: return -2"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "24",
+            "class": "1",
+            "was": "tag>=16",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "15",
+            "source": "if tag>=16: return -2"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "tag==0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if tag==0: return as_i64(used)"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if tag==0: return as_i64(used)"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "tag==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "21",
+            "source": "if tag==0: return as_i64(used)"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if tag==5 and state[1]==1:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "tag==5 and state[1]==1",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if tag==5 and state[1]==1:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if tag==5 and state[1]==1:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if tag==5 and state[1]==1:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "28",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "18",
+            "source": "if n<0: return n"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "n==4 and buf.eq_at(used,b\"name\")",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "n==4 and buf.eq_at(used,b\"name\")",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "n==7 and buf.eq_at(used,b\"version\")",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if n==7 and buf.eq_at(used,b\"version\"): want=2"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if n==7 and buf.eq_at(used,b\"version\"): want=2"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "n==7 and buf.eq_at(used,b\"version\")",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if n==7 and buf.eq_at(used,b\"version\"): want=2"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if n==7 and buf.eq_at(used,b\"private\"): want=4"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "n==7 and buf.eq_at(used,b\"private\")",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if n==7 and buf.eq_at(used,b\"private\"): want=4"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if n==7 and buf.eq_at(used,b\"private\"): want=4"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if want<4:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "want<4",
+            "became": "false",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if want<4:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "34",
+            "class": "1",
+            "was": "want<4",
+            "became": "true",
+            "result": "refused",
+            "seconds": "6",
+            "source": "if want<4:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "tag==6",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if tag==6:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "37",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if tag==6:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": "n<0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if n<0: return n"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": "n<0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "20",
+            "source": "if n<0: return n"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "want==4",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "else if want==4:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "want==4",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "else if want==4:"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "tag==8",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if tag==8: fields[4]=1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "tag==8",
+            "became": "true",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if tag==8: fields[4]=1"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "47",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "47",
+            "class": "1",
+            "was": "base_pull(s: src,edit state: state.as_mut_slice())==0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)"
+          },
+          {
+            "file": "metadata.lsrk",
+            "line": "47",
+            "class": "1",
+            "was": "base_pull(s: src,edit state: state.as_mut_slice())==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)"
+          }
+        ],
+        "command": [
+          "kmutate",
+          "metadata.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "240",
+          "--out",
+          "$WORK/metadata-audit.tsv",
+          "--fast",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat metadata.lsrk metadata_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat metadata.lsrk metadata_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && \"$LASER\" build metadata.lsrk --release --lean --emit-abi abi --static-lib libmetadata.a && rustc @meta.args && ./meta_test 15000"
+        ],
+        "exit": 1
+      },
+      {
+        "name": "choices_driver",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings -O choice_cases.rs -L native=. -l static=choices -o choice_cases",
+        "exit": 0
+      },
+      {
+        "name": "choices_compare",
+        "cwd": "$WORK",
+        "command": "./choice_cases 1000000",
+        "exit": 0,
+        "comparisons": 1000000,
+        "seed": 73
+      },
+      {
+        "name": "choices_replay",
+        "cwd": "$WORK",
+        "command": "$LASER test choice_tests.lsrk --json",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "name": "choices_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js choices.wasm test_cli_choice_bounds test_cli_choice_exhausted",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "name": "audit_choices",
+        "cwd": "$WORK/choices-audit",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs": {
+          "choices.lsrk": "35a230fbcedc0bff5ba66f32ae5a7e779dc9ff591b1fdb59ab6f2e26f46effee",
+          "choices_test.lsrk": "21c0306afbb88ab6cb0110078c21d13b85cdc35eeae88bca11b68d9478b1f4e3",
+          "choice_adapter.rs": "5235c1eee8d84258b1f43afc4c59a84cb336c92e4fba089059e1fd638dab9ab9",
+          "choice.py": "7dc02eaf12c6a0de2e9d3849869826f9458356a054f404571a96e954aa82e3bd",
+          "choice_cases.rs": "45d84bf20b69c845e26c0b8ada66d671fdeef1ae59f1875e13e33e38f4aeabea",
+          "unknown.rs": "66d5648a39fc5e41ef6c586e866deb634636128bbceb04a2b143c0b9f2202700",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+          "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "name_table.lsrk": "213805a728edf82ca025bbb2c25737b76c3694095158f0ebf4d17f8d47c071ff"
+        },
+        "mutations": [
+          {
+            "file": "choices.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": "kind==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kind==0: return 0"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "kind==1",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kind==1: return 12"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "9",
+            "class": "1",
+            "was": "kind==1",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if kind==1: return 12"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kind==4: return 55"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "kind==5",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kind==5: return 62"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if kind==5: return 62"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": "kind==6",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if kind==6: return 73"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for j in 0..<part.len:"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "20",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if not quoted.push(part[j]): return false"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "20",
+            "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "30",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if hi<lo or hi>names.len or kinds[i]>6: return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "31",
+            "class": "1",
+            "was": "base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "not quoted.push(kinds[i]) or not quoted.push(96)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if not quoted.push(kinds[i]) or not quoted.push(96): return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if not quoted.push(kinds[i]) or not quoted.push(96): return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "32",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if not quoted.push(kinds[i]) or not quoted.push(96): return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "33",
+            "class": "1",
+            "was": "not cli_quote(part: names.tail(lo).take(hi-lo),edit quoted:)",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if not cli_quote(part: names.tail(lo).take(hi-lo),edit quoted:): return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "44",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<order.len:"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "48",
+            "class": "1",
+            "was": "i>0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if i>0: need+=2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "49",
+            "class": "1",
+            "was": "kinds[k]!=last",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kinds[k]!=last: need+=as_u64(cli_choice_label(kinds[k]+1)-cli_choice_label(kinds[k]))"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "58",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "0",
+            "source": "for i in 0..<order.len:"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "61",
+            "class": "1",
+            "was": "k!=0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if k!=0: start=stops[k-1]"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "62",
+            "class": "1",
+            "was": "kinds[k]!=last",
+            "became": "true",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if kinds[k]!=last:"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "62",
+            "class": "1",
+            "was": "kinds[k]!=last",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kinds[k]!=last:"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if i>0: pos=cli_policy_copy(s: b\"; \",pos:,edit dst:)"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "i>0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if i>0: pos=cli_policy_copy(s: b\"; \",pos:,edit dst:)"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "63",
+            "class": "1",
+            "was": "i>0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "12",
+            "source": "if i>0: pos=cli_policy_copy(s: b\"; \",pos:,edit dst:)"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "77",
+            "class": "1",
+            "was": "!=",
+            "became": "==",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if kinds.len!=ends.len: return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "77",
+            "class": "1",
+            "was": "kinds.len!=ends.len",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kinds.len!=ends.len: return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "78",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "78",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "78",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "79",
+            "class": "1",
+            "was": "base_validate(path)!=as_u64(path.len) or base_validate(subject)!=as_u64(subject.len)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if base_validate(path)!=as_u64(path.len) or base_validate(subject)!=as_u64(subject.len): return -2"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "82",
+            "class": "1",
+            "was": "made<0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "7",
+            "source": "if made<0: return made"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "88",
+            "class": "1",
+            "was": "count<0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if count<0: return count"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "92",
+            "class": "1",
+            "was": "count==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if count==0: need+=as_u64(empty.len)"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "101",
+            "class": "1",
+            "was": "==",
+            "became": "!=",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if count==0: return as_i64(cli_policy_copy(s: empty,pos:,edit dst:))"
+          },
+          {
+            "file": "choices.lsrk",
+            "line": "101",
+            "class": "1",
+            "was": "count==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if count==0: return as_i64(cli_policy_copy(s: empty,pos:,edit dst:))"
+          }
+        ],
+        "command": [
+          "kmutate",
+          "choices.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "240",
+          "--out",
+          "$WORK/choices-audit.tsv",
+          "--fast",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat choices.lsrk choices_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+          "--run",
+          "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat choices.lsrk choices_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && \"$LASER\" build choices.lsrk --release --lean --emit-abi abi --static-lib libchoices.a && rustc --edition=2024 -Awarnings -O choice_cases.rs -L native=. -l static=choices -o compare && ./compare 15000"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "formatter_join",
+        "cwd": "$WORK/formatter",
+        "command": "python3 $CLI/../syntax/oracle/join.py . lex tree format",
+        "exit": 0
+      },
+      {
+        "name": "formatter_install",
+        "cwd": "$WORK/formatter",
+        "command": "python3 $CLI/../syntax/format/oracle/adapter/install.py",
+        "exit": 0
+      },
+      {
+        "name": "formatter_abi",
+        "cwd": "$WORK/formatter",
+        "command": "rustc --edition=2024 --crate-name format_ffi --crate-type rlib -O instrumented.rs -L native=. -l static=fmt -o libformat_ffi.rlib",
+        "exit": 0
+      },
+      {
+        "name": "formatter_syntax",
+        "cwd": "$WORK/formatter",
+        "command": "rustc @syntax.args",
+        "exit": 0
+      },
+      {
+        "name": "formatter_rust_build",
+        "cwd": "$WORK/formatter",
+        "command": "rustc @rust.args",
+        "exit": 0
+      },
+      {
+        "name": "formatter_rust_a_members_file_formats_as_a_component_does",
+        "cwd": "$WORK/formatter",
+        "command": "./case_rust --exact a_members_file_formats_as_a_component_does --nocapture",
+        "env": {
+          "FMT_BYPASS": ""
+        },
+        "exit": 0
+      },
+      {
+        "name": "formatter_rust_spacing",
+        "cwd": "$WORK/formatter",
+        "command": "./case_rust --exact spacing --nocapture",
+        "env": {
+          "FMT_BYPASS": ""
+        },
+        "exit": 0
+      },
+      {
+        "name": "formatter_adapter_build",
+        "cwd": "$WORK/formatter",
+        "command": "rustc @adapter.args",
+        "exit": 0
+      },
+      {
+        "name": "formatter_adapter_a_members_file_formats_as_a_component_does",
+        "cwd": "$WORK/formatter",
+        "command": "./case_adapter --exact a_members_file_formats_as_a_component_does --nocapture",
+        "env": {
+          "FMT_BYPASS": ""
+        },
+        "exit": 0,
+        "case": "a_members_file_formats_as_a_component_does",
+        "format_returns": 2,
+        "layout_returns": 2
+      },
+      {
+        "name": "formatter_adapter_spacing",
+        "cwd": "$WORK/formatter",
+        "command": "./case_adapter --exact spacing --nocapture",
+        "env": {
+          "FMT_BYPASS": ""
+        },
+        "exit": 0,
+        "case": "spacing",
+        "format_returns": 1,
+        "layout_returns": 1
+      },
+      {
+        "name": "formatter_bypass_format",
+        "cwd": "$WORK/formatter",
+        "command": "./case_adapter --exact spacing",
+        "env": {
+          "FMT_BYPASS": "format"
+        },
+        "exit": 101
+      },
+      {
+        "name": "formatter_bypass_drive",
+        "cwd": "$WORK/formatter",
+        "command": "./case_adapter --exact spacing",
+        "env": {
+          "FMT_BYPASS": "drive"
+        },
+        "exit": 101
+      },
+      {
+        "name": "formatter_bypass_layout",
+        "cwd": "$WORK/formatter",
+        "command": "./case_adapter --exact spacing",
+        "env": {
+          "FMT_BYPASS": "layout"
+        },
+        "exit": 101
+      },
+      {
+        "name": "formatter_bypass_tokens",
+        "cwd": "$WORK/formatter",
+        "command": "./case_adapter --exact spacing",
+        "env": {
+          "FMT_BYPASS": "tokens"
+        },
+        "exit": 101
       },
       {
         "name": "edits_called_build",
@@ -559,13 +2915,721 @@
         "cwd": "$WORK",
         "command": "$LASER test omit_push.lsrk --json",
         "exit": 1
+      },
+      {
+        "name": "entry_controls_build",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O controls.rs -L native=. -l static=imports -l static=choices -l static=exports -l static=manifest -l static=metadata -l static=binding -l static=fix_walk -l static=name_table -o entry_controls",
+        "exit": 0
+      },
+      {
+        "name": "entry_cli_apply_uses",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_apply_uses",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_apply_uses",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_apply_uses",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_apply_uses",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_apply_uses",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_compiler_call",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_compiler_call",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compiler_call",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_compiler_call",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_compiler_call",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_compiler_call",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_described",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_described",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_described",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_described",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_described",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_described",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_entry_inside",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_entry_inside",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_entry_inside",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_entry_inside",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_entry_inside",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_entry_inside",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_home",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_home",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_home",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_home_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_home_manifest",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_home_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_home_manifest",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_home_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_home_manifest",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_ids",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_ids",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_ids",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_ids",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_ids",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_ids",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_metadata",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_metadata",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_metadata",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_metadata",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_metadata",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_metadata",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_namespace_conflict",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_namespace_conflict",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_namespace_conflict",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_namespace_conflict",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_namespace_conflict",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_namespace_conflict",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_reaches",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_reaches",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_reaches",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_reaches",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_reaches",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_reaches",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_read",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_read",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_read",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_scopes",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_scopes",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_scopes",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_scopes",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_scopes",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_scopes",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_suppression",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_suppression",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_suppression",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_suppression",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_suppression",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_suppression",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_import_unknown",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_import_unknown",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_import_unknown",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_import_unknown",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_import_unknown",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_import_unknown",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_inspect_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_inspect_manifest",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_inspect_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_inspect_manifest",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_inspect_manifest",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_inspect_manifest",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_library_owner",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_library_owner",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_library_owner",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_library_owner",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_library_owner",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_library_owner",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_library_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_library_read",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_library_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_library_read",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_library_read",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_library_read",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_library_target",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_library_target",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_library_target",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_library_target",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_library_target",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_library_target",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_link_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_link_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_link_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_link_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_link_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_link_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_listed_by",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_listed_by",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_listed_by",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_listed_by",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_listed_by",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_listed_by",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_member_deferred",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_member_deferred",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_member_deferred",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_member_deferred",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_member_deferred",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_member_deferred",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_member_duplicate",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_member_duplicate",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_member_duplicate",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_member_duplicate",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_member_duplicate",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_member_duplicate",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_member_outer",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_member_outer",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_member_outer",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_member_outer",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_member_outer",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_member_outer",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_name_error",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_name_error",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_name_error",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_name_error",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_name_error",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_name_error",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_named_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_named_home",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_named_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_named_home",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_named_home",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_named_home",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_namespace",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_namespace",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_namespace",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_namespace",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_namespace",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_namespace",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_package_json",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_package_json",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_package_json",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_package_json",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_package_json",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_package_json",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_packages",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_packages",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_packages",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_packages",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_packages",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_packages",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_path_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_path_join",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_path_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_path_join",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_path_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_path_join",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_prepare_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_prepare_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_prepare_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_prepare_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_prepare_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_prepare_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_reached_with_fixes",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_reached_with_fixes",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_reached_with_fixes",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_reached_with_fixes",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_reached_with_fixes",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_reached_with_fixes",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_read_entry_source",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_read_entry_source",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_read_entry_source",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_read_entry_source",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_read_entry_source",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_read_entry_source",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_read_relative",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_read_relative",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_read_relative",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_read_relative",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_read_relative",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_read_relative",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_refused_hides",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_refused_hides",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_refused_hides",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_refused_hides",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_refused_hides",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_refused_hides",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_refused_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_refused_join",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_refused_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_refused_join",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_refused_join",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_refused_join",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_scope_of",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_scope_of",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_scope_of",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_scope_of",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_scope_of",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_scope_of",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_splice_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_splice_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_splice_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_splice_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_splice_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_splice_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cli_standalone_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cli_standalone_members",
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_standalone_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cli_standalone_members",
+        "exit": 7
+      },
+      {
+        "name": "discard_cli_standalone_members",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cli_standalone_members",
+        "exit": 8
+      },
+      {
+        "name": "entry_cs_splice",
+        "cwd": "$WORK",
+        "command": "./entry_controls control cs_splice",
+        "exit": 0
+      },
+      {
+        "name": "skip_cs_splice",
+        "cwd": "$WORK",
+        "command": "./entry_controls skip cs_splice",
+        "exit": 7
+      },
+      {
+        "name": "discard_cs_splice",
+        "cwd": "$WORK",
+        "command": "./entry_controls discard cs_splice",
+        "exit": 8
       }
     ],
     "3": [
       {
         "name": "copy",
         "cwd": "$WORK",
-        "command": "python3 $CLI/oracle/adapter/integrate.py stock",
+        "command": "python3 $IMPORTS/oracle/restore.py",
         "exit": 0
       },
       {
@@ -1125,16 +4189,20 @@
         },
         "exit": 0,
         "passed": 38,
-        "exports": 34,
+        "exports": 47,
         "seen": [
           "cli_apply_uses",
           "cli_compiler_call",
           "cli_described",
           "cli_home",
+          "cli_import_ids",
+          "cli_import_metadata",
           "cli_import_reaches",
           "cli_import_read",
           "cli_import_scopes",
           "cli_import_suppression",
+          "cli_import_unknown",
+          "cli_inspect_manifest",
           "cli_library_read",
           "cli_link_members",
           "cli_listed_by",
@@ -1143,8 +4211,12 @@
           "cli_member_outer",
           "cli_name_error",
           "cli_named_home",
+          "cli_namespace",
+          "cli_package_json",
           "cli_packages",
+          "cli_path_join",
           "cli_prepare_members",
+          "cli_reached_with_fixes",
           "cli_read_relative",
           "cli_refused_join",
           "cli_scope_of",
@@ -1156,12 +4228,18 @@
           "library_rules::a_librarys_knobs_are_never_literals": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1170,12 +4248,18 @@
           "library_rules::a_controls_role_is_the_native_controls": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1185,12 +4269,18 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1199,12 +4289,18 @@
           "library_rules::a_style_one_component_alone_applies_reads_its_params": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1213,12 +4309,18 @@
           "library_rules::a_librarys_names_are_its_api": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1227,12 +4329,18 @@
           "library_rules::a_package_is_its_own_name_and_base_names_are_no_packages": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1242,12 +4350,18 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
+            "cli_import_metadata",
             "cli_import_read",
             "cli_import_scopes",
+            "cli_inspect_manifest",
             "cli_library_read",
             "cli_listed_by",
             "cli_named_home",
+            "cli_namespace",
+            "cli_package_json",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1257,6 +4371,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -1264,6 +4379,7 @@
             "cli_member_outer",
             "cli_named_home",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1275,6 +4391,7 @@
           "members::a_members_file_is_its_listing_components_once": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_link_members",
             "cli_name_error",
             "cli_named_home",
@@ -1285,6 +4402,7 @@
           ],
           "members::a_member_declared_in_two_of_a_components_files_names_both": [
             "cli_home",
+            "cli_import_ids",
             "cli_link_members",
             "cli_member_duplicate",
             "cli_name_error",
@@ -1296,6 +4414,7 @@
           ],
           "members::a_members_block_holds_members_only": [
             "cli_home",
+            "cli_import_ids",
             "cli_import_suppression",
             "cli_link_members",
             "cli_name_error",
@@ -1307,6 +4426,7 @@
           ],
           "members::a_members_file_is_checked_where_it_is_written": [
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -1323,6 +4443,7 @@
           "members::a_members_file_formats_as_a_component_does": [],
           "members::a_member_in_another_file_shadows_a_timeline_as_one_written_here_does": [
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -1343,6 +4464,7 @@
           ],
           "members::a_param_in_a_members_files_state_is_refused_as_in_the_components_own": [
             "cli_home",
+            "cli_import_ids",
             "cli_link_members",
             "cli_named_home",
             "cli_read_relative",
@@ -1351,6 +4473,7 @@
           "members::fmt_uses_writes_no_use_back_to_the_file_that_lists_a_members_file": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_link_members",
@@ -1367,6 +4490,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_link_members",
@@ -1383,6 +4507,7 @@
           "members::an_action_named_like_a_method_is_the_components_wherever_it_is_written": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -1402,6 +4527,7 @@
           "members::a_member_shares_its_name_with_a_shape_as_in_one_file": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -1420,6 +4546,7 @@
           "members::a_members_files_own_fn_is_renamed_away_from_the_components_bindings": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -1439,6 +4566,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -1457,6 +4585,7 @@
           "members::a_deferred_refusal_is_reported_with_the_rest": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -1475,6 +4604,7 @@
           "members::a_method_call_in_a_block_template_counts_the_components_actions": [
             "cli_compiler_call",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -1494,6 +4624,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_link_members",
             "cli_listed_by",
@@ -1513,6 +4644,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_import_suppression",
             "cli_link_members",
@@ -1533,6 +4665,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -1546,6 +4679,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -1561,7 +4695,9 @@
           "r#use::an_unknown_name_an_unreadable_file_and_a_cycle_are_refused_by_name": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
+            "cli_import_unknown",
             "cli_listed_by",
             "cli_name_error",
             "cli_named_home",
@@ -1574,6 +4710,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -1586,6 +4723,7 @@
           "r#use::a_name_this_file_declares_and_uses_is_refused_and_as_renames_it": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_name_error",
@@ -1599,11 +4737,13 @@
           "r#use::uses_are_dot_relative_contained_and_relative_to_the_using_file": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_name_error",
             "cli_named_home",
             "cli_packages",
+            "cli_path_join",
             "cli_prepare_members",
             "cli_read_relative",
             "cli_refused_join",
@@ -1613,6 +4753,7 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
@@ -1625,6 +4766,7 @@
           "r#use::a_name_reached_only_through_another_file_is_refused_with_its_use": [
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
@@ -1640,12 +4782,14 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
             "cli_packages",
             "cli_prepare_members",
+            "cli_reached_with_fixes",
             "cli_read_relative",
             "cli_refused_join",
             "cli_scope_of"
@@ -1655,12 +4799,14 @@
             "cli_compiler_call",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
             "cli_packages",
             "cli_prepare_members",
+            "cli_reached_with_fixes",
             "cli_read_relative",
             "cli_refused_join",
             "cli_scope_of"
@@ -1669,14 +4815,37 @@
             "cli_apply_uses",
             "cli_described",
             "cli_home",
+            "cli_import_ids",
             "cli_import_reaches",
             "cli_import_scopes",
             "cli_listed_by",
             "cli_named_home",
             "cli_prepare_members",
+            "cli_reached_with_fixes",
             "cli_read_relative",
             "cli_scope_of"
           ]
+        }
+      },
+      {
+        "name": "entry_capture",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked -p contract --lib -- --exact sources::entry_file::tests::a_validated_entry_cannot_be_redirected_before_its_read",
+        "env": {
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "CARGO_PROFILE_TEST_DEBUG": "0",
+          "IMPORT_TRACE": "$WORK/entry.txt"
+        },
+        "exit": 0,
+        "test": "sources::entry_file::tests::a_validated_entry_cannot_be_redirected_before_its_read",
+        "entries": {
+          "cli_entry_inside": 4,
+          "cli_import_ids": 3,
+          "cli_read_entry_source": 3,
+          "cli_read_relative": 5,
+          "cli_name_error": 2
         }
       }
     ]
@@ -1686,6 +4855,75 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "formatter": {
+    "case": "members::a_members_file_formats_as_a_component_does",
+    "stock": "\"members App\\n  state picked = 0\\n  action pick(x: option<string>)\\n    picked = 1\\n\"",
+    "adapter": "\"members App\\n  state picked = 0\\n  action pick(x: option<string>)\\n    picked = 1\\n\"",
+    "refused": [
+      "format",
+      "drive",
+      "layout",
+      "tokens"
+    ]
+  },
+  "entry_controls": {
+    "entries": {
+      "cli_read_entry_source": "entry_file.rs",
+      "cli_entry_inside": "entry_file.rs",
+      "cli_read_relative": "entry_file.rs",
+      "cli_path_join": "entry_file.rs",
+      "cli_compiler_call": "helpers.rs",
+      "cli_described": "helpers.rs",
+      "cli_import_unknown": "helpers.rs",
+      "cli_name_error": "helpers.rs",
+      "cli_home_manifest": "home.rs",
+      "cli_named_home": "home.rs",
+      "cli_home": "home.rs",
+      "cli_library_read": "library.rs",
+      "cli_library_target": "library.rs",
+      "cli_library_owner": "library.rs",
+      "cli_package_json": "library.rs",
+      "cli_link_members": "members.rs",
+      "cli_prepare_members": "members.rs",
+      "cli_member_duplicate": "members.rs",
+      "cli_member_outer": "members.rs",
+      "cli_listed_by": "members.rs",
+      "cli_splice_members": "members.rs",
+      "cli_member_deferred": "members.rs",
+      "cli_standalone_members": "members.rs",
+      "cs_splice": "members.rs",
+      "cli_import_ids": "refused.rs",
+      "cli_packages": "packages.rs",
+      "cli_import_read": "packages.rs",
+      "cli_namespace": "packages.rs",
+      "cli_import_namespace_conflict": "packages.rs",
+      "cli_import_metadata": "packages.rs",
+      "cli_inspect_manifest": "packages.rs",
+      "cli_refused_hides": "refused.rs",
+      "cli_import_suppression": "refused.rs",
+      "cli_refused_join": "refused.rs",
+      "cli_import_reaches": "uses.rs",
+      "cli_apply_uses": "uses.rs",
+      "cli_reached_with_fixes": "uses.rs",
+      "cli_import_scopes": "uses.rs",
+      "cli_scope_of": "uses.rs"
+    },
+    "refused": {
+      "skip": 39,
+      "discard": 39
+    },
+    "installed": {
+      "entry_file.rs": "f44e48d7354279e24c622e7601856be239bf0ee0a1fa2ad03dbeec38701a2ab1",
+      "helpers.rs": "544f24c8f0ad99f092e4e3584da4ed8ba10904040eb9b59e8a676849f8ec2993",
+      "home.rs": "cfb3c8b56964a85012a6bcc669e3c271ade67334c057c3e5421b5eca4d9c6b1d",
+      "library.rs": "fae27ef9b2711f57e35fc44531247a8e91e968106b03ef2b1e5d45eb48401d6d",
+      "members.rs": "cb401b94a12fc67f83526e0df03f71721ec9a0cb7b69ba2b0355d15d84366d8d",
+      "packages.rs": "49d2ad93e35054e9a23f1d63075b6c9e47e12801819f16c45504609702433e06",
+      "refused.rs": "42679287ce0dc631819b90cabf57dedee0a82ca7f6a5e3d9a3869ed9be4ecb44",
+      "uses.rs": "74b33c364a6bf2bbdd0156e2ca7a76321fa44fee7df5f3aae5b77a510922e209"
+    }
+  },
+  "assigned_replayed": 38,
   "contract_delta": {
     "added": [],
     "removed": []

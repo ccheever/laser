@@ -1,0 +1,137 @@
+// macOS launch, reload and stop. A successful spawn commits the
+// new bundle before terminating any previous child. A failed spawn
+// can only retire the candidate. Slots hold pending op, active,
+// generation, live child, published bundle, rebuilds and build result.
+fn xdn_clean(different: bool,st: Slice[u64]) -> u32:
+	if st[4]!=0 and different: return 10
+	return 11
+
+@export_abi
+pub fn xcli_mac(task,op: u32,ok,different: bool,edit st: Slice[u64]) -> u32:
+	if st.len<7 or op>15 or st[0]!=as_u64(op) or task>2: return 0
+	var next: u32=12
+	if op==0:
+		if task==2:
+			if st[3]!=0: next=14
+		else:
+			if task==0: st[1]=1
+			if st[1]!=0:
+				if st[2]==18446744073709551615: return 0
+				next=1
+	else if op==1: next=2
+	else if op==2:
+		st[6]=0
+		if ok: st[6]=1
+		next=3
+	else if op==3:
+		next=13
+		if st[6]!=0: next=4
+	else if op==4:
+		next=5
+		if ok: next=7
+	else if op==5: next=6
+	else if op==7:
+		st[2]+=1
+		st[5]+=1
+		next=xdn_clean(different:,st:)
+		if st[3]!=0: next=8
+	else if op==8: next=9
+	else if op==9: next=xdn_clean(different:,st:)
+	else if op==10: next=11
+	else if op==11:
+		st[3]=1
+		st[4]=1
+	else if op==14: next=15
+	else if op==15: st[3]=0
+	else: return 0
+	st[0]=as_u64(next)
+	if next==12 or next==13 or next==6: st[0]=0
+	return next
+
+@export_abi
+pub fn xcli_mac_bundle(direct,nested: bool,parent,name: Slice[u8]) -> u32:
+	if direct:
+		if name.len>=21 and name.eq_at(0,b"ExactDevHost.app.gen-") and base_validate(s: name)==as_u64(name.len): return 2
+	else if nested:
+		if parent.len>=8 and parent.eq_at(0,b"app-gen-") and base_validate(s: parent)==as_u64(parent.len): return 1
+	return 0
+
+// iOS launch, reload, toggle logging and stop logging.
+// Slots record pending op, generation, selected device, published
+// generation, logging enabled, live log child, task, previous generation
+// and optional PID plus one. A failed install leaves the last live
+// publication untouched even though the attempted generation advances.
+fn xdn_logs(st: Slice[u64]) -> u32:
+	if st[5]!=0: return 13
+	if st[6]==3: return 19
+	if st[6]==2 and st[4]==0: return 18
+	if st[4]!=0: return 15
+	return 16
+
+fn xdn_published(st: Slice[u64]) -> u32:
+	if st[4]==0: return 16
+	return xdn_logs(st:)
+
+@export_abi
+pub fn xcli_ios(task,op: u32,ok,has: bool,pid: u64,edit st: Slice[u64]) -> u32:
+	if st.len<9 or task>3 or op>18 or st[0]!=as_u64(op): return 0
+	if op!=0 and st[6]!=as_u64(task): return 0
+	var next: u32=19
+	if op==0:
+		st[6]=as_u64(task)
+		if task==0 or task==1:
+			if task==0 or st[2]!=0: next=1
+		else if task==2:
+			if st[4]!=0:
+				st[4]=0
+				next=xdn_logs(st:)
+			else if st[2]==0: next=21
+			else:
+				st[4]=1
+				next=xdn_logs(st:)
+		else: next=xdn_logs(st:)
+	else if op==1:
+		if not ok: next=20
+		else if has: next=22
+		else if task==1: next=5
+		else: next=2
+	else if op==2:
+		if not ok: next=20
+		else if not has: next=3
+		else: next=4
+	else if op==4:
+		st[2]=1
+		next=5
+	else if op==5: next=6
+	else if op==6:
+		next=20
+		if ok:
+			if st[1]==18446744073709551615: return 0
+			st[1]+=1
+			next=7
+	else if op==7: next=8
+	else if op==8 or op==9 or op==10:
+		next=20
+		if ok: next=op+1
+	else if op==11:
+		if pid>4294967296: return 0
+		st[7]=st[3]
+		st[3]=st[1]
+		st[8]=pid
+		next=xdn_published(st:)
+		if st[7]!=0: next=12
+	else if op==12: next=xdn_published(st:)
+	else if op==13: next=14
+	else if op==14:
+		st[5]=0
+		next=xdn_logs(st:)
+	else if op==15:
+		next=20
+		if ok:
+			st[5]=1
+			next=16
+			if task==2: next=17
+	else if op!=3 and op!=16 and op!=17 and op!=18: return 0
+	st[0]=as_u64(next)
+	if next>=19: st[0]=0
+	return next

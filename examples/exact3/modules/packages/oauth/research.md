@@ -26,4 +26,12 @@ The reviewer verified the three rows and compared 1,000,038 claim inputs without
 
 K defines OaFlight once, issues it through an editable record and checks the callback authority supplied by the door. oa_start_logout fences the session and selects the revocation request in one call. oa_consume distinguishes absent state from the empty key and removes a known entry even on issuer or code failure. Both output buffers are sized before the operation. The adapter keeps one borrowed TokenSet projection. It drops the packed image after conversion and has no OnceLock cache. Arbitrary JSON, diagnostics, entropy, live OAuthEdge and ModuleDoor calls and Debug remain Rust boundaries.
 
-The runner compares the 38 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+## Third audit
+
+The reviewer completed the K and generated checks but could not finish the crate, dependent and bypass suites. The fresh archive passed all three. K now derives the rejected scheme from the original URL and renders reserved parameter, PKCE and entropy errors. The empty scheme in ://s distinguishes a search starting at one and two altered zero-offset guards. The caller still owns entropy, edge calls, open JSON and the borrowed token view. Both source rows remain partial.
+
+The adapter uses the build’s arithmetic behavior after a checked K refusal. Both combinations of overflow checks and opposing debug assertions pass. Buffer growth saturates at u32::MAX. The open host values and calls named in coverage.csv still cross the Rust boundary.
+
+For N2 I refreshed schema/validate, door/owner and door/storage and compared the vendored files to their upstream sources. These unused copies are outside oracle/order. The base refresh reported snapshot 007.
+
+The inventory checks 39 adapter call sites. In scratch, deleting each call separately failed the inventory. Keeping the call and substituting a default answer failed the input hash check before compilation. The live bypass trial separately forces an early default return at each K binding or dispatch code. Each directed K fault failed a named Wasm test. The full control still runs all three laser test arms, both Lean targets and Wasm.

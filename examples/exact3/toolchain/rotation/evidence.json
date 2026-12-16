@@ -51,8 +51,8 @@
           "log": "build-cut.log"
         }
       ],
-      "approved": 6512,
-      "residual": 3116
+      "approved": 6949,
+      "residual": 3407
     },
     "2": {
       "commands": [
@@ -192,7 +192,7 @@
           "revoked_predecessor_timestamp_key_cannot_poison_open_rotation_even_when_digest_bound"
         ],
         "passed": 7,
-        "artifact_sha256": "4fd5cd6adbed6652e8f238e6d2755f348cc46ef533c7103b2cd25b55d19e6eae",
+        "artifact_sha256": "91cd901b2c174c41bca7f3aebf05f3587d635df0410dd6f9cdfcf5fec54690c0",
         "symbols": {
           "xtc_archive_digest": 273,
           "xtc_origin_bound": 31,
@@ -245,6 +245,8 @@
           "xtc_cache_install",
           "xtc_cache_listed",
           "xtc_cache_names",
+          "xtc_cache_pack",
+          "xtc_cache_payload",
           "xtc_cache_stage_name",
           "xtc_cache_tree",
           "xtc_cache_walk",
@@ -298,6 +300,7 @@
           "xtc_pem_certificates",
           "xtc_pem_error",
           "xtc_place_add",
+          "xtc_place_chain",
           "xtc_place_get",
           "xtc_place_step",
           "xtc_publish_backup",
@@ -359,7 +362,7 @@
           "xtc_update_receipt",
           "xtc_update_text"
         ],
-        "controls": 163
+        "controls": 166
       },
       "separate_cases": {
         "trust_r38_edges": {
@@ -489,11 +492,11 @@
       "direct": 431,
       "signer_calls": 53,
       "signer_merges": 2,
-      "trace_sha256": "794b534e01afd5d9c4dba8a5f5c25c671f0b3d4e3d8c6a9b58b5ab54e15c0120",
+      "trace_sha256": "49b29b51e4d51b175663116fe026f5a5fc5ce18923315e3d573692dbeb02b369",
       "vectors": 433,
       "live": 433,
       "sha256": "c542a9f9de41a66e0a65114cf0ccaff60fc02ecd34c174b12437ec4335f352e1",
-      "live_sha256": "f166df823ead190fc9814d3c21edb535243bc6569d71b763237f7e7ce79a825b",
+      "live_sha256": "eaf9c29e5078472f736a3086a24baeb991c34dc208a0921b24498837356d5303",
       "control_vectors": [
         [
           "control",
@@ -1207,14 +1210,14 @@
         ]
       ],
       "three_arm": 77,
-      "replay_sha256": "657af046c6f3dc050edac81491c0500ca49c7ec46ec39c0db294efb719413ecb",
+      "replay_sha256": "42852444df4ad3395be2366b766075ddee48b6433d13aa2fb74a3191fedfe902",
       "refused": 7,
       "wasm32": 77
     }
   },
   "passed": true,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
+  "source_sha256": "c73f74c5f24404fc67f5f48c7bd7a933bad70ebad8dee93b84c39dcf223efe98",
   "modules": {
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "catalog_history.lsrk": "d729802c9c2b02d3942ebf1254e46a8e1ee12cd04615f12f624272268f2053d1",
@@ -1242,14 +1245,18 @@
     "xtc_chain.lsrk": "2cc7cc38279cfa3056010a3ed4aaeb51b7f54e8f2e23776dd889d253fde9f963",
     "xtc_checkpoint.lsrk": "766c8621e37ebdf20dd8d6d4fd32f23a078fd4c463d6654e304295c5d535ab8d",
     "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
+    "xtc_complete.lsrk": "23e21e812474168ab5af13653d68e489e52d103156882ae58f0a4529df551c77",
     "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
+    "xtc_download.lsrk": "f4e7a38cf644db715d2c780f884a2418835148a9458c90867ecd931523115613",
     "xtc_durable.lsrk": "069be7bf2bb8a3ddf3988308e1e3359b83b038428fb731bf49471adb20c3a4d7",
     "xtc_entries.lsrk": "145335026309ded41ca75d6c2f19b35d0acd75f3bde36ed4edf985021ed0af28",
     "xtc_floor.lsrk": "d7c23a9a70cf08dd5ce849b920ea4e9d8fafa60c0571cdc67e32336e81a940c5",
     "xtc_headlog.lsrk": "5b9ddf9965f767601e5acb49c3e6b5b68e581c97dc9a1fe1420601ebcc27445f",
     "xtc_held.lsrk": "4a6870513d30cf0ff7d372e2d492c2eacab2c6139b5c2588b01fdeff8e321475",
+    "xtc_index.lsrk": "6f0ca38fe06693eac71d46dfb22c896d1c4c0f7fd713e0050765905eee291e4d",
     "xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1",
     "xtc_pages.lsrk": "a131198f3458cb5f1f88b546fe0069da5612bb26283dd48c107c56878605627f",
+    "xtc_parent.lsrk": "1d639d419f88305a635bd01d321d77bc40b6f3e53517e1d9ee2383d10fea5bfb",
     "xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2",
     "xtc_places.lsrk": "7e38387a754f65af6e37388cf2c3f219840dd2b1bb3242e9a1d0a82550ecbca9",
     "xtc_prepared.lsrk": "a142b500709ca34cc695e7fd37924b0b7ae525a1ec3b58fb02d7887a41ac8ecc",
@@ -1258,6 +1265,7 @@
     "xtc_signer.lsrk": "33a479095cd659d103211b0c66e534974a2536d8f2f01cb342abb283d4b51ae3",
     "xtc_staged.lsrk": "43bede1c93813348c918de0f581d0f94df117b9edc6e8b84c3536a125a3724c8",
     "xtc_sync.lsrk": "d06bf291bb846e6d855af7fcc37751b16bfbec7ad07df1d97703ce685d08a5a7",
+    "xtc_transfer.lsrk": "2ae93863c8a682a8ca9ec5ade9369dc5124dbb9a3284a51e9dd88e3cccbcf1b6",
     "xtc_trustledger.lsrk": "945b6715572eb201b5c3a997d09099aa7a330fa0bd888f1be49404563fb05049",
     "xtc_verified.lsrk": "241fab12964ca85773d3a252caffdbb1b80539c0ad5584a4a7a029873d8c7353"
   }

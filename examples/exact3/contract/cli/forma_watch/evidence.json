@@ -1,0 +1,486 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "runs": [
+    {
+      "command": "$LASER --version",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "$LASER build watch.lsrk --lean --release --static-lib libwatch.a --emit-abi abi",
+      "exit": 0,
+      "rung": 1,
+      "approved": 859,
+      "residual": 540
+    },
+    {
+      "command": "rustc --edition=2021 -O names.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./names",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000,
+      "vectors": 9
+    },
+    {
+      "command": "rustc --edition=2021 -O retention.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./retention",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000,
+      "vectors": 41
+    },
+    {
+      "command": "rustc --edition=2021 -O controls.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./controls",
+      "exit": 0,
+      "rung": 0,
+      "entries": [
+        "cli_app_params",
+        "cli_digest_of",
+        "cli_fingerprint",
+        "cli_fingerprint_read",
+        "cli_fw_build",
+        "cli_fw_conflicts",
+        "cli_fw_diagnostic",
+        "cli_fw_entry",
+        "cli_fw_external",
+        "cli_fw_file",
+        "cli_fw_frame",
+        "cli_fw_fresh",
+        "cli_fw_index",
+        "cli_fw_intern",
+        "cli_fw_moved",
+        "cli_fw_order",
+        "cli_fw_params_key",
+        "cli_fw_read",
+        "cli_fw_render",
+        "cli_fw_rows",
+        "cli_fw_session",
+        "cli_fw_touched",
+        "cli_fw_unopened",
+        "cli_fw_varies",
+        "cli_fw_visit",
+        "cli_params_design",
+        "cli_row_names",
+        "cli_scrub_fold",
+        "cli_slot_chains",
+        "cli_sources_key",
+        "cli_walk",
+        "cli_walk_facts",
+        "cli_write_checks"
+      ],
+      "observed": 33,
+      "absent_rejected": 33,
+      "substitution_rejected": 33
+    },
+    {
+      "command": "rustc --edition=2021 -O observations.rs",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./observations",
+      "exit": 0,
+      "rung": 2,
+      "walk": 320,
+      "slot": 18
+    },
+    {
+      "command": "rustc --edition=2021 -O fingerprint.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./fingerprint",
+      "exit": 0,
+      "rung": 2,
+      "snapshots": 13,
+      "stamps": 1000000
+    },
+    {
+      "command": "rustc --edition=2021 -O checker.rs",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./checker",
+      "exit": 0,
+      "rung": 2,
+      "events": 160
+    },
+    {
+      "command": "rustc --edition=2021 -O --cfg test keybytes.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./keybytes 1114112",
+      "exit": 0,
+      "rung": 2,
+      "random": 1112064
+    },
+    {
+      "command": "rustc --edition=2021 -O --cfg test symbols.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./symbols 1000000",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000
+    },
+    {
+      "command": "rustc --edition=2021 -O --cfg test session.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./session 1000000",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000
+    },
+    {
+      "command": "rustc --edition=2021 -O --cfg test ordering.rs -L . -l static=watch",
+      "exit": 0,
+      "rung": 0
+    },
+    {
+      "command": "./ordering 1000000",
+      "exit": 0,
+      "rung": 2,
+      "random": 1000000
+    },
+    {
+      "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "rung": 2,
+      "passed": 53,
+      "arms": [
+        "O3",
+        "ASan/UBSan",
+        "Pilot"
+      ]
+    },
+    {
+      "command": "$LASER build wasm.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_fw_run -o tests.wasm",
+      "exit": 0,
+      "rung": 1,
+      "approved": 1824,
+      "residual": 600
+    },
+    {
+      "command": "node wasm.js",
+      "exit": 0,
+      "rung": 2,
+      "passed": 53
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "1b78b4a77a0e8d9d5502f0d37d733e9b5af230c962f442dd444ee44ef4834d39",
+  "tests_sha256": "efcab078f8bf783a794efd9ba7d87ab6d7ac448a96ec5315f56c0843e43b602a",
+  "base_snapshot": "007",
+  "source_files": [
+    "retention.lsrk",
+    "names.lsrk",
+    "checker.lsrk",
+    "walk.lsrk",
+    "scrub.lsrk",
+    "fingerprint.lsrk",
+    "keybytes.lsrk",
+    "symbols.lsrk",
+    "session.lsrk",
+    "ordering.lsrk"
+  ],
+  "oracle_source_hashes": {
+    "forma_check.rs": "4f343a2a762eede22cc323d328e6df93928faedb2dce3188265b076541181058",
+    "forma_scrub.rs": "bf41c18429512f378cac0243b6ab779350ebfaa3986ccf181b21f15ad409c320",
+    "forma_walk.rs": "709a868a6adf4161863d4fa757e92bb0510d486c0bb95b3e8912374c760eee78"
+  },
+  "integration": {
+    "stock": {
+      "contract": {
+        "ok": 2274,
+        "ignored": 2,
+        "FAILED": 118
+      },
+      "exact-agent-mcp": {
+        "ok": 19
+      }
+    },
+    "adapted": {
+      "contract": {
+        "ok": 2274,
+        "ignored": 2,
+        "FAILED": 118
+      },
+      "exact-agent-mcp": {
+        "ok": 19
+      }
+    },
+    "stock_exit": 101,
+    "adapted_exit": 101,
+    "added_failures": [],
+    "missing_failures": [],
+    "focus": 56,
+    "cases": {
+      "forma_limits": 8,
+      "forma_resolve_batch": 5,
+      "forma_retention_reuse": 26,
+      "forma_scrub_fold": 2,
+      "forma_walk_cache": 6
+    },
+    "with_k": {
+      "forma_limits": 4,
+      "forma_resolve_batch": 5,
+      "forma_retention_reuse": 25,
+      "forma_scrub_fold": 2,
+      "forma_walk_cache": 6
+    },
+    "runtime_entries": [
+      "cli_app_params",
+      "cli_digest_of",
+      "cli_fingerprint",
+      "cli_fingerprint_read",
+      "cli_fw_build",
+      "cli_fw_conflicts",
+      "cli_fw_diagnostic",
+      "cli_fw_entry",
+      "cli_fw_external",
+      "cli_fw_file",
+      "cli_fw_frame",
+      "cli_fw_fresh",
+      "cli_fw_index",
+      "cli_fw_intern",
+      "cli_fw_moved",
+      "cli_fw_order",
+      "cli_fw_params_key",
+      "cli_fw_read",
+      "cli_fw_render",
+      "cli_fw_rows",
+      "cli_fw_session",
+      "cli_fw_touched",
+      "cli_fw_unopened",
+      "cli_fw_varies",
+      "cli_fw_visit",
+      "cli_params_design",
+      "cli_row_names",
+      "cli_scrub_fold",
+      "cli_slot_chains",
+      "cli_sources_key",
+      "cli_walk",
+      "cli_walk_facts",
+      "cli_write_checks"
+    ],
+    "supplementary_cases": [
+      "forma_limits::a_profile_colour_past_the_bound_is_refused_by_the_build_too",
+      "forma_limits::many_profile_colours_are_taken_in_moments",
+      "forma_limits::the_build_refuses_past_the_axes_and_when_caps",
+      "forma_limits::the_builds_scheme_and_retention_walks_are_linear",
+      "forma_retention_reuse::the_retention_build_says_what_the_whole_build_does"
+    ],
+    "supplementary_snapshots": 17,
+    "test_profile_opt_level": 1,
+    "command": "python3 -Bu oracle/integration.py stock adapted trace capture",
+    "rung3": false,
+    "details": [
+      "oracle/suites.json",
+      "oracle/trace.json",
+      "oracle/input-replay.json",
+      "oracle/private.json"
+    ]
+  },
+  "mutations": [
+    {
+      "group": "retention",
+      "hash": "c2c3510ba4fd0f1bdc7fdf6637d1664b0057515975537de097a257bbf05b485e",
+      "command": "cat imports.txt retention.lsrk names.lsrk vectors.txt > trial.lsrk && \"$LASER\" test trial.lsrk --json",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [
+        {
+          "file": "retention.lsrk",
+          "line": "154",
+          "class": "1",
+          "was": "pos<text.len and cli_fw_word(text[pos])",
+          "became": "false",
+          "result": "refused",
+          "seconds": "304",
+          "source": "while pos<text.len and cli_fw_word(text[pos]):"
+        }
+      ],
+      "refused_below_timeout": 39
+    },
+    {
+      "group": "names",
+      "hash": "edc65b595826acae4e411cc56e1977243baba30ef880b13393b9d7a196c75cb7",
+      "command": "cat names.lsrk vectors.txt > trial.lsrk && \"$LASER\" test trial.lsrk --json",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "checker",
+      "hash": "e443dc5f93e4da71ea3a6511503d865cd408161edaaf48958108578ea022ae1f",
+      "command": "cat checker.lsrk vectors.txt > trial.lsrk && \"$LASER\" test trial.lsrk --json",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "walk",
+      "hash": "1a22c9f86cd3aacde439980585e52ec6a10cb736b7925b23ea74c5e86819ae9e",
+      "command": "cat imports.txt walk.lsrk names.lsrk vectors.txt > trial.lsrk && \"$LASER\" test trial.lsrk --json",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "scrub",
+      "hash": "d9c96aeac6a123e7595a574dfe546b54ad3fc24955c32a859f0339bc22db37dc",
+      "command": "cat scrub.lsrk vectors.txt > trial.lsrk && \"$LASER\" test trial.lsrk --json",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "fingerprint",
+      "hash": "3c1d807e8b354d1ec9ba62eed0b7ef9bfcefb2fed15f1a625a4a3edf9afc3885",
+      "command": "cat imports.txt walk.lsrk names.lsrk fingerprint.lsrk vectors.txt > trial.lsrk && \"$LASER\" test trial.lsrk --json",
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        {
+          "file": "fingerprint.lsrk",
+          "line": "95",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "SURVIVED",
+          "seconds": "5",
+          "source": "if lines[a+i]!=lines[b+i]: return lines[a+i]>lines[b+i]",
+          "reason": "The enclosing condition already proved the compared bytes unequal. Neither slice is writable. Strict and non-strict greater-than agree here."
+        }
+      ],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 39
+    },
+    {
+      "group": "keybytes",
+      "hash": "bd3f0ffc8e3ef6760ef25f2a097e7a4fe3b9f59f6b61f6cf61a6efe245eb2cfa",
+      "fast": "cat debug_data.lsrk names.lsrk walk.lsrk retention.lsrk keybytes.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat debug_data.lsrk names.lsrk walk.lsrk retention.lsrk keybytes.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "symbols",
+      "hash": "5db15013d581965fe5b24e7a4f6f84dd8a2ef5ee93fbd119274370677469d503",
+      "fast": "cat imports.txt symbols.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat imports.txt symbols.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 40
+    },
+    {
+      "group": "session",
+      "hash": "1e19b0fcb5deea903ce9c6b291e65e952e000833c0c0bbed97a239688cb3e800",
+      "fast": "cat imports.txt checker.lsrk symbols.lsrk session.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat imports.txt checker.lsrk symbols.lsrk session.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        {
+          "file": "session.lsrk",
+          "line": "39",
+          "class": "1",
+          "was": "item.first!=used",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "16",
+          "source": "if item.first!=used: data.copy(used,item.first,item.size)",
+          "reason": "Only adds a copy when source and destination are the same live byte range. The private store invariant gives first + size <= head.used <= data.len. An overlapping slice copy onto itself is identity, including for zero bytes. Marks, IDs, counts and return value are unchanged."
+        }
+      ],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 39
+    },
+    {
+      "group": "ordering",
+      "hash": "f4b7b82de2112becb7a83df8f664f4c36dd9ac20d81a95be10c09df04853cc2c",
+      "fast": "cat imports.txt ordering.lsrk replay.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "command": "cat imports.txt ordering.lsrk replay.txt replay_extra.txt | awk '/^from / {print;next} {a[++n]=$0} END{for(i=1;i<=n;i++)print a[i]}' > trial.lsrk && \"$LASER\" test trial.lsrk --json --native-timeout-ms 3600000",
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": [
+        {
+          "file": "ordering.lsrk",
+          "line": "47",
+          "class": "1",
+          "was": "start==n",
+          "became": "false",
+          "result": "SURVIVED",
+          "seconds": "15",
+          "source": "if start==n: break",
+          "reason": "When start equals n both mid and last equal n. The merge body has zero iterations and start stays n. The enclosing loop is bounded by n. Removing this break adds empty iterations without touching any data or changing the returned size or IDs. It can cost more time."
+        },
+        {
+          "file": "ordering.lsrk",
+          "line": "72",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "seconds": "14",
+          "source": "if x<y: return x",
+          "reason": "The branch choice changes only for x == y. Returning either argument gives the same u32 minimum."
+        }
+      ],
+      "possible_native_timeouts": [],
+      "refused_below_timeout": 38
+    }
+  ],
+  "sweep_invocation": [
+    "python3 -Bu oracle/sweep.py names checker retention walk fingerprint scrub",
+    "python3 -Bu oracle/new_sweep.py keybytes symbols session",
+    "python3 -Bu oracle/ordering.py"
+  ],
+  "errors": [],
+  "mode": "check",
+  "rung3": false,
+  "earlier_runs": "oracle/initial-evidence.json"
+}

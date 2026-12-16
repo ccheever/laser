@@ -1,0 +1,6 @@
+// The analysis entry must also publish checked holes and source text
+// handles in the caller's CompileCx. The report needs both on failure.
+from "analysis.lsrk" import cli_compile_path_warned_in
+
+pub record CliProbeWarnedCheck:
+	compile_context: u32

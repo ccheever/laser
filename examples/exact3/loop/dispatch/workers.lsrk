@@ -1,0 +1,176 @@
+from "schedule.lsrk" import lo_schedule_next
+
+// Scheduler state after the six header words contains one six-word
+// entry per command. Entries hold lifecycle, status, failed publisher,
+// worker, early target slot and a dispatch ticket. A completion must
+// match both the command and its ticket. Retire a panic like a failure.
+fn lo_dispatch_job_ok(jobs,names:Slice[u64], text:Slice[u8], i:u32)->bool:
+	facets fuel
+	if jobs[i*9+1]>1 or jobs[i*9+2]>1: return false
+	for k in 7..<9:
+		let range=lo_catalog_span(jobs[i*9+k])
+		if range.start>names.len or range.count>names.len-range.start: return false
+		for j in 0..<range.count:
+			let name=lo_catalog_span(names[range.start+j])
+			if name.start>text.len or name.count>text.len-name.start: return false
+	return true
+
+@export_abi
+pub fn lo_dispatch_begin(workers:u32, jobs,names:Slice[u64], text:Slice[u8], after:Slice[u64], edges:Slice[u32], early,status:Slice[u8], edit state:Slice[u64])->bool:
+	facets fuel
+	let n=after.len
+	if workers==0 or jobs.len%9!=0 or jobs.len/9<=n or jobs.len/9-1!=n or status.len!=n or early.len!=n: return false
+	if state.len/6<=n: return false
+	for i in 0..<jobs.len/9:
+		if not lo_dispatch_job_ok(jobs:,names:,text:,i:): return false
+	for i in 0..<n:
+		let row=lo_catalog_span(after[i])
+		if early[i]>1 or status[i]>7 or row.start>edges.len or row.count>edges.len-row.start: return false
+		for j in 0..<row.count:
+			if edges[row.start+j]>=n: return false
+	for i in 0..<state.len:
+		state[i]=0
+	state[0]=as_u64(workers)
+	state[1]=as_u64(n)
+	for i in 0..<n:
+		let p=6+i*6
+		if status[i]!=0: state[p]=4
+		state[p+1]=as_u64(status[i])
+		state[p+2]=0xffffffff
+		state[p+4]=0xffffffff
+	return true
+
+// Action Built updates only non-early rows. A command that could
+// already have run on another worker must keep its current result.
+@export_abi
+pub fn lo_dispatch_built(early,status:Slice[u8], stopped,panic:bool, edit state:Slice[u64])->bool:
+	facets fuel
+	let n=early.len
+	if state.len/6<=n or state[1]!=as_u64(n) or status.len!=n or state[2]!=0: return false
+	for i in 0..<n:
+		if status[i]>7: return false
+	for i in 0..<n:
+		let p=6+i*6
+		if early[i]!=0: continue
+		var result=as_u64(status[i])
+		if panic and state[p]==0: result=2
+		state[p+1]=result
+		if state[p]==0 and result!=0: state[p]=2
+	state[2]=1
+	state[5]=0
+	if stopped: state[3]=1
+	return true
+
+@export_abi
+pub fn lo_dispatch_ran(index:u32, ticket:u64, status:u32, stopped:bool, edit state:Slice[u64])->bool:
+	if state.len<6 or state[1]>=as_u64(state.len/6) or as_u64(index)>=state[1]: return false
+	if status==0 or status>7: return false
+	let p=6+index*6
+	if state[p]!=1 or state[p+5]!=ticket: return false
+	state[p]=2
+	state[5]=0
+	state[p+1]=as_u64(status)
+	if stopped: state[3]=1
+	return true
+
+fn lo_dispatch_ready(state:Slice[u64], after:Slice[u64], edges:Slice[u32], index:u32)->u32:
+	facets fuel
+	let deps=lo_catalog_span(after[index])
+	var ready:u32=0xffffffff
+	for i in 0..<deps.count:
+		let id=edges[deps.start+i]
+		let p=6+id*6
+		if state[p]!=2:
+			ready=0xfffffffe
+		else:
+			if state[p+1]!=1: return id
+	return ready
+
+fn lo_dispatch_unused(active:Slice[u32],state:Slice[u64],field,first:u32)->u32:
+	facets fuel
+	var slot=first
+	while true:
+		var used=false
+		for j in 0..<active.len:
+			if state[6+active[j]*6+field]==as_u64(slot): used=true
+		if not used: break
+		slot+=1
+	return slot
+
+fn lo_dispatch_active(n:u32,built:bool,after:Slice[u64],edges:Slice[u32],edit state:Slice[u64],edit active:Slice[u32])->u32:
+	facets fuel
+	var running:u32=0
+	for i in 0..<n:
+		let p=6+i*6
+		if state[p]==1:
+			active[running]=i
+			running+=1
+		if state[p]!=0 or not built or state[5]!=0: continue
+		state[4]+=1
+		let failed=lo_dispatch_ready(state:,after:,edges:,index:i)
+		if failed<n:
+			state[p]=3
+			state[p+1]=7
+			state[p+2]=as_u64(failed)
+	return running
+
+fn lo_dispatch_eligible(n:u32,built:bool,after:Slice[u64],edges:Slice[u32],early:Slice[u8],edit state:Slice[u64],edit eligible:Slice[u32])->u32:
+	facets fuel
+	var count:u32=0
+	for i in 0..<n:
+		if state[6+i*6]!=0: continue
+		state[4]+=1
+		if not built and early[i]==0: continue
+		let ready=lo_dispatch_ready(state:,after:,edges:,index:i)
+		if ready!=0xfffffffe:
+			eligible[count]=i
+			count+=1
+	return count
+
+fn lo_dispatch_reserve(index:u32,built:bool,jobs,names:Slice[u64],text:Slice[u8],active:Slice[u32],edit state:Slice[u64],edit offer:Slice[u64])->u32:
+	facets fuel
+	var first:u32=0
+	if not built: first=1
+	let worker=lo_dispatch_unused(active:active,state:,field:3,first:)
+	var slot:u32=0xffffffff
+	let holds=lo_catalog_span(jobs[index*9+7])
+	for i in 0..<holds.count:
+		let name=lo_catalog_span(names[holds.start+i])
+		if name.count==12 and text.eq_at(name.start,b"early-target"):
+			slot=lo_dispatch_unused(active:active,state:,field:4,first:0)
+			break
+	let p=6+index*6
+	state[p]=1
+	state[p+3]=as_u64(worker)
+	state[p+4]=as_u64(slot)
+	state[p+5]=state[4]
+	offer[0]=as_u64(index)
+	offer[1]=state[p+5]
+	state[5]=1
+	return 1
+
+// Reuse the validated layout from begin. No callback runs within
+// the scan. The caller resubmits until wait, then lends one result.
+// 0 done, 1 launch, 2 wait, 3 invalid, 4 checked slot overflow.
+// After launch read the index and ticket from the offer loan.
+@export_abi
+pub fn lo_dispatch_next(jobs,names:Slice[u64], text:Slice[u8], after:Slice[u64], edges:Slice[u32], early:Slice[u8], checked:bool, edit state:Slice[u64], edit eligible:Slice[u32], edit active:Slice[u32], edit offer:Slice[u64])->u32:
+	facets fuel
+	let n=after.len
+	if state.len/6<=n or state[1]!=as_u64(n) or state[0]==0 or early.len!=n: return 3
+	if eligible.len<n or active.len<=n or offer.len<3: return 3
+	let built=state[2]!=0
+	var running=lo_dispatch_active(n:,built:,after:,edges:,edit state:,edit active:)
+	let live=running
+	if not built:
+		active[running]=n
+		running+=1
+	if state[3]==0 and as_u64(running)<state[0]:
+		let count=lo_dispatch_eligible(n:,built:,after:,edges:,early:,edit state:,edit eligible:)
+		let index=lo_schedule_next(jobs:,names:,text:,pending:eligible.take(count),active:active.take(running),credit:LO_DISPATCH_BAD,extra:false,checked:,edit progress:offer)
+		state[4]+=offer[0]
+		if offer[2]!=0: return 4
+		if index!=LO_DISPATCH_NONE:
+			return lo_dispatch_reserve(index:,built:,jobs:,names:,text:,active:active.take(live),edit state:,edit offer:)
+	if running==0: return 0
+	return 2

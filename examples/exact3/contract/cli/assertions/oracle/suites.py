@@ -1,7 +1,7 @@
 from pathlib import Path
 import os, re, sys
 from adapter.install import install
-from runtime import link_source, fresh, controls
+from runtime import link_source, fresh, controls, save_stock
 
 def counts(s):
     rows=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',s,re.M)
@@ -35,6 +35,7 @@ def suites(root,work,rust,run,report):
             env.update(CLI_WORK=str(work),RUSTC_WRAPPER=str(helper/'compiler.py'),
                 RUSTDOCFLAGS=f'-L dependency={work} --extern cli_k={work}/libcli_k.rlib')
         s=run(3,stage,cmd,tree,env=env)
+        if stage=='stock': originals=save_stock(work,s)
         e=report['rungs']['3'][-1]
         parts=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',s,maxsplit=1,flags=re.M)
         e.update(contract=counts(parts[0]),dependent=counts(parts[-1]) if len(parts)==2 else {},
@@ -52,7 +53,31 @@ def suites(root,work,rust,run,report):
             delta[key]=dict(added=sorted(b-a),removed=sorted(a-b))
         report['integration_delta']=delta
         compare_output(work,report)
-        controls(work,env,report,run,results)
+        compare_suites(results,report)
+        controls(work,env,report,run,results,originals)
+
+def compare_suites(results,report):
+    # Never excuse a build failure, a missing test, a new failure, or
+    # a failed dependent. Preserve both Cargo exits and full case names.
+    stock,adapted=results['stock'],results['adapted']
+    matching=(stock['contract']==adapted['contract']
+              and stock['dependent']==adapted['dependent']
+              and stock['dependent'].get('failed')==0
+              and sorted(stock['failures'])==sorted(adapted['failures'])
+              and stock['exit']==adapted['exit']
+              and all(row['exit']==(101 if row['failures'] else 0)
+                      and len(row['failures'])==row['contract'].get('failed')
+                      and row['panic_names']==len(row['failures'])
+                      and row['product_picker'] for row in (stock,adapted))
+              and not report['integration_delta']['panic_headers']['location_changed'])
+    report['integration_delta']['matched_stock']=matching
+    if not matching:
+        report['failed_steps'].append('suite comparison')
+    elif stock['exit']==101:
+        # The gate checks parity. These failures still block rung 3.
+        report['baseline_failures']=stock['failures']
+        for stage in results:
+            if stage in report['failed_steps']: report['failed_steps'].remove(stage)
 
 def compare_output(work,report):
     """Distinguish equal failed names from identical panic locations and text."""

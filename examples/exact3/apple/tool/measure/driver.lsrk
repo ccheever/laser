@@ -1,0 +1,61 @@
+// A name is requested only after the preceding mark has been admitted.
+// The random u64 is obtained once per reading from operation 26.
+@export_abi
+pub fn at_measure_read(index: u32, nonce: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let packed=at_schedule(index)
+	if packed==4294967295: return 0
+	var buf: Arena[u8]=arena_new(0)
+	if (packed&1)==0:
+		if not at_symbols_put(edit buf:,s: b"core"): return -4294967296
+	else:
+		if not at_symbols_put(edit buf:,s: b"current"): return -4294967296
+	if not at_symbols_put(edit buf:,s: b"-cold-"): return -4294967296
+	if not at_symbols_number(edit buf:,n: as_u64(packed/2),width: 0): return -4294967296
+	if not buf.push(45): return -4294967296
+	let digits=b"0123456789abcdef"
+	for i in 0..<16:
+		let shift: u32=4*(15-i)
+		let nibble=as_u32(nonce>>shift)&15
+		if not buf.push(digits[nibble]): return -4294967296
+	return at_symbols_publish(buf:,edit dst:)
+
+@export_abi
+pub fn at_measure_template(tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if not at_symbols_put(edit buf:,s: b"cargo run --quiet -p exact-apple-tool -- "): return -4294967296
+	if tag==0:
+		if not at_symbols_put(edit buf:,s: b"stage device core <directory>"): return -4294967296
+	else:
+		if not at_symbols_put(edit buf:,s: b"launch device core <core-identifier> <core-seed-identifier>"): return -4294967296
+	return at_symbols_publish(buf:,edit dst:)
+
+// Poll the child before testing the deadline, including for zero timeout.
+// Actions 0 done, 1 poll after 20 ms, 2 kill then reap.
+@export_abi
+pub fn at_measure_wait(exited, deadline: bool) -> u32:
+	if exited: return 0
+	if deadline: return 2
+	return 1
+
+// Stage destination. 0 continue, 1 unresolved, 2 application, 3 occupied.
+@export_abi
+pub fn at_measure_destination(resolved: bool, ext: Slice[u8], plist, exists, empty: bool) -> u32:
+	if not resolved: return 1
+	if plist: return 2
+	if ext.len==3 and (ext[0]|32)==97 and (ext[1]|32)==112 and (ext[2]|32)==112: return 2
+	if exists and not empty: return 3
+	return 0
+
+// Create the staging directory then reserve both app names before
+// copying either. A second reservation failure releases the first.
+// 0 done, 1 mkdir_all, 2/3 reserve, 4/5 copy, 6 remove, 7 error.
+@export_abi
+pub fn at_measure_put(action: u32, success: bool) -> u32:
+	if action==6: return 7
+	if not success:
+		if action==3: return 6
+		return 7
+	if action==5: return 0
+	return action+1

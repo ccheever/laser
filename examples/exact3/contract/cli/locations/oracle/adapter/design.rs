@@ -5,9 +5,9 @@ struct LocDesign {
 }
 impl LocDesign {
     fn parse(home: Option<&str>, text: &str, app: bool) -> Result<Self, String> {
-        let mut lines = vec![0; 6 * (text.len() + 1)];
-        let mut words = vec![0; text.len() + 1];
-        let mut size = 128 + text.len() * 2;
+        let mut lines = vec![0; crate::map::loc_capacity(6 * (text.len() + 1))];
+        let mut words = vec![0; crate::map::loc_capacity(text.len() + 1)];
+        let mut size = crate::map::loc_capacity(128 + text.len() * 2);
         loop {
             let mut tmp = vec![0; size];
             let mut data = vec![0; size];
@@ -24,7 +24,7 @@ impl LocDesign {
             )
             .unwrap();
             if n == -1 {
-                size *= 2;
+                size = crate::map::loc_grow(size);
                 continue;
             }
             if n == -16 {

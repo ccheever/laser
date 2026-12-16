@@ -2,11 +2,13 @@
 
 ## Results
 
-All 166 differential vectors and 22 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 30 manually seeded mutations. The per-file kmutate runs rejected 200 of 212 changes (181 on `3214567e`, 31 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 12 survivors, including any contract changes outside valid caller inputs.
+All 166 differential vectors and 25 private checks passed on optimized native, combined ASan/UBSan, Pilot and Node Wasm. The version 2 test report must include exactly the expected suite and cases with their individual statuses. The harness rejected 32 manually seeded mutations. The per-file kmutate runs rejected 199 of 212 changes (181 on `3214567e`, 31 on `9d7587d8`). See `oracle/kmutate.tsv` for the compiler on each row and `mutation-survivors.tsv` for the 13 survivors, including any contract changes outside valid caller inputs.
 
-Lean approved 257/391 sites on each of native64 and wasm32. The remaining 134 retain runtime checks. Both production targets built with RUST_TREE and KPORT unset.
+Lean approved 258/392 sites on each of native64 and wasm32. The remaining 134 retain runtime checks. Both production targets built with RUST_TREE and KPORT unset.
 
 The reference and integrated audio-player suites each passed 32 tests. The integrated suite recorded 32 named test threads and 96 distinct K functions. The web-sounding suite passed 17 tests with 5 named K callers. There were 4,000,000 generated comparisons across 4 families. The checked run used Laser `3214567e`.
+
+Realtime callbacks use u64 totals and send bounded loans into K. The direct checks cover arithmetic beyond two 32-bit windows. They do not allocate that much memory. Player::render outside the realtime callback still uses a single sample loan.
 
 ## State and execution
 
@@ -26,7 +28,7 @@ The handoff rejects an empty or oversized packet before a full queue. Tests incl
 
 - `src/handoff.rs` — K admits, copies and publishes each batch in one call, drains packets, supplies payloads and drives music requests. Rust owns Arc and Mutex, resizes loans, invokes scheduler and stream factory callbacks and binds u32 music slices.
 - `src/lib.rs` — K moves the sample FIFO, appends and fades a batch, advances the clock and counts, and drives playback, bank decoding and ledger requests. Rust retains typed Audio handles, owned ledger keys and backing allocations. Individual output slices are u32 bounded.
-- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.
+- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, 64-bit realtime destination windows, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.
 
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for earlier failure reproductions and regression checks.
 
@@ -36,4 +38,4 @@ The original dependency copies came from integration d45a2a5d. Base files were c
 
 ## Paired baseline
 
-In 11 paired runs of 100,000 `ply_stretch` calls, the Rust median was 54,583 ns. K including the ABI took 84,250 ns (1.54 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the combined process. The samples are in `oracle/bench.txt`. The machine was shared, so small timing differences are inconclusive.
+In 11 paired runs of 100,000 `ply_stretch` calls, the Rust median was 52,708 ns. K including the ABI took 81,375 ns (1.54 times Rust). Every checksum matched. Maximum resident size was 1,949,696 bytes for the combined process. The samples are in `oracle/bench.txt`. The machine was shared, so small timing differences are inconclusive.

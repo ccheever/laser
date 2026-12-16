@@ -1,0 +1,5 @@
+// The syntax driver's press request has no implementing module yet.
+from "press.lsrk" import cs_mg_press
+
+pub record CliProbePressRewrite:
+	parsed_file: u32

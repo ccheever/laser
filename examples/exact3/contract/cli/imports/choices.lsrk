@@ -1,0 +1,103 @@
+from "name_table.lsrk" import cli_import_ids
+from "workspace_policy.lsrk" import cli_policy_copy
+from "text.lsrk" import base_validate
+
+const CLI_LABELS: Slice[u8]=b"components: shapes and functions: styles: decorations: atoms: keyframes: timelines: "
+
+fn cli_choice_label(kind: u8) -> u32:
+	if kind==0: return 0
+	if kind==1: return 12
+	if kind==2: return 34
+	if kind==3: return 42
+	if kind==4: return 55
+	if kind==5: return 62
+	if kind==6: return 73
+	return 84
+
+fn cli_quote(part: Slice[u8],edit quoted: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for j in 0..<part.len:
+		if not quoted.push(part[j]): return false
+	return true
+
+fn cli_choices(names,kinds: Slice[u8],ends: Slice[u32],edit stops: Slice[u32],edit quoted: Arena[u8]) -> i64:
+	facets no_gc, fuel
+	requires kinds.len==ends.len
+	requires stops.len>=ends.len
+	var lo: u32=0
+	for i in 0..<ends.len:
+		let hi=ends[i]
+		if hi<lo or hi>names.len or kinds[i]>6: return -2
+		if base_validate(names.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2
+		if not quoted.push(kinds[i]) or not quoted.push(96): return -1
+		if not cli_quote(part: names.tail(lo).take(hi-lo),edit quoted:): return -1
+		if not quoted.push(96): return -1
+		stops[i]=quoted.len
+		lo=hi
+	if lo!=names.len: return -2
+	return 0
+
+fn cli_choice_size(kinds: Slice[u8],stops,order: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var need: u64=0
+	var last: u8=255
+	for i in 0..<order.len:
+		let k=order[i]
+		var start: u32=0
+		if k!=0: start=stops[k-1]
+		if i>0: need+=2
+		if kinds[k]!=last: need+=as_u64(cli_choice_label(kinds[k]+1)-cli_choice_label(kinds[k]))
+		last=kinds[k]
+		need+=as_u64(stops[k]-start-1)
+	return need
+
+fn cli_choice_write(quoted,kinds: Slice[u8],stops,order: Slice[u32],initial: u32,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=initial
+	var last: u8=255
+	for i in 0..<order.len:
+		let k=order[i]
+		var start: u32=0
+		if k!=0: start=stops[k-1]
+		if kinds[k]!=last:
+			if i>0: pos=cli_policy_copy(s: b"; ",pos:,edit dst:)
+			let offset=cli_choice_label(kinds[k])
+			pos=cli_policy_copy(s: CLI_LABELS.tail(offset).take(cli_choice_label(kinds[k]+1)-offset),pos:,edit dst:)
+		else:
+			pos=cli_policy_copy(s: b", ",pos:,edit dst:)
+		last=kinds[k]
+		pos=cli_policy_copy(s: quoted.tail(start+1).take(stops[k]-start-1),pos:,edit dst:)
+	return as_i64(pos)
+
+// A Scope has one key per namespace and spelling. Sort the quoted
+// form, since the closing backtick affects order for prefix keys.
+@export_abi
+pub fn cli_import_unknown(path,subject,names,kinds: Slice[u8],ends: Slice[u32],edit stops: Slice[u32],edit ids: Slice[u32],edit order: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if kinds.len!=ends.len: return -2
+	if stops.len<ends.len or ids.len<ends.len or order.len<ends.len: return -1
+	if base_validate(path)!=as_u64(path.len) or base_validate(subject)!=as_u64(subject.len): return -2
+	var quoted: Arena[u8]=arena_new(0)
+	let made=cli_choices(names:,kinds:,ends:,edit stops:,edit quoted:)
+	if made<0: return made
+	let count=cli_import_ids(paths: false,bytes: quoted.as_slice(),ends: stops.take(ends.len),edit ids:,edit order:)
+	return cli_choice_finish(path:,subject:,quoted: quoted.as_slice(),kinds:,stops:,order:,count:,edit dst:)
+
+fn cli_choice_finish(path,subject,quoted,kinds: Slice[u8],stops,order: Slice[u32],count: i64,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if count<0: return count
+	let reason=b"\x60 declares no component, shape, style, function, keyframes, or timeline \x60"
+	let empty=b"this file declares nothing that can be used"
+	var need=as_u64(path.len)+as_u64(subject.len)+as_u64(reason.len)+4
+	if count==0: need+=as_u64(empty.len)
+	else: need+=10
+	need+=cli_choice_size(kinds:,stops:,order: order.take(as_u32(count)))
+	if need>as_u64(dst.len): return -1
+	dst[0]=96
+	var pos=cli_policy_copy(s: path,pos: 1,edit dst:)
+	pos=cli_policy_copy(s: reason,pos:,edit dst:)
+	pos=cli_policy_copy(s: subject,pos:,edit dst:)
+	pos=cli_policy_copy(s: b"\x60; ",pos:,edit dst:)
+	if count==0: return as_i64(cli_policy_copy(s: empty,pos:,edit dst:))
+	pos=cli_policy_copy(s: b"available ",pos:,edit dst:)
+	return cli_choice_write(quoted: quoted,kinds:,stops:,order: order.take(as_u32(count)),initial: pos,edit dst:)

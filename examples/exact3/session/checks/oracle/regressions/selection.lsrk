@@ -1,0 +1,18 @@
+pub fn test_ses_stale_selection() -> bool:
+	var t: FixedArray[u32,40]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	var chosen: FixedArray[u32,2]=fixed_new()
+	var send: FixedArray[u64,2]=fixed_new()
+	var door=ses_door_new(ticket: 0)
+	let p=ses_fault_arm(edit t: t.as_mut_slice(),edit pool: pool.as_mut_slice(),op: 11,name: b"s",restricted: false,method: b"",kind: 1,bounded: true,times: 1,line: 3,slot: 45)
+	if p<=1: return false
+	if ses_fault_select(edit t: t.as_mut_slice(),pool: pool.as_slice(),name: b"s",fetch: false,method: b"",edit chosen: chosen.as_mut_slice())!=p: return false
+	if not ses_checks_request(t: t.as_slice(),ticket: 17,edit door:,edit send: send.as_mut_slice()): return false
+	// A different open selection must leave this completion available.
+	t[4]=0
+	if ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 17,accepted: true,result: 1)!= -1: return false
+	if door.phase!=1 or door.answer!=0 or t[6]!=0: return false
+	t[4]=as_u32(p)
+	if ses_checks_complete(edit t: t.as_mut_slice().take_mut(0),edit door:,ticket: 17,accepted: true,result: 1)!= -1: return false
+	if door.phase!=1 or door.answer!=0 or t[6]!=0: return false
+	return ses_checks_complete(edit t: t.as_mut_slice(),edit door:,ticket: 17,accepted: true,result: 1)==1 and door.phase==2 and t[6]==1

@@ -6,4 +6,6 @@ pub fn test_web_shapes_url_service() -> bool:
 	var ids: FixedArray[u32,1]=fixed_new()
 	let a=ct_admit_url_scheme(raw: b"https://[::1]/", sink: 0, custom: b"", ends: ids.as_slice().take(0), edit dst: buf.as_mut_slice())
 	let b=ct_admit_url_scheme(raw: b"https://[::g]/", sink: 0, custom: b"", ends: ids.as_slice().take(0), edit dst: buf.as_mut_slice())
-	return a==0 and b==0
+	let c=ct_admit_url_scheme(raw: b"https://user@example.com/", sink: 0, custom: b"", ends: ids.as_slice().take(0), edit dst: buf.as_mut_slice())
+	let d=ct_admit_url_scheme(raw: b"mailto://user@example.com/", sink: 0, custom: b"", ends: ids.as_slice().take(0), edit dst: buf.as_mut_slice())
+	return a==0 and b==0 and c==0 and d==0

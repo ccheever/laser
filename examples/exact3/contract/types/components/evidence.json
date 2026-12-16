@@ -1,13 +1,14 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "entry": "./check.sh",
   "commands": [],
   "base": {
     "vendor/base/fields.lsrk": "006",
     "vendor/base/json.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
     "vendor/base/number.lsrk": "006",
     "vendor/base/radix.lsrk": "006",
     "vendor/base/text.lsrk": "006",
@@ -54,7 +55,7 @@
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
-      "(cd $WORK && $LASER test $WORK/cases.lsrk --json)",
+      "(cd $WORK && $LASER test $WORK/cases.lsrk --json --native-timeout-ms 3600000)",
       "(cd $WORK && $LASER build $WORK/faults0.lsrk --release --lean --target=wasm32 -o $WORK/faults0.wasm)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults0.wasm components ./components/oracle/vectors.tsv fault0_ ct_components_attr)",
@@ -2159,8 +2160,8 @@
     }
   },
   "wasm": {
-    "approved": 8962,
-    "residual": 1168,
+    "approved": 8965,
+    "residual": 1165,
     "passed": 1375
   },
   "rung1": {
@@ -2170,8 +2171,8 @@
       "(cd $RUST_TREE && rustc --edition=2021 --crate-type=rlib --crate-name components_ffi -O $WORK/abi/components.rs -Lnative=$WORK -lstatic=components -o $WORK/libcomponents_ffi.rlib)"
     ],
     "native": {
-      "approved": 550,
-      "residual": 1131
+      "approved": 553,
+      "residual": 1128
     }
   },
   "bypass": {

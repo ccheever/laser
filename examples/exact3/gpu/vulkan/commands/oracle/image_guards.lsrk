@@ -1,0 +1,36 @@
+pub fn test_gv_commands_image_refusals() -> bool:
+	var exact: FixedArray[u64,24]=fixed_new()
+	if gv_commands_image(edit q:exact.as_mut_slice())!=2: return false
+	var tiny: FixedArray[u64,40]=fixed_new()
+	tiny[0]=1
+	tiny[1]=10
+	tiny[2]=1
+	tiny[3]=2
+	tiny[5]=1
+	if gv_commands_image(edit q:tiny.as_mut_slice())!=0 or tiny[21]!=1: return false
+	var a: FixedArray[u64,23]=fixed_new()
+	if gv_commands_image(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,40]=fixed_new()
+	q[0]=27
+	q[1]=5
+	q[5]=32
+	if gv_commands_image(edit q:q.as_mut_slice())!=2: return false
+	q[5]=0
+	q[2]=4
+	if gv_commands_image(edit q:q.as_mut_slice())!=2: return false
+	q[3]=2
+	q[11]=17
+	if gv_commands_image(edit q:q.as_mut_slice())!=3: return false
+	q[11]=9
+	if gv_commands_image(edit q:q.as_mut_slice())!=3: return false
+	q[11]=8
+	q[9]=5
+	if gv_commands_image(edit q:q.as_mut_slice())!=2: return false
+	q[9]=3
+	if gv_commands_image(edit q:q.as_mut_slice())!=2: return false
+	q[9]=4
+	if gv_commands_image(edit q:q.as_mut_slice())!=0: return false
+	q[11]=3
+	if gv_commands_image(edit q:q.as_mut_slice())!=2: return false
+	q[0]=1
+	return gv_commands_image(edit q:q.as_mut_slice())==2

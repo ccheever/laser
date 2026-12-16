@@ -1,0 +1,20 @@
+// allocation fixture
+#[test]
+fn refusal_messages() {
+    for kind in [1,3] {
+        let raw=Rc::new(Raw{input:[kind,0,0,1,0],trace:RefCell::new(Vec::new())});
+        let cx=Rc::new(Context{raw:raw.clone(),instance:Instance{raw},physical:vk::PhysicalDevice::null()});
+        let result=if kind==1 {
+            cx.buffer(64,vk::BufferUsageFlags::TRANSFER_DST,true).map(drop)
+        } else {
+            cx.transient_image(&vk::ImageCreateInfo::default()).map(drop)
+        };
+        let Err(Error::Refused(text))=result else{panic!("missing memory refusal")};
+        let mut q=vec![0u64;1+text.len()];
+        q[0]=if kind==1{4294967297}else{4294967296};
+        let mut expected=q.clone();
+        expected[0]=text.len() as u64;
+        for (i,b) in text.bytes().enumerate(){expected[i+1]=b.into();}
+        compare!(gv_objects_refusal,q,expected,0);
+    }
+}

@@ -1,0 +1,318 @@
+// Token scratch is one-based, with a zero sentinel for no predecessor.
+// Eight words hold spelling class, physical line, byte start/end, flags,
+// break indent, previous ordinary token and scalar width. Lines have
+// start, end, first nonspace, first and last token, indent and level.
+const CS_FMT_WIDTH: u32=100
+const CS_FMT_ATTR: u32=1
+const CS_FMT_TIGHT: u32=2
+const CS_FMT_PREFIX: u32=4
+const CS_FMT_TERNARY: u32=8
+const CS_FMT_PAREN: u32=16
+const CS_FMT_SPACE: u32=32
+const CS_FMT_ANGLE: u32=64
+
+fn cs_fmt_class(src: Slice[u8], a,b,kind: u32) -> u32:
+  if kind!=CS_T_PUNCT: return kind+1
+  if b-a==1: return as_u32(src[a])
+  if cs_fmt_word(src:, a:, b:, word: b"::"): return 128
+  if cs_fmt_word(src:, a:, b:, word: b"?."): return 129
+  if cs_fmt_word(src:, a:, b:, word: b".."): return 130
+  return 131
+
+fn cs_fmt_open(c: u32) -> bool:
+  return c==40 or c==91 or c==123
+
+fn cs_fmt_close(c: u32) -> bool:
+  return c==41 or c==93 or c==125
+
+fn cs_fmt_ordinary(c: u32) -> bool:
+  return c!=0 and (c<7 or c>10)
+
+fn cs_fmt_flag(edit ts: Slice[u32], i, mask: u32) -> bool:
+  if i==0 or i>=ts.len/8: return false
+  ts[i*8+4]=ts[i*8+4]|mask
+  return true
+
+fn cs_fmt_next(ts: Slice[u32], i: u32) -> u32:
+  facets no_gc, fuel
+  var j=i+1
+  while j<ts.len/8:
+    if ts[j*8]==10: break
+    if cs_fmt_ordinary(ts[j*8]): return j
+    j+=1
+  return 0
+
+fn cs_fmt_pos(span: CsSpan, ts, ls: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if span.line==0 or span.line>ls.len/7 or span.col==0: return 0
+  let p=(span.line-1)*7
+  if span.col-1>ls[p+1]-ls[p]: return 0
+  let a=ls[p]+(span.col-1)
+  var lo=ls[p+3]
+  var hi=ls[p+4]+1
+  if lo==0: return 0
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if ts[mid*8+2]==a: return mid
+    if ts[mid*8+2]<a: lo=mid+1
+    else: hi=mid
+  return 0
+
+fn cs_fmt_breaks(src: Slice[u8], edit ls: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n: u32=0
+  while i<src.len:
+    if n>=ls.len/7: return CS_NONE
+    let p=n*7
+    let start=i
+    while i<src.len and src[i]!=10:
+      i+=1
+    var end=i
+    if i<src.len:
+      if i>start and src[i-1]==13: end-=1
+      i+=1
+    var a=start
+    if start==0 and cs_matches(data: src, pos: 0, word: b"\xef\xbb\xbf"): a=3
+    ls[p]=start
+    ls[p+1]=end
+    ls[p+2]=cs_fmt_left(src:, a:, b: end)
+    ls[p+3]=0
+    ls[p+4]=0
+    ls[p+5]=0
+    ls[p+6]=0
+    n+=1
+  return n
+
+fn cs_fmt_indent(src: Slice[u8], ls: Slice[u32], line: u32) -> u32:
+  let p=line*7
+  if line==0 and cs_matches(data: src, pos: 0, word: b"\xef\xbb\xbf"): return ls[2]-3
+  return ls[p+2]-ls[p]
+
+fn cs_fmt_prepare(src: Slice[u8], tokens: Slice[u32], edit ts: Slice[u32], edit ls: Slice[u32], lines: u32) -> bool:
+  facets no_gc, fuel
+  let count=tokens.len/11
+  if count==0 or count>=ts.len/8 or tokens[(count-1)*11]!=CS_T_EOF: return false
+  for j in 0..<8: ts[j]=0
+  var depth: u32=0
+  var brackets: u32=0
+  var prev: u32=0
+  for j in 0..<count:
+    let i=j+1
+    let t=cs_token_at(tokens:, idx: j)
+    let s=t.span
+    ts[i*8]=t.kind+1
+    ts[i*8+4]=0
+    ts[i*8+5]=CS_NONE
+    ts[i*8+6]=prev
+    if t.kind>=CS_T_NEWLINE:
+      if t.kind==CS_T_INDENT: depth+=1
+      if t.kind==CS_T_DEDENT and depth>0: depth-=1
+      ts[i*8+1]=s.line
+      if s.line>0: ts[i*8+1]=s.line-1
+      continue
+    if s.line==0 or s.line>lines or s.col==0 or s.end_col<=s.col: return false
+    let line=s.line-1
+    let p=line*7
+    if s.end_col-1>ls[p+1]-ls[p]: return false
+    let a=ls[p]+(s.col-1)
+    let b=ls[p]+(s.end_col-1)
+    let c=cs_fmt_class(src:, a:, b:, kind: t.kind)
+    ts[i*8]=c
+    ts[i*8+1]=line
+    ts[i*8+2]=a
+    ts[i*8+3]=b
+    var width: u32=0
+    for k in a..<b:
+      if (src[k]&192)!=128: width+=1
+    ts[i*8+7]=width
+    if ls[p+3]==0:
+      ls[p+3]=i
+      ls[p+6]=depth
+      var extra=brackets
+      var k=j
+      while k<count and extra>0:
+        let next=cs_token_at(tokens:, idx: k)
+        if next.kind!=CS_T_PUNCT or next.span.line!=s.line or not cs_fmt_close(as_u32(src[ls[p]+(next.span.col-1)])): break
+        extra-=1
+        k+=1
+      ls[p+5]=depth+extra
+    ls[p+4]=i
+    if cs_fmt_open(c): brackets+=1
+    if cs_fmt_close(c) and brackets>0: brackets-=1
+    let before=ts[prev*8]
+    if c==37 and before==2 and ts[prev*8+3]==a: ts[i*8+4]=ts[i*8+4]|CS_FMT_TIGHT
+    if c==33: ts[i*8+4]=ts[i*8+4]|CS_FMT_PREFIX
+    if c==45:
+      let kw=before==1 and cs_fmt_in(src:, a: ts[prev*8+2], b: ts[prev*8+3], words: b"and\x00or\x00not\x00in\x00when\x00if\x00for\x00match\x00with\x00return\x00expect\x00where\x00")
+      if kw or (not cs_fmt_close(before) and (before==0 or before>5)): ts[i*8+4]=ts[i*8+4]|CS_FMT_PREFIX
+    if c==1 and cs_fmt_in(src:, a:, b:, words: b"when\x00if\x00elif\x00for\x00match\x00not\x00and\x00or\x00in\x00with\x00else\x00return\x00"): ts[i*8+4]=ts[i*8+4]|CS_FMT_SPACE
+    if c==1 and prev+1==i and before==64 and cs_fmt_word(src:, a: ts[i*8+2], b: ts[i*8+3], word: b"media"): ts[i*8+4]=ts[i*8+4]|CS_FMT_SPACE
+    if c==58 and (a==ls[p+2] or (prev+1==i and before==38)): ts[i*8+4]=ts[i*8+4]|CS_FMT_PREFIX
+    prev=i
+  // Earlier code wins a tie for the nearest comment indentation.
+  for line in 0..<lines:
+    let p=line*7
+    if ls[p+3]!=0 or ls[p+2]==ls[p+1]: continue
+    let width=cs_fmt_indent(src:, ls:, line:)
+    ls[p+5]=width/2
+    var dist: u32=1
+    while dist<=line or dist<lines-line:
+      if dist<=line:
+        let k=line-dist
+        if ls[k*7+3]!=0 and cs_fmt_indent(src:, ls:, line: k)==width:
+          ls[p+5]=ls[k*7+5]
+          break
+      if dist<lines-line:
+        let k=line+dist
+        if ls[k*7+3]!=0 and cs_fmt_indent(src:, ls:, line: k)==width:
+          ls[p+5]=ls[k*7+5]
+          break
+      dist+=1
+  for j in 0..<count:
+    let i=j+1
+    let c=ts[i*8]
+    if c==1 and cs_fmt_word(src:, a: ts[i*8+2], b: ts[i*8+3], word: b"parseId") and i<count and ts[i*8+8]==60:
+      let open=i+1
+      ts[open*8+4]=ts[open*8+4]|CS_FMT_TIGHT
+      var k=i+2
+      while k<=count and ts[k*8]!=62:
+        k+=1
+      if k<=count:
+        ts[k*8+4]=ts[k*8+4]|CS_FMT_TIGHT
+        let inner=i+2
+        ts[inner*8+4]=ts[inner*8+4]|CS_FMT_TIGHT
+        if k<count and ts[k*8+8]==40:
+          k+=1
+          ts[k*8+4]=ts[k*8+4]|CS_FMT_TIGHT
+    if c==61 and ts[ts[i*8+6]*8]==1:
+      let id=ts[i*8+6]
+      var k=ts[id*8+6]
+      while ts[k*8]==46 and ts[ts[k*8+6]*8]==1:
+        k=ts[ts[k*8+6]*8+6]
+      if ts[k*8]==40 or ts[k*8]==44: ts[id*8+4]=ts[id*8+4]|CS_FMT_ATTR
+  return true
+
+// Direct children only. Descendant intervals are skipped in preorder.
+fn cs_fmt_hints(src: Slice[u8], raw, nodes, ls: Slice[u32], edit ts: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=nodes.len/9
+  for j in 0..<count:
+    let p=j*9
+    let k=nodes[p]
+    if k!=21 and k!=22 and k!=23 and k!=27 and k!=30: continue
+    var child=j+1
+    var i=nodes[p+1]
+    let end=nodes[p+2]
+    var id: u32=0
+    while i<end:
+      if child<nodes[p+7] and nodes[child*9+1]==i:
+        i=nodes[child*9+2]
+        child=nodes[child*9+7]
+        if k==21: break
+        continue
+      let t=cs_raw_at(raw:, idx: i)
+      let span=cs_span_at(line: t.line, col: t.col, end_col: t.col+(t.end-t.start), source_id: 0)
+      let at=cs_fmt_pos(span: span, ts:, ls:)
+      let punct=t.kind==CS_PUNCT and t.end-t.start==1
+      let c=src[t.start]
+      if k==21:
+        if punct and c==40 and at!=0: ts[at*8+4]=ts[at*8+4]|CS_FMT_PAREN
+        break
+      if k==30:
+        if punct and c==58 and at!=0: ts[at*8+4]=ts[at*8+4]|CS_FMT_TERNARY
+      else if k==27:
+        if punct and c==63: id=at
+      else if t.kind==CS_IDENT: id=at
+      else if punct and c==61:
+        if id!=0: ts[id*8+4]=ts[id*8+4]|CS_FMT_ATTR
+        break
+      else if t.kind!=CS_SPACE and t.kind!=CS_BOM and not (punct and c==46): break
+      i+=1
+    if k==27 and id!=0: ts[id*8+4]=ts[id*8+4]|CS_FMT_TIGHT
+  return true
+
+fn cs_fmt_gap(ts: Slice[u32], prev, i: u32) -> bool:
+  if prev==0: return false
+  let a=ts[prev*8]
+  let b=ts[i*8]
+  let x=ts[prev*8+4]
+  let y=ts[i*8+4]
+  if b==61 and (x&CS_FMT_ATTR)!=0: return false
+  if a==61 and (ts[ts[prev*8+6]*8+4]&CS_FMT_ATTR)!=0: return false
+  if (y&(CS_FMT_TIGHT|CS_FMT_ANGLE))!=0 or (a==60 and (x&CS_FMT_ANGLE)!=0): return false
+  if b==41 or b==93 or b==44 or b==59 or b==129 or b==130: return false
+  if a==40 or a==91 or a==128 or a==64 or a==129 or a==130: return false
+  if a==35 or b==35 or (a==38 and b==58): return false
+  if (x&CS_FMT_PREFIX)!=0 and (x&CS_FMT_TERNARY)==0 and not (a==45 and b==45): return false
+  if a==46 or (b==46 and (a!=2 or ts[ts[prev*8+6]*8]==46)): return false
+  if b==40 and ((y&CS_FMT_PAREN)!=0 or (a==1 and (x&CS_FMT_SPACE)==0)): return false
+  if b==58 and (y&CS_FMT_TERNARY)==0: return false
+  return true
+
+fn cs_fmt_width(ts: Slice[u32], first, stop: u32) -> u32:
+  var width: u32=0
+  var prev: u32=0
+  for i in first..<stop:
+    if not cs_fmt_ordinary(ts[i*8]): continue
+    if cs_fmt_gap(ts:, prev:, i:): width+=1
+    width+=ts[i*8+7]
+    prev=i
+  return width
+
+fn cs_fmt_render(src: Slice[u8], ts, ls: Slice[u32], lines: u32, edit dst: Slice[u8]) -> u32:
+  var n: u32=0
+  for j in 0..<lines:
+    let p=j*7
+    let end=ls[p+1]
+    let first=ls[p+3]
+    let stop=ls[p+4]+1
+    var indent=ls[p+5]
+    if j==0 and cs_matches(data: src, pos: 0, word: b"\xef\xbb\xbf"):
+      n=cs_bytes(edit dst:, pos: n, src: b"\xef\xbb\xbf")
+    var prev: u32=0
+    if first!=0:
+      for i in first..<stop:
+        if not cs_fmt_ordinary(ts[i*8]): continue
+        let level=ts[i*8+5]
+        if level!=CS_NONE:
+          if prev!=0: n=cs_bytes(edit dst:, pos: n, src: b"\n")
+          indent=level
+          prev=0
+        if prev==0: n=cs_fmt_spaces(edit dst:, n:, width: indent*2)
+        else if cs_fmt_gap(ts:, prev:, i:): n=cs_bytes(edit dst:, pos: n, src: b" ")
+        n=cs_fmt_write(edit dst:, n:, src:, a: ts[i*8+2], b: ts[i*8+3])
+        prev=i
+    var suffix=ls[p+2]
+    if prev!=0: suffix=cs_fmt_left(src:, a: ts[prev*8+3], b: end)
+    if suffix<end:
+      if prev!=0: n=cs_bytes(edit dst:, pos: n, src: b" ")
+      else: n=cs_fmt_spaces(edit dst:, n:, width: indent*2)
+      n=cs_fmt_write(edit dst:, n:, src:, a: suffix, b: end)
+    n=cs_bytes(edit dst:, pos: n, src: b"\n")
+    if n==CS_NONE: return CS_NONE
+  return n
+
+@export_abi
+pub fn cs_fmt_same_tokens(src: Slice[u8], raw, tokens: Slice[u32], dst: Slice[u8], other, after: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  var j: u32=0
+  while true:
+    while i<tokens.len and tokens[i]>=CS_T_NEWLINE:
+      i+=11
+    while j<after.len and after[j]>=CS_T_NEWLINE:
+      j+=11
+    if i==tokens.len or j==after.len: break
+    let x=cs_raw_at(raw:, idx: tokens[i+5])
+    let y=cs_raw_at(raw: other, idx: after[j+5])
+    // A touching #name can split one raw token into two logical tokens.
+    let size=tokens[i+3]-tokens[i+2]
+    if size!=after[j+3]-after[j+2]: return false
+    let a=x.start+(tokens[i+2]-x.col)
+    let b=y.start+(after[j+2]-y.col)
+    for k in 0..<size:
+      if src[a+k]!=dst[b+k]: return false
+    i+=11
+    j+=11
+  return i==tokens.len and j==after.len

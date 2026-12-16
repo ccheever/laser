@@ -1,0 +1,113 @@
+@export_abi
+pub fn test_apple_catalogue_keys() -> bool:
+	facets fuel
+	var cols: FixedArray[u32,12]=fixed_new()
+	var keys: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	cols[0]=16
+	cols[1]=1
+	cols[2]=5
+	cols[3]=11
+	cols[4]=6
+	cols[6]=6
+	cols[7]=16
+	cols[8]=8
+	cols[9]=1
+	cols[10]=8
+	cols[11]=21
+	keys[1]=4
+	keys[2]=6
+	keys[3]=4294967295
+	keys[4]=18446744073709551615
+	keys[5]=4
+	keys[6]=4
+	keys[7]=4294967296
+	if apple_side_found(keys: keys.as_slice().take(3), node: 7): return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 4, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=16 or dst[1]!=8: return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 4, edit dst: short.as_mut_slice())!=-1: return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 0, edit dst: short.as_mut_slice())!=1 or short[0]!=16: return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 4294967295, edit dst: short.as_mut_slice())!=1: return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 5, edit dst: dst.as_mut_slice())!=0: return false
+	if apple_snapshot_tables(cols: cols.as_slice().take(11), keys: keys.as_slice(), node: 0, edit dst: dst.as_mut_slice())!=-1: return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice().take(7), node: 0, edit dst: dst.as_mut_slice())!=-1: return false
+	if apple_snapshot_tables(cols: cols.as_slice().take(8), keys: keys.as_slice(), node: 0, edit dst: dst.as_mut_slice())!=-1: return false
+	let names=b"RowTemplateEntryPaint"
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=2: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 0, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=0: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 0, kind: 0, canvas_kind: 19, flags: 4, rank: 0, isolated: 0)!=2: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 0, kind: 8, canvas_kind: 20, flags: 0, rank: 0, isolated: 0)!=0: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 0, kind: 8, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=2: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 4, kind: 23, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	if apple_snapshot_uikit(cols: cols.as_slice().take(11), keys: keys.as_slice(), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	if apple_snapshot_uikit(cols: cols.as_slice().take(8), keys: keys.as_slice(), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	if apple_snapshot_uikit(cols: cols.as_slice().take(8), keys: keys.as_slice().take(6), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice().take(7), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names.take(20), node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	cols[7]=10
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	cols[7]=16
+	cols[6]=4
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=4294967295: return false
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 0, edit dst: dst.as_mut_slice())!=-1: return false
+	cols[6]=5
+	if apple_snapshot_tables(cols: cols.as_slice(), keys: keys.as_slice(), node: 4, edit dst: dst.as_mut_slice())!=2: return false
+	if apple_snapshot_uikit(cols: cols.as_slice(), keys: keys.as_slice(), names: names, node: 4, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=2: return false
+	cols[2]=1
+	cols[3]=9
+	cols[3]=9
+	if apple_snapshot_uikit(cols: cols.as_slice().take(4), keys: keys.as_slice().take(1), names: b"BoxShadow", node: 0, kind: 0, canvas_kind: 19, flags: 0, rank: 0, isolated: 0)!=1: return false
+	cols[3]=10
+	if apple_snapshot_uikit(cols: cols.as_slice().take(4), keys: keys.as_slice().take(1), names: b"PaintOrder", node: 0, kind: 0, canvas_kind: 19, flags: 0, rank: 1, isolated: 0)!=0: return false
+	cols[3]=10
+	if apple_snapshot_uikit(cols: cols.as_slice().take(4), keys: keys.as_slice().take(1), names: b"PaintOrder", node: 0, kind: 0, canvas_kind: 19, flags: 0, rank: -1, isolated: 0)!=2: return false
+	cols[3]=10
+	if apple_snapshot_uikit(cols: cols.as_slice().take(4), keys: keys.as_slice().take(1), names: b"PaintOrder", node: 0, kind: 0, canvas_kind: 19, flags: 0, rank: 1, isolated: 1)!=2: return false
+	return true
+
+@export_abi
+pub fn test_apple_catalogue_raises() -> bool:
+	if apple_side_raise(name: b"Paint", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"PaintX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"PaintOrder", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"PaintOrderX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"ClipRect", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"ClipRectX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Dialog", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"DialogX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Effect", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"EffectX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Href", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"HrefX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Gesture", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"GestureX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Reorder", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"ReorderX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Covered", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"CoveredX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Material", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"MaterialX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"TabBar", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"TabBarX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"TabBarAccessory", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"TabBarAccessoryX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"BoxShadow", rank: 0, isolated: 0)!=1: return false
+	if apple_side_raise(name: b"BoxShadowX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"Transform", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"TransformX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"ColourScope", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"ColourScopeX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"DragOffer", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"DragOfferX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"DropTarget", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"DropTargetX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"PressFeedback", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"PressFeedbackX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"KeyframeAnim", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"KeyframeAnimX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"LinearGradient", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"LinearGradientX", rank: 0, isolated: 0)!=0: return false
+	if apple_side_raise(name: b"TextSelection", rank: 0, isolated: 0)!=2: return false
+	if apple_side_raise(name: b"TextSelectionX", rank: 0, isolated: 0)!=0: return false
+	return apple_side_raise(name: b"Text", rank: 1, isolated: 1)==0

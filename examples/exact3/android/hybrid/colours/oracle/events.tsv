@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+colours/events.lsrk	5	1	table==scope	false	refused	3	if table==scope: return 1
+colours/events.lsrk	5	1	table==scope	true	refused	3	if table==scope: return 1
+colours/events.lsrk	6	1	and	or	refused	4	if table==node and not present: return 2
+colours/events.lsrk	6	1	table==node and not present	false	refused	3	if table==node and not present: return 2
+colours/events.lsrk	11	1	tables.len!=5	true	refused	3	if tables.len!=5: return 7
+colours/events.lsrk	11	1	tables.len!=5	false	refused	3	if tables.len!=5: return 7
+colours/events.lsrk	12	1	<	<=	refused	0	for i in 0..<5:
+colours/events.lsrk	13	1	==	!=	refused	4	if table==tables[i]: return i
+colours/events.lsrk	13	1	table==tables[i]	false	refused	3	if table==tables[i]: return i
+colours/events.lsrk	23	1	ah_role_follows_accent(role:ink)	true	refused	3	if ah_role_follows_accent(role:ink): mask=1
+colours/events.lsrk	24	1	<	<=	refused	0	for i in 0..<roles.len:
+colours/events.lsrk	25	1	roles[i]==8	true	refused	3	if roles[i]==8: return 3
+colours/events.lsrk	25	1	==	!=	refused	3	if roles[i]==8: return 3
+colours/events.lsrk	26	1	ah_role_follows_accent(role:roles[i])	false	refused	3	if ah_role_follows_accent(role:roles[i]): mask=1
+colours/events.lsrk	33	1	==	!=	refused	3	if slot==4: return 2
+colours/events.lsrk	33	1	slot==4	false	refused	3	if slot==4: return 2
+colours/events.lsrk	43	1	and	or	refused	3	if present==1 and (row[0]&mask)!=0: return 0
+colours/events.lsrk	43	1	present==1 and (row[0]&mask)!=0	false	refused	3	if present==1 and (row[0]&mask)!=0: return 0
+colours/events.lsrk	52	1	<	<=	SURVIVED	10	if n<4: size=10
+colours/events.lsrk	53	1	size>0xffffffff	true	refused	3	if size>0xffffffff: size=0xffffffff
+colours/events.lsrk	54	1	==	!=	refused	3	if size==as_u64(n): return 0xffffffffffffffff
+colours/events.lsrk	60	1	reverse.len==0 or reverse[0]>(reverse.len-1)/2	false	refused	3	if reverse.len==0 or reverse[0]>(reverse.len-1)/2: return 0xffffffffffffffff
+colours/events.lsrk	60	1	or	and	refused	3	if reverse.len==0 or reverse[0]>(reverse.len-1)/2: return 0xffffffffffffffff
+colours/events.lsrk	61	1	changed.len==0 or reverse[0]==0	true	refused	4	if changed.len==0 or reverse[0]==0: return 0
+colours/events.lsrk	61	1	==	!=	refused	3	if changed.len==0 or reverse[0]==0: return 0
+colours/events.lsrk	61	1	==	!=	refused	3	if changed.len==0 or reverse[0]==0: return 0
+colours/events.lsrk	61	1	changed.len==0 or reverse[0]==0	false	refused	4	if changed.len==0 or reverse[0]==0: return 0
+colours/events.lsrk	62	1	seen.len<4	false	SURVIVED	10	if seen.len<4: return ah_wave_grow(n:seen.len)
+colours/events.lsrk	62	1	seen.len<4	true	refused	3	if seen.len<4: return ah_wave_grow(n:seen.len)
+colours/events.lsrk	66	1	<	<=	refused	0	for i in 0..<changed.len:
+colours/events.lsrk	68	1	==	!=	refused	3	if fresh==0: continue
+colours/events.lsrk	68	1	fresh==0	false	refused	4	if fresh==0: continue
+colours/events.lsrk	68	1	fresh==0	true	refused	3	if fresh==0: continue
+colours/events.lsrk	69	1	!=	==	refused	3	if fresh!=1: return ah_wave_grow(n:seen.len)
+colours/events.lsrk	69	1	fresh!=1	true	refused	3	if fresh!=1: return ah_wave_grow(n:seen.len)
+colours/events.lsrk	75	1	publish==0	false	refused	3	if publish==0: continue
+colours/events.lsrk	76	1	publish!=1	true	refused	3	if publish!=1: return ah_wave_grow(n:seen.len)
+colours/events.lsrk	76	1	publish!=1	false	refused	3	if publish!=1: return ah_wave_grow(n:seen.len)
+colours/events.lsrk	86	1	!=	==	refused	3	return scheme!=0 or accent!=0
+colours/events.lsrk	86	1	!=	==	refused	3	return scheme!=0 or accent!=0

@@ -2,7 +2,7 @@ fn lcl_equal(dst: Slice[u8], n: i64, expected: Slice[u8]) -> bool:
 	facets fuel
 	return n==as_i64(expected.len) and dst.eq_at(0, expected)
 
-fn lcl_test_shape(nodes, props, extra: Slice[u8], node: u32, edge: Slice[u8], both: bool, a, b: i32, mode: u32, expected: Slice[u8]) -> bool:
+fn lcl_test_shape(nodes, props, extra: Slice[u8], node: u64, edge: Slice[u8], both: bool, a, b: i32, mode: u32, expected: Slice[u8]) -> bool:
 	facets fuel
 	var n: FixedArray[i32, 1024]=fixed_new()
 	var p: FixedArray[i32, 2048]=fixed_new()

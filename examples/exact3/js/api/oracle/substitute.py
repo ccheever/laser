@@ -31,11 +31,11 @@ def substitute(path, methods):
         extra = stock[stock.index('use exact_js'):stock.index('#[derive')]
         extra += stock[stock.index('pub struct CollatorCatalogue'):stock.index('#[cfg(test)]')]
         text += '\n'+extra.replace('use std::cmp::Ordering;', '').replace('CollatorCatalogue','Stock')
-        text = splice(text,'blob: Vec<u8>,','stock: Stock, blob: Vec<u8>,')
+        text = splice(text,'blob: Box<[u8]>,','stock: Stock, blob: Box<[u8]>,')
         text = splice(text,'blob: bytes.into(),','stock: Stock::from_postcard(bytes)?, blob: bytes.into(),')
         text = splice(text,'if code != 0 {',f'''if {selected("from_postcard")} {{
-            return Ok(Self {{ stock: Stock::from_postcard(bytes)?, blob: vec![], table: vec![],
-                state: [0;836], keys: vec![] }});
+            return Ok(Self {{ stock: Stock::from_postcard(bytes)?, blob: Box::default(), table: Box::default(),
+                session: s.into() }});
         }}
         if code != 0 {{''')
     if short=='ja' and path.name=='lib.rs':

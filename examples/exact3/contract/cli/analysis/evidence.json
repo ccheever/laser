@@ -51,12 +51,44 @@
         "residual": 3
       },
       {
+        "name": "build_holes",
+        "cwd": "$WORK",
+        "command": "$LASER build holes.lsrk --release --lean --emit-abi abi --static-lib libholes.a",
+        "exit": 0,
+        "approved": 30,
+        "residual": 8
+      },
+      {
+        "name": "build_entries",
+        "cwd": "$WORK",
+        "command": "$LASER build entries.lsrk --release --lean --emit-abi abi --static-lib libentries.a",
+        "exit": 0,
+        "approved": 104,
+        "residual": 57
+      },
+      {
+        "name": "build_ranking",
+        "cwd": "$WORK",
+        "command": "$LASER build ranking.lsrk --release --lean --emit-abi abi --static-lib libranking.a",
+        "exit": 0,
+        "approved": 238,
+        "residual": 114
+      },
+      {
+        "name": "build_reply",
+        "cwd": "$WORK",
+        "command": "$LASER build reply.lsrk --release --lean --emit-abi abi --static-lib libreply.a",
+        "exit": 0,
+        "approved": 4,
+        "residual": 0
+      },
+      {
         "name": "build_analysis_replay",
         "cwd": "$WORK",
-        "command": "$LASER build analysis_replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_termination_invalid --wasm-export laser_test_cli_summary_100 --wasm-export laser_test_cli_summary_101 --wasm-export laser_test_cli_summary_102 --wasm-export laser_test_cli_summary_103 --wasm-export laser_test_cli_summary_104 --wasm-export laser_test_cli_summary_105 --wasm-export laser_test_cli_summary_106 --wasm-export laser_test_cli_summary_107 --wasm-export laser_test_cli_summary_108 --wasm-export laser_test_cli_summary_109 --wasm-export laser_test_cli_summary_110 --wasm-export laser_test_cli_summary_111 --wasm-export laser_test_cli_summary_112 --wasm-export laser_test_cli_summary_113 --wasm-export laser_test_cli_summary_114 --wasm-export laser_test_cli_summary_115 --wasm-export laser_test_cli_summary_116 --wasm-export laser_test_cli_summary_117 --wasm-export laser_test_cli_summary_118 --wasm-export laser_test_cli_summary_119 --wasm-export laser_test_cli_summary_120 --wasm-export laser_test_cli_summary_121 --wasm-export laser_test_cli_summary_122 --wasm-export laser_test_cli_summary_123 --wasm-export laser_test_cli_summary_0 --wasm-export laser_test_cli_summary_1 --wasm-export laser_test_cli_summary_2 --wasm-export laser_test_cli_summary_3 --wasm-export laser_test_cli_summary_4 --wasm-export laser_test_cli_summary_5 --wasm-export laser_test_cli_summary_6 --wasm-export laser_test_cli_summary_7 --wasm-export laser_test_cli_summary_8 --wasm-export laser_test_cli_summary_9 --wasm-export laser_test_cli_summary_10 --wasm-export laser_test_cli_summary_11 --wasm-export laser_test_cli_summary_12 --wasm-export laser_test_cli_summary_13 --wasm-export laser_test_cli_summary_14 --wasm-export laser_test_cli_summary_15 --wasm-export laser_test_cli_summary_16 --wasm-export laser_test_cli_summary_17 --wasm-export laser_test_cli_summary_18 --wasm-export laser_test_cli_summary_19 --wasm-export laser_test_cli_summary_20 --wasm-export laser_test_cli_summary_21 --wasm-export laser_test_cli_collection_request --wasm-export laser_test_cli_collection_publication --wasm-export laser_test_cli_collection_refusal --wasm-export laser_test_cli_advice_modes --wasm-export laser_test_cli_advice_stable --wasm-export laser_test_cli_advice_result_0 --wasm-export laser_test_cli_advice_result_1 --wasm-export laser_test_cli_advice_result_2 --wasm-export laser_test_cli_advice_result_3 --wasm-export laser_test_cli_advice_result_4 --wasm-export laser_test_cli_build_advice_order_0 --wasm-export laser_test_cli_build_advice_order_1 --wasm-export laser_test_cli_build_advice_order_2 --wasm-export laser_test_cli_build_advice_order_3 --wasm-export laser_test_cli_build_advice_order_4 --wasm-export laser_test_cli_build_advice_order_5 --wasm-export laser_test_cli_build_advice_order_6 --wasm-export laser_test_cli_build_advice_order_7 --wasm-export laser_test_cli_build_advice_order_8 --wasm-export laser_test_cli_build_advice_order_9 --wasm-export laser_test_cli_build_advice_order_10 --wasm-export laser_test_cli_build_advice_order_11 --wasm-export laser_test_cli_lowered_paths --wasm-export laser_test_cli_lowered_phases --wasm-export laser_test_cli_lowered_views --wasm-export laser_test_cli_lowered_paging --wasm-export laser_test_cli_original_digest --wasm-export laser_test_cli_lowered_order_0 --wasm-export laser_test_cli_lowered_order_1 --wasm-export laser_test_cli_lowered_order_2 --wasm-export laser_test_cli_lowered_order_3 --wasm-export laser_test_cli_lowered_order_4 --wasm-export laser_test_cli_lowered_order_5 --wasm-export laser_test_cli_lowered_order_6 --wasm-export laser_test_cli_lowered_order_7 --wasm-export laser_test_cli_lowered_order_8 --wasm-export laser_test_cli_lowered_order_9 --wasm-export laser_test_cli_lowered_order_10 --wasm-export laser_test_cli_lowered_order_11 --wasm-export laser_test_cli_placement_modes --wasm-export laser_test_cli_placement_retry --wasm-export laser_test_cli_placement_suffix --wasm-export laser_test_cli_placement_limit --wasm-export laser_test_cli_placement_order_0 --wasm-export laser_test_cli_placement_order_1 --wasm-export laser_test_cli_placement_order_2 --wasm-export laser_test_cli_placement_order_3 --wasm-export laser_test_cli_placement_order_4 --wasm-export laser_test_cli_placement_order_5 --wasm-export laser_test_cli_placement_order_6 --wasm-export laser_test_cli_placement_order_7 --wasm-export laser_test_cli_placement_order_8 --wasm-export laser_test_cli_placement_order_9 --wasm-export laser_test_cli_placement_order_10 --wasm-export laser_test_cli_placement_order_11 -o analysis_replay.wasm",
+        "command": "$LASER build analysis_replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_termination_invalid --wasm-export laser_test_cli_summary_100 --wasm-export laser_test_cli_summary_101 --wasm-export laser_test_cli_summary_102 --wasm-export laser_test_cli_summary_103 --wasm-export laser_test_cli_summary_104 --wasm-export laser_test_cli_summary_105 --wasm-export laser_test_cli_summary_106 --wasm-export laser_test_cli_summary_107 --wasm-export laser_test_cli_summary_108 --wasm-export laser_test_cli_summary_109 --wasm-export laser_test_cli_summary_110 --wasm-export laser_test_cli_summary_111 --wasm-export laser_test_cli_summary_112 --wasm-export laser_test_cli_summary_113 --wasm-export laser_test_cli_summary_114 --wasm-export laser_test_cli_summary_115 --wasm-export laser_test_cli_summary_116 --wasm-export laser_test_cli_summary_117 --wasm-export laser_test_cli_summary_118 --wasm-export laser_test_cli_summary_119 --wasm-export laser_test_cli_summary_120 --wasm-export laser_test_cli_summary_121 --wasm-export laser_test_cli_summary_122 --wasm-export laser_test_cli_summary_123 --wasm-export laser_test_cli_summary_0 --wasm-export laser_test_cli_summary_1 --wasm-export laser_test_cli_summary_2 --wasm-export laser_test_cli_summary_3 --wasm-export laser_test_cli_summary_4 --wasm-export laser_test_cli_summary_5 --wasm-export laser_test_cli_summary_6 --wasm-export laser_test_cli_summary_7 --wasm-export laser_test_cli_summary_8 --wasm-export laser_test_cli_summary_9 --wasm-export laser_test_cli_summary_10 --wasm-export laser_test_cli_summary_11 --wasm-export laser_test_cli_summary_12 --wasm-export laser_test_cli_summary_13 --wasm-export laser_test_cli_summary_14 --wasm-export laser_test_cli_summary_15 --wasm-export laser_test_cli_summary_16 --wasm-export laser_test_cli_summary_17 --wasm-export laser_test_cli_summary_18 --wasm-export laser_test_cli_summary_19 --wasm-export laser_test_cli_summary_20 --wasm-export laser_test_cli_summary_21 --wasm-export laser_test_cli_collection_request --wasm-export laser_test_cli_collection_publication --wasm-export laser_test_cli_collection_refusal --wasm-export laser_test_cli_advice_modes --wasm-export laser_test_cli_advice_stable --wasm-export laser_test_cli_advice_result_0 --wasm-export laser_test_cli_advice_result_1 --wasm-export laser_test_cli_advice_result_2 --wasm-export laser_test_cli_advice_result_3 --wasm-export laser_test_cli_advice_result_4 --wasm-export laser_test_cli_build_advice_order_0 --wasm-export laser_test_cli_build_advice_order_1 --wasm-export laser_test_cli_build_advice_order_2 --wasm-export laser_test_cli_build_advice_order_3 --wasm-export laser_test_cli_build_advice_order_4 --wasm-export laser_test_cli_build_advice_order_5 --wasm-export laser_test_cli_build_advice_order_6 --wasm-export laser_test_cli_build_advice_order_7 --wasm-export laser_test_cli_build_advice_order_8 --wasm-export laser_test_cli_build_advice_order_9 --wasm-export laser_test_cli_build_advice_order_10 --wasm-export laser_test_cli_build_advice_order_11 --wasm-export laser_test_cli_lowered_paths --wasm-export laser_test_cli_lowered_phases --wasm-export laser_test_cli_lowered_views --wasm-export laser_test_cli_lowered_paging --wasm-export laser_test_cli_original_digest --wasm-export laser_test_cli_lowered_order_0 --wasm-export laser_test_cli_lowered_order_1 --wasm-export laser_test_cli_lowered_order_2 --wasm-export laser_test_cli_lowered_order_3 --wasm-export laser_test_cli_lowered_order_4 --wasm-export laser_test_cli_lowered_order_5 --wasm-export laser_test_cli_lowered_order_6 --wasm-export laser_test_cli_lowered_order_7 --wasm-export laser_test_cli_lowered_order_8 --wasm-export laser_test_cli_lowered_order_9 --wasm-export laser_test_cli_lowered_order_10 --wasm-export laser_test_cli_lowered_order_11 --wasm-export laser_test_cli_placement_modes --wasm-export laser_test_cli_placement_retry --wasm-export laser_test_cli_placement_suffix --wasm-export laser_test_cli_placement_limit --wasm-export laser_test_cli_placement_order_0 --wasm-export laser_test_cli_placement_order_1 --wasm-export laser_test_cli_placement_order_2 --wasm-export laser_test_cli_placement_order_3 --wasm-export laser_test_cli_placement_order_4 --wasm-export laser_test_cli_placement_order_5 --wasm-export laser_test_cli_placement_order_6 --wasm-export laser_test_cli_placement_order_7 --wasm-export laser_test_cli_placement_order_8 --wasm-export laser_test_cli_placement_order_9 --wasm-export laser_test_cli_placement_order_10 --wasm-export laser_test_cli_placement_order_11 --wasm-export laser_test_cli_hole_storage --wasm-export laser_test_cli_hole_order --wasm-export laser_test_cli_holes_rust_0 --wasm-export laser_test_cli_holes_rust_1 --wasm-export laser_test_cli_holes_rust_2 --wasm-export laser_test_cli_entry_table --wasm-export laser_test_cli_entry_invalid --wasm-export laser_test_cli_entries_rust_0 --wasm-export laser_test_cli_entries_rust_1 --wasm-export laser_test_cli_entries_rust_2 --wasm-export laser_test_cli_entries_rust_3 --wasm-export laser_test_cli_entries_rust_4 --wasm-export laser_test_cli_ranks_layout --wasm-export laser_test_cli_ranking_rust_0 --wasm-export laser_test_cli_ranking_rust_1 --wasm-export laser_test_cli_ranking_rust_2 --wasm-export laser_test_cli_ranking_rust_3 --wasm-export laser_test_cli_ranking_rust_4 --wasm-export laser_test_cli_ranking_rust_5 --wasm-export laser_test_cli_ranking_rust_6 --wasm-export laser_test_cli_ranking_rust_7 --wasm-export laser_test_cli_ranking_rust_8 --wasm-export laser_test_cli_ranking_rust_9 --wasm-export laser_test_cli_ranking_rust_10 --wasm-export laser_test_cli_ranking_rust_11 --wasm-export laser_test_cli_ranking_rust_12 --wasm-export laser_test_cli_ranking_rust_13 --wasm-export laser_test_cli_ranking_rust_14 --wasm-export laser_test_cli_ranking_rust_15 --wasm-export laser_test_cli_ranking_rust_16 --wasm-export laser_test_cli_ranking_rust_17 --wasm-export laser_test_cli_ranking_rust_18 --wasm-export laser_test_cli_ranking_rust_19 --wasm-export laser_test_cli_ranking_rust_20 --wasm-export laser_test_cli_ranking_rust_21 --wasm-export laser_test_cli_ranking_rust_22 --wasm-export laser_test_cli_ranking_rust_23 --wasm-export laser_test_cli_ranking_rust_24 --wasm-export laser_test_cli_ranking_rust_25 --wasm-export laser_test_cli_ranking_rust_26 --wasm-export laser_test_cli_ranking_rust_27 --wasm-export laser_test_cli_ranking_rust_28 --wasm-export laser_test_cli_ranking_rust_29 --wasm-export laser_test_cli_ranking_rust_30 --wasm-export laser_test_cli_ranking_rust_31 --wasm-export laser_test_cli_reply_phases --wasm-export laser_test_cli_reply_refusals --wasm-export laser_test_cli_reply_rust_0 --wasm-export laser_test_cli_reply_rust_1 --wasm-export laser_test_cli_reply_rust_2 --wasm-export laser_test_cli_reply_rust_3 --wasm-export laser_test_cli_reply_rust_4 --wasm-export laser_test_cli_reply_rust_5 --wasm-export laser_test_cli_reply_rust_6 --wasm-export laser_test_cli_reply_rust_7 -o analysis_replay.wasm",
         "exit": 0,
-        "approved": 2125,
-        "residual": 24
+        "approved": 2676,
+        "residual": 161
       }
     ],
     "2": [
@@ -120,6 +152,19 @@
         "cases": 1
       },
       {
+        "name": "compile_providers",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 providers.rs --extern contract=$CARGO_TARGET_DIR/debug/build/contract/3c255d6734f3a905/out/libcontract-3c255d6734f3a905.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c8eedf9e68d6a862/out/libexact_plan-c8eedf9e68d6a862.rlib --extern contract_lower=$CARGO_TARGET_DIR/debug/build/contract-lower/f8a9a7076a271312/out/libcontract_lower-f8a9a7076a271312.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/aho-corasick/65a2ea7d52065c8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/allocator-api2/0db2e448030a267d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/autocfg/3a2ede11a439f1e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bitflags/85f8f121817a2ad5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bytecount/dc26701c74eced8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/castaway/3b3325bf3dc9eb27/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/compact_str/053bae3633d45ef2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract/3c255d6734f3a905/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/b1ff5c6a457222d1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-lower/f8a9a7076a271312/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/c3527f13e0b74e8d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cow-utils/543fbb4d4a0152c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/a902ba7aace3ab05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/af039e5dec88ed6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/0ca1c8669d24fa6b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/8d56a5f23291e909/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/4a7bf0dd6d7684d1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/2403c31a327de9d1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-engine/7b0d5c938af071fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/5165a70db3d62de0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/32783d1d33c19aec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-http/5bbe946ed5e1ce21/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/c5c1181c165b252c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-link/a39efc88423e9ca3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-plan/655663f55936b238/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/6ad048171a4accd6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/09f07201020475d4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-data-crypto/02d8989b33e6e728/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-data-seam/3f6d3578e740cdd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-engine-api/122c7eede5debc1b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-filesystem/971fcf903c415caf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/d1b0e8c53cc0b238/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-grants/218392eb443175d3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-image-api/dd49ce0008d1c213/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-js-value/708383868a68577e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bfbf5c90e40e97a3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/2cc406e86591059a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/edfd3a12c11ec9e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/c36730871aa7bdfe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/68e85bfe9f46d16c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/87cbabe885dedac7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-model/662110a3b3ad1328/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-module-schema/bd4a59964b6ebe09/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-origin-state/9d5b7d5cc431cbb9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c8eedf9e68d6a862/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan-analysis/dcfba610e4bbe5d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan-kernel-helpers/eeba514bba2f0a10/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan-observe/1416a70c9a850de5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/7e6bf7a4a1882588/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/65223556ef536121/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/737985045a27c8c4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/145b35f8262fbe05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/a63824f3af2f19a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/f1391cf3ec8ffc2e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/fastrand/1aa1b2e95947df3c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/226b8839d4cfd9eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/5ce2fb397c464a4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/glob/c0f1f0f7e5b36b3f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/b989f6bce2e4880b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_casemap/e31c61209757f35a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_casemap_data/1329ea1705bd18cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/531fa812f1184c02/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/54ddfdc8e9b63e4c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/977c08a2e972b4cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/06d34b6723a900de/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer/c347272964e6f8b8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer_data/205de5676c14da2b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_properties/536fe6da588294fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_properties_data/1080dc0858ea1dda/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/b7d6485d03be37d7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter/f43bf7b37a2edb28/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter_data/2d2a569b9852d01c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/idna/95d258fb4d850002/out -Ldependency=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/32bca1b5b8e14ea8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/4935fe9e4e7a7c06/out -Ldependency=$CARGO_TARGET_DIR/debug/build/nonmax/735113a39052438c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/num-bigint/55045f3d6bca8186/out -Ldependency=$CARGO_TARGET_DIR/debug/build/num-integer/d4d5b8d97717cdfe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/num-traits/f43cf243e0661d78/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_allocator/4e4fb98485de68d5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ast/b26d9f13e472d0be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_macros/57f839074589ec9a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_visit/9d01f9155121298f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_data_structures/8a16f931615720f9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_diagnostics/c8657fddcdb680d4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ecmascript/fd325caf81c35ef0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_estree/2e3b497237b2393d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_index/bdea70253b902542/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_parser/e68b0e36d6ec15ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_regular_expression/249bb331347d5567/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_span/9549291cc289bf67/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_str/af5213fca190b1e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_syntax/0d502d1db6d33f99/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/1ee24d940a3c4424/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf/5268c4a8541ce5d8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf/bcc7dc049acd8c6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf_generator/de26d9687473269b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf_macros/b1343a42ac13f1ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf_shared/3101b4b5a1e92168/out -Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/f1770a25003084ec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/regex/dbcb3d176ed8c95e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/regex-automata/ac0a21196caae997/out -Ldependency=$CARGO_TARGET_DIR/debug/build/regex-syntax/4f7604286c6b924b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustc-hash/4199f597e413b434/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustversion/15c3dccbbdf9ddf7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/semver/9c4913277c7c49cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/seq-macro/c36ad76970015725/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/81b6c99c6a5b5475/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/ee0da873b7b09928/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_spanned/c3fb21af31735408/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out -Ldependency=$CARGO_TARGET_DIR/debug/build/siphasher/767cfbd1a65dc7bb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/2ef1d682d1635f6f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smawk/69bed811af6c25db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out -Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/static_assertions/a0d00a1ca59892e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/60d3e0446d475390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b37802f15b37a8cd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/f88e065ddc8716e6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/textwrap/09bac4e6af82db99/out -Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/228d4f701b483d96/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml/6b927015e2578909/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml_datetime/c11851230f0ffe1f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml_parser/dd28164bf3a64a82/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml_writer/140e29bfb49bb5ba/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-id-start/5a0c88d880ab9850/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-segmentation/8d5f5a64bdc064f8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-width/597524da04feec79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out -Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out -Ldependency=$CARGO_TARGET_DIR/debug/build/winnow/009b10f1c3039a28/out -Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/19373a8861fd1486/out -Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/f06d654dfa65735e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/b453042d3fb06f5c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/6cffb5756be32982/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/125b06bc7236190f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/15430d372801b568/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/b40256ef76265cf9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij_ecma/1cad775834e14973/out",
+        "exit": 0
+      },
+      {
+        "name": "providers",
+        "cwd": "$WORK",
+        "command": "./providers",
+        "exit": 0,
+        "cases": 48
+      },
+      {
         "name": "build_orders",
         "cwd": "$WORK",
         "command": "rustc --edition=2024 orders.rs",
@@ -135,51 +180,96 @@
       {
         "name": "test_termination",
         "cwd": "$WORK",
-        "command": "$LASER test termination_test.lsrk",
+        "command": "$LASER test termination_test.lsrk --json",
         "exit": 0,
-        "passed": 47,
-        "tests": 47
+        "tests": 47,
+        "passed": 47
       },
       {
         "name": "test_collection",
         "cwd": "$WORK",
-        "command": "$LASER test collection_test.lsrk",
+        "command": "$LASER test collection_test.lsrk --json",
         "exit": 0,
-        "passed": 3,
-        "tests": 3
+        "tests": 3,
+        "passed": 3
       },
       {
         "name": "test_build_advice",
         "cwd": "$WORK",
-        "command": "$LASER test build_advice_test.lsrk",
+        "command": "$LASER test build_advice_test.lsrk --json",
         "exit": 0,
-        "passed": 19,
-        "tests": 19
+        "tests": 19,
+        "passed": 19
       },
       {
         "name": "test_lowered",
         "cwd": "$WORK",
-        "command": "$LASER test lowered_test.lsrk",
+        "command": "$LASER test lowered_test.lsrk --json",
         "exit": 0,
-        "passed": 17,
-        "tests": 17
+        "tests": 17,
+        "passed": 17
       },
       {
         "name": "test_placement",
         "cwd": "$WORK",
-        "command": "$LASER test placement_test.lsrk",
+        "command": "$LASER test placement_test.lsrk --json",
         "exit": 0,
-        "passed": 16,
-        "tests": 16
+        "tests": 16,
+        "passed": 16
+      },
+      {
+        "name": "test_holes",
+        "cwd": "$WORK",
+        "command": "$LASER test holes_test.lsrk --json",
+        "exit": 0,
+        "tests": 5,
+        "passed": 5
+      },
+      {
+        "name": "test_entries",
+        "cwd": "$WORK",
+        "command": "$LASER test entries_test.lsrk --json",
+        "exit": 0,
+        "tests": 7,
+        "passed": 7
+      },
+      {
+        "name": "test_ranking",
+        "cwd": "$WORK",
+        "command": "$LASER test ranking_test.lsrk --json",
+        "exit": 0,
+        "tests": 33,
+        "passed": 33
+      },
+      {
+        "name": "test_reply",
+        "cwd": "$WORK",
+        "command": "$LASER test reply_test.lsrk --json",
+        "exit": 0,
+        "tests": 10,
+        "passed": 10
       },
       {
         "name": "wasm_analysis_replay",
         "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js analysis_replay.wasm test_cli_termination_invalid test_cli_summary_100 test_cli_summary_101 test_cli_summary_102 test_cli_summary_103 test_cli_summary_104 test_cli_summary_105 test_cli_summary_106 test_cli_summary_107 test_cli_summary_108 test_cli_summary_109 test_cli_summary_110 test_cli_summary_111 test_cli_summary_112 test_cli_summary_113 test_cli_summary_114 test_cli_summary_115 test_cli_summary_116 test_cli_summary_117 test_cli_summary_118 test_cli_summary_119 test_cli_summary_120 test_cli_summary_121 test_cli_summary_122 test_cli_summary_123 test_cli_summary_0 test_cli_summary_1 test_cli_summary_2 test_cli_summary_3 test_cli_summary_4 test_cli_summary_5 test_cli_summary_6 test_cli_summary_7 test_cli_summary_8 test_cli_summary_9 test_cli_summary_10 test_cli_summary_11 test_cli_summary_12 test_cli_summary_13 test_cli_summary_14 test_cli_summary_15 test_cli_summary_16 test_cli_summary_17 test_cli_summary_18 test_cli_summary_19 test_cli_summary_20 test_cli_summary_21 test_cli_collection_request test_cli_collection_publication test_cli_collection_refusal test_cli_advice_modes test_cli_advice_stable test_cli_advice_result_0 test_cli_advice_result_1 test_cli_advice_result_2 test_cli_advice_result_3 test_cli_advice_result_4 test_cli_build_advice_order_0 test_cli_build_advice_order_1 test_cli_build_advice_order_2 test_cli_build_advice_order_3 test_cli_build_advice_order_4 test_cli_build_advice_order_5 test_cli_build_advice_order_6 test_cli_build_advice_order_7 test_cli_build_advice_order_8 test_cli_build_advice_order_9 test_cli_build_advice_order_10 test_cli_build_advice_order_11 test_cli_lowered_paths test_cli_lowered_phases test_cli_lowered_views test_cli_lowered_paging test_cli_original_digest test_cli_lowered_order_0 test_cli_lowered_order_1 test_cli_lowered_order_2 test_cli_lowered_order_3 test_cli_lowered_order_4 test_cli_lowered_order_5 test_cli_lowered_order_6 test_cli_lowered_order_7 test_cli_lowered_order_8 test_cli_lowered_order_9 test_cli_lowered_order_10 test_cli_lowered_order_11 test_cli_placement_modes test_cli_placement_retry test_cli_placement_suffix test_cli_placement_limit test_cli_placement_order_0 test_cli_placement_order_1 test_cli_placement_order_2 test_cli_placement_order_3 test_cli_placement_order_4 test_cli_placement_order_5 test_cli_placement_order_6 test_cli_placement_order_7 test_cli_placement_order_8 test_cli_placement_order_9 test_cli_placement_order_10 test_cli_placement_order_11",
+        "command": "node $CLI/shared/oracle/wasm.js analysis_replay.wasm test_cli_termination_invalid test_cli_summary_100 test_cli_summary_101 test_cli_summary_102 test_cli_summary_103 test_cli_summary_104 test_cli_summary_105 test_cli_summary_106 test_cli_summary_107 test_cli_summary_108 test_cli_summary_109 test_cli_summary_110 test_cli_summary_111 test_cli_summary_112 test_cli_summary_113 test_cli_summary_114 test_cli_summary_115 test_cli_summary_116 test_cli_summary_117 test_cli_summary_118 test_cli_summary_119 test_cli_summary_120 test_cli_summary_121 test_cli_summary_122 test_cli_summary_123 test_cli_summary_0 test_cli_summary_1 test_cli_summary_2 test_cli_summary_3 test_cli_summary_4 test_cli_summary_5 test_cli_summary_6 test_cli_summary_7 test_cli_summary_8 test_cli_summary_9 test_cli_summary_10 test_cli_summary_11 test_cli_summary_12 test_cli_summary_13 test_cli_summary_14 test_cli_summary_15 test_cli_summary_16 test_cli_summary_17 test_cli_summary_18 test_cli_summary_19 test_cli_summary_20 test_cli_summary_21 test_cli_collection_request test_cli_collection_publication test_cli_collection_refusal test_cli_advice_modes test_cli_advice_stable test_cli_advice_result_0 test_cli_advice_result_1 test_cli_advice_result_2 test_cli_advice_result_3 test_cli_advice_result_4 test_cli_build_advice_order_0 test_cli_build_advice_order_1 test_cli_build_advice_order_2 test_cli_build_advice_order_3 test_cli_build_advice_order_4 test_cli_build_advice_order_5 test_cli_build_advice_order_6 test_cli_build_advice_order_7 test_cli_build_advice_order_8 test_cli_build_advice_order_9 test_cli_build_advice_order_10 test_cli_build_advice_order_11 test_cli_lowered_paths test_cli_lowered_phases test_cli_lowered_views test_cli_lowered_paging test_cli_original_digest test_cli_lowered_order_0 test_cli_lowered_order_1 test_cli_lowered_order_2 test_cli_lowered_order_3 test_cli_lowered_order_4 test_cli_lowered_order_5 test_cli_lowered_order_6 test_cli_lowered_order_7 test_cli_lowered_order_8 test_cli_lowered_order_9 test_cli_lowered_order_10 test_cli_lowered_order_11 test_cli_placement_modes test_cli_placement_retry test_cli_placement_suffix test_cli_placement_limit test_cli_placement_order_0 test_cli_placement_order_1 test_cli_placement_order_2 test_cli_placement_order_3 test_cli_placement_order_4 test_cli_placement_order_5 test_cli_placement_order_6 test_cli_placement_order_7 test_cli_placement_order_8 test_cli_placement_order_9 test_cli_placement_order_10 test_cli_placement_order_11 test_cli_hole_storage test_cli_hole_order test_cli_holes_rust_0 test_cli_holes_rust_1 test_cli_holes_rust_2 test_cli_entry_table test_cli_entry_invalid test_cli_entries_rust_0 test_cli_entries_rust_1 test_cli_entries_rust_2 test_cli_entries_rust_3 test_cli_entries_rust_4 test_cli_ranks_layout test_cli_ranking_rust_0 test_cli_ranking_rust_1 test_cli_ranking_rust_2 test_cli_ranking_rust_3 test_cli_ranking_rust_4 test_cli_ranking_rust_5 test_cli_ranking_rust_6 test_cli_ranking_rust_7 test_cli_ranking_rust_8 test_cli_ranking_rust_9 test_cli_ranking_rust_10 test_cli_ranking_rust_11 test_cli_ranking_rust_12 test_cli_ranking_rust_13 test_cli_ranking_rust_14 test_cli_ranking_rust_15 test_cli_ranking_rust_16 test_cli_ranking_rust_17 test_cli_ranking_rust_18 test_cli_ranking_rust_19 test_cli_ranking_rust_20 test_cli_ranking_rust_21 test_cli_ranking_rust_22 test_cli_ranking_rust_23 test_cli_ranking_rust_24 test_cli_ranking_rust_25 test_cli_ranking_rust_26 test_cli_ranking_rust_27 test_cli_ranking_rust_28 test_cli_ranking_rust_29 test_cli_ranking_rust_30 test_cli_ranking_rust_31 test_cli_reply_phases test_cli_reply_refusals test_cli_reply_rust_0 test_cli_reply_rust_1 test_cli_reply_rust_2 test_cli_reply_rust_3 test_cli_reply_rust_4 test_cli_reply_rust_5 test_cli_reply_rust_6 test_cli_reply_rust_7",
         "exit": 0,
-        "passed": 102,
-        "tests": 102,
+        "passed": 157,
+        "tests": 157,
         "target": "wasm32"
+      },
+      {
+        "name": "build_extent",
+        "cwd": "$WORK",
+        "command": "cc -O3 -ffp-contract=off -Iabi extent.c libplacement.a -o extent_probe",
+        "exit": 0
+      },
+      {
+        "name": "extent",
+        "cwd": "$WORK",
+        "command": "./extent_probe",
+        "exit": 0,
+        "cases": 2
       },
       {
         "name": "audit_termination",
@@ -214,7 +304,18 @@
             "source": "if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "inputs": {
+          "termination_test.lsrk": "d788e4ad82916f951b9b8505b4f92d554a484abc51f24042048d1f7764923336",
+          "termination.lsrk": "22505024a3807df63b09e5d15061f4bfaf872b9eb5931a5b8dfadbba84c2a453",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "edges.tsv": "13e3305caa81f9514a1904a6d4b37152e43bc114d8ae5b5f6c80dfcdaf403339",
+          "termination.tsv": "34178faf06114fd25bcc5bababe3371fc8016d02676a3ede1b42e63a212901e4",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+        },
+        "table_sha256": "7f1657beb9a706835124d8a8d09c3497aacda4a0043b1590ecfe3b656bc831a5"
       },
       {
         "name": "audit_collection",
@@ -228,7 +329,17 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "timeouts": []
+        "timeouts": [],
+        "inputs": {
+          "collection_test.lsrk": "841898a8b951e793c769672ac773cf3032ac989408ee1d334d5abe77de4d74bf",
+          "collection.lsrk": "47e28a967bddcc4dd09a7620ebb55febe3a2fd78566a50ec81869256838299ae",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "collection/cases.tsv": "a6f25103b549b6536874945cb3c65294d27613614dd92f01e7f0e12da213f728",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+        },
+        "table_sha256": "823c0beaf34cc7025c3352696a397753d342cf91de9177427df87ce77e18da05"
       },
       {
         "name": "audit_build_advice",
@@ -253,7 +364,20 @@
             "source": "var turn=cli_compile_begin(kind: 6,path: 0,source: 0,mapped: true)"
           }
         ],
-        "timeouts": []
+        "timeouts": [],
+        "inputs": {
+          "build_advice_test.lsrk": "df2aabf885af1ab8cb0c7fc570def45f09fa504372d2b00d113e05a3e20f8190",
+          "build_advice.lsrk": "3833a7e142f8b85380647fa2767ca44455ea477ab868eaef9ba76889dc83c7f9",
+          "diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "compile_call.lsrk": "a5facfdb5328c3140d3df91c2d4aa83315d50f8ac405ec28d17a2047b38f637f",
+          "build_advice/cases.tsv": "a128e1b7ea56302a6363d26f673c5cd92f8038268a6f909f457557676685537b",
+          "build_advice/orders.tsv": "1b3dd5879d42f7bf9e950cacadc9bf2faf2ca31800c1b4700d164a25cddec6aa",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+        },
+        "table_sha256": "badbd799f55044f2e180e4b79389a733bb8fecc91e1ead496e798d5531d72610"
       },
       {
         "name": "audit_lowered",
@@ -267,7 +391,17 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
-        "timeouts": []
+        "timeouts": [],
+        "inputs": {
+          "lowered_test.lsrk": "131a4d0d92c1f5202c35ffdb58844bc78181fbf3b349956cd318cb00b09bc186",
+          "lowered.lsrk": "90d6b5d94c37647657d2a1843ba4da28fbe7f7a4f7728b8adfd3311cc50543df",
+          "lowered/paging.tsv": "54e791634799d6c9953f857aa39bd0ced9f39063cfff8b3a2a12f664593ce8c7",
+          "lowered/orders.tsv": "16b7cb26aee575737739d839044105a49021b4f1211615f5f5416a847e1839d6",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+        },
+        "table_sha256": "3adda70f03f38a850ad37d04b8694e6638979fe822779de479a3307f46058d0f"
       },
       {
         "name": "audit_placement",
@@ -277,7 +411,157 @@
         "seeded": 40,
         "refused": 40,
         "extent_cases": 2,
-        "survivors": []
+        "survivors": [],
+        "reused": true,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 103,
+        "timeouts": [],
+        "inputs": {
+          "placement_test.lsrk": "e725d4784f5625e17e1aec072f16a6fb50d3cf449c9036e77c1028a72d1873cb",
+          "placement.lsrk": "c365c97ad9105015ebd57f834ace4609c82aba02d3bea28028201f854cc93e64",
+          "extent.c": "24e098ddf8b6dce9d06d4a5cbd3ad32258f5063016364401202c805fe2705581",
+          "placement/orders.tsv": "7aa02f663c393da8ee13ff36f370895bcc1c4e16546d90fcc54b2c0aa400c7f8",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+        },
+        "table_sha256": "74c148f90edb462dc9b7bc9b5b83adc974cc1ce56ef110a08958c675aeb47cdf"
+      },
+      {
+        "name": "audit_holes",
+        "cwd": "$WORK/sample-holes",
+        "command": "kmutate holes.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/holes-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build holes_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_hole_storage --wasm-export laser_test_cli_hole_order --wasm-export laser_test_cli_holes_rust_0 --wasm-export laser_test_cli_holes_rust_1 --wasm-export laser_test_cli_holes_rust_2 -o test.wasm && node wasm.js test.wasm test_cli_hole_storage test_cli_hole_order test_cli_holes_rust_0 test_cli_holes_rust_1 test_cli_holes_rust_2' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test holes_test.lsrk'",
+        "exit": 1,
+        "possible": 104,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "holes.lsrk",
+            "line": "11",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if a.source_id!=b.source_id: return a.source_id<b.source_id"
+          },
+          {
+            "file": "holes.lsrk",
+            "line": "12",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if a.line!=b.line: return a.line<b.line"
+          },
+          {
+            "file": "holes.lsrk",
+            "line": "13",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if a.col!=b.col: return a.col<b.col"
+          }
+        ],
+        "timeouts": [],
+        "reused": true,
+        "inputs": {
+          "holes_test.lsrk": "57f293ac8ed490981ec05e768b5552c9c114678987c797af5e556efe445ffa32",
+          "holes.lsrk": "d43f9c51d48cb4fbb9a3208aed3cc45c677eb1ce0ecbbd0e7db51f03fc91550a",
+          "typed.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "holes/fixtures.tsv": "7845cb08ed2c99c240e4f4eed4d2be21c60dc4e3e96564036335cec3f0363e83",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+        },
+        "table_sha256": "b96e497286406c154d80f88e632dcc18fafc7fb47b5048557f5847db00f9653d"
+      },
+      {
+        "name": "audit_entries",
+        "cwd": "$WORK/sample-entries",
+        "command": "kmutate entries.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/entries-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build entries_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_entry_table --wasm-export laser_test_cli_entry_invalid --wasm-export laser_test_cli_entries_rust_0 --wasm-export laser_test_cli_entries_rust_1 --wasm-export laser_test_cli_entries_rust_2 --wasm-export laser_test_cli_entries_rust_3 --wasm-export laser_test_cli_entries_rust_4 -o test.wasm && node wasm.js test.wasm test_cli_entry_table test_cli_entry_invalid test_cli_entries_rust_0 test_cli_entries_rust_1 test_cli_entries_rust_2 test_cli_entries_rust_3 test_cli_entries_rust_4' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test entries_test.lsrk'",
+        "exit": 0,
+        "possible": 166,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": [],
+        "reused": true,
+        "inputs": {
+          "entries_test.lsrk": "8231680cef4deeae35bf723a3aee45e564547bc630372fc920bdefa41e28f03a",
+          "entries.lsrk": "f81eafb155aa73d1eedf308135f761aa16f5cdf96d7e0b86b3f9ffa7a7bda03a",
+          "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "entries/fixtures.tsv": "a9a832aee1b70be8815609ad7b5a961b954a37ad5a7fb8b6388552c3e65cbabd",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+        },
+        "table_sha256": "8da6b1fddad8d7b40b7018dede8e16e0b40a7d231c123e5ca99a2f7de75bd1c2"
+      },
+      {
+        "name": "audit_ranking",
+        "cwd": "$WORK/sample-ranking",
+        "command": "kmutate ranking.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/ranking-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build ranking_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_ranks_layout --wasm-export laser_test_cli_ranking_rust_0 --wasm-export laser_test_cli_ranking_rust_1 --wasm-export laser_test_cli_ranking_rust_2 --wasm-export laser_test_cli_ranking_rust_3 --wasm-export laser_test_cli_ranking_rust_4 --wasm-export laser_test_cli_ranking_rust_5 --wasm-export laser_test_cli_ranking_rust_6 --wasm-export laser_test_cli_ranking_rust_7 --wasm-export laser_test_cli_ranking_rust_8 --wasm-export laser_test_cli_ranking_rust_9 --wasm-export laser_test_cli_ranking_rust_10 --wasm-export laser_test_cli_ranking_rust_11 --wasm-export laser_test_cli_ranking_rust_12 --wasm-export laser_test_cli_ranking_rust_13 --wasm-export laser_test_cli_ranking_rust_14 --wasm-export laser_test_cli_ranking_rust_15 --wasm-export laser_test_cli_ranking_rust_16 --wasm-export laser_test_cli_ranking_rust_17 --wasm-export laser_test_cli_ranking_rust_18 --wasm-export laser_test_cli_ranking_rust_19 --wasm-export laser_test_cli_ranking_rust_20 --wasm-export laser_test_cli_ranking_rust_21 --wasm-export laser_test_cli_ranking_rust_22 --wasm-export laser_test_cli_ranking_rust_23 --wasm-export laser_test_cli_ranking_rust_24 --wasm-export laser_test_cli_ranking_rust_25 --wasm-export laser_test_cli_ranking_rust_26 --wasm-export laser_test_cli_ranking_rust_27 --wasm-export laser_test_cli_ranking_rust_28 --wasm-export laser_test_cli_ranking_rust_29 --wasm-export laser_test_cli_ranking_rust_30 --wasm-export laser_test_cli_ranking_rust_31 -o test.wasm && node wasm.js test.wasm test_cli_ranks_layout test_cli_ranking_rust_0 test_cli_ranking_rust_1 test_cli_ranking_rust_2 test_cli_ranking_rust_3 test_cli_ranking_rust_4 test_cli_ranking_rust_5 test_cli_ranking_rust_6 test_cli_ranking_rust_7 test_cli_ranking_rust_8 test_cli_ranking_rust_9 test_cli_ranking_rust_10 test_cli_ranking_rust_11 test_cli_ranking_rust_12 test_cli_ranking_rust_13 test_cli_ranking_rust_14 test_cli_ranking_rust_15 test_cli_ranking_rust_16 test_cli_ranking_rust_17 test_cli_ranking_rust_18 test_cli_ranking_rust_19 test_cli_ranking_rust_20 test_cli_ranking_rust_21 test_cli_ranking_rust_22 test_cli_ranking_rust_23 test_cli_ranking_rust_24 test_cli_ranking_rust_25 test_cli_ranking_rust_26 test_cli_ranking_rust_27 test_cli_ranking_rust_28 test_cli_ranking_rust_29 test_cli_ranking_rust_30 test_cli_ranking_rust_31' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test ranking_test.lsrk'",
+        "exit": 0,
+        "possible": 50,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": [],
+        "reused": true,
+        "inputs": {
+          "ranking_test.lsrk": "3737b410553c22cdde3138a7c04263191f9f32351f4f0d8d69e8e38181c8cf56",
+          "ranking.lsrk": "18119c7bcfb04b18ab0725cd31178186722867cea6683c929a904594bf090b2f",
+          "rank_provider.lsrk": "2c1f19b19da77ae70220dac3dfed9b8f661159dc018adc118e616f5973983a9b",
+          "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+          "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+          "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+          "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+          "lower_types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "ranking/fixtures.tsv": "e247e7fc9513b0c62a70bf5e464d01afaadcebcad68ea88b20b5091d99513ea0",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+        },
+        "table_sha256": "a256863d84d664844dcafe243f85116382242eb93cbe38b7eb51be0abea69316"
+      },
+      {
+        "name": "audit_reply",
+        "cwd": "$WORK/sample-reply",
+        "command": "kmutate reply.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/reply-new.tsv --fast 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" build reply_test.lsrk --release --target=wasm32 --wasm-export laser_test_cli_reply_phases --wasm-export laser_test_cli_reply_refusals --wasm-export laser_test_cli_reply_rust_0 --wasm-export laser_test_cli_reply_rust_1 --wasm-export laser_test_cli_reply_rust_2 --wasm-export laser_test_cli_reply_rust_3 --wasm-export laser_test_cli_reply_rust_4 --wasm-export laser_test_cli_reply_rust_5 --wasm-export laser_test_cli_reply_rust_6 --wasm-export laser_test_cli_reply_rust_7 -o test.wasm && node wasm.js test.wasm test_cli_reply_phases test_cli_reply_refusals test_cli_reply_rust_0 test_cli_reply_rust_1 test_cli_reply_rust_2 test_cli_reply_rust_3 test_cli_reply_rust_4 test_cli_reply_rust_5 test_cli_reply_rust_6 test_cli_reply_rust_7' --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test reply_test.lsrk'",
+        "exit": 0,
+        "possible": 78,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": [],
+        "reused": true,
+        "inputs": {
+          "reply_test.lsrk": "a0e26c21e085f7a5974edf5f934bae914eb7ef0c5741d158ea9e1da0466487c6",
+          "reply.lsrk": "cb854820239efb06aad35487926926c0ef5853cab89e89f3e62d0cd733e562cc",
+          "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+          "reply/fixtures.tsv": "0120a2071dc50634a83f9e0f45c8fafa925c45f45b841bddf781b22e502bc63c",
+          "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+          "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c"
+        },
+        "table_sha256": "03af9194ed40a41e71ce7341c70fe7bfa168742680e359fe1ce18ccbfe3be3e7"
       },
       {
         "name": "build_controls",
@@ -335,23 +619,136 @@
         "command": "./compare summary",
         "exit": 101,
         "refused": true
+      },
+      {
+        "name": "compile_generated",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O --cfg generated providers.rs --extern cli_k=libcli_k.rlib -Lnative=. --extern contract=$CARGO_TARGET_DIR/debug/build/contract/3c255d6734f3a905/out/libcontract-3c255d6734f3a905.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/c8eedf9e68d6a862/out/libexact_plan-c8eedf9e68d6a862.rlib --extern contract_lower=$CARGO_TARGET_DIR/debug/build/contract-lower/f8a9a7076a271312/out/libcontract_lower-f8a9a7076a271312.rlib -Ldependency=$CARGO_TARGET_DIR/debug/build/aho-corasick/65a2ea7d52065c8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/allocator-api2/0db2e448030a267d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/autocfg/3a2ede11a439f1e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/base64/e27abf525146eec2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bitflags/85f8f121817a2ad5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/bytecount/dc26701c74eced8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/castaway/3b3325bf3dc9eb27/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/compact_str/053bae3633d45ef2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract/3c255d6734f3a905/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-analyze/b1ff5c6a457222d1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-lower/f8a9a7076a271312/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-syntax/ef2df3fc81262aee/out -Ldependency=$CARGO_TARGET_DIR/debug/build/contract-types/c3527f13e0b74e8d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cow-utils/543fbb4d4a0152c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/a902ba7aace3ab05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cssparser/af039e5dec88ed6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/displaydoc/0ca1c8669d24fa6b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa/9403468c5d7ca155/out -Ldependency=$CARGO_TARGET_DIR/debug/build/dtoa-short/ebc9e93133530455/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-canvas/8d56a5f23291e909/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-color/67ff605d6d62812c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core/4a7bf0dd6d7684d1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-data/2403c31a327de9d1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-engine/7b0d5c938af071fc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-eval/5165a70db3d62de0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-fetch/32783d1d33c19aec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-http/5bbe946ed5e1ce21/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-layout/c5c1181c165b252c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-link/a39efc88423e9ca3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-plan/655663f55936b238/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-regions/6ad048171a4accd6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-core-route/09f07201020475d4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-data-crypto/02d8989b33e6e728/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-data-seam/3f6d3578e740cdd1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-engine-api/122c7eede5debc1b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-filesystem/971fcf903c415caf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-forma/d1b0e8c53cc0b238/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-grants/218392eb443175d3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-image-api/dd49ce0008d1c213/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-js-value/708383868a68577e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-kernel-style/bfbf5c90e40e97a3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout/2cc406e86591059a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-block/edfd3a12c11ec9e3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-flex/c36730871aa7bdfe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-grid/68e85bfe9f46d16c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-layout-unit/87cbabe885dedac7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-location/994d9944002bfc1b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-markdown/688db6c1094d6bda/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-model/662110a3b3ad1328/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-module-schema/bd4a59964b6ebe09/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-motion/5fd9e921d751a960/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-origin-state/9d5b7d5cc431cbb9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/c8eedf9e68d6a862/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan-analysis/dcfba610e4bbe5d6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan-kernel-helpers/eeba514bba2f0a10/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan-observe/1416a70c9a850de5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-route/29e8a6ddf4280705/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-scene/7e6bf7a4a1882588/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-schema/65223556ef536121/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-stdlib/8d6aa2dde899556b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-file/737985045a27c8c4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-svg-parse/6d4f540de1ff89ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text/145b35f8262fbe05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-balance/a63824f3af2f19a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-text-tables/f1391cf3ec8ffc2e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/fastrand/1aa1b2e95947df3c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/foldhash/226b8839d4cfd9eb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/5ce2fb397c464a4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/glob/c0f1f0f7e5b36b3f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/hashbrown/b989f6bce2e4880b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_casemap/e31c61209757f35a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_casemap_data/1329ea1705bd18cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_collections/531fa812f1184c02/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale/54ddfdc8e9b63e4c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_core/977c08a2e972b4cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_data/150721e17bcf0ee7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback/06d34b6723a900de/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_locale_fallback_data/61aefa9fe10a4b4b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer/c347272964e6f8b8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_normalizer_data/205de5676c14da2b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_properties/536fe6da588294fe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_properties_data/1080dc0858ea1dda/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_provider/b7d6485d03be37d7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter/f43bf7b37a2edb28/out -Ldependency=$CARGO_TARGET_DIR/debug/build/icu_segmenter_data/2d2a569b9852d01c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/idna/95d258fb4d850002/out -Ldependency=$CARGO_TARGET_DIR/debug/build/idna_adapter/b39eab17d66c7307/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/32bca1b5b8e14ea8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/b3e3fc5bb78a1c04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/litemap/b61f9e94cf1eefab/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/4935fe9e4e7a7c06/out -Ldependency=$CARGO_TARGET_DIR/debug/build/nonmax/735113a39052438c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/num-bigint/55045f3d6bca8186/out -Ldependency=$CARGO_TARGET_DIR/debug/build/num-integer/d4d5b8d97717cdfe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/num-traits/f43cf243e0661d78/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_allocator/4e4fb98485de68d5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ast/b26d9f13e472d0be/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_macros/57f839074589ec9a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ast_visit/9d01f9155121298f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_data_structures/8a16f931615720f9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_diagnostics/c8657fddcdb680d4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_ecmascript/fd325caf81c35ef0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_estree/2e3b497237b2393d/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_index/bdea70253b902542/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_parser/e68b0e36d6ec15ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_regular_expression/249bb331347d5567/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_span/9549291cc289bf67/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_str/af5213fca190b1e4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/oxc_syntax/0d502d1db6d33f99/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/1ee24d940a3c4424/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf/5268c4a8541ce5d8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf/bcc7dc049acd8c6a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf_generator/de26d9687473269b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf_macros/b1343a42ac13f1ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/phf_shared/3101b4b5a1e92168/out -Ldependency=$CARGO_TARGET_DIR/debug/build/potential_utf/f1770a25003084ec/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/b3c6e369b47fa6f0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/05e4b974a4a88e8e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/regex/dbcb3d176ed8c95e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/regex-automata/ac0a21196caae997/out -Ldependency=$CARGO_TARGET_DIR/debug/build/regex-syntax/4f7604286c6b924b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustc-hash/4199f597e413b434/out -Ldependency=$CARGO_TARGET_DIR/debug/build/rustversion/15c3dccbbdf9ddf7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/semver/9c4913277c7c49cb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/seq-macro/c36ad76970015725/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/81b6c99c6a5b5475/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/ada224bb0f1c2ccb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/aaef73808e5735b7/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/ee0da873b7b09928/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/bd52858865a0094e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_spanned/c3fb21af31735408/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/6bf984cf2725a36e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out -Ldependency=$CARGO_TARGET_DIR/debug/build/siphasher/767cfbd1a65dc7bb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smallvec/2ef1d682d1635f6f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smawk/69bed811af6c25db/out -Ldependency=$CARGO_TARGET_DIR/debug/build/smol_str/c03a214ae2db9646/out -Ldependency=$CARGO_TARGET_DIR/debug/build/stable_deref_trait/0cc4740d54f6711b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/static_assertions/a0d00a1ca59892e0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/60d3e0446d475390/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/b37802f15b37a8cd/out -Ldependency=$CARGO_TARGET_DIR/debug/build/synstructure/f88e065ddc8716e6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/textwrap/09bac4e6af82db99/out -Ldependency=$CARGO_TARGET_DIR/debug/build/tinystr/228d4f701b483d96/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml/6b927015e2578909/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml_datetime/c11851230f0ffe1f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml_parser/dd28164bf3a64a82/out -Ldependency=$CARGO_TARGET_DIR/debug/build/toml_writer/140e29bfb49bb5ba/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-id-start/5a0c88d880ab9850/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-segmentation/8d5f5a64bdc064f8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-width/597524da04feec79/out -Ldependency=$CARGO_TARGET_DIR/debug/build/url/aab47b1b2f3c959f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/utf8_iter/afc78a43a1081d77/out -Ldependency=$CARGO_TARGET_DIR/debug/build/utf_types/382a27ca598a80bb/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out -Ldependency=$CARGO_TARGET_DIR/debug/build/winnow/009b10f1c3039a28/out -Ldependency=$CARGO_TARGET_DIR/debug/build/writeable/c0186c987d2c306a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/yoke/19373a8861fd1486/out -Ldependency=$CARGO_TARGET_DIR/debug/build/yoke-derive/f06d654dfa65735e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom/b453042d3fb06f5c/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerofrom-derive/6cffb5756be32982/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerotrie/125b06bc7236190f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec/15430d372801b568/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zerovec-derive/b40256ef76265cf9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij_ecma/1cad775834e14973/out -o varied",
+        "exit": 0
+      },
+      {
+        "name": "varied",
+        "cwd": "$WORK",
+        "command": "./varied 1000000",
+        "exit": 0,
+        "counts": {
+          "holes": 1000000,
+          "rank": 1000000,
+          "warning_id": 1000000,
+          "refusal_text": 1000000,
+          "entries": 1000000,
+          "reply": 1000000,
+          "paging": 1000000,
+          "plans": 1000000
+        },
+        "seed": 153
       }
     ],
     "3": [
       {
         "name": "copy_stock",
-        "command": "python3 $CLI/oracle/adapter/integrate.py stock",
         "cwd": "$WORK",
+        "command": "python3 $CLI/oracle/adapter/integrate.py stock",
         "exit": 0
       },
       {
         "name": "stock",
-        "exit": 101,
-        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "env": {
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "original_contract": {
+          "ok": 1794,
+          "ignored": 1,
+          "FAILED": 82,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query"
+          ],
+          "aborted": []
         },
         "contract": {
           "ok": 2275,
@@ -484,6 +881,7 @@
           "failures": [],
           "aborted": []
         },
+        "stack_overflow": true,
         "assigned": {
           "collection_checks": {
             "cases": 3,
@@ -518,110 +916,22 @@
             "passed": 2,
             "missing_or_failed": []
           }
-        },
-        "original_contract": {
-          "ok": 1794,
-          "ignored": 1,
-          "FAILED": 82,
-          "failures": [
-            "a_ported_entry_that_keeps_no_omissions_is_refused",
-            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
-            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
-            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
-            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
-            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
-            "borders::an_empty_font_family_keeps_its_written_bit",
-            "borders::two_value_shorthands_split_into_their_rows",
-            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
-            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
-            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
-            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
-            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
-            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
-            "compile_cost",
-            "compose::a_view_when_and_a_state_as_name_the_contract_form",
-            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-            "current::a_refresh_and_a_with_value_leave_it_current",
-            "current::new_arguments_are_not_current_until_their_answer_lands",
-            "current::the_placeholder_is_not_current_and_the_answer_is",
-            "diagnostics::authored::authored_refusals_name_the_fix",
-            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
-            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
-            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
-            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
-            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
-            "document::routes_declare_their_render_and_activation_policies",
-            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
-            "document::the_innermost_active_head_wins_field_by_field",
-            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
-            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
-            "headings::font_inherit_clears_every_font_longhand",
-            "insets::dismiss_reaches_the_host_as_a_blur_command",
-            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
-            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
-            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
-            "lint::a_platform_colour_is_a_plan_literal_never_data",
-            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
-            "lint::the_element_lint_finds_nothing_in_any_app",
-            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
-            "lists::index_of_and_split_take_list_steps",
-            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
-            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
-            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-            "live_time::live_time_advances_without_evaluating_the_app",
-            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
-            "llp1223_001::llp1223_first_class_typed_ast",
-            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
-            "llp1223_003::llp1223_real_app_vnext_dogfooding",
-            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
-            "miswiring::a_template_location_names_its_path",
-            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
-            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
-            "named_windows::a_rooted_router_survives_a_reload",
-            "named_windows::a_window_opened_at_a_route_is_rooted_there",
-            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
-            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
-            "packages::exact_content_draws_round_buttons_and_answer_tiles",
-            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
-            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
-            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-            "plain_plans_keep_their_wire_image",
-            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
-            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
-            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
-            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
-            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
-            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
-            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
-            "rem::the_apps_percentage_follows_the_hosts_size",
-            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
-            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
-            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
-            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
-            "shared_derives::executable_call_limit_names_the_load_instruction",
-            "sheet_page::a_modal_route_is_on_the_pages_background",
-            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
-            "style_chrome_a11y_api_query"
-          ],
-          "aborted": []
-        },
-        "stack_overflow": true
+        }
       },
       {
         "name": "stock_recovery",
-        "command": "python3 $ANALYSIS/oracle/recover.py tree/target/debug/build/contract/*/out/analysis-stock-it stock.log",
         "cwd": "$WORK",
-        "exit": 0,
-        "unreported": 517
+        "command": "python3 $ANALYSIS/oracle/recover.py $WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 stock.log",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
       },
       {
         "name": "install",
         "cwd": "$WORK",
-        "command": "python3 $ANALYSIS/oracle/adapter/install.py termination collection build_advice lowered placement",
+        "command": "python3 $ANALYSIS/oracle/adapter/install.py termination collection build_advice lowered placement holes entries ranking reply",
         "exit": 0
       },
       {
@@ -874,7 +1184,8 @@
                 "cli_compile_loaded": 16,
                 "cli_analysis_types": 2,
                 "cli_compile_file_lowered": 8,
-                "cli_collection_begin": 5
+                "cli_collection_begin": 5,
+                "cli_collection_reply": 5
               },
               "the_collection_entry_alone_admits_each_defect": {
                 "cli_compile_publication_in": 5,
@@ -891,7 +1202,8 @@
                 "cli_collection_begin": 1,
                 "cli_compile_publication_in": 1,
                 "cli_analysis_envelope": 1,
-                "cli_collection_finish": 2
+                "cli_collection_reply": 2,
+                "cli_collection_finish": 1
               }
             }
           },
@@ -915,7 +1227,8 @@
                 "cli_compile_file_lowered": 4,
                 "cli_analysis_views": 1,
                 "cli_analysis_envelope": 1,
-                "cli_collection_finish": 2
+                "cli_collection_reply": 2,
+                "cli_collection_finish": 1
               },
               "the_development_entry_admits_the_port_with_its_source_map": {
                 "cli_collection_begin": 1,
@@ -925,7 +1238,8 @@
                 "cli_compile_file_lowered": 4,
                 "cli_analysis_views": 1,
                 "cli_analysis_envelope": 1,
-                "cli_collection_finish": 2
+                "cli_collection_reply": 2,
+                "cli_collection_finish": 1
               },
               "manifest_finalization_keeps_collection_paging": {
                 "cli_collection_begin": 3,
@@ -935,7 +1249,8 @@
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
                 "cli_analysis_envelope": 3,
-                "cli_collection_finish": 6
+                "cli_collection_reply": 6,
+                "cli_collection_finish": 3
               },
               "the_development_entry_refuses_an_app_with_no_collection": {
                 "cli_compile_path_warned_in": 1,
@@ -945,7 +1260,7 @@
                 "cli_analysis_views": 2,
                 "cli_collection_begin": 1,
                 "cli_compile_publication_in": 1,
-                "cli_collection_finish": 1,
+                "cli_collection_reply": 1,
                 "cli_collection_error": 1
               }
             }
@@ -1030,7 +1345,8 @@
                 "cli_analysis_views": 168,
                 "cli_collection_begin": 85,
                 "cli_compile_publication_in": 85,
-                "cli_collection_finish": 87,
+                "cli_collection_reply": 87,
+                "cli_collection_finish": 85,
                 "cli_analysis_envelope": 1
               },
               "a_ported_entry_whose_plan_differs_is_refused": {
@@ -1042,7 +1358,8 @@
                 "cli_analysis_views": 168,
                 "cli_collection_begin": 85,
                 "cli_compile_publication_in": 85,
-                "cli_collection_finish": 87,
+                "cli_collection_reply": 87,
+                "cli_collection_finish": 85,
                 "cli_analysis_envelope": 1
               },
               "a_ported_entry_that_keeps_no_omissions_is_refused": {
@@ -1054,7 +1371,8 @@
                 "cli_analysis_views": 168,
                 "cli_collection_begin": 85,
                 "cli_compile_publication_in": 85,
-                "cli_collection_finish": 87,
+                "cli_collection_reply": 87,
+                "cli_collection_finish": 85,
                 "cli_analysis_envelope": 1
               },
               "a_collection_app_in_the_corpus_is_accepted_and_an_envelope_that_does_not_open_refused": {
@@ -1065,7 +1383,8 @@
                 "cli_analysis_views": 6,
                 "cli_collection_begin": 4,
                 "cli_compile_publication_in": 4,
-                "cli_collection_finish": 6,
+                "cli_collection_reply": 6,
+                "cli_collection_finish": 4,
                 "cli_analysis_envelope": 2
               },
               "an_account_app_in_the_corpus_is_opened_through_its_account_framing": {
@@ -1076,7 +1395,8 @@
                 "cli_analysis_views": 4,
                 "cli_collection_begin": 3,
                 "cli_compile_publication_in": 3,
-                "cli_collection_finish": 5
+                "cli_collection_reply": 5,
+                "cli_collection_finish": 3
               },
               "an_app_with_an_origin_collection_compiles_to_its_envelope": {
                 "cli_compile_path_warned_in": 1,
@@ -1087,7 +1407,8 @@
                 "cli_compile_file_lowered": 4,
                 "cli_analysis_views": 1,
                 "cli_analysis_envelope": 1,
-                "cli_collection_finish": 2
+                "cli_collection_reply": 2,
+                "cli_collection_finish": 1
               },
               "an_ordered_collection_compiles_and_opens_in_both_directions": {
                 "cli_collection_begin": 5,
@@ -1097,7 +1418,8 @@
                 "cli_compile_file_lowered": 20,
                 "cli_analysis_views": 5,
                 "cli_analysis_envelope": 5,
-                "cli_collection_finish": 10
+                "cli_collection_reply": 10,
+                "cli_collection_finish": 5
               },
               "the_implicit_collection_order_has_the_primary_order_plan_bytes": {
                 "cli_collection_begin": 3,
@@ -1107,11 +1429,13 @@
                 "cli_compile_file_lowered": 12,
                 "cli_analysis_views": 3,
                 "cli_analysis_envelope": 3,
-                "cli_collection_finish": 6
+                "cli_collection_reply": 6,
+                "cli_collection_finish": 3
               },
               "collection_order_refusals_name_the_fix_at_the_order_line": {
                 "cli_collection_begin": 7,
                 "cli_compile_publication_in": 7,
+                "cli_collection_reply": 7,
                 "cli_compile_loaded": 8,
                 "cli_analysis_types": 4
               }
@@ -1219,6 +1543,7 @@
                 "cli_analysis_types": 16,
                 "cli_compile_file_lowered": 40,
                 "cli_analysis_views": 2,
+                "cli_advice_ranks": 6,
                 "cli_advice_publish": 6
               },
               "hoisting_a_snapshot_limited_conditional_names_the_hidden_list_input": {
@@ -1241,6 +1566,7 @@
                 "cli_analysis_types": 8,
                 "cli_compile_file_lowered": 16,
                 "cli_analysis_views": 4,
+                "cli_advice_ranks": 4,
                 "cli_advice_publish": 4,
                 "cli_compile_path_warned_in": 4
               },
@@ -1255,26 +1581,32 @@
           }
         },
         "binding_calls": {
-          "cli_analysis_types": 9081,
-          "cli_compile_file_lowered": 31002,
+          "cli_analysis_types": 9071,
+          "cli_compile_file_lowered": 30966,
           "cli_advice_begin": 363,
           "cli_advice_resume": 1937,
-          "cli_compile_loaded": 9533,
-          "cli_analysis_views": 3150,
+          "cli_compile_loaded": 9517,
+          "cli_analysis_views": 3138,
+          "cli_advice_ranks": 279,
           "cli_advice_publish": 279,
           "cli_compile_path_warned_in": 3985,
           "cli_compile_publication_in": 520,
           "cli_analysis_router": 617,
           "cli_collection_begin": 385,
           "cli_analysis_envelope": 28,
-          "cli_collection_finish": 381,
+          "cli_collection_reply": 446,
+          "cli_collection_finish": 319,
           "cli_termination_warning": 441,
           "cli_compile_file_warned": 715,
           "cli_termination_gather": 19,
           "cli_collection_error": 1,
           "cli_check_app_termination": 2,
+          "cli_entry_text": 2,
           "cli_termination_summary": 40,
-          "cli_check_termination": 56
+          "cli_check_termination": 56,
+          "cli_entry_table": 2,
+          "cli_hole_index": 41,
+          "cli_hole_find": 2
         },
         "unattributed_cases": []
       },
@@ -1300,275 +1632,15 @@
         "exit": 0
       },
       {
-        "name": "corrupt_cli_collection_begin",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_collection_begin.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_collection_begin",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_collection_finish",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_collection_finish.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_collection_finish",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_collection_error",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_collection_error.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_collection_error",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_compile_publication_in",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_publication_in.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_compile_publication_in",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_compile_path_warned_in",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_path_warned_in.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_compile_path_warned_in",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_analysis_types",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_types.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_analysis_types",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_analysis_views",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_views.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_analysis_views",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_compile_loaded",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_loaded.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_compile_loaded",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_compile_file_lowered",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_file_lowered.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_lowered",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_analysis_envelope",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_envelope.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_analysis_envelope",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_analysis_router",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_router.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_analysis_router",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_advice_begin",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_advice_begin.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_advice_begin",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_advice_resume",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_advice_resume.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_advice_resume",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_advice_publish",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_advice_publish.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_advice_publish",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_termination_warning",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_termination_warning.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_termination_warning",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_compile_file_warned",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_file_warned.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_warned",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_termination_gather",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_termination_gather.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_termination_gather",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_check_app_termination",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_check_app_termination.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_termination_summary",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_termination_summary.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_termination_summary",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "corrupt_cli_check_termination",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/cli_check_termination.tsv",
-          "CLI_ANALYSIS_CORRUPT": "cli_check_termination",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "install_skip",
+        "name": "install_probes",
         "cwd": "$WORK",
-        "command": "python3 $ANALYSIS/oracle/adapter/install.py --skip-probes termination collection build_advice lowered placement",
+        "command": "python3 $ANALYSIS/oracle/adapter/install.py --skip-probes termination collection build_advice lowered placement holes entries ranking reply",
         "exit": 0
       },
       {
-        "name": "build_skip",
+        "name": "build_probes",
         "cwd": "$WORK/tree",
-        "command": "cargo test --offline --locked --no-run --message-format=json -p contract --lib --test collection_checks --test collection_port --test compiled_components --test termination_coverage",
+        "command": "cargo test --offline --locked --no-run --message-format=json -p contract --lib --test collection_checks --test collection_port --test compiled_components --test termination_coverage --test vnext",
         "env": {
           "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
           "CLI_WORK": "$WORK",
@@ -1578,279 +1650,28 @@
         "exit": 0
       },
       {
-        "name": "positive_cli_collection_begin",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_collection_begin",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_collection_begin",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_collection_finish",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_collection_finish",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_collection_finish",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_collection_error",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_collection_error",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_collection_error",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_compile_publication_in",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_compile_publication_in",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_compile_publication_in",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_compile_path_warned_in",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_compile_path_warned_in",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_compile_path_warned_in",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_analysis_types",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_analysis_types",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_analysis_types",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_analysis_views",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_analysis_views",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_analysis_views",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_compile_loaded",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_compile_loaded",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_compile_loaded",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_compile_file_lowered",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_compile_file_lowered",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_compile_file_lowered",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_analysis_envelope",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_analysis_envelope",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_analysis_envelope",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
-        "name": "positive_cli_analysis_router",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_analysis_router",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_analysis_router",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
-        "refused": true
-      },
-      {
         "name": "positive_cli_advice_begin",
         "cwd": "$WORK/tree/contract/cli",
         "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_begin.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_advice_begin.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
+      },
+      {
+        "name": "corrupt_cli_advice_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_advice_begin.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "skip_cli_advice_begin",
@@ -1866,27 +1687,17 @@
         "refused": true
       },
       {
-        "name": "positive_cli_advice_resume",
+        "name": "stock_body_cli_advice_begin",
         "cwd": "$WORK/tree/contract/cli",
         "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_advice_begin.tsv",
+          "CLI_ANALYSIS_RUST": "cli_advice_begin",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_begin",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_advice_resume",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_advice_resume",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 101,
+        "exit": 0,
         "refused": true
       },
       {
@@ -1894,11 +1705,24 @@
         "cwd": "$WORK/tree/contract/cli",
         "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_publish.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_advice_publish.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
+      },
+      {
+        "name": "corrupt_cli_advice_publish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_advice_publish.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_publish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "skip_cli_advice_publish",
@@ -1914,23 +1738,37 @@
         "refused": true
       },
       {
-        "name": "positive_cli_termination_warning",
+        "name": "stock_body_cli_advice_publish",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_advice_publish.tsv",
+          "CLI_ANALYSIS_RUST": "cli_advice_publish",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_publish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_ranks",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_advice_ranks.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
       },
       {
-        "name": "skip_cli_termination_warning",
+        "name": "corrupt_cli_advice_ranks",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_termination_warning",
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_advice_ranks.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_ranks",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
@@ -1938,23 +1776,12 @@
         "refused": true
       },
       {
-        "name": "positive_cli_compile_file_warned",
+        "name": "skip_cli_advice_ranks",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
-          "CARGO_TARGET_DIR": "$WORK/tree/target",
-          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
-        },
-        "exit": 0
-      },
-      {
-        "name": "skip_cli_compile_file_warned",
-        "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
-        "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_compile_file_warned",
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_ranks.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_ranks",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
@@ -1962,27 +1789,272 @@
         "refused": true
       },
       {
-        "name": "positive_cli_termination_gather",
+        "name": "stock_body_cli_advice_ranks",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_advice_ranks.tsv",
+          "CLI_ANALYSIS_RUST": "cli_advice_ranks",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_ranks",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_advice_resume.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
       },
       {
-        "name": "skip_cli_termination_gather",
+        "name": "corrupt_cli_advice_resume",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_termination_gather",
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_advice_resume.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_resume",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_resume",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_advice_resume.tsv",
+          "CLI_ANALYSIS_RUST": "cli_advice_resume",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_resume",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_analysis_envelope.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_analysis_envelope.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_envelope",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_envelope",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_analysis_envelope.tsv",
+          "CLI_ANALYSIS_RUST": "cli_analysis_envelope",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_envelope",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_analysis_router.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_analysis_router.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_router",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_router",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_analysis_router.tsv",
+          "CLI_ANALYSIS_RUST": "cli_analysis_router",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_router",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_analysis_types.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_analysis_types.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_types",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_types",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_analysis_types.tsv",
+          "CLI_ANALYSIS_RUST": "cli_analysis_types",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_types",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_analysis_views.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_analysis_views.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_views",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_views",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_analysis_views.tsv",
+          "CLI_ANALYSIS_RUST": "cli_analysis_views",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_views",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
         "refused": true
       },
       {
@@ -1990,11 +2062,24 @@
         "cwd": "$WORK/tree/contract/cli",
         "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_check_app_termination.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
+      },
+      {
+        "name": "corrupt_cli_check_app_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_check_app_termination.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "skip_cli_check_app_termination",
@@ -2010,15 +2095,909 @@
         "refused": true
       },
       {
-        "name": "positive_cli_termination_summary",
+        "name": "stock_body_cli_check_app_termination",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_summary.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_check_app_termination.tsv",
+          "CLI_ANALYSIS_RUST": "cli_check_app_termination",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_app_termination_omitting_bindings",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_omitting_bindings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_check_app_termination_omitting_bindings.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
+      },
+      {
+        "name": "corrupt_cli_check_app_termination_omitting_bindings",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_omitting_bindings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_check_app_termination_omitting_bindings.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination_omitting_bindings",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_check_app_termination_omitting_bindings",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_omitting_bindings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination_omitting_bindings.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_app_termination_omitting_bindings",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_check_app_termination_omitting_bindings",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_omitting_bindings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_check_app_termination_omitting_bindings.tsv",
+          "CLI_ANALYSIS_RUST": "cli_check_app_termination_omitting_bindings",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination_omitting_bindings",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_app_termination_without_entry_maps",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_without_entry_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_check_app_termination_without_entry_maps.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_check_app_termination_without_entry_maps",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_without_entry_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_check_app_termination_without_entry_maps.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination_without_entry_maps",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_check_app_termination_without_entry_maps",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_without_entry_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination_without_entry_maps.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_app_termination_without_entry_maps",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_check_app_termination_without_entry_maps",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::analysis_probe_without_entry_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_check_app_termination_without_entry_maps.tsv",
+          "CLI_ANALYSIS_RUST": "cli_check_app_termination_without_entry_maps",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination_without_entry_maps",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_check_termination.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_check_termination.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_check_termination.tsv",
+          "CLI_ANALYSIS_RUST": "cli_check_termination",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_collection_begin.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_collection_begin.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_collection_begin.tsv",
+          "CLI_ANALYSIS_RUST": "cli_collection_begin",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_collection_error.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_collection_error.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_error",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_error",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_collection_error.tsv",
+          "CLI_ANALYSIS_RUST": "cli_collection_error",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_error",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_collection_finish.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_collection_finish.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_finish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_finish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_collection_finish.tsv",
+          "CLI_ANALYSIS_RUST": "cli_collection_finish",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_finish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_reply",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_collection_reply.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_collection_reply",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_collection_reply.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_reply",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_collection_reply",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_reply.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_reply",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_collection_reply",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_collection_reply.tsv",
+          "CLI_ANALYSIS_RUST": "cli_collection_reply",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_reply",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_compile_file_lowered.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_compile_file_lowered.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_lowered",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_file_lowered",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_compile_file_lowered.tsv",
+          "CLI_ANALYSIS_RUST": "cli_compile_file_lowered",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_lowered",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_compile_file_warned.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_compile_file_warned.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_warned",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_file_warned",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_compile_file_warned.tsv",
+          "CLI_ANALYSIS_RUST": "cli_compile_file_warned",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_warned",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_compile_loaded.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_compile_loaded.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_loaded",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_loaded",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_compile_loaded.tsv",
+          "CLI_ANALYSIS_RUST": "cli_compile_loaded",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_loaded",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_compile_path_warned_in.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_compile_path_warned_in.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_path_warned_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_path_warned_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_compile_path_warned_in.tsv",
+          "CLI_ANALYSIS_RUST": "cli_compile_path_warned_in",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_path_warned_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_compile_publication_in.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_compile_publication_in.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_publication_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_publication_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_compile_publication_in.tsv",
+          "CLI_ANALYSIS_RUST": "cli_compile_publication_in",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_publication_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_entry_table",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_entry_table.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_entry_table",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_entry_table.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_entry_table",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_entry_table",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_entry_table.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_entry_table",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_entry_table",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_entry_table.tsv",
+          "CLI_ANALYSIS_RUST": "cli_entry_table",
+          "CLI_ANALYSIS_CORRUPT": "cli_entry_table",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_entry_text",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_entry_text.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_entry_text",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_entry_text.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_entry_text",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_entry_text",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_entry_text.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_entry_text",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_entry_text",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_entry_text.tsv",
+          "CLI_ANALYSIS_RUST": "cli_entry_text",
+          "CLI_ANALYSIS_CORRUPT": "cli_entry_text",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_hole_find",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_hole_find.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_hole_find",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_hole_find.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_hole_find",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_hole_find",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_hole_find.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_hole_find",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_hole_find",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_hole_find.tsv",
+          "CLI_ANALYSIS_RUST": "cli_hole_find",
+          "CLI_ANALYSIS_CORRUPT": "cli_hole_find",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_hole_index",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_hole_index.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_hole_index",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_hole_index.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_hole_index",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_hole_index",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_hole_index.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_hole_index",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_hole_index",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/869c67bc2a1e2a5f/out/vnext-869c67bc2a1e2a5f --exact llp1223_003::llp1223_multifile_check_and_machine_fixes",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_hole_index.tsv",
+          "CLI_ANALYSIS_RUST": "cli_hole_index",
+          "CLI_ANALYSIS_CORRUPT": "cli_hole_index",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_termination_gather.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_termination_gather.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_gather",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_gather",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_termination_gather.tsv",
+          "CLI_ANALYSIS_RUST": "cli_termination_gather",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_gather",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_termination_summary.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_termination_summary.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_summary",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "skip_cli_termination_summary",
@@ -2034,27 +3013,68 @@
         "refused": true
       },
       {
-        "name": "positive_cli_check_termination",
+        "name": "stock_body_cli_termination_summary",
         "cwd": "$WORK/tree/contract/cli",
         "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_termination_summary.tsv",
+          "CLI_ANALYSIS_RUST": "cli_termination_summary",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_summary",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/positive_cli_termination_warning.tsv",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 0
       },
       {
-        "name": "skip_cli_check_termination",
+        "name": "corrupt_cli_termination_warning",
         "cwd": "$WORK/tree/contract/cli",
-        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
         "env": {
-          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
-          "CLI_ANALYSIS_SKIP": "cli_check_termination",
+          "CLI_ANALYSIS_TRACE": "$WORK/corrupt_cli_termination_warning.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_warning",
           "CARGO_TARGET_DIR": "$WORK/tree/target",
           "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
         },
         "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_warning",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "stock_body_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/stock_body_cli_termination_warning.tsv",
+          "CLI_ANALYSIS_RUST": "cli_termination_warning",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_warning",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0,
         "refused": true
       }
     ]
@@ -2065,9 +3085,15 @@
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "failed_steps": [
-    "stock",
-    "adapted"
-  ],
-  "integration_tests_passed": false
+  "base_snapshot": "007",
+  "consumer_probes": {
+    "entries": 28,
+    "positive": 28,
+    "corrupt": 28,
+    "skip": 28,
+    "stock_body": 28
+  },
+  "integration_tests_passed": false,
+  "comparison_passed": true,
+  "failed_steps": []
 }

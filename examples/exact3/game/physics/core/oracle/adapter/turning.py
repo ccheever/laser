@@ -47,4 +47,54 @@ def overlay(src):
         c=pc_abi::pc_turn_step(&c,safe,endpoint,start).unwrap();
     }
     Ok(c.result)'''+code[b:]
-    p.write_text(code+'\n'+Path(__file__).with_name('terminal.rs').read_text())
+    p.write_text(paths(code)+'\n'+Path(__file__).with_name('terminal.rs').read_text())
+
+def paths(code):
+    start=code.index('    let gap = |dir:',code.index('fn attach('))
+    stop=code.index('    let wm =',start)
+    code=code[:start]+code[stop:]
+    start=code.index('    anchor.gap = gap(dir);')
+    stop=code.index('\n    anchor\n',start)
+    code=code[:start]+'''
+    let principal=wide::Anchor::principal(dir);
+    let heights=[dir,principal,axis].map(|dir|{
+        let n=wide::rotate_unit(owner.pose.rotation,dir);
+        [m.authored_support(mp,mobile,owner.pose.translation,n),
+         w.authored_support(wp,obstacle,owner.pose.translation,-n)]
+    });
+    let point=|v:wide::Point|{let [x,y,z]=v.0;pc_abi::PcPoint{x,y,z}};
+    let mut out=pc_abi::PcAnchor::default();
+    pc_abi::pc_attachment(&mut out,&point(dir),&point(principal),&point(axis),heights.as_flattened(),slop).unwrap();
+    anchor.normal=wide::Point([out.normal.x,out.normal.y,out.normal.z]);
+    anchor.gap=out.gap;
+    anchor.depth=out.depth;'''+code[stop:]
+    start=code.index('            if body.p == p.body.p')
+    stop=code.index('\n        }\n        Ok(())',start)
+    code=code[:start]+'''
+            let mut margin=[0.];
+            let same=body.p==p.body.p && body.rot==p.body.rot;
+            let start=match pc_abi::pc_path_stage(same,pc_xyz(travel),angle,p.body.radius,&mut margin).unwrap(){
+                0=>continue,
+                1=>p.placed.bounds(margin[0]),
+                2=>p.parts.placed(body).bounds(margin[0]),
+                _=>unreachable!()
+            };
+            let (mut lo,mut hi)=(pc_xyz(start.min),pc_xyz(start.max));
+            if pc_abi::pc_path_bounds(pc_xyz(travel),pc_xyz(p.bound.min),pc_xyz(p.bound.max),&mut lo,&mut hi).unwrap(){
+                paths.push((id,Aabb{min:Vec3::new(lo.x,lo.y,lo.z),max:Vec3::new(hi.x,hi.y,hi.z)}));
+            }'''+code[stop:]
+    start=code.index('                if bound.min.x > path.max.x')
+    stop=code.index('\n            }\n        }',start)
+    code=code[:start]+'''
+                let q=d.get(other).unwrap();
+                let mask=|p:&Proxy|p.collider.map_or((0,0),|v|(v.on,v.touches));
+                let (a,b)=mask(p);
+                let (c,e)=mask(q);
+                match pc_abi::pc_path_pair(pc_xyz(path.min),pc_xyz(path.max),pc_xyz(bound.min),pc_xyz(bound.max),
+                    p.body.id==q.body.id,a,b,c,e,p.body.rigid.ccd_mode.into(),q.body.rigid.ccd_mode.into()).unwrap(){
+                    0=>(),
+                    1=>self.discovered.push(Pair::new(p.id,q.id).unwrap_or_else(|_|unreachable!())),
+                    2=>break,
+                    _=>unreachable!()
+                }'''+code[stop:]
+    return code+'\nfn pc_xyz(v:Vec3)->pc_abi::GMV3{pc_abi::GMV3{x:v.x,y:v.y,z:v.z}}\n'

@@ -151,6 +151,20 @@ pub fn at_available_rows(s, pool: Slice[u8], edit d: Slice[u8]) -> u64:
 
 fn at_devices_inventory(s, pool: Slice[u8], framed: bool, edit d: Slice[u8]) -> u64:
 	facets fuel
+	var value=at_device_inventory_new(generation: 1)
+	if not at_devices_publish_inventory(s:, kind: 3, edit value:):
+		let p=at_devices_put(edit d:, p: 0, s: b"simctl device inventory is not JSON: ")
+		if p==at_devices_bad: return 0xffffffffffffffff
+		let error=at_devices_inventory_diagnostic(s:, edit d: d.tail_mut(p))
+		if error==0xffffffffffffffff: return error
+		return error+as_u64(p)
+	let span=value.bytes
+	let result=at_devices_available(s: s.tail(span.start).take(span.length), pool:, framed:, edit d:)
+	if not at_device_inventory_release(edit value:, generation: 1): return 0xffffffffffffffff
+	return result
+
+fn at_devices_available(s, pool: Slice[u8], framed: bool, edit d: Slice[u8]) -> u64:
+	facets fuel
 	var text: Arena[u8]=arena_new(0)
 	var t: Arena[AtDevicesToken]=arena_new(0)
 	var rows: Arena[AtDevicesCandidate]=arena_new(0)

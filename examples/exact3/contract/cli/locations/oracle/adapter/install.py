@@ -40,7 +40,7 @@ a=body.index("impl DevelopmentTable {")
 body=body[:a]+body[body.index('\n}',a)+2:]
 # Remove dangling doc comments for methods removed at the end of an impl.
 body=re.sub(r'(?:^ *///.*\n)+\s*\n(?=})','',body,flags=re.M)
-(dest/'map.rs').write_text(diagnostic_faults(body+'\n// '+digest+'\n'+''.join((here/f).read_text() for f in ['map.rs','bake.rs','document.rs','table.rs','callers.rs','design.rs','leases.rs','dispatch.rs'])))
+(dest/'map.rs').write_text(diagnostic_faults(body+'\n// '+digest+'\n'+''.join((here/f).read_text() for f in ['capacity.rs','map.rs','bake.rs','document.rs','table.rs','callers.rs','design.rs','leases.rs','dispatch.rs'])))
 for name in ('style_sites.rs','component_costs.rs'):
     shutil.copyfile(here/name,dest/name)
 s=(src/'selection_sites.rs').read_text()
@@ -48,6 +48,6 @@ s=s[:s.index("impl SourceMap {")]
 s=s.replace('{AttributeArms, CaptureSites, Profile}','CaptureSites')
 s=s[:s.index("use serde_json")]
 (dest/'selection_sites.rs').write_text(s+(here/'selection.rs').read_text())
-shutil.copyfile(here/'omitted.rs',dest/'omitted_sites.rs')
+(dest/'omitted_sites.rs').write_text((here/'omitted.rs').read_text()+'\n'+(here/'definitions.rs').read_text())
 for name in ['src/map_tests.rs','tests/it/source_locations.rs','tests/it/source_map.rs']:
     assert (dest.parent/name).read_bytes()==(src.parent/name).read_bytes()

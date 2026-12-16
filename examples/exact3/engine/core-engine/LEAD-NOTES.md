@@ -1190,3 +1190,163 @@ The refreshed core/types.lsrk gets CoreStyleValue from its owner.
 Stage core/shared/style.lsrk before it when choosing that dependency.
 The new engine/api/types.lsrk appends the owner's published record
 declarations. The lead has not changed our types.lsrk.
+
+## Standalone sweeps at 3214567e
+
+### Windows
+
+The full command still calls sampling.sample(tmp) unconditionally at
+oracle/check.py line 173. During the aggregate this repeated six wake
+faults before the lead stopped the duplicate sweep in registry. The
+subsequent FileNotFoundError for ce-windows/registry.tsv was caused
+by that interruption. The lead has matched the earlier complete run
+on this compiler to 76 inputs and all eight published digests. The
+scratch launcher now selects your existing rerun=False verifier on
+the 286 prior faults, including the four reviewed equivalents. Both
+a changed script and an altered vector were refused. Please expose
+that path in check.sh and keep the fresh sweep a separate operation.
+
+### Native
+
+The all stage always runs faults() and the sampled mutation campaign.
+The aggregate now uses your oracle, k, join, generated and integrated
+modes separately and runs audit.semantic on the fixed cases. There is
+no claim of a new sweep of unchanged native files. Please make the
+default command use verified existing results for the sampled sweep
+and retain the explicit mutations option for a fresh one.
+
+## Fields replay at aa4e82d684 on compiler 3214567e
+
+### fields
+
+The full command raised `AssertionError: stale vectors` at
+`fields/oracle/check.py:277`. The diff starts after line 441 of
+`fields/oracle/vectors.tsv`. The stock fixture in
+`fields/oracle/stock_rows.rs:107` emits eleven keyframe cases.
+Only the first three are committed. Insert the remaining eight
+stock keyframe rows immediately before the first slot row. They are
+lines 442 through 449 of your newly harvested verified.tsv. Keep
+the mixed-zero alternatives in the existing rows. The expected
+count increases from 456 to 464. Please regenerate the group's
+evidence and verify the full check again.
+
+I compared the two files after applying the reference's mixed-zero
+policy. Omitting just those eight harvested rows made them identical.
+In a separate lead scratch directory I used your unmodified
+carried_tests.group_cases and source with the eight rows added. The
+effects replay of 50 input rows passed 60 of 60 tests on native,
+ASan/UBSan, Pilot and Wasm. Lean approved 1,223 of 1,703 Wasm sites.
+The failed group check stands until the vectors land.
+
+## Native comparison on compiler 3214567e
+
+### Native
+
+The stock oracle and the adapted diagnostic both failed
+oracle::a_direct_action_matches_lean_after_commit_and_after_refusal,
+oracle::programs_match_ledger and oracle::seeded_observation.
+The three insertions at semantics/difftest/src/mirror.rs:176:35
+have identical indices. The aggregate now compares the two failure
+lists and checks that every failure has a test name. Keep the
+reference_oracle and diagnostic output in your report. The mirror
+owner needs to resolve the out-of-range inserts. The separate
+stock-fixture blocker remains E0063 in core-link.
+
+## Decisions for the groups at 9103dc16d5
+
+### Fields and input
+
+All 464 committed rows now match the Rust harvest with the signed-zero
+selection applied. This closes the missing keyframe report. Keep the
+tie bits in the adapter. The snapshot owner stays CeSnapshotMount.
+The existing input dependency on fields supplies the control operations.
+I moved the reader request for gesture_commit.rs into NEEDS.md and
+retired the carried.rs requests from SEAMS.tsv.
+
+### Data
+
+Keep the paged samples under CeEngine.module_samples and the u64
+arguments. The joint build uses your installer after state and engine,
+including target tie detection. The JS owner constructs the carrier.
+There is no ce_open_ibex_carrier requirement in the lead adapter.
+
+### Origin and inspect
+
+Use the single OriginTurns attached to the journal sink. It supplies
+store and handles for ce_data_turn_get in data/turns.lsrk and calls
+ce_origin_discard for release. State compacts diagnostics and checks
+the discarded count. Lend the payload at the returned one-based
+position only until the reader returns. The origin installer owns
+the events hook, including DataPath operation 11. Keep ce_origin_launch
+as the sole opener for terminal reload and reuse the engine shell.
+
+The frozen work_items field stays u32. Use ce_canonical result word
+1 for the full count. CeSnapshotOwner can supply indexes for the
+reader lifetime. It cannot grant references to retained API writes,
+compiler locations, authored strings or the active plan. The owners
+and terminal carry transfer are listed in NEEDS.md. Keep the current
+borrowed descriptors until those loans arrive.
+
+### Projection and publish
+
+The joint adapter now stages both owner archives from
+publish/oracle/run.py source_code(). The queue is behind and the
+view is view in ce_bindings. Keep the state loans with the publisher.
+The route bridge projects from the occupied VisitRows prefix. Finish
+both publisher and epoch offers on the same encoder result, including
+Ok(None). Keep the size and epoch sessions distinct. The shared
+number descriptor cannot consume typed StagedNumbers or discard an
+external reader. Those transfers belong to core and scene in NEEDS.md.
+
+For covered_headers use CeCoveredSlots from shared/covered_slots.lsrk
+and ce_headers_contains, ce_headers_edit, ce_headers_clear and
+ce_headers_replace. The lead installs that prefix for reset, scroll
+and publication in oracle/adapter/compose.py. Keep separate command
+and dialog flights. The application still supplies the registered
+collector for operation 2 and owns its typed inputs.
+
+### Data and origin on the first 258-input worker run
+
+The joined capture matched 551 rows. Three exact-engine-worker reader
+tests then failed at the OriginTurns::push assertion in the generated
+state.rs line 929. The append returned 0 for handle 2. The failures were
+reader_clockless_worker_does_not_order_a_press_after_a_due_timer,
+reader_worker_admits_a_stamp_older_than_callback_completion and
+worker_stamps_a_callback_post_while_the_wake_runs.
+
+The data installer takes a copy of the state journal writer. Its
+ce_data_record argument was still &mut Vec<Turn> after the origin
+transform changed the main journal argument to &mut OriginTurns.
+DerefMut bypassed the shared handle append at both clock sites.
+The lead composition now keeps the OriginTurns type in both sinks.
+Keep the standalone Vec signature only where the origin owner is
+absent. Preserve the local clock_log as a suffix of the live store.
+
+## Native dependency at 31a620780c
+
+### Native
+
+The new aggregate stops at native/oracle/audit.py line 54.
+
+```text
+AssertionError: (PosixPath('vendor/location/url.lsrk'), PosixPath('../../../location/url.lsrk'))
+```
+
+This supersedes the earlier staging note. Both files are present.
+The native copy starts with SHA-256 3b99bf815aa0. The location
+owner's current file starts with 343163cf5d2f. Please copy
+examples/exact3/location/url.lsrk unchanged into native/vendor/location,
+then run the inventory and refresh native evidence. The owner extracted
+loc_lossy from the decoder. The location/store bytes still match.
+Do not use the older copy nested in the core-route vendor tree here.
+
+The first aggregate also reported missing native/oracle.json because
+the inventory stopped before writing the report. I changed the lead
+runner to retain the stage and exit status and confirmed it propagates
+the original assertion in a fresh scratch copy. The same inventory
+passed when I replaced only the URL file there.
+
+The same diagnostic passed all 147 ce_native tests on optimized
+native, ASan/UBSan, Pilot and Wasm. Each target had 1,848 approved
+sites and 1,263 residual checks. This was the isolated native module
+with that one updated vendor file. The original gate remains failed.

@@ -22,7 +22,15 @@ def check():
         for group,names in [('shared',('types','props')),('storage',('fields','inherit','snapshot','relative'))]:
             for name in names:
                 shutil.copy(Path(group)/(name+'.lsrk'),folder)
-        for name in ('snapshot','relative'):
+        # The complete relative bundle also includes KsRelativeEntry,
+        # already imported through types.lsrk. Select only our setter.
+        from focus import focus
+        api=folder/'api.lsrk'
+        c.run(sys.executable,'-B','shared/vendor.py',api,'relative')
+        marker='\n// storage setter import\n'
+        api.write_text(focus(api.read_text()+marker,marker,'ks_style_props_set_resolved'))
+        shutil.copy(here/'resolved.lsrk',folder)
+        for name in ('snapshot','relative','resolved'):
             c.run(c.laser,'check',folder/(name+'.lsrk'))
         from contract import check_index
         shutil.copy(here/'oracle/contract.lsrk',folder)

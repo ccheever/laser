@@ -463,3 +463,79 @@ binary passed that case on repeat, as did stock Rust. This leaves its
 cause open. The initial failure counts against rung 3. The checkpoint
 report returned the same JSON values in a different key order. See
 REPORT.md for totals and oracle/matrix-repeat.txt for the repeat.
+
+## Independent audit, round 2 on compiler 3214567e
+
+[observed] The ordinary replay matched Rust while eight deliberate
+changes to events survived. All ordinary argument and runtime rows
+set the control audit bit to zero. For the row click, the original
+vectors covered attachment directly but never its row_wire guard.
+The driver now compiles the Rust reference and the two implementations
+in the direct test with the option both unset and set. A test detects
+a mismatch between the compiled option and the requested environment.
+Rendering a sentinel in RowHooks::runtime identifies exactly where
+the row click belongs. This keeps the expected output independent of
+the K guard. In a clean export the focused runtime projection passed
+117 tests. Applying M3, M4, M5, M6, M9 and M10 together failed the
+plain Blur case, test_web_events_1056.
+
+[observed] A second fault family changes the answer after the
+generated binding calls K. All 37 direct comparisons rejected both
+kinds of interference. A counter alone cannot diagnose a discarded
+answer. The new comparison uses a thread-local fault scope around the
+individual invocation. The timing binary omits this instrumentation.
+
+[observed] The duplicate base_quote import survived separating the
+census and events modules as a duplicate native export. Both owners
+used the same writer. Comparing the definitions and importing the
+same JSON module removed the duplicate. A published module interface
+for the provider's dependencies would avoid this join work. This is
+a packaging issue and needs no new language syntax.
+
+### Paired rerun on the integrated sources
+
+[observed] The same alternating 15-pair method and five-path fixture
+as above gave these medians in nanoseconds, with the fourth and
+twelfth ordered relative changes as bounds. The three extra queries
+remain separate. See [page-baseline.json](page-baseline.json).
+
+| Path | Rust ns | K with adapter ns | Change | Bounds | Rust control |
+|---|---:|---:|---:|---:|---:|
+| Press rows | 834 | 1,029 | +22.53% | +21.10% to +24.06% | -0.11% |
+| Haptic | 1,802 | 19,558 | +992.61% | +953.27% to +1080.59% | -0.30% |
+| Shortcuts | 901 | 2,161 | +141.14% | +137.66% to +141.70% | -0.06% |
+| Tooltip | 11,450 | 2,539 | -77.70% | -78.13% to -77.38% | +0.00% |
+| Event runtime | 822 | 5,759 | +597.41% | +588.08% to +1225.43% | +0.10% |
+| Five paths together | 16,699 | 32,119 | +87.21% | +69.48% to +100.14% | +2.40% |
+| Reach focus command | 428 | 821 | +88.89% | +85.03% to +100.87% | +0.11% |
+| Validate focus target | 2,578 | 832 | -67.51% | -67.83% to -66.89% | -0.57% |
+| Read destructive ink | 217 | 639 | +202.65% | +197.49% to +215.68% | +0.03% |
+
+[observed] The combined process peaked at 34,340,864 bytes. The
+isolated disposition measurement in [baseline.json](baseline.json)
+had a median −12.26% change, bounds −15.68% and −11.86%, a −0.08%
+Rust control and 2,539,520 bytes combined peak RSS. This process
+makes no allocations in the timed loop. Neither peak attributes
+the incremental bytes of a deployed adapter.
+
+[inferred] Keep shipping Rust. Conversion and repeated output growth
+remain candidates for profiling, particularly for haptic installation
+and runtime generation. Validate each improvement on full publication
+paths before considering adoption. A faster disposition loop offers
+no evidence of parity on those paths.
+
+### Integration after the audit
+
+[observed] The current run passed the mechanism matrix. Web had
+1,041 passes, 43 failures and 250 ignored tests. The dependent had
+86 passes, five failures and 21 ignored. All failed names and panic
+locations recurred in stock, including all four assigned failures and
+both hourly failures. The stock comparison also matched the 89 assigned
+publication lines and the 7,138-byte draft. The comparator refused
+independent changes to a stock name, a panic site and the assigned
+diagnostic match in a separate check of the recorded data.
+
+[observed] The full run and the reconstructed report agreed on every
+value except the extra command to verify the cached sweeps. Both
+reported the stock failures. Keep the coverage at rung 2 pending
+successful integrated tests and the outstanding provider results.

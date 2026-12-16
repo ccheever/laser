@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+check_transfer.lsrk	6	1	and	or	refused	108	return at>=4 and at<=b.len and n<=b.len-at
+check_transfer.lsrk	24	1	n>(b.len-at-4)/4	true	refused	83	if n>(b.len-at-4)/4: return ~0
+check_transfer.lsrk	34	1	count>(dst.len-3)/3	false	refused	78	if count>(dst.len-3)/3: return 0
+check_transfer.lsrk	34	1	>	>=	SURVIVED	85	if count>(dst.len-3)/3: return 0
+check_transfer.lsrk	39	1	<	<=	refused	1	for i in 0..<count:
+check_transfer.lsrk	41	1	not xcli_loan_has(b:,at: f,n: 12)	false	refused	91	if not xcli_loan_has(b:,at: f,n: 12): return 0
+check_transfer.lsrk	43	1	not	(removed)	refused	87	if not xcli_loan_text(b:,at: file.path) or not xcli_loan_text(b:,at: file.revision): return 0
+check_transfer.lsrk	43	1	not	(removed)	refused	91	if not xcli_loan_text(b:,at: file.path) or not xcli_loan_text(b:,at: file.revision): return 0
+check_transfer.lsrk	45	1	>	>=	refused	85	if dst.len-p<3 or n>(dst.len-p-3)/3: return 0
+check_transfer.lsrk	52	1	not xcli_loan_has(b:,at: r,n: 20)	true	refused	103	if not xcli_loan_has(b:,at: r,n: 20): return 0
+check_transfer.lsrk	54	1	change.first>change.end or not xcli_loan_text(b:,at: change.text)	false	SURVIVED	70	if change.first>change.end or not xcli_loan_text(b:,at: change.text): return 0
+check_transfer.lsrk	65	1	>	>=	refused	77	if ops.len<5 or row.plan!=1 or row.source_map!=2 or row.is_origin>1 or row.platform<1 or row.platform>5: return false
+check_transfer.lsrk	71	1	row.platform==1	false	refused	99	if row.platform==1:
+check_transfer.lsrk	75	1	row.platform==2	false	refused	88	if row.platform==2: ops[1]=1
+check_transfer.lsrk	76	1	row.platform>=2 and row.platform<=4	true	refused	79	if row.platform>=2 and row.platform<=4: ops[2]=row.platform
+check_transfer.lsrk	76	1	row.platform>=2 and row.platform<=4	false	refused	83	if row.platform>=2 and row.platform<=4: ops[2]=row.platform
+check_transfer.lsrk	77	1	row.is_origin==1 and (row.platform==2 or row.platform==3)	false	refused	84	if row.is_origin==1 and (row.platform==2 or row.platform==3): ops[4]=row.platform
+check_transfer.lsrk	84	1	phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors	true	refused	83	if phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors: return false
+check_transfer.lsrk	84	1	or	and	SURVIVED	85	if phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors: return false
+check_transfer.lsrk	84	1	>	>=	refused	88	if phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors: return false
+check_transfer.lsrk	84	1	or	and	SURVIVED	96	if phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors: return false
+check_transfer.lsrk	84	1	or	and	SURVIVED	75	if phase>2 or state.ok>1 or findings<state.findings or lines<state.lines or holes<state.holes or errors<state.errors: return false
+check_transfer.lsrk	90	1	phase==1	true	refused	103	if phase==1: state.previous=findings
+check_transfer.lsrk	91	1	phase!=0	false	refused	91	if phase!=0:
+check_transfer.lsrk	93	1	errors==0	true	refused	96	if errors==0: state.ok=1
+check_transfer.lsrk	100	1	not xcli_loan_text(b:,at: row.message)	true	refused	81	if not xcli_loan_text(b:,at: row.message): return 0
+check_transfer.lsrk	101	1	not	(removed)	refused	96	if row.key!=0 and not xcli_loan_text(b:,at: row.key): return 0
+check_transfer.lsrk	102	1	!=	==	refused	94	if row.hint!=0 and not xcli_loan_text(b:,at: row.hint): return 0
+check_transfer.lsrk	102	1	not	(removed)	refused	97	if row.hint!=0 and not xcli_loan_text(b:,at: row.hint): return 0
+check_transfer.lsrk	103	1	!=	==	refused	82	if row.sites!=0:
+check_transfer.lsrk	105	1	==	!=	refused	90	if n==~0: return 0
+check_transfer.lsrk	108	1	>	>=	refused	87	if not xcli_loan_has(b:,at: pos,n: 12) or xcli_loan_word(b:,at: pos)>6: return 0
+check_transfer.lsrk	108	1	not xcli_loan_has(b:,at: pos,n: 12) or xcli_loan_word(b:,at: pos)>6	false	refused	82	if not xcli_loan_has(b:,at: pos,n: 12) or xcli_loan_word(b:,at: pos)>6: return 0
+check_transfer.lsrk	108	1	not	(removed)	refused	79	if not xcli_loan_has(b:,at: pos,n: 12) or xcli_loan_word(b:,at: pos)>6: return 0
+check_transfer.lsrk	109	1	duplicate and row.key!=0	false	refused	80	if duplicate and row.key!=0: return 1
+check_transfer.lsrk	110	1	state.errors==~0 or state.findings==~0	false	refused	98	if state.errors==~0 or state.findings==~0: return 0
+check_transfer.lsrk	110	1	==	!=	refused	107	if state.errors==~0 or state.findings==~0: return 0
+check_transfer.lsrk	118	1	or	and	refused	77	if errors>1 or state.errors>~0-errors or state.findings==~0 or state.lines==~0: return false
+check_transfer.lsrk	118	1	or	and	refused	115	if errors>1 or state.errors>~0-errors or state.findings==~0 or state.lines==~0: return false
+check_transfer.lsrk	118	1	or	and	SURVIVED	85	if errors>1 or state.errors>~0-errors or state.findings==~0 or state.lines==~0: return false

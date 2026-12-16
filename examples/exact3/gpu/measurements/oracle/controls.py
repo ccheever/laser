@@ -24,7 +24,7 @@ bar={
     "medians":("w.medians()","orig(self).medians()"),"said":('w.said("a","f")',"orig(self).said(of,frame)"),
     "verdict":("frame_bar::verdict([None;3])","original::frame_bar::verdict(of)"),
     "row":('e.row("# complete\\t1")',"original::frame_bar::Evidence::default().row(line)"),
-    "work":("e.work(0,0)","{let mut e=original::frame_bar::Evidence::default(); let mut bytes=&self.0[..]; while !bytes.is_empty(){let n=u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize; e.row(std::str::from_utf8(&bytes[4..4+n]).unwrap()); bytes=&bytes[4+n..];} super::convert(e.work(p,w))}"),
+    "work":("e.work(0,0)","super::convert(original::frame_bar::Evidence::default().work(p,w))"),
 }
 device={
     "canvas":("canvas","encode(&canvas::canvas(2,3,4))","stock_canvas::canvas(i,w,h)"),
@@ -46,7 +46,7 @@ perturb={
     "gm_judge_batch":"out_ret=0", "gm_medians":"out_ret=false",
     "gm_wide_met":"out_ret=1-out_ret","gm_wide_ratio":"out_ret=7.",
     "gm_wide_half":"out_ret=0","gm_wide_said":"d[0]=88","gm_verdict":"out_ret=0",
-    "gm_row":"out_ret=!out_ret","gm_evidence_rows":"d[0]=88",
+    "gm_ingest":"out_ret=0","gm_message":"d[0]=88",
     "gm_average":"out_ret=7.","gm_spread":"result[0]=0",
     "gm_run":"out_ret.action=5","gm_first":"out_ret.action=5","gm_drain_policy":"out_ret.action=5",
     "gm_pixel_result":"out_ret=1",
@@ -163,6 +163,7 @@ def checker(ref,work,abi,flags,link,run,gpu):
         assert stock==actual and stock!="PANIC\n",(case,stock[:120],actual[:120])
         return run(exe,case,"changed")!=stock
     refused=[]
+    direct=[]
     try:
         build()
         for case in cases:assert evaluate(case),("K result discarded",case)
@@ -174,5 +175,13 @@ def checker(ref,work,abi,flags,link,run,gpu):
                 assert not evaluate(case),("undetected Rust substitution",case)
                 refused.append(case)
             finally:path.write_text(saved)
+            if case=="admission.medians":
+                # M10 replaces the live body entirely, even the call into K.
+                path.write_text(seed(saved,name,expr,False))
+                try:
+                    build()
+                    assert not evaluate(case),("undetected complete bypass",case)
+                    direct.append(case)
+                finally:path.write_text(saved)
     finally:os.environ[key]=orig
-    return dict(entries=len(cases),refused=len(refused),names=refused)
+    return dict(entries=len(cases),refused=len(refused),names=refused,direct_bypasses=direct)

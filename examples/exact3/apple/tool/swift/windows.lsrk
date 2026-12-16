@@ -1,0 +1,459 @@
+from "types.lsrk" import AtSwiftHooks, AtOwnerPolicy, AtRouteSplit, AtRouteDetents, AtSpan
+
+// Route ids are one-based in the public Rust result. Input words are
+// length-prefixed UTF-8. Each row carries its route and word count.
+// Walk rows in bounded batches without bounding the number of routes.
+fn at_swift_nat(value: u32, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	var buf: FixedArray[u8,10]=fixed_new()
+	let size=base_digits(bits: as_u64(value), is_signed: false, edit dst: buf.as_mut_slice())
+	at_swift_put(edit dst:, edit n:, s: buf.as_slice().take(as_u32(size)))
+
+fn at_swift_float(bits: u64, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if bits==0:
+		at_swift_put(edit dst:, edit n:, s: b"0e0")
+		return
+	// Rust LowerExp uses the same shortest significand as Display.
+	var buf: FixedArray[u8,350]=fixed_new()
+	let size=as_u32(base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice()))
+	var point=size
+	var first=size
+	var last: u32=0
+	for i in 0..<size:
+		if buf[i]==46: point=i
+		else if buf[i]!=48:
+			if first==size: first=i
+			last=i
+	at_swift_put(edit dst:, edit n:, s: buf.as_slice().take(first+1).tail(first))
+	if last>first:
+		at_swift_put(edit dst:, edit n:, s: b".")
+		for i in first+1..<last+1:
+			if buf[i]!=46:
+				at_swift_put(edit dst:, edit n:, s: buf.as_slice().take(i+1).tail(i))
+	at_swift_put(edit dst:, edit n:, s: b"e")
+	if first<point:
+		at_swift_nat(value: point-first-1, edit dst:, edit n:)
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"-")
+		at_swift_nat(value: first-point, edit dst:, edit n:)
+
+fn at_swift_detent(word: Slice[u8], route, index: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if word.len==0: return false
+	if word.len==6 and word.eq_at(0,b"medium"):
+		at_swift_put(edit dst:, edit n:, s: b".medium()")
+		return true
+	if word.len==5 and word.eq_at(0,b"large"):
+		at_swift_put(edit dst:, edit n:, s: b".large()")
+		return true
+	let fit=word.len==11 and word.eq_at(0,b"fit-content")
+	let pct=word[word.len-1]==37
+	var bits: FixedArray[u64,1]=fixed_new()
+	if not fit:
+		var end=word.len
+		if pct: end-=1
+		if base_float(s: word.take(end), single: false, edit dst: bits.as_mut_slice())!=0: return false
+		if bits[0]==0 or bits[0]>=0x7ff0000000000000: return false
+		if pct:
+			let value=f64_from_bits(bits[0])
+			if value>100.0: return false
+			bits[0]=f64_to_bits(value/100.0)
+	at_swift_put(edit dst:, edit n:, s: b".custom(identifier: .init(\"exact.route.")
+	at_swift_nat(value: route, edit dst:, edit n:)
+	if fit:
+		at_swift_put(edit dst:, edit n:, s: b".fit.")
+	else if pct:
+		at_swift_put(edit dst:, edit n:, s: b".pct.")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b".pt.")
+	at_swift_nat(value: index, edit dst:, edit n:)
+	if fit:
+		at_swift_put(edit dst:, edit n:, s: b"\")) { [weak self] ctx in let n = self?.snapshot?.entries.first(where: { $0.visit == visit })?.node ?? 0; let h = n != 0 ? (self?.snapshot?.node(n)?.height ?? 0) : 0; return h > 0 ? min(max(1, CGFloat(h).rounded(.up)), ctx.maximumDetentValue) : ctx.maximumDetentValue }")
+	else:
+		if pct:
+			at_swift_put(edit dst:, edit n:, s: b"\")) { ctx in max(1, ctx.maximumDetentValue * CGFloat(")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"\")) { ctx in min(max(1, CGFloat(")
+		at_swift_float(bits: bits[0], edit dst:, edit n:)
+		if pct:
+			at_swift_put(edit dst:, edit n:, s: b")) }")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b")), ctx.maximumDetentValue) }")
+	return true
+
+// Mode zero writes switch cases. Mode one emits the fit route list.
+fn at_swift_detents(data: Slice[u8], fitting: bool, edit dst: Slice[u8], edit n: u64) -> i32:
+	facets fuel
+	var pos: u32=0
+	var any=false
+	while pos<data.len:
+		if data.len-pos<8: return -1
+		let row=AtRouteDetents(route: data.read_u32_le(pos), words: pos+4)
+		let count=data.read_u32_le(row.words)
+		pos+=8
+		let saved=n
+		var selected=false
+		if not fitting:
+			at_swift_put(edit dst:, edit n:, s: b"    case ")
+			at_swift_nat(value: row.route, edit dst:, edit n:)
+			at_swift_put(edit dst:, edit n:, s: b": return [")
+		for j in 0..<count:
+			if data.len-pos<4: return -1
+			let size=data.read_u32_le(pos)
+			pos+=4
+			if size>data.len-pos: return -1
+			let word=data.take(pos+size).tail(pos)
+			pos+=size
+			if base_validate(word)!=as_u64(size): return -1
+			if fitting:
+				if size==11 and word.eq_at(0,b"fit-content"): selected=true
+			else:
+				let start=n
+				if selected:
+					at_swift_put(edit dst:, edit n:, s: b", ")
+				if at_swift_detent(word:, route: row.route, index: j, edit dst:, edit n:): selected=true
+				else: n=start
+		if not selected: n=saved
+		else:
+			if fitting:
+				if any:
+					at_swift_put(edit dst:, edit n:, s: b", ")
+				at_swift_nat(value: row.route, edit dst:, edit n:)
+			else:
+				at_swift_put(edit dst:, edit n:, s: b"]\n")
+			any=true
+	if any: return 1
+	return 0
+
+fn at_swift_split_rows(rows: Slice[AtRouteSplit], used: u32, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	for i in 0..<used:
+		let row=rows[i]
+		if i!=0:
+			at_swift_put(edit dst:, edit n:, s: b", ")
+		at_swift_nat(value: row.route, edit dst:, edit n:)
+		at_swift_put(edit dst:, edit n:, s: b": (width: ")
+		at_swift_nat(value: row.width, edit dst:, edit n:)
+		at_swift_put(edit dst:, edit n:, s: b", min: ")
+		at_swift_nat(value: row.minimum, edit dst:, edit n:)
+		at_swift_put(edit dst:, edit n:, s: b", max: ")
+		at_swift_nat(value: row.maximum, edit dst:, edit n:)
+		at_swift_put(edit dst:, edit n:, s: b")")
+
+fn at_swift_session_window(h: AtSwiftHooks, splits: Slice[u32], routes: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if h.window_host!=0:
+		let reset=n
+		at_swift_put(edit dst:, edit n:, s: b"  func declaredRouteDetents(_ route: UInt32, visit: UInt64) -> [UISheetPresentationController.Detent]? {\n    switch route {\n")
+		let status=at_swift_detents(data: routes, fitting: false, edit dst:, edit n:)
+		if status<0: return false
+		if status==0:
+			n=reset
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func declaredRouteDetents(_ route: UInt32, visit: UInt64) -> [UISheetPresentationController.Detent]? { nil }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"    default: return nil\n    }\n  }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  private func ensureWindowHost() -> WindowHost { if let h = windowHost as? WindowHost { return h }; let h = WindowHost(); windowHost = h; return h }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func publishWindowActivity() { ensureWindowHost().publishActivity(self) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func drainWindowIntents() { ensureWindowHost().drainIntents(self) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func syncWindowAuthFence() { ensureWindowHost().syncAuthFence(self) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func exportWindowRestorationActivity() -> NSUserActivity? { ensureWindowHost().exportRestorationActivity(self) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func restoreWindowActivity(_ activity: NSUserActivity) -> Bool { ensureWindowHost().restoreActivity(self, activity) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func isWindowAtURL(_ url: String) -> Bool { ensureWindowHost().committedWebpageURL == url }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func declaredRouteDetents(_ route: UInt32, visit: UInt64) -> [UISheetPresentationController.Detent]? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func publishWindowActivity() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func drainWindowIntents() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func syncWindowAuthFence() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func exportWindowRestorationActivity() -> NSUserActivity? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func restoreWindowActivity(_ activity: NSUserActivity) -> Bool { false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func isWindowAtURL(_ url: String) -> Bool { false }\n")
+	if h.window_host!=0 and h.route_split!=0:
+		if splits.len%4!=0: return false
+		at_swift_put(edit dst:, edit n:, s: b"  func routeSplitWidths() -> [UInt32: (width: CGFloat, min: CGFloat, max: CGFloat)] { ")
+		at_swift_put(edit dst:, edit n:, s: b"[")
+		if splits.len==0:
+			at_swift_put(edit dst:, edit n:, s: b":")
+		var rows: FixedArray[AtRouteSplit,16]=fixed_new()
+		var pos: u32=0
+		while pos<splits.len:
+			if pos!=0:
+				at_swift_put(edit dst:, edit n:, s: b", ")
+			var used: u32=0
+			while used<16 and pos<splits.len:
+				rows[used]=AtRouteSplit(route: splits[pos], width: splits[pos+1], minimum: splits[pos+2], maximum: splits[pos+3])
+				pos+=4
+				used+=1
+			at_swift_split_rows(rows: rows.as_slice(), used:, edit dst:, edit n:)
+		at_swift_put(edit dst:, edit n:, s: b"]")
+		at_swift_put(edit dst:, edit n:, s: b" }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  private func ensureSplitHost() -> SplitHost { if let h = splitHost as? SplitHost { return h }; let h = SplitHost(); splitHost = h; return h }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func syncSplitColumns(_ outlet: UInt32, _ entries: [ExactSceneEntry], _ build: (ExactSceneEntry) -> UIViewController, _ makeNav: (UInt32) -> UINavigationController) -> Bool { ensureSplitHost().syncColumns(self, outlet: outlet, entries: entries, buildController: build, makeNavController: makeNav) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func splitColumnCount(_ outlet: UInt32) -> Int { (splitHost as? SplitHost)?.columnCount(outlet: outlet) ?? 0 }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func layoutSplitColumns(_ outlet: UInt32) { (splitHost as? SplitHost)?.layoutColumns(self, outlet: outlet) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func splitColumnNavs() -> [UINavigationController] { (splitHost as? SplitHost)?.allSecondaryNavs() ?? [] }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func splitColumnOwner(_ nav: UINavigationController) -> (outlet: UInt32, column: UInt32)? { (splitHost as? SplitHost)?.owner(of: nav) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func splitColumnNav(_ outlet: UInt32, _ column: UInt32) -> UINavigationController? { (splitHost as? SplitHost)?.nav(outlet: outlet, column: column) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func teardownSplitColumns(_ outlet: UInt32) { (splitHost as? SplitHost)?.teardownSecondaryColumns(outlet: outlet) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func disposeSplitHost() { (splitHost as? SplitHost)?.dispose(); splitHost = nil }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func routeSplitWidths() -> [UInt32: (width: CGFloat, min: CGFloat, max: CGFloat)] { [:] }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func syncSplitColumns(_ outlet: UInt32, _ entries: [ExactSceneEntry], _ build: (ExactSceneEntry) -> UIViewController, _ makeNav: (UInt32) -> UINavigationController) -> Bool { false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func splitColumnCount(_ outlet: UInt32) -> Int { 0 }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func layoutSplitColumns(_ outlet: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func splitColumnNavs() -> [UINavigationController] { [] }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func splitColumnOwner(_ nav: UINavigationController) -> (outlet: UInt32, column: UInt32)? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func splitColumnNav(_ outlet: UInt32, _ column: UInt32) -> UINavigationController? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func teardownSplitColumns(_ outlet: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func disposeSplitHost() {}\n")
+	if h.window_host!=0 and h.in_app_abi!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  func createSessionInApp(_ app: UnsafeMutableRawPointer, _ id: UInt64, _ primary: Bool, _ rooted: Bool, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool) -> UnsafeMutableRawPointer? {\n    let box = Unmanaged.passRetained(WeakSessionBox(self)).toOpaque()\n    let made = ")
+		if h.in_app_styled!=0:
+			at_swift_put(edit dst:, edit n:, s: b"exact_session_create_styled_in_app")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"exact_session_create_in_app")
+		at_swift_put(edit dst:, edit n:, s: b"(app, id, primary, rooted, w, h, font, ")
+		if h.in_app_styled!=0:
+			at_swift_put(edit dst:, edit n:, s: b"measureStyledText")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"measureText")
+		at_swift_put(edit dst:, edit n:, s: b", ")
+		if h.resident!=0:
+			at_swift_put(edit dst:, edit n:, s: b"appLinks()")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"appLinks(openAtCreation)")
+		at_swift_put(edit dst:, edit n:, s: b", nil, 0, box, exactWakeSessionBox, exactDropSessionBox)\n    ")
+		if h.resident==0:
+			at_swift_put(edit dst:, edit n:, s: b"if let made { keepTurnRecords(made) }; ")
+		at_swift_put(edit dst:, edit n:, s: b"return made\n  }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func createSessionInApp(_ app: UnsafeMutableRawPointer, _ id: UInt64, _ primary: Bool, _ rooted: Bool, _ w: Float, _ h: Float, _ font: Float, _ openAtCreation: Bool) -> UnsafeMutableRawPointer? { nil }\n")
+	return true
+
+fn at_swift_app_window(h: AtSwiftHooks, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if h.window_host==0 or h.in_app_abi==0: return
+	at_swift_put(edit dst:, edit n:, s: b"final class WeakSessionBox {\n  weak var view: SessionView?\n  init(_ view: SessionView) { self.view = view }\n}\n")
+	at_swift_put(edit dst:, edit n:, s: b"func exactWakeSessionBox(_ ctx: UnsafeMutableRawPointer?) {\n  guard let ctx else { return }\n  let box = Unmanaged<WeakSessionBox>.fromOpaque(ctx).takeUnretainedValue()\n  DispatchQueue.main.async { box.view?.syncWindowAuthFence() }\n}\n")
+	at_swift_put(edit dst:, edit n:, s: b"func exactDropSessionBox(_ ctx: UnsafeMutableRawPointer?) {\n  guard let ctx else { return }\n  Unmanaged<WeakSessionBox>.fromOpaque(ctx).release()\n}\n")
+	if h.delivery==1:
+		at_swift_put(edit dst:, edit n:, s: b"// Transport can request the release before the first window creates the shared app.\n@MainActor\nprivate final class WindowDelivery {\n  let release: WindowRelease?\n  var plan: Data? { release?.plan }\n\n  private init(_ delegate: AppDelegate) {\n    DeliveryHost.attach(DeliveryHost.launchBundled(), to: delegate)\n    release = WindowRelease(delegate)\n  }\n\n  static func selected(for delegate: AppDelegate) -> WindowDelivery {\n    let key = unsafeBitCast(WindowDelivery.self, to: UnsafeRawPointer.self)\n    if let selected = objc_getAssociatedObject(delegate, key) as? WindowDelivery {\n      return selected\n    }\n    let selected = WindowDelivery(delegate)\n    objc_setAssociatedObject(delegate, key, selected, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)\n    return selected\n  }\n\n  static func current() -> WindowDelivery? {\n    (UIApplication.shared.delegate as? AppDelegate).map { selected(for: $0) }\n  }\n}\n\n@MainActor func prepareScreenDeliveryPlan(_ screen: ScreenController) -> Data? {\n  WindowDelivery.current()?.plan\n}\n\n@MainActor func prepareDeliveryHost(_ view: SessionView) {\n  guard let delegate = UIApplication.shared.delegate as? AppDelegate else { return }\n  DeliveryHost.attach(DeliveryHost.attached(to: delegate), to: view)\n}\n\n@MainActor func loadDeliveryPlan(_ view: SessionView) -> Data? {\n  WindowDelivery.current()?.plan\n}\n\nfunc markDeliveryFirstPixel(_ view: SessionView) {\n  DeliveryHost.attached(to: view)?.notifyFirstPixelAndScheduleHealth()\n}\n\nfunc closeDeliveryHost(_ view: SessionView) {\n  // Windows borrow the launch. Closing one must not cancel another's health check.\n  DeliveryHost.attach(nil, to: view)\n}\n")
+		if h.ibex_carrier!=0:
+			at_swift_put(edit dst:, edit n:, s: b"private final class WindowRelease {\n  let plan: Data\n  private let lock = NSLock()\n  private var bytecode: Data?\n  private let carriers = NSHashTable<IbexCarrierHost>.weakObjects()\n\n  init?(_ delegate: AppDelegate) {\n    guard let pair = DeliveryHost.loadPlanAndAsset(attachedTo: delegate, assetName: \"app.ibc\")\n    else { return nil }\n    plan = pair.plan\n    bytecode = pair.asset\n    // Rollback can run off main. It must retire the old bytecode before returning.\n    guard let host = DeliveryHost.attached(to: delegate) else { return nil }\n    host.onDemoted = { [weak self, weak host] _ in\n      guard let self else { return }\n      self.lock.withLock {\n        let files = try? host?.openAssets([\"hello.plan\", \"app.ibc\"])\n        // A different plan needs a new ExactApp before it can run its bytecode.\n        self.bytecode = files?[\"hello.plan\"] == self.plan ? files?[\"app.ibc\"] : nil\n        for carrier in self.carriers.allObjects {\n          if let bytecode = self.bytecode {\n            carrier.reload(plan: self.plan, ibc: bytecode)\n          } else {\n            carrier.close()\n          }\n        }\n      }\n    }\n  }\n\n  func makeCarrier() -> IbexCarrierHost? {\n    lock.withLock {\n      guard let bytecode else { return nil }\n      let carrier = IbexCarrierHost(plan: plan, ibc: bytecode)\n      carriers.add(carrier)\n      return carrier\n    }\n  }\n}\n\nextension WindowDelivery {\n  func makeCarrier() -> IbexCarrierHost? {\n    if let release { return release.makeCarrier() }\n    return (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) }\n  }\n}\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"\nprivate struct WindowRelease {\n  let plan: Data\n  init?(_ delegate: AppDelegate) {\n    guard let data = DeliveryHost.loadPlan(attachedTo: delegate) else { return nil }\n    plan = data\n  }\n}\n")
+	at_swift_put(edit dst:, edit n:, s: b"@MainActor\nfunc ensureSharedExactApp(_ delegate: AppDelegate, _ slot: inout UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {\n  if let existing = slot { return existing }\n  guard let data = try? ")
+	if h.delivery==1:
+		at_swift_put(edit dst:, edit n:, s: b"WindowDelivery.selected(for: delegate).plan ?? ")
+	at_swift_put(edit dst:, edit n:, s: b"loadBundledPlan() else { return nil }\n  let created = data.withUnsafeBytes { exact_app_create($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }\n  slot = created\n  return created\n}\nfunc destroySharedExactApp(_ delegate: AppDelegate, _ slot: inout UnsafeMutableRawPointer?) {\n  if let existing = slot { exact_app_destroy(existing) }\n")
+	if h.delivery==1:
+		at_swift_put(edit dst:, edit n:, s: b"  DeliveryHost.detach(from: delegate)\n")
+	at_swift_put(edit dst:, edit n:, s: b"  slot = nil\n}\n")
+
+fn at_swift_view_window(h: AtSwiftHooks, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if h.fold_env!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func prepareFoldHost(_ view: SessionView) { FoldHost.ensure(on: view) }\n@MainActor func foldSampleNeedsReport(_ view: SessionView) -> Bool { FoldHost.ensure(on: view).needsReport(for: view) }\n@MainActor func sendViewportSample(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ size: CGSize, _ font: Float, _ insets: ExactSafeAreaInsets) -> Int32 { FoldHost.ensure(on: view).sendSample(session: session, view: view, size: size, font: font, insets: insets) }\n@MainActor func engineSplitColumnFrames(_ view: SessionView, activeCols: [UInt32], height: CGFloat) -> [CGRect] { FoldHost.columnFrames(session: view.session, activeCols: activeCols, height: height) }\n@MainActor func closeFoldHost(_ view: SessionView) { FoldHost.detach(from: view) }\n")
+	if h.field!=0 or h.fold_env!=0 or h.native_views!=0:
+		if h.keyboard_geometry!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor func prepareKeyboardHost(_ screen: ScreenController) {\n  KeyboardHost.ensure(on: screen) { view in\n    guard let session = view.session else { return }\n    let result = exact_session_keyboard_settled(session, FoldHost.sampleKeyboardHeight(of: view))\n    if result > 0 { view.take() }\n    if result < 0 { view.refuse(view.sessionError()) }\n  }\n}\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func prepareKeyboardHost(_ screen: ScreenController) { KeyboardHost.ensure(on: screen) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func recordKeyboardLayout(_ screen: ScreenController, _ base: CGRect, _ minY: CGFloat?) { KeyboardHost.recordLayout(on: screen, base: base, minY: minY) }\n@MainActor @inline(__always) func observedKeyboardOverlap(_ host: UIView) -> CGRect? { KeyboardHost.overlapRect(in: host) }\n")
+
+fn at_swift_owner_window(h: AtSwiftHooks, p: AtOwnerPolicy, routes: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if h.chrome_badges==0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func projectChromeBadge(_ host: SessionView, _ id: UInt32, _ item: UIBarButtonItem) {}\n@MainActor @inline(__always) func refreshChromeBadges(_ host: SessionView, _ touched: Set<UInt32>?, _ ancestors: Set<UInt32>?) {}\n")
+	if p.scroll_indicators!=0 or h.resident!=0 or (h.development!=0 and h.scroll!=0):
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func applyScrollIndicators(_ view: UIView, _ node: ExactSceneNode) {\n  guard node.flags & SceneFlag.scrolls != 0, let scroll = view as? UIScrollView else { return }\n  let visible = node.flags & SceneFlag.scrollbarHidden == 0\n  if scroll.showsVerticalScrollIndicator != visible { scroll.showsVerticalScrollIndicator = visible }\n  if scroll.showsHorizontalScrollIndicator != visible { scroll.showsHorizontalScrollIndicator = visible }\n}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func applyScrollIndicators(_ view: UIView, _ node: ExactSceneNode) {}\n")
+	if h.hrefs!=0 and (h.drag_links!=0 or h.spring_links!=0):
+		at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\nextension SessionView {\n  // A stationary finger can outlive the link beneath it during scrolling or reuse.\n  func linkAtPoint(_ candidate: UIView?, _ point: CGPoint, _ id: UInt32, _ generation: UInt32)\n    -> UIControl?\n  {\n    guard let view = candidate as? UIControl, views[id] === view,\n      let window = view.window, view.isEnabled, view.isUserInteractionEnabled,\n      view.point(inside: view.convert(point, from: window), with: nil), let scene = snapshot,\n      scene.acceptsTarget(id, generation: generation), !scene.inert(id),\n      let node = scene.node(id), node.flags & SceneFlag.disabled == 0\n    else { return nil }\n    var hit = window.hitTest(point, with: nil)\n    while let child = hit, child !== view {\n      if child is UIControl { return nil }\n      hit = child.superview\n    }\n    return hit === view ? view : nil\n  }\n}\n")
+	if h.hrefs!=0 and h.drag_links!=0:
+		at_swift_put(edit dst:, edit n:, s: b"import Foundation\nimport UniformTypeIdentifiers\n\n#if os(macOS)\n  import AppKit\n#else\n  import UIKit\n#endif\n\n@MainActor\nprotocol LocalPreview: AnyObject {\n  func finish()\n}\n\nfinal class LocalLinkTransfer {\n  let type: String\n  let data: String\n  @MainActor var preview: LocalPreview?\n  @MainActor private(set) var ended = false\n\n  init(type: String, data: String) {\n    self.type = type\n    self.data = data\n  }\n\n  // Release and cancellation are terminal. Detach before a leave can\n  // synchronously propose a new path on the same transfer.\n  @MainActor func end() -> LocalPreview? {\n    ended = true\n    defer { preview = nil }\n    return preview\n  }\n}\n\nstruct LinkLiftStyle {\n  enum Ground: UInt32 {\n    case automatic, transparent, background, grouped, secondaryGrouped, tertiaryGrouped\n  }\n\n  let ground: Ground\n  let inset: CGFloat?\n  let radius: CGFloat\n\n  init(_ offer: ExactSceneDragOffer) {\n    ground = Ground(rawValue: offer.lift_ground) ?? .automatic\n    inset = offer.lift_shape == 0 ? nil : CGFloat(offer.lift_inset)\n    radius = CGFloat(offer.lift_radius)\n  }\n\n  // A collapsed inset has no outline. Never standardize a negative width\n  // into a second rectangle on the other side of the source.\n  func outline(in bounds: CGRect, limit: CGSize) -> (CGRect, CGFloat)? {\n    guard let inset, inset.isFinite, radius.isFinite, radius >= 0,\n      inset > -max(limit.width, limit.height),\n      inset * 2 < min(bounds.width, bounds.height)\n    else { return nil }\n    let box = bounds.insetBy(dx: inset, dy: inset)\n    return (box, min(radius, min(box.width, box.height) / 2))\n  }\n}\n\n// Keep only the immutable bundle resource and its advertised identity.\n// Byte delivery can happen after the originating view has been recycled.\nstruct LinkPhoto: Sendable {\n  let url: URL\n  let path: String\n  let size: Int\n  let name: String\n  let type: UTType\n\n  init?(_ path: String, named title: String?, resources: URL) {\n    let parts = path.split(separator: \"/\", omittingEmptySubsequences: false)\n    guard parts.first == \"assets\", parts.count > 1,\n      !path.contains(\"\\0\"), !path.contains(\"\\\\\"),\n      parts.allSatisfy({ !$0.isEmpty && $0 != \".\" && $0 != \"..\" })\n    else { return nil }\n    let file = resources.appendingPathComponent(path)\n    let ext = file.pathExtension.lowercased()\n    switch ext {\n    case \"jpg\", \"jpeg\": type = .jpeg\n    case \"png\": type = .png\n    default: return nil\n    }\n    let root = resources.resolvingSymlinksInPath().appendingPathComponent(\"assets\").path + \"/\"\n    let resolved = file.resolvingSymlinksInPath()\n    guard resolved.path.utf8.starts(with: root.utf8),\n      let metadata = try? resolved.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),\n      metadata.isRegularFile == true, let size = metadata.fileSize, size > 0\n    else { return nil }\n    url = resolved\n    self.size = size\n    self.path = path\n    if let title {\n      guard !title.isEmpty, !title.hasPrefix(\".\"), !title.contains(\"/\"), !title.contains(\":\"),\n        !title.contains(\"\\\\\"), title.rangeOfCharacter(from: .controlCharacters) == nil\n      else { return nil }\n      let suffix = (title as NSString).pathExtension.lowercased()\n      let matches = suffix == ext || (type == .jpeg && [\"jpg\", \"jpeg\"].contains(suffix))\n      name = matches ? title : title + \".\" + ext\n      guard name.utf8.count <= 255 else { return nil }\n    } else {\n      name = file.lastPathComponent\n    }\n  }\n\n  static func decode(_ bytes: Slice<UnsafeBufferPointer<UInt8>>) -> [String]? {\n    if bytes.isEmpty { return [] }\n    guard bytes.last == 10 else { return nil }\n    var fields = [String]()\n    for part in bytes.dropLast().split(separator: 10, omittingEmptySubsequences: false) {\n      guard let value = String(bytes: part, encoding: .utf8)?.removingPercentEncoding else {\n        return nil\n      }\n      fields.append(value)\n    }\n    return fields\n  }\n}\n\n// Pictures belong to the formatted text. A receiver that asks only for\n// image files must not mistake a landmark card for a photo collection.\nstruct LinkDocument: Sendable {\n  private enum Part: Sendable {\n    case markup(Substring)\n    case image(Substring, LinkPhoto, Substring)\n  }\n\n  private let title: String\n  private let parts: [Part]\n  let types: [UTType]\n\n  private static let tag = try? NSRegularExpression(\n    pattern: #\"<([a-zA-Z/!][^\\s/>]*+)(?:[^>\"'<]++|\"[^\"]*\"|'[^']*')*>\"#)\n  private static let source = try? NSRegularExpression(\n    pattern: #\"(?i)\"[^\"]*\"|'[^']*'|\\s+src\\s*=\\s*(\"[^\"]*\"|'[^']*')\"#)\n\n  // Build the same list of usable pictures for eligibility and both\n  // representations. Consume quoted attributes whole so an alt string\n  // containing \"src=\" can never select a different resource.\n  init?(title: String, html: String, photos: [LinkPhoto]) {\n    guard let tag = Self.tag, let source = Self.source else { return nil }\n    var output = [Part]()\n    var remaining = 64 << 20\n    var cursor = html.startIndex\n    var hasText = false\n    var hasImage = false\n    for match in tag.matches(in: html, range: NSRange(html.startIndex..., in: html)) {\n      guard let element = Range(match.range, in: html),\n        let name = Range(match.range(at: 1), in: html)\n      else { continue }\n      let preceding = html[cursor..<element.lowerBound]\n      if !preceding.isEmpty {\n        output.append(.markup(preceding))\n        hasText = hasText || preceding.contains(where: { !$0.isWhitespace })\n      }\n      cursor = element.upperBound\n      guard html[name].lowercased() == \"img\" else {\n        output.append(.markup(html[element]))\n        continue\n      }\n      guard\n        let attr = source.matches(in: html, range: match.range).first(where: {\n          $0.range(at: 1).location != NSNotFound\n        }), let quoted = Range(attr.range(at: 1), in: html)\n      else { continue }\n      let value = html.index(after: quoted.lowerBound)..<html.index(before: quoted.upperBound)\n      let path = html[value].replacingOccurrences(of: \"&quot;\", with: \"\\\"\")\n        .replacingOccurrences(of: \"&#39;\", with: \"'\")\n        .replacingOccurrences(of: \"&lt;\", with: \"<\")\n        .replacingOccurrences(of: \"&gt;\", with: \">\")\n        .replacingOccurrences(of: \"&amp;\", with: \"&\")\n      guard let photo = photos.first(where: { $0.path.utf8.elementsEqual(path.utf8) }),\n        photo.size <= min(32 << 20, remaining)\n      else { continue }\n      remaining -= photo.size\n      hasImage = true\n      output.append(\n        .image(\n          html[element.lowerBound..<value.lowerBound], photo,\n          html[value.upperBound..<element.upperBound]))\n    }\n    let tail = html[cursor...]\n    output.append(.markup(tail))\n    hasText = hasText || tail.contains(where: { !$0.isWhitespace })\n    guard !title.isEmpty || hasImage || hasText else { return nil }\n    self.title = title\n    parts = output\n    types = hasImage ? [.flatRTFD, .html] : (hasText ? [.html] : [])\n  }\n\n  func render(_ type: UTType) -> Data? {\n    let rich = type == .flatRTFD\n    let text = NSMutableAttributedString(string: title)\n    var result = \"\"\n    for part in parts {\n      switch part {\n      case .markup(let markup):\n        if !rich { result += markup }\n      case .image(let prefix, let photo, let suffix):\n        guard let data = try? Data(contentsOf: photo.url, options: .mappedIfSafe),\n          data.count == photo.size\n        else { continue }\n        if rich {\n          let attachment = NSTextAttachment(data: data, ofType: photo.type.identifier)\n          if text.length > 0 { text.append(NSAttributedString(string: \"\\n\")) }\n          text.append(NSAttributedString(attachment: attachment))\n        } else {\n          result += prefix\n          result += \"data:\" + (photo.type == .jpeg ? \"image/jpeg\" : \"image/png\") + \";base64,\"\n          result += data.base64EncodedString()\n          result += suffix\n        }\n      }\n    }\n    if rich {\n      return try? text.data(\n        from: NSRange(location: 0, length: text.length),\n        documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd])\n    }\n    return Data(result.utf8)\n  }\n}\n\nstruct LinkOffer {\n  let style: LinkLiftStyle\n  let photos: [LinkPhoto]\n  let files: Bool\n  let plain: String\n  let html: Data\n  let document: LinkDocument?\n  let localTransfer: LocalLinkTransfer?\n  let dragStart: Bool\n  let dragEnd: Bool\n\n  init?(_ scene: Snapshot, _ id: UInt32, resources: URL? = Bundle.main.resourceURL) {\n    guard let offer: ExactSceneDragOffer = scene.row(id, .dragoffer)\n    else { return nil }\n    var count = 0\n    guard\n      let base = exact_snapshot_side_text(\n        scene.raw, SceneTable.dragoffer.rawValue, UInt64(id), &count)\n    else { return nil }\n    let bytes = UnsafeBufferPointer(start: base, count: count)\n    let (a, b, c) = (Int(offer.plain_end), Int(offer.html_end), Int(offer.type_end))\n    let (d, e) = (Int(offer.data_end), Int(offer.assets_end))\n    guard a <= b, b <= c, c <= d, d <= e, e <= count,\n      let plain = String(bytes: bytes[..<a], encoding: .utf8),\n      let type = String(bytes: bytes[b..<c], encoding: .utf8),\n      let data = String(bytes: bytes[c..<d], encoding: .utf8),\n      let paths = LinkPhoto.decode(bytes[d..<e]),\n      let names = LinkPhoto.decode(bytes[e..<count]),\n      names.isEmpty || (d == 0 && names.count == paths.count && offer.has_pictures == 0),\n      paths.isEmpty || !names.isEmpty || offer.has_pictures == 1\n    else { return nil }\n    files = !names.isEmpty\n    var images = [LinkPhoto]()\n    for (index, path) in paths.enumerated() {\n      if let resources,\n        let photo = LinkPhoto(path, named: files ? names[index] : nil, resources: resources)\n      {\n        images.append(photo)\n      } else if files {\n        return nil\n      }\n    }\n    guard b > 0 || (files && !images.isEmpty) else { return nil }\n    photos = images\n    // Providers outlive the originating node and the borrowed scene bytes.\n    self.plain = plain\n    style = LinkLiftStyle(offer)\n    dragStart = offer.drag_start != 0\n    dragEnd = offer.drag_end != 0\n    html = Data(bytes[a..<b])\n    if offer.has_pictures == 1 && !html.isEmpty {\n      guard\n        let card = LinkDocument(\n          title: plain, html: String(decoding: html, as: UTF8.self),\n          photos: images)\n      else { return nil }\n      document = card\n    } else {\n      document = nil\n    }\n    localTransfer = type.isEmpty ? nil : LocalLinkTransfer(type: type, data: data)\n  }\n}\n\n// The provider may outlive the gesture. Tie actions to the native drag session\n// and resolve each callback against the same mounted generation.\n@MainActor\nfinal class LinkLift {\n  private enum Phase { case prepared, dragging, ended }\n  private var phase = Phase.prepared\n  private let start: Bool\n  private let end: Bool\n  private let post: (SceneNativeEvent) -> Void\n\n  init?(\n    _ offer: LinkOffer, _ host: SessionView, _ scene: Snapshot, _ id: UInt32, _ generation: UInt32\n  ) {\n    guard offer.dragStart || offer.dragEnd else { return nil }\n    start = offer.dragStart\n    end = offer.dragEnd\n    let owner = scene.header.session\n    let epoch = scene.header.generation\n    post = { [weak host] kind in\n      guard let host, let current = host.snapshot, current.header.session == owner,\n        current.header.generation == epoch, current.node(id)?.generation == generation\n      else { return }\n      host.postLinkDrag(id, generation, kind, current)\n    }\n  }\n\n  func begin() {\n    guard phase == .prepared else { return }\n    phase = .dragging\n    if start { post(.dragstart) }\n  }\n\n  func finish() {\n    guard phase == .dragging else { return }\n    phase = .ended\n    if end { post(.dragend) }\n  }\n}\n")
+		at_swift_put(edit dst:, edit n:, s: b"import UIKit\nimport UniformTypeIdentifiers\n\n@MainActor\nprivate final class LinkDrag: UIDragInteraction {\n  let id: UInt32\n  let generation: UInt32\n  private var held: NSHashTable<UIDragItem>?\n  private var owner: UInt64 = 0\n  private var epoch: UInt32 = 0\n\n  func hold(_ items: [UIDragItem], _ scene: Snapshot) {\n    let members = NSHashTable<UIDragItem>(options: [.weakMemory, .objectPointerPersonality])\n    for item in items { members.add(item) }\n    held = members\n    owner = scene.header.session\n    epoch = scene.header.generation\n  }\n\n  func carries(_ item: UIDragItem, _ scene: Snapshot) -> Bool {\n    held?.contains(item) == true && owner == scene.header.session\n      && epoch == scene.header.generation\n      && scene.node(id)?.generation == generation\n  }\n\n  init(_ host: SessionView, _ node: ExactSceneNode) {\n    id = node.node\n    generation = node.generation\n    super.init(delegate: host)\n    isEnabled = true\n  }\n}\n\n@MainActor\nfunc bindDragLink(_ host: SessionView, _ view: UIView, _ node: ExactSceneNode?) {\n  guard view is UIControl else { return }\n  let current = view.interactions.first { $0 is LinkDrag } as? LinkDrag\n  guard let node, let scene = host.snapshot,\n    scene.row(node.node, .dragoffer) as ExactSceneDragOffer? != nil\n  else {\n    if let current { view.removeInteraction(current) }\n    return\n  }\n  if let current {\n    if current.id == node.node && current.generation == node.generation && current.delegate === host\n    {\n      return\n    }\n    view.removeInteraction(current)\n  }\n  view.addInteraction(LinkDrag(host, node))\n}\n\nextension SessionView: UIDragInteractionDelegate {\n  func dragInteraction(\n    _ interaction: UIDragInteraction, itemsForBeginning session: UIDragSession\n  ) -> [UIDragItem] {\n    guard let window = interaction.view?.window else { return [] }\n    return linkDragItems(interaction, at: session.location(in: window), session: session)\n  }\n\n  func dragInteraction(_ interaction: UIDragInteraction, sessionWillBegin session: UIDragSession) {\n    (session.localContext as? LinkLift)?.begin()\n  }\n\n  func dragInteraction(\n    _ interaction: UIDragInteraction, session: UIDragSession, didEndWith operation: UIDropOperation\n  ) {\n    (session.items.first?.localObject as? LocalLinkTransfer)?.end()?.finish()\n    (session.localContext as? LinkLift)?.finish()\n  }\n\n  func dragInteraction(\n    _ interaction: UIDragInteraction, previewForLifting item: UIDragItem, session: UIDragSession\n  ) -> UITargetedDragPreview? {\n    linkPreview(interaction, item)\n  }\n\n  func dragInteraction(\n    _ interaction: UIDragInteraction, previewForCancelling item: UIDragItem,\n    withDefault defaultPreview: UITargetedDragPreview\n  ) -> UITargetedDragPreview? {\n    linkPreview(interaction, item)\n  }\n\n  func linkPreview(_ interaction: UIDragInteraction, _ item: UIDragItem) -> UITargetedDragPreview? {\n    guard let drag = interaction as? LinkDrag, let scene = snapshot, drag.carries(item, scene),\n      let view = drag.view, views[drag.id] === view, let window = view.window,\n      !view.bounds.isEmpty, !view.isHidden, let parent = view.superview,\n      let offer: ExactSceneDragOffer = scene.row(drag.id, .dragoffer)\n    else { return nil }\n    // Anchor above the scrolling strip, inside its own sheet or route.\n    // UIKit can ask again after scrolling, so convert the live center and axes.\n    var container = parent\n    while !(container.next is UIViewController), let next = container.superview {\n      if next === window { break }\n      container = next\n    }\n    let middle = CGPoint(x: view.bounds.midX, y: view.bounds.midY)\n    let center = view.convert(middle, to: container)\n    let x = view.convert(CGPoint(x: middle.x + 1, y: middle.y), to: container)\n    let y = view.convert(CGPoint(x: middle.x, y: middle.y + 1), to: container)\n    let transform = CGAffineTransform(\n      a: x.x - center.x, b: x.y - center.y, c: y.x - center.x, d: y.y - center.y, tx: 0, ty: 0)\n    let determinant = transform.a * transform.d - transform.b * transform.c\n    guard determinant.isFinite, determinant != 0 else { return nil }\n    let target = UIDragPreviewTarget(container: container, center: center, transform: transform)\n    let parameters = UIDragPreviewParameters()\n    let style = LinkLiftStyle(offer)\n    let (rect, radius) =\n      style.outline(in: view.bounds, limit: window.bounds.size)\n      ?? (view.bounds, view.layer.cornerRadius)\n    if radius > 0 || rect != view.bounds {\n      parameters.visiblePath = UIBezierPath(roundedRect: rect, cornerRadius: radius)\n    }\n    switch style.ground {\n    case .automatic: parameters.backgroundColor = view.backgroundColor ?? .clear\n    case .transparent: parameters.backgroundColor = .clear\n    case .background: parameters.backgroundColor = .systemBackground\n    case .grouped: parameters.backgroundColor = .systemGroupedBackground\n    case .secondaryGrouped: parameters.backgroundColor = .secondarySystemGroupedBackground\n    case .tertiaryGrouped: parameters.backgroundColor = .tertiarySystemGroupedBackground\n    }\n    return UITargetedDragPreview(view: view, parameters: parameters, target: target)\n  }\n\n  func postLinkDrag(_ id: UInt32, _: UInt32, _ kind: SceneNativeEvent, _ scene: Snapshot) {\n    guard let target = scene.nativeTarget(id) else { return }\n    _ = nativeInput(target, kind)\n  }\n\n  func linkDragItems(\n    _ interaction: UIDragInteraction, at point: CGPoint, session: UIDragSession? = nil,\n    resources: URL? = Bundle.main.resourceURL\n  ) -> [UIDragItem] {\n    guard let drag = interaction as? LinkDrag,\n      linkAtPoint(drag.view, point, drag.id, drag.generation) != nil, let scene = snapshot,\n      let offer = LinkOffer(scene, drag.id, resources: resources)\n    else { return [] }\n    let items = offer.dragItems()\n    guard !items.isEmpty else { return [] }\n    drag.hold(items, scene)\n    if let session, let lift = LinkLift(offer, self, scene, drag.id, drag.generation) {\n      session.localContext = lift\n    }\n    return items\n  }\n}\n\nextension LinkOffer {\n  @MainActor func dragItems() -> [UIDragItem] {\n    if files {\n      return photos.map { photo in\n        let provider = NSItemProvider()\n        provider.suggestedName = photo.name\n        provider.registerFileRepresentation(\n          forTypeIdentifier: photo.type.identifier, fileOptions: [], visibility: .all\n        ) { done in\n          // The system copies the immutable resource for the receiver.\n          done(photo.url, false, nil)\n          return nil\n        }\n        return UIDragItem(itemProvider: provider)\n      }\n    }\n    let provider = NSItemProvider()\n    if let document {\n      for type in document.types {\n        provider.registerDataRepresentation(\n          forTypeIdentifier: type.identifier, visibility: .all\n        ) { done in\n          DispatchQueue.global(qos: .userInitiated).async {\n            if let data = document.render(type) {\n              done(data, nil)\n            } else {\n              done(nil, CocoaError(.fileWriteUnknown))\n            }\n          }\n          return nil\n        }\n      }\n    } else if !html.isEmpty {\n      provider.registerDataRepresentation(\n        forTypeIdentifier: UTType.html.identifier, visibility: .all\n      ) { [html] done in\n        done(html, nil)\n        return nil\n      }\n    }\n    if !plain.isEmpty { provider.registerObject(plain as NSString, visibility: .all) }\n    let item = UIDragItem(itemProvider: provider)\n    item.localObject = localTransfer\n    return [item]\n  }\n}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func bindDragLink(_ host: SessionView, _ view: UIView, _ node: ExactSceneNode?) {}\n")
+	if h.hrefs!=0 and h.local_drops!=0:
+		at_swift_put(edit dst:, edit n:, s: b"import Foundation\n\nextension LocalLinkTransfer {\n  // Bind only the synchronous native hit test. A plain receiver still passes\n  // ordinary taps and clicks through to views below it.\n  static let hitOwner = TaskLocal<ObjectIdentifier?>(wrappedValue: nil)\n\n  static func takesHit(_ host: SessionView, _ id: UInt32) -> Bool {\n    hitOwner.get() == ObjectIdentifier(host)\n      && host.snapshot?.row(id, .droptarget) as ExactSceneDropTarget? != nil\n  }\n\n  // A preview reads only the app-local item. The engine checks the live exclusion\n  // list again when it consumes the drop, even if the scene has not caught up.\n  func accepted(by id: UInt32, in scene: Snapshot) -> Bool {\n    guard let row: ExactSceneDropTarget = scene.row(id, .droptarget),\n      let node = scene.node(id), node.flags & SceneFlag.disabled == 0, !scene.inert(id)\n    else { return false }\n    let effect: ExactSceneEffect? = scene.row(id, .effect)\n    guard effect?.interactive != 0 else { return false }\n    if row.type_end == 0 { return true }\n    var count = 0\n    guard\n      let start = exact_snapshot_side_text(\n        scene.raw, SceneTable.droptarget.rawValue, UInt64(id), &count)\n    else { return false }\n    let bytes = UnsafeBufferPointer(start: start, count: count)\n    let end = Int(row.type_end)\n    guard end <= count, type.utf8.elementsEqual(bytes[..<end]) else { return false }\n    if end == count { return true }\n    let allowed = CharacterSet(\n      charactersIn: \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()\")\n    guard let encoded = data.addingPercentEncoding(withAllowedCharacters: allowed) else {\n      return false\n    }\n    var begin = end\n    for i in end..<count where bytes[i] == 10 {\n      if bytes[begin..<i].elementsEqual(encoded.utf8) { return false }\n      begin = i + 1\n    }\n    return begin == count\n  }\n\n  func dropValue(client: CGPoint, offset: CGPoint) -> String {\n    \"\\(type)\\n\\(client.x)\\n\\(client.y)\\n\\(offset.x)\\n\\(offset.y)\\n\\(data)\"\n  }\n}\n\n// Build one chain from the current native hit. Observers on either side of\n// the closest declared destination can aim a gap but cannot take its drop.\nstruct DropPath {\n  struct Visit {\n    let row: ExactSceneDropTarget\n    let generation: UInt32\n    let client: CGPoint\n    let offset: CGPoint\n    var sentOver = false\n\n    func matches(_ other: Visit) -> Bool {\n      row.node == other.row.node && generation == other.generation\n    }\n  }\n\n  private(set) var hasReceiver = false\n  private(set) var receiver: Visit?\n  private(set) var listeners: [Visit] = []\n\n  mutating func include(\n    _ id: UInt32, _ scene: Snapshot, _ item: LocalLinkTransfer,\n    client: CGPoint, offset: CGPoint, inside: Bool\n  ) {\n    guard let row: ExactSceneDropTarget = scene.row(id, .droptarget),\n      let generation = scene.node(id)?.generation\n    else { return }\n    if row.type_end != 0 {\n      if hasReceiver { return }\n      hasReceiver = true\n    }\n    // A child may overflow an unclipped receiver. Its ancestor still\n    // owns the decision even when the point lies outside its bounds.\n    guard inside, item.accepted(by: id, in: scene) else { return }\n    let visit = Visit(row: row, generation: generation, client: client, offset: offset)\n    if row.type_end != 0 { receiver = visit }\n    if row.drag_enter != 0 || row.drag_over != 0 || row.drag_leave != 0 {\n      listeners.append(visit)\n    }\n  }\n}\n\n@MainActor\nfinal class LinkPreview: LocalPreview {\n  weak var host: SessionView?\n  weak var item: LocalLinkTransfer?\n  weak var root: AnyObject?\n  let header: ExactSceneHeader\n  var listeners: [DropPath.Visit] = []\n  private var transition: UInt64 = 0\n\n  init(_ host: SessionView, _ item: LocalLinkTransfer, _ scene: Snapshot) {\n    self.host = host\n    self.item = item\n    header = scene.header\n  }\n\n  func owns(_ host: SessionView, _ scene: Snapshot) -> Bool {\n    self.host === host && header.session == scene.header.session\n      && header.generation == scene.header.generation\n  }\n\n  func post(_ visit: DropPath.Visit, _ kind: SceneNativeEvent) {\n    guard let item, let host, let scene = host.snapshot, owns(host, scene),\n      scene.node(visit.row.node)?.generation == visit.generation\n    else { return }\n    let wire = item.dropValue(client: visit.client, offset: visit.offset)\n    _ = host.postLocalDrag(visit.row.node, kind, wire, scene)\n  }\n\n  func update(_ next: [DropPath.Visit]) {\n    update(next, send: post)\n  }\n\n  func update(_ next: [DropPath.Visit], send: (DropPath.Visit, SceneNativeEvent) -> Void) {\n    // Sending an action can synchronously move the hit. Only visits already\n    // reached need a leave, and the newest transition owns the remaining work.\n    transition &+= 1\n    let turn = transition\n    if listeners.count == next.count\n      && zip(listeners, next).allSatisfy({ old, new in\n        old.matches(new) && old.client == new.client && old.offset == new.offset\n          && (new.row.drag_over == 0 || old.sentOver)\n      })\n    {\n      return\n    }\n    for old in listeners where !next.contains(where: old.matches) {\n      guard transition == turn else { return }\n      listeners.removeAll(where: old.matches)\n      if old.row.drag_leave != 0 { send(old, .localleave) }\n    }\n    // Keep processed ancestors at the end, even if a newly eligible\n    // receiver now surrounds a child that already heard enter.\n    for (ancestors, visit) in next.reversed().enumerated() {\n      guard transition == turn else { return }\n      let previous = listeners.firstIndex(where: visit.matches)\n      let old = previous.map { listeners.remove(at: $0) }\n      let index = listeners.count - ancestors\n      listeners.insert(visit, at: index)\n      if old == nil && visit.row.drag_enter != 0 { send(visit, .localenter) }\n      guard transition == turn else { return }\n      guard visit.row.drag_over != 0 else { continue }\n      // A nested proposal during enter still owes the first over.\n      listeners[index].sentOver = true\n      if old?.sentOver != true || old?.client != visit.client || old?.offset != visit.offset {\n        send(visit, .localover)\n      }\n    }\n  }\n\n  func exitAfterHandoff(from owner: AnyObject) {\n    guard root === owner else { return }\n    let turn = transition\n    DispatchQueue.main.async { [weak self] in\n      guard let self, transition == turn, item?.preview === self else { return }\n      finish()\n    }\n  }\n\n  func finish() {\n    update([])\n    if listeners.isEmpty && item?.preview === self { item?.preview = nil }\n  }\n}\n\n@MainActor\nextension LocalLinkTransfer {\n  func exit(_ root: AnyObject) {\n    if (preview as? LinkPreview)?.root === root { preview?.finish() }\n  }\n\n  func propose(_ path: DropPath, on host: SessionView, root: AnyObject, scene: Snapshot) {\n    guard !ended else { return }\n    guard !path.listeners.isEmpty else {\n      exit(root)\n      return\n    }\n    let current: LinkPreview\n    if let old = preview as? LinkPreview, old.owns(host, scene) {\n      current = old\n    } else {\n      preview?.finish()\n      guard !ended, preview == nil else { return }\n      current = LinkPreview(host, self, scene)\n      preview = current\n    }\n    current.root = root\n    current.update(path.listeners)\n  }\n\n  func commit(_ path: DropPath, on host: SessionView, scene: Snapshot) -> Bool {\n    guard !ended else { return false }\n    let current = end() as? LinkPreview\n    defer { current?.finish() }\n    guard let visit = path.receiver else { return false }\n    let wire = dropValue(client: visit.client, offset: visit.offset)\n    let previewed =\n      current?.owns(host, scene) == true\n      && current?.listeners.contains(where: visit.matches) == true\n    let kind: SceneNativeEvent = previewed ? .localdroppreviewed : .localdrop\n    guard host.postLocalDrag(visit.row.node, kind, wire, scene) else { return false }\n    // Once queued, the engine decides whether the receiver gets drop or leave.\n    if previewed, let current {\n      current.listeners.removeAll(where: visit.matches)\n    }\n    return true\n  }\n}\n")
+		at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\n@MainActor\nfunc bindLinkDestination(_ host: SessionView, _ view: UIView) {\n  view.addInteraction(UIDropInteraction(delegate: host))\n}\n\n#if APPEARANCE\n  // A drop uses the frontmost hit. Only a touch can give a control\n  // behind a scroll surface first refusal over a pan.\n  func resolvingLocalDrop(_ view: UIView) -> Bool {\n    LocalLinkTransfer.hitOwner.get() != nil\n  }\n\n  // nil keeps ordinary hit testing. A clipped receiver must let the window\n  // continue to the sibling visible through its mask.\n  func localDropHit(_ view: UIView, clipped: Bool) -> Bool? {\n    guard resolvingLocalDrop(view) else { return nil }\n    if clipped { return false }\n    guard let box = view as? SceneBox, let host = box.host,\n      LocalLinkTransfer.takesHit(host, UInt32(clamping: box.tag))\n    else { return nil }\n    #if VISUAL_STYLE\n      return cssCanReceive(box)\n    #else\n      return true\n    #endif\n  }\n#endif\n\nextension SessionView: UIDropInteractionDelegate {\n  private func localItem(_ session: UIDropSession) -> LocalLinkTransfer? {\n    guard session.localDragSession != nil, session.items.count == 1 else { return nil }\n    guard let item = session.items.first?.localObject as? LocalLinkTransfer, !item.ended else {\n      return nil\n    }\n    return item\n  }\n\n  func dropInteraction(_ interaction: UIDropInteraction, canHandle session: UIDropSession) -> Bool {\n    localItem(session) != nil\n  }\n\n  private func localPath(\n    _ interaction: UIDropInteraction, _ session: UIDropSession, _ item: LocalLinkTransfer,\n    _ scene: Snapshot\n  ) -> DropPath {\n    var path = DropPath()\n    guard let root = interaction.view, let window = root.window else { return path }\n    let point = session.location(in: window)\n    let client = convert(point, from: window)\n    var hit = LocalLinkTransfer.hitOwner.withValue(ObjectIdentifier(self)) {\n      window.hitTest(point, with: nil)\n    }\n    guard hit?.isDescendant(of: root) == true else { return path }\n    while let view = hit {\n      if view is UITextField || view is UITextView { return DropPath() }\n      let id = UInt32(clamping: view.tag)\n      if views[id] === view, scene.row(id, .droptarget) as ExactSceneDropTarget? != nil {\n        let local = view.convert(point, from: window)\n        let offset = CGPoint(x: local.x - view.bounds.minX, y: local.y - view.bounds.minY)\n        path.include(\n          id, scene, item, client: client, offset: offset, inside: view.bounds.contains(local))\n      }\n      if view === root { break }\n      hit = view.superview\n    }\n    return path\n  }\n\n  func dropInteraction(_ interaction: UIDropInteraction, sessionDidUpdate session: UIDropSession)\n    -> UIDropProposal\n  {\n    guard let item = localItem(session), let scene = snapshot else {\n      localItem(session)?.exit(interaction)\n      return UIDropProposal(operation: .forbidden)\n    }\n    let path = localPath(interaction, session, item, scene)\n    item.propose(path, on: self, root: interaction, scene: scene)\n    return UIDropProposal(operation: path.receiver == nil ? .forbidden : .copy)\n  }\n\n  func dropInteraction(_ interaction: UIDropInteraction, sessionDidExit session: UIDropSession) {\n    localItem(session)?.exit(interaction)\n  }\n\n  func dropInteraction(_ interaction: UIDropInteraction, sessionDidEnd session: UIDropSession) {\n    localItem(session)?.exit(interaction)\n  }\n\n  func dropInteraction(_ interaction: UIDropInteraction, performDrop session: UIDropSession) {\n    guard let item = localItem(session), let scene = snapshot else { return }\n    _ = item.commit(localPath(interaction, session, item, scene), on: self, scene: scene)\n  }\n\n  func postLocalDrag(_ id: UInt32, _ kind: SceneNativeEvent, _ wire: String, _ scene: Snapshot)\n    -> Bool\n  {\n    guard let target = scene.nativeTarget(id) else { return false }\n    return nativeInput(target, kind, value: wire)\n  }\n}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func bindLinkDestination(_ host: SessionView, _ view: UIView) {}\n")
+	if h.hrefs!=0 and h.spring_links!=0:
+		at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\n@MainActor\nfinal class SpringLink: NSObject, UISpringLoadedInteractionBehavior {\n  weak var host: SessionView?\n  let id: UInt32\n  let generation: UInt32\n  let destination: String\n\n  init(_ host: SessionView, _ node: ExactSceneNode, _ destination: String) {\n    self.host = host\n    id = node.node\n    generation = node.generation\n    self.destination = destination\n  }\n\n  func target(_ interaction: UISpringLoadedInteraction, at point: CGPoint) -> UIControl? {\n    guard let host, let scene = host.snapshot,\n      let row: ExactSceneHref = scene.row(id, .href), row.springload != 0, row.external == 0,\n      scene.hrefValue(id).utf8.elementsEqual(destination.utf8)\n    else { return nil }\n    return host.linkAtPoint(interaction.view, point, id, generation)\n  }\n\n  func shouldAllow(\n    _ interaction: UISpringLoadedInteraction, with context: UISpringLoadedInteractionContext\n  ) -> Bool {\n    guard let window = interaction.view?.window else { return false }\n    return target(interaction, at: context.location(in: window)) != nil\n  }\n\n  func activate(_ interaction: UISpringLoadedInteraction, at point: CGPoint) {\n    guard target(interaction, at: point) != nil else { return }\n    _ = host?.followHref(id)\n  }\n}\n\n@MainActor\nfunc bindSpringLink(_ host: SessionView, _ view: UIView, _ node: ExactSceneNode?) {\n  guard view is UIControl else { return }\n  let existing = view.interactions.lazy.compactMap { $0 as? UISpringLoadedInteraction }\n    .first { $0.interactionBehavior is SpringLink }\n  guard let node, let scene = host.snapshot,\n    let row: ExactSceneHref = scene.row(node.node, .href), row.springload != 0, row.external == 0\n  else {\n    if let existing { view.removeInteraction(existing) }\n    return\n  }\n  let destination = scene.hrefValue(node.node)\n  if let existing, let binding = existing.interactionBehavior as? SpringLink {\n    if binding.id == node.node && binding.generation == node.generation\n      && binding.destination.utf8.elementsEqual(destination.utf8) && binding.host === host\n    {\n      return\n    }\n    view.removeInteraction(existing)\n  }\n  let binding = SpringLink(host, node, destination)\n  let interaction = UISpringLoadedInteraction(interactionBehavior: binding, interactionEffect: nil)\n  {\n    interaction, context in\n    guard let window = interaction.view?.window else { return }\n    binding.activate(interaction, at: context.location(in: window))\n  }\n  view.addInteraction(interaction)\n}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func bindSpringLink(_ host: SessionView, _ view: UIView, _ node: ExactSceneNode?) {}\n")
+	if h.header_search==0 or p.search_detail==0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor @inline(__always) func bindSearchPanes(_ host: SessionView, _ scene: Snapshot, _ geometry: inout [UInt32]) {}\n@MainActor @inline(__always) func resultParent(_ host: SessionView, _ id: UInt32) -> UIView? { nil }\n@MainActor @inline(__always) func replacedSearchRoot(_ host: SessionView, _ scene: Snapshot) -> Bool { false }\n@MainActor @inline(__always) func layoutSearchPanes(_ host: SessionView) {}\n@MainActor @inline(__always) func reportSearchKeyboards(_ host: SessionView) {}\n@MainActor @inline(__always) func revealSearchResults(_ host: SessionView, _ bar: UISearchBar) {}\n@MainActor @inline(__always) func searchSidebar(_ host: SessionView, _ outlet: UInt32, _ frame: CGRect) -> CGRect { frame }\n")
+	let owner=p.enabled!=0
+	if owner and h.window_host!=0 and p.routed!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func usesOwnerViewport(_ view: SessionView) -> Bool { true }\n")
+	if p.regions!=0 and h.window_host!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func usesOwnerRegions(_ view: SessionView) -> Bool { true }\n")
+	if p.owner_keyboard!=0 and h.window_host!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func usesOwnerKeyboard(_ view: SessionView) -> Bool { true }\n@MainActor func refreshOwnerKeyboards(_ view: SessionView) {\n  reportSearchKeyboards(view)\n  for controller in view.controllers.values {\n    if let content = controller.viewIfLoaded as? SceneContent, content.window != nil {\n      view.scheduleOwnerReport(content)\n    }\n  }\n}\n")
+	if p.keep_height!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func keepsViewportHeight(_ view: SessionView) -> Bool { true }\n")
+	if h.snap!=0:
+		at_swift_put(edit dst:, edit n:, s: b"// A snap area can move between scroll views without changing its node.\n// Keep the last owner so a removal or move touches only its previous group.\nstruct SnapAreas {\n  private var owner: [UInt32: UInt32] = [:]\n  private var groups: [UInt32: [UInt32: ExactSceneSnapArea]] = [:]\n\n  private mutating func remove(_ node: UInt32) {\n    guard let id = owner.removeValue(forKey: node) else { return }\n    groups[id]?.removeValue(forKey: node)\n    if groups[id]?.isEmpty == true { groups.removeValue(forKey: id) }\n  }\n\n  mutating func apply(_ revision: Revision) {\n    if revision.header.whole != 0 {\n      self = Self()\n    } else if !owner.isEmpty {\n      for removal in revision.removals\n      where removal.table == SceneTable.snaparea.rawValue\n        || removal.table == SceneTable.node.rawValue\n      {\n        remove(UInt32(truncatingIfNeeded: removal.key))\n      }\n    }\n    for area in revision.snapareas {\n      if owner[area.node] != area.owner {\n        remove(area.node)\n        owner[area.node] = area.owner\n      }\n      groups[area.owner, default: [:]][area.node] = area\n    }\n  }\n\n  // Visible edges and proposed position use the same coordinates as the host range.\n  // The host supplies all three together when scrolling settles.\n  func target(\n    _ id: UInt32, _ port: ExactSceneSnapPort, _ proposed: CGPoint,\n    range: CGRect, visible: CGRect\n  ) -> CGPoint {\n    guard let areas = groups[id] else { return proposed }\n    func axis(_ vertical: Bool, _ projected: CGFloat) -> CGFloat {\n      let bit: UInt32 = vertical ? 2 : 1\n      let leading = CGFloat(vertical ? port.padding_top : port.padding_left)\n      let trailing = CGFloat(vertical ? port.padding_bottom : port.padding_right)\n      let length = (vertical ? visible.height : visible.width) - leading - trailing\n      guard port.axes & bit != 0, length > 0 else { return projected }\n      let edge = (vertical ? visible.minY : visible.minX) + leading\n      let low = vertical ? range.minY : range.minX\n      let high = vertical ? range.maxY : range.maxX\n      var nearest = projected\n      var distance = CGFloat.infinity\n      for area in areas.values {\n        let align = vertical ? area.y_align : area.x_align\n        guard align != 0 else { continue }\n        let start = CGFloat(vertical ? area.y : area.x) - edge\n        let excess = CGFloat(vertical ? area.height : area.width) - length\n        let target: CGFloat\n        if excess > 0 {\n          // Any position showing only this oversized area is a valid stop.\n          target = max(start, min(start + excess, projected))\n        } else {\n          switch align {\n          case 1: target = start\n          case 2: target = start + excess\n          case 3: target = start + excess / 2\n          default: continue\n          }\n        }\n        let candidate = max(low, min(high, target))\n        let delta = abs(candidate - projected)\n        if delta < distance || (delta == distance && candidate < nearest) {\n          nearest = candidate\n          distance = delta\n          if distance == 0 { break }\n        }\n      }\n      return port.mandatory != 0 || distance <= length / 3 ? nearest : projected\n    }\n    return CGPoint(x: axis(false, proposed.x), y: axis(true, proposed.y))\n  }\n}\n")
+	let credit=(h.gestures!=0 and p.reorder_credit!=0) or (h.snap!=0 and p.scroll_credit!=0) or (p.element_scroll!=0 and (p.inset_padding!=0 or p.scroll_credit!=0))
+	if credit and h.scroll!=0 and h.viewport!=0:
+		at_swift_put(edit dst:, edit n:, s: b"struct ReorderClearance: Equatable { let edges: UIEdgeInsets }\n@MainActor func reorderCredit(_ view: SessionView, _ id: UInt32) -> UIEdgeInsets {\n  view.scrollInsets.applied[id]?.reorder.edges ?? .zero\n}\n")
+	else:
+		if h.scroll!=0 and h.viewport!=0:
+			at_swift_put(edit dst:, edit n:, s: b"struct ReorderClearance: Equatable { @inline(__always) init(edges: UIEdgeInsets) {} }\n")
+		if h.gestures!=0 or p.element_scroll!=0 or h.snap!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func reorderCredit(_ view: SessionView, _ id: UInt32) -> UIEdgeInsets { .zero }\n")
+	if p.inset_padding!=0 and h.scroll!=0 and h.viewport!=0:
+		if not owner:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor func refreshScrollTerms(_ view: SessionView) {\n  view.applyScrollInsets(cover: view.viewportCover, barChanges: [])\n}\n")
+		if p.dynamic_inset_padding!=0:
+			at_swift_put(edit dst:, edit n:, s: b"@MainActor func refreshUnpublishedPadding(_ view: SessionView) {\n  view.applyScrollInsets(cover: view.viewportCover, barChanges: [])\n}\n")
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func usesScrollPadding(_ view: SessionView) -> Bool { true }\n@MainActor func scrollPaddingHook(_ view: SessionView, _ revision: UInt64, _ node: UInt32) -> ExactScrollClearance? {\n  guard let session = view.session else { return nil }\n  var insets = ExactScrollClearance()\n  return exact_session_scroll_clearance(session, revision, node, &insets) ? insets : nil\n}\n")
+	if owner and h.scroll!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func usesScrollTerms(_ view: SessionView) -> Bool { true }\n@MainActor func refreshScrollTerms(_ view: SessionView, within owner: UIView? = nil) {\n  view.applyReportedInsets(within: owner)\n}\n@MainActor func scrollTermsHook(_ view: SessionView, _ revision: UInt64, _ node: UInt32) -> ExactScrollTerms? {\n  guard let session = view.session else { return nil }\n  var terms = ExactScrollTerms()\n  return exact_session_scroll_terms(session, revision, node, &terms) ? terms : nil\n}\n")
+	if h.window_host==0 or (h.modal_sheets==0 and not owner): return true
+	at_swift_put(edit dst:, edit n:, s: b"@MainActor func sceneContentDidLayoutHook(_ view: SessionView, _ content: UIView) {\n  guard let c = content as? SceneContent else { return }\n")
+	if h.modal_sheets!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  view.sceneContentDidLayout(c)\n")
+	if owner:
+		at_swift_put(edit dst:, edit n:, s: b"  view.scheduleOwnerReport(c)\n")
+	at_swift_put(edit dst:, edit n:, s: b"}\n")
+	if h.modal_sheets!=0:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func scheduleModalBoundsSyncHook(_ view: SessionView) { view.scheduleModalBoundsSync() }\n")
+	let reset=n
+	if h.appearance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"import UIKit\n\n// UIKit adds the bottom safe area to the custom detent. Continue a solid\n// sheet surface through this band without changing the measured height.\n@MainActor\nfunc applyFitSheetGround(_ content: UIView, _ frame: CGRect, _ layer: CALayer?) {\n  var ground: UIColor = .systemBackground\n  if frame.minX == 0, frame.minY == 0, frame.width >= content.bounds.width,\n    let layer, !layer.isHidden, layer.opacity == 1, layer.mask == nil, layer.cornerRadius == 0,\n    let fill = layer.backgroundColor, fill.alpha == 1\n  {\n    ground = UIColor(cgColor: fill)\n  }\n  if content.backgroundColor != ground { content.backgroundColor = ground }\n}\n")
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func paintFitSheet(_ host: SessionView, _ id: UInt32) {\n  guard !host.modals.navigation.isEmpty, let entry = host.entryByNode[id],\n    entry.modal_group != 0, (")
+		at_swift_put(edit dst:, edit n:, s: b"[")
+		let paint=at_swift_detents(data: routes, fitting: true, edit dst:, edit n:)
+		if paint<0: return false
+		at_swift_put(edit dst:, edit n:, s: b"]")
+		at_swift_put(edit dst:, edit n:, s: b" as [UInt32]).contains(entry.route),\n    let content = host.controllers[entry.visit]?.viewIfLoaded,\n    let frame = host.snapshot?.node(id)?.frame\n  else { return }\n  applyFitSheetGround(content, frame, host.layers[id] ?? host.views[id]?.layer)\n}\n")
+	at_swift_put(edit dst:, edit n:, s: b"@MainActor func refreshFitDetents(_ view: SessionView, _ geometry: [UInt32]) {\n  guard !view.modals.navigation.isEmpty else { return }\n  for id in geometry {\n    guard let entry = view.entryByNode[id], entry.modal_group != 0,\n      (")
+	at_swift_put(edit dst:, edit n:, s: b"[")
+	let fit=at_swift_detents(data: routes, fitting: true, edit dst:, edit n:)
+	if fit<0: return false
+	if fit==0: n=reset
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"]")
+		at_swift_put(edit dst:, edit n:, s: b" as [UInt32]).contains(entry.route),\n      let nav = view.modals.navigation[entry.modal_group],\n      !nav.isBeingDismissed else { continue }\n    nav.sheetPresentationController?.invalidateDetents()\n  }\n}\n")
+	if owner:
+		at_swift_put(edit dst:, edit n:, s: b"@MainActor func acceptsOwner(_ view: SessionView, _ route: UInt32) -> Bool { route != 0 }\n")
+	return true
+
+// Stage four independent fragments in one private loan. A retry does
+// not allocate, issue an effect, or append to a published result.
+fn at_swift_render(flags: Slice[u8], mode: u32, splits: Slice[u32], routes, auth, surface, contacts: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not at_swift_valid(flags): return -4294967296
+	let h=at_swift_read(flags)
+	let p=at_swift_policy(flags)
+	var n: u64=0
+	if not at_swift_session_window(h:, splits:, routes:, edit dst: scratch, edit n:): return -4294967296
+	let view=n
+	at_swift_view_window(h:, edit dst: scratch, edit n:)
+	let owner=n
+	if not at_swift_owner_window(h:, p:, routes:, edit dst: scratch, edit n:): return -4294967296
+	let app=n
+	at_swift_app_window(h:, edit dst: scratch, edit n:)
+	if n>as_u64(scratch.len): return -as_i64(n)
+	let s=scratch.take(as_u32(view))
+	let v=scratch.take(as_u32(owner)).tail(as_u32(view))
+	let o=scratch.take(as_u32(app)).tail(as_u32(owner))
+	if mode==2: return at_emit_image_loader_hooks(session: s, viewport: v, owner: o, edit dst:)
+	if mode>=3: return at_emit_row_raster_list_links(row_raster: mode==4, session: s, viewport: v, owner: o, edit dst:)
+	return at_swift_hooks_emit(flags:, host_only: mode==1, session: s, viewport: v, owner: o, app: scratch.take(as_u32(n)).tail(as_u32(app)), auth:, surface:, contacts:, edit dst:)
+
+// Mode 0 emits the full extension. 1 selects only host hooks. Modes
+// 2 through 4 are the image, plain-list and raster-list fixtures.
+@export_abi
+pub fn at_swift_job(flags: Slice[u8], mode: u32, splits: Slice[u32], routes, auth, surface, contacts: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>4: return -4294967296
+	if mode<2: return at_swift_render(flags:, mode:, splits:, routes:, auth:, surface:, contacts:, edit scratch:, edit dst:)
+	var defaults: FixedArray[u8,121]=fixed_new()
+	if mode==2: defaults[18]=1
+	else:
+		defaults[46]=1
+		defaults[49]=1
+		if mode==4: defaults[47]=1
+	return at_swift_render(flags: defaults.as_slice(), mode:, splits:, routes: b"", auth: b"", surface: b"", contacts: b"", edit scratch:, edit dst:)
+// Convert the plan columns to the public route tables. The returned
+// stream starts with seven flags, then the split count and quadruples,
+// then nonempty detent rows. Row ids are one-based.
+fn at_swift_u32(value: u32, edit dst: Slice[u8], edit n: u64) -> unit:
+	facets fuel
+	if n+4<=as_u64(dst.len):
+		for i in 0..<4: dst[as_u32(n)+i]=as_u8(value>>(8*i))
+	n+=4
+
+fn at_swift_words(raw: Slice[u8], route: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	var pos: u32=0
+	var start=raw.len
+	var end: u32=0
+	while pos<raw.len:
+		let ch=base_scalar(s: raw, at: pos)
+		if as_u32(ch)==0xffffffff: return false
+		if not base_whitespace(as_u32(ch)):
+			if start==raw.len: start=pos
+			end=as_u32(ch>>32)
+		pos=as_u32(ch>>32)
+	if start>=end: return true
+	let marker=n
+	at_swift_u32(value: route, edit dst:, edit n:)
+	at_swift_u32(value: 0, edit dst:, edit n:)
+	var count: u32=0
+	var first=start
+	for i in start..<end:
+		let c=raw[i]
+		if c==44 or c==32 or c==9 or c==10 or c==12 or c==13:
+			if first<i:
+				at_swift_arg(edit dst:, edit n:, s: raw.take(i).tail(first))
+				count+=1
+			first=i+1
+	if first<end:
+		at_swift_arg(edit dst:, edit n:, s: raw.take(end).tail(first))
+		count+=1
+	if count==0: n=marker
+	else:
+		var header=marker+4
+		at_swift_u32(value: count, edit dst:, edit n: header)
+	return true
+
+fn at_swift_read_span(data: Slice[u8], pos: u32, edit span: AtSpan) -> bool:
+	requires pos<=data.len
+	if data.len-pos<4: return false
+	let size=data.read_u32_le(pos)
+	if size>data.len-pos-4: return false
+	span.start=pos+4
+	span.length=size
+	return true
+
+@export_abi
+pub fn at_swift_plan(resident, navigation, abi, styled, development, dynamic_core: bool, events, presentations: Slice[u8], splits: Slice[u32], words: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if splits.len%4!=0: return -4294967296
+	let keyboard=at_selection_keyboard_geometry(events:)
+	let flags=at_swift_configure_window_hosts(resident:, navigation:, in_app_abi: abi, styled:, development:, dynamic_core:, keyboard:, split_count: splits.len/4, presentations:, edit dst:)
+	if flags<0: return flags
+	var n: u64=7
+	at_swift_u32(value: splits.len/4, edit dst:, edit n:)
+	for i in 0..<splits.len:
+		if i%4==0:
+			// Bit 1 requests the host profile's native overflow effect.
+			if splits[i]==0xffffffff: dst[6]=dst[6]|2
+			at_swift_u32(value: splits[i]+%1, edit dst:, edit n:)
+		else: at_swift_u32(value: splits[i], edit dst:, edit n:)
+	var pos: u32=0
+	var span=AtSpan(start: 0, length: 0)
+	for i in 0..<presentations.len:
+		if not at_swift_read_span(data: words, pos:, edit span:): return -4294967296
+		pos=span.start+span.length
+		if not at_swift_words(raw: words.take(pos).tail(span.start), route: i+1, edit dst:, edit n:): return -4294967296
+	if pos!=words.len: return -4294967296
+	return at_swift_finish(n:, capacity: dst.len)
+
