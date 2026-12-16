@@ -2,6 +2,18 @@
 
 ## For the lead
 
+The shared Code tables and active decoder now drive the row gate
+sequence and the handler, timer and mutation refresh checks. Direct
+action reads use plan_code_iter. The recursive walk would also follow
+LoadDerive and resource bodies, which viewport_refresh_action never
+does. The plan view lacks timer action IDs, mutation then IDs, explicit
+refresh IDs and platform source flags. We lend those columns separately.
+For viewport_rows.rs the missing interfaces are the expression owner's
+printer for a packed gate span in the live Plan, the baked resource
+value printer and a specialization operation on that same mutable Plan
+returning the caller's generic result. A code walk supplies none of
+those operations.
+
 No shared type change requested. WebViewport can retain the field mask and
 indices into the publication owner's row and sheet tables. The group's
 order file is authoritative. Import WebSpan from types.lsrk, keep one copy

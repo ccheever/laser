@@ -45,6 +45,8 @@ def install(work,root,capture):
         for name,module in [('common',common),('inputs',inputs),('time',wall)]:
             write('src/vp/'+name+'.rs',module)
         bridge+='\nmod inputs; mod common; pub mod time;\n'
+    shared=Path('../shared/adapter/plan_view.rs').resolve()
+    bridge+=f'\n#[path = r"{shared}"] pub mod plan_view;\n'
     write('src/vp.rs',bridge)
     write('src/lib.rs',src('lib.rs')+'\nmod vp;\n')
     build=(original/'build.rs').read_text().replace('fn main() {','''fn main() {
@@ -119,6 +121,10 @@ def install(work,root,capture):
         code=code.replace('use exact_plan_analysis::viewport_reads::Reads;', 'use crate::vp::Reads;')
         a=code.index('pub(crate) fn preserve_viewport_rows')
         code=code[:a]+read('restore.rs')+read('platforms.rs')+code[code.index('const PLATFORM_RUNTIME:',a):]
+    else:
+        code=swapped(code,'gated_viewport',True)
+        shared=read('platforms.rs')
+        code+=shared[:shared.index('fn shared_viewport')]+shared[shared.index('fn gated_viewport'):shared.index('fn declaration_reads')].replace('// CHECK_GATES','assert_eq!(result!=0,reference_gated_viewport(plan));')
     rows=glue('rows')
     if not capture: rows=rows.replace('crate::wall_time::','crate::vp::time::')
     write('src/viewport_rows.rs',code+'\n'+rows)

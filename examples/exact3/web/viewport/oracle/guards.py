@@ -47,7 +47,7 @@ def comparisons(work,tree,artifacts):
     code+=fragment('resource.rs','pub(crate) fn quote(')+'\n'
     code+=fragment('viewport_topology.rs','pub(super) fn viewport_comparison(')+'\n}\n'
     rs=work/'comparisons.rs'
-    rs.write_text(code+Path('oracle/comparisons.rs').read_text())
+    rs.write_text(code+Path('oracle/comparisons.rs').read_text()+Path('oracle/seams.rs').read_text())
     libraries={}
     paths=set()
     for msg in map(json.loads,artifacts.splitlines()):
@@ -61,13 +61,19 @@ def comparisons(work,tree,artifacts):
     for path in sorted(paths): args+=['-L','dependency='+str(path)]
     subprocess.run(args,check=True)
     out=subprocess.check_output([work/'comparisons'],text=True).rstrip('\n').split('\n')
-    total,refused,invalid=map(int,out.pop().split())
+    total,refused,invalid,gated=map(int,out.pop().split())
     assert total>=1000000 and 0<refused<total and 0<invalid<total
+    skips=['gate','arguments']
+    for skip in skips:
+        proc=subprocess.run([work/'comparisons',skip],text=True,capture_output=True)
+        assert proc.returncode!=0 and skip+' case ' in proc.stderr,proc.stderr[-400:]
+    assert 0<gated<total
     commands=[shlex.join(map(str,args)),str(work/'comparisons')]
+    commands.extend(str(work/'comparisons')+' '+skip for skip in skips)
     # Use a stable work token even if the stock target is elsewhere.
     commands=[c.replace(str(tree.parent.parent),'$VP_STOCK_TARGET').replace(str(work),'$TMPDIR') for c in commands]
     return list(map(json.loads,out)),dict(cases=total,refused=refused,scalar_cases=total,
-        invalid_scalars=invalid,seed=1879,commands=commands)
+        invalid_scalars=invalid,actions=total,gated=gated,arguments=total,skips_refused=skips,seed=1879,commands=commands)
 
 def check(work,tree,artifacts,save=False):
     guards=list(publish(work,tree))

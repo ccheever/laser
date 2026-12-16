@@ -1,0 +1,65 @@
+pub fn test_web_viewport_actions() -> bool:
+	facets fuel
+	var handlers: FixedArray[u32,4]=fixed_new()
+	var actions: FixedArray[u32,10]=fixed_new()
+	var resources: FixedArray[u32,14]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	let flags=b"\x00\x01"
+	let data=b"\xff\x2a\x01\x00\x00\x00\xff"
+	actions[4]=1
+	actions[8]=1
+	actions[9]=6
+	ids[0]=web_view_none()
+	ids[1]=1
+	if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().take(0),mutations: ids.as_slice().take(1),refreshes: ids.as_slice().take(0))!=0: return false
+	for i in 0..<4:
+		if i==3: handlers[1]=1
+		var timer: u32=0
+		var mutation: u32=1
+		var refresh: u32=0
+		if i==0: timer=1
+		if i==1: mutation=2
+		if i==2: refresh=1
+		if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().tail(1).take(timer),mutations: ids.as_slice().take(mutation),refreshes: ids.as_slice().tail(1).take(refresh))!=1: return false
+	handlers[1]=0
+	resources[11]=1
+	if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().take(0),mutations: ids.as_slice().take(0),refreshes: ids.as_slice().take(0))!=1: return false
+	actions[9]=5
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: flags)!=1: return false
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: b"\x01\x00")!=0: return false
+	actions[9]=4
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: flags)!=0: return false
+	return true
+
+pub fn test_web_viewport_action_limits() -> bool:
+	facets fuel
+	var actions: FixedArray[u32,5]=fixed_new()
+	var resources: FixedArray[u32,7]=fixed_new()
+	let data=b"\x2a\x01\x00\x00\x00"
+	actions[4]=1
+	if web_viewport_action(data: b"\x24",actions: actions.as_slice(),id: 0,platforms: b"\x01")!=0: return false
+	actions[4]=5
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=-3: return false
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: b"\x01")!=-3: return false
+	actions[3]=4294967295
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=-3: return false
+	actions[3]=1
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=-3: return false
+	for i in 0..<4:
+		var nr: u32=7
+		var nh: u32=0
+		var na: u32=5
+		var ni: u32=0
+		if i==0: nr=6
+		if i==1: nh=1
+		if i==2: na=4
+		if i==3: ni=1
+		if web_viewport_gated_view(data:,platforms: b"\x01",resources: resources.as_slice().take(nr),handlers: actions.as_slice().take(nh),actions: actions.as_slice().take(na),timers: actions.as_slice().take(0),mutations: actions.as_slice().take(0),refreshes: actions.as_slice().tail(3).take(ni))!=-3: return false
+	var args: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	args[1]=4294967301
+	args[2]=17
+	if web_viewport_gate_codes(start: 1,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=args[1] or dst[1]!=17: return false
+	if web_viewport_gate_codes(start: 1,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
+	return web_viewport_gate_codes(start: 4294967295,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice())==-3
