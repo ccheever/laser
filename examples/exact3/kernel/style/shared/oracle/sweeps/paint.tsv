@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/paint.lsrk	9	1	or	and	refused	10	if span.count==0 or query[span.first]==35: return ks_theme_failure(status: 4,entry: SC_NONE,size: query.len)
+shared/linked/paint.lsrk	20	1	!=	==	refused	8	if tag!=3 and tag!=4 and tag!=6: return ks_theme_failure(status: 4,entry: SC_NONE,size: text.len)
+shared/linked/paint.lsrk	84	1	replacement.tag!=7	false	refused	9	if replacement.tag!=7: c=replacement
+shared/linked/paint.lsrk	85	1	==	!=	refused	5	if c.tag==2: return ks_paint_pair(id: as_u32(c.bits),neutral:)
+shared/linked/paint.lsrk	86	1	==	!=	refused	7	if c.tag==3 or c.tag==4:
+shared/linked/paint.lsrk	86	1	==	!=	refused	7	if c.tag==3 or c.tag==4:
+shared/linked/paint.lsrk	96	1	>	>=	refused	9	if c.tag>1: return zero
+shared/linked/paint.lsrk	104	1	id!=accent and ks_paint_tint(id) and theme.tag!=7	true	refused	9	if id!=accent and ks_paint_tint(id) and theme.tag!=7: key=accent
+shared/linked/paint.lsrk	109	1	==	!=	refused	7	if key==accent: return none
+shared/linked/paint.lsrk	109	1	key==accent	false	refused	12	if key==accent: return none
+shared/linked/paint.lsrk	110	1	or	and	refused	7	if theme.tag!=7 and (theme.tag!=2 or not ks_paint_tint(as_u32(theme.bits))): return theme
+shared/linked/paint.lsrk	124	1	scoped and row!=0 and ks_role_web(row)	true	refused	5	if scoped and row!=0 and ks_role_web(row):
+shared/linked/paint.lsrk	124	1	scoped and row!=0 and ks_role_web(row)	false	refused	7	if scoped and row!=0 and ks_role_web(row):
+shared/linked/paint.lsrk	129	1	next.tag!=7	false	refused	7	if next.tag!=7:
+shared/linked/paint.lsrk	132	1	or	and	refused	8	if c.tag==2 or c.tag==3:
+shared/linked/paint.lsrk	134	1	i<rows.len	true	refused	6	if i<rows.len:
+shared/linked/paint.lsrk	135	1	and	or	refused	8	if dark and (rows[i].flags&2)!=0: return rows[i].dark
+shared/linked/paint.lsrk	135	1	dark and (rows[i].flags&2)!=0	true	refused	8	if dark and (rows[i].flags&2)!=0: return rows[i].dark
+shared/linked/paint.lsrk	135	1	dark and (rows[i].flags&2)!=0	false	refused	7	if dark and (rows[i].flags&2)!=0: return rows[i].dark
+shared/linked/paint.lsrk	138	1	dark and fallback.tag==1	true	refused	6	if dark and fallback.tag==1: return as_u32(fallback.bits>>32)
+shared/linked/paint.lsrk	150	1	==	!=	refused	7	if v.tag==0: return ks_role_hex(v: as_u32(v.bits),pos:,edit dst:)
+shared/linked/paint.lsrk	150	1	v.tag==0	true	refused	7	if v.tag==0: return ks_role_hex(v: as_u32(v.bits),pos:,edit dst:)
+shared/linked/paint.lsrk	157	1	v.tag==5	false	refused	8	if v.tag==5:
+shared/linked/paint.lsrk	157	1	v.tag==5	true	refused	7	if v.tag==5:
+shared/linked/paint.lsrk	163	1	a<1.0	true	refused	8	if a<1.0:
+shared/linked/paint.lsrk	163	1	<	<=	refused	10	if a<1.0:
+shared/linked/paint.lsrk	170	1	or	and	refused	8	if v.tag==0 or v.tag==1 or v.tag==5: return ks_paint_literal(v:,pos:,edit dst:)
+shared/linked/paint.lsrk	170	1	==	!=	refused	10	if v.tag==0 or v.tag==1 or v.tag==5: return ks_paint_literal(v:,pos:,edit dst:)
+shared/linked/paint.lsrk	172	1	at==rows.len	false	refused	7	if at==rows.len: return num_bytes(edit dst:,pos:,s: b"transparent")
+shared/linked/paint.lsrk	176	1	and	or	refused	8	if v.tag==3 and not wire:
+shared/linked/paint.lsrk	176	1	==	!=	refused	8	if v.tag==3 and not wire:
+shared/linked/paint.lsrk	177	1	==	!=	refused	7	if (r.flags&4)==0: return ks_paint_literal(v: r.value,pos:,edit dst:)
+shared/linked/paint.lsrk	180	1	not	(removed)	refused	7	if not ks_theme_span(pool:,at: start,n: length): return num_bytes(edit dst:,pos:,s: b"transparent")
+shared/linked/paint.lsrk	197	1	==	!=	refused	6	if row==0: break
+shared/linked/paint.lsrk	200	1	and	or	refused	6	let accent=not wire and ks_role_web(row)
+shared/linked/paint.lsrk	201	1	not accent and not ks_paint_tint(id)	true	refused	8	if not accent and not ks_paint_tint(id):
+shared/linked/paint.lsrk	203	1	==	!=	refused	6	if replacement.tag==2:
+shared/linked/paint.lsrk	203	1	replacement.tag==2	false	refused	7	if replacement.tag==2:
+shared/linked/paint.lsrk	224	1	not	(removed)	refused	8	if not wire and sc_is(p: name,s: b"AccentColorText"): return num_bytes(edit dst:,pos: p,s: b"var(--exact-accent-text, AccentColorText)")
+shared/linked/paint.lsrk	224	1	not wire and sc_is(p: name,s: b"AccentColorText")	true	refused	7	if not wire and sc_is(p: name,s: b"AccentColorText"): return num_bytes(edit dst:,pos: p,s: b"var(--exact-accent-text, AccentColorText)")

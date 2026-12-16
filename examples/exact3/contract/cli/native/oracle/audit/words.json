@@ -1,0 +1,43 @@
+{
+  "name": "audit_words",
+  "cwd": "$WORK/mutate-words",
+  "command": "kmutate words.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 240 --out $WORK/words.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 mutate.py words' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test words_test.lsrk'",
+  "exit": 1,
+  "seeded": 40,
+  "refused": 39,
+  "survivors": [
+    {
+      "file": "words.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "SURVIVED",
+      "seconds": "18",
+      "source": "if tag==0 or tag>=16: return 0"
+    }
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "fc497df78b5da41f855df40fc1e679f0fb164138f05f80e7717458021334b326",
+  "inputs": {
+    "exports.lsrk": "bbe20a326c4396fa26c21c0e91a334ed852fa54ae62c822f0aa7c57e1d5e187a",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "mutate.py": "fff74f15140688702bf1be465905092e1d2e12997e78e754a5ce893eb5c0674c",
+    "native_grammar.lsrk": "aa7713623d1d7ca0b01b8830868eb30f24759a187fe111ae7444d65f2e04ff95",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "platform.lsrk": "910f769f102fb6bffef6cca0283f93fcae9d66c41e10641be79dc1b4d1886b59",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "values.lsrk": "89482d9984b552cfa414b739583eddf0f0afab3d8b61391b2bfa7309644cbe21",
+    "values.tsv": "89ffe25c7ccba97d4e1ef50be1f11fc4a196a218872d99376027bf6237f87c56",
+    "wasm.js": "b2e97b331afd83bfbdcefd844c5fa256d4fe7d7a57c894f57db8ca571deb3d1c",
+    "words.lsrk": "b5808c6ab1cc59286556b282b731d3b00acd4e48b352759fb3511a0927d6ea08",
+    "words.tsv": "97c27884f0c786283ce2c5f6f2ee4eb93240ca63bc4e595352b78b1c85e3fc58",
+    "words_test.lsrk": "47ecfe6e3a348a18054ec091db7e39b0bd882c2c2d5183842911e6155691ecc1",
+    "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043"
+  }
+}

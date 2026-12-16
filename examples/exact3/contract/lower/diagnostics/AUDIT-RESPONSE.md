@@ -1,5 +1,11 @@
 # Independent audit response
 
+The full `./check.sh` passed on Linux x86-64 at integration base
+`aa4e82d684` with compiler `3214567e`. The [receipt](evidence.json)
+records 84 tests across four arms, 34 targeted fault rejections,
+205 lowerer tests passed with 3 ignored and 25 dependent tests passed.
+A separate warm-target integration rerun also passed.
+
 The assigned files remain at rung 3. The two production rows cover 2,375
 Rust lines. The test row replays 193 lines. The [coverage ledger](coverage.csv)
 gives the individual counts. The reviewer found no different answer from

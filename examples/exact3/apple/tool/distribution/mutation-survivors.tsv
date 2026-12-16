@@ -1,0 +1,7 @@
+file	line	count	reason
+archive.lsrk	86	1	Every depth-two value in a viable root object follows a depth-two container opening that overwrites files. Root arrays cannot set reason.
+bootstrap.lsrk	78	4	At done zero del_bootstrap reads only failed and length. The online flag and valid/domain/channel flags are read only at stages two and four. The failed flip is refused by the length test.
+writer.lsrk	42	1	The outer branch admits only bytes below 32 or quote or backslash. A short escape maps to a letter above 32. The value at this comparison can never be 32.
+arguments.lsrk	42	1	Kind zero builds a Cargo command with the explicit target. Only kinds one and two inspect simulator to choose a linker target.
+oracle/adapter/requests.lsrk	12	1	At pos 572 all three actions already refuse (row needs five words, header four and body two). Changing the upper guard from >572 to >=572 leaves every result unchanged.
+fragments.lsrk	8	2	A successful hook always contains both quotes and the surrounding Swift template. All errors are strictly negative. Neither <=0 nor <1 changes this branch.

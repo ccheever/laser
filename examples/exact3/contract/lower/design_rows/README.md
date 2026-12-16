@@ -13,9 +13,9 @@ and folded entries. No handle or edit loan crosses generations.
 | Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls, cl_rows_types, cl_rows_lexical, cl_rows_unify | Scan lends occurrences. K selects representatives and typing requests |
 | Typing, new, pushed, eq | ClTyping, cl_rows_typing_new, cl_rows_typing_pushed, cl_rows_typing_eq | Generation owns immutable scope and shape handles. Push creates a new scope |
 | Fonts, of, font_row | ClFonts, cl_rows_document, cl_rows_class, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
-| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
+| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_catalog, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
-| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
+| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_ask, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
 | inherit::dials, unsaid, unsaid_kind | cl_theme_inherit_dials, cl_theme_inherit, cl_theme_inherit_kind | Bound theme owns ordered inherited entries until the last read |
 | Lowerer::inherited_attr, without_inherited, partition_inherited | cl_theme_inherit, cl_theme_inherit_partition | Lowerer owns stable kept and optional omitted attribute IDs |
 | control_roles::Rows, of, all | ClRows layout with private ClDrBranch intervals, cl_control_roles_rows, cl_control_roles_all, cl_control_roles_needs_styles | Per-element branch storage is private. Class and own attributes borrow syntax |
@@ -66,8 +66,14 @@ The local type table assigns structural identity for grouping.
 K resolves lets against the checked scope walk. It also unifies both
 ternary arms with the algebra provider and maps mismatches to Unknown.
 Rust still supplies root names and members. The style callback uses the
-shared root dispatcher. Font callbacks use K measure and declared
-family lookups. The selected failures use the shared message arena
+shared root dispatcher. cl_rows_ask uses ClRowCheck to issue each
+font, leaf, component, token and style request, accept one reply and
+publish the row verdict and first error. cl_rows_service is now an
+internal call on this path. The adapter supplies the selected provider
+result and echoes the serial. Font callbacks look up K measures and
+reuse one ClAssetCatalog per declared snapshot per preview. K folds
+ASCII keys, retains distinct aliases and resolves the first matching
+declaration. The caller retains the face pairs and original stacks. The selected failures use the shared message arena
 and preserve the original expression span via a loan.
 
 ## Reproduce
@@ -87,7 +93,7 @@ a temporary directory and prints the evidence path.
   It checks successful returns for every entry in oracle/adapter/entries.txt
   and repeats a real witness for each entry with the binding skipped,
   with the exact scalar and output slices replayed from the successful
-  run in place of K, and with an error after a completed call. Fourteen
+  run in place of K, and with an error after a completed call. Sixteen
   entries also run with the actual K answer replaced by a refusal. Cargo uses offline
   locked resolution. All fresh reports and vectors are under
   `$CARGO_TARGET_DIR/design_rows`. An existing evidence.json in the
@@ -96,7 +102,7 @@ a temporary directory and prints the evidence path.
 * `env -u RUST_TREE -u EXACT3_BASE ./check.sh k` builds the K library,
   checks the compiler pin and verifies the linked base snapshot with no
   Rust inputs.
-* After either build, `python3 -B oracle/limits.py` runs seven native
+* After either build, `python3 -B oracle/limits.py` runs nine native
   storage stress tests against the generated static library. Keep
   CARGO_TARGET_DIR set to the build directory for this command.
 * ./check.sh sweep additionally runs kmutate on every production file.
@@ -104,6 +110,9 @@ a temporary directory and prints the evidence path.
   equivalent changes are documented in mutation-survivors.tsv.
 * ./check.sh joined invokes the parent in scratch. Assembly failure or
   the parent exit code is recorded in the scratch joined.json.
+  The scratch join uses the published collections and assets helpers
+  to include their standalone Plan writers and kernel-style module.
+  Two local params functions get private names to avoid collisions.
 * ./check.sh bench runs seven alternating optimized Rust and K batches
   of 200,000 plain places. Each pair checks the same six output words
   by checksum. The final line reports combined child peak RSS in KiB.
@@ -112,6 +121,10 @@ a temporary directory and prints the evidence path.
   before replacing the snapshot. Keep the ordinal selectors in
   oracle/seeds.py in sync.
 
+Each generated input also exercises the quiet row request loop and
+declared catalog. The reference sequence follows judge, with expansion
+and physical IDs supplied by the Rust tags module. The font lookup
+oracle uses Rust byte-slice eq_ignore_ascii_case on ordered aliases.
 The generated run compares 2,048 preview requests against the
 original fold loop, including refusal and the order of the surviving
 expressions. It also compares full diagnostics for 5,000, 10,000

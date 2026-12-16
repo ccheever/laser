@@ -1,0 +1,65 @@
+fn ta_control(g: u32) -> bool:
+	return g==TT_GCB_CR or g==TT_GCB_LF or g==TT_GCB_Control
+
+fn ta_split(prev, current, indic: u32, linker, zwj, pict, odd: bool) -> bool:
+	if prev==TA_NONE: return true
+	if prev==TT_GCB_CR and current==TT_GCB_LF: return false
+	if ta_control(prev) or ta_control(current): return true
+	if prev==TT_GCB_L and (current==TT_GCB_L or current==TT_GCB_V or current==TT_GCB_LV or current==TT_GCB_LVT): return false
+	if (prev==TT_GCB_LV or prev==TT_GCB_V) and (current==TT_GCB_V or current==TT_GCB_T): return false
+	if (prev==TT_GCB_LVT or prev==TT_GCB_T) and current==TT_GCB_T: return false
+	if current==TT_GCB_Extend or current==TT_GCB_ZWJ or current==TT_GCB_SpacingMark or prev==TT_GCB_Prepend: return false
+	if linker and indic==TT_INCB_Consonant: return false
+	if zwj and pict: return false
+	return not (prev==TT_GCB_RegionalIndicator and current==TT_GCB_RegionalIndicator and odd)
+
+// Build a direct snap map. ASCII printable characters have Other, None
+// and no pictographic flag, so the general transition resets all flags.
+fn ta_graphemes(text: Slice[u8], edit snap: Arena[u32]) -> bool:
+	facets fuel
+	var prev=TA_NONE
+	var odd=false
+	var linker=false
+	var pictographic=false
+	var zwj=false
+	var start: u32=0
+	var i: u32=0
+	while i<text.len:
+		let next=base_scalar(s: text, at: i)
+		let cp=as_u32(next)
+		if cp==TA_NONE: return false
+		let current=tt_grapheme_break_class(cp)
+		let indic=tt_indic_conjunct_break(cp)
+		let pict=tt_is_extended_pictographic(cp)
+		if ta_split(prev:, current:, indic:, linker:, zwj:, pict:, odd:): start=i
+		odd=current==TT_GCB_RegionalIndicator and not odd
+		linker=indic==TT_INCB_Linker or (indic==TT_INCB_Extend and linker)
+		zwj=pictographic and current==TT_GCB_ZWJ
+		pictographic=pict or (current==TT_GCB_Extend and pictographic)
+		prev=current
+		let end=as_u32(next>>32)
+		for j in i..<end:
+			if not snap.push(start): return false
+		i=end
+	return snap.push(text.len)
+
+fn ta_words(langs: Arena[u32], text: Slice[u8], v: Slice[u32], edit reply: Arena[u32]) -> bool:
+	facets fuel
+	if v[0]==16:
+		if not reply.push(3): return false
+		return ta_tag(names: langs, id: v[1], edit reply:)
+	if v[2]==0: return reply.push(0)
+	let provider=b"AndroidICUBreakIterator"
+	if not reply.push(4) or not reply.push(provider.len): return false
+	for i in 0..<provider.len:
+		if not reply.push(as_u32(provider[i])): return false
+	var marks: Arena[u8]=arena_new(0)
+	for i in 0..<text.len:
+		if not marks.push(0): return false
+	if not marks.push(0): return false
+	for i in 3..<v.len:
+		let index=v[i]
+		if index<=text.len and (index==text.len or (text[index]&192)!=128): marks[index]=1
+	for i in 0..<marks.len:
+		if marks[i]!=0 and not reply.push(i): return false
+	return true

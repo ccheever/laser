@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 export PYTHONDONTWRITEBYTECODE=1
+export CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_admission_wide"
 mkdir -p "$S"
@@ -19,5 +20,5 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
-if [[ ${1:-} == joined ]]; then exec python3 oracle/joined.py; fi
+if [[ ${1:-} == joined ]]; then shift; exec python3 oracle/joined.py "$@"; fi
 exec python3 oracle/check.py "$@"

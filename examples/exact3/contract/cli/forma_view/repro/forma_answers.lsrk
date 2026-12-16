@@ -1,0 +1,8 @@
+// The diagnostic writer has six slots and one contiguous byte tail.
+// Even with all other strings empty a single field can fit a u32
+// but leave no room for the directory. No multi-GiB allocation needed.
+fn fits(message: u64) -> bool:
+	return message<=4294967295 and message+52<=4294967295
+
+pub fn test_diagnostic_capacity() -> bool:
+	return fits(4294967243) and not fits(4294967244)

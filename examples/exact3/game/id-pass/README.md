@@ -62,10 +62,10 @@ Set `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the
 
 - `./check.sh build` joins the committed files listed in `modules`, verifies both targets with Lean and builds the native ABI and freestanding Wasm without reading Rust.
 - `./check.sh` runs the stock crate tests, records Rust vectors, checks optimized, sanitizer and Pilot results, runs Wasm and rejects seeded mutations. It runs the original tests and one dependent in a separate Cargo workspace under `$CARGO_TARGET_DIR/exact3/id-pass`. It checks the regenerated Rust vectors against the committed fixture and writes `evidence.json` and `vectors.txt` under `$CARGO_TARGET_DIR/exact3/id-pass`. The tracked files are read-only inputs.
-- `./check.sh replay` replays the committed vectors and private checks in all three native arms. The per-file sample uses `kmutate FILE.lsrk --root . --max 40 --seed 1 --run "unset SDKROOT && ./check.sh mutant"` on each top-level implementation file. The mutant command joins the copied modules, runs every committed vector and private case, and fails on the first mismatch. See `oracle/kmutate.tsv` and `mutation-survivors.tsv`.
+- `./check.sh replay` replays the committed vectors and private checks in all three native arms. For the changed file the command was `kmutate gpu_frame.lsrk --root . --max 40 --jobs 2 --fast "K_FOCUS=1 ./check.sh mutant" --run "./check.sh mutant"`. The fast stage selects that file’s cases. The second stage checks all committed cases. `oracle/sweep.json` records current input hashes. The remaining rows of `oracle/kmutate.tsv` carry their own historical pins. See `mutation-survivors.tsv` for equivalences.
 - `./check.sh bench` checks paired checksums and writes timing and process memory samples to `$CARGO_TARGET_DIR/exact3/id-pass/bench.txt`.
 
-The oracle contains 1,378 source lines and the adapter contains 825 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
+The oracle contains 1,477 source lines and the adapter contains 979 more, counting Python, Rust, JavaScript and K under `oracle/`. These counts exclude fixtures, logs, generated bindings and vendor snapshots. None of this scaffolding contributes to the port.
 
 The overlay checks the original tests byte for byte and records successful K calls by test thread and function. The test rows describe native execution. A trace shows which cases reached K and which functions ran across each suite. It cannot establish that every assertion depends on K. See `research.md` for the scope of the standalone comparisons and the mixed services.
 
@@ -75,9 +75,9 @@ The comparisons use pixels, wire bytes, indices and refusal tags. Nonfinite geom
 
 K keeps the image descriptor, walks report lists with 64-bit cursors, publishes radix entries and compacts active meshes in submission order. The readback builder emits a fixed five-command envelope. Device decodes that envelope and the adapter transfers the caller’s typed commands at the K-selected insertion point. Payload ownership passes through unchanged. Two CPU replays check the Device cases even without a hardware adapter.
 
-Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 167 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 5,000,000 input/function pairs.
+Laser `3214567e49a7c269f30b969994aa3e2fde1541a2`, `rustc 1.100.1 (20ddd0171 2026-11-25)` and Exact3 `fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f` ran on macOS-27.2.1-arm64-arm-64bit. All 169 comparisons ran on optimized native, ASan/UBSan, Pilot and Node Wasm. The generated native comparison checked 5,000,000 input/function pairs.
 
-The native harness requires 130 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 39 of 62 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts 7 individual results and checks the observable failure. The earlier review is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
+The native harness requires 130 test and function pairs in `oracle/adapter/calls.json`. The original tests reached 39 of 62 local exports. Supplemental checks and examples exercise the remainder. The harness corrupts 7 individual results and checks the observable failure. The audit response is in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 The following files retain a Rust boundary.
 
@@ -85,3 +85,9 @@ The following files retain a Rust boundary.
 - `src/geometry.rs` — K validates and rasterizes scenes, plans the full draw list, compacts active meshes and emits GPU wire bytes. Rust lends meshes, guards very large buffers, copies the upload arguments and calls Device decode for the public Frame.
 - `src/lib.rs` — The unchanged Rust module forwards the public API. The check verifies all exported names and defining modules. No implementation body.
 - `src/table.rs` — K registers the owner, writes its key and row, publishes radix pages and advances storage counts in one call. Rust still holds borrowed public IdRecord values and calls an open Owner predicate. Key and name pools remain u32 bounded.
+
+### Return paths
+
+The harness checks the generated consumers against the reviewed sources in `oracle/adapter/consumers.json`. The source checks rejected both restoring the stock body and retaining the K call before returning the stock body in 19 changed methods with matching Rust names and occurrence counts. These variants stop before Rust typechecking. Extra helpers and methods with changed multiplicity have no individual stock substitution. The complete generated modules are still checked.
+
+In a fresh test process for each of 62 local bindings reached by the original and supplemental test binaries, the wrapper calls K, traces success and replaces the returned value with an error. Each run must fail the selected test with that error. The separate value controls alter successful results and check specific Rust assertions. The evidence lists these three checks separately.

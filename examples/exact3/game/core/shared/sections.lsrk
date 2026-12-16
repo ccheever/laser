@@ -1,0 +1,108 @@
+// One save section has a four-byte little-endian length and a
+// u32-sized body. The stream and every loan origin are u64.
+pub record GcSectionCursor:
+	prefix: u64
+	end: u64
+	at: u64
+	position: u64
+	error: u64
+	size: u32
+	width: u32
+	done: u32
+	code: u32
+	writing: bool
+
+pub record GcSectionPart:
+	code: u32
+	walked: u32
+	offset: u32
+	first: u32
+	count: u32
+
+// 0 complete, 1 needs another loan, 2 short prefix, 3 bad length,
+// 4 bad loan or direction. position matches the Data Reader's
+// last accepted field. at is the start of the next physical loan.
+pub fn gc_section_reader(at, end: u64) -> GcSectionCursor:
+	var s=GcSectionCursor(prefix: at, end:, at:, position: at, error: 0, size: 0, width: 0, done: 0, code: 1, writing: false)
+	if at>end:
+		s.code=4
+	else if end-at<4:
+		s.code=2
+		s.error=end
+	return s
+
+pub fn gc_section_writer(at, end: u64, size: u32) -> GcSectionCursor:
+	var s=gc_section_reader(at:, end:)
+	s.writing=true
+	s.size=size
+	if s.code==1 and as_u64(size)>end-at-4:
+		s.code=3
+		s.error=at
+	return s
+
+fn gc_section_start(s: GcSectionCursor, origin: u64, writing: bool) -> GcSectionPart:
+	var code=s.code
+	if s.writing!=writing or origin!=s.at: code=4
+	return GcSectionPart(code:, walked: 0, offset: 0, first: s.done, count: 0)
+
+fn gc_section_advance(edit s: GcSectionCursor, edit part: GcSectionPart, available: u32) -> u32:
+	if s.width<4: return 1
+	s.position=s.prefix+4
+	if as_u64(s.size)>s.end-s.position:
+		s.code=3
+		s.error=s.prefix
+		part.code=3
+		return 3
+	var n=s.size-s.done
+	if n>available: n=available
+	part.count=n
+	part.walked+=n
+	s.at+=as_u64(n)
+	s.done+=n
+	if s.done==s.size:
+		s.position=s.at
+		part.code=0
+		s.code=0
+	return s.code
+
+// Borrow src[offset..offset+count] at body index first. Preserve
+// the loan for as long as that fragment is live. A single loan can
+// include the next prefix. Consume exactly walked bytes.
+pub fn gc_section_read(edit s: GcSectionCursor, origin: u64, src: Slice[u8]) -> GcSectionPart:
+	var part=gc_section_start(s:, origin:, writing: false)
+	if part.code!=1: return part
+	var n=4-s.width
+	if n>src.len: n=src.len
+	for i in 0..<n:
+		s.size=s.size|(as_u32(src[i])<<((s.width+i)*8))
+	s.width+=n
+	s.at+=as_u64(n)
+	part.offset=n
+	part.walked=n
+	let _=gc_section_advance(edit s:, edit part:, available: src.len-n)
+	return part
+
+// For writes src starts at s.done, independently of the size of
+// the next output loan. The prefix may itself take four loans.
+pub fn gc_section_write(edit s: GcSectionCursor, origin: u64, src: Slice[u8], edit dst: Slice[u8]) -> GcSectionPart:
+	var part=gc_section_start(s:, origin:, writing: true)
+	if part.code!=1: return part
+	var n=4-s.width
+	if n>dst.len: n=dst.len
+	for i in 0..<n:
+		dst[i]=as_u8(s.size>>((s.width+i)*8))
+	s.width+=n
+	s.at+=as_u64(n)
+	part.offset=n
+	part.walked=n
+	var space=dst.len-n
+	if space>src.len: space=src.len
+	let _=gc_section_advance(edit s:, edit part:, available: space)
+	for i in 0..<part.count:
+		dst[n+i]=src[i]
+	return part
+
+// A completed read can pin its immutable body by the pair
+// (prefix+4, size). Require this condition for the last field.
+pub fn gc_section_finished(s: GcSectionCursor) -> bool:
+	return s.code==0 and s.position==s.end

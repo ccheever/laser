@@ -134,7 +134,7 @@ synchronous completions. No call-local view survives a request.
 | `properties` | `check_suggestions_path` | `cli_check_suggestions_path` | Compilation |
 | `properties` | `load_program` | `cli_load_program` | Compilation |
 | `properties` | `load_program_for_verification` | `cli_load_program_for_verification` | Compilation |
-| `properties` | `tests` | `cli_tests` | Compilation |
+| `properties` | `tests` | `cli_tests_batch` and single-test `cli_tests` | Compilation |
 | `properties` | `standalone_root` | `cli_standalone_root` | Compilation |
 | `testing` | `crate::bake::layout::{ compute_layout, compute_layout_with_text, Frame }` | `same as crate entries` | Defining module |
 | `testing` | `compile_snapshot` | `cli_compile_snapshot` | Compilation |
@@ -157,7 +157,10 @@ implementations here. The driver owns the following decisions.
 
 * Compile dispatch covers text passes, path and supplied text, map and
   verification mode, inline compilation, first or all refusals and stable
-  warning order. Profiles also cover tier, warned and terminal text.
+  warning order. K reconstructs path progress from the latest producer
+  completion. It ranks the packed ID and message in one call and sorts
+  CliRankedWarning rows for both path and web publication. Profiles
+  also cover tier, warned and terminal text.
   A stopped result can be empty. The shared protocol extension is in
   NOTES.md. The web account selector precedes module admission.
 * K writes display rows from raw path bytes, spans and UTF-8 messages.
@@ -173,6 +176,12 @@ implementations here. The driver owns the following decisions.
 * The properties and testing entries use the five-word completion history
   in sequence.lsrk. They select graph and expansion passes, standalone
   diagnostics, inherited launches, historical reads and first failure.
+  One CliDriverStep arena holds the file and all of its tests. K returns
+  a vector of step IDs with one exclusive end per test. On a failed
+  canonicalization it validates the original completion before falling
+  back. Snapshot calls borrow each producer batch and use the shared
+  CliCompileError arena to select and retag warnings. A trailing index
+  identifies the first refusal or the absent ID.
 
 The adapter still owns conversion to foreign types and retention of
 foreign lists and objects. Session overlays, syntax parsing, analysis,
@@ -189,7 +198,9 @@ unmodified contract and exact-agent-mcp tests twice. A passing comparison
 requires the same named failures and target failures in both runs. See
 the raw suite exits in evidence.json before interpreting that result.
 Run ./check.sh replay for the differential portion only or ./check.sh
-bench for the optimized paired workload.
+bench for the optimized paired workload. During development,
+./check.sh focus properties selects one module's K tests and runs
+1,000 generated cases. It leaves the full evidence file intact.
 
 Build outputs stay under CARGO_TARGET_DIR. oracle/stage.py joins the
 shared compile protocol with the bake readers, selected plan definitions
@@ -200,15 +211,20 @@ imports. Base files are checked against the latest published snapshot.
 The harness uses Cargo offline and locked. All edits to Rust for the
 comparison occur on an indexed scratch copy. The source tests stay intact.
 
-The default check runs the ignored Duo Lab profile as a separate
-invocation on each build. It also links a test copy of the generated
-bindings, changes each used K return in turn and checks the driver
-against the unmodified answers. Those controls include malformed return
-codes. A panic there detects consumption of a result. It does not prove
-a graceful failure for corrupted bindings.
+The default check runs the ignored Duo Lab profile separately for each
+build. In a test-only copy it perturbs each imported return and requires
+an observable mismatch or a failing probe. For each changed entry it
+also links a binary that selects the original Rust body from the pin.
+The adapted entry must detect the scoped K fault. Restoring the Rust
+body must remove that effect and reproduce the stock answer. An
+execution flag confirms the restored body ran. The manifest in
+oracle/adapter/required.txt prevents a removed call or entry from
+silently shrinking the controls. A panic in an injected-fault run
+demonstrates consumption only. All ordinary probes must match stock.
 
-The 1,405 lines of harness under oracle include 515 lines of Rust.
-The 1,056 lines under oracle/adapter include 783 lines of Rust. Both
-totals include their respective test code. Neither total includes
+The 1,886 lines of harness directly under oracle include 819 lines of
+Rust. The 1,312 lines under oracle/adapter include 839 lines of Rust
+and 75 required names. Both totals include test code. They exclude
 generated bindings, vendor code, borrowed bake packing helpers, the
-lead's integration harness or the 60 vector rows. None is port credit.
+lead's integration harness and the 60 vector rows. None is port credit.
+The files under repro are isolated dependency probes outside the build.

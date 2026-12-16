@@ -79,9 +79,10 @@ def fixture():
     (d/'app.json').write_text('{"app":{"id":"dev.test.icons","name":"Icons"},"host":{"ios":{},"web":{}}}')
     (d/'app.forma').write_text("forma t\n\ntheme\n  ink = #000000\n\nicons\n")
 
-def replay(vectors):
+def replay(vectors,focus):
     from replay import tests
-    content = (work/'driver.lsrk').read_text()+'\n'+'\n'.join(tests(vectors).values())
+    blocks=tests(vectors)
+    content = (work/'driver.lsrk').read_text()+'\n'+'\n'.join(blocks[n] for n in (focus or blocks))
     (work/'tests.lsrk').write_text(content)
     result=json.loads(run(2,'test',[laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000']))
     entry,=result['entries']
@@ -94,8 +95,28 @@ def replay(vectors):
     assert result['passed']==n
     rungs['2'][-1]['passed']=n
 
+def journal_oracle():
+    # The public bake entry cannot inject arbitrary private journal lines.
+    # Compile its original conditional unchanged with a one-line runner.
+    source=(rust/'contract/cli/src/lib.rs').read_text()
+    a=source.index('    if let Some(line) = runner.journal()',source.index('fn first_frame'))
+    b=source.index('    lint(&mut runner',a)
+    (work/'journal.rs').write_text("""
+use contract::BakeError;
+struct Runner<'a>(&'a str);
+impl<'a> Runner<'a> {
+    fn journal(&self)->std::iter::Once<&'a str> { std::iter::once(self.0) }
+}
+pub fn check(line:&str)->Result<(),BakeError> {
+    let runner=Runner(line);
+"""+source[a:b]+"""
+    Ok(())
+}
+""")
+
 def main():
-    if sys.argv[1:] not in ([],['bench'],['replay']): raise SystemExit('usage: ./check.sh [bench|replay]')
+    focus=sys.argv[2:] if sys.argv[1:2]==['focus'] else []
+    if not focus and sys.argv[1:] not in ([],['bench'],['replay']): raise SystemExit('usage: ./check.sh [bench|replay|focus MODULE ...]')
     stage()
     run(1,'native',[laser,'build','driver.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libdriver.a'])
     abi=(work/'abi/driver.rs').read_text()
@@ -117,9 +138,12 @@ def main():
     rustc('harvest')
     vectors=run(2,'harvest',['./harvest'])
     assert vectors==(oracle/'vectors.tsv').read_text(), 'Rust vectors changed'
-    replay(vectors)
+    replay(vectors,focus)
+    journal_oracle()
     rustc('generated',True)
-    n=int(run(2,'generated',['./generated']))
+    n=int(run(2,'generated',['./generated',*(['1000'] if focus else [])]))
+    assert n==(1000 if focus else 1_000_000)
+    if focus: return
     rungs['2'][-1]['cases']=n
     from audit import audit
     rungs['2'].extend(audit(vectors))

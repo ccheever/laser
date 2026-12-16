@@ -1,0 +1,58 @@
+from "active_server.lsrk" import TuiActiveServerRow
+from "active_socket.lsrk" import TuiActiveSocketRow
+from "pending_request.lsrk" import TuiPendingRequestRow
+
+// Snapshot in host iteration order. Each server is (id, generation),
+// socket (id, server, has_sender), request (id, server). Each effect
+// consists of two words. Detach first, close sockets before cancelling
+// requests, then stop the listener and release its deferred roots.
+fn tui_plan_stop(id: u64,sockets,requests: Slice[u64],edit plan: Slice[u64],start: u32) -> u32:
+	facets fuel
+	var pos=start
+	if as_u64(pos)+2>as_u64(plan.len): return 0xffffffff
+	plan[pos]=1
+	plan[pos+1]=id
+	pos+=2
+	for i in 0..<sockets.len/3:
+		let at=i*3
+		let socket=TuiActiveSocketRow(owner: 0,token: sockets[at],server_id: sockets[at+1],socket: 0,outbound: as_u32(sockets[at+2]),credit: 0,max_outbound: 0,latest: 0)
+		if socket.server_id!=id: continue
+		if plan.len-pos<2: return 0xffffffff
+		plan[pos]=2
+		if socket.outbound!=0: plan[pos]=3
+		plan[pos+1]=socket.token
+		pos+=2
+	for i in 0..<requests.len/2:
+		let at=i*2
+		let req=TuiPendingRequestRow(owner: 0,token: requests[at],server_id: requests[at+1],remote: 0,ws_key: 0,reply: 0,upgrade: 0,status: 0,headers: 0)
+		if req.server_id!=id: continue
+		if plan.len-pos<2: return 0xffffffff
+		plan[pos]=4
+		plan[pos+1]=req.token
+		pos+=2
+	if plan.len-pos<2: return 0xffffffff
+	plan[pos]=5
+	plan[pos+1]=id
+	return pos+2
+
+// 0 stops an explicit id even if the server vanished. 1 retires a
+// generation. 2 tears down the entire context, including orphan roots.
+// Nothing may be applied unless the full plan fits.
+@export_abi
+pub fn tui_serve_retire(mode: u32,target: u64,servers,sockets,requests: Slice[u64],edit plan: Slice[u64]) -> u32:
+	facets fuel
+	if mode>2 or servers.len%2!=0 or sockets.len%3!=0 or requests.len%2!=0: return 0xffffffff
+	if mode==0: return tui_plan_stop(id: target,sockets:,requests:,edit plan:,start: 0)
+	var pos: u32=0
+	for i in 0..<servers.len/2:
+		let at=i*2
+		let server=TuiActiveServerRow(owner: 0,token: servers[at],generation: servers[at+1],handler: 0,shutdown: 0,budget: 0,limit: 0)
+		if mode==1 and server.generation!=target: continue
+		pos=tui_plan_stop(id: server.token,sockets:,requests:,edit plan:,start: pos)
+		if pos==0xffffffff: return pos
+	if mode==2:
+		if plan.len-pos<2: return 0xffffffff
+		plan[pos]=6
+		plan[pos+1]=0
+		pos+=2
+	return pos

@@ -1,0 +1,84 @@
+// Validate the entire ordered theme map before registering any
+// axes. Scheme is the first two-mode axis whose pair is dark and
+// either light or default. Repeated keys remain separate entries.
+fn forma_pen_mode(s: Slice[u8],at: u32) -> u32:
+	let name=s.tail(at+8).take(s.read_u32_le(at+4)-at-8)
+	let a=forma_skip(s: name,start: 0,stop: name.len)
+	let b=forma_trim(s: name,start: a,end: name.len)
+	if forma_vword(s: name.tail(a).take(b-a),word: b"default"): return 1
+	return forma_dt_mode(s: name)
+
+fn forma_pen_theme_error(axis: Slice[u8],mode: bool,edit err: Slice[u8]) -> u64:
+	var n=forma_add(edit dst: err,pos: 0,s: b"`themes.")
+	n=forma_add(edit dst: err,pos: n,s: axis)
+	if mode: n=forma_add(edit dst: err,pos: n,s: b"` names a value in more than 64 characters")
+	else: n=forma_add(edit dst: err,pos: n,s: b"` is a list of 1 to 64 values")
+	return forma_dt_why(n)
+
+fn forma_pen_values(s,axis: Slice[u8],at: u32,edit state: Slice[u64],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if forma_spend(edit state:,amount: as_u64(axis.len))!=0: return forma_dt_over(budget: state,edit err:)
+	if forma_pen_prefix(s: axis,count: 64)!=axis.len: return forma_dt_why(forma_add(edit dst: err,pos: 0,s: b"an axis named in more than 64 characters"))
+	let end=s.read_u32_le(at+4)
+	var count: u32=0
+	var cur=at+8
+	if s.read_u32_le(at)==1:
+		while cur<end:
+			if s.read_u32_le(cur)!=6: return forma_pen_theme_error(axis:,mode: false,edit err:)
+			count+=1
+			cur=s.read_u32_le(cur+4)
+	if count==0 or count>64: return forma_pen_theme_error(axis:,mode: false,edit err:)
+	cur=at+8
+	var code: u32=0
+	while cur<end:
+		let stop=s.read_u32_le(cur+4)
+		let value=s.tail(cur+8).take(stop-cur-8)
+		if forma_spend(edit state:,amount: as_u64(value.len))!=0: return forma_dt_over(budget: state,edit err:)
+		if forma_pen_prefix(s: value,count: 64)!=value.len: return forma_pen_theme_error(axis:,mode: true,edit err:)
+		if count==2: code+=forma_pen_mode(s:,at: cur)
+		cur=stop
+	if code==3: return 1
+	return 0
+
+fn forma_pen_axes(s: Slice[u8],themes: u32,edit state: Slice[u64],edit err: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if themes==0: return 0
+	let end=s.read_u32_le(themes+4)
+	var i=themes+8
+	var scheme: u32=0
+	while i<end:
+		let values=s.read_u32_le(i+4)
+		let axis=s.tail(i+8).take(values-i-8)
+		let code=forma_pen_values(s:,axis:,at: values,edit state:,edit err:)
+		if code>=FORMA_DT_SHORT: return code
+		if code==1 and scheme==0: scheme=i
+		i=s.read_u32_le(values+4)
+	i=themes+8
+	while i<end:
+		let values=s.read_u32_le(i+4)
+		let axis=s.tail(i+8).take(values-i-8)
+		let stop=s.read_u32_le(values+4)
+		if not forma_pen_eq(s:,p: scheme,key: axis):
+			var j=values+8
+			while j<stop:
+				let next=s.read_u32_le(j+4)
+				if forma_dt_axis(edit dst:,axis:,value: s.tail(j+8).take(next-j-8))==0: return FORMA_DT_SHORT
+				j=next
+		i=stop
+	return as_u64(scheme)
+
+fn forma_pen_declared(s: Slice[u8],themes: u32,axis,value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if themes==0: return false
+	var i=themes+8
+	let end=s.read_u32_le(themes+4)
+	while i<end:
+		let at=s.read_u32_le(i+4)
+		let stop=s.read_u32_le(at+4)
+		if forma_pen_eq(s:,p: i,key: axis):
+			var p=at+8
+			while p<stop:
+				if forma_pen_eq(s:,p:,key: value): return true
+				p=s.read_u32_le(p+4)
+		i=stop
+	return false

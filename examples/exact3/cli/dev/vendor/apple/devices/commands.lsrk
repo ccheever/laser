@@ -1,0 +1,118 @@
+// Templates are xcrun arguments, delimited with NUL, including a final
+// terminator. Values 1..4 splice a single argument. No shell expansion.
+fn at_devices_args(pattern, a,b,c,e: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	for i in 0..<pattern.len:
+		let op=pattern[i]
+		if op==1: n=at_devices_put(edit d:, p: n, s: a)
+		else if op==2: n=at_devices_put(edit d:, p: n, s: b)
+		else if op==3: n=at_devices_put(edit d:, p: n, s: c)
+		else if op==4: n=at_devices_put(edit d:, p: n, s: e)
+		else:
+			if n>=d.len: return at_devices_bad
+			d[n]=op
+			n+=1
+		if n==at_devices_bad: return n
+	return n
+
+fn at_devices_arg(s: Slice[u8]) -> bool:
+	facets fuel
+	return base_validate(s)==as_u64(s.len) and base_find(s:, needle: b"\x00", start: 0)<0
+
+@export_abi
+pub fn at_inventory_args(edit d: Slice[u8]) -> u32:
+	return at_devices_put(edit d:, p: 0, s: b"list\x00devicetypes\x00runtimes\x00-j\x00")
+
+@export_abi
+pub fn at_list_available(mac: bool, edit d: Slice[u8]) -> u64:
+	if not mac: return at_devices_result(code: 1, n: at_devices_put(edit d:, p: 0, s: b"iOS Simulator launches require macOS with Xcode installed"))
+	return at_devices_result(code: 0, n: at_devices_put(edit d:, p: 0, s: b"list\x00devices\x00available\x00-j\x00"))
+
+@export_abi
+pub fn at_launch_interactive(install: bool, id,bundle,identifier,url: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(bundle): return at_devices_bad
+	if install: return at_devices_args(pattern: b"install\x00\x01\x00\x02\x00", a: id, b: bundle, c: b"", e: b"", edit d:)
+	if not at_devices_arg(identifier) or not at_devices_arg(url): return at_devices_bad
+	return at_devices_args(pattern: b"launch\x00--terminate-running-process\x00\x01\x00\x02\x00--interactive\x00--url\x00\x03\x00", a: id, b: identifier, c: url, e: b"", edit d:)
+
+@export_abi
+pub fn at_spawn_log_stream(id: Slice[u8], present: bool, pid: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id): return at_devices_bad
+	var predicate: FixedArray[u8,96]=fixed_new()
+	let n=at_log_predicate(present:, pid:, edit d: predicate.as_mut_slice())
+	return at_devices_args(pattern: b"simctl\x00spawn\x00\x01\x00log\x00stream\x00--style\x00compact\x00--predicate\x00\x02\x00", a: id, b: predicate.as_slice().take(n), c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_simulator_launch(id, identifier, tree: Slice[u8], request_tree: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(identifier): return at_devices_bad
+	let p=at_devices_args(pattern: b"simctl\x00launch\x00\x01\x00\x02\x00", a: id, b: identifier, c: b"", e: b"", edit d:)
+	if not request_tree or p==at_devices_bad: return p
+	if not at_devices_arg(tree): return at_devices_bad
+	let n=at_devices_put(edit d:, p:, s: b"--tree\x00")
+	let end=at_devices_put(edit d:, p: n, s: tree)
+	return at_devices_put(edit d:, p: end, s: b"\x00")
+
+@export_abi
+pub fn at_simulator_documents(id, identifier: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(identifier): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00get_app_container\x00\x01\x00\x02\x00data\x00", a: id, b: identifier, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_simulator_free_first(name: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(name): return at_devices_bad
+	return at_devices_put(edit d:, p: at_devices_put(edit d:, p: 0, s: name), s: b".free")
+
+@export_abi
+pub fn at_simulator_screenshot(id, path: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(path): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00io\x00\x01\x00screenshot\x00\x02\x00", a: id, b: path, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_simulator_install(id, path: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(path): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00install\x00\x01\x00\x02\x00", a: id, b: path, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_simulator_content_size(id, category: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(category): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00ui\x00\x01\x00content_size\x00\x02\x00", a: id, b: category, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_simulator_open_url(id, url: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id) or not at_devices_arg(url): return at_devices_bad
+	return at_devices_args(pattern: b"simctl\x00openurl\x00\x01\x00\x02\x00", a: id, b: url, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_simulator_events(id: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(id): return at_devices_bad
+	let filter=b"(subsystem == \"org.exact.skeleton\" OR subsystem == \"org.exact.launch\") OR eventMessage BEGINSWITH \"Exact refused\" OR (process == \"SpringBoard\" AND eventMessage CONTAINS \"Received request to activate alertItem\")"
+	return at_devices_args(pattern: b"simctl\x00spawn\x00\x01\x00log\x00stream\x00--style\x00ndjson\x00--level\x00default\x00--predicate\x00\x02\x00", a: id, b: filter, c: b"", e: b"", edit d:)
+
+// Return the index of a matching installed bundle, or the number of
+// retained paths for a new entry. The caller owns the filesystem handles.
+// Paths cross as length-prefixed normalized OS bytes.
+@export_abi
+pub fn at_simulator_bundle(paths, path: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var count: u32=0
+	while p<paths.len:
+		if paths.len-p<4: return at_devices_bad
+		let size=paths.read_u32_le(p)
+		p+=4
+		if size>paths.len-p: return at_devices_bad
+		if at_devices_same(a: paths.tail(p).take(size), b: path): return count
+		p+=size
+		count+=1
+	return count

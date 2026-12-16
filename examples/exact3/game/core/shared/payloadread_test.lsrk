@@ -1,0 +1,106 @@
+from "data_codec.lsrk" import GDReader
+from "mail_ops.lsrk" import GcSpan, GcTick, GcEntity, GcCueKey, GcCue, GcMessage
+from "payloadread.lsrk" import GcPayloadCursor, GcCustomPayload, gc_outread_begin, gc_outread_read, gc_outread_child, gc_outread_custom
+
+fn gc_outread_hash(edit storage: Arena[u8], span: GcSpan) -> u64:
+	facets fuel
+	var hash: u64=14695981039346656037
+	for i in 0..<span.count:
+		hash=(hash^as_u64(storage.at(span.first+i)))*%1099511628211
+	return hash
+
+fn gc_outread_case(src: Slice[u8], span: GcSpan, edit storage: Arena[u8], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len!=9: return false
+	let before=storage.len
+	var value=GcCustomPayload(tag: 88, integer: 31, body: span, name: span)
+	let r=gc_outread_custom(src:, span:, edit storage:, limit: 4096, edit result: value)
+	for i in 0..<9: dst[i]=0
+	dst[0]=as_u64(r.code)
+	dst[1]=as_u64(r.at)
+	dst[2]=as_u64(r.why)
+	if r.code!=0: return storage.len==before and value.tag==88 and value.integer==31
+	if value.body.first!=before or value.name.first!=before+value.body.count or storage.len!=value.name.first+value.name.count: return false
+	dst[3]=as_u64(value.tag)
+	dst[4]=as_u64(as_u32(value.integer))
+	dst[5]=as_u64(value.body.count)
+	dst[6]=gc_outread_hash(edit storage:, span: value.body)
+	dst[7]=as_u64(value.name.count)
+	dst[8]=gc_outread_hash(edit storage:, span: value.name)
+	return true
+
+@export_abi
+pub fn gc_payloadread_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var storage: Arena[u8]=arena_new(0)
+	var bytes: FixedArray[u8,80]=fixed_new()
+	let tick=GcTick(value: 6)
+	let key=GcCueKey(tick:, kind: 7, has_source: false, source: GcEntity(index: 0, generation: 0), n: 1)
+	var pos: u32=0
+	var written: u32=0
+	while pos<src.len:
+		if src[pos]>64 or dst.len-written<18: return false
+		let n=as_u32(src[pos])
+		let k=(n+7)/8
+		pos+=1
+		if k>src.len-pos: return false
+		for i in 0..<n: bytes[5+i]=as_u8(src[pos+i/8]>>((i%8)*8))
+		pos+=k
+		let m=GcMessage(tick: GcTick(value: 5), topic: GcSpan(first: 0, count: 5), payload: GcSpan(first: 5, count: n))
+		if not gc_outread_case(src: bytes.as_slice(), span: m.payload, edit storage:, edit dst: dst.tail_mut(written).take_mut(9)): return false
+		let c=GcCue(key:, payload: GcSpan(first: 0, count: n))
+		if not gc_outread_case(src: bytes.as_slice().tail(5), span: c.payload, edit storage:, edit dst: dst.tail_mut(written+9).take_mut(9)): return false
+		written+=18
+	return written==dst.len
+
+@export_abi
+pub fn test_gc_outread_resume() -> bool:
+	let src=b"\x00\x02\x00\x00\x00\x03\x01\x08"
+	var r=gc_outread_begin(span: GcSpan(first: 1, count: 7))
+	var child=r
+	let opened=gc_outread_child(src:, edit cursor: r, edit child:)
+	if opened.code!=0 or r.pos!=6 or child.pos!=0 or child.span.first!=5 or child.span.count!=2: return false
+	let bad=gc_outread_read(src:, edit cursor: child, op: 0, size: 0)
+	if bad.code!=2 or bad.why!=1 or bad.at!=0 or child.pos!=1: return false
+	let short=gc_outread_read(src:, edit cursor: child, op: 11, size: 18446744073709551615)
+	if short.code!=1 or short.at!=2 or child.pos!=1: return false
+	if gc_outread_read(src:, edit cursor: child, op: 0, size: 0).ty!=1: return false
+	if gc_outread_read(src:, edit cursor: child, op: 17, size: 0).code!=0: return false
+	if gc_outread_child(src:, edit cursor: r, edit child:).code!=1 or child.pos!=2 or r.pos!=6: return false
+	if gc_outread_read(src:, edit cursor: r, op: 1, size: 0).ty!=8: return false
+	return gc_outread_read(src:, edit cursor: r, op: 17, size: 0).code==0 and r.pos==7
+
+@export_abi
+pub fn test_gc_outread_bounds() -> bool:
+	let src=b"\x02\x00\x00\x00\x09"
+	var r=gc_outread_begin(span: GcSpan(first: 0, count: 5))
+	let count=gc_outread_read(src:, edit cursor: r, op: 13, size: 0)
+	if count.code!=2 or count.why!=3 or r.pos!=4: return false
+	if gc_outread_read(src:, edit cursor: r, op: 18, size: 0).code!=9 or r.pos!=4: return false
+	r.pos=6
+	if gc_outread_read(src:, edit cursor: r, op: 1, size: 0).code!=9: return false
+	r.pos=0
+	r.span.first=1
+	if gc_outread_read(src:, edit cursor: r, op: 1, size: 0).code!=9: return false
+	r.span.first=6
+	if gc_outread_read(src:, edit cursor: r, op: 1, size: 0).code!=9: return false
+	r.span.first=5
+	r.span.count=0
+	if gc_outread_read(src:, edit cursor: r, op: 17, size: 0).code!=0: return false
+	let f=b"\x01\x00\xc0\x7f\x01\x00\x00\x00\x00\x00\xf8\x7f"
+	r=gc_outread_begin(span: GcSpan(first: 0, count: 12))
+	if gc_outread_read(src: f, edit cursor: r, op: 9, size: 0).ty!=0x7fc00001: return false
+	return gc_outread_read(src: f, edit cursor: r, op: 10, size: 0).ty==0x7ff8000000000001 and r.pos==12
+
+@export_abi
+pub fn test_gc_outread_rollback() -> bool:
+	facets fuel
+	let src=b"\x00\x00\x00\x00\x05\x00\x00\x00\x03\x01\x02\x03\x04\x01\x00\x00\x00a\x02\x00\x00\x00bc"
+	let span=GcSpan(first: 0, count: src.len)
+	var storage: Arena[u8]=arena_new(0)
+	var value=GcCustomPayload(tag: 33, integer: 0, body: span, name: span)
+	if not storage.push(8): return false
+	let bad=gc_outread_custom(src:, span:, edit storage:, limit: 3, edit result: value)
+	if bad.code!=8 or storage.len!=1 or storage.at(0)!=8 or value.tag!=33: return false
+	let ok=gc_outread_custom(src:, span:, edit storage:, limit: 4, edit result: value)
+	return ok.code==0 and value.tag==0 and value.integer==0x04030201 and storage.len==4 and storage.at(3)==99

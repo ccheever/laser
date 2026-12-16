@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/borders.lsrk	8	1	<	<=	refused	4	if at>words.len or words.len-at<5: return ~as_u64(0)
+shared/linked/borders.lsrk	8	1	at>words.len or words.len-at<5	true	refused	3	if at>words.len or words.len-at<5: return ~as_u64(0)
+shared/linked/borders.lsrk	10	1	>	>=	refused	3	if (meta&255)>17 or (meta>>8)>15: return ~as_u64(0)
+shared/linked/borders.lsrk	10	1	(meta&255)>17 or (meta>>8)>15	true	refused	4	if (meta&255)>17 or (meta>>8)>15: return ~as_u64(0)
+shared/linked/borders.lsrk	18	1	not ks_fx_wide(shadowed:,edit rgb: rgb.as_mut_slice())	false	refused	3	if not ks_fx_wide(shadowed:,edit rgb: rgb.as_mut_slice()): return ~as_u64(0)
+shared/linked/borders.lsrk	18	1	not	(removed)	refused	3	if not ks_fx_wide(shadowed:,edit rgb: rgb.as_mut_slice()): return ~as_u64(0)
+shared/linked/borders.lsrk	22	1	>	>=	SURVIVED	5	if n==0 or n>160: return ~as_u64(0)
+shared/linked/borders.lsrk	22	1	n==0 or n>160	false	SURVIVED	5	if n==0 or n>160: return ~as_u64(0)
+shared/linked/borders.lsrk	31	1	not	(removed)	refused	4	if side>=4 or (authored.tag!=7 and not ks_color_valid(authored)): return bad
+shared/linked/borders.lsrk	31	1	side>=4 or (authored.tag!=7 and not ks_color_valid(authored))	true	refused	4	if side>=4 or (authored.tag!=7 and not ks_color_valid(authored)): return bad
+shared/linked/borders.lsrk	32	1	or	and	refused	4	let shadowed=side==0 or side==3
+shared/linked/borders.lsrk	35	1	c.tag==7	false	refused	4	if c.tag==7: c=current
+shared/linked/borders.lsrk	36	1	not ks_color_valid(c)	true	refused	4	if not ks_color_valid(c): return bad
+shared/linked/borders.lsrk	38	1	==	!=	refused	4	if c.tag==7: c=KsPackedColor(tag: 0,bits: 0xeeeeeeff)
+shared/linked/borders.lsrk	38	1	c.tag==7	true	refused	4	if c.tag==7: c=KsPackedColor(tag: 0,bits: 0xeeeeeeff)
+shared/linked/borders.lsrk	39	1	==	!=	refused	3	if c.tag==6: return KsBorderPaint(status: 0,color: c,size: 0)
+shared/linked/borders.lsrk	39	1	c.tag==6	false	refused	4	if c.tag==6: return KsBorderPaint(status: 0,color: c,size: 0)
+shared/linked/borders.lsrk	40	1	c.tag==4	false	refused	3	if c.tag==4:
+shared/linked/borders.lsrk	40	1	==	!=	refused	4	if c.tag==4:
+shared/linked/borders.lsrk	43	1	and	or	refused	4	if slot<slots.len and ks_wide_id(slot:,generation: slots[slot].generation)==id and slots[slot].value!=0xffffffff:
+shared/linked/borders.lsrk	43	1	<	<=	refused	3	if slot<slots.len and ks_wide_id(slot:,generation: slots[slot].generation)==id and slots[slot].value!=0xffffffff:
+shared/linked/borders.lsrk	43	1	==	!=	refused	3	if slot<slots.len and ks_wide_id(slot:,generation: slots[slot].generation)==id and slots[slot].value!=0xffffffff:
+shared/linked/borders.lsrk	45	1	>=	>	refused	4	if handle>=values.len: return bad
+shared/linked/borders.lsrk	50	1	pos== ~as_u64(0)	true	refused	4	if pos== ~as_u64(0): return bad
+shared/linked/borders.lsrk	51	1	v.dark!=0xffffffff	false	refused	4	if v.dark!=0xffffffff:
+shared/linked/borders.lsrk	51	1	v.dark!=0xffffffff	true	refused	3	if v.dark!=0xffffffff:
+shared/linked/borders.lsrk	54	1	==	!=	refused	3	if pos== ~as_u64(0): return bad
+shared/linked/borders.lsrk	54	1	pos== ~as_u64(0)	true	refused	4	if pos== ~as_u64(0): return bad
+shared/linked/borders.lsrk	57	1	pos>as_u64(dst.len)	true	refused	4	if pos>as_u64(dst.len): code=2
+shared/linked/borders.lsrk	61	1	true	false	refused	4	let light=ks_fx_shade(rgba: as_u32(value.bits),present: true,shadowed:)
+shared/linked/borders.lsrk	63	1	value.tag==1	true	refused	4	if value.tag==1:
+shared/linked/borders.lsrk	63	1	==	!=	refused	3	if value.tag==1:
+shared/linked/borders.lsrk	63	1	value.tag==1	false	refused	4	if value.tag==1:
+shared/linked/borders.lsrk	71	1	paint.status==1 and id<=65535	false	refused	4	if paint.status==1 and id<=65535: return KsPackedColor(tag: 4,bits: as_u64(id))
+shared/linked/borders.lsrk	71	1	paint.status==1 and id<=65535	true	refused	4	if paint.status==1 and id<=65535: return KsPackedColor(tag: 4,bits: as_u64(id))
+shared/linked/borders.lsrk	71	1	==	!=	refused	4	if paint.status==1 and id<=65535: return KsPackedColor(tag: 4,bits: as_u64(id))
+shared/linked/borders.lsrk	80	1	or	and	refused	4	if paint.status!=1 or flags>7: return 0
+shared/linked/borders.lsrk	80	1	paint.status!=1 or flags>7	false	refused	4	if paint.status!=1 or flags>7: return 0
+shared/linked/borders.lsrk	80	1	!=	==	refused	3	if paint.status!=1 or flags>7: return 0
+shared/linked/borders.lsrk	80	1	paint.status!=1 or flags>7	true	refused	3	if paint.status!=1 or flags>7: return 0

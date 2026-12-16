@@ -1,0 +1,128 @@
+{
+  "command": [
+    "kmutate",
+    "oracle/probes.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "12",
+    "--seed",
+    "19",
+    "--run",
+    "python3 -B oracle/probes.py"
+  ],
+  "refused": 12,
+  "rows": [
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "var seen=false"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "while i<end:"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "stats.len<7",
+      "became": "true",
+      "result": "refused",
+      "source": "if stats.len<7: return false"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if pos<s.len:"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if width>0 and s[pos-1]==13: width-=1"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if width-skip==entry.len and line.eq_at(skip,entry): found=1"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "at_measure_contains(s: line,word: b\"_8contract\")",
+      "became": "true",
+      "result": "refused",
+      "source": "if at_measure_contains(s: line,word: b\"_8contract\"):"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not at_measure_contains(s: line,word: b\"11exact_style10read_trace\"): continue"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if c==60 and (i==0 or depth>0): depth+=1"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "99",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if c==60 and (i==0 or depth>0): depth+=1"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "117",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "source": "if pos<s.len:"
+    },
+    {
+      "file": "oracle/probes.lsrk",
+      "line": "120",
+      "class": "1",
+      "was": "at_measure_scroll(s.tail(start).take(end-start))",
+      "became": "false",
+      "result": "refused",
+      "source": "if at_measure_scroll(s.tail(start).take(end-start)):"
+    }
+  ],
+  "hash": "ea65c1d79940fb6fc1bc0acdca17e7c94203d7898f9aaaeefc4d60639f2fe23b"
+}

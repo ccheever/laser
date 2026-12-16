@@ -2,3 +2,4 @@ file	line	change	reason
 jobs.lsrk	22	> to >=	At equality n and cores have the same value.
 archive.lsrk	133	< to <=	Index 31 is set to level 3 unconditionally on the following line.
 storage.lsrk	167	path.start>bytes.len or path.length>bytes.len-path.start to false	The penultimate key is made locally from start=bytes.len and length=bytes.len-start after successful append. The only remaining operation can append the canonical key or return early. Neither field comes from a caller and the arena never shrinks.
+projection.lsrk	41	count<0 to false	Only a parsed 16-word table node with successful at_lock_project_package reaches this render. base_toml_render returns a negative value only for a truncated node or a non-table document. A short destination returns a nonnegative required size.

@@ -85,3 +85,77 @@ pub fn test_del_exact_frames() -> bool:
   if not del_boot_frame(data: s.as_slice().take(1024),edit dst: b.as_mut_slice()) or b[1023]!=42: return false
   if del_boot_frame(data: s.as_slice(),edit dst: b.as_mut_slice()): return false
   return not del_boot_frame(data: b"",edit dst: b.as_mut_slice().tail_mut(1))
+
+@export_abi
+pub fn test_del_owner_and_floor() -> bool:
+  facets no_gc, fuel
+  var a: FixedArray[u8,32]=fixed_new()
+  var b: FixedArray[u8,32]=fixed_new()
+  var f: FixedArray[u64,1]=fixed_new()
+  f[0]=1
+  if del_restore_boot(edit floor: f.as_mut_slice(),active: 2,owner: b"",expected: b.as_slice()): return false
+  if del_restore_boot(edit floor: f.as_mut_slice(),active: 2,owner: a.as_slice(),expected: b""): return false
+  for i in 0..<32:
+    b[i]=1
+    if del_restore_boot(edit floor: f.as_mut_slice(),active: 2,owner: a.as_slice(),expected: b.as_slice()): return false
+    if f[0]!=1: return false
+    b[i]=0
+  if not del_restore_boot(edit floor: f.as_mut_slice(),active: 2,owner: a.as_slice(),expected: b.as_slice()) or f[0]!=2: return false
+  return del_restore_boot(edit floor: f.as_mut_slice(),active: 0,owner: a.as_slice(),expected: b.as_slice()) and f[0]==2
+
+@export_abi
+pub fn test_del_recovery_fields() -> bool:
+  facets no_gc, fuel
+  var r: FixedArray[DelRelease,4]=fixed_new()
+  var d: FixedArray[u8,256]=fixed_new()
+  if del_match_recovery(rows: r.as_slice(),hashes: b"")!=0: return false
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=3: return false
+  r[0].present=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=2: return false
+  r[1].present=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=0: return false
+  r[3].present=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=2: return false
+  r[2].present=1
+  for i in 0..<128:
+    d[i]=1
+    var expected: u32=2
+    if i>=64: expected=1
+    if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=expected: return false
+    d[i]=0
+  r[3].sequence=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=1: return false
+  r[1].sequence=1
+  r[3].low=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=1: return false
+  r[1].low=1
+  r[3].high=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=1: return false
+  r[1].high=1
+  r[3].writes=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=1: return false
+  r[1].writes=1
+  r[3].envelope=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=1: return false
+  r[1].envelope=1
+  r[3].manifest=1
+  if del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())!=1: return false
+  r[1].manifest=1
+  return del_match_recovery(rows: r.as_slice(),hashes: d.as_slice())==3
+
+fn del_expect_owner(owner,expected: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var floor: FixedArray[u64,1]=fixed_new()
+  return del_restore_boot(edit floor: floor.as_mut_slice(),active: 1,owner:,expected:)
+
+@export_abi
+pub fn test_del_empty_replace_and_max_header() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u64,5]=fixed_new()
+  if del_replace(edit j: j.as_mut_slice(),completed: 0,status: 0,count: 0,total: 0)!=DEL_TEMP: return false
+  if del_replace(edit j: j.as_mut_slice(),completed: DEL_TEMP,status: 0,count: 0,total: 0)!=DEL_DATA_SYNC: return false
+  var header: FixedArray[u8,383]=fixed_new()
+  var dst: FixedArray[u8,385]=fixed_new()
+  if del_frame(header: header.as_slice(),body: b"",edit dst: dst.as_mut_slice())!=0 or dst[0]!=0: return false
+  var fit: FixedArray[u8,382]=fixed_new()
+  return del_frame(header: fit.as_slice(),body: b"",edit dst: dst.as_mut_slice())==385 and dst[383]==44

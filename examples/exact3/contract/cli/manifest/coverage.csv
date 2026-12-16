@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/manifest.rs,929,src,partial,2,tree.lsrk manifest.lsrk policy.lsrk inspect.lsrk streams.lsrk query.lsrk,Selection and streams replayed. Workspace policy and some read and error wrappers remain Rust.
-contract/cli/src/manifest/activities.rs,69,src,complete,2,tree.lsrk activities.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
-contract/cli/src/manifest/auth.rs,386,src,partial,2,grant_text.lsrk auth.lsrk context.lsrk,Auth reader and grants replayed. Compiler inputs use captured rows.
-contract/cli/src/manifest/schema.rs,643,src,partial,2,schema.lsrk schema_data.lsrk patterns.lsrk,Pinned schema only. No arbitrary regex compiler or lazy schema API.
-contract/cli/src/manifest/watch.rs,127,src,complete,2,tree.lsrk watch.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
-contract/cli/src/manifest/widgets.rs,343,src,complete,2,tree.lsrk widgets.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
-contract/cli/src/strings.rs,235,src,partial,2,strings.lsrk tree.lsrk,Captured tables compared. K requests listings and reads. Host still supplies policy and lossy path display.
-contract/cli/tests/it/declared_source.rs,118,test,untouched,0,,Needs compiler and formatter. Four Rust cases pass in both Cargo suites.
+contract/cli/src/manifest.rs,929,src,partial,2,tree.lsrk manifest.lsrk policy.lsrk inspect.lsrk streams.lsrk publication.lsrk query.lsrk,"K schedules reads, selects documents and formats diagnostics. Rust still provides the live workspace_policy::read_app_bytes session, Path::canonicalize, metadata and serde_json transport."
+contract/cli/src/manifest/activities.rs,69,src,complete,2,tree.lsrk activities.lsrk query.lsrk,"K constructs activities and ordered errors. One million generated inputs agreed. The full Contract suite has 117 stock failures."
+contract/cli/src/manifest/auth.rs,386,src,partial,2,grant_text.lsrk auth.lsrk context.lsrk vendor/lower/fetches.lsrk vendor/lower/bytes.lsrk,"K checks account requirements and reads header secrets. Rust still projects File, Plan::account_call, grants::source_use, grants::kept_names and Sources::path."
+contract/cli/src/manifest/schema.rs,643,src,partial,2,schema.lsrk schema_data.lsrk patterns.lsrk expression.lsrk,"K validates the pinned schema and translates arbitrary patterns. Rust retains lazy Rule lookup, dynamic validation and regex::Regex compilation and execution."
+contract/cli/src/manifest/watch.rs,127,src,complete,2,tree.lsrk watch.lsrk query.lsrk,"K constructs watch entries and errors. One million generated inputs agreed. The full Contract suite has 117 stock failures."
+contract/cli/src/manifest/widgets.rs,343,src,complete,2,tree.lsrk widgets.lsrk query.lsrk,"K constructs widgets, configuration JSON and errors. One million generated inputs agreed. The full Contract suite has 117 stock failures."
+contract/cli/src/strings.rs,235,src,partial,2,strings.lsrk tree.lsrk directory.lsrk publication.lsrk,"K sorts raw filenames and preserves path IDs through table reads and diagnostics. Rust retains load_in error wrapping, Directory::names, read_dir and workspace_policy::read_app_bytes. Oversized captures need multipart transport."
+contract/cli/tests/it/declared_source.rs,118,test,untouched,0,,"All four Cargo cases pass on both builds. Driver compilation, imported source resolution and contract_syntax::fmt::format still run in Rust."

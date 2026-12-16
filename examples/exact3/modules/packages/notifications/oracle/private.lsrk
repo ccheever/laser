@@ -194,3 +194,32 @@ pub fn test_nt_oversized_cursor() -> bool:
   var d: FixedArray[u8, 40]=fixed_new()
   if nt_enqueue(edit state: s.as_mut_slice(), wake: true, id: b"X", label: b"", flag: false, has_url: false, url: b"", data: b"", edit dst: d.as_mut_slice())!=-1: return false
   return s[2]==4294967296 and s[0]==0
+
+pub fn test_nt_messages() -> bool:
+  var d: FixedArray[u8, 128]=fixed_new()
+  for i in 0..<56:
+    let n=nt_message(code: 2, value: b"", edit dst: d.as_mut_slice().take_mut(i))
+    if i<55 and n!=-1: return false
+    if i==55 and n!=55: return false
+  if not d.as_slice().eq_at(0, b"channel requires non-empty id/name and importance 0..=5"): return false
+  for i in 0..<21:
+    let n=nt_message(code: 3, value: b"nope", edit dst: d.as_mut_slice().take_mut(i))
+    if i<20 and n!=-1: return false
+    if i==20 and n!=20: return false
+  if not d.as_slice().eq_at(0, b"unknown channel nope"): return false
+  for i in 0..<45:
+    let n=nt_message(code: 4, value: b"", edit dst: d.as_mut_slice().take_mut(i))
+    if i<44 and n!=-1: return false
+    if i==44 and n!=44: return false
+  if not d.as_slice().eq_at(0, b"repeating delay trigger must be >= 60_000 ms"): return false
+  for i in 0..<42:
+    let n=nt_message(code: 5, value: b"", edit dst: d.as_mut_slice().take_mut(i))
+    if i<41 and n!=-1: return false
+    if i==41 and n!=41: return false
+  if not d.as_slice().eq_at(0, b"calendar trigger hour/minute out of range"): return false
+  for i in 0..<44:
+    let n=nt_message(code: 8, value: b"", edit dst: d.as_mut_slice().take_mut(i))
+    if i<43 and n!=-1: return false
+    if i==43 and n!=43: return false
+  if not d.as_slice().eq_at(0, b"reminder id must be 1..=128 non-empty bytes"): return false
+  return nt_message(code: 99, value: b"", edit dst: d.as_mut_slice())==-2

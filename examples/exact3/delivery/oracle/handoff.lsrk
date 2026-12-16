@@ -28,13 +28,14 @@ pub fn test_del_inspect_order() -> bool:
   if del_launch_host(done: 2,failed: false,attempt: false)!=4: return false
   var q: FixedArray[u64,1]=fixed_new()
   if del_quarantine(edit index: q.as_mut_slice(),count: 2,failed: false,matched: true)!=3: return false
-  var j: FixedArray[u32,2]=fixed_new()
+  var j: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[DelBlob,2]=fixed_new()
   var op: u32=0
-  let want: Slice[u8]=b"\x01\x02\x04\x02\x03\x05"
+  let want: Slice[u8]=b"\x01\x02\x02\x03\x05"
   for i in 0..<want.len:
     var status: u32=0
     if i==2: status=1
-    op=del_inspect(edit j: j.as_mut_slice(),done: op,status:,n: 2)
+    op=del_inspect(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: op,status:)
     if op!=as_u32(want[i]): return false
   return true
 
@@ -44,10 +45,11 @@ pub fn test_del_missing_and_lookup_replies() -> bool:
   var sizes: FixedArray[u64,1]=fixed_new()
   var dst: FixedArray[u8,256]=fixed_new()
   var index: FixedArray[u64,1]=fixed_new()
-  var j: FixedArray[u32,2]=fixed_new()
+  var j: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[DelBlob,2]=fixed_new()
   if del_missing_json(seq: 1,hashes: b"",sizes: sizes.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
   if del_quarantine(edit index: index.as_mut_slice(),count: 0,failed: false,matched: false)!=2: return false
-  if del_inspect(edit j: j.as_mut_slice(),done: 1,status: 0,n: 1)!=7: return false
+  if del_inspect(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 1,status: 0)!=7: return false
   if del_import(done: 3,failed: false,present: false,matched: false)!=4: return false
   if del_import(done: 3,failed: false,present: true,matched: true)!=6: return false
   if del_reuse(done: 1,present: false,matched: false)!=4: return false
@@ -69,3 +71,52 @@ pub fn test_del_checkpoint_races() -> bool:
   if del_store_trust(done: 2,failed: false,exists: true,domain: true,channel: true,checkpoint: true,targets: 1,floor: 1,active: 1)!=4: return false
   if del_launch_host(done: 2,failed: true,attempt: false)!=5: return false
   return del_launch_host(done: 2,failed: false,attempt: true)==3
+
+fn del_expect_missing(status,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[DelBlob,4]=fixed_new()
+  for i in 0..<4:
+    let k=as_u64(i)
+    rows[i]=DelBlob(d0: k,d1: k+1,d2: k+2,d3: k+3,bytes: k+10)
+  var op: u32=0
+  for step in 0..<11:
+    var reply: u32=0
+    if op==2 and status[j[1]]==1: reply=1
+    if op==3 and status[j[1]]==2: reply=1
+    op=del_inspect(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: op,status: reply)
+    if op==5: break
+  if op!=5 or j[1]!=4 or j[2]!=want.len: return false
+  for i in 0..<want.len:
+    let r=rows[i]
+    let k=as_u64(want[i])
+    if r.d0!=k or r.d1!=k+1 or r.d2!=k+2 or r.d3!=k+3 or r.bytes!=k+10: return false
+  return true
+
+@export_abi
+pub fn test_del_inspect_failures() -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[DelBlob,1]=fixed_new()
+  for i in 1..<4:
+    j[0]=i
+    if del_inspect(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: i,status: 2)!=6: return false
+  j[0]=3
+  j[1]=1
+  if del_inspect(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 3,status: 0)!=7: return false
+  j[1]=0
+  j[2]=1
+  return del_inspect(edit j: j.as_mut_slice(),edit rows: rows.as_mut_slice(),done: 3,status: 0)==7
+
+@export_abi
+pub fn test_del_empty_manifest_and_checkpoint() -> bool:
+  facets no_gc
+  if del_inspect_request(done: 1,count: 0)!=5 or del_inspect_request(done: 1,count: 1)!=2: return false
+  if del_inspect_request(done: 0,count: 0)!=1: return false
+  if del_import(done: 1,failed: false,present: true,matched: false)!=1: return false
+  if del_import(done: 1,failed: false,present: true,matched: true)!=2: return false
+  var q: FixedArray[u64,1]=fixed_new()
+  if del_quarantine(edit index: q.as_mut_slice(),count: 1,failed: false,matched: false)!=1 or q[0]!=1: return false
+  if del_quarantine(edit index: q.as_mut_slice(),count: 1,failed: false,matched: false)!=2: return false
+  if del_checkpoints(done: 2,failed: false,present: false,matching: false,installed: 0,stage: 0)!=6: return false
+  return del_checkpoints(done: 2,failed: false,present: true,matching: false,installed: 0,stage: 0)==3

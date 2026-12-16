@@ -36,11 +36,15 @@ pub fn probe(index:usize,k:usize,stress:bool){
     let folder=format!("pkg/{}/",k%54321);
     let dir=match k%6 {0=>"",1=>"d//./",2=>"/",3=>"é",4=>"out",_=>&folder};
     let out=Path::new(dir);
-    let help=match (k/6)%6{
+    let help=match (k/6)%10{
         0=>"-explicit-module-build -cache-compile-job -cas-path -pch-output-dir",
         1=>"-fcache-compile-job -fcas-path",
         2=>"-explicit-module-build\t-cache-compile-job\u{2009}-cas-path\n-pch-output-dir",
         3=>"-fcache-compile-jobx",4=>"-cas-path -cache-compile-job",
+        5=>"-explicit-module-build -cache-compile-job -cas-path\u{2029}",
+        6=>"-explicit-module-build -cache-compile-job -pch-output-dir",
+        7=>"-explicit-module-build -cas-path -pch-output-dir",
+        8=>"-cache-compile-job -cas-path -pch-output-dir",
         _=>&name,
     };
     let mut flags=strings(&["swiftc","-I",dir,&name]);
@@ -78,6 +82,15 @@ pub fn probe(index:usize,k:usize,stress:bool){
         for p in [out.join("HostAPI"),out.join("ExactHost.o")] {field(&mut s,p.as_os_str().as_bytes());}
         args(&mut s,&flags);field(&mut s,files[0].as_os_str().as_bytes());
         assert_call(index,"host",0,&s,&wanted,ffi::at_host_object);
+        if stress{
+            let mut input=vec![];
+            field(&mut input,&wanted);
+            CALLS.with(|q|q.borrow_mut().help=help.into());
+            let extra=cache_flags(out).unwrap();
+            args(&mut input,&extra);
+            if !cmd.iter().any(|a|a=="-cache-compile-job"){args(&mut wanted,&extra);}
+            check(7,&input,&wanted);
+        }
     }else if mode!=1{
         let mut s=vec![];
         field(&mut s,help);field(&mut s,out.join("cache").as_os_str().as_bytes());field(&mut s,dir);

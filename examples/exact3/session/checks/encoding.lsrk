@@ -1,0 +1,39 @@
+// The public Rust enum can also contain an arbitrary Scalar(Value).
+// SesBody carries its tag, write cursor, child count and decimal scale.
+// Tag 12 denotes a key, which has no leading tag in the canonical bytes.
+@export_abi
+pub fn ses_checks_field(row: SesBody, text: Slice[u8], bits: u64, edit dst: Slice[u8]) -> i64:
+	let tag=row.tag
+	if tag>12: return -2
+	var width: u64=1
+	if tag==3 or tag==4 or tag==12:
+		width=5+as_u64(text.len)
+		if tag==12: width-=1
+		if tag==4: width+=8
+	else:
+		if tag>=5:
+			width=5
+			if tag>=7 and tag<=9: width=9
+	if as_u64(row.first)+width>as_u64(dst.len): return -1
+	var at=as_i64(row.first)
+	if tag!=12: at=ses_le(edit dst:, pos: at, v: as_u64(tag), width: 1)
+	if tag<=2: return at
+	if tag==3 or tag==4 or tag==12:
+		at=ses_text(edit dst:, pos: at, data: text, span: as_u64(text.len))
+		if tag==4: return ses_le(edit dst:, pos: at, v: as_u64(row.scale), width: 8)
+		return at
+	if tag==9: return ses_le(edit dst:, pos: at, v: ses_float_key(bits:), width: 8)
+	if tag==7 or tag==8: return ses_le(edit dst:, pos: at, v: bits, width: 8)
+	return ses_le(edit dst:, pos: at, v: as_u64(row.count), width: 4)
+
+// Lend a prefix of a Rust str with one byte of lookahead if more
+// remains. Back up over continuation bytes before exposing a chunk.
+@export_abi
+pub fn ses_checks_chunk(tag: u32, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n=bytes.len
+	if n>dst.len:
+		n=dst.len
+		while n>0 and (bytes[n]&192)==128: n-=1
+		if n==0: return -1
+	return ses_checks_display(tag:, bytes: bytes.take(n), edit dst:)

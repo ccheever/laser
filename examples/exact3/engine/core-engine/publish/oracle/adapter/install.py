@@ -150,8 +150,13 @@ def publish(text):
     text=text.replace('if structural => {','if k::ce_publish_stage(cfg!(exact_native),true,true,structural,true,false,false).unwrap()==2 => {')
     text=text.replace('if !structural && self.view.sites.keeps_stacking(core, last, &change.updated) =>',
         'if k::ce_publish_stage(true,true,true,structural,false,false,!structural && self.view.sites.keeps_stacking(core,last,&change.updated)).unwrap()==3 =>')
-    text=section(text,'            let next_covered: alloc::collections::BTreeSet',
-                 '                self.view.covered_headers = next_covered;',part('covered'))
+    start='            let next_covered: alloc::collections::BTreeSet'
+    # The lead's compose.stores consumes this intermediate text and
+    # installs the aggregate's own shared prefix for its input adapter.
+    if os.environ.get('CE_ABI'):
+        text=section(text,start,'                self.view.covered_headers = next_covered;',part('aggregate_covered'))
+    else:
+        text=section(text,start,'                if let Some(session) = &mut self.session {',part('covered'))
     text=section(text,'                        if direct\n','                        {\n                            #[cfg(not(target_os = "android"))]',"""
                         if k::ce_publish_direct(direct,self.view.sites.dialogs,
                             direct && self.view.sites.dialogs && built.stage_menus(last,self.view.scene.snapshot())).unwrap()""")

@@ -8,7 +8,7 @@ names=(here/'entries.txt').read_text().splitlines()
 
 # These entries publish a u32 count or a refusal. Make an otherwise
 # successful K call return the refusal while retaining its real trace.
-replace_counts={'cl_rows_preview','cl_rows_style','cl_rows_document','cl_rows_messages','cl_rows_types','cl_rows_declared','cl_rows_measure','cl_rows_lexical',
+replace_counts={'cl_rows_font_class','cl_rows_ask','cl_rows_catalog','cl_rows_preview','cl_rows_style','cl_rows_document','cl_rows_messages','cl_rows_types','cl_rows_declared','cl_rows_measure','cl_rows_lexical',
                 'cl_rows_capture','cl_rows_class','cl_rows_theme',
                 'cl_rows_folded','cl_rows_check','cl_rows_first_failing'}
 

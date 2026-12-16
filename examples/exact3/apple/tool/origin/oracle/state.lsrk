@@ -1,0 +1,227 @@
+// No candidate may overwrite published handles on rejected input.
+pub fn test_origin_publish() -> bool:
+	var c=AtOriginCollection(tag: 1, payload: 8)
+	var o=AtOrigin(envelope: 7, range: 6, collection: 5, account: 4)
+	if at_origin_publish(envelope: 1, location: 2, kind: 3, account: 9, admission: 0, edit collection: c, edit origin: o)!=8: return false
+	if at_origin_publish(envelope: 0xffffffff, location: 2, kind: 0, account: 9, admission: 0, edit collection: c, edit origin: o)!=8: return false
+	if at_origin_publish(envelope: 1, location: 2, kind: 0, account: 9, admission: 6, edit collection: c, edit origin: o)!=6: return false
+	if at_origin_publish(envelope: 1, location: 2, kind: 3, account: 9, admission: 6, edit collection: c, edit origin: o)!=8: return false
+	if o.envelope!=7 or o.range!=6 or o.collection!=5 or o.account!=4 or c.tag!=1 or c.payload!=8: return false
+	if at_origin_publish(envelope: 11, location: 12, kind: 2, account: 13, admission: 0, edit collection: c, edit origin: o)!=0: return false
+	return o.envelope==11 and o.range==12 and o.collection==0 and o.account==13 and c.tag==2 and c.payload==0xffffffff
+
+pub fn test_origin_loan() -> bool:
+	facets fuel
+	var cuts: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if at_origin_record(data: b"", cuts: cuts.as_slice(), scopes: 1, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	if at_origin_record(data: b"", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())!=-7: return false
+	cuts[6]=1
+	if at_origin_record(data: b"\xff", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	cuts[6]=2
+	cuts[5]=1
+	if at_origin_record(data: b"\xc3\xa9", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	cuts[5]=3
+	return at_origin_record(data: b"ab", cuts: cuts.as_slice(), scopes: 0, edit dst: dst.as_mut_slice())==-9223372036854775807
+
+pub fn test_origin_providers() -> bool:
+	if at_origin_compile(stage: 0, session: true, collection: false, failed: false)!=2: return false
+	if at_origin_compile(stage: 0, session: false, collection: false, failed: false)!=1: return false
+	for i in 1..<4:
+		if at_origin_compile(stage: i, session: false, collection: true, failed: true)!=5: return false
+	if at_origin_compile(stage: 3, session: false, collection: false, failed: false)!=0: return false
+	if at_origin_compile(stage: 3, session: false, collection: true, failed: false)!=4: return false
+	if at_origin_select(tag: 1, authority: 2, drawers: true)!=1: return false
+	if at_origin_select(tag: 2, authority: 1, drawers: true)!=2: return false
+	if at_origin_select(tag: 1, authority: 0, drawers: true)!=3: return false
+	if at_origin_select(tag: 2, authority: 0, drawers: true)!=4: return false
+	if at_origin_select(tag: 0, authority: 0, drawers: true)!=5: return false
+	if at_origin_select(tag: 0, authority: 0, drawers: false)!=0: return false
+	if at_admit_ios_collection(account_failed: true, account: false, qualify: true, selection: 2)!=7: return false
+	if at_admit_ios_collection(account_failed: false, account: true, qualify: true, selection: 4)!=4: return false
+	if at_admit_ios_collection(account_failed: false, account: false, qualify: false, selection: 0)!=6: return false
+	return at_admit_ios_collection(account_failed: false, account: true, qualify: false, selection: 0)==0
+
+pub fn test_origin_archive_effects() -> bool:
+	var job=AtJob(generation: 1, sequence: 0, phase: 0, pending: 0, first_error: 0, cancelled: 0, progress: 0, remaining: 0, published: 0)
+	for i in 0..<9:
+		job.phase=i
+		job.first_error=0
+		if at_build_target_origin_archive(edit job:, deployment: false, failed: true, found: false)!=9: return false
+		if job.published!=0 or job.first_error!=9: return false
+		job.first_error=0
+		if i<8 and at_build_target_origin_archive(edit job:, deployment: true, failed: false, found: true)!=i+1: return false
+	job.phase=3
+	if at_build_target_origin_archive(edit job:, deployment: false, failed: false, found: true)!=5: return false
+	job.phase=6
+	if at_build_target_origin_archive(edit job:, deployment: true, failed: false, found: false)!=10: return false
+	if at_build_target_origin_archive(edit job:, deployment: true, failed: false, found: true)!=10: return false
+	job.first_error=0
+	job.phase=8
+	if at_build_target_origin_archive(edit job:, deployment: false, failed: false, found: true)!=0: return false
+	if job.published!=1 or job.pending!=0: return false
+	if at_origin_link(stage: 0, account: true, simulator: true, failed: false)!=1: return false
+	if at_origin_link(stage: 1, account: true, simulator: true, failed: true)!=6: return false
+	if at_origin_link(stage: 1, account: true, simulator: true, failed: false)!=4: return false
+	if at_origin_link(stage: 4, account: true, simulator: true, failed: false)!=2: return false
+	if at_origin_link(stage: 2, account: true, simulator: true, failed: false)!=0: return false
+	if at_origin_entitle(stage: 0, id: b"", parent: false, failed: false)!=4: return false
+	if at_origin_entitle(stage: 0, id: b"AZ.az-09", parent: false, failed: false)!=5: return false
+	for i in 1..<3:
+		if at_origin_entitle(stage: i, id: b"", parent: true, failed: true)!=6: return false
+	return at_origin_entitle(stage: 2, id: b"", parent: true, failed: false)==3
+
+pub fn test_origin_account_order() -> bool:
+	if at_selected(stage: 0, compiled: 0)!=1: return false
+	if at_selected(stage: 1, compiled: 0)!=0: return false
+	if at_selected(stage: 1, compiled: 2)!=6: return false
+	for i in 1..<5:
+		if at_selected(stage: i, compiled: 1)!=i+1: return false
+	if at_selected(stage: 5, compiled: 1)!=0: return false
+	if at_origin_select_in(partition: false, manifest: 1, mask: 1)!=0: return false
+	if at_origin_select_in(partition: true, manifest: 0, mask: 0)!=1: return false
+	if at_origin_select_in(partition: true, manifest: 1, mask: 1)!=2: return false
+	if at_origin_select_in(partition: true, manifest: 2, mask: 1)!=3: return false
+	if at_origin_select_in(partition: true, manifest: 3, mask: 1)!=4: return false
+	if at_origin_select_in(partition: true, manifest: 0, mask: 1)!=5: return false
+	if at_origin_unsupported(facts: 0, carrier: true)!=1024: return false
+	if at_origin_unsupported(facts: 0, carrier: false)!=0: return false
+	if at_origin_unsupported(facts: 8191, carrier: false)!=1023: return false
+	for i in 0..<13:
+		var bit: u32=0
+		if i==2: bit=1
+		if i==3: bit=2
+		if i>=4 and i<=6: bit=3
+		if i>=7: bit=i-3
+		if at_origin_unsupported(facts: 1<<i, carrier: false)!=(1<<bit): return false
+	return true
+
+pub fn test_origin_build_order() -> bool:
+	if at_origin_build(probe: true, reference: false, development: false, name: b"a-z09")!=1: return false
+	if at_origin_build(probe: false, reference: false, development: false, name: b"")!=0: return false
+	if at_origin_build(probe: false, reference: true, development: false, name: b"")!=2: return false
+	if at_origin_build(probe: false, reference: false, development: true, name: b"")!=2: return false
+	if at_origin_build(probe: true, reference: false, development: false, name: b"")!=3: return false
+	if at_origin_build(probe: true, reference: false, development: false, name: b"Z")!=3: return false
+	if at_origin_product_archive(account: true, catalogue: b"", piece: b"")!=1: return false
+	if at_origin_product_archive(account: false, catalogue: b"rust", piece: b"shown")!=0: return false
+	if at_origin_product_archive(account: false, catalogue: b"rust", piece: b"inputs")!=0: return false
+	if at_origin_product_archive(account: false, catalogue: b"rust", piece: b"")==0: return false
+	if at_origin_product_archive(account: false, catalogue: b"rustx", piece: b"shown")==0: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if at_origin_suffix(catalogue: b"rust", flags: false, images: false, literal: false, appkit: false, debug: false, edit dst: dst.as_mut_slice())!=0: return false
+	if at_origin_suffix(catalogue: b"rust", flags: true, images: true, literal: true, appkit: true, debug: true, edit dst: dst.as_mut_slice())!=21: return false
+	if not dst.as_slice().eq_at(0,b"-rust-img-lit-mac-dbg"): return false
+	if at_origin_appkit(swift: b"import UIKit\nextension SessionView { func presentEntries() throws {} }\nSwift", edit dst: dst.as_mut_slice())!=19: return false
+	return dst.as_slice().eq_at(0,b"import AppKit\nSwift")
+
+pub fn test_origin_entitlement_order() -> bool:
+	if at_origin_entitle(stage: 0, id: b"AZ.az-09", parent: true, failed: false)!=1: return false
+	if at_origin_entitle(stage: 0, id: b"a/", parent: true, failed: false)!=4: return false
+	if at_origin_entitle(stage: 0, id: b"\x60", parent: true, failed: false)!=4: return false
+	if at_origin_entitle(stage: 0, id: b":", parent: true, failed: false)!=4: return false
+	if at_origin_entitle(stage: 1, id: b"", parent: true, failed: false)!=2: return false
+	if at_origin_entitle(stage: 2, id: b"", parent: true, failed: true)!=6: return false
+	var data: FixedArray[u8, 32]=fixed_new()
+	if at_origin_entitlement(part: 1, id: b"<", xml: b"", der: b"", edit dst: data.as_mut_slice())!=-9223372036854775806: return false
+	if at_origin_entitlement(part: 7, id: b"", xml: b"", der: b"", edit dst: data.as_mut_slice())!=21: return false
+	if not data.as_slice().eq_at(0,b"Keychain.entitlements"): return false
+	if at_origin_entitlement(part: 8, id: b"", xml: b"", der: b"", edit dst: data.as_mut_slice())!=25: return false
+	return data.as_slice().eq_at(0,b"Keychain.entitlements.der")
+
+pub fn test_origin_terminal() -> bool:
+	if at_origin_entitle(stage: 3, id: b"", parent: true, failed: false)!=0: return false
+	var dst: FixedArray[u8, 120]=fixed_new()
+	if at_origin_appkit(swift: b"extension SessionView { func presentEntries() throws {} }\n", edit dst: dst.as_mut_slice())!=0: return false
+	let fix=b"Use an Apple toolchain that carries this collection on the selected product"
+	if at_origin_assets(key: 12, edit dst: dst.as_mut_slice())!=as_i64(fix.len): return false
+	return dst.as_slice().eq_at(0,fix)
+
+pub fn test_origin_flags() -> bool:
+	var dst: FixedArray[u8, 240]=fixed_new()
+	let n=at_origin_recipe_flags(catalogue: b"rust-vectors-admission-images", images: true, edit dst: dst.as_mut_slice())
+	let all=b"--cfg\x00exact_vectors\x00--cfg\x00exact_typography\x00--cfg\x00exact_native\x00--cfg\x00exact_scene_admission\x00--cfg\x00exact_canvas_images\x00--cfg\x00exact_vector_images"
+	if n!=as_i64(all.len) or not dst.as_slice().eq_at(0,all): return false
+	if at_origin_recipe_flags(catalogue: b"rust", images: false, edit dst: dst.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_origin_source_order() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	for i in 0..<8:
+		let account=(i&1)!=0
+		let sim=(i&2)!=0
+		let probe=(i&4)!=0
+		for slot in 4..<6:
+			let n=at_origin_startup(part: slot, account:, simulator: sim, clock: false, probe:, swift: b"", auth: b"", path: b"", edit dst: dst.as_mut_slice())
+			if slot==5 and not sim and not account:
+				if n!=0: return false
+			else:
+				if n!=1: return false
+				if probe and not account and ((slot==5)==sim):
+					if dst[0]!=2: return false
+				else if dst[0]!=1: return false
+	return true
+
+pub fn test_origin_provider_facts() -> bool:
+	facets fuel
+	var flags: FixedArray[u8, 12]=fixed_new()
+	if at_origin_facts(loans: b"", events: b"", hover: 2)!=0xffffffff: return false
+	if at_origin_facts(loans: flags.as_slice(), events: b"", hover: 2)!=0: return false
+	for i in 0..<12:
+		flags[i]=1
+		if at_origin_facts(loans: flags.as_slice(), events: b"abc", hover: 98)!=((1<<i)|4096): return false
+		flags[i]=0
+	flags[11]=2
+	if at_origin_facts(loans: flags.as_slice(), events: b"", hover: 2)!=0xffffffff: return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if at_origin_lacking(mask: 0x80000405, edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=2 or dst[2]!=10: return false
+	if at_origin_entitlement(part: 6, id: b"", xml: b"file", der: b"failure", edit dst: dst.as_mut_slice())!=13: return false
+	return dst.as_slice().eq_at(0,b"file: failure")
+
+pub fn test_origin_notebook() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if at_origin_assets(key: 9, edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"apps/notebook/app.contract"): return false
+	if at_origin_assets(key: 10, edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"notebook"): return false
+	if at_origin_assets(key: 8, edit dst: dst.as_mut_slice())!=14: return false
+	if not dst.as_slice().eq_at(0,b"account-origin"): return false
+	if at_origin_assets(key: 11, edit dst: dst.as_mut_slice())!=23: return false
+	if not dst.as_slice().eq_at(0,b"No Apple app was built."): return false
+	return at_origin_assets(key: 13, edit dst: dst.as_mut_slice())==0
+
+pub fn test_origin_plist() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 768]=fixed_new()
+	let n=at_origin_entitlement(part: 1, id: b"Example.App-7", xml: b"", der: b"", edit dst: dst.as_mut_slice())
+	if n<=0 or n>768: return false
+	if not dst.as_slice().eq_at(AT_ORIGIN_PLIST0.len,b"Example.App-7"): return false
+	if not dst.as_slice().eq_at(AT_ORIGIN_PLIST0.len+13+AT_ORIGIN_PLIST1.len,b"Example.App-7"): return false
+	let a=at_origin_entitlement(part: 2, id: b"", xml: b"in", der: b"out", edit dst: dst.as_mut_slice())
+	let command=b"/usr/bin/derq\x00query\x00-f\x00xml\x00-i\x00in\x00-o\x00out\x00--raw"
+	if a!=as_i64(command.len) or not dst.as_slice().eq_at(0,command): return false
+	let b=at_origin_entitlement(part: 3, id: b"", xml: b"in", der: b"out", edit dst: dst.as_mut_slice())
+	if b<3: return false
+	return dst.as_slice().eq_at(as_u32(b)-3,b"out")
+
+pub fn test_origin_windows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var same: FixedArray[u8, 2]=fixed_new()
+	if at_origin_fragment(field: 6, scopes: 2, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"a", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\na"): return false
+	if at_origin_fragment(field: 7, scopes: 2, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"b", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b" b"): return false
+	if at_origin_fragment(field: 6, scopes: 0, offset: 0, total: 0, auth_len: 0, prev_len: 0, data: b"", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\n\n"): return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 0, total: 2, auth_len: 2, prev_len: 2, data: b"a", auth: b"a", prior: b"z", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if same[0]!=1 or same[1]!=0: return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 1, total: 2, auth_len: 2, prev_len: 2, data: b"b", auth: b"b", prior: b"b", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 0, total: 2, auth_len: 1, prev_len: 2, data: b"ab", auth: b"a", prior: b"ab", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 0, total: 1, auth_len: 1, prev_len: 1, data: b"a", auth: b"x", prior: b"x", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if at_origin_fragment(field: 0, scopes: 0, offset: 4294967296, total: 4294967297, auth_len: 0, prev_len: 0, data: b"x", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if at_origin_fragment(field: 0, scopes: 0, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"\xff", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if at_origin_fragment(field: 0, scopes: 0, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"\n", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return at_origin_fragment(field: 0, scopes: 0, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"a", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))==-3

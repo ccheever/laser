@@ -11,6 +11,7 @@ replace another host	before>=run.count or rows[before].name!=entry.name	before>=
 misorder host names	keys[first+i]<name[i]	keys[first+i]>name[i]
 publish a stale ticket	if ses_host_equal(a: row.before,b: c,scoped: false): return row.after	if true: return row.after
 restore an obsolete barrier	if current<=n: target.first_secure=current	if current<n: target.first_secure=current
-lose the saved splice	if saved: splice=slot	if not saved: splice=slot
+lose the saved splice	if saved: present=1	if not saved: present=1
 mislabel an accepted reply	s: b"Accepted")	s: b"Rejected")
 duplicate the path separator	if root[root.len-1]==47:	if root[root.len-1]!=47:
+checked session hash	c.session*%0x100000001b3	c.session*0x100000001b3

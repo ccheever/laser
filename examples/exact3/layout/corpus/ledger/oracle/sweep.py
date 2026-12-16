@@ -16,18 +16,21 @@ from check import join, test
 from inputs import imports
 
 from provenance import modules
-names=folder.joinpath('join.txt').read_text().splitlines()
-if (folder/'oracle'/(stem+'_checks.lsrk')).exists(): names=[m+'.lsrk' for m in modules(stem)]
-paths=[(copy if name==file else folder)/name for name in names]
-probes=folder/'oracle'/(stem+'_checks.lsrk')
-if probes.exists():
-    tests=probes.read_text()
-else:
-    import lzma, json, runpy
-    sys.argv[1:]=['definitions']
-    lib=runpy.run_path('ledger/oracle/run.py')
-    data=lzma.decompress((folder/'oracle/cases.jsonl.xz').read_bytes())
-    tests=lib['suite'](list(map(json.loads,data.splitlines())))
+paths=[(copy if m==stem else folder)/(m+'.lsrk') for m in modules(stem)]
+tests=(folder/'oracle'/(stem+'_checks.lsrk')).read_text()
+if stem=='shape':
+    import json, lzma
+    from shape_vectors import shape_calls
+    oracle=folder/'oracle'
+    tests+='\n'+(oracle/'replay.lsrk').read_text().split('fn lcl_test_cli(')[0]
+    with lzma.open(oracle/'cases.jsonl.xz') as vectors:
+        for i,(tag,*args) in enumerate(map(json.loads,vectors)):
+            if tag!='shape': continue
+            # One-node boundaries and the image-child fixture are cheap.
+            # Larger generated trees remain in the full fallback.
+            if mode=='fast' and len(args[0])>16: continue
+            for j,call in enumerate(shape_calls(args)):
+                tests+=f'pub fn test_lc_vector_{i}_{j}() -> bool:\n\tfacets fuel\n\treturn {call}\n'
 all_code=imports+join(paths)+'\n'+tests
 blocks=re.split(r'(?m)(?=^(?:pub )?(?:fn |record |sum |const ))',re.sub(r'(?m)^@export_abi\n','',all_code))
 funcs={}
@@ -39,7 +42,7 @@ for s in blocks:
 deps={n:set(re.findall(r'\b(\w+)\b',body)) & funcs.keys() for n,body in funcs.items()}
 original=(folder/file).read_text()
 affected=set(re.findall(r'(?m)^(?:pub )?fn (\w+)\(',original))
-if mode=='fast' and probes.exists():
+if mode=='fast':
     changed=(copy/file).read_text()
     if original!=changed:
         at=next(i for i,(l,r) in enumerate(zip(original,changed)) if l!=r)

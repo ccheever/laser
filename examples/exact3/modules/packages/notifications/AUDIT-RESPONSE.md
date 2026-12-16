@@ -1,5 +1,21 @@
 # notifications audit response
 
+## Round 3
+
+The reviewer could not rerun this crate within the available budget. The fresh archive passed both targets, the generated comparison, enabled tests, dependent tests and bypass trials. K now renders channel and trigger diagnostics, including the reminder ID refusal. The adapter retains typed projections and external dispatch. The two ignored Swift tests were rerun separately on both stock and overlay. Both builds stop at ExactNotifications.swift line 72 because Some is undefined. The two source rows and tests.rs remain partial. swift_tests.rs remains untouched.
+
+The new buffer test checks growth from 2^31 to u32::MAX.
+
+For N2 I refreshed schema/validate, door/owner and door/storage and compared the vendored files to their upstream sources. These unused copies are outside oracle/order. The base refresh reported snapshot 007.
+
+## Current verification
+
+The read-only archive at 30c1bb5cf8 built native64 and wasm32 without a Rust tree. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 178 Rust vectors and 24 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 30 directed faults and 23 runtime bypasses. All 12 enabled crate tests and 10 dependent tests passed. The release comparison checked 6,112,064 cases. Each target recorded 874 Lean approvals and 584 residual checks.
+
+The inventory checks 34 adapter call sites. In scratch, deleting each call separately failed the inventory. Keeping the call and substituting a default answer failed the input hash check before compilation. The live bypass trial separately forces an early default return at each K binding or dispatch code. Each directed K fault failed a named Wasm test. The full control still runs all three laser test arms, both Lean targets and Wasm.
+
+The ledger contains 224 refusals, 0 timeouts and 5 equivalent mutations. See mutation-survivors.tsv. oracle/kmutate-pins.tsv preserves the compiler and source, vector and test hashes per sample. oracle/replay-inputs.json identifies the current checkout, including scripts and vendored sources. Historical samples retain their original pins.
+
 ## Round 2
 
 The reviewer verified the four rows and refused N7–N9. The core now keeps the exact action strings produced by nt_action in an nt_table queue. nt_batch and the vendored door stream code control admission, closure and whole-batch delivery. The Rust adapter turns the returned fields into public strings. packed_action_batches covers a full queue, repeated drains, reuse and closure. Silent wakes and door calls still lend arbitrary JSON and typed results. The three platform source checks and two ignored Swift cases retain their earlier status.
@@ -9,16 +25,6 @@ The reviewer verified the four rows and refused N7–N9. The core now keeps the 
 The host imports the same DbBinding rows and binary search as doubles. K selects slots and compacts them on cancellation. A million generated edits compare scheduled IDs and cancellation results with stock Rust. nt_enqueue uses a trial door header while it writes an action or silent wake. Only a complete record advances the visible byte count. nt_take releases a whole batch. Silent wakes lend only their arbitrary JSON data field. Borrowed action slices, schema projections, live ModuleDoor calls and host formatting still use Rust.
 
 Three source-only fixture tests also run in a separate module. The harvest step extracts the original bodies and redirects their searches through base_find on the original manifest, Swift and Kotlin text. Each result is compared with Rust. All three copies fail when that K search is skipped. The two ignored Swift cases still fail to compile against the stock source.
-
-## Current verification
-
-After the archive run one extra end-of-file newline was removed. The normalized K input and Python syntax tree were checked for exact agreement.
-
-The read-only archive at 5c3402ca53 built native64 and wasm32 without a Rust tree. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 178 Rust vectors and 23 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 30 directed faults and 22 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 6,112,064 cases.
-
-The runner compares the 33 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
-
-Each row in oracle/kmutate-pins.tsv records the pin and source and replay hashes for its sample. Unchanged files retained their previous results. The ledger records 195 refusals, 0 timeouts and 5 equivalents. See mutation-survivors.tsv for the reasons.
 
 ## Round 1
 

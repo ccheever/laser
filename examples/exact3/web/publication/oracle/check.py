@@ -96,7 +96,7 @@ def replay_cases():
         identity.tests(stage),Path('oracle/identity_bad.lsrk').read_text(),
         Path('oracle/needle.lsrk').read_text(),Path('oracle/effects.lsrk').read_text(),
         refusal.tests(stage),Path('oracle/no_copy.lsrk').read_text(),
-        Path('oracle/files.lsrk').read_text(),
+        Path('oracle/files.lsrk').read_text(),Path('oracle/handoff.lsrk').read_text(),
         Path('oracle/diagnostics.lsrk').read_text(),Path('oracle/sheet.lsrk').read_text(),
     ])
 
@@ -180,7 +180,7 @@ def main():
         ('entry','job.wasm=0','job.wasm=1'),
         ('diagnostics','b"; "','b", "'),
         ('preparation','if launch: flags=flags|256','if launch: flags=flags|512'),
-        ('files','if has_table:', 'if not has_table:'),
+        ('files','replace: has_table', 'replace: not has_table'),
         ('sheet','covered and split.len==0','covered or split.len==0'),
         ('refusal','if order!=0: return order<0','if order!=0: return order>0'),
         ('effects','reply.count>=1000000000','reply.count>1000000000'),
@@ -198,6 +198,8 @@ def main():
         stage['wasm_policy_calls']=json.loads((work/'wasm-policy.json').read_text())['calls']
         run('python3','-B','oracle/scale.py')
         run('python3','-B','oracle/joined.py')
+        stage['peer_probes']=int(run('python3','-B','oracle/peers.py').splitlines()[-1].split()[0])
+        assert stage['peer_probes']==8
         stage=report['rung3']
         stage.update(commands=[],status='partial adapter only')
         stage['guard_refusals']=results.guard_tests()

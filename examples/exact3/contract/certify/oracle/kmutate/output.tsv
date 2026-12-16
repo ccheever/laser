@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-output.lsrk	41	1	h[a]==0	true	refused	4	if h[a]==0: let done34=cv_put(edit d:, edit w:, t: b"\"Add\"")
-output.lsrk	41	1	h[a]==0	false	refused	4	if h[a]==0: let done34=cv_put(edit d:, edit w:, t: b"\"Add\"")
-output.lsrk	43	1	h[a]==2	true	refused	5	if h[a]==2:
-output.lsrk	62	1	x.hi<cv_SIGN	true	refused	4	if x.hi<cv_SIGN: return cv_print(edit d:, edit w:, v: x)
-output.lsrk	69	1	false	true	refused	4	a=cc_udiv(x: a, y: cv_small(10), remainder: false)
-output.lsrk	83	1	weights	true	refused	5	if weights: let done74=cv_dec(edit d:, edit w:, v: as_u64(h[p]))
-output.lsrk	87	1	weights	true	refused	4	if weights: let done78=cc_unsigned(edit d:, edit w:, x:)
-output.lsrk	97	1	p!=0	false	refused	6	while p!=0:
-output.lsrk	98	1	p!=rows	false	refused	4	if p!=rows: let done88=cv_put(edit d:, edit w:, t: b",")
-output.lsrk	101	1	kind==1	false	refused	4	if kind==1:
-output.lsrk	101	1	kind==1	true	refused	4	if kind==1:
-output.lsrk	107	1	kind>=2 and kind<=4	true	refused	4	if kind>=2 and kind<=4:
-output.lsrk	115	1	==	!=	refused	4	if kind==6: let done105=cc_quote(h:, edit d:, edit w:, a:)
-output.lsrk	146	1	==	!=	refused	4	if kind==0:
-output.lsrk	149	1	kind==1	false	refused	4	if kind==1:
-output.lsrk	158	1	kind==3	false	refused	6	if kind==3:
-output.lsrk	158	1	kind==3	true	refused	4	if kind==3:
-output.lsrk	192	1	<	<=	refused	0	for i in 0..<n:
-output.lsrk	200	1	!=	==	refused	5	while p!=0:
-output.lsrk	227	1	==	!=	refused	4	if kind==0:
-output.lsrk	238	1	<=	<	refused	5	if kind>=2 and kind<=4:
-output.lsrk	238	1	and	or	refused	4	if kind>=2 and kind<=4:
-output.lsrk	242	1	==	!=	refused	4	if kind==5:
-output.lsrk	244	1	h[a]==2	true	refused	4	if h[a]==2: let done77=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a+6]))
-output.lsrk	244	1	==	!=	refused	4	if h[a]==2: let done77=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a+6]))
-output.lsrk	246	1	h[a+2]==0	true	refused	4	if h[a+2]==0: let done79=cc_put32(edit d:, edit w:, v: 0)
-output.lsrk	253	1	kind==6	false	refused	4	if kind==6: let done86=cc_putstr(h:, edit d:, edit w:, a:)
-output.lsrk	253	1	kind==6	true	refused	4	if kind==6: let done86=cc_putstr(h:, edit d:, edit w:, a:)
-output.lsrk	255	1	true	false	SURVIVED	8	return true
-output.lsrk	268	1	h[st+5]!=0	true	refused	5	if h[st+5]!=0:
-output.lsrk	268	1	!=	==	refused	5	if h[st+5]!=0:
-output.lsrk	274	1	kind==1	false	refused	4	if kind==1:
-output.lsrk	274	1	kind==1	true	refused	4	if kind==1:
-output.lsrk	289	1	!=	==	refused	4	if h[2]!=0: return 0
-output.lsrk	290	1	false	true	refused	4	var w=cv_Writer(n: 0,escape: false)
-output.lsrk	292	1	w.n>as_u64(tmp.len)	true	refused	4	if w.n>as_u64(tmp.len):
-output.lsrk	301	1	false	true	SURVIVED	8	var ew=cv_Writer(n: 0,escape: false)
-output.lsrk	310	1	h[12]==0	false	refused	4	if h[12]==0:
-output.lsrk	310	1	==	!=	refused	4	if h[12]==0:
-output.lsrk	314	1	bw.n>as_u64(errors.len)	false	refused	4	if bw.n>as_u64(errors.len):
+output.lsrk	41	1	h[a]==0	true	refused	6	if h[a]==0: let done34=cv_put(edit d:, edit w:, t: b"\"Add\"")
+output.lsrk	41	1	h[a]==0	false	refused	12	if h[a]==0: let done34=cv_put(edit d:, edit w:, t: b"\"Add\"")
+output.lsrk	43	1	h[a]==2	true	refused	9	if h[a]==2:
+output.lsrk	62	1	x.hi<cv_SIGN	true	refused	15	if x.hi<cv_SIGN: return cv_print(edit d:, edit w:, v: x)
+output.lsrk	69	1	false	true	refused	14	a=cc_udiv(x: a, y: cv_small(10), remainder: false)
+output.lsrk	83	1	weights	true	refused	6	if weights: let done74=cv_dec(edit d:, edit w:, v: as_u64(h[p]))
+output.lsrk	87	1	weights	true	refused	6	if weights: let done78=cc_unsigned(edit d:, edit w:, x:)
+output.lsrk	97	1	p!=0	false	refused	10	while p!=0:
+output.lsrk	98	1	p!=rows	false	refused	6	if p!=rows: let done88=cv_put(edit d:, edit w:, t: b",")
+output.lsrk	101	1	kind==1	false	refused	12	if kind==1:
+output.lsrk	101	1	kind==1	true	refused	8	if kind==1:
+output.lsrk	107	1	kind>=2 and kind<=4	true	refused	6	if kind>=2 and kind<=4:
+output.lsrk	115	1	==	!=	refused	6	if kind==6: let done105=cc_quote(h:, edit d:, edit w:, a:)
+output.lsrk	146	1	==	!=	refused	8	if kind==0:
+output.lsrk	149	1	kind==1	false	refused	6	if kind==1:
+output.lsrk	158	1	kind==3	false	refused	5	if kind==3:
+output.lsrk	158	1	kind==3	true	refused	12	if kind==3:
+output.lsrk	192	1	<	<=	refused	1	for i in 0..<n:
+output.lsrk	200	1	!=	==	refused	6	while p!=0:
+output.lsrk	227	1	==	!=	refused	5	if kind==0:
+output.lsrk	238	1	<=	<	refused	6	if kind>=2 and kind<=4:
+output.lsrk	238	1	and	or	refused	6	if kind>=2 and kind<=4:
+output.lsrk	242	1	==	!=	refused	12	if kind==5:
+output.lsrk	244	1	h[a]==2	true	refused	15	if h[a]==2: let done77=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a+6]))
+output.lsrk	244	1	==	!=	refused	17	if h[a]==2: let done77=cc_put128(edit d:, edit w:, x: cc_w(h:, a: h[a+6]))
+output.lsrk	246	1	h[a+2]==0	true	refused	6	if h[a+2]==0: let done79=cc_put32(edit d:, edit w:, v: 0)
+output.lsrk	253	1	kind==6	false	refused	7	if kind==6: let done86=cc_putstr(h:, edit d:, edit w:, a:)
+output.lsrk	253	1	kind==6	true	refused	6	if kind==6: let done86=cc_putstr(h:, edit d:, edit w:, a:)
+output.lsrk	255	1	true	false	SURVIVED	14	return true
+output.lsrk	268	1	h[st+5]!=0	true	refused	6	if h[st+5]!=0:
+output.lsrk	268	1	!=	==	refused	8	if h[st+5]!=0:
+output.lsrk	274	1	kind==1	false	refused	8	if kind==1:
+output.lsrk	274	1	kind==1	true	refused	10	if kind==1:
+output.lsrk	289	1	!=	==	refused	5	if h[2]!=0: return 0
+output.lsrk	290	1	false	true	refused	6	var w=cv_Writer(n: 0,escape: false)
+output.lsrk	292	1	w.n>as_u64(tmp.len)	true	refused	16	if w.n>as_u64(tmp.len):
+output.lsrk	301	1	false	true	SURVIVED	25	var ew=cv_Writer(n: 0,escape: false)
+output.lsrk	310	1	h[12]==0	false	refused	6	if h[12]==0:
+output.lsrk	310	1	==	!=	refused	11	if h[12]==0:
+output.lsrk	314	1	bw.n>as_u64(errors.len)	false	refused	8	if bw.n>as_u64(errors.len):

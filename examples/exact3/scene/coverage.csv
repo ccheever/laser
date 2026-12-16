@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-scene/build.rs,1161,build,partial,2,tier.lsrk vector_build.lsrk,Core tiers and feature filtering. Rust owns schema compilation and remaining code generation
+scene/build.rs,1161,build,partial,2,tier.lsrk vector_build.lsrk,K selects runtime vectors and filters features and projects reader tables. Rust reads JSON and emits the remaining platform sources and headers
 scene/codegen_exgl.rs,995,src,partial,2,exgl.lsrk vendor/base/codec.lsrk exgl_source.lsrk wire_source.lsrk,Wire codecs plus typed schema checks and template emission for all original targets. Rust maps JSON schema keys and field types and packs versions
 scene/codegen_kotlin.rs,338,src,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/codegen_layout.rs,127,src,partial,2,codegen_layout.lsrk layout_source.lsrk,Placement and exact Rust declaration and catalogue emission over stored field descriptors. Rust classifies scalar types and preceding records and formats padding
@@ -11,7 +11,7 @@ scene/src/apply_growth_tests.rs,498,test,untouched,0,,Full side ownership and re
 scene/src/apply_refusal_tests.rs,1060,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_tests.rs,748,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/apply_work_tests.rs,129,test,untouched,0,,Full side ownership and retained work counters remain Rust
-scene/src/authored_inert_work.rs,60,src,untouched,0,,Rust hit traversal with offset and visit callbacks
+scene/src/authored_inert_work.rs,60,src,replayed,2,authored_inert_work.lsrk entry_index.lsrk,Test-only module. Both 10 and 10000 rows with and without coverage. K builds ordered runs and counts hit and preorder visits and checks the target
 scene/src/entry_index.rs,317,src,partial,2,entry_index.lsrk,Retained relations and coverage deltas. K requests affected visits and the adapter delivers rows. Sorted triple shifts can take quadratic work on batches
 scene/src/headers.rs,15,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/images.rs,86,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
@@ -27,7 +27,7 @@ scene/src/revision.rs,187,src,partial,2,revision.lsrk,Mask key and order only. R
 scene/src/row_pairs.rs,736,src,partial,2,row_pairs.lsrk,Core and image matching with callback requests and counted visits. Linear equality searches replace hash buckets. Held shapes cached in adapter scratch. Linear matching and callback restart can be quadratic
 scene/src/row_pairs_tests.rs,467,test,replayed,2,row_pairs.lsrk,All eight core and image cases including measured visits and four fault seeds per catalogue
 scene/src/sides.rs,341,src,partial,2,sides.lsrk,Text arena decode and stage. Other side rows and diff remain Rust
-scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk,Coverage and staged Node Text and Refresh changes. Rust owns incremental storage and other sides
+scene/src/snapshot.rs,1162,src,partial,2,entry_index.lsrk snapshot.lsrk publication.lsrk,K checks apply and drawing headers and stages sorted removals and generation changes plus coverage and Node Text Refresh updates. Rust holds live item and parent maps and commits incremental side changes
 scene/src/snapshot_reference_tests.rs,149,test,untouched,0,,Full side ownership and retained work counters remain Rust
 scene/src/symbol.rs,42,src,complete,2,symbol.lsrk,All eighteen words and optional presence
 scene/src/tests.rs,702,test,partial,2,walk_stub.lsrk shadow.lsrk motion.lsrk,Role and producer protocol plus two wire fixtures. Many integration cases remain Rust
@@ -44,4 +44,4 @@ scene/tests/kotlin_layout/review.rs,98,test,untouched,0,,Platform source generat
 scene/tests/kotlin_layout/tiers.rs,81,test,untouched,0,,Platform source generation or platform test orchestration remains Rust
 scene/tests/tier.rs,267,test,replayed,2,tier.lsrk,All seven fixtures including the generated Swift source and six diagnostic controls
 scene/tests/unbound_tabs.rs,38,test,replayed,2,entry_index.lsrk read.lsrk snapshot.lsrk,Both original trees and native entry fixtures through apply and inert
-scene/vector_build.rs,54,src,partial,2,vector_build.lsrk,Selection and headers over an immutable schema with nullable u64 version triples and indexed row overrides. Rust interns JSON names and tests name equality with image and materializes selected JSON
+scene/vector_build.rs,54,src,partial,2,vector_build.lsrk,K matches counted names and features and selects versions and replacements and field suffixes. Rust parses and materializes JSON

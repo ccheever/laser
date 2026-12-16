@@ -44,19 +44,35 @@ def check():
     wire=OUT/"typed.bin"
     assert stock==wire.read_bytes()
     src=join()
-    refused=[]
+    from run import SOURCES
+    from sweeps import sweep
+    evidence = {}
+    files = [*SOURCES, "core/product.lsrk", "oracle/storage/typed.py",
+             "oracle/storage/typed.rs", "oracle/storage/typed.xz",
+             "oracle/accepted.mjs", "oracle/wasm-cc.sh", wire]
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         path=Path(tmp)/"typed.lsrk"
         wasm=path.with_suffix(".wasm")
-        for name,old,new in [("control","",""),*SEEDS]:
-            assert not old or src.count(old)==1,(name,src.count(old))
-            path.write_text(src.replace(old,new) if old else src)
+
+        def replay_source(text):
+            path.write_text(text)
             build(path,"wasm32",["-o",wasm])
-            p=subprocess.run(["node","oracle/accepted.mjs",wasm,wire],capture_output=True,text=True,timeout=60)
-            if not old:
-                assert not p.returncode and json.loads(p.stdout)["stock_rows"]*40==len(stock),p.stderr
-            else:
+            return subprocess.run(["node","oracle/accepted.mjs",wasm,wire],
+                                  capture_output=True,text=True,timeout=60)
+
+        control = replay_source(src)
+        assert not control.returncode and json.loads(control.stdout)["stock_rows"]*40==len(stock),control.stderr
+
+        def reject_seeds():
+            refused = {}
+            for name,old,new in SEEDS:
+                assert old and src.count(old)==1,(name,src.count(old))
+                p = replay_source(src.replace(old,new))
                 assert p.returncode>0 and "AssertionError" in p.stderr,(name,p.stderr)
-                refused.append(name)
+                refused[name] = "AssertionError"
                 print("typed storage rejected",name,flush=True)
-    return {"rows":len(stock)//40,"sha256":hashlib.sha256(stock).hexdigest(),"mutations":refused}
+            return refused
+
+        result = sweep("typed", SEEDS, src, files, reject_seeds, evidence)
+    return {"rows":len(stock)//40,"sha256":hashlib.sha256(stock).hexdigest(),
+            "mutations":list(result),"sweeps":evidence}

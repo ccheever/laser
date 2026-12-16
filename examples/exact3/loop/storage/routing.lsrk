@@ -1,0 +1,88 @@
+from "types.lsrk" import LoSpan
+
+// Output bytes for one host effect. A short loan receives no partial path.
+fn lo_storage_join(prefix, parent, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let slash=parent.len!=0 and parent[parent.len-1]!=47
+	var need=as_u64(prefix.len)+as_u64(parent.len)+as_u64(name.len)+1
+	if slash: need+=1
+	if need>as_u64(dst.len): return need
+	var pos=lo_storage_put(edit dst:, at: 0, src: prefix)
+	dst[pos]=0
+	pos=lo_storage_put(edit dst:, at: pos+1, src: parent)
+	if slash:
+		dst[pos]=47
+		pos+=1
+	return as_u64(lo_storage_put(edit dst:, at: pos, src: name))
+
+// The first two configured paths have no suffix. Later rows carry label,
+// base selector and child. A partial row is never exposed to the adapter.
+fn lo_storage_fields(src: Slice[u8], at, count: u32, edit fields: Slice[LoSpan]) -> u32:
+	facets fuel, no_gc
+	requires count<=fields.len
+	var p=at
+	for i in 0..<count:
+		let begin=p
+		while p<src.len and src[p]!=0: p+=1
+		if p==src.len: return p
+		fields[i]=LoSpan(start: begin, count: p-begin)
+		p+=1
+	return p
+
+@export_abi
+pub fn lo_storage_route(index: u32, root, cache, target, build: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel, no_gc
+	if index==0: return lo_storage_fixed(name: b"git\x00rev-parse\x00--show-toplevel\x00--absolute-git-dir", edit dst:)
+	if index==1: return lo_storage_join(prefix: b"", parent: root, name: b"exact-hourly.lock", edit dst:)
+	var labels: FixedArray[u8,1024]=fixed_new()
+	let n=lo_storage_destinations(edit dst: labels.as_mut_slice())
+	let list=labels.as_slice().take(as_u32(n))
+	var fields: FixedArray[LoSpan,3]=fixed_new()
+	var p: u32=0
+	var row: u32=2
+	while p<list.len:
+		var count: u32=3
+		if row<4: count=1
+		p=lo_storage_fields(src: list, at: p, count:, edit fields: fields.as_mut_slice())
+		if row==index:
+			let label=list.tail(fields[0].start).take(fields[0].count)
+			if row==2: return lo_storage_join(prefix: label, parent: b"", name: target, edit dst:)
+			if row==3: return lo_storage_join(prefix: label, parent: b"", name: build, edit dst:)
+			let name=list.tail(fields[2].start).take(fields[2].count)
+			if list[fields[1].start]==114: return lo_storage_join(prefix: label, parent: root, name:, edit dst:)
+			return lo_storage_join(prefix: label, parent: cache, name:, edit dst:)
+		row+=1
+	return 0
+
+// K owns the serialized stream of report rows. Bytes are tag, path, NUL.
+// The job's descent frames borrow the listing, so copy the path at commit.
+// Accumulate an additional scan's work only after its final completion.
+@export_abi
+pub fn lo_storage_report(s: Slice[u64], listing: Slice[u8], edit header: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets fuel, no_gc
+	requires s.len>=64 and header.len>=5
+	if s[0]==0:
+		header[1]=s[26]
+		for k in 0..<3: header[k+2]+=s[k+27]
+		return header[0]
+	let flag=s[4]
+	var start=header[0]
+	var need=start+s[8]+2
+	if flag==56:
+		need+=14
+		for i in 0..<as_u32(s[19]-1): need+=1+s[as_u32(s[30])+i*4+1]
+	if need>as_u64(dst.len): return need
+	var pos=as_u32(start)
+	dst[pos]=as_u8(flag)
+	pos+=1
+	if flag==56:
+		pos=lo_storage_put(edit dst:, at: pos, src: b"target/hourly")
+		for i in 0..<as_u32(s[19]-1):
+			let f=as_u32(s[30])+i*4
+			dst[pos]=47
+			pos=lo_storage_put(edit dst:, at: pos+1, src: listing.tail(as_u32(s[f])).take(as_u32(s[f+1])))
+		dst[pos]=47
+		pos+=1
+	let end=lo_storage_put(edit dst:, at: pos, src: listing.tail(as_u32(s[7])).take(as_u32(s[8])))
+	dst[end]=0
+	header[0]=as_u64(end)+1
+	return header[0]

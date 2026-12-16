@@ -188,4 +188,7 @@ def generated(run,work,target,tree):
     assert checks and int(checks[1])+int(checks[2])==2048
     print(checks[0],flush=True)
     previews=dict(zip(('admitted','refused','dropped'),map(int,checks.groups())))
-    return dict(previews=previews,packing=timings,inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))
+    import json
+    edges=json.loads(re.search(r'design_rows control boundaries (\[.*\])',log)[1])
+    assert len(edges)==16 and min(edges)>0
+    return dict(control_boundaries=edges,previews=previews,packing=timings,inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))

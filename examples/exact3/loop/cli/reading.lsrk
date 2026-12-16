@@ -1,0 +1,90 @@
+// Gate supplies build_command and prepare_part_only_builds. Artifacts
+// supplies chained_bun_steps and checks the returned test evidence.
+@export_abi
+pub fn lo_cli_part(prepare: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	if start>prepare.len: return 0xffffffff
+	var i=start
+	while prepare.len-i>=4:
+		if prepare.eq_at(i,b" && "): return i
+		i+=1
+	return prepare.len
+
+// Slots 0..4 hold phase, check index, elapsed, CPU and current flags.
+// Actions 1,2,3 request prepare, build or check. Action 4 publishes.
+// Flags 1,2,4,8 are building, last, require evidence, apply drift.
+@export_abi
+pub fn lo_cli_reading(prepare, builds, build, same, gate, drift, checked: bool, checks: u32, success: bool, elapsed, cpu: u64, edit state: Slice[u64]) -> u32:
+	if state.len<5 or state[0]>=4: return 0
+	if state[0]!=0:
+		let t=state[2]+%elapsed
+		if checked and t<state[2]: return 5
+		state[2]=t
+		if (state[4]&1)==0:
+			let c=state[3]+%cpu
+			if checked and c<state[3]: return 5
+			state[3]=c
+		if not success or (state[4]&2)!=0:
+			state[0]=4
+			return 4
+	state[4]=0
+	if state[0]==0 and prepare:
+		state[0]=1
+		if builds: state[4]=1
+		return 1
+	if state[0]<2 and build:
+		state[0]=2
+		state[4]=1
+		if not same: return 2
+	else:
+		if state[1]>=as_u64(checks): return 0
+		state[0]=3
+		state[1]+=1
+	if gate: state[4]+=4
+	if state[0]==2 or state[1]==as_u64(checks):
+		state[4]+=2
+		if drift: state[4]+=8
+	return as_u32(state[0])
+
+// Rust lines() only removes CR before LF. Removing the two rightmost
+// colon fields leaves the same path even for CRLF and embedded colons.
+@export_abi
+pub fn lo_cli_drift(log: Slice[u8], success, timeout, one: bool, ceiling: u64, edit files: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(log)!=as_u64(log.len): return LO_CLI_EMPTY
+	var count: u32=0
+	var at: u32=0
+	var error=false
+	while at<log.len:
+		let start=at
+		var last=start
+		var prev=start
+		while at<log.len:
+			if log[at]==10:
+				at+=1
+				break
+			if log[at]==58:
+				prev=last
+				last=at
+			at+=1
+		let size=at-start
+		if size>=5 and (log.eq_at(start,b"error") or log.eq_at(start,b"Error")): error=true
+		if prev-start<8 or not log.eq_at(start,b"Diff in "): continue
+		let name=lo_cli_span(at: start+8, size: prev-start-8)
+		var found=false
+		for i in 0..<count:
+			if lo_cli_compare(text: log, x: files[i], y: name)==0:
+				found=true
+				break
+		if found: continue
+		if count>=files.len: return LO_CLI_EMPTY
+		files[count]=name
+		count+=1
+	let valid=not timeout and (success or (one and count>0)) and not error
+	var n=lo_cli_put(edit dst:, at: 0, s: b"\nformat-drift: ")
+	n=lo_cli_num(edit dst:, at: n, value: as_u64(count))
+	n=lo_cli_put(edit dst:, at: n, s: b" files; ceiling ")
+	n=lo_cli_num(edit dst:, at: n, value: ceiling)
+	n=lo_cli_put(edit dst:, at: n, s: b"; reduce formatting drift before raising its count")
+	if valid and as_u64(count)<=ceiling: return (as_u64(1)<<32)|as_u64(n)
+	return as_u64(n)

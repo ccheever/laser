@@ -1,0 +1,3 @@
+file	line	was	became	source	reason
+api.lsrk	49	<	<=	if line.len-i<prefix.len or not line.eq_at(i,prefix): continue	With exactly the pointer prefix left, no bytes remain for the nonempty snapshot or revision suffix. The next guard always rejects it.
+fixture_patch.lsrk	26	>	>=	if mode==1 and patch.count>1: patch.count=1	Only the single-match case changes branches. Assigning 1 to the count when it is already 1 leaves every result unchanged.

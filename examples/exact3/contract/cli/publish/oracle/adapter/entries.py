@@ -19,6 +19,11 @@ def entries(root,work,tree,run,results,adapted):
                    expected.as_ref().map(|d| (&d.text,d.replay,d.widget_sources.is_some())));
             """)
             probe=probe.replace('// Source lookup probe.', '''
+    let mut edited=crate::compile(include_str!("../../corpus/surface.contract")).unwrap();
+    let mut stock=crate::compile(include_str!("../../corpus/surface.contract")).unwrap();
+    stock.add_hatch("lookup",5);
+    assert!(crate::reach::edit_plan(&mut edited,1,5,b"lookup").is_ok());
+    assert_eq!(edited.encode(),stock.encode());
     let lease=crate::reach::SourceLease::new(&sources);
     let (path,origin)=lease.unit(0);
     assert_eq!(path,sources.paths()[0]);
@@ -39,18 +44,13 @@ def entries(root,work,tree,run,results,adapted):
                     start=code.index('{',code.index('fn '+name+'(') if 'fn '+name+'(' in code else code.index('fn '+name+'<'))+1
                     code=code[:start]+'\nif std::env::var("SKIP_ENTRY").as_deref()==Ok("'+name+'"){return '+value+';}\n'+code[start:]
                 files[module].write_text(code)
-            # Execute the real pinned Rust reader as the alternative. The
-            # observation must still pass, and the runtime proof must fail.
+            from .after import inject
             from pathlib import Path
-            ref=(Path(os.environ['RUST_TREE'])/'contract/cli/src/surface.rs').read_text()
-            body=ref[ref.index('pub(super) fn arguments('):ref.index('/// The game Rust newer')]
+            inject(src,files)
             code=files['surface'].read_text()
-            for i,reader in enumerate(('arguments','keys')):
-                body=body.replace('fn '+reader+'(', 'fn reference_'+reader+'(')
-                point=code.index(';',code.index(f'let _proof=cli_k::observe({i},'))+1
-                guard=f'\nif std::env::var("RUST_ANSWER").as_deref()==Ok("{reader}"){{return reference_{reader}(app_root);}}'
-                code=code[:point]+guard+code[point:]
-            files['surface'].write_text(code+'\nuse contract_syntax::Span;\n'+body+(root/'oracle/adapter/boundaries.rs').read_text())
+            assert code.count('v.try_reserve_exact(size)')==1
+            code=code.replace('v.try_reserve_exact(size)', 'v.try_reserve_exact(if FAIL_LOAN.get(){usize::MAX}else{size})')
+            files['surface'].write_text(code+'\n'+(root/'oracle/adapter/boundaries.rs').read_text())
             trace=begin_trace(work)
         label='adapter' if adapted else 'reference'
         output=run(2,label+'_observations',args,tree)
@@ -72,26 +72,28 @@ def entries(root,work,tree,run,results,adapted):
                 diagnostic=(root/'oracle/adapter/diagnostic.rs').read_text()
                 example.write_text((root/'oracle/adapter/wide.rs').read_text()+'\nmod publication { pub mod diagnostic {\n'+diagnostic+'\n}}\n'+helpers+body)
                 run(2,'wide_build',['cargo','rustc','--locked','--offline','-p','contract','--example','publish_wide','--',
-                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher','-l','static=seams','-l','static=store'],tree)
+                    '--extern','cli_k='+str(work/'libcli_k.rlib'),'-L','native='+str(work),'-l','static=publisher','-l','static=seams','-l','static=store','-l','static=edit'],tree)
                 result=run(2,'wide_mapping',[Path(os.environ['CARGO_TARGET_DIR'])/'debug/examples/publish_wide'])
                 assert 'checked 4294967296 bytes' in result
                 results['rungs']['2'][-1]['output']=result.strip()
             finally:
                 example.unlink(missing_ok=True)
-        for reader in ('arguments','keys'):
+        for setting,reader in ([('RUST_ANSWER',r) for r in ('arguments','keys')]+
+                               [('RUST_AFTER',r) for r in sorted(all_entries)]):
             trace=begin_trace(work)
-            os.environ['RUST_ANSWER']=reader
+            os.environ[setting]=reader
             try:
-                output=run(2,'rust_answer_'+reader,[binary,'--exact','publish_entry_observations'],tree/'contract/cli')
+                output=run(2,setting.lower()+'_'+reader,[binary,'--exact','publish_entry_observations'],tree/'contract/cli')
             finally:
-                del os.environ['RUST_ANSWER']
+                del os.environ[setting]
             assert 'test publish_entry_observations ... ok' in output
             proof=results['rungs']['2'][-1]
+            proof['command']=setting+'='+reader+' '+proof['command']
             proof['refused']=not finish(trace,proof,all_entries)
-            assert proof['refused'] and proof['missed_entries']==['miss-'+reader] and proof['absent_entries']==[reader]
+            assert proof['refused'] and proof['missed_entries']==['miss-'+reader] and proof['absent_entries']==[reader],proof
         seam_entry=dict(name='diagnostic_faults',command='PUBLISH_SEAM_FAULT=$fault <lib test> --exact publish_entry_observations',cwd='$WORK/tree/contract/cli',refused=[])
         results['rungs']['2'].append(seam_entry)
-        seam=(work/'seam_controls.rs').read_text()+(work/'store_controls.rs').read_text()
+        seam=(work/'seam_controls.rs').read_text()+(work/'store_controls.rs').read_text()+(work/'edit_controls.rs').read_text()
         for fault in re.findall(r'Ok\("((?:omit|id)_cli_\w+)"\)',seam):
             with tempfile.TemporaryDirectory(dir=work) as tmp:
                 p=subprocess.run([binary,'--exact','publish_entry_observations'],cwd=tree/'contract/cli',
@@ -99,7 +101,7 @@ def entries(root,work,tree,run,results,adapted):
             (work/(fault+'.log')).write_text(p.stdout)
             assert p.returncode and 'assertion' in p.stdout and 'test publish_entry_observations ... FAILED' in p.stdout, fault
             seam_entry['refused'].append(fault)
-        assert len(set(seam_entry['refused']))==18
+        assert len(set(seam_entry['refused']))==20
         entry=dict(name='skip_each_adapter',cwd='$WORK/tree/contract/cli',command='SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations',refused=[])
         results['rungs']['2'].append(entry)
         for guards in faults.values():
@@ -114,5 +116,7 @@ def entries(root,work,tree,run,results,adapted):
         entry['tested']=len(entry['refused'])
         print('adapter bypasses refused',entry['tested'],flush=True)
     finally:
+        if adapted:
+            for module in faults: (src/("reference_"+module+".rs")).unlink(missing_ok=True)
         for name,path in files.items():
             if path.read_text()!=original[name]:path.write_text(original[name])

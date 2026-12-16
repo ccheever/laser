@@ -1,0 +1,53 @@
+from "types.lsrk" import RcSeat
+
+// Slots are stable until the view is forgotten. Zero means vacant.
+// Reservations made during a read are not visible to frame consumers.
+pub record RcSeatSlot:
+	seat: RcSeat
+	phase: u32
+	serial: u64
+	synced: u32
+
+pub fn rc_seat_vacant() -> RcSeatSlot:
+	return RcSeatSlot(seat: RcSeat(view: 0,epoch: 0,generation: 0),phase: 0,serial: 0,synced: 0)
+
+// The renderer supplies its view index. Generation belongs to the
+// slot and survives removal. Refuse stale readers before consuming it.
+pub fn rc_seat_take(edit row: RcSeatSlot, view, generation: u32) -> bool:
+	if generation!=row.seat.generation: return false
+	if row.phase==0:
+		if generation==0xffffffff: return false
+		row.seat=RcSeat(view:,epoch: 0,generation: generation+1)
+		row.phase=1
+		return true
+	if row.phase!=2 or row.seat.view!=view: return false
+	row.phase=3
+	return true
+
+pub fn rc_seat_visible(row: RcSeatSlot, view, generation: u32, serial: u64) -> bool:
+	return row.phase==2 and row.seat.view==view and row.seat.generation==generation and row.synced==1 and row.serial==serial
+
+// Consume the action from rc_seat_finish. Never discard a previously
+// occupied seat on unwind. A restored seat requires a full reread.
+pub fn rc_seat_publish(edit row: RcSeatSlot, generation, action: u32, serial, epoch: u64) -> bool:
+	if row.seat.generation!=generation: return false
+	if row.phase!=1 and row.phase!=3: return false
+	if action==0:
+		if row.phase!=1: return false
+		row.phase=0
+		return true
+	if action==1:
+		row.synced=1
+		row.serial=serial
+		row.seat.epoch=epoch
+	else:
+		if action!=2: return false
+		row.synced=0
+	row.phase=2
+	return true
+
+pub fn rc_seat_forget(edit row: RcSeatSlot, view, generation: u32) -> bool:
+	if row.phase!=2 or row.seat.view!=view or row.seat.generation!=generation: return false
+	row=rc_seat_vacant()
+	row.seat.generation=generation
+	return true

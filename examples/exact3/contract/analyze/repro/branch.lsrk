@@ -1,0 +1,19 @@
+// Isolate the tag check reached by a retained action's first If.
+// No child or pool is read before status 4.
+pub fn test_branch_status() -> bool:
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  if not entries.push(CsAstEntry(kind: 51, tag: 7, start: 0, end: 4, first: 0, count: 0, site: 0, body: 0, staged: 0)): return false
+  var work=CsExpandLengths(rows: 1, cells: 4, ranges: 0, edges: 0, count: 0)
+  var names=CsVNames(bytes: 0, callee: 0, caller: 0)
+  var nodes: Arena[u32]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var env: Arena[CsVBinding]=arena_new(0)
+  var rows: FixedArray[u32,4]=fixed_new()
+  var cells: FixedArray[u64,4]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var kinds: FixedArray[u8,1]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var text: FixedArray[u8,1]=fixed_new()
+  var result: u32=0
+  let status=cs_v_statement(edit work:, edit nodes:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit text: text.as_mut_slice(), edit env:, edit names:, id: 0, callee: true, hygienic: true, edit result:)
+  return status==4

@@ -8,8 +8,15 @@ def apply(s, insert, replace):
         s = replace(s, 'check_app(plan, app, '+args+')',
                     'let mode=k::cli_check_app_termination'+suffix+'().unwrap();\n'
                     '    check_app(plan,app,mode&256!=0,crate::collection::CAPTURES[(mode&255) as usize])')
-    s = replace(s, 'if mapped.encode() != plan.encode() {',
-                'if k::cli_check_termination(true,true,&plan.encode(),&mapped.encode()).unwrap()==1 {')
+    from pathlib import Path
+    bridge = Path(__file__).with_name('entries.rs').read_text()
+    s = insert(s, 'fn check_app(', '/// Check the built plan once.',bridge)
+    s = insert(s,'    let (mapped, map) = crate::compile_path_for_verification','    Ok(map)',"""
+    let (mapped, map) = crate::compile_path_for_verification(path)
+        .map_err(|error| entry_text(3, "", &error.to_string()))?;
+    if k::cli_check_termination(true,true,&plan.encode(),&mapped.encode()).unwrap()==1 {
+        return Err(entry_text(4, "", ""));
+    }""")
     s = replace(s, 'if check.has_warnings() {\n        let map',
                 'if k::cli_check_termination(check.has_warnings(),false,&[],&[]).unwrap()==4 {\n        let map')
     s = insert(s, '        let termination = |warning:', '            let mut mapped', '''

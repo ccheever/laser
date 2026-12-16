@@ -51,4 +51,59 @@
         let v=Value::list(items.iter().map(|s|Value::str(s)).collect());
         for key in ["","字","a"] {run(&p,7,&[v.clone(),Value::str(key)]);}
     }
+
+    // Observe the stored bits through the session, including sign
+    // changes at zero and reductions across multiple quadrants.
+    let p=contract::compile(r#"component App:
+  state x = 123
+  state y = 124
+  state values: number[] = []
+  action wave(input: number):
+    x = sin(input)
+    y = cos(input)
+  action limit(a: number, b: number):
+    x = min(a, b)
+    y = max(a, b)
+  action build(count: number):
+    values = range(count)
+  view:
+    text "ok"
+"#).unwrap();
+    let half=std::f64::consts::FRAC_PI_2;
+    for x in [-0.,0.,f64::from_bits(1),-1e-310,1e-8,0.5,-0.75,
+              half.next_down(),half,half.next_up(),-half,2.*half,3.*half,
+              1000.,-1e7,1e21,1e200,f64::MAX,-f64::MAX] {
+        run(&p,0,&[Value::Number(x)]);
+    }
+    for (a,b) in [(-0.,0.),(0.,-0.),(-0.,-0.),(0.,0.),(1.,1.),(-5.,3.),
+                  (5.,-3.),(-1e-300,1e-300),(f64::MAX,-f64::MAX)] {
+        run(&p,1,&[Value::Number(a),Value::Number(b)]);
+    }
+    for n in [0.,1.,2.,11.,18.] { run(&p,2,&[Value::Number(n)]); }
+
+    let p=contract::compile(r#"component App:
+  state text1 = "-"
+  state text2 = "!"
+  action show(x: number):
+    text1 = x.toString()
+    text2 = x.toFixed(2)
+  action money(x: number):
+    text1 = formatDecimal(x, 2)
+    text2 = formatDecimal(x, 0)
+  action truth(x: bool):
+    text1 = x.toString()
+  action precise(x: number):
+    text1 = x.toFixed(0)
+    text2 = x.toFixed(20)
+  view:
+    text text1
+"#).unwrap();
+    for x in [-0.,0.,1.125,1.005,-1.125,0.5,-0.5,1.2345678901234567,
+              1e-7,1e-6,f64::from_bits(1),1e20,1e21,1e200,f64::MAX] {
+        for id in [0,3] {run(&p,id,&[Value::Number(x)]);}
+    }
+    for x in [-0.,0.,-50.,0.5,2345.,-1234567.,1e20,1e21] {
+        run(&p,1,&[Value::Number(x)]);
+    }
+    for bit in [false,true] { run(&p,2,&[Value::Bool(bit)]); }
 }

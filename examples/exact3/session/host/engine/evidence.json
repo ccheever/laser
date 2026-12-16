@@ -28,89 +28,16 @@
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --example probe_engine",
       "$CARGO_TARGET_DIR/debug/examples/probe_engine",
       "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example generated_engine -- -Copt-level=3 -L $CARGO_TARGET_DIR/exact-session-host-engine/abi -lstatic=port",
-      "$CARGO_TARGET_DIR/debug/examples/generated_engine",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_00.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_01.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_02.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_03.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_04.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_05.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_06.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_07.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_08.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_09.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_10.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_11.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_12.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_13.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_14.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_15.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_16.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_17.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_18.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_19.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_20.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_21.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_22.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_23.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_24.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_25.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_26.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_27.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_28.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_29.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_30.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_31.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_32.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_33.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_34.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_35.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_36.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_37.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_38.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_39.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_40.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_41.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_42.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_43.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_44.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_45.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_46.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_47.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_48.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_49.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_50.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_51.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_52.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_53.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_54.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_55.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_56.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_57.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_58.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_59.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_60.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_61.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_62.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_63.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_64.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_65.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_66.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_67.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_68.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_69.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_70.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_71.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_72.lsrk --json --native-timeout-ms 3600000"
+      "$CARGO_TARGET_DIR/debug/examples/generated_engine"
     ],
     "observed": 92,
     "oracle_cases": 14,
     "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
-    "vectors_sha256": "85fb68463a1a25b3e2f6774ff3b6abf9e728bcf6da7987a296a371bf39acd8b4",
-    "vectors": 193,
-    "private_tests": 41,
+    "vectors_sha256": "1b5107ab146d7a6b33ef41b7beee237e5b1c0c7440cf257e3f9a243e3dd0a708",
+    "vectors": 194,
+    "private_tests": 42,
     "test_report_version": 2,
-    "tests": 193,
+    "tests": 194,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -118,373 +45,452 @@
     ],
     "rejected": [
       [
-        "moved and host_admits",
-        "true and host_admits",
-        3
+        "moved and host_admits\ttrue and host_admits",
+        "journal.lsrk",
+        "fast",
+        "test_reply0_false"
       ],
       [
-        "tag>=3",
-        "tag>3",
-        17
+        "tag>=3\ttag>3",
+        "journal.lsrk",
+        "fast",
+        "test_trace_0"
       ],
       [
-        "state[1]=state[0]",
-        "state[1]=state[0]+1",
-        7
+        "state[1]=state[0]\tstate[1]=state[0]+1",
+        "journal.lsrk",
+        "fast",
+        "test_trace_1"
       ],
       [
-        "state[3]=revision",
-        "state[3]=0",
-        73
+        "state[3]=revision\tstate[3]=0",
+        "journal.lsrk",
+        "fast",
+        "test_trace_0"
       ],
       [
-        "disposition!=2: return 1",
-        "disposition==2: return 1",
-        2
+        "disposition!=2: return 1\tdisposition==2: return 1",
+        "journal.lsrk",
+        "fast",
+        "test_presentation_refusal"
       ],
       [
-        "not ok: return 0",
-        "not ok: return 1",
-        1
+        "not ok: return 0\tnot ok: return 1",
+        "journal.lsrk",
+        "fast",
+        "test_presentation_refusal"
       ],
       [
-        "expected!=actual",
-        "expected==actual",
-        3
+        "expected!=actual\texpected==actual",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "ticket==other_ticket",
-        "true",
-        1
+        "ticket==other_ticket\ttrue",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "session==other_session",
-        "true",
-        1
+        "session==other_session\ttrue",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "owner==other_owner",
-        "true",
-        1
+        "owner==other_owner\ttrue",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "and same_kind",
-        "and true",
-        2
+        "and same_kind\tand true",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "if step==4: return 5",
-        "if step==4: return 7",
-        1
+        "if step==4: return 5\tif step==4: return 7",
+        "actions.lsrk",
+        "fast",
+        "test_cleanup"
       ],
       [
-        "if missing: return 5",
-        "if missing: return 6",
-        1
+        "if missing: return 5\tif missing: return 6",
+        "actions.lsrk",
+        "fast",
+        "test_ownership"
       ],
       [
-        "if exact: return 0",
-        "if exact: return 1",
-        2
+        "if exact: return 0\tif exact: return 1",
+        "actions.lsrk",
+        "fast",
+        "test_ownership"
       ],
       [
-        "not fresh: return 12",
-        "not fresh: return 11",
-        1
+        "not fresh: return 12\tnot fresh: return 11",
+        "actions.lsrk",
+        "fast",
+        "test_ownership"
       ],
       [
-        "code==8",
-        "code==7",
-        1
+        "code==8\tcode==7",
+        "actions.lsrk",
+        "fast",
+        "test_ownership"
       ],
       [
-        "result==1: return 41",
-        "result==1: return 40",
-        1
+        "result==1: return 41\tresult==1: return 40",
+        "actions.lsrk",
+        "fast",
+        "test_record_requests"
       ],
       [
-        "return 46",
-        "return 47",
-        1
+        "return 46\treturn 47",
+        "actions.lsrk",
+        "fast",
+        "test_record_requests"
       ],
       [
-        "if step>=5",
-        "if step>5",
-        1
+        "if step>=5\tif step>5",
+        "actions.lsrk",
+        "fast",
+        "test_ownership"
       ],
       [
-        "rows[offset+1]=as_u64(verdict)",
-        "rows[offset+1]=99",
-        2
+        "rows[offset+1]=as_u64(verdict)\trows[offset+1]=99",
+        "storage.lsrk",
+        "fast",
+        "test_se_storage"
       ],
       [
-        "rows[0]+=1",
-        "rows[0]+=0",
-        5
+        "rows[0]+=1\trows[0]+=0",
+        "storage.lsrk",
+        "fast",
+        "test_se_storage"
       ],
       [
-        "return current*2",
-        "return current",
-        2
+        "return current*2\treturn current",
+        "storage.lsrk",
+        "fast",
+        "test_se_storage"
       ],
       [
-        "rows[i]=0",
-        "rows[i]=1",
-        1
+        "rows[i]=0\trows[i]=1",
+        "storage.lsrk",
+        "fast",
+        "test_se_storage"
       ],
       [
-        "base_compare(a: held.take(16), b: wanted)==0",
-        "base_compare(a: held.take(16), b: wanted)!=0",
-        17
+        "base_compare(a: held.take(16), b: wanted)==0\tbase_compare(a: held.take(16), b: wanted)!=0",
+        "diagnostic.lsrk",
+        "fast",
+        "test_preimage0"
       ],
       [
-        "the replayed reply answered",
-        "the replayed reply ignored",
-        1
+        "the replayed reply answered\tthe replayed reply ignored",
+        "diagnostic.lsrk",
+        "fast",
+        "test_se_message"
       ],
       [
-        "if step==2 and exists",
-        "if step==2 and not exists",
-        1
+        "if step==2 and exists\tif step==2 and not exists",
+        "capture.lsrk",
+        "fast",
+        "test_se_capture"
       ],
       [
-        "if held: return 20",
-        "if held: return 35",
-        1
+        "if held: return 20\tif held: return 35",
+        "capture.lsrk",
+        "fast",
+        "test_se_capture"
       ],
       [
-        "p: p+path.len",
-        "p: p",
-        1
+        "p: p+path.len\tp: p",
+        "capture.lsrk",
+        "fast",
+        "test_se_capture"
       ],
       [
-        "if request!=0: return (item<<32)",
-        "if request==0: return (item<<32)",
-        2
+        "if request!=0: return (item<<32)\tif request==0: return (item<<32)",
+        "storage.lsrk",
+        "fast",
+        "test_replay_progress"
       ],
       [
-        "previous!=0 and matched",
-        "previous!=0 and not matched",
-        3
+        "previous!=0 and matched\tprevious!=0 and not matched",
+        "storage.lsrk",
+        "fast",
+        "test_replay_progress"
       ],
       [
-        "if previous==count: return SE_INVALID",
-        "if previous==count: return 0",
-        3
+        "if previous==count: return SE_INVALID\tif previous==count: return 0",
+        "storage.lsrk",
+        "fast",
+        "test_replay_progress"
       ],
       [
-        "name.len>6 and name.eq_at",
-        "name.len>=6 and name.eq_at",
-        1
+        "name.len>6 and name.eq_at\tname.len>=6 and name.eq_at",
+        "effects.lsrk",
+        "fast",
+        "test_directory"
       ],
       [
-        "if done: return 4",
-        "if done: return 3",
-        1
+        "if done: return 4\tif done: return 3",
+        "effects.lsrk",
+        "fast",
+        "test_directory"
       ],
       [
-        "return not missing and original",
-        "return not missing or original",
-        1
+        "return not missing and original\treturn not missing or original",
+        "effects.lsrk",
+        "fast",
+        "test_reopen_effects"
       ],
       [
-        "step: 4, revision: 0, ok: true",
-        "step: 3, revision: 0, ok: true",
-        1
+        "step: 4, revision: 0, ok: true\tstep: 3, revision: 0, ok: true",
+        "effects.lsrk",
+        "fast",
+        "test_reopen_effects"
       ],
       [
-        "if state.len!=5: return 90",
-        "if false: return 90",
-        1
+        "if state.len!=5: return 90\tif false: return 90",
+        "actions.lsrk",
+        "fast",
+        "test_se_style_lengths"
       ],
       [
-        "r==SE_INVALID or bytes>4294967294",
-        "false",
-        2
+        "r==SE_INVALID or bytes>4294967294\tfalse",
+        "storage.lsrk",
+        "fast",
+        "test_se_storage_limits"
       ],
       [
-        "rows[2]>4294967294: return SE_INVALID",
-        "false: return SE_INVALID",
-        1
+        "rows[2]>4294967294: return SE_INVALID\tfalse: return SE_INVALID",
+        "storage.lsrk",
+        "fast",
+        "test_se_storage_limits"
       ],
       [
-        "return tag==21",
-        "return tag==20",
-        1
+        "return tag==21\treturn tag==20",
+        "actions.lsrk",
+        "fast",
+        "test_stage_record_kind"
       ],
       [
-        "count==SE_INVALID or previous>count",
-        "false",
-        1
+        "count==SE_INVALID or previous>count\tfalse",
+        "storage.lsrk",
+        "fast",
+        "test_se_find_bounds"
       ],
       [
-        "if step==2 and original:",
-        "if step==2 or original:",
-        1
+        "if step==2 and original:\tif step==2 or original:",
+        "actions.lsrk",
+        "fast",
+        "test_ownership"
       ],
       [
-        "state[0]>=4294967295",
-        "state[0]>4294967295",
-        1
+        "state[0]>=4294967295\tstate[0]>4294967295",
+        "journal.lsrk",
+        "fast",
+        "test_audit_journal_ceiling"
       ],
       [
-        "if tag>26: return 79",
-        "if tag>27: return 79",
-        1
+        "if tag>26: return 79\tif tag>27: return 79",
+        "actions.lsrk",
+        "fast",
+        "test_audit_dispatch_edges"
       ],
       [
-        "if original and changed: return 6",
-        "if original or changed: return 6",
-        1
+        "if original and changed: return 6\tif original or changed: return 6",
+        "actions.lsrk",
+        "fast",
+        "test_audit_dispatch_edges"
       ],
       [
-        "if step>=11: return 0",
-        "if step>11: return 0",
-        1
+        "if step>=11: return 0\tif step>11: return 0",
+        "actions.lsrk",
+        "fast",
+        "test_audit_dispatch_edges"
       ],
       [
-        "verdict!=99 and verdict>21",
-        "verdict!=99 and verdict>22",
-        1
+        "verdict!=99 and verdict>21\tverdict!=99 and verdict>22",
+        "storage.lsrk",
+        "fast",
+        "test_audit_verdict_limit"
       ],
       [
-        "disposition==2 and state[1]==SE_NONE",
-        "disposition==2",
-        1
+        "disposition==2 and state[1]==SE_NONE\tdisposition==2",
+        "journal.lsrk",
+        "fast",
+        "test_first_secure_survives_later_input"
       ],
       [
-        "expected!=99 and expected!=actual",
-        "expected!=actual",
-        3
+        "expected!=99 and expected!=actual\texpected!=actual",
+        "journal.lsrk",
+        "fast",
+        "test_no_recorded_verdict"
       ],
       [
-        "rows[2]>=4294967294",
-        "rows[2]>4294967294",
-        1
+        "rows[2]>=4294967294\trows[2]>4294967294",
+        "storage.lsrk",
+        "fast",
+        "test_foreign_slot_limit"
       ],
       [
-        "previous!=0 and matched",
-        "matched",
-        1
+        "previous!=0 and matched\tmatched",
+        "storage.lsrk",
+        "fast",
+        "test_no_recorded_verdict"
       ],
       [
-        "if rows[pos]>26 or rows[pos+1]>99",
-        "if rows[pos]>27 or rows[pos+1]>99",
-        1
+        "if rows[pos]>26 or rows[pos+1]>99\tif rows[pos]>27 or rows[pos+1]>99",
+        "storage.lsrk",
+        "fast",
+        "test_walk_tag_and_row_limits"
       ],
       [
-        "if item>=rows[0]: return SE_NONE",
-        "if item>rows[0]: return SE_NONE",
-        1
+        "if item>=rows[0]: return SE_NONE\tif item>rows[0]: return SE_NONE",
+        "storage.lsrk",
+        "fast",
+        "test_walk_previous_at_live_end"
       ],
       [
-        "if not host_revision(design: b\"\", source:, edit dst: held): return false",
-        "if not host_revision(design: b\"\", source:, edit dst: held): return true",
-        1
+        "if not host_revision(design: b\"\", source:, edit dst: held): return false\tif not host_revision(design: b\"\", source:, edit dst: held): return true",
+        "diagnostic.lsrk",
+        "fast",
+        "test_preimage_short_digest"
       ],
       [
-        "if tag==13 or (tag==7 and b.len==0):",
-        "if tag==13 or tag==7:",
-        1
+        "if tag==13 or (tag==7 and b.len==0):\tif tag==13 or tag==7:",
+        "storage.lsrk",
+        "fast",
+        "test_inline_scroll"
       ],
       [
-        "if tag==5 and failed",
-        "if tag==6 and failed",
-        2
+        "if tag==5 and failed\tif tag==6 and failed",
+        "journal.lsrk",
+        "fast",
+        "test_presentation_refusal"
       ],
       [
-        "(tag>=3 and tag<=8)",
-        "(tag>=3 and tag<8)",
-        2
+        "(tag>=3 and tag<=8)\t(tag>=3 and tag<8)",
+        "journal.lsrk",
+        "fast",
+        "test_admission_boundaries"
       ],
       [
-        "state[2]=revision",
-        "state[3]=revision",
-        75
+        "state[2]=revision\tstate[3]=revision",
+        "journal.lsrk",
+        "fast",
+        "test_trace_0"
       ],
       [
-        "if tag==21: return 0",
-        "if tag==20: return 0",
-        3
+        "if tag==21: return 0\tif tag==20: return 0",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "state[2]=0",
-        "state[2]=1",
-        2
+        "state[2]=0\tstate[2]=1",
+        "journal.lsrk",
+        "fast",
+        "test_reopen_effects"
       ],
       [
-        "state[1]=SE_NONE",
-        "state[1]=0",
-        2
+        "state[1]=SE_NONE\tstate[1]=0",
+        "journal.lsrk",
+        "fast",
+        "test_trace_40"
       ],
       [
-        "session==other_session",
-        "session==other_owner",
-        3
+        "session==other_session\tsession==other_owner",
+        "journal.lsrk",
+        "fast",
+        "test_replay_checks"
       ],
       [
-        "if item.key.kind>3:",
-        "if item.key.kind>=3:",
-        2
+        "if item.key.kind>3:\tif item.key.kind>=3:",
+        "replies.lsrk",
+        "fast",
+        "test_reply_shapes"
       ],
       [
-        "if item.tag==0: return item.detail<=65535",
-        "if item.tag==0: return item.detail<65535",
-        2
+        "if item.tag==0: return item.detail<=65535\tif item.tag==0: return item.detail<65535",
+        "replies.lsrk",
+        "fast",
+        "test_reply_shapes"
       ],
       [
-        "if (item.tag&1)!=0 and base_validate(body)",
-        "if false and base_validate(body)",
-        1
+        "if (item.tag&1)!=0 and base_validate(body)\tif false and base_validate(body)",
+        "replies.lsrk",
+        "fast",
+        "test_reply_staging"
       ],
       [
-        "h=prev.headers.first+prev.headers.count",
-        "h=prev.headers.first",
-        1
+        "h=prev.headers.first+prev.headers.count\th=prev.headers.first",
+        "replies.lsrk",
+        "fast",
+        "test_reply_staging"
       ],
       [
-        "bytes[first+i]=src[i]",
-        "bytes[first+i]=0",
-        1
+        "bytes[first+i]=src[i]\tbytes[first+i]=0",
+        "replies.lsrk",
+        "fast",
+        "test_reply_staging"
       ],
       [
-        "if pos>=fields.len or end>bytes.len:",
-        "if pos>fields.len or end>bytes.len:",
-        1
+        "if pos>=fields.len or end>bytes.len:\tif pos>fields.len or end>bytes.len:",
+        "replies.lsrk",
+        "test",
+        "test_reply_staging"
       ],
       [
-        "count: row.headers.count+1",
-        "count: row.headers.count",
-        1
+        "count: row.headers.count+1\tcount: row.headers.count",
+        "replies.lsrk",
+        "fast",
+        "test_reply_staging"
       ],
       [
-        "same_kind: want.kind==live.kind",
-        "same_kind: true",
-        1
+        "same_kind: want.kind==live.kind\tsame_kind: true",
+        "replies.lsrk",
+        "fast",
+        "test_release_order"
       ],
       [
-        "if step==0: return next-1",
-        "if step==0: return next",
-        1
+        "if step==0: return next-1\tif step==0: return next",
+        "replies.lsrk",
+        "fast",
+        "test_release_order"
       ],
       [
-        "base_compare(a: before, b: after)!=0",
-        "base_compare(a: before, b: after)==0",
-        1
+        "base_compare(a: before, b: after)!=0\tbase_compare(a: before, b: after)==0",
+        "replies.lsrk",
+        "fast",
+        "test_release_order"
       ],
       [
-        "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
-        "if name.len>=SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
-        1
+        "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:\tif name.len>=SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
+        "replies.lsrk",
+        "fast",
+        "test_reply_widths"
       ],
       [
-        "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
-        "if name.len>SE_INVALID-row.end or value.len>=SE_INVALID-row.end-name.len:",
-        1
+        "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:\tif name.len>SE_INVALID-row.end or value.len>=SE_INVALID-row.end-name.len:",
+        "replies.lsrk",
+        "fast",
+        "test_reply_widths"
+      ],
+      [
+        "if as_u64(index)>=rows[0] or index>=(rows.len-SE_HEADER)/SE_WIDTH: return false\tif as_u64(index)>=rows[0]: return false",
+        "storage.lsrk",
+        "test",
+        "test_row_claim_exceeds_storage"
       ]
     ],
-    "probe_lines": 9,
-    "probe_sha256": "515aec37637111e63905330b925de84c21b95ea66828c53786cf5b723d1cf91a",
+    "probe_lines": 12,
+    "probe_sha256": "6b669756865ccea09f36a9640af947336cbaac35a531c35ecaddccf89a45cd24",
     "generated": {
       "cases": 1000000,
       "journal": 1000000,
@@ -492,6 +498,9 @@
       "files": 142858
     },
     "generator_sha256": "ac90ac92c303ca9bd0787aaf7c518c0a266466f15e9edb90652549efbddcda37",
+    "directed_sha256": "61a99ea01bb9dfcf95b5cb781868aad98aca1a3f75d3180174d095f228e85762",
+    "sampled_sha256": "6ab309039edf175f069686ddb51d25219f8b9d8be83e2737ecb67b839a2ebf16",
+    "sampled": 6,
     "mutation_jobs": 2
   },
   "rung3": {
@@ -510,9 +519,29 @@
       "passed": 36,
       "ignored": 0
     },
-    "probe_lines": 9,
-    "probe_sha256": "515aec37637111e63905330b925de84c21b95ea66828c53786cf5b723d1cf91a",
-    "scroll_probe_sha256": "6cbd66fe7d686ee3124b26c0343c9503b03a4eed0b0b6cdd62554761b1b2c54e",
+    "probe_lines": 12,
+    "probe_sha256": "6b669756865ccea09f36a9640af947336cbaac35a531c35ecaddccf89a45cd24",
+    "output_changes_verified": {
+      "se_digest": "exact output",
+      "se_design": "exact output",
+      "se_read_error": "exact output",
+      "se_note": "exact output",
+      "se_preimage": "exact output",
+      "se_capture": "exact output",
+      "se_slice": "exact output",
+      "se_copy": "exact output",
+      "se_row": "typed comparison",
+      "se_append": "typed comparison",
+      "se_payload": "typed comparison",
+      "se_header": "typed comparison",
+      "se_about": "typed comparison",
+      "se_present": "typed comparison",
+      "se_finish": "typed comparison",
+      "se_style": "typed comparison",
+      "se_reopen": "typed comparison",
+      "se_clear": "typed comparison"
+    },
+    "scroll_probe_sha256": "8a156b875a6d8b8f6da6bc9aee7c5b9d4ae7fa89b1a6a24e619219a4905ea763",
     "runtime_calls": {
       "probe": [
         "se_about",
@@ -528,6 +557,7 @@
         "se_digest",
         "se_directory",
         "se_disposition",
+        "se_drain",
         "se_error",
         "se_finish",
         "se_header",
@@ -535,16 +565,19 @@
         "se_note",
         "se_payload",
         "se_preimage",
+        "se_present",
         "se_probe",
         "se_read",
         "se_read_error",
         "se_reopen",
         "se_row",
         "se_slice",
+        "se_spawn",
         "se_stage_record",
         "se_start",
         "se_style",
-        "se_token"
+        "se_token",
+        "se_walk"
       ],
       "exact-session-host-engine": [
         "se_about",
@@ -624,7 +657,7 @@
       "se_digest": "probe",
       "se_directory": "probe",
       "se_disposition": "probe",
-      "se_drain": "exact-session-host-engine",
+      "se_drain": "probe",
       "se_error": "probe",
       "se_finish": "probe",
       "se_header": "probe",
@@ -632,7 +665,7 @@
       "se_note": "probe",
       "se_payload": "probe",
       "se_preimage": "probe",
-      "se_present": "exact-session-host-engine",
+      "se_present": "probe",
       "se_probe": "probe",
       "se_read": "probe",
       "se_read_error": "probe",
@@ -640,12 +673,12 @@
       "se_reopen": "probe",
       "se_row": "probe",
       "se_slice": "probe",
-      "se_spawn": "exact-session-host-engine",
+      "se_spawn": "probe",
       "se_stage_record": "probe",
       "se_start": "probe",
       "se_style": "probe",
       "se_token": "probe",
-      "se_walk": "exact-session-host-engine"
+      "se_walk": "probe"
     },
     "changed_effects": {
       "se_checkpoint": [
@@ -676,7 +709,7 @@
       "se_digest": "probe",
       "se_directory": "probe",
       "se_disposition": "probe",
-      "se_drain": "exact-session-host-engine",
+      "se_drain": "probe",
       "se_error": "probe",
       "se_finish": "probe",
       "se_header": "probe",
@@ -684,7 +717,7 @@
       "se_note": "probe",
       "se_payload": "probe",
       "se_preimage": "probe",
-      "se_present": "exact-session-host-engine",
+      "se_present": "probe",
       "se_probe": "probe",
       "se_read": "probe",
       "se_read_error": "probe",
@@ -692,12 +725,12 @@
       "se_reopen": "probe",
       "se_row": "probe",
       "se_slice": "probe",
-      "se_spawn": "exact-session-host-engine",
+      "se_spawn": "probe",
       "se_stage_record": "probe",
       "se_start": "probe",
       "se_style": "probe",
       "se_token": "probe",
-      "se_walk": "exact-session-host-engine"
+      "se_walk": "probe"
     }
   },
   "wasm32": {
@@ -705,6 +738,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
     ],
-    "passed": 193
+    "passed": 194
   }
 }

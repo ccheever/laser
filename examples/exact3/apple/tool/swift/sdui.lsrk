@@ -1,0 +1,170 @@
+@export_abi
+pub fn at_sdui_attach(root: Slice[u8], enabled: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not enabled: return 0
+	var n: u64=0
+	let header=at_swift_begin(edit n:)
+	at_swift_put(edit dst:, edit n:, s: b"#include \"")
+	at_swift_join(root:, path: b"sdui/include/exact_sdui.h", display: true, edit dst:, edit n:)
+	at_swift_put(edit dst:, edit n:, s: b"\"\n")
+	at_swift_end(edit dst:, n:, pos: header)
+	at_swift_path(root:, path: b"sdui/apple/SduiBridge.swift", display: false, edit dst:, edit n:)
+	at_swift_path(root:, path: b"sdui/apple/ExactSduiTreeView.swift", display: false, edit dst:, edit n:)
+	return at_swift_finish(n:, capacity: dst.len)
+
+@export_abi
+pub fn at_sdui_target(enabled, simulator: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not enabled: return 0
+	var n: u64=0
+	at_swift_put(edit dst:, edit n:, s: b"aarch64-apple-ios")
+	if simulator: at_swift_put(edit dst:, edit n:, s: b"-sim")
+	return at_swift_finish(n:, capacity: dst.len)
+
+// Command, isolated CARGO_TARGET_DIR, then the ordered argv.
+@export_abi
+pub fn at_sdui_command(root, target, directory: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(target)!=as_u64(target.len): return -4294967296
+	var n: u64=0
+	at_swift_arg(edit dst:, edit n:, s: b"cargo")
+	at_swift_path(root: directory, path: b"sdui-target", display: false, edit dst:, edit n:)
+	at_swift_arg(edit dst:, edit n:, s: b"rustc")
+	at_swift_arg(edit dst:, edit n:, s: b"--locked")
+	at_swift_arg(edit dst:, edit n:, s: b"--manifest-path")
+	at_swift_path(root:, path: b"Cargo.toml", display: true, edit dst:, edit n:)
+	at_swift_arg(edit dst:, edit n:, s: b"-p")
+	at_swift_arg(edit dst:, edit n:, s: b"exact-sdui-host")
+	at_swift_arg(edit dst:, edit n:, s: b"--release")
+	at_swift_arg(edit dst:, edit n:, s: b"--lib")
+	at_swift_arg(edit dst:, edit n:, s: b"--crate-type")
+	at_swift_arg(edit dst:, edit n:, s: b"staticlib")
+	at_swift_arg(edit dst:, edit n:, s: b"--target")
+	at_swift_arg(edit dst:, edit n:, s: target)
+	at_swift_arg(edit dst:, edit n:, s: b"--message-format=json")
+	return at_swift_finish(n:, capacity: dst.len)
+
+fn at_swift_static(path: Slice[u8]) -> bool:
+	facets fuel
+	// Path::extension considers the last non-dot normal component.
+	var stop=path.len
+	while stop>0:
+		if path[stop-1]==47: stop-=1
+		else if stop>=2 and path[stop-1]==46 and path[stop-2]==47: stop-=2
+		else: break
+	return stop>=3 and path[stop-1]==97 and path[stop-2]==46 and path[stop-3]!=47
+
+fn at_swift_artifact(s, library: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var pending: u32=0
+	var target=false
+	var files=false
+	var reason=false
+	var name=false
+	var path: u32=0
+	while true:
+		let depth=state[1]
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag>=16: return 0
+		if tag==0:
+			if reason and name: return path
+			return 0
+		let pos=state[3]
+		if tag==5:
+			pending=0
+			if depth==1:
+				if at_swift_token(s:, pos:, word: b"reason"):
+					reason=false
+					pending=1
+				else if at_swift_token(s:, pos:, word: b"target"):
+					name=false
+					pending=2
+				else if at_swift_token(s:, pos:, word: b"filenames"):
+					path=0
+					pending=3
+			else if depth==2 and target and at_swift_token(s:, pos:, word: b"name"):
+				name=false
+				pending=4
+		else:
+			if depth==1:
+				target=pending==2 and tag==3
+				files=pending==3 and tag==1
+				if pending==1 and tag==6: reason=at_swift_token(s:, pos:, word: b"compiler-artifact")
+			else if depth==2 and tag==6:
+				if pending==4:
+					let size=base_unquote(s:, start: pos, edit next: next.as_mut_slice(), edit dst: scratch)
+					name=size==as_i64(library.len) and scratch.eq_at(0,library)
+				else if files and path==0:
+					let size=base_unquote(s:, start: pos, edit next: next.as_mut_slice(), edit dst: scratch)
+					if size>0 and at_swift_static(scratch.take(as_u32(size))): path=pos
+			pending=0
+	return 0
+
+// The reported offset points at a quoted path in the original message.
+// A matching path can never start at zero. Re-decode after validation.
+fn at_swift_find_archive(s, library: Slice[u8], first: bool, edit scratch: Slice[u8]) -> i64:
+	facets fuel
+	if scratch.len<s.len: return -4294967296
+	var start: u32=0
+	var chosen: u32=0
+	while start<s.len:
+		var end=start
+		while end<s.len and s[end]!=10: end+=1
+		let offset=at_swift_artifact(s: s.take(end).tail(start), library:, edit scratch:)
+		if offset!=0:
+			chosen=start+offset
+			if first: break
+		if end==s.len: break
+		start=end+1
+	if chosen==0: return 0
+	var next: FixedArray[u32,1]=fixed_new()
+	return base_unquote(s:, start: chosen, edit next: next.as_mut_slice(), edit dst: scratch)
+
+fn at_swift_diagnostic(n: u64, cap: u32) -> i64:
+	if n>as_u64(cap): return -as_i64(n)
+	return as_i64(n)+4294967296
+
+@export_abi
+pub fn at_swift_archive_result(messages, library, package: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(messages)!=as_u64(messages.len) or base_validate(package)!=as_u64(package.len) or base_validate(library)!=as_u64(library.len): return -4294967296
+	var n: u64=0
+	let size=at_swift_find_archive(s: messages, library:, first: false, edit scratch:)
+	if size<0: return -4294967296
+	if size>0:
+		at_swift_put(edit dst:, edit n:, s: scratch.take(as_u32(size)))
+		return at_swift_finish(n:, capacity: dst.len)
+	at_swift_put(edit dst:, edit n:, s: b"Cargo did not report the ")
+	at_swift_put(edit dst:, edit n:, s: package)
+	at_swift_put(edit dst:, edit n:, s: b" archive")
+	return at_swift_diagnostic(n:, cap: dst.len)
+
+// Completion 0 is stdout, 1 a spawn error and 2 a nonzero exit.
+// Bit 32 marks a diagnostic. Never publish link arguments in that case.
+@export_abi
+pub fn at_sdui_result(status: u32, target, reply: Slice[u8], link: bool, edit text: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if status>2 or base_validate(target)!=as_u64(target.len): return -4294967296
+	var n: u64=0
+	if status==1:
+		at_swift_put(edit dst:, edit n:, s: b"failed to spawn cargo for exact-sdui-host: ")
+		at_swift_display(s: reply, edit dst:, edit n:)
+	else if status==2:
+		at_swift_put(edit dst:, edit n:, s: b"exact-sdui-host staticlib build failed for target ")
+		at_swift_put(edit dst:, edit n:, s: target)
+	else:
+		var length: u64=0
+		at_swift_display(s: reply, edit dst: text, edit n: length)
+		if length>as_u64(text.len): return -4294967296
+		let size=at_swift_find_archive(s: text.take(as_u32(length)), library: b"exact_sdui_host", first: true, edit scratch:)
+		if size<0: return -4294967296
+		if size>0:
+			at_swift_arg(edit dst:, edit n:, s: scratch.take(as_u32(size)))
+			if link:
+				at_swift_arg(edit dst:, edit n:, s: b"-framework")
+				at_swift_arg(edit dst:, edit n:, s: b"WebKit")
+			return at_swift_finish(n:, capacity: dst.len)
+		at_swift_put(edit dst:, edit n:, s: b"Cargo did not report the exact-sdui-host staticlib archive")
+	return at_swift_diagnostic(n:, cap: dst.len)

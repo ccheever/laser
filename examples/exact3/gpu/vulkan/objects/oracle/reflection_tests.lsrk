@@ -1,0 +1,55 @@
+pub fn test_gv_objects_registration() -> bool:
+	facets fuel
+	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var modules: Arena[GvObjectsModule]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var entries: FixedArray[GvObjectsModule, 2]=fixed_new()
+	var code: FixedArray[u32, 2]=fixed_new()
+	code[0]=17
+	code[1]=19
+	entries[0]=gv_objects_fixture_module(stage: 3, start: 0, count: 1, ordinal: 0)
+	for i in 0..<9:
+		var row=gv_objects_fixture_module(stage: 1, start: 1, count: 2, ordinal: 1)
+		if i==0: row.native=0
+		if i==1: row.stage=2
+		if i==2: row.stage=4
+		if i==3: row.name=GvSpan(start: 5, count: 0)
+		if i==4: row.name=GvSpan(start: 3, count: 2)
+		if i==5: row.code=GvSpan(start: 2, count: 1)
+		if i==6: row.name=GvSpan(start: 2, count: 2)
+		entries[1]=row
+		let status=gv_objects_register(edit registry:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 9, entries: entries.as_slice(), text: b"abc\x00", code: code.as_slice())
+		if i<7:
+			if status!=2 or registry.len+modules.len+names.len+words.len!=0: return false
+		else if i==7:
+			if status!=0: return false
+		else if status!=4: return false
+	if registry.len!=1 or modules.len!=2 or words.len!=2 or names.len!=5: return false
+	let shader=registry.at(0)
+	if shader.word_count!=2 or shader.capabilities!=9 or shader.published!=1: return false
+	if names.at(1)!=0 or names.at(4)!=0 or words.at(1)!=19: return false
+	let item=modules.at(0)
+	if item.x!=8 or item.y!=4 or item.z!=2: return false
+	var selected: u32=17
+	let span=GvSpan(start: 0, count: 1)
+	if gv_objects_entry(registry:, modules:, names:, key: 1, generation: 4, stage: 3, frame: b"a", request: span, edit selected:)!=4: return false
+	return selected==17
+
+pub fn test_gv_objects_registration_first_error() -> bool:
+	facets fuel
+	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var modules: Arena[GvObjectsModule]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var entries: FixedArray[GvObjectsModule, 2]=fixed_new()
+	var code: FixedArray[u32, 2]=fixed_new()
+	entries[0]=gv_objects_fixture_module(stage: 2, start: 0, count: 1, ordinal: 0)
+	entries[1]=gv_objects_fixture_module(stage: 3, start: 0, count: 1, ordinal: 1)
+	let status=gv_objects_register(edit registry:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 0, entries: entries.as_slice(), text: b"a", code: code.as_slice())
+	if status!=2 or registry.len+modules.len+names.len+words.len!=0: return false
+	let pending=GvShaderEntry(key: 1, generation: 3, capabilities: 0, stages: 0, words: 0, word_count: 0, reflection: 0, published: 0)
+	if not registry.push(pending): return false
+	var selected: u32=3
+	let span=GvSpan(start: 0, count: 1)
+	return gv_objects_entry(registry:, modules:, names:, key: 1, generation: 3, stage: 3, frame: b"a", request: span, edit selected:)==4 and selected==3

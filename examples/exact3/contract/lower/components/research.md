@@ -533,3 +533,61 @@ new ones. The three explicit width tests reached 8 exports and the
 comparison passed separately. The first repository check hit its
 60-second metadata limit. Its unchanged retry passed all 22 tests
 and checked 2,371 references in 66,356 files.
+
+## Checked component names and structural equality
+
+The first convergence that would publish Prepared now has both the
+checked file and requested contexts. This is where the shared naming
+pass runs. It receives a canonical table with source-order package
+and export IDs, checked component names and identities, and the slot
+and part indicators. K retains the last non-root ordinal, prefixes
+private package identities and spells the contextual name. The
+declaration loop consumes the stored ordinal and returned text.
+
+Frame signatures use the shared shape service on runs of canonical
+checked roots. The constructor store interns all children before
+their parents, including bounded-list sizes, ordered enum members
+and action parameters. The dedicated Rust comparison supplies 44
+signatures including empty runs, both Id carriers, wildcard and
+known empty actions, tagged and plain records, nested lists and
+repeated non-adjacent types. It compares 1,936 pairs for projection
+acceptance and first-row selection using native Ty equality.
+
+Only native Expr references are available at Sharing::new. The
+shared job requests comparisons and follows one-based prior links.
+The adapter supplies the original syntax comparison and echoes the
+pair with the same document and revision. The generated oracle
+checks the requested pair sequence, representative of each class
+and final insertion chain independently. A native expression has
+no sealed CsExpandedView. The sealed path needs the original
+document buffers described in NOTES.md.
+
+The parent at 9103dc16d5 assembled 639 paths. Its release build failed
+with LSR0102 on seven missing Plan and kernel-style functions used by
+collections. In scratch, adding just the selected dependencies from
+shared Plan records, builder and tables and the linked kernel source
+with three local symbol renames produced a successful release build
+with 37,364 Lean approvals in 59,368 sites. No parent source changed.
+
+### Verification of checked names and equality
+
+The file_names, shape_runs and equality_calls sweeps rejected 120
+of 120 mutations. The unchanged thirty fragments retain their
+archived runs. In all, 1,256 of 1,300 mutations were refused and
+44 are documented equivalents. The new cases distinguish an empty
+projection from a missing type header, validate short finalization
+buffers and reject a forged comparison outside the document.
+
+The complete check matched 633 harvested answers and 14 auxiliary
+records, passed 158 tests per target and rejected all 81 seeded
+changes and all 81 skipped bindings. Native Lean had 4,129 approved and 2,704 residual.
+Wasm had 7,395 approved and 2,966 residual. The generator compared
+1,000,000 inputs per entry with seed cb391deb. The 205 default lower
+tests reached 60 exports, including all three new entries. The explicit
+width run passed three tests and reached 8. The dependent passed
+25 tests and reached 6. Both isolated family and shape comparisons
+passed.
+
+The first repository check reported a 60-second timeout in reference
+validation. The unchanged retry passed 22 tests, checked 2,475
+references in 74,383 files and finished in 57.59 seconds.

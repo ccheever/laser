@@ -1,0 +1,58 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "batch.lsrk": "030c81ee2659d8a3e7240e81b567abed5b8f23cb7fbb32aa29a567d5dea1d5e2",
+    "cli_transfers.lsrk": "423017ff65f3837c830968dae044c75149c383d034142dde941810a98d832fa3",
+    "module_transfer.lsrk": "63995555194a6cb00b04b0bd755877acb9eb26231babe8a1c6a4ff8c8390f48d",
+    "module_transfer_edges.lsrk": "0cf02ebda05be47f4cc46b25b9ccdb2512e6a192d975e53e6cb611bfed5fe6ea",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "support.lsrk": "36202c9325f935f44c0491e3196c11064fd53ebf072b16d2a42a75a61afe2b3b",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "transfer_sweep.py": "c95a89915f46d927cf1ad5d63bfd72a3e999a17f87465c21236488f43fe7bbf3",
+    "transfer_sweep.mjs": "b3eeed1f9244e50365fd832db171f74e71a57b140dc9fb79b9025f76bd0cfaa0",
+    "transfers.py": "a131139d6f2cafc46695df36a49890fc376e1d198e7c8aa56219e2707731a91d"
+  },
+  "results": [
+    [
+      "row.release!=1",
+      "row.release!=0"
+    ],
+    [
+      "b.read_u32_le(at)<6",
+      "b.read_u32_le(at)<8"
+    ],
+    [
+      "row.output==0",
+      "row.output!=0"
+    ],
+    [
+      "b\"web\"",
+      "b\"ios\""
+    ],
+    [
+      "loc.end>size",
+      "loc.end>=size"
+    ],
+    [
+      "row.operation==1",
+      "row.operation!=1"
+    ],
+    [
+      "row.operation==2",
+      "row.operation!=2"
+    ],
+    [
+      "location[0]=end",
+      "location[0]=0"
+    ],
+    [
+      "line+=1",
+      "line+=2"
+    ],
+    [
+      "end-start",
+      "end"
+    ]
+  ]
+}

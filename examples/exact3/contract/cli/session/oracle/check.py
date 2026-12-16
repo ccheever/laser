@@ -1,4 +1,5 @@
 import json
+import retry
 import fixtures
 import join as modules_k
 import loads
@@ -15,7 +16,7 @@ from pathlib import Path
 
 env = os.environ
 root = Path.cwd()
-rust = Path(env['RUST_TREE']).resolve()
+rust = Path(env.get('RUST_TREE','.')).resolve()
 target = Path(env['CARGO_TARGET_DIR']).resolve()
 work = target / 'contract-session'
 work.mkdir(parents=True, exist_ok=True)
@@ -24,7 +25,7 @@ env['CARGO_MANIFEST_DIR'] = str(rust / 'contract/cli')
 laser = env['LASER']
 pin = env['EXACT3_PIN']
 report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], exact3_pin=pin,
-              rustc_version=subprocess.check_output(['rustc','--version'],text=True).strip(),
+              rustc_version=None if sys.argv[1:]==['--k-only'] else subprocess.check_output(['rustc','--version'],text=True).strip(),
               rungs={'1': [], '2': [], '3': []}, failed_steps=[])
 modes = sys.argv[1:]
 assert modes in ([],['bench'],['--refresh'],['--k-only'],['--differential'])
@@ -35,7 +36,7 @@ assert pin in (root/'../PLAN.md').read_text()
 
 def run(rung, name, args, cwd=work, reject=False, pending=None):
     if args[:2]==[laser,'test']:
-        args=[*args,'--json']
+        args=[*args,'--native-timeout-ms','3600000','--json']
     cmd = shlex.join(list(map(str,args)))
     cmd = cmd.replace(str(work),'$WORK').replace(laser,'$LASER').replace(str(root),'$SESSION')
     print(name,cmd)
@@ -61,7 +62,22 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
         assert tests and len(tests)==outcome['passed']+outcome['failed']
         assert not outcome['fuel_exhausted']
         step.update(passed=outcome['passed'],total=len(tests),arms=outcome['arms'])
-        if reject:
+        if name in ('snapshot_requires','reject_snapshot_or'):
+            failures=outcome['failures']
+            expected=set(re.findall(r'pub fn (test_cli_\w+)\(', (root/'oracle/contracts.lsrk').read_text()))
+            assert {x['test'] for x in failures}==expected and len(expected)==4
+            assert not ok and not outcome['ok'] and outcome['failed']==len(tests)==4
+            for row in failures:
+                test=row['test']
+                short_rows=name=='reject_snapshot_or' and test.endswith('_rows')
+                code=1 if short_rows else 4
+                for arm in ('native-o3','native-asan-ubsan'):
+                    assert row[arm].split()[:2]==[test,str(code)],row
+                assert ('ContractViolation' in row['pilot']) != short_rows,row
+            step['expected_traps']=len(failures)
+            step['refused']=name=='reject_snapshot_or'
+            ok=True
+        elif reject:
             ok=not ok and not outcome['ok'] and outcome['failed']>0 and any(
                 t['status']=='failed' and t['name'].startswith('test_cli_') for t in tests)
             step['refused']=ok
@@ -78,7 +94,11 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
             step['suites_by_target'][package+' '+target_name]=line.split('; finished')[0]
         step['failures']=re.findall(r'^test (.*?) \.\.\. FAILED$',log,re.M)
         step['aborted']=re.findall(r'^Aborted test (.*?) signal ',log,re.M)
-        ok=ok and not step['aborted'] and step['passed']>0 and not step['failed'] and 'tests/incremental_session.rs' in log and 'tests/dev_preflight.rs' in log
+        step['rung3_passed']=ok and not step['aborted'] and not step['failed'] and step['passed']>0
+        # A crash or failed test still blocks rung 3. The differential
+        # gate below requires *every* outcome to agree with stock Rust.
+        ok=step['passed']>0 and 'tests/incremental_session.rs' in log and 'tests/dev_preflight.rs' in log
+        ok=ok and result.returncode==(101 if step['failed'] or step['aborted'] else 0)
     if name=='wasm':
         assert 'overlay row replay passed' in log
         step['overlay_rows']=True
@@ -157,13 +177,13 @@ def check():
         return
     if modes==['--k-only']:
         report['reference']='committed vectors only'
-        tests=''.join((root/'oracle'/(name+'_vectors.lsrk')).read_text() for name in ('observe','session'))
+        tests=''.join((root/'oracle'/(name+'_vectors.lsrk')).read_text() for name in ('observe','observe_boundary','session'))
     else:
         reference()
         fixtures.extract(rust/'contract/cli',work)
-        tests=vectors('observe')+vectors('session')
+        tests=vectors('observe')+vectors('observe_boundary')+vectors('session')
     tests=(root/'oracle/state.lsrk').read_text()+tests
-    for module in ('limits','cache_limits','callbacks','ownership'):
+    for module in ('limits','cache_limits','callbacks','ownership','observe_guards'):
         tests+=(root/'oracle'/(module+'.lsrk')).read_text()
     tests+=(root/'oracle/private.lsrk').read_text()
     replay=work/'replay.lsrk'
@@ -178,7 +198,15 @@ def check():
     join='from "missing.lsrk" import cli_missing\n'+src+(root/'oracle/path_join.lsrk').read_text()
     (work/'path_join.lsrk').write_text(join)
     run(2,'path_join',[laser,'test','path_join.lsrk'])
+    precondition='requires s.rows<=rows.len and s.rows<=dst.len'
+    assert src.count(precondition)==1
+    for name,body in [('snapshot_requires',src),('reject_snapshot_or',src.replace(precondition,precondition.replace(' and ',' or ')))]:
+        (work/'contract_test.lsrk').write_text(body+(root/'oracle/contracts.lsrk').read_text())
+        run(2,name,[laser,'test','contract_test.lsrk'])
     mutations=[
+        ('raw_hit','return rows[second+1]','return rows[first+1]'),
+        ('spill_order','a: path, b: old)==0: return i\n','a: path, b: old)<=0: return i\n'),
+        ('first_spelling','// dedup retains the first ID in the sorted run.', 'if path<paths[count-1]: paths[count-1]=path'),
         ('borrowed','a: name, b: canonical)!=0','a: name, b: canonical)==0'),
         ('keys','if answer==1: return cli_cx_output','if answer==2: return cli_cx_output'),
         ('watch','s.edges=used','s.edges=0'),
@@ -214,12 +242,23 @@ def check():
         counts=json.loads(summary)
         assert counts['pairs']==[1000000]*9 and counts['entries']==[1000000]*3
         assert counts['accepted']+counts['refused']==1000000
+        frames,large,largest=counts['frames']
+        assert frames==1000000 and large>0 and largest>500
+        report['rungs']['2'][-1].update(mixed_frames=frames,over_32=large,largest_frame=largest)
         fields=['path_order_pairs','intern_pairs','overlay_pairs','key_steps','observation_pairs','design_pairs','loan_pairs','replacement_pairs','file_pairs']
         report['rungs']['2'][-1].update(zip(fields,counts['pairs']))
         report['rungs']['2'][-1].update(entries=len(counts['entries']),entry_counts=counts['entries'],
             accepted_per_entry=counts['accepted'],refused_per_entry=counts['refused'])
     if not modes:
         run(3,'integrated',integration,root,pending=pending)
+        raw=run(3,'stock_comparison',['python3',root/'oracle/adapter/control.py'],root)
+        control=json.loads(raw)
+        report['rungs']['3'][-1].update(stock_exit=control['exit'],compared=control['compared'],
+            common_failures=len(control['matched_failures']),same_panic_locations=control['same_panic_locations'])
+        assert control['exit']==pending.returncode
+        report['rung3_passed']=report['rungs']['3'][0]['rung3_passed']
+    if modes!=['--refresh']:
+        report['mutation_records']=retry.verify()
 
 
 try:

@@ -170,3 +170,71 @@ pub fn gw_restart(flag: u32) -> bool:
 pub fn gw_reload_code(edit dst: Slice[u8]) -> u32:
 	facets fuel
 	return gd_copy(edit dst:, at: 0, src: b"E0198")
+
+// A wide payload has only two fields to read. First borrow the length,
+// then the eight bytes at parts[0]. The save is an opaque session loan.
+@export_abi
+pub fn gw_header(size: u64, head, seed: Slice[u8], narrow: bool, edit parts: Slice[u64]) -> u32:
+	if size<12 or head.len<4: return 1
+	let n=as_u64(head.read_u32_le(0))
+	if narrow and n>4294967283: return 2
+	if n+12>size: return 3
+	if parts.len<3: return GW_BAD
+	parts[0]=4+n
+	parts[2]=12+n
+	if seed.len<8: return 4
+	parts[1]=seed.read_u64_le(0)
+	return 0
+
+// A four-byte lookahead keeps the next scalar together. State carries
+// parser mode, player, absolute action start, previous CR and next offset.
+// The caller stages triples until the final loan passes UTF-8 validation.
+@export_abi
+pub fn gw_lines(src: Slice[u8], last: bool, edit state: Slice[u64], edit triples: Slice[u64]) -> u32:
+	facets fuel
+	if state.len<5 or (not last and src.len<5): return GW_BAD
+	var i: u32=0
+	var used: u32=0
+	var mode=state[0]
+	var player=state[1]
+	var start=state[2]
+	var cr=state[3]
+	let base=state[4]
+	while i<src.len:
+		if not last and src.len-i<=4: break
+		let next=base_scalar(s: src, at: i)
+		let ch=as_u32(next)
+		if ch==GW_BAD: return GW_BAD
+		if ch==10:
+			if mode==3:
+				if triples.len-used<3: return GW_BAD
+				triples[used]=player
+				triples[used+1]=start
+				triples[used+2]=base+as_u64(i)-cr
+				used+=3
+			mode=0
+			player=0
+		else if mode==0 and ch==43: mode=1
+		else if mode<=2 and ch>=48 and ch<=57:
+			player=player*10+as_u64(ch)-48
+			mode=2
+			if player>255: mode=4
+		else if mode==2 and ch==9:
+			mode=3
+			start=base+as_u64(i)+1
+		else if mode!=3: mode=4
+		cr=0
+		if ch==13: cr=1
+		i=as_u32(next>>32)
+	state[0]=mode
+	state[1]=player
+	state[2]=start
+	state[3]=cr
+	state[4]=base+as_u64(i)
+	if last and mode==3:
+		if triples.len-used<3: return GW_BAD
+		triples[used]=player
+		triples[used+1]=start
+		triples[used+2]=state[4]
+		used+=3
+	return used

@@ -113,10 +113,12 @@ Its projection stores shape IDs and byte spans. A returned read is a
 validated span for a caller with a matching shape. Debug formatting
 covers accepted records with unescaped printable names.
 
-The two native change logs lend one serial per probe. K selects each
+The native Looks row log lends one serial per probe. K selects each
 probe and the first retained entry, both for reads and for expiry.
 The probe sequence follows Rust partition_point exactly. Expiry can panic
 on MAX + 1, so a speculative read beyond the cut can change the answer.
+The publication owner reads its own cells, uses a binary search for
+reader cuts and drops expired entries at gc_projection_begin.
 `gc_looks_cursor` handles the clear and checked reader arithmetic
 before the ordinary window decision. `gc_looks_advance` checks both
 the presentation serial and the preparation epoch. These checks apply
@@ -153,9 +155,17 @@ inputs, including truncated values, trailing bytes, invalid booleans,
 NaN payloads and signed zeros. An independent million comparisons use
 the original Lerp and Track deadline implementations.
 
-For the host projection, GcLooksPending rows and GcLooksBatch record
-the order of sets and withdrawals. K issues the next slot or retained
-name handle. GcLooksField carries field and type name spans, tag and
+The live projection uses Core's shared GcProjection and GcProjectionCell.
+The K owner prepares a detached root, filters by look ID, records sets
+and withdrawals, and requests typed values after row commit. It chooses
+births, repairs the dense directory and retains the two-present log.
+The adapter registers static strings and lends immutable payloads by
+slot. K reassigns those slots before publication, keeping superseded
+values readable through their last log entry. The clone bridge transfers
+the committed header and cells through a nine-word loan. The standalone
+batch ABI also exercises the slot and retained-name protocol.
+
+GcLooksField carries field and type name spans, tag and
 type ID beside the three-word limit nodes. K compares those rows and
 the names, ignores capacities for equality, constructs the refusal
 path and assembles the two reader errors. Rust supplies the live Data
@@ -167,7 +177,7 @@ The adapter also calls the generated native ABI for restart operations,
 limits, track requests, retarget refusals and selected row, hint and log
 decisions. Rust owns the integrated frame, arbitrary game type dispatch,
 generic interpolation and codecs, allocation of backing vectors,
-unwinding destructors and projection callbacks. Frames must retain and
+unwinding destructors and typed payload storage. Frames must retain and
 release interned claims. For Held, `gc_looks_index_batch` updates a
 two-bank membership index per band or user set. The general row
 directory and Rust frame still use separate storage. See the
@@ -226,6 +236,9 @@ returns a fixed value before its K call and requires the corresponding
 original test to pass normally and fail with the bypass. Additional controls
 replace the answer after K returns for the observer, interpolation,
 track deadlines and both directions of the publication codec.
+The projection driver compares 64 presentations and their saved copies
+in reverse order with the original Rust game. It skips each of the 15
+owner calls and separately substitutes each answer after dispatch.
 The [observer driver](oracle/observer.rs) also challenges both tag and
 tick and checks a deliberately substituted Rust answer. An unmodified
 Rust observer is the independent reference in the ordinary run.
@@ -270,9 +283,9 @@ The generic game graph, unwinding and weak references remain Rust observations.
 
 ## Size accounting
 
-The seventeen production sources listed in join have 2,049 lines. The
-adapter has 888 lines, comprising 462 Rust lines and 426 Python lines.
-The other harness sources and check.sh have 4,191 lines, including 1,974
+The nineteen production sources listed in join have 2,246 lines. The
+adapter has 1,081 lines, comprising 597 Rust lines and 484 Python lines.
+The other harness sources and check.sh have 4,505 lines, including 2,155
 lines of K test fixtures. Counts use wc -l and exclude data files,
 generated programs and the two intentional compiler failures in repro/.
 Only the production sources count as the port.

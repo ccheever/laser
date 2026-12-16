@@ -27,7 +27,7 @@ def save():
 
 def run(*args, cwd=work, reject=False, sample=False):
     args = list(map(str,args))
-    label = ' '.join(args).replace(str(work.parent/'debug/examples'),'$CARGO_TARGET_DIR/debug/examples').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'.')
+    label = ' '.join(args).replace(str(work.parent/'debug/examples'),'$CARGO_TARGET_DIR/debug/examples').replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(str(root),'.')
     print(label, flush=True)
     ctx = dict(env)
     if sys.platform=='darwin' and args[0]==laser:
@@ -123,6 +123,10 @@ def integrate():
     from adapter.install import install
     def test_sources():
         return {p.relative_to(door):p.read_bytes() for p in (door/'tests').rglob('*.rs')}
+    from skip import controls, fence_contract, capture
+    capture(door)
+    shutil.copy('oracle/answers.rs',door/'examples/door_answers.rs')
+    fence_contract(run,tree)
     originals=test_sources()
     install(door,abi)
     evidence['origin_start']='vendored K and upstream Unix adapter in the same archive'
@@ -177,8 +181,11 @@ def integrate():
     evidence['linked_exports']=len(covered)
     evidence['linked_vector_functions']=sorted(reached)
     evidence['linked_vectors']=len(linked.splitlines())
-    from skip import reject_skips
-    evidence['skips_refused']=reject_skips(run,tree,work,exports,reached)
+    capture(door,linked=True)
+    contract=fence_contract(run,tree,linked=True)
+    skips,answers=controls(run,tree,work,exports,reached,contract,linked)
+    evidence['skips_refused']=skips
+    evidence['answers_refused']=answers
     save()
 def counter_profiles():
     env['AD_ABI']=str(abi)
@@ -205,7 +212,7 @@ def generated():
     compare=work/'comparison'
     compare.mkdir(exist_ok=True)
     prepare(compare)
-    (compare/'door.lsrk').write_text(source+'\n'+Path('oracle/packed.lsrk').read_text())
+    (compare/'door.lsrk').write_text(source+'\n'+Path('oracle/packed.lsrk').read_text()+Path('oracle/source_packet.lsrk').read_text())
     result=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi',
                           '--static-lib','abi/libdoor.a','--json',cwd=compare))
     assert result['ok'] and result['verification_mode']=='lean4'
@@ -267,20 +274,15 @@ def report(path, fault=False):
 t=report('replay.lsrk')
 assert t['ok'] and len(t['arms'])==3 and t['passed']>0
 assert t['passed']==suite.count('pub fn test_')
-faults=Path('oracle/faults.tsv').read_text().splitlines()
-for i,line in enumerate(faults):
-    path,old,new=line.split('\t')
-    unit=body(Path(path))
-    assert unit.count(old)==1 and suite.count(unit)==1,(path,old)
-    mutant=f'fault_{i}.lsrk'
-    (work/mutant).write_text(suite.replace(unit,unit.replace(old,new,1),1))
-    m=report(mutant,True)
-    assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
-evidence['rung2']=dict(report_version=t['test_report_version'],entry=t['entries'][0]['status'],tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
+evidence['rung2']=dict(report_version=t['test_report_version'],entry=t['entries'][0]['status'],tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()))
 save()
 run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
 evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))
 assert evidence['wasm']==t['passed']
+from fixed import refuse
+evidence['fixed_faults']=refuse(work,run,laser,suite,report,t['arms'])
+evidence['rung2']['refused']=len(evidence['fixed_faults'])
+evidence['suite_sha256']=hashlib.sha256(suite.encode()).hexdigest()
 save()
 if not mode:
     generated()
