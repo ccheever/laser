@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/images.rs,238,src,complete,1,sources/images.lsrk sources/assets.lsrk sources/api.lsrk sources/writer.lsrk sources/paths.lsrk,K selects hooks and paths checks exports and orders resident copy. Pending revised declaration sweep.
 apple/tool/src/build/scene_headers.rs,193,src,complete,2,sources/scene_headers.lsrk,All 64 catalogue inputs and both header byte strings. Integration pending.
-apple/tool/src/build/vectors.rs,108,src,complete,1,sources/recipes.lsrk sources/vectors.lsrk sources/writer.lsrk sources/paths.lsrk,K builds 48 recipe lists and Swift commands. Pending empty-cache mutation rerun.
+apple/tool/src/build/vectors.rs,108,src,complete,2,sources/recipes.lsrk sources/vectors.lsrk sources/writer.lsrk sources/paths.lsrk,K builds 48 recipe lists and Swift commands. Includes empty cache flags and OS paths.
 apple/tool/tests/image_load.rs,932,test,untouched,0,,Ignored UIKit coordinator and 6 seed builds require a simulator.
 apple/tool/tests/image_resident.rs,244,test,untouched,0,,CLI and simulator acceptance plus excluded network module. Cleanup and observation helpers do not call these selectors.
 apple/tool/tests/images.rs,272,test,untouched,0,,Ignored loader builds require a simulator and URLSession loopback server. Child modules listed separately.
 apple/tool/tests/images/accessibility.rs,113,test,untouched,0,,Accessibility plan projected. Runtime assertions require the external image scene and session publisher.
 apple/tool/tests/images/admission.rs,75,test,untouched,0,,Projected apple-images hello notes and ratchet plans. Selection styles and captured session error lifecycle are separate owners.
-apple/tool/tests/images/bytes.rs,190,test,untouched,0,,Product link is ignored. Map seeds exercise ledger and symbol analysis outside these selectors.
+apple/tool/tests/images/bytes.rs,190,test,untouched,0,,Product link is ignored. Its control repeats height at line 31. Map seeds exercise ledger and symbol analysis outside these selectors.
 apple/tool/tests/images/links.rs,6,test,untouched,0,,Helper only. Requires SwiftHooks::emit for the complete loader. Empty image callbacks replayed.
 apple/tool/tests/images/natural.rs,189,test,untouched,0,,Projected twelve-image plan. Layout turns and invalid sizes are image engine and session inputs.
 apple/tool/tests/images/network.rs,234,test,untouched,0,,Both TCP loopback cases excluded by the lane network fence.
@@ -15,5 +15,5 @@ apple/tool/tests/images/product.rs,296,test,untouched,0,,Mount and app plans pro
 apple/tool/tests/images/report_identity.rs,103,test,untouched,0,,Fixture plan projected. Ignored UIKit disposal and reconstruction require simulator.
 apple/tool/tests/images/reuse.rs,245,test,untouched,0,,Three ignored decode and residence experiments require a live UIKit simulator and loopback server.
 apple/tool/tests/images/schema.rs,200,test,untouched,0,,Generated revisions cross the external exact-apple-images C consumer. No build source call.
-apple/tool/tests/vectors.rs,418,test,untouched,0,,Fixture plan projected. Five ignored build and simulator cases. Symbol maps and byte ceilings do not use this group.
-apple/tool/tests/vectors/arguments.rs,471,test,untouched,0,,Fixture anchors and dynamic engine reference are separate. Ignored Chrome and simulator and SDK comparisons need live providers.
+apple/tool/tests/vectors.rs,418,test,untouched,0,,App and 8 and 64 row plans plus geometry-free and mixed controls projected. Five ignored build and simulator cases. Symbol maps and byte ceilings do not use this group.
+apple/tool/tests/vectors/arguments.rs,471,test,untouched,0,,Stock fixture hook fails at arguments.rs:64 with zero matches for the expected view anchor. Ignored Chrome and simulator and SDK comparisons need live providers.

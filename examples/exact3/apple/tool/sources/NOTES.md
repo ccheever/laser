@@ -25,3 +25,15 @@ argv. Its paths are display text. at_sources_asset_dir, at_sources_archive
 and at_sources_join take OS bytes. The two step functions use three
 initially zero u32 cells for action, generation and sequence. Follow
 the adapter's provider order and stop on the first refusal.
+
+The lead's combined.build on the 14 landed groups reported LSR0102
+for NumDecimal, NumWidth, num_format_width and num_multiply. Both
+canvas/vendor/num/decimal.lsrk and
+vendor/engine/core_plan/native/vendor/native0.lsrk declare num_multiply.
+Please resolve the duplicate numeric provider in the joined projection.
+The 259-file build of selection, catalogue_inputs and sources succeeded.
+See joined.json for the compiler output and source digest.
+
+The source test overlay is deliberately local. Retain the stock Swift
+ceiling and vector fixture failures in the crate comparison. The pinned
+apple-images control also repeats the height attribute before projection.

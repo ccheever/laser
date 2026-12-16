@@ -32,7 +32,30 @@ fn at_sources_error(name: Slice[u8], count: u32, required: bool, edit w: AtSourc
 	at_sources_add(edit w:, edit dst:, b" declarations; restore exactly one in Session.h")
 	return 1
 
-fn at_sources_declare(line, name: Slice[u8], swift: bool, edit w: AtSourcesWriter, edit dst: Slice[u8]) -> unit:
+fn at_sources_append(edit buf: Arena[u8], limit: u32, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<data.len:
+		if buf.len>=limit or not buf.push(data[i]): return false
+	return true
+
+// Rust qualifies pointers after renaming. This also reaches an already
+// renamed parameter or comment on the same declaration line.
+fn at_sources_qualify(line, suffix: Slice[u8], edit w: AtSourcesWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let prefix=b"*exact_images_"
+	var p: u32=0
+	for i in 0..<line.len:
+		if i<p: continue
+		if line.len-i<prefix.len or not line.eq_at(i,prefix): continue
+		let rest=i+prefix.len
+		if line.len-rest<suffix.len or not line.eq_at(rest,suffix): continue
+		at_sources_add(edit w:, edit dst:, line.tail(p).take(i-p))
+		at_sources_add(edit w:, edit dst:, b"* _Nonnull exact_images_")
+		at_sources_add(edit w:, edit dst:, suffix)
+		p=rest+suffix.len
+	at_sources_add(edit w:, edit dst:, line.tail(p))
+
+fn at_sources_declare(line, name: Slice[u8], swift: bool, limit: u32, edit w: AtSourcesWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let suffix=name.tail(6)
 	if swift:
@@ -41,23 +64,25 @@ fn at_sources_declare(line, name: Slice[u8], swift: bool, edit w: AtSourcesWrite
 		at_sources_add(edit w:, edit dst:, b" = exact_images_")
 		at_sources_add(edit w:, edit dst:, suffix)
 	else:
-		let header=name.len>=7 and name.eq_at(name.len-7,b"_header")
+		var renamed: Arena[u8]=arena_new(0)
 		var p: u32=0
 		while p<line.len:
 			let found=base_find(s: line, needle: name, start: p)
-			if found<0:
-				at_sources_add(edit w:, edit dst:, line.tail(p))
-				break
+			if found<0: break
 			let k=as_u32(found)
-			at_sources_add(edit w:, edit dst:, line.tail(p).take(k-p))
-			if header and k!=0 and line[k-1]==42:
-				at_sources_add(edit w:, edit dst:, b" _Nonnull ")
-			at_sources_add(edit w:, edit dst:, b"exact_images_")
-			at_sources_add(edit w:, edit dst:, suffix)
+			if not at_sources_append(edit buf: renamed, limit:, data: line.tail(p).take(k-p)): return false
+			if not at_sources_append(edit buf: renamed, limit:, data: b"exact_images_"): return false
+			if not at_sources_append(edit buf: renamed, limit:, data: suffix): return false
 			p=k+name.len
+		if not at_sources_append(edit buf: renamed, limit:, data: line.tail(p)): return false
+		if name.eq_at(name.len-7,b"_header"):
+			at_sources_qualify(line: renamed.as_slice(), suffix:, edit w:, edit dst:)
+		else:
+			at_sources_add(edit w:, edit dst:, renamed.as_slice())
 	at_sources_add(edit w:, edit dst:, b"\n")
+	return true
 
-fn at_sources_api_pass(source: Slice[u8], starts: Arena[u32], swift, diagnostic: bool, edit w: AtSourcesWriter, edit dst: Slice[u8]) -> u32:
+fn at_sources_api_pass(source: Slice[u8], starts: Arena[u32], swift, diagnostic: bool, limit: u32, edit w: AtSourcesWriter, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let exports=AT_SOURCES_EXPORTS
 	var first: u32=0
@@ -92,7 +117,7 @@ fn at_sources_api_pass(source: Slice[u8], starts: Arena[u32], swift, diagnostic:
 		if not snapshot and not revision: continue
 		let count=at_sources_count(source:, name:, starts:)
 		if count!=1: return at_sources_error(name:, count:, required: false, edit w:, edit dst:)
-		if not diagnostic: at_sources_declare(line:, name:, swift:, edit w:, edit dst:)
+		if not diagnostic and not at_sources_declare(line:, name:, swift:, limit:, edit w:, edit dst:): return 2
 	return 0
 
 // Return the required length by magnitude. status holds success (0),
@@ -100,6 +125,12 @@ fn at_sources_api_pass(source: Slice[u8], starts: Arena[u32], swift, diagnostic:
 // if a late declaration fails, even when an error message is shorter.
 @export_abi
 pub fn at_sources_image_api(source: Slice[u8], swift: bool, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return at_sources_api_work(source:, swift:, dry_limit: 4294967295, write_limit: 4294967295, edit status:, edit dst:)
+
+// Both temporary leases can refuse independently. Exercise exhaustion
+// without needing multi-gigabyte memory or relying on a process OOM.
+fn at_sources_api_work(source: Slice[u8], swift: bool, dry_limit, write_limit: u32, edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if status.len==0: return 0
 	status[0]=2
@@ -109,9 +140,13 @@ pub fn at_sources_image_api(source: Slice[u8], swift: bool, edit status: Slice[u
 		if source.len-i>=6 and source.eq_at(i,b"exact_"):
 			if not starts.push(i): return 0
 	var w=AtSourcesWriter(n: 0, write: false)
-	let code=at_sources_api_pass(source:, starts:, swift:, diagnostic: false, edit w:, edit dst:)
+	let code=at_sources_api_pass(source:, starts:, swift:, diagnostic: false, limit: dry_limit, edit w:, edit dst:)
 	status[0]=code
+	if code==2: return 0
 	if w.n>as_u64(dst.len): return -as_i64(w.n)
 	w=AtSourcesWriter(n: 0, write: true)
-	let _=at_sources_api_pass(source:, starts:, swift:, diagnostic: code!=0, edit w:, edit dst:)
+	let result=at_sources_api_pass(source:, starts:, swift:, diagnostic: code!=0, limit: write_limit, edit w:, edit dst:)
+	if result==2:
+		status[0]=2
+		return 0
 	return as_i64(w.n)

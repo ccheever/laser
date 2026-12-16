@@ -9,7 +9,7 @@
     "./reference",
     "laser test replay.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000",
     "laser build replay.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node ../oracle/wasm.js cases.wasm 307",
+    "node ../oracle/wasm.js cases.wasm 315",
     "laser test fault.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 100000000"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -17,11 +17,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "lean": {
-    "approved": 270,
-    "residual": 99
+    "approved": 280,
+    "residual": 107
   },
+  "fixture_refusals": [
+    "image_control CompileError { pass: \"syntax\", id: \"syntax-duplicate-attr\", message: \"attribute `height` appears twice on the same element\", span: Span { line: 31, col: 15, end_col: 21, source_id: 0 }, file: None, related: [] }"
+  ],
   "native": {
-    "tests": 307,
+    "tests": 315,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -29,11 +32,33 @@
     ]
   },
   "wasm": {
-    "approved": 1652,
-    "residual": 99,
-    "passed": 307
+    "approved": 1714,
+    "residual": 107,
+    "passed": 315
   },
   "scene_seed_refusals": 32,
-  "vectors": 291,
-  "sha256": "5765ae2c6324546f08c49d58d09b49264c48df5008d1159de62e53e1eb260a43"
+  "vectors": 298,
+  "sha256": "7a0ff98397f51add56543027ba4f6099907158fab7af809d15771bf91327b6b5",
+  "rung1": {
+    "command": "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi",
+    "approved": 280,
+    "residual": 107
+  },
+  "rung2": {
+    "vectors": 298,
+    "native": {
+      "tests": 315,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "wasm": {
+      "approved": 1714,
+      "residual": 107,
+      "passed": 315
+    },
+    "seeded": 32
+  }
 }

@@ -32,7 +32,7 @@ def build(name, options):
     a,b=map(int,m.groups())
     return dict(approved=a,residual=b-a)
 
-def compile_oracle(name):
+def compile_oracle(name,prepare=False):
     tree=Path(os.environ['RUST_TREE']).resolve()
     cmd=['cargo','build','--offline','--locked','-p','exact-apple-tool','--lib','--message-format=json']
     evidence['commands'].append(' '.join(cmd))
@@ -64,7 +64,11 @@ def compile_oracle(name):
     (folder/'vectors.in').write_text(Path('oracle/vectors.in').read_text().replace('../src/build/',str(rs)+'/'))
     text=Path('oracle/'+name+'.rs').read_text().replace('../src/build/',str(tree/'apple/tool/src/build')+'/')
     (folder/(name+'.rs')).write_text(text)
-    if name=='bench': args.extend(['-L','native=.','-l','static=sources'])
+    if prepare:
+        args.remove('-O')
+        evidence['commands'].append('rustc --edition=2021 forward.rs (stock, changed K and per-entry controls)')
+        return args
+    if name in ('bench','generated'): args.extend(['-L','native=.','-l','static=sources'])
     env=dict(os.environ,AT_SOURCES_ABI=str(folder/'abi/sources.rs'))
     evidence['commands'].append(f'rustc --edition=2021 -O {name}.rs (Cargo artifact paths)')
     subprocess.run(args,cwd=folder,env=env,check=True)
@@ -135,9 +139,14 @@ def main(mode):
         assert vectors==path.read_text(), 'Rust answers changed'
     verify(code,path.read_text())
     print(evidence['native'],evidence['lean'])
-    if mode in ('check','differential','resume'):
+    if mode in ('check','differential'):
+        compile_oracle('generated')
+        evidence['generated']=json.loads(run(['./generated']))
+        print(evidence['generated'],flush=True)
         import integrate,mutations
         evidence['adapter_audit']=integrate.audit()
+        import forward
+        evidence['adapter_controls']=forward.verify(sys.modules[__name__])
         evidence['mutations']={}
         for path in Path('order').read_text().splitlines():
             if '/' in path: continue
@@ -146,9 +155,9 @@ def main(mode):
             evidence['commands'].append(f'python3 -B oracle/mutations.py {unit}')
             evidence['mutations'][unit]=data
         evidence['unresolved_mutations']=mutations.unresolved()
-    if mode in ('check','resume'):
+    if mode=='check':
         import integrate
-        evidence['integration']=integrate.verify(work,reuse=(mode=='resume'))
+        evidence['integration']=integrate.verify(work)
     if mode!='replay':
         evidence['commands']=[x.replace(str(root.parent),'..').replace(str(folder),'$WORK') for x in evidence['commands']]
         evidence['rung1']={'command':evidence['commands'][2],**evidence['lean']}
@@ -162,6 +171,6 @@ def main(mode):
 
 if __name__=='__main__':
     mode=sys.argv[1] if len(sys.argv)>1 else 'check'
-    if mode not in ('build','check','record','bench','differential','resume','replay'):
+    if mode not in ('build','check','record','bench','differential','replay'):
         raise SystemExit('unknown check mode')
     main(mode)

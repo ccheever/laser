@@ -27,7 +27,7 @@ def setup(work):
         assert (ref/p).read_bytes()==(tree/p).read_bytes()
     return ref
 
-def suite(work,ref,name,package,targets,filters):
+def environment(work):
     home=work/'home'
     home.mkdir(exist_ok=True)
     env=os.environ.copy()
@@ -36,6 +36,10 @@ def suite(work,ref,name,package,targets,filters):
     env.update(HOME=str(home),CARGO_TARGET_DIR=str(work/'linked'),AT_SOURCES_DIR=str(work/'k'),
                CLANG_MODULE_CACHE_PATH=str(home/'clang'),SWIFT_MODULECACHE_PATH=str(home/'swift'),
                TMPDIR=str(work.parent.parent))
+    return env
+
+def suite(work,ref,name,package,targets,filters):
+    env=environment(work)
     cmd=['cargo','test','--offline','--locked','-p',package,*targets,'--','--test-threads=1',*filters]
     path=work/(name+'.log')
     with path.open('w') as f:
@@ -64,16 +68,20 @@ def suites(work,ref,tag):
         data['dependent']=run('dependent','exact-macos',['--no-fail-fast'])
     return data
 
-def install(work,ref):
-    folder=work/'k'
-    tool=ref/'apple/tool'
-    src=tool/'src'
+def edges(folder,ref):
     env=dict(os.environ,AT_SOURCES_ABI=str(folder/'abi/sources.rs'))
     subprocess.run(['rustc','--edition=2021','-O',adapter/'edges.rs','-L','native='+str(folder),
                     '-l','static=sources','-o',folder/'edges'],check=True,env=env)
     edge=subprocess.check_output([folder/'edges'])
     assert edge==(ref/'apple/image-pipeline/ImageEdges.swift').read_bytes()
     (folder/'edges.swift').write_bytes(edge)
+    return len(edge)
+
+def install(work,ref):
+    folder=work/'k'
+    tool=ref/'apple/tool'
+    src=tool/'src'
+    edges(folder,ref)
     shutil.copyfile(adapter/'build.rs',tool/'build.rs')
     shutil.copyfile(adapter/'bridge.rs',src/'at_sources.rs')
     (src/'source_views.rs').write_text('#![allow(dead_code)]\n'+(folder/'views.in').read_text())
@@ -112,7 +120,13 @@ def verify(work,reuse=False):
     install(work,ref)
     linked=suites(work,ref,'linked')
     (work/'linked.json').write_text(json.dumps(linked,indent=2))
-    return dict(stock=stock,linked=linked,differences=compare(stock,linked))
+    result=dict(stock=stock,linked=linked,differences=compare(stock,linked))
+    if platform.system()!='Darwin':
+        result['not_run']=['exact-macos requires macOS']
+    if not result['differences']:
+        import loader
+        result['loader']=loader.check(work)
+    return result
 
 # Do not allow the original Rust routine to reappear behind a K call.
 # The caller also runs the suites on the resulting checkout.

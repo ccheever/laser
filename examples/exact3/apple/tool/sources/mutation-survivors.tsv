@@ -1,4 +1,1 @@
 file	line	was	became	source	reason
-api.lsrk	44	>=	>	"let header=name.len>=7 and name.eq_at(name.len-7,b""_header"")"	The caller checks the 15-byte exact_snapshot_ or exact_revision_ prefix before entering. No name has length seven.
-api.lsrk	46	<	<=	while p<line.len:	An extra iteration at the end searches an empty suffix for a nonempty name. It appends zero bytes and exits.
-api.lsrk	109	>=	>	"if source.len-i>=6 and source.eq_at(i,b""exact_""):"	A final exact_ with no following bytes cannot match a longer name followed by a left parenthesis. Omitting that candidate leaves the same count.
