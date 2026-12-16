@@ -3,7 +3,7 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "b5fd4dde9f020d9fbc32aa247554463f185fe7a29eb628c8ff99568f89f152e6",
+  "source_sha256": "08fafd1452a72c69d4f822bff361f05bb179e170770a0cb0e7852b0cc8e2f14d",
   "groups": {
     "access": {
       "tests_reaching_k": 10,
@@ -82,7 +82,9 @@
     "model": 173,
     "audit": 1105,
     "note": 1280,
-    "device": 657
+    "device": 657,
+    "instance": 472,
+    "bootstrap": 558
   },
   "commands": [
     {

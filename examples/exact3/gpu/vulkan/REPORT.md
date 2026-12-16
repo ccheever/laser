@@ -34,7 +34,12 @@ selection, feature queries and ranking landed in 9772e7dbe7. The model,
 ordered diagnostics and device plans landed in fa19754257. The model
 is the fourth complete file. The context and physical adapter remain
 partial. [The calling convention](adapter/README.md) describes the host
-requests and storage lifetime. Physical driver calls were scripted.
+requests and storage lifetime. The latest work adds instance version
+and extension negotiation, validation settings, compiler replacement,
+and the allocation and cleanup sequence for two memory pools. Physical
+driver calls were scripted. The 75 context scenarios include failed
+construction, cleanup before publication and successful preparation
+with a refused cache.
 
 | Additional comparison | Cases or traces | Steps or answers | Tests per build | Seeded changes refused |
 |---|---:|---:|---:|---:|
@@ -47,14 +52,16 @@ requests and storage lifetime. Physical driver calls were scripted.
 | [Driver violations](adapter/audit-evidence.json) | 1,105 | 1,105 | 142 | [40 / 40](adapter/audit-sweep.json) |
 | [Diagnostic bytes](adapter/note-evidence.json) | 1,280 | 1,280 | 163 | [40 / 40](adapter/note-sweep.json) |
 | [Device plan and refusals](adapter/device-evidence.json) | 609 | 657 | 79 | [40 / 40](adapter/device-sweep.json) |
-| Added on Update 7 | 5,696 | 8,539 | 744 | 357 / 360 |
+| [Instance planning](adapter/instance-evidence.json) | 472 | 472 | 61 | [38 / 40](adapter/instance-sweep.json) |
+| [Context creation](adapter/bootstrap-evidence.json) | 75 | 558 | 11 | [40 / 40](adapter/bootstrap-sweep.json) |
+| Added on Update 7 | 6,243 | 9,569 | 816 | 435 / 440 |
 
 The total counts comparisons. Several suites reuse inputs, especially
-when checking both a violation and its text. All 116 skipped or replaced
-calls failed the corresponding Rust comparison. The three surviving
+when checking both a violation and its text. All 144 skipped or replaced
+calls failed the corresponding Rust comparison. The five surviving
 mutations are [equivalent](adapter/mutation-survivors.tsv). No timeout
 counts as a rejection. The joined Wasm and [native archive](oracle/adapter_replay.rs) replays
-each checked all 8,539 steps and the earlier 785 native result cases. Exact-length rows and a
+each checked all 9,569 steps and the earlier 785 native result cases. Exact-length rows and a
 sentinel check guard the output end.
 
 ## Shared types and group results
@@ -65,7 +72,10 @@ inventory is 2a09c6093. Each [checkpoint](shared/checkpoints.tsv) records
 one publication and a joined check. The modules expose 30 records and
 100 functions. The production library imports native_result, provider,
 context and adapter from that set. The first two have a complete consumer.
-[NEEDS.md](NEEDS.md) records seven requests for other crate owners.
+[NEEDS.md](NEEDS.md) tracks seven dependency areas. The device texture
+descriptors have landed. Handles, shader keys, command writing and binding
+rows now cover parts of three other requests. The new device tests check
+publication, cancellation and stale handles. They leave file coverage unchanged.
 
 | Group | Files at rung 2 / assigned | K tests per build | Original archive calls | Remaining dependency or limitation |
 |---|---:|---:|---:|---|
@@ -73,7 +83,7 @@ context and adapter from that set. The first two have a complete consumer.
 | [workers](workers/coverage.csv) | 7 / 9 | 119 | — | Driver compiler, probe timing and prepared object lifetime |
 | [access](access/coverage.csv) | 5 / 9 | 44 | 494 | Submission overlay, staging belt and native queries |
 | [admission](admission/coverage.csv) | 3 / 6 | 45 | 461 | ValidationView, shader reflection and format discovery |
-| [adapter](adapter/coverage.csv) | 7 / 12 | 870 | 620 | Instance and device integration, physical qualification |
+| [adapter](adapter/coverage.csv) | 7 / 12 | 942 | 620 | Instance and device integration, physical qualification |
 | [objects](objects/coverage.csv) | 3 / 7 | 29 | 256 | Object commit and release, allocation, rendering and repair |
 | [commands](commands/coverage.csv) | 3 / 11 | 40 | 382 | Native encoder, full render and compute passes, readbacks |
 | [windows](windows/coverage.csv) | 4 / 9 | 18 | 178 | WSI queries, multi-format negotiation and actual presentation |
@@ -86,8 +96,9 @@ context and adapter from that set. The first two have a complete consumer.
 | [readings](readings/coverage.csv) | 3 / 14 | 20 | 192 | Qualified live devices, fixtures and saved-record judge |
 
 The 653 original group tests, 67 [native result tests](adapter/native-evidence.json),
-744 new tests, 64 schema tests, 31 [shared tests](shared/evidence.json)
-and 94 [editable row tests](row-evidence.json) give **1,653 passing tests on each of native O3, native ASan/UBSan, Pilot
+816 new tests, 64 schema tests, 31 [shared tests](shared/evidence.json),
+94 [editable row tests](row-evidence.json) and two [device import tests](device-row-evidence.json)
+give **1,727 passing tests on each of native O3, native ASan/UBSan, Pilot
 and Wasm32**. The [original Wasm replays](wasm-evidence.json) include
 the schema. The additional reports above record the new Wasm tests.
 The walk reuses present. The shared consumer also rejected 34 invalid
@@ -104,8 +115,8 @@ file stays untouched.
 The [original campaigns](oracle/previous-sweeps.json) rejected 833 of
 840 changes with seven equivalents on 2f0700f0. The [shared campaigns](shared/sweeps.json)
 rejected 843 of 844 with [one equivalent](shared/mutation-survivors.tsv)
-on 335a4d45. Those pins are retained for unchanged inputs. The 357 new
-rejections above bring the total to 2,033 of 2,044 with 11 equivalents.
+on 335a4d45. Those pins are retained for unchanged inputs. The 435 new
+rejections above bring the total to 2,111 of 2,124 with 13 equivalents.
 All 54 targeted changes were detected, including [39 original group
 changes](targeted-evidence.json). All 64 original entry bypasses and
 the two native result controls were detected separately.
@@ -115,10 +126,12 @@ the two native result controls were detected separately.
 Compiler 3214567e corresponds to Update 7. Base 006's active radix
 formatter matches 007 byte for byte. The [core build](evidence.json)
 had 197 of 273 sites approved by Lean and the worker run had 622 of
-701. The joined library had 1,811 of 2,352 approved on both targets.
-That leaves 541 unapproved sites. The compiler separately reported 540
+701. The joined library had 1,898 of 2,462 approved on both targets.
+That leaves 564 unapproved sites. The compiler separately reported 563
 emitted checks. The result renderer had 192 of 213 approved and the
-shared test consumer had 147 of 187 on Wasm.
+shared test consumer had 147 of 187 on Wasm. The separate imported
+array and device checks had 390 of 427 and 528 of 662 respectively on
+both targets.
 
 * All 64 original exchange records, including 407 fields, passed through two sibling
   consumers on native O3, native ASan/UBSan and Pilot. The explicit
@@ -205,26 +218,38 @@ shared test consumer had 147 of 187 on Wasm.
   the same schema. macOS SDK 27.2
   produced an unknown arm64e.x1 target, so the check uses installed SDK
   26.5. Reproducers are in the lane blocker file.
-* **Repository gate.** Two runs on Update 7 passed all 22 cap cases
-  and issue validation, then exceeded the shared 60-second deadline.
-  The standalone `python3 ref-check` passed in 81.29 seconds with 337
-  LLP documents, 2,305 references in 60,924 files, no errors and no
-  unchecked references. Both timed runs reported
+* **Repository gate.** The repository-wide `npm run check` passed
+  before the latest integration. Two runs after aa4e82d684 exceeded
+  the shared 60-second budget, at 60.11 and 60.02 seconds. The first
+  timed out during the cap suite. The second passed all 22 cap tests
+  before the issue and reference checks timed out. Both reported
 
       LLP references and metadata: spawnSync python3 ETIMEDOUT
       Gate exceeded its 60-second budget.
 
+  The seven budget categories passed. Separate unmodified invocations of
+  `node scripts/caps.test.mjs`, `node scripts/issue.mjs check` and
+  `python3 ref-check` all passed. The reference check took 107.04
+  seconds and checked 2,371 references across 66,384 files and 337 LLP
+  documents, with zero errors and zero unchecked references. The third
+  unchanged `npm run check` passed in 59.20 seconds with all 22 cap
+  cases, issue formatting and the same reference totals.
+
 ## Verification
 
-The unchanged repository gate `npm run check` passed on the final retry
-in 33.09 seconds. It passed all 22 cap tests, issue formatting and all
-2,305 references in 337 LLP documents with zero errors and zero unchecked.
+The first full check at 03cc742837 passed in 11 minutes 36 seconds.
+Merging aa4e82d684 supplied the new device modules, which were copied
+unchanged. Neither integration contained a pending Vulkan group request.
+No other Vulkan group process was visible at the final staffing check.
+The schema import change is 6a38752f64, the device refresh is ff1d4722ea
+and the instance and allocation work is 2fc72d82cd.
 
-The final `./check.sh` completed in 13 minutes 5 seconds. It checked
+The second `./check.sh` passed in 15 minutes 57 seconds. It checked
 all 15 groups, the joined graph, native and Wasm replays, the shared
 contracts, targeted faults and the linked archive. An independent local
 audit reconciled the 120 assignments, local paths, aggregate and per-group
-evidence digests, 30 published module hashes, 61 mutation campaign counts,
-and the linked and Wasm comparison totals. A separate build in a fresh
-scratch directory produced the same joined source digest. The lane's
+evidence digests, 30 published module hashes, 63 mutation campaign counts,
+and the linked and Wasm comparison totals. A separate build in an independent
+scratch directory produced the same joined source digest. All 280
+local links checked by the audit resolve. The lane's
 BLOCKERS.md contains individual file limits and reproduction commands.

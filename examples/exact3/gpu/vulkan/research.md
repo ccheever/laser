@@ -350,14 +350,14 @@ GvError, gave the expected 658 leaf values per populated row set on
 all four arms. Both explicit targets approved 390 of 427 sites. This
 tests type interchange and adds no Rust coverage.
 
-The joined native and wasm32 libraries both approved 1,811 of 2,352
-sites. There are 541 unapproved sites and 540 emitted checks in the
+The joined native and wasm32 libraries both approved 1,898 of 2,462
+sites. There are 564 unapproved sites and 563 emitted checks in the
 compiler output. The two counters have different meanings. The original
 core and worker results remain 197/273 and 622/701. Unchanged mutation
-campaigns retain their original pin and hashes. The nine added campaigns
-on 3214567e rejected 357 of 360 changes with three proved equivalent by
+campaigns retain their original pin and hashes. The eleven added campaigns
+on 3214567e rejected 435 of 440 changes with five proved equivalent by
 inspection. See [the exact edits](adapter/mutation-survivors.tsv).
-An extra skipped or replaced request was tested at 58 sites. All 116
+An extra skipped or replaced request was tested at 72 sites. All 144
 damaged executions were detected by the native comparison.
 
 ## Host requests and evidence limits
@@ -391,7 +391,7 @@ Mutable readers can borrow the existing slice directly. Calling as_slice
 on it initially failed with LSR0107. Tests now use take_mut to expose
 the precise end of the record. The final linked replay also checks the
 same rows at their real lengths against an uninstrumented native archive
-and a separate Wasm build. All 9,324 result and adapter comparisons matched
+and a separate Wasm build. All 10,354 result and adapter comparisons matched
 in both. Reusing a captured event does not increase source coverage.
 
 The instance and physical adapter still require the live loader,

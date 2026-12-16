@@ -4,7 +4,7 @@
   "groups": {
     "core": {
       "exit": 0,
-      "evidence_sha256": "6dec74c5bac95ef27c6ece411f06a2e67dcd821cac1719872e222ab9a17d6787",
+      "evidence_sha256": "046def8b1dd3a92d6fdd710012c6ae5d5eca28781fa6a5f462377ca3995ebef7",
       "lean": {
         "owner": "GvSlots",
         "approved": 197,
@@ -159,6 +159,26 @@
           "tests": 79,
           "controls": 12,
           "comparisons": 657
+        },
+        "instance": {
+          "evidence_sha256": "861719507ebee4ab375ee1160ebdc08fc879523a7692293e9a3b67b1b581a432",
+          "lean": [
+            59,
+            78
+          ],
+          "tests": 61,
+          "controls": 6,
+          "comparisons": 472
+        },
+        "bootstrap": {
+          "evidence_sha256": "0f99271d17853669c038a44f8b09a5ec02bbc43e2bb1c44bc49e88b085891e39",
+          "lean": [
+            28,
+            32
+          ],
+          "tests": 11,
+          "controls": 22,
+          "comparisons": 558
         }
       }
     },
@@ -304,8 +324,8 @@
   },
   "joined": {
     "wasm_lean": [
-      1811,
-      2352
+      1898,
+      2462
     ],
     "wasm_results": 785,
     "wasm_runtime": 1224,
@@ -317,7 +337,9 @@
       "model": 173,
       "audit": 1105,
       "note": 1280,
-      "device": 657
+      "device": 657,
+      "instance": 472,
+      "bootstrap": 558
     },
     "shared": {
       "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
@@ -392,6 +414,8 @@
       "adapter/audit.lsrk",
       "adapter/note.lsrk",
       "adapter/device.lsrk",
+      "adapter/instance.lsrk",
+      "adapter/bootstrap.lsrk",
       "objects/objects.lsrk",
       "commands/commands.lsrk",
       "windows/windows.lsrk",
@@ -418,9 +442,9 @@
         "pilot"
       ]
     },
-    "approved": 1811,
-    "sites": 2352,
-    "sha256": "b5fd4dde9f020d9fbc32aa247554463f185fe7a29eb628c8ff99568f89f152e6",
+    "approved": 1898,
+    "sites": 2462,
+    "sha256": "08fafd1452a72c69d4f822bff361f05bb179e170770a0cb0e7852b0cc8e2f14d",
     "archive_tests": {
       "threads": 12,
       "android": {
@@ -583,6 +607,16 @@
     {
       "directory": ".",
       "command": "node adapter/oracle/driver.cjs $JOIN/vulkan.wasm adapter/oracle/device-vectors gv_device_next",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "node adapter/oracle/driver.cjs $JOIN/vulkan.wasm adapter/oracle/instance-vectors gv_instance_next",
+      "exit": 0
+    },
+    {
+      "directory": ".",
+      "command": "node adapter/oracle/driver.cjs $JOIN/vulkan.wasm adapter/oracle/bootstrap-vectors gv_bootstrap_next",
       "exit": 0
     },
     {
