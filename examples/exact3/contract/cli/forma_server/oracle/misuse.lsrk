@@ -1,0 +1,61 @@
+pub fn test_cli_fs_retry() -> bool:
+	facets fuel
+	var line: FixedArray[u8,4]=fixed_new()
+	var state: FixedArray[u32,3]=fixed_new()
+	if cli_forma_serve_run(chunk: b"ab", limit: 4, edit state: state.as_mut_slice(), edit line: line.as_mut_slice())!=0: return false
+	if cli_forma_serve_run(chunk: b"cd\n", limit: 4, edit state: state.as_mut_slice(), edit line: line.as_mut_slice().take_mut(3))!=4: return false
+	if state[0]!=2 or state[2]!=2 or line[2]!=0: return false
+	if cli_forma_serve_run(chunk: b"cd\n", limit: 4, edit state: state.as_mut_slice(), edit line: line.as_mut_slice())!=1: return false
+	if not line.as_slice().eq_at(0,b"abcd"): return false
+	state[1]=2
+	if cli_forma_serve_run(chunk: b"", limit: 4, edit state: state.as_mut_slice(), edit line: line.as_mut_slice())!=5: return false
+	state[1]=1
+	state[0]=5
+	if cli_forma_serve_run(chunk: b"", limit: 5, edit state: state.as_mut_slice(), edit line: line.as_mut_slice())!=5: return false
+	state[0]=4
+	if cli_forma_serve_run(chunk: b"", limit: 3, edit state: state.as_mut_slice(), edit line: line.as_mut_slice())!=5: return false
+	return cli_forma_serve_run(chunk: b"", limit: 4, edit state: state.as_mut_slice().take_mut(2), edit line: line.as_mut_slice())==5
+
+pub fn test_cli_fs_boundary() -> bool:
+	facets fuel
+	var data: FixedArray[u8,64]=fixed_new()
+	data[0]=123
+	if cli_digest(s: b"",edit dst: data.as_mut_slice().take_mut(63))!=-1 or data[0]!=123: return false
+	if cli_fs_protocol(edit dst: data.as_mut_slice())!=10 or not data.as_slice().eq_at(0,b"forma/1.18"): return false
+	if cli_fs_route(b"\xff")!=14 or cli_fs_route(b" \x80")!=14: return false
+	var ids: FixedArray[u32,2]=fixed_new()
+	return cli_forma_run(s: b"",edit ids: ids.as_mut_slice())==0
+
+pub fn test_cli_fs_modes() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,6]=fixed_new()
+	if cli_fs_modes(s: b"\xff",edit rows: rows.as_mut_slice())!=-2: return false
+	if cli_fs_modes(s: b"",edit rows: rows.as_mut_slice())!=0: return false
+	if cli_fs_modes(s: b"a=, b== ",edit rows: rows.as_mut_slice().take_mut(5))!=-1: return false
+	if cli_fs_modes(s: b"a=, b== ",edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0]!=0 or rows[1]!=1 or rows[2]!=2 or rows[3]!=4 or rows[4]!=5 or rows[5]!=7: return false
+	if cli_fs_modes(s: b"a=1,a=2",edit rows: rows.as_mut_slice())!=-3 or rows[0]!=4 or rows[1]!=7: return false
+	return cli_fs_modes(s: b"a=1,bb",edit rows: rows.as_mut_slice())==-3 and rows[0]==4 and rows[1]==6
+
+pub fn test_cli_fs_fold() -> bool:
+	if cli_fs_fold(fmt: true,design: false,inline_theme: true,params: true,packages: true)!=0: return false
+	if cli_fs_fold(fmt: false,design: false,inline_theme: true,params: true,packages: true)!=1: return false
+	if cli_fs_fold(fmt: false,design: false,inline_theme: false,params: false,packages: false)!=0: return false
+	if cli_fs_fold(fmt: false,design: false,inline_theme: false,params: true,packages: false)!=4: return false
+	if cli_fs_fold(fmt: false,design: false,inline_theme: false,params: false,packages: true)!=3: return false
+	if cli_fs_fold(fmt: true,design: true,inline_theme: false,params: false,packages: true)!=2: return false
+	if cli_fs_fold(fmt: false,design: true,inline_theme: true,params: false,packages: false)!=5: return false
+	if cli_fs_format(src: b"a", formatted: b"a", check: true)!=0: return false
+	if cli_fs_format(src: b"a", formatted: b"b", check: false)!=2: return false
+	return cli_fs_format(src: b"a", formatted: b"b", check: true)==1
+
+pub fn test_cli_fs_design() -> bool:
+	if cli_forma_design(input: b"app.contract",directory: false,root: true)!=0: return false
+	if cli_forma_design(input: b".contract",directory: false,root: true)!=2: return false
+	if cli_forma_design(input: b"app.contract",directory: true,root: true)!=1: return false
+	if cli_forma_design(input: b"dir/.forma",directory: false,root: false)!=3: return false
+	if cli_forma_design(input: b"x.forma/y",directory: true,root: false)!=1: return false
+	if cli_forma_design(input: b"x.forma/y",directory: false,root: false)!=3: return false
+	if cli_forma_design(input: b"x.forma",directory: true,root: false)!=0: return false
+	if cli_forma_design(input: b"x.forma",directory: false,root: true)!=2: return false
+	return cli_forma_design(input: b"x/a.forma",directory: false,root: false)==0

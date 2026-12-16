@@ -9,6 +9,7 @@ fn hex(data: &[u8]) -> String {
 }
 
 fn main() {
+    more();
     let mut inputs = vec![vec![], b"\n".to_vec(), b"ok\nnext".to_vec(),
         b"1234\r\n".to_vec(), b"a\0b".to_vec(), b"\xff\xfe\n".to_vec(),
         SMALL.as_bytes().to_vec()];
@@ -31,3 +32,4 @@ fn main() {
         }
     }
 }
+include!("extended.rs");

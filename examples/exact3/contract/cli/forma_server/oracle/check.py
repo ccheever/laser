@@ -1,3 +1,4 @@
+import extended
 import hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def run(rung, *cmd, cwd=work):
         rec['failure']=p.stdout[-3000:]
         save()
         sys.exit(rec['failure'])
-    if m:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',p.stdout):
+    if m:=re.search(r'(?:LEAN |  )(\d+)/(\d+)',p.stdout):
         rec.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     if cmd[0]==laser and cmd[1]=='test':
         obj=json.loads(p.stdout)
@@ -48,12 +49,16 @@ def capture():
     small=tests[tests.index('const SMALL:'):].split('";',1)[0]+'";'
     (work/'reference.rs').write_text(small+'\n'+src[src.index('fn read_line('):src.index('/// The digest')])
     shutil.copy('oracle/capture.rs',work)
-    run(2,'rustc','--edition=2021','capture.rs','-o','capture')
+    extended.tools(rust,work,report)
+    run(2,'rustc','--edition=2021','@link.rsp','capture.rs' ,'-o','capture')
     return run(2,'./capture')
 
 def replay(vectors):
     tests=[]
     for i,row in enumerate(vectors.splitlines()):
+        if not row.startswith('line '):
+            tests.append(extended.replay(i,row,lit))
+            continue
         kind,x,limit,status,consumed,y=row.split(' ')
         s=bytes.fromhex(x)
         ans=bytes.fromhex(y)
@@ -71,21 +76,35 @@ def replay(vectors):
         tests.append('\n\t'.join(lines))
     return '\n'.join(tests)+'\n'
 
-src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
-(work/'server.lsrk').write_text(src)
-run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
-vectors=capture()
-path=Path('oracle/vectors.txt')
-if sys.argv[1:]==['capture']: path.write_text(vectors)
-assert path.read_text()==vectors
-report['vectors']=len(vectors.splitlines())
-(work/'tests.lsrk').write_text(src+replay(vectors))
-run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
-save()
-if sys.argv[1:]==['bench']:
-    shutil.copy('oracle/adapter/line.rs',work)
-    shutil.copy('oracle/bench.rs',work)
-    run(2,'rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=server','-o','bench')
-    result=run(2,'./bench')
-    print(result)
-    Path('samples.txt').write_text(result)
+if __name__!='__main__':
+    pass
+else:
+    latest=sorted(Path('../../../base/snapshot').glob('[0-9]*'))[-1]
+    for f in Path('vendor/base').glob('*.lsrk'):
+        assert f.read_bytes()==(latest/f.name).read_bytes(), f
+        shutil.copy(f,work)
+    for f in Path('vendor/forma_emit').glob('*.lsrk'):
+        assert f.read_bytes()==(Path('../forma_emit')/f.name).read_bytes(), f
+    print('base snapshot',latest.name)
+    report['base_snapshot']=latest.name
+    src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
+    (work/'server.lsrk').write_text(src)
+    run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
+    vectors=capture()
+    path=Path('oracle/vectors.txt')
+    if sys.argv[1:]==['capture']: path.write_text(vectors)
+    assert path.read_text()==vectors
+    report['vectors']=len(vectors.splitlines())
+    tests=replay(vectors)+Path('oracle/misuse.lsrk').read_text()
+    (work/'tests.lsrk').write_text(src+tests)
+    run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
+    from fast import wasm
+    report["wasm"]=wasm(work,src,tests,run)
+    save()
+    if sys.argv[1:]==['bench']:
+        shutil.copy('oracle/adapter/line.rs',work)
+        shutil.copy('oracle/bench.rs',work)
+        run(2,'rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=server','-o','bench')
+        result=run(2,'./bench')
+        print(result)
+        Path('samples.txt').write_text(result)

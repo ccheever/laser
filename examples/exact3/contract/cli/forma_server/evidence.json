@@ -8,13 +8,22 @@
       {
         "command": "$LASER build server.lsrk --release --lean --emit-abi abi --static-lib libserver.a",
         "exit": 0,
-        "approved": 11,
-        "residual": 9
+        "approved": 866,
+        "residual": 475
       }
     ],
     "2": [
       {
-        "command": "rustc --edition=2021 capture.rs -o capture",
+        "command": "cargo build --offline --locked -p contract --bin contract --message-format=json",
+        "exit": 0,
+        "linked": [
+          "contract",
+          "sha2",
+          "serde_json"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 @link.rsp capture.rs -o capture",
         "exit": 0
       },
       {
@@ -24,10 +33,11 @@
       {
         "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 69
+        "passed": 134
       }
     ],
     "3": []
   },
-  "vectors": 69
+  "base_snapshot": "007",
+  "vectors": 134
 }

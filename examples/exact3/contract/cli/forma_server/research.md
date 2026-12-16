@@ -37,3 +37,22 @@ The adapter repeats the scan on growth, a possible contributor. No language
 change follows from that additional work. Consider pre-lending space at
 the integration optimization pass. No independent reviews were run under
 the lane restriction. Astra, Fable and Neon seats remain open.
+
+## Commands and protocol
+
+[observed] The pinned CLI accepted EXACT_ROOT pointing at the isolated
+reference tree. Without it the CLI exited 2 before Forma dispatch. The
+harness links the original contract rlib, executes that binary, and
+extracts read_line, digest and marks_only unchanged because they live in
+private binary modules. Base snapshot 007 supplies UTF-8, SHA-256 and
+JSON. The emitter contributes packed strings, JSON writers, command
+entry points and the marks-only predicate. Stage those files only once
+when joining the groups. The scalar protocol tag and fixed output loans
+need no shared record changes.
+
+[inferred] The two-word command result avoids constructing the rest
+vector. The adapter still converts argv to the emitter's format. K can
+scan UTF-8 and all JSON tokens to choose a method. The Rust Value consumers
+still deserialize the same bytes to read method-specific fields and report
+serde diagnostics. This double parse is a likely regression. The cost
+has not been isolated. Keep that boundary experimental.
