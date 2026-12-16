@@ -61,7 +61,7 @@ def library(extra="",groups=("rotation",)):
         from contact_arenas import contact_arenas
         body+="\n"+contact_arenas(body,"terrain" in groups)
     deps = {}
-    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
+    for module, files in [(math, ["turn", "scalar", "shader_fns", "mix", "vector", "power"]), (core, ["math", "wide", "lanes", "tier_sweep_paths", "boundary", "batches", "admission", "schema", "cold"]), (spatial, ["shape"]), (data, ["codec","digest","shape"])]:
         for name in files:
             source = (module / (name + ".lsrk")).read_text()
             for part in re.split(r"(?m)(?=^(?:pub )?fn )", source):

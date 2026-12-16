@@ -15,3 +15,8 @@ broad/query.lsrk	79	<	<=	membership	Equality returned true immediately before th
 broad/query.lsrk	104	64	63	callback batch	At 4643e13fa4 the private cursor resumes after the last hit and charges only visited nodes. Changing the positive batch capacity does not affect hit order, cache or visits.
 broad/query.lsrk	116	<	<=	other moved	At equality p3_hit_relist discards the self hit independently of the moved flag. The extra binary search has no writes.
 broad/query.lsrk	79	1	0	membership advance	Keeping a previously excluded midpoint on a right branch still halves the number of untested slots on each probe, rounding down. The 32 probe bound terminates misses. See REPORT.md.
+broad/neighbors.lsrk	21	2	3	pair storage	pc_pair_new writes slots zero and one. No caller reads a third slot or uses its capacity.
+broad/incidence.lsrk	4	<=	<	header start	The private helper is called only for a full six word entry. Its start is strictly below the loan length.
+broad/incidence.lsrk	4	and	or	header length	The update checks at least six words for the header and another six per existing entry before any read. Both conjuncts are true on every call.
+broad/incidence.lsrk	4	6	5	header length	The update validates the entire six word entry before each read.
+broad/incidence.lsrk	13	>	>=	maximum	Choosing either of two equal endpoint indices leaves the same maximum.

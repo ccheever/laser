@@ -630,3 +630,17 @@ The initial predictor bypass in the expanded observer stopped with
 an unwrapped nonfinite-scalar refusal. A fault can also omit a proxy
 during setup. Each planned case now emits its own refusal row in
 either situation. Neither change alters the stock successful results.
+
+## Cold candidates and the source key
+
+The high index is a lower bound in the retained list. A changed
+high or upper index alone cannot invalidate that list. The cursor
+must remember the low generation even though its entries carry
+only indices. A refused low access cannot clear the prior source.
+A removed high still has a successor from the retained list. The
+observer exercises all of these during a single trace, comparing
+work counts as well as pairs and dimensions. The adapter keeps a
+Vec as backing storage between calls. The K page determines which
+cells have been committed and when they are valid. The two core
+primitives come from the vendored cold module. The local page
+fills in the callback and storage behavior of ColdNeighbors.

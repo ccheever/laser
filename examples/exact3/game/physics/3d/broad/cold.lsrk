@@ -1,0 +1,82 @@
+// Phase 0 is absent. Phase 1 consumes tree hits, phase 2 has a
+// sorted unique prefix. Phase 3 refuses an invalid state or loan.
+// The source uses the proxy layout (generation in the upper half).
+record P3ColdPage:
+	source: u64
+	phase: u32
+	count: u32
+	listed: u32
+
+record P3ColdPick:
+	found: u32
+	index: u32
+	more: u32
+	following: u32
+
+record P3ColdResult:
+	high: u64
+	rows: u64
+	columns: u64
+	visits: u32
+
+@export_abi
+fn p3_cold_empty() -> P3ColdPage:
+	return P3ColdPage(source: 0, phase: 0, count: 0, listed: 0)
+
+@export_abi
+fn p3_cold_open(page: P3ColdPage, key: u64, live: bool, actual: u64) -> P3ColdPage:
+	if not live or key!=actual: return p3_cold_empty()
+	if page.phase==2 and page.source==key:
+		return P3ColdPage(source: key, phase: 2, count: page.count, listed: 0)
+	return P3ColdPage(source: key, phase: 1, count: 0, listed: 0)
+
+// Count every hit before admission. The seed used by the original
+// work test charges a unit for every in-range live collider.
+@export_abi
+fn p3_cold_feed(page: P3ColdPage, a, b: P3ProxyRow, upper: u32, live, seed: bool, edit ids: Slice[u32]) -> P3ColdPage:
+	facets fuel
+	var r=page
+	r.phase=3
+	if page.phase!=1 or page.listed==0xffffffff or page.source!=a.key: return r
+	r.listed=page.listed+1
+	let index=as_u32(b.key&0xffffffff)
+	if live and pc_cold_keep(index:, low: as_u32(a.key&0xffffffff), end: upper):
+		if seed or p3_proxy_candidate(a:, b:):
+			if page.count>=ids.len: return r
+			ids[page.count]=index
+			r.count=page.count+1
+	r.phase=1
+	return r
+
+@export_abi
+fn p3_cold_close(page: P3ColdPage, edit ids: Slice[u32]) -> P3ColdPage:
+	facets fuel
+	var r=page
+	r.phase=3
+	if page.phase!=1 or page.count>ids.len: return r
+	r.count=p3_tree_unique(edit s: ids, n: page.count)
+	r.phase=2
+	return r
+
+@export_abi
+fn p3_cold_seek(page: P3ColdPage, ids: Slice[u32], start: u32) -> P3ColdPick:
+	facets fuel
+	var r=P3ColdPick(found: 0, index: 0, more: 0, following: 0)
+	if page.phase!=2 or page.count>ids.len: return r
+	let at=pc_cold_seek(ids: ids.take(page.count), high: start)
+	if at==page.count: return r
+	r.found=1
+	r.index=ids[at]
+	if at+1<page.count:
+		r.more=1
+		r.following=ids[(at+1)]
+	return r
+
+// A removed high keeps its slot, with generation zero and no parts.
+// The successor stays valid even when this pair spends no work.
+@export_abi
+fn p3_cold_result(index: u32, a, b: P3ProxyRow, live, seed: bool, rows, columns: u64) -> P3ColdResult:
+	if not live: return P3ColdResult(high: as_u64(index), rows: 0, columns: 0, visits: 1)
+	if seed and not p3_proxy_candidate(a:, b:):
+		return P3ColdResult(high: b.key, rows: 0, columns: 0, visits: 2)
+	return P3ColdResult(high: b.key, rows:, columns:, visits: 2)

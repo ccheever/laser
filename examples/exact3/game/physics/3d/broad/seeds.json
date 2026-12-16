@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "8c6cfabb5834d67a4526fdf6620692d50e5837ad09e85fc45b880ca618c40f01",
+    "replay": "ee2f81ca49ef6bb79b22416f5ae0ab782a3d62ef93a030f022edd3795740aa4e",
     "files": {
-      "broad/oracle/replay.lsrk": "708c1257757520f2fcd2891c9ec9011ccaad31f02fb346084b085302d2111f4d",
-      "broad/oracle/mutations.tsv": "6bd86c12954fd191c324dcc6194981cf16f49cf5fb7088217aeaca621a68933f",
-      "broad/oracle/vectors.txt": "534b5e44e2f3cc3d1fe292f9e887bd8febfa86e884aa23f6ccad3d2d431fb292",
+      "broad/oracle/replay.lsrk": "d33051c94be33bc0c2b62edd1f18a340b51c217496810d2200df05e368afa3e1",
+      "broad/oracle/mutations.tsv": "b0e7042ad9cfd9f7f6391f47830405abe4d7cf275ce7a8dbb704d5b9fcddee57",
+      "broad/oracle/vectors.txt": "227fee9c8ad537979ebcb855a1df6e02febe8e3e45a99ed4d2c77368676b9aca",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "b036306f2333b3d9a1430878e5463262cab782804da2342e444e4d80d2b980d9",
+  "production": "921d07097bbe3c7bef7b78aa4f7b889df66ff790b27eeed12e1a88a7b89a7c61",
   "rejected": [
     "grow",
     "stale",
@@ -209,6 +209,37 @@
     "neighbor_order",
     "neighbor_high",
     "neighbor_refuse",
-    "neighbor_none"
+    "neighbor_none",
+    "cold_missing",
+    "cold_generation",
+    "cold_cache",
+    "cold_reuse",
+    "cold_page",
+    "cold_invalid",
+    "cold_source",
+    "cold_overflow",
+    "cold_work",
+    "cold_removed",
+    "cold_limit",
+    "cold_admit",
+    "cold_room",
+    "cold_store",
+    "cold_count",
+    "cold_finish",
+    "cold_extent",
+    "cold_unique",
+    "cold_ready",
+    "cold_prefix",
+    "cold_seek",
+    "cold_absent",
+    "cold_next",
+    "cold_index",
+    "cold_more",
+    "cold_follow",
+    "cold_stale",
+    "cold_spent",
+    "cold_recheck",
+    "cold_rows",
+    "cold_columns"
   ]
 }

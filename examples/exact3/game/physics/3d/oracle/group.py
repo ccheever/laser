@@ -113,6 +113,17 @@ def sample(adapter=None,skip=False):
         phase=src/"broadphase.rs"
         phase.write_text(phase.read_text().replace("    fn read(", "    pub(super) fn read(",1)
                          .replace("    fn owner(", "    pub(super) fn owner(",1))
+        # Observe the test-only cold work counters and the original
+        # rejected-candidate seed without enabling unrelated unit tests.
+        text=phase.read_text()
+        at=text.index("    pub fn cold_candidate(")
+        counted=text[at:text.index("\n    }",at)+6]
+        counted=counted.replace("fn cold_candidate(","fn observe_cold(")
+        counted=counted.replace("#[cfg(test)] (visits, listed)", "cold_seed:u8, (visits, listed)")
+        counted=counted.replace("self.cold_seed","cold_seed").replace("#[cfg(test)]","")
+        counted=counted.replace("#[cfg(not(test))]\n        let admits = canonical;","")
+        counted=counted.replace("#[cfg(not(test))]\n        let seed=false;","")
+        with phase.open("a") as f: f.write("\nimpl Derived {\n"+counted+"\n}\n")
     cmd=rust(True)
     if adapter: cmd+=["-Ldependency=.","--extern","group_bridge=libgroup_bridge.rlib"]
     run("env","CARGO_PKG_NAME=exact-game-physics-3d",*cmd,"-Copt-level=0","-Cdebug-assertions=no","--crate-name=observed","--crate-type=rlib",src/"lib.rs","-o","libobserved.rlib")

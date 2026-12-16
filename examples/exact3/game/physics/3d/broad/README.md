@@ -136,3 +136,29 @@ in separate P3_BUILD directories. After the libraries are built, run
 directories. The script alternates the execution order for seven
 pairs of measurements. Compare the production digests before drawing
 conclusions about the timings.
+
+## Cold candidate cursor
+
+A page holds the complete source key, count and number of enumerated
+hits. On an absent or stale low, the caller keeps the prior page.
+Otherwise K requests the tree only when the source changes or the
+caller has reset the cursor. K counts all hits before comparing their
+indices to the lower and upper limits. It admits pairs using canonical
+bounds, root keys and collision masks, sorts the admitted prefix and
+deduplicates it. Subsequent calls on that source reuse the prefix.
+Physics-core supplies `pc_cold_keep` and `pc_cold_seek` unchanged.
+
+A selected high has a separate successor flag. A proxy removed after
+enumeration retains its slot with generation zero and both dimensions
+zero. The original test seed also allows rejected candidates to occupy
+quota. The observer preserves the test build's counters on a copy of
+the same method in the scratch workspace. The projection takes its
+own cursor state from K. Rust lends the retained index buffer and
+supplies the requested proxy rows from Derived.
+
+Each of the 24 traces checks 23 operations against the original
+cold candidate method and ColdNeighbors. Coverage includes changing
+the upper index with and without reset, changing the low generation,
+a stale request and removing then restoring a high. Private guard
+tests also exercise a duplicate hit at u32::MAX, short loans and
+part counts above u32::MAX.

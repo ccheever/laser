@@ -266,6 +266,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==19: return p3_tb_cold(d)
 	if p3_tb_read(d:, i: 0)==18: return p3_tb_neighbors(d)
 	if p3_tb_read(d:, i: 0)==17: return p3_tb_retry(d)
 	if p3_tb_read(d:, i: 0)==16: return p3_tb_expand(d)
@@ -703,4 +704,94 @@ fn p3_tb_neighbors(d: Slice[u8]) -> u32:
 		if pick.high!=pc_entity_key(index: p3_bt_u(d:, i: at+2), generation: p3_bt_u(d:, i: at+3)): return 296
 		count=count+1
 	if count!=expected: return 297
+	return 0
+
+fn p3_tb_cold_guards(a: P3ProxyRow) -> bool:
+	facets fuel
+	var ids: FixedArray[u32, 2]=fixed_new()
+	let empty=p3_cold_empty()
+	if empty.phase!=0 or empty.count!=0 or empty.listed!=0 or empty.source!=0: return false
+	if p3_cold_open(page: empty, key: a.key, live: false, actual: a.key).phase!=0: return false
+	var p=p3_cold_open(page: empty, key: a.key, live: true, actual: a.key)
+	var b=a
+	b.key=0xffffffff
+	if p3_cold_close(page: empty, edit ids: ids.as_mut_slice()).phase!=3: return false
+	if p3_cold_feed(page: p, a:, b:, upper: 0xffffffff, live: true, seed: true, edit ids: ids.as_mut_slice().take_mut(0)).phase!=3: return false
+	if p3_cold_feed(page: p, a:, b:, upper: 0xffffffff, live: false, seed: true, edit ids: ids.as_mut_slice()).count!=0: return false
+	for i in 0..<2:
+		p=p3_cold_feed(page: p, a:, b:, upper: 0xffffffff, live: true, seed: true, edit ids: ids.as_mut_slice())
+	if p.count!=2 or p.listed!=2: return false
+	if p3_cold_close(page: p, edit ids: ids.as_mut_slice().take_mut(1)).phase!=3: return false
+	if p3_cold_seek(page: p, ids: ids.as_slice(), start: 0).found!=0: return false
+	let valid=p3_cold_close(page: p, edit ids: ids.as_mut_slice())
+	if valid.count!=1 or valid.phase!=2: return false
+	if p3_cold_seek(page: valid, ids: ids.as_slice().take(0), start: 0).found!=0: return false
+	if p3_cold_seek(page: valid, ids: ids.as_slice(), start: 0xffffffff).index!=0xffffffff: return false
+	if p3_cold_feed(page: valid, a:, b:, upper: 0xffffffff, live: true, seed: true, edit ids: ids.as_mut_slice()).phase!=3: return false
+	p.listed=0xffffffff
+	if p3_cold_feed(page: p, a:, b:, upper: 0xffffffff, live: false, seed: true, edit ids: ids.as_mut_slice()).phase!=3: return false
+	p.listed=2
+	p.source=0xffffffff
+	if p3_cold_feed(page: p, a:, b:, upper: 0xffffffff, live: false, seed: true, edit ids: ids.as_mut_slice()).phase!=3: return false
+	let sizes=p3_cold_result(index: 0xffffffff, a:, b:, live: true, seed: false, rows: 4294967297, columns: 4294967299)
+	return sizes.rows==4294967297 and sizes.columns==4294967299
+
+fn p3_tb_cold(d: Slice[u8]) -> u32:
+	facets fuel
+	let seed=p3_bt_u(d:, i: 1)==1
+	let n=p3_bt_u(d:, i: 2)
+	if n>12: return 300
+	let low=p3_tb_neighbor_row(d:, start: 3)
+	if not p3_tb_cold_guards(low): return 301
+	let walks=p3_bt_u(d:, i: 16+13*n)
+	var pos=17+13*n
+	var page=p3_cold_empty()
+	var ids: FixedArray[u32, 12]=fixed_new()
+	for step in 0..<walks:
+		let op=p3_bt_u(d:, i: pos)
+		let start=p3_bt_u(d:, i: pos+1)
+		let upper=p3_bt_u(d:, i: pos+2)
+		let absent=p3_bt_u(d:, i: pos+3)
+		let visits=p3_bt_u(d:, i: pos+4)
+		let listed=p3_bt_u(d:, i: pos+5)
+		let found=p3_bt_u(d:, i: pos+6)
+		pos=pos+7
+		if op==3: page=p3_cold_empty()
+		var a=low
+		if op==4: a.key=low.key^4294967296
+		var request=a.key
+		if op==1: request=low.key^4294967296
+		let next=p3_cold_open(page:, key: request, live: true, actual: a.key)
+		if next.phase==0:
+			if found!=0 or visits!=0 or listed!=0: return 302
+			continue
+		page=next
+		if page.phase==1:
+			for j in 0..<n:
+				let b=p3_tb_neighbor_row(d:, start: 16+13*j)
+				page=p3_cold_feed(page:, a:, b:, upper:, live: as_u32(b.key&0xffffffff)!=absent, seed:, edit ids: ids.as_mut_slice())
+				if page.phase!=1: return 303
+			page=p3_cold_close(page:, edit ids: ids.as_mut_slice())
+		if page.phase!=2 or page.source!=a.key or page.listed!=listed: return 304
+		let pick=p3_cold_seek(page:, ids: ids.as_slice(), start:)
+		if pick.found!=found: return 305
+		if found==0:
+			if visits!=1 or pick.index!=0 or pick.more!=0 or pick.following!=0: return 306
+			continue
+		var live=false
+		var high=a
+		var columns: u64=0
+		for k in 0..<n:
+			let offset=16+13*k
+			if p3_bt_u(d:, i: offset)==pick.index and absent!=pick.index:
+				live=true
+				high=p3_tb_neighbor_row(d:, start: offset)
+				columns=as_u64(p3_bt_u(d:, i: offset+12))
+		let item=p3_cold_result(index: pick.index, a:, b: high, live:, seed:, rows: as_u64(p3_bt_u(d:, i: 15)), columns:)
+		if item.visits!=visits or request!=d.read_u64_le(pos*4): return 307
+		if item.high!=d.read_u64_le(pos*4+8): return 308
+		if item.rows!=as_u64(p3_bt_u(d:, i: pos+4)) or item.columns!=as_u64(p3_bt_u(d:, i: pos+5)): return 309
+		if pick.more!=p3_bt_u(d:, i: pos+6) or pick.following!=p3_bt_u(d:, i: pos+7): return 310
+		pos=pos+8
+	if pos*4!=d.len: return 311
 	return 0

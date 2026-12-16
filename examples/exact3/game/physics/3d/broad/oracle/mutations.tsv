@@ -196,3 +196,34 @@ neighbor_order@neighbors	low: keys[0]	low: keys[1]
 neighbor_high@neighbors	high: keys[1]	high: keys[0]
 neighbor_refuse@neighbors	found: 0, low: 0	found: 1, low: 0
 neighbor_none@neighbors	found: 1, low: keys	found: 0, low: keys
+cold_missing@cold	if not live or key!=actual	if key!=actual
+cold_generation@cold	key!=actual	key==actual
+cold_cache@cold	page.source==key	true
+cold_reuse@cold	count: page.count, listed: 0	count: 0, listed: 0
+cold_page@cold	phase: 1, count: 0, listed: 0	phase: 1, count: 0, listed: 1
+cold_invalid@cold	if page.phase!=1 or page.listed	if page.phase==1 or page.listed
+cold_source@cold	or page.source!=a.key	or false
+cold_overflow@cold	or page.listed==0xffffffff	or false
+cold_work@cold	r.listed=page.listed+1	r.listed=page.listed
+cold_removed@cold	if live and pc_cold_keep	if pc_cold_keep
+cold_limit@cold	end: upper	end: 0xffffffff
+cold_admit@cold	if seed or p3_proxy_candidate	if seed and p3_proxy_candidate
+cold_room@cold	if page.count>=ids.len	if page.count>ids.len
+cold_store@cold	ids[page.count]=index	ids[page.count]=0
+cold_count@cold	r.count=page.count+1	r.count=page.count
+cold_finish@cold	if page.phase!=1 or page.count>ids.len	if page.count>ids.len
+cold_extent@cold	if page.phase!=1 or page.count>ids.len	if page.phase!=1
+cold_unique@cold	r.count=p3_tree_unique(edit s: ids, n: page.count)	r.count=page.count
+cold_ready@cold	if page.phase!=2 or page.count>ids.len	if page.count>ids.len
+cold_prefix@cold	ids: ids.take(page.count)	ids: ids
+cold_seek@cold	high: start	high: 0
+cold_absent@cold	if at==page.count	if at>page.count
+cold_next@cold	if at+1<page.count	if at+1<=page.count
+cold_index@cold	r.index=ids[at]	r.index=0
+cold_more@cold	r.more=1	r.more=0
+cold_follow@cold	r.following=ids[(at+1)]	r.following=ids[at]
+cold_stale@cold	high: as_u64(index)	high: b.key
+cold_spent@cold	columns: 0, visits: 1	columns: 0, visits: 2
+cold_recheck@cold	if seed and not p3_proxy_candidate	if false and not p3_proxy_candidate
+cold_rows@cold	rows:, columns:, visits: 2	rows: columns, columns:, visits: 2
+cold_columns@cold	rows:, columns:, visits: 2	rows:, columns: rows, visits: 2

@@ -571,5 +571,64 @@ fn neighbor_cases(){
                 emit("neighbors",words);
             }
         }
+        cold_cases(&mut index,&centers,refused);
     });
+}
+
+// The same retained page sees a new high, a changed upper bound,
+// a stale low generation and an absent high between calls.
+fn cold_cases(index:&mut Derived,centers:&[Entity],refused:Option<u32>){
+    for (at,e) in centers.iter().enumerate(){
+        for seed in 0..2u8 {
+            if let Some(status)=refused{
+                emit("cold",vec![19,status,seed as u32,e.index]);
+                continue;
+            }
+            let low=index.get(e.index).unwrap();
+            let key=low.id;
+            let mut hits=vec![];
+            index.tree.query(index.cold_bound(low),|j|hits.push(j));
+            let mut words=vec![19,seed as u32,hits.len() as u32];
+            for p in std::iter::once(low).chain(hits.iter().map(|&i|index.get(i).unwrap())){
+                let mask=p.collider.unwrap();
+                words.extend([p.id.index,p.id.generation,p.body.id.index,p.body.id.generation,mask.on,mask.touches]);
+                put(&mut words,index.cold_bound(p));
+                words.push(p.placed.len() as u32);
+            }
+            let next=centers.get(at+1).map_or(u32::MAX,|e|e.index);
+            let last=centers.last().unwrap().index;
+            let mut cache=ProbeCold::default();
+            let mut first=None;
+            let mut ops=vec![(0,0,last),(1,0,last),(2,0,last),(0,0,e.index),(0,next,last),(0,u32::MAX,last),
+                (3,0,next),(0,0,last),(3,0,last),(4,0,last),(0,0,last)];
+            ops.extend(centers.iter().map(|e|(0,e.index,last)));
+            words.push(ops.len() as u32);
+            for (op,start,end) in ops{
+                let mut request=key;
+                let mut removed=None;
+                match op{
+                    1=>request.generation^=1,
+                    2=>if let Some(i)=first{removed=index.slots[i as usize].take();},
+                    3=>cache.reset(),
+                    4=>index.get_mut(e.index).unwrap().id.generation^=1,
+                    _=>{}
+                }
+                if op==4{request.generation^=1;}
+                let pair=Pair{low:request,high:EntityKey{index:start,generation:u32::MAX}};
+                let (mut visits,mut listed)=(0,0);
+                let result=index.observe_cold(pair,EntityKey{index:end,generation:0},&mut cache,
+                    seed,(&mut visits,&mut listed));
+                let absent=removed.as_ref().map_or(u32::MAX,|q|q.id.index);
+                words.extend([op,start,end,absent,visits as u32,listed as u32,result.is_some() as u32]);
+                if let Some((pair,[m,n],following))=result{
+                    if first.is_none(){first=Some(pair.high.index);}
+                    words.extend([pair.low.index,pair.low.generation,pair.high.index,pair.high.generation,
+                        m as u32,n as u32,following.is_some() as u32,following.unwrap_or_default()]);
+                }
+                if let Some(p)=removed{index.slots[absent as usize]=Some(p);}
+                if op==4{index.get_mut(e.index).unwrap().id.generation^=1;}
+            }
+            emit("cold",words);
+        }
+    }
 }

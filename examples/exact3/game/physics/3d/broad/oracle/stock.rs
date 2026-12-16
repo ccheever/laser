@@ -32,3 +32,5 @@ fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
     }
     output
 }
+
+type ProbeCold=ColdNeighbors;

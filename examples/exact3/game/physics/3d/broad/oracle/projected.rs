@@ -23,3 +23,5 @@ fn neighbor_list(index:&Derived,id:u32,mode:u32)->Vec<Pair>{
     index.neighbors(id,mode,|j|j%2==0,&mut output);
     output
 }
+
+type ProbeCold=KColdNeighbors;

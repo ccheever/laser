@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -164,6 +164,18 @@ def install(src,skip=False):
     a=s.index('                let held = self.get(id).filter(')
     b=s.index('                if let Some(p) = held {',a)
     s=s[:a]+'                let held=self.get(id).filter(|p|self.unchanged_target(w,p,repair,refresh_shapes));\n'+s[b:]
+    cold=(adapter/"cold.rs").read_text()
+    if skip:
+        for name,reply in [("cold_candidate","None"),("reset","")]:
+            at=cold.index("{",cold.index("pub fn "+name+"("))+1
+            label="cold_reset" if name=="reset" else name
+            cold=cold[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+label+'"){return '+reply+';}'+cold[at:]
+    a=s.index("    /// The cursor's low")
+    b=s.index("    pub fn incident(",a)
+    s=s[:a]+s[b:]+"\n"+cold
+    caller=step.read_text()
+    assert caller.count("cold_neighbors: ColdNeighbors,")==1
+    step.write_text(caller.replace("cold_neighbors: ColdNeighbors,", "cold_neighbors: KColdNeighbors,"))
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

@@ -1221,3 +1221,31 @@ change treated five words as a complete six-word entry. Reading a
 second group from eleven words now catches it. The three direct
 tests and three guard checks passed with 25 approved and zero
 residual sites on each target. Neither sweep timed out.
+
+## Cold cursor
+
+The observer added 24 traces with 23 operations each. Broad matched
+697 vectors on Wasm, optimized native, sanitized native, Pilot and
+the Rust projection. On both targets Lean approved 3,348 sites and
+left 1,347 residual checks. All 229 targeted changes were refused.
+All 28 projection bypasses changed outputs. Suppressing either the
+cold lookup or its reset changed each of the 24 new traces.
+
+The first inventory run after installing this source stopped with
+`AssertionError: No matching group verification for terrain`.
+The provider closure now includes the K cold cursor. Reports for
+the previous production digest do not certify this change.
+
+The fresh Terrain, Search and Drift runs passed 837, 1,228 and
+480 vectors respectively on Wasm and the three test configurations.
+Both targets verified. The inventory accepted 9,569 cases across
+the 14 groups. All 31 selected original Broad tests and four
+Hulls tests passed, with one ignored in Hulls.
+
+The neighbor sweep refused 27 of 28 automatic edits. The extra
+scratch slot is unused. The earlier incidence sweep refused 138
+of 145, with no timeouts. Four equivalent changes are in the
+ledger. The subtraction changed to addition can overflow for a
+very large loan, even though all ordinary call sites have six
+words available. Two other survivors change the sentinel on
+allocation failure. These three remain open for direct tests.
