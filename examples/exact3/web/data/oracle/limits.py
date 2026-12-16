@@ -19,13 +19,23 @@ def compare(work,rust):
     plan=(src/'app_data_rust_plan.rs').read_text()
     esm=(src/'app_data_esm.rs').read_text()
     events=(src/'events.rs').read_text()
+    resource=(src/'resource.rs').read_text()
+    sanitize=(src/'sanitize.rs').read_text()
+    quote=resource[resource.index('pub(crate) fn quote('):resource.index('pub(crate) fn link_color(')]
+    escape=sanitize[sanitize.index('pub fn escape_inline_script('):]
+    escape=escape[:escape.index('\n}')+2]
+    row=esm[esm.index('    Ok(format!(',esm.index('pub(crate) fn resource_row(')):]
+    row=row[:row.index('\n}')].strip()[3:-1]
+    row=row.replace('crate::mutation::resource_gate(&gates, &initial)','"1"')
     checker=(src/'app_data_types.rs').read_text()
     diagnostics=(src/'diagnostic.rs').read_text()
     evaluator=(src/'app_data_rust.rs').read_text()
     fragment=evaluator[evaluator.index('    let mut d = Diagnostic::new('):evaluator.index('pub(super) fn specialize(')]
     fragment=fragment.replace('crate::provenance::declared(map, at, app).ok().flatten()', 'range')
     readers=work/'original_readers.rs'
-    readers.write_text(plan[plan.index('#[derive(Debug, serde'):plan.index('impl Refusal')]+
+    readers.write_text('mod sanitize {'+escape+'}'+quote+
+        'fn original_row(source_name:&str,deferred:&str,initial:&str,encoded_args:&str,decode:&str)->String{'+row+'}'+
+        plan[plan.index('#[derive(Debug, serde'):plan.index('impl Refusal')]+
         esm[esm.index('const FORBIDDEN_GLOBALS:'):esm.index('#[derive(Clone, Default)]')]+
         esm[esm.index('fn is_forbidden_prop_name('):esm.index('fn is_math_ident(')]+
         esm[esm.index('fn apply_edits('):esm.index('pub(crate) fn source_arguments(')]+
@@ -51,14 +61,14 @@ def compare(work,rust):
         events=map(json.loads,messages.splitlines())
         exe,=[e['executable'] for e in events if e.get('reason')=='compiler-artifact'
             and e['target']['name']=='web_data_comparison' and e.get('executable')]
-        n,matched=map(int,subprocess.check_output([exe],text=True).splitlines())
+        n,edges,matched=map(int,subprocess.check_output([exe],text=True).splitlines())
     finally:
         example.unlink()
-    assert n==432
+    assert n==432 and edges==len(Path('oracle/ignored.tsv').read_text().splitlines())
     report={'command':'python3 -B oracle/limits.py','artifacts':' '.join(command),
-            'archive_sha256':digest,'matched':n}
+            'archive_sha256':digest,'matched':n,'ignored_vectors':edges}
     assert matched>=1_000_000
-    report['generated']={fn:matched for fn in ['reads','rust_specialize','refusal','location','file','apply_edits','conforms',
+    report['generated']={fn:matched for fn in ['reads','rust_specialize','refusal','ignored_input','resource_row','location','file','apply_edits','conforms',
         'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs','files','report','type_report']}
     (work/'limits.json').write_text(json.dumps(report)+'\n')
     return n

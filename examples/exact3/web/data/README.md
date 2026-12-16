@@ -67,8 +67,9 @@ The following interfaces are in the joined production build.
   The Rust boundary returns the required BTreeMap from K's ordered rows.
 * protocol.lsrk selects the evaluator and checks its response frame.
   It consumes object and sequence Refusal fields with the base JSON
-  reader, skipping nested extras. Rust retains malformed-input error
-  text and fallback decoding beyond base limits. types_check.lsrk selects
+  reader. K skips unknown values iteratively, including ignored bytes
+  and numbers outside the range of JSON values. Rust renders the
+  malformed-input error text. types_check.lsrk selects
   the source plan, names, checker outcomes and byte positions.
   reports.lsrk imports the diagnostic owner's shared types, diagnostic_new
   and diagnostic_none. K builds both reports in a single byte pool. The
