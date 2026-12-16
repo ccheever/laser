@@ -20,6 +20,14 @@ The [controls](oracle/controls.py) exist only in a scratch build linked to the o
 
 The two Rust adapter buffers that doubled past the final u32 capacity now saturate at that capacity. The generated check exercises growth at and around 2^31 without giant allocations. The K directory total still follows the fixed optimized reference. These tests make no claim for a Rust build with overflow checking enabled.
 
+### Follow-up verification
+
+Archive 86fe0ab273 ran on Linux with compiler 3214567e, rustc 1.100.1 and reference fa6a2bcc0b30. The standalone build with both Rust source variables unset, the full check and the benchmark passed. All 152 archived file hashes stayed unchanged. The independent recheck remains pending. I did not run the new code on macOS.
+
+The [evidence](evidence.json) records all 19 stock-answer controls rejected, 93 distinct runtime routes withheld and refused, and four separate generation calls withheld and refused. The 86 direct call sites use 78 bindings. The mixed and reference results matched on 11 unsigned indices, 1,219 K vector expressions, 164 trace records and 5,688 generated source bytes. The 30,112,064 generated comparisons passed, including one million numeric serde indices. All 188 tests passed on native O3, ASan/UBSan, Pilot and Wasm. Lean approved 1,967 sites per target with 1,316 runtime checks remaining. All 16 seeded K faults failed. The unchanged stamp tests passed 21 of 21. Apple Tool text_styles passed 13 and ignored seven.
+
+The implementation files, K tests and vector groups were unchanged. The [mutation input manifest](oracle/mutation-inputs.json) distinguishes earlier source snapshots and compiler pins from the current dependency set. No new sweep was counted. The repository wrapper reached its time limit. Each of its four components passed separately.
+
 ## Round 2
 
 The review at 549c1a092f confirmed gesture and manifest impact and refuted the filesystem row on the optimized sum. The lane revision under review was 9c23d1647b. The changes below address that review. A subsequent review retained the filesystem row. Eight other implementation files remain partial in [coverage.csv](coverage.csv).
