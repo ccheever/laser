@@ -59,3 +59,16 @@ release before dropping the window. Seven rate and capacity mutants escaped
 the initial sweep. Additional protocol tests refused all seven. The host
 still owns platform objects and list backing. K determines needed capacity
 before asking for values. No real display has participated in these tests.
+
+## Drawer data
+
+The two shader byte constants are committed K data, independent of oracle
+generation. All 675 words match. The descriptor stack and held row must be
+addressed independently. My first expected-state encoder confused the two
+on second-pool growth. The reference free list starts at zero then, and
+the new identities start at 16. After correcting the encoder, the 20-held,
+four-returned and four-reacquired sequence matched. The lease test also
+covers exact completion vs one early and abort before submission. The
+shared view_lease module supplies the release check. The independent
+pre-transform and rotation Rust test functions run unchanged against
+a narrow runtime adapter. No device or GPU command submission runs there.

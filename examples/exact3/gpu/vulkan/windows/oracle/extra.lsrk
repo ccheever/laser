@@ -214,3 +214,87 @@ pub fn test_gv_windows_credit_rate() -> bool:
 	if gv_window_step(edit q: q.as_mut_slice())!=1: return false
 	return q[2]==2078 and q[9]==123 and q[10]==60
 
+pub fn test_gv_windows_shader_end() -> bool:
+	facets fuel
+	var q: FixedArray[u64,3]=fixed_new()
+	if gv_windows_shader(edit q: q.as_mut_slice())!=0 or q[2]!=480: return false
+	q[1]=481
+	if gv_windows_shader(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	q[1]=0
+	if gv_windows_shader(edit q: q.as_mut_slice())!=4: return false
+	var tiny: FixedArray[u64,2]=fixed_new()
+	return gv_windows_shader(edit q: tiny.as_mut_slice())==3
+
+pub fn test_gv_windows_lease_completion() -> bool:
+	facets fuel
+	var q: FixedArray[u64,170]=fixed_new()
+	q[0]=1
+	q[5]=77
+	for i in 0..<15:
+		q[10+i]=as_u64(i)+100
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4 or q[1]!=0: return false
+	q[25]=115
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0: return false
+	if gv_windows_sets(edit q: q.as_mut_slice())!=3: return false
+	q[0]=2
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0 or q[4]!=115: return false
+	q[0]=3
+	q[6]=4294967299
+	q[7]=13
+	q[8]=15
+	q[9]=17
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0: return false
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	q[7]=0
+	q[8]=0
+	q[9]=0
+	q[6]=4294967298
+	if gv_windows_sets(edit q: q.as_mut_slice())!=2 or q[2]!=15: return false
+	q[6]=4294967299
+	q[4]=114
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[4]=115
+	if gv_windows_sets(edit q: q.as_mut_slice())!=0 or q[2]!=16: return false
+	if q[7]!=13 or q[8]!=15 or q[9]!=17: return false
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	for i in 0..<16:
+		if gv_windows_sets(edit q: q.as_mut_slice())!=0: return false
+	return gv_windows_sets(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_windows_set_capacity() -> bool:
+	facets fuel
+	var q: FixedArray[u64,26]=fixed_new()
+	q[0]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[1]=0
+	q[2]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	var tiny: FixedArray[u64,25]=fixed_new()
+	return gv_windows_sets(edit q: tiny.as_mut_slice())==3
+
+pub fn test_gv_windows_corrupt_lease() -> bool:
+	facets fuel
+	var q: FixedArray[u64,44]=fixed_new()
+	q[0]=2
+	q[1]=1
+	q[2]=1
+	q[26]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[26]=0
+	q[29]=1
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[2]=0
+	q[0]=5
+	if gv_windows_sets(edit q: q.as_mut_slice())!=4: return false
+	q[0]=4
+	q[3]=1
+	q[38]=1
+	return gv_windows_sets(edit q: q.as_mut_slice())==4
+

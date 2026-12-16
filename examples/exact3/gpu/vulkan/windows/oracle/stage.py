@@ -12,6 +12,13 @@ def stage(crate):
     body+=Path("oracle/config.in").read_text().replace("// CONFIG",config)
     body=body.replace("// ACCESSORS",swap[swap.index("impl Configuration {"):swap.index("impl Context {")])
     if Path("oracle/measure.in").exists(): body+=Path("oracle/measure.in").read_text()
+    body=body.replace("// CONSTANTS",draw[draw.index("pub(crate) const PRESENT_VS"):draw.index("#[derive(Clone")])
+    body=body.replace("// LEASE",draw[draw.index("struct SetLease"):draw.index("/// Per-submission")])
+    body=body.replace("// POOLS",draw[draw.index("    fn grow_pool"):draw.index("    fn ensure_pipeline")])
+    body=body.replace("    impl PresentDrawer {",draw[draw.index("const PRESENT_POOL_CHUNK"):draw.index("/// Executor-owned")]+"    impl PresentDrawer {")
+    body=body.replace("// ROTATION ENUM", draw[draw.index("#[derive(Clone"):draw.index("impl PresentRotation")])
+    body=body.replace("// TRANSFORM TEST",swap[swap.index("#[cfg(test)]\nmod pre_transform_tests"):])
+    body=body.replace("// ROTATION TEST",draw[draw.index("#[test]"):draw.index("    #[test]\n    fn present_drawer")])
     prefix=""
     body=body.replace("// ENUMERATE",swap[swap.index("fn enumerate<"):swap.index("#[cfg(test)]\nmod pre_transform_tests")])
     if "// ORIGINAL CHAIN" in body:

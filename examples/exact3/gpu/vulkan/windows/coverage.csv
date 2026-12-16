@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/ffi/swapchain.rs,544,src,partial,2,windows.lsrk rotation.lsrk effects.lsrk window.lsrk,"K owns pre-transform, list protocol, sync requests, rate and window release policy. Host retains native objects and trace."
 gpu/vulkan/src/ffi/swapchain/chain.rs,383,src,partial,2,windows.lsrk effects.lsrk,"K issues acquire and present, resolves injected and native results, chooses timing and fence nodes. Driver, model callbacks and timing storage remain host."
 gpu/vulkan/src/ffi/swapchain/surface.rs,466,src,partial,2,windows.lsrk surface.lsrk window.lsrk effects.lsrk,"Ordered format and color-space choice, capability merge, conversion, geometry, alpha, usage and count. K schedules support, queries, chain creation and rollback. Host performs loader calls and test overrides."
-gpu/vulkan/src/ffi/present_draw.rs,680,src,partial,2,windows.lsrk rotation.lsrk,"K maps admitted rotations to extent and first vertex. Descriptor leases, shaders and drawing remain native."
+gpu/vulkan/src/ffi/present_draw.rs,680,src,partial,2,windows.lsrk rotation.lsrk shader.lsrk sets.lsrk,"K owns geometry, shader words, descriptor stack and serial-gated release. Drawing and native objects remain with host."
 gpu/vulkan/src/ffi/surface_tests.rs,153,test,untouched,0,,WSI double needs the actual platform surface and swapchain implementation.
 gpu/vulkan/src/ffi/xlib.rs,162,src,untouched,0,,Xlib attachment requires a Linux X server and native loader.
 gpu/vulkan/tests/support/surface_boundary.rs,1247,test,untouched,0,,Native boundary observations require a working surface-tests build.
