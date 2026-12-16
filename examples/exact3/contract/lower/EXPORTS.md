@@ -340,7 +340,10 @@ with `cl_cli_row_find` and iterate from `row.places` through `next`.
 It emits one byte per physical StyleId. `cl_cli_row_controls` uses the
 [control traversal](design_rows/control_roles.lsrk) and [host diagnostics](design_rows/diagnostics.lsrk).
 Supply attribute, leaf, class, element, target and role slices with
-5, 3, 4, 7, 6 and 3 words per row respectively. Output triples hold
+5, 3, 4, 8, 6 and 3 words per row respectively. Element words are
+the tag bounds, attribute bounds, line, first positional expression,
+parent and exclusive end of the positional expression range. Supply
+an empty range for a button with no positional arguments. Output triples hold
 warning kind, source span ID and cumulative message byte end.
 
 ### Mapped sites

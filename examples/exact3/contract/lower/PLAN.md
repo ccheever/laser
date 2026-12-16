@@ -186,18 +186,22 @@ Use `./check.sh build` for the production join only. The fleet driver
 uses the same group list, frozen imports and release target arguments
 as the combined check. It builds a native archive and a Wasm module
 with Lean, skipping ABI generation, test probes and Rust. Its scratch
-manifest lists the inputs and the hashes of both sources and outputs.
+manifest lists the inputs and hashes all three sources and both outputs.
 
 The root check reads GROUPS.tsv in dependency order. A group runs its
 own check.sh with the Rust tree, compiler and scratch locations inherited.
 List ordered production files in group-relative sources.txt. A base.txt
-can name additional modules from base snapshot 006. Names are relative
+can name additional modules from base snapshot 007. Names are relative
 to vendor/base. The shared prefix already supplies fields, text, checksum,
 radix and cursor. Keep tests under oracle. The standalone text returned by oracle/join.py and groups.assemble()
 is retained for group consumers that append their own bodies. The
-root check stages types.lsrk once and calls join.import_records on
-the complete text. Do this after appending the last consumer so the
-import list covers every use. The old LSR0203 and Wasm refusals in
+root check calls groups.production_source on the result of groups.assemble.
+It stages the collection kernel style API as api.lsrk, adds the Plan ID
+helpers, checks that the two overlapping scale functions match the
+params definitions and uses one definition of each. It then calls
+join.import_records on the complete text. Append consumers before
+selecting imports so the list covers every use. Stage types.lsrk unchanged
+beside api.lsrk and combined.lsrk for both targets. The old LSR0203 and Wasm refusals in
 BLOCKERS.md describe the previous compiler.
 
 ### Landed group order at d45a2a5d3

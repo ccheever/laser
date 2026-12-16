@@ -16,7 +16,9 @@ Run `./check.sh build` for the whole production K library. Set
 `LASER`, `LASER_LEAN_CHECK` and `LASER_CACHE_DIR`. The driver uses
 a fresh directory under `CARGO_TARGET_DIR` when set, otherwise the
 system temporary directory. It prints that path and assembles the
-landed groups once for both release builds with Lean. Successful
+landed groups for both release builds with Lean. Both targets use
+the same combined source, frozen records and kernel style API.
+The driver checks the inputs again after compiling. Successful
 builds leave `libcombined.a`, `combined.wasm` and `build.json` there.
 This mode runs no tests and requires no Rust tree or Rust build.
 
