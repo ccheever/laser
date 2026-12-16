@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from laser_test import report as test_report
 import platform
 import re
 import shutil
@@ -34,7 +35,7 @@ def run(*args, cwd=None, fault=None):
     output = p.stdout + p.stderr
     if fault:
         record.update(mutation=fault, expected="test failure")
-        if p.returncode and "FAIL test_" in output:
+        if p.returncode == 1 and test_report(p.stdout, args[2], negative=True):
             return
     elif p.returncode == 0:
         return p.stdout
@@ -50,7 +51,7 @@ def cargo(verb, *args):
 def test(answers):
     path = tmp / "cases.lsrk"
     path.write_text(production() + suite() + answers)
-    r = json.loads(run(laser, "test", path, "--json"))
+    r = test_report(run(laser, "test", path, "--json"), path)
     assert r["ok"] and r["passed"] > 0 and not r["failed"]
     assert set(r["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
     assert r["fuel_exhausted"] == 0
@@ -97,7 +98,7 @@ def challenge(answers):
         assert code.count(before) == 1, before
         prior, tests = focused(path.stem, answers)
         mutant.write_text(prior + code.replace(before, after) + tests)
-        run(laser, "test", mutant, fault=dict(path=str(path), before=before, after=after))
+        run(laser, "test", mutant, "--json", fault=dict(path=str(path), before=before, after=after))
         counts[path.stem] += 1
     assert all(counts.values())
     return counts

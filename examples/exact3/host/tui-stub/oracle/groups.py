@@ -2,6 +2,7 @@
 import csv
 import json
 from pathlib import Path
+from laser_test import report as test_report
 import re
 import shutil
 from sources import SURFACE, implementation
@@ -50,7 +51,7 @@ def imports(run, tmp, laser):
     (root / "pass.lsrk").write_text("\n".join(declarations + functions) + "\n")
     entry = root / "records.lsrk"
     entry.write_text("\n".join(declarations + calls + tests) + "\n")
-    result = json.loads(run(laser, "test", entry, "--json"))
+    result = test_report(run(laser, "test", entry, "--json"), entry)
     wasm = root / "records.wasm"
     run(laser, "build", entry, "--release", "--lean", "--target=wasm32", "-o", wasm)
     n = int(run("node", "oracle/wasm.js", wasm))
@@ -172,7 +173,7 @@ def joined(run, tmp, laser, lead, root):
         probes.append(Path(f"shared/tests/{name}_test.lsrk").read_text())
     checks_wasm=tmp/"combined.lsrk"
     checks_wasm.write_text(combine(probes))
-    native=json.loads(run(laser,"test",checks_wasm,"--json"))
+    native=test_report(run(laser,"test",checks_wasm,"--json"), checks_wasm)
     assert native["ok"] and not native["fuel_exhausted"]
     assert set(native["arms"])=={"pilot","native-o3","native-asan-ubsan"}
     wasm=tmp/"combined.wasm"
