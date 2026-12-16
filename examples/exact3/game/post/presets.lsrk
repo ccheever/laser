@@ -60,7 +60,8 @@ pub fn gp_apply(flags: u32, strength: f32, builtins: bool, edit dst: Slice[u32])
 		n+=1
 	dst[n]=2
 	n+=1
-	if strength>0.0:
+	let zero: f32=0.0
+	if strength>zero:
 		dst[n]=0
 		n+=1
 	return n

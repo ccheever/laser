@@ -1,0 +1,10 @@
+// Scrub all caller-owned trailer bytes, including on a second, empty packet.
+pub fn test_gp_dirty_packet() -> bool:
+	var dst: FixedArray[u8,273]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	let empty=fields.as_slice().take(0)
+	for i in 0..<273: dst[i]=255
+	if gp_pack(before: empty,now: empty,modes: empty,edit dst: dst.as_mut_slice())!=0: return false
+	for i in 0..<272:
+		if dst[i]!=0: return false
+	return dst[272]==255

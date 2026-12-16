@@ -1,6 +1,6 @@
 set -euo pipefail
-pin=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$W/tree/package.json")
-if [[ -x "$HOME/.bun-$pin/bin/bun" ]]; then export PATH="$HOME/.bun-$pin/bin:$PATH"; fi
+if [[ -n ${BUN:-} ]]; then export PATH="$(dirname "$BUN"):$PATH"; fi
+bun --version >"$W/bun-version"
 python3 oracle/adapter/trace.py
 unset POST_CALLS
 root=$PWD

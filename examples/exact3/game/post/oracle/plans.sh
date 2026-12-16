@@ -10,10 +10,10 @@ for kind in stock overlay; do
     fi
     dir="$W/observe-$kind"
     mkdir -p "$dir"
-    cp -R "$src/" "$dir/"
+    cp -R "$src/." "$dir/"
     printf '\npub(crate) fn set_fixture(scene:&mut ScaledScene,p:u8){%s}\n' "$setter" >>"$dir/scale.rs"
     python3 oracle/typed.py "$kind" >>"$dir/lib.rs"
-    cat oracle/plans.rs >>"$dir/lib.rs"
+    cat oracle/panic.rs oracle/plans.rs >>"$dir/lib.rs"
     rustc -C debug-assertions=no --edition 2021 --crate-name exact_game_post "@$W/args" "${libs[@]}" "$dir/lib.rs" -o "$dir/plans"
     "$dir/plans" >"$W/$kind.plans" 2>"$W/$kind.typed"
 done

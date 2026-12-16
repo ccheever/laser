@@ -102,7 +102,7 @@ impl Post {
                 let slot = s.change(0, view, ordinal, entry, kept, &mut bytes).unwrap();
                 if slot != 0 {
                     out.update_payload(
-                        self.resources[(slot - 1) as usize].as_ref().unwrap().1,
+                        self.resources[usize::try_from(slot - 1).expect("post slot")].as_ref().unwrap().1,
                         &bytes,
                     );
                 } else {
@@ -116,7 +116,7 @@ impl Post {
                 .unwrap()
                 .checked_sub(1)
             {
-                release(&mut self.resources, [entry, id as u32], out, true);
+                release(&mut self.resources, [entry, u32::try_from(id).expect("post id")], out, true);
             }
         }
         if !s.dirty(0, view).unwrap() {
@@ -142,7 +142,7 @@ impl Post {
                 }
                 2 => {
                     let id = s.erase(0, view, u32::MAX, entry, invalidate).unwrap() - 1;
-                    release(&mut self.resources, [entry, id as u32], out, true);
+                    release(&mut self.resources, [entry, u32::try_from(id).expect("post id")], out, true);
                 }
                 _ => (),
             }

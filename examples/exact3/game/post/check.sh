@@ -32,7 +32,13 @@ if [[ ${1:-} == build ]]; then exit; fi
 rust=(rustc -O --edition=2021 "@$W/args")
 if [[ ${1:-} == bench ]]; then
     "${rust[@]}" oracle/bench.rs -L "$W" -lstatic=gp -o "$W/bench"
-    if [[ $(uname) == Darwin ]]; then /usr/bin/time -l "$W/bench"; else /usr/bin/time -v "$W/bench"; fi
+    python3 - "$W/bench" <<'PYTIME'
+import resource, subprocess, sys, time
+t=time.monotonic()
+subprocess.run([sys.argv[1]],check=True)
+rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+print('elapsed_seconds',time.monotonic()-t,'peak_bytes',rss if sys.platform=='darwin' else rss*1024)
+PYTIME
     exit
 fi
 export RUST_TREE=$(cd "$RUST_TREE" && pwd) CARGO_PKG_NAME=exact-game-post
@@ -44,6 +50,9 @@ cmp oracle/vectors "$W/vectors"
 node oracle/wasm.mjs "$W/post.wasm" | tee "$W/wasm.json"
 bash oracle/generated.sh 1000000
 for f in owner blend; do GP_FILE=$f.lsrk bash oracle/fast.sh >"$W/fast-$f.json"; done
+for f in builtins agx payload presets; do
+    GP_FILE=$f python3 oracle/audit/quick.py all >"$W/quick-$f.json"
+done
 bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
 bash oracle/direct.sh

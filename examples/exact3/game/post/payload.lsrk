@@ -9,9 +9,10 @@ pub fn gp_parameter(kind, a, b, c, d: u32, edit slot: Slice[u32]) -> bool:
 		slot[2]=c
 		if kind==4: slot[3]=d
 	if kind==2:
+		let full: f32=255.0
 		for i in 0..<4:
 			let v=(a>>(i*8))&255
-			slot[i]=f32_to_bits(f64_to_f32(u32_to_f64(v))/255.0)
+			slot[i]=f32_to_bits(f64_to_f32(u32_to_f64(v))/full)
 	if kind==3: slot[0]=f32_to_bits(f64_to_f32(u32_to_f64(a)))
 	return true
 
@@ -38,6 +39,7 @@ pub fn gp_append(used: u32, slot: Slice[u32], edit words: Slice[u32]) -> u32:
 
 @export_abi
 pub fn gp_change(kept: bool, old: Slice[u8], edit next: Slice[u8]) -> bool:
+	if next.len<272 or (kept and old.len<272): return false
 	var moving=false
 	for i in 0..<128:
 		if next[i]!=next[128+i]: moving=true
@@ -47,11 +49,13 @@ pub fn gp_change(kept: bool, old: Slice[u8], edit next: Slice[u8]) -> bool:
 
 @export_abi
 pub fn gp_settle(edit payload: Slice[u8]) -> bool:
+	if payload.len<272: return false
 	for i in 0..<128: payload[i]=payload[128+i]
 	return true
 
 @export_abi
 pub fn gp_transfers(index, count: u32, linear: bool, edit payload: Slice[u8]) -> bool:
+	if payload.len<272 or index>=count: return false
 	for i in 260..<268: payload[i]=0
 	if index==0 and not linear: payload[260]=1
 	if index+1==count: payload[264]=1

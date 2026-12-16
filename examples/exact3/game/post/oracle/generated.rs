@@ -12,6 +12,10 @@ include!(concat!(env!("W"), "/canonical.rs"));
 const BITS: [u32; 9] = [
     0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc00000, 1, 0x80000001, 0x3f800000, 0x7f7fffff,
 ];
+// Compare arithmetic NaNs by class while keeping signed zero and finite bits exact.
+fn bits(x: f32) -> u32 {
+    if x.is_nan() { f32::NAN.to_bits() } else { x.to_bits() }
+}
 fn floats() -> (usize, usize, u32) {
     let mut count = 0;
     let mut platform = 0;
@@ -19,8 +23,8 @@ fn floats() -> (usize, usize, u32) {
     for (i, x) in BITS.into_iter().map(f32::from_bits).enumerate() {
         for c in [ToneCurve::None, ToneCurve::Reinhard, ToneCurve::Filmic] {
             assert_eq!(
-                k::gp_tone(c as u32, x).unwrap().to_bits(),
-                c.map(x).to_bits(),
+                bits(k::gp_tone(c as u32, x).unwrap()),
+                bits(c.map(x)),
                 "tone {i} {c:?}"
             );
         }
@@ -48,9 +52,9 @@ fn floats() -> (usize, usize, u32) {
             };
             let mut got = [0.; 3];
             assert!(k::gp_agx(exposure, contrast, saturation, r, g, b, &mut got).unwrap());
-            let expected = canonical(v, [r, g, b]).map(f32::to_bits);
-            assert_eq!(got.map(f32::to_bits), expected, "agx {a:?}");
-            let stock = v.map_rgb([r, g, b]).map(f32::to_bits);
+            let expected = canonical(v, [r, g, b]).map(bits);
+            assert_eq!(got.map(bits), expected, "agx {a:?}");
+            let stock = v.map_rgb([r, g, b]).map(bits);
             platform += usize::from(stock != expected);
             for (l, h) in stock.into_iter().zip(expected) {
                 worst = worst.max(l.abs_diff(h));
@@ -170,8 +174,8 @@ fn main() {
         assert!(k::gp_blend(phase, &[0, 0, 0, 1], &pkt, &mut out).unwrap());
         for (j, v) in values.iter().enumerate() {
             assert_eq!(
-                out[4 * j..4 * j + 4],
-                v.value.map(f32::to_bits),
+                std::array::from_fn::<_, 4, _>(|i| bits(f32::from_bits(out[4 * j + i]))),
+                v.value.map(bits),
                 "blend {i} phase {phase:x} {a:?} {b:?}"
             );
         }
@@ -247,7 +251,7 @@ fn main() {
         let input = vec![pkt[..split].to_vec(), pkt[split..].to_vec()];
         let bytes = frame_stream(input);
         let size =
-            k::gp_frames(&[split as u32, 272 - split as u32], &pkt, &mut dst).unwrap() as usize;
+            k::gp_frames(&[u32::try_from(split).unwrap(), 272 - u32::try_from(split).unwrap()], &pkt, &mut dst).unwrap() as usize;
         assert_eq!(&dst[..size], bytes, "frames {i}");
         done += 1;
     }

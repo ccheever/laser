@@ -35,7 +35,7 @@ impl Game for Scene {
 
 fn packet(bytes:&[u8]) {
     let mut output=io::stdout().lock();
-    output.write_all(&(bytes.len() as u32).to_le_bytes()).unwrap();
+    output.write_all(&u32::try_from(bytes.len()).expect("frame length").to_le_bytes()).unwrap();
     output.write_all(bytes).unwrap();
 }
 
