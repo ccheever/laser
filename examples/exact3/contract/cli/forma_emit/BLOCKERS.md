@@ -58,19 +58,19 @@ complete or replayed. They include work already running in K.
 
 - tests/it/forma_icons.rs calls contract::compile_path and icon layout. The full app fixture needs a K compiler plan before the bake and icon assertions can observe K. The check and eval verbs also live outside this group.
 - src/forma_gen.rs calls contract::forma_params::params_of. The projection needs the checked app and package parameters. Rust still supplies resolved non-colour values, app lookup, checking and filesystem calls.
-- src/forma_import_css.rs calls admission_with_overlay. K chooses a producer and processes its diagnostic batch. The session callback issues an operation. Its app compiler still has to return real file and line identities for each proposed design edit.
+- src/forma_import_css.rs now uses shared operation 34 and with_context for the staged design. The lead still marks forma_import_css::admission_with_overlay open. Rust supplies the compiler, the cache it reads, the isolated workspace and SVG copies, evaluator, location and file operations. The scratch overlay bridge borrows a fresh cache and calls compile_path_all_in directly. See NOTES.md for the producer contract.
 - src/forma_import.rs calls dtcg::import_with. A plan cannot publish Import rows without the DTCG provider. Rust retains serde_json::Value, the isolated worker and importer calls.
 - src/forma_export.rs calls exact_forma::export::dtcg. The generator consumes a checked folding. K has no provider for the DTCG payload or its design digest.
 - tests/it/forma_motion.rs calls contract::forma_uses::motion_sites. The motion fixtures need the app parameter index and compiler. None calls this group’s conversion functions.
 
 Run `python3 -B repro/check.py` to scan the provider directories
 for each of these public functions. The imports are interface requests,
-not evidence of a compiler defect. At e8e8008207 all six are unavailable.
+not evidence of a compiler defect. At 03cc742837 all six are unavailable.
 The two untouched fixtures exercise different command paths and cannot
 gain replay coverage merely by passing in the Rust suite.
 
 In the adapted tree, Python SequenceMatcher with autojunk off finds
-169 matching original lines in forma_gen.rs, 275 in forma_import_css.rs,
+169 matching original lines in forma_gen.rs, 271 in forma_import_css.rs,
 394 in forma_import.rs and 259 in forma_export.rs. These include
 comments, declarations, test code and braces, so they do not measure
 how much logic each provider blocks.

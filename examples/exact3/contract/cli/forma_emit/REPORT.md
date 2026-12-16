@@ -1,10 +1,10 @@
 # Forma conversion lane
 
-**Blocked at rung 2. Keep shipping Rust.** The audit fixes target
+**Blocked at rung 2. Keep shipping Rust.** The session pass targets
 Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and Laser
 3214567e49a7c269f30b969994aa3e2fde1541a2. The clean comparison uses
-cdbfdd50b0 with Rust 1.100.1 on macOS arm64. The local integration
-base is e8e8008207. No shipping or compiler sources changed.
+0fae1a858a with Rust 1.100.1 on macOS arm64. The local integration
+base is 03cc742837. No shipping or compiler sources changed.
 
 | Highest rung | Files | Rust lines | Status |
 |---|---:|---:|---|
@@ -18,6 +18,30 @@ All eight paths occur once across the integration ledgers. The two
 generation fixtures cover 10 cases and the Rust golden. Neither the
 icon nor motion tests call the converted modules. Their Rust results
 give no K coverage.
+
+## Session context
+
+One row changed and none rose. src/forma_import_css.rs remains partial
+at rung 2. K now creates the session owner's operation 34, opens the
+shared context, issues the producer request and validates the reply
+through cli_call_resume. The cache lease lasts through the completion.
+The scratch overlay bridge borrows the chosen source and compiler cache
+to call compile_path_all_in. It no longer runs Rust CompileSession or
+with_cx on this path. The lead still lists the admission producer as
+open. The evaluator, compiler, cache implementation, isolated app build,
+SVG copies, paths and I/O remain in Rust.
+
+Clean replay without a Rust tree passed 951/951. The full rerun is
+in scratch/cx-full.log. The smoke run passed 25 controls and refused all 25 selective bypasses.
+The CSS control compares the original overlay function with the adapted
+path for a valid proposal over a broken file and for a compiler refusal.
+All 215 targeted checks passed. Bypassing the shared open failed 100
+of 196 interface cases. Replacing the returned status failed 32.
+One million changed replies were refused. The seed-1 sample on
+admission.lsrk rejected seven of eight with no timeout. The remaining
+predicate tests values fixed at construction, as explained in
+mutation-survivors.tsv. The initial smoke build failed with missing
+documentation on FeCache and fe_overlay. Both now have documentation.
 
 ## Audit changes
 
@@ -37,7 +61,7 @@ depend on Rust. No row rose in this pass.
 |---|---:|---|
 | forma_icons.rs | 1,125 | cli_compile_path, icon bake and layout |
 | src/forma_gen.rs | 622 | cli_params_of loader, checking, vocabulary, non-colour conversion and file calls |
-| src/forma_import_css.rs | 582 | cli_compile_path_all_in behind admission_with_overlay, evaluation, source locations and I/O |
+| src/forma_import_css.rs | 582 | cli_compile_path_all_in, compiler cache, isolated admission, evaluation, source locations and I/O |
 | src/forma_import.rs | 542 | forma_import_dtcg_import_with, other importers, serde_json::Value, isolated worker and filesystem traversal |
 | src/forma_export.rs | 349 | forma_export_dtcg, digest, metadata and file reads |
 | forma_motion.rs | 306 | cli_motion_sites and app compiler |
@@ -48,11 +72,11 @@ but have workarounds. No production line depends on a compiler change.
 The lane bars other agents and reviewers, so no design panel was
 convened. The Astra 6.3, Fable and Neon seats remain open.
 
-## Checks
+## Session checks at 0fae1a858a
 
-The clean run passed 948/948 K tests on native O3, ASan/UBSan and
+The local run passed 949/949 K tests on native O3, ASan/UBSan and
 Pilot. It compared 1,018 Wasm answers. Replay against a nonexistent
-RUST_TREE passed 950/950 including the two private guards. Both Plan
+RUST_TREE passed 951/951 including the two private guards. Both Plan
 cases passed and failed on bypass. All six Rust captures matched,
 including the golden and the type declarations. The optimized Rust
 comparisons covered 2,224,128 Unicode inputs and 15 groups of one
@@ -60,10 +84,10 @@ million generated cases. See research.md for domains and limits.
 
 | Lean build | Approved | Residual |
 |---|---:|---:|
-| Conversion, each of native and Wasm | 1,639 | 992 |
-| Sibling emitter, each of native and Wasm | 1,570 | 837 |
+| Conversion, each of native and Wasm | 1,647 | 996 |
+| Sibling emitter, each of native and Wasm | 1,705 | 921 |
 
-Bypassing all 35 conversion entries failed 792 of 948 cases. The four
+Bypassing all 35 conversion entries failed 793 of 949 cases. The four
 name changes, five boundary changes, one-byte stem mutation and two
 private guard faults each failed by name. The first diagnostic deletion
 failed to compile with LSR0202 for an unused import. The corrected
@@ -71,7 +95,7 @@ form compiled and failed 55 cases. Changing the ID failed 34.
 The new mutation samples and equivalent changes are in oracle/audit,
 research.md and mutation-survivors.tsv.
 
-## Integration
+## Earlier audit integration at cdbfdd50b0
 
 `./check.sh check` exited 0 in a clean checkout. The differential
 comparison found no new failures. The strict integrated result remains
@@ -103,27 +127,20 @@ failed when the test bypassed its own binding.
 
 ## Measurement
 
-In 15 optimized pairs per workload, median K/Rust ratios were 1.381
-for camel case, 1.761 for screaming snake case, 3.039 for CSS cascade
-and 2.726 for retry including the adapter. Neither name result
-establishes parity. The CSS paths regressed. Cascade also borrows
+In 15 optimized pairs per workload, median K/Rust ratios were 1.393
+for camel case, 1.535 for screaming snake case, 2.857 for CSS cascade
+and 2.943 for retry including the adapter. All four regressed. Cascade also borrows
 28(N+1) bytes for an N-byte sheet. See samples.txt and research.md
 for protocol, uncertainty and capacities. No end-to-end speed or
 memory parity is claimed.
 
 ## Repository gate
 
-The final combined `npm run check` passed in 42.39 seconds with the
-new evidence committed. It ran the budget scan, 22/22 cap tests,
-issue format and all 2,288 reference checks.
-
-The first combined run exited 1. The budget, cap tests and
-issue checks reported node ETIMEDOUT, then the reference check
-reported python3 ETIMEDOUT. The final output was “Gate exceeded its
-60-second budget.” and “5 check(s) failed in 60.15s.” All four
-commands passed separately. The budget check covered seven categories,
-the cap tests passed 22/22, issue format passed, and ref-check covered
-337 LLP documents and 2,288 references in 58,261 files with zero errors
-and zero unchecked. Two repeats passed budgets, 22 cap tests and issue
-format before the reference check hit ETIMEDOUT. They reported
-two failures in 60.01s and 60.02s including the gate deadline.
+The initial `npm run check` budget scan passed all seven categories.
+The other three commands ran out of time. The gate printed “4 check(s)
+failed in 60.09s.” A second run passed budgets, 22 cap tests and issue
+format. The reference check reported “spawnSync python3 ETIMEDOUT”
+and the gate reported two failures in 60.02s including its deadline.
+The separate commands passed 22/22 cap tests, issue format and ref-check
+with 337 LLP documents, 2,305 references in 60,867 files, zero errors
+and zero unchecked.

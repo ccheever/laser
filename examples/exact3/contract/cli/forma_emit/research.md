@@ -396,3 +396,75 @@ failure identities matched and all 19 dependent tests passed twice.
 There were 25 independent adapter controls and 25 corresponding named
 failures. The combined comparison establishes no observed regression
 in these tests. Rung 3 remains open. See REPORT.md for totals.
+
+## Session context for CSS admission at 03cc742837
+
+[observed] The previous adapter delegated an overlay request to
+admission_with_overlay. That function created a Rust CompileSession,
+set a design and entered with_cx. The new command path has no such
+session. K uses the lead's CliSessionCall and the session owner's
+operation 34 constructor. It enters the context, selects the source
+and issues a producer request. At the completion it reconstructs the
+immutable opening, validates the reply using cli_call_resume and
+finishes the compile turn before releasing the answer. No shared
+layout is copied into group source. The new sibling emitter driver is
+also staged with its current join script and lead dependencies.
+
+The command uses fresh sessions without observation collection or
+a policy. Cache slot zero pins one fresh provider cache for the
+synchronous attempt. Reopening a deterministic context from the same
+inputs is valid only under this restriction. An asynchronous producer
+or a reusable session would need distinct request identities and
+a persistent context lease. In particular the one-byte sequence is
+for this single request. It cannot count an arbitrary queue of jobs.
+The Rust producer consumes a temporary CompileCx representation of
+the design and cache. It still owns compilation, cache internals and
+canonical file identity. It cannot be replaced by the operation number.
+
+[observed] The isolated routing test compares the original overlay
+function with the adapted call. The file on disk is invalid and the
+overlaid design is valid. A working app must succeed. An invalid app
+must produce the same ordered IDs and messages. Both paths complete
+the K reply. A million changed replies exercise stale stage, operation,
+sequence and producer values. This is a protocol check independent of
+the million Rust decision comparisons and million retry comparisons.
+Skipping cli_call_open failed 100 of the 196 interface tests. Replacing
+the returned status with success failed 32. The first Rust smoke build
+stopped at the missing_docs lint on FeCache and fe_overlay. Both have
+documentation now. The first successful smoke run passed 25 controls
+and refused their 25 bypasses.
+
+### Cost of the context pass
+
+[observed] Laser 3214567e and rustc 1.100.1, same four corpora, same
+15 pairs and second Rust control as the preceding table. The latest
+raw samples are in samples.txt. The previous checkpoint retains its
+original samples in commit bcb2e9b127. The retry workload includes the
+new completion validation and the cost of reconstructing the shared
+context. It excludes running the app compiler and building a filesystem
+workspace. Capacities follow the same definitions as the earlier run.
+
+| Operation | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 3.378 | 4.512 | 1.393 (1.273 to 1.429) | 1.009 (0.973 to 1.134) | 1600/4731 | 64/153 |
+| screaming | 4.729 | 7.605 | 1.535 (1.374 to 1.638) | 1.013 (0.979 to 1.126) | 1720/4731 | 64/153 |
+| cascade | 0.462 | 1.493 | 2.857 (2.552 to 3.647) | 0.972 (0.730 to 1.079) | 784/1536 | 556/512 |
+| retry | 0.390 | 1.353 | 2.943 (2.861 to 3.260) | 1.067 (0.996 to 1.194) | 4725/4662 | 3526/3362 |
+
+[inferred] Retain Rust. All four point estimates favour it. The
+benchmark cannot isolate the cost of opening the shared context.
+The session record and functions express the callback without a new
+language feature. A pooled provider capable of consuming borrowed K
+rows could remove repeated packing and reconstruction, but would need
+the cache, lifetime and cancellation tests again.
+
+[observed] On compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 the
+seed-1 admission sample at 0fae1a858a tried eight changes. kmutate
+classified seven as refused and one as surviving, with zero timeouts.
+See oracle/audit/with-context.tsv. This count includes rejection by
+the compiler. It does not claim seven executed test failures. Removing
+the internal check of stage 11, design 1 and app 2 is equivalent for
+this fixed request constructor. All three derive from the shared code
+and successful overlay installation before any reply is read. See
+mutation-survivors.tsv. The earlier admission.tsv and its two entries
+refer to the implementation before the session change.

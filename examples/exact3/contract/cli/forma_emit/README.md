@@ -50,7 +50,7 @@ loan across an effect. Rust still runs the surrounding commands, prints diagnost
 | Design path, digest, regular entries with times, budget | Adjacent directory, validated filename, newest-first IDs, replacement requests, pinned eviction and next budget | DTCG, digest extraction, metadata and file calls, directory checks and read loop |
 | Request tags, kind, prefix and borrowed operation fields | Marks eligibility, header and prefix diagnostics, sorted sources, entry decisions, operation JSON | Value decoding, directory I/O, baseline recognition, plan execution, isolated dispatch and enclosing response |
 | Raw stylesheet, prior source and selected tokens | Parsing, ranked declarations, tokens, refusals, removed block and rendered block with line number | Marker path, compiler recheck and writes |
-| App parameters, candidate overlay and diagnostic fields | Session setup, producer selection, diagnostic publication, removal, unmarking and retry | Evaluation, compilation, file and line attribution, actual overlay text and command loop |
+| App parameters, candidate overlay and diagnostic fields | Shared session request 34, context entry and completion, producer selection, diagnostic publication, removal, unmarking and retry | Evaluation, compilation, compiler cache backing, file and line attribution, actual overlay text and command loop |
 
 The ordinary private packet starts with a little-endian u32 field count and two
 operation words, followed by absolute u32 field ends, then the concatenated
@@ -60,10 +60,13 @@ by the original OS name. Writers can touch scratch before reporting failure.
 Only successful prefixes are consumed. Admission owns its temporary byte
 and end-offset arenas, and the CSS reader owns the compacted text and winner table.
 Generation lookup takes two request words and ten words per app.
-The CSS request takes one app row, a file bit and a phase word. Phase 0
-returns the producer choice and its pending stage. Phase 11 completes
-that stage. Phase 12 carries evaluator diagnostics. A completion adds
-a field packet with token and diagnostic rows. The group never retains
+The CSS request takes one app row, a file bit and four control bytes.
+Four zero bytes request a call. The six-byte response contains the
+producer (O or I), stage 11, operation 34, sequence, design source ID
+and cache ID. Echo stage, operation, sequence and producer in that
+order with the same app row and file bit. Stage 12 followed by three
+zeros carries an evaluator refusal before compilation. A completion
+adds a field packet with token and diagnostic rows. The group never retains
 a host pointer between calls. See NOTES.md for the missing producers.
 The generated native binding and the Unix adapter are trial scaffolding.
 
@@ -97,7 +100,12 @@ disposable emit-tree workspace and logs.
 The imports file precedes the fragments listed in order. The base 007
 snapshot, Forma core name and Lower source files are copied unchanged
 under vendor alongside the Forma export spelling and CSS parser. oracle/deps.py stages reachable definitions
-and the lead's shared K files from the sibling CLI directory in scratch. The adapter is applied only to the disposable workspace.
+and the lead's shared K files from the sibling CLI directory in scratch.
+The session staging helper loads the session and paths groups. Keep
+those siblings in a sparse checkout. The adapter applies only to the
+disposable workspace. Its library bridge passes the selected source
+and a borrowed cache into the private compiler. It bypasses the Rust
+CompileSession on the CSS overlay path.
 The reference capture compiles private CLI modules there with test
 functions appended. The CLI tests themselves stay unchanged.
 
@@ -128,7 +136,7 @@ workspace. None counts as ported source.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust capture, comparison and benchmark code in oracle/*.rs | 1,347 |
-| Rust fragments in oracle/adapter/*.rs, including capture-only views | 659 |
-| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,300 |
+| Rust capture, comparison and benchmark code in oracle/*.rs | 1,388 |
+| Rust fragments in oracle/adapter/*.rs, including capture-only views | 680 |
+| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,358 |
 | Additional vendored Plan view in vendor/emit/oracle/adapter/view.rs | 95 |
