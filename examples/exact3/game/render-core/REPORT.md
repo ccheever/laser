@@ -743,3 +743,10 @@ suite now passes nine cases per target and rejects 239 sampled edits.
 The frozen schema has a single import path under shared/contracts.
 The handoff table in LEAD-NOTES.md identifies the remaining host
 work for every open group.
+
+Five more shared contracts cover multisample rows (2,870 waiting
+lines), array declarations (2,831), depth attachments and record
+loans (2,718 each), and pixel hooks (2,715). Each weight counts
+all consumers at the original inventory. The standalone suite passed
+14 tests on three native builds and Wasm, rejecting 359 sampled
+edits in total. This publication advances no integrated file status.

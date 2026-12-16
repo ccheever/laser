@@ -966,3 +966,21 @@ the end of the array exercises equality in the prefix guard.
 All 120 revised edits failed in Wasm. The three sibling builds
 approved 11/16, 12/26, 11/20 sites. No Rust implementation
 is displaced by this standalone publication.
+
+## Multisampling, array storage and pixel state
+
+[observed] The five consumer interfaces passed 5 additional cases
+on each arm and refused 120 sampled mutations. Releasing by a texture's
+index would match an old acquisition after a device replacement.
+The stale-token case keeps the index and changes only the high word.
+The compact prefix moves the retired pair to its first unused row
+so the caller can destroy the view before the texture. A layer row
+uses the stride of one producer borrow. An array with nine layers
+of 160 bytes rejects a 1,440-byte borrow. A pixel grid that fails
+the fit leaves its old row intact.
+
+[inferred] These modules provide inputs to group work. Timing them
+as a substitute for a renderer would omit the owner's storage and
+the cost of publishing changes. No adoption or speed claim follows
+until the consumers run the integrated comparisons. Astra 6.3,
+Fable and Neon remain open under the lane restriction.

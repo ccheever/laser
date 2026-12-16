@@ -1,0 +1,43 @@
+from "attachments.lsrk" import RcAttachmentSize, RcSampleTarget, rc_size_new, rc_sample_find, rc_sample_pin, rc_sample_drop, rc_depth_publish, rc_depth_release
+
+pub fn test_rc_depth_retirement() -> bool:
+	var size=rc_size_new()
+	for i in 0..<5:
+		if size.depth_texture!=0 or size.depth_view!=0: return false
+		if rc_depth_publish(edit size:,texture: 0,view: 2) or rc_depth_publish(edit size:,texture: 1,view: 0): return false
+		if not rc_depth_publish(edit size:,texture: 1,view: 2) or rc_depth_publish(edit size:,texture: 3,view: 4): return false
+		if rc_depth_release(edit size:,action: i)!=(i==2 or i==3): return false
+		if i<2 or i>3:
+			if size.depth_texture!=1 or size.depth_view!=2: return false
+			if not rc_depth_release(edit size:,action: 3): return false
+		if rc_depth_release(edit size:,action: 2): return false
+	return size.depth_texture==0 and size.depth_view==0
+
+pub fn test_rc_sample_prefix() -> bool:
+	var size=rc_size_new()
+	var rows: FixedArray[RcSampleTarget,2]=fixed_new()
+	for i in 0..<3:
+		let texture=as_u64(i)+4294967297
+		if rc_sample_find(size:,rows: rows.as_slice(),format: i)!=i: return false
+		if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: i,texture:,view: texture+4)!=(i<2): return false
+		if i==2: continue
+		if size.live!=i+1 or rows[i].views!=1 or rows[i].texture!=texture or rows[i].view!=texture+4: return false
+		if rc_sample_find(size:,rows: rows.as_slice(),format: i)!=i: return false
+		if rc_sample_drop(edit size:,edit rows: rows.as_mut_slice(),texture: texture-4294967296)!=0: return false
+		if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: i,texture: 1,view: texture+4): return false
+		if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: i,texture:,view: 2): return false
+		if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: 7,texture:,view: 2): return false
+		if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: 7,texture: 1,view: texture+4): return false
+		if not rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: i,texture:,view: texture+4): return false
+		if rows[i].views!=2 or rc_sample_drop(edit size:,edit rows: rows.as_mut_slice(),texture:)!=1 or rows[i].views!=1: return false
+	if rc_sample_drop(edit size:,edit rows: rows.as_mut_slice(),texture: 4294967297)!=2: return false
+	if size.live!=1 or rows[0].format!=1 or rows[0].views!=1 or rows[1].views!=0 or rows[1].format!=0: return false
+	rows[0]=RcSampleTarget(format: 1,views: 0xffffffff,texture: 4294967298,view: 4294967302)
+	if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: 1,texture: 4294967298,view: 4294967302): return false
+	if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: 4,texture: 1,view: 0): return false
+	if rc_sample_pin(edit size:,edit rows: rows.as_mut_slice(),format: 4,texture: 0,view: 1): return false
+	rows[0]=RcSampleTarget(format: 1,views: 0,texture: 4294967298,view: 4294967302)
+	if rc_sample_drop(edit size:,edit rows: rows.as_mut_slice(),texture: 4294967298)!=0: return false
+	rows[0]=RcSampleTarget(format: 1,views: 1,texture: 4294967298,view: 4294967302)
+	if rc_sample_drop(edit size:,edit rows: rows.as_mut_slice(),texture: 4294967298)!=2: return false
+	return size.live==0 and rows[0].views==0

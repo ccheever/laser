@@ -1,6 +1,8 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "sources": {
+    "attachments.lsrk": "db36fb48944edc4890704dc86dfe6823581d130b3f75bec91cdb3b9de102921e",
+    "attachments_test.lsrk": "9041088baae9f7dbaf6afa0ab274364d0ee90bbd5dca9a843e6bfbbcfb685ba5",
     "declarations.lsrk": "d2f3b2a1f9441313211b3b4047fd6b7e86949401eaf94fa28f7d7256a5940965",
     "declarations_test.lsrk": "15b6b555dc8accc5f1ee29a8db4048bd1659ae1c4b12e58524c3a0b46720e9c5",
     "instance.lsrk": "3407c613cbf6936c1aa61831eb0e0a538b1b0b9c499d1abadeb73cbcee09aa23",
@@ -9,16 +11,27 @@
     "passes.lsrk": "d0543805a29f68070aa10f37ae9bdc832f84e6e7ad557d6ee26888dafd1d0aab",
     "passes_test.lsrk": "db7f12708f1debdf70392bfc91bc6a344f79179512867b1556812ed4929f3e91",
     "payload.lsrk": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90",
+    "pixel_hook.lsrk": "c28ef7810b6c95a5a4f149f568b1eb9e8a202ceb7a6c16d21ebcbce0b1efce57",
+    "pixel_hook_test.lsrk": "6607bb67e718a96a847957b0533ea02ce951fe1c6d2ba9730f978bb5c13627ad",
     "reach.lsrk": "5b561e9dabc2723a25cd03dae6eb98a16c5c79c788a59b37f87aca601f10e395",
     "reach_test.lsrk": "362a369b1dad20de61bb2fc55a8a4eed9fe6890f3d341fa35f55fbd7634ff2c6",
+    "resources.lsrk": "a12ce2995e0d684716f6d92458378d2404dd3ed1b378d255ac2ac7f5e78b92b2",
+    "resources_test.lsrk": "55c74dbf41c1496f8baa1120d6570186c952d4b88bf46d11138f8e6adaca703d",
     "seats.lsrk": "13cf3f53949759457012afafb6a317a2d8c2710b99b3e7ef77ead53cd795d885",
     "seats_test.lsrk": "1f2302449ce50f63447165ebf48f706bbb509feeea91584ad7a5352e2aad6861",
     "types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
     "writer.lsrk": "a90e54f4d50c37d38b5c45d8c683367a0d24259c2f1e3cc696399762333e2932",
     "writer_test.lsrk": "6ea6f4bcc60a33f34dff3d8c67df55a008fab33d07c550819611e43f8359ed1a"
   },
-  "sampled": 239,
+  "sampled": 359,
   "tests": {
+    "attachments_test.lsrk": {
+      "native": 2,
+      "wasm": 2,
+      "native_arms": 3,
+      "wasm_approved": 20,
+      "wasm_total": 44
+    },
     "declarations_test.lsrk": {
       "native": 2,
       "wasm": 2,
@@ -40,12 +53,26 @@
       "wasm_approved": 11,
       "wasm_total": 20
     },
+    "pixel_hook_test.lsrk": {
+      "native": 1,
+      "wasm": 1,
+      "native_arms": 3,
+      "wasm_approved": 2,
+      "wasm_total": 2
+    },
     "reach_test.lsrk": {
       "native": 1,
       "wasm": 1,
       "native_arms": 3,
       "wasm_approved": 12,
       "wasm_total": 26
+    },
+    "resources_test.lsrk": {
+      "native": 2,
+      "wasm": 2,
+      "native_arms": 3,
+      "wasm_approved": 7,
+      "wasm_total": 7
     },
     "seats_test.lsrk": {
       "native": 1,

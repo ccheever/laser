@@ -238,3 +238,123 @@ passes.lsrk	73	true	false	refused
 passes.lsrk	73	batch.count>=3 and batch.span_count!=0	false	refused
 passes.lsrk	73	>=	>	refused
 passes.lsrk	73	batch.count>=3 and batch.span_count!=0	true	refused
+attachments.lsrk	19	<=	<	refused
+attachments.lsrk	20	<	<=	refused
+attachments.lsrk	21	rows[i].format==format	true	refused
+attachments.lsrk	25	<=	<	refused
+attachments.lsrk	26	or	and	refused
+attachments.lsrk	26	==	!=	refused
+attachments.lsrk	26	texture==0 or view==0	true	refused
+attachments.lsrk	26	texture==0 or view==0	false	refused
+attachments.lsrk	26	false	true	refused
+attachments.lsrk	27	<	<=	refused
+attachments.lsrk	28	==	!=	refused
+attachments.lsrk	28	rows[i].format==format	true	refused
+attachments.lsrk	29	!=	==	refused
+attachments.lsrk	29	==	!=	refused
+attachments.lsrk	29	rows[i].texture!=texture or rows[i].view!=view or rows[i].views==0xffffffff	true	refused
+attachments.lsrk	34	==	!=	refused
+attachments.lsrk	34	or	and	refused
+attachments.lsrk	34	rows[i].texture==texture or rows[i].view==view	true	refused
+attachments.lsrk	34	rows[i].texture==texture or rows[i].view==view	false	refused
+attachments.lsrk	35	size.live==rows.len	true	refused
+attachments.lsrk	35	==	!=	refused
+attachments.lsrk	35	false	true	refused
+attachments.lsrk	38	true	false	refused
+attachments.lsrk	45	<	<=	refused
+attachments.lsrk	46	rows[i].texture!=texture	false	refused
+attachments.lsrk	46	rows[i].texture!=texture	true	refused
+attachments.lsrk	47	rows[i].views==0	false	refused
+attachments.lsrk	51	rows[i].views>0	true	refused
+attachments.lsrk	60	false	true	refused
+attachments.lsrk	60	==	!=	refused
+attachments.lsrk	60	==	!=	refused
+attachments.lsrk	63	true	false	refused
+attachments.lsrk	67	and	or	refused
+attachments.lsrk	67	action!=2 and action!=3	false	refused
+attachments.lsrk	67	action!=2 and action!=3	true	refused
+attachments.lsrk	67	!=	==	refused
+attachments.lsrk	68	size.depth_view==0	true	refused
+attachments.lsrk	68	==	!=	refused
+attachments.lsrk	68	false	true	refused
+attachments.lsrk	71	true	false	refused
+resources.lsrk	19	!=	==	refused
+resources.lsrk	19	and	or	refused
+resources.lsrk	19	==	!=	refused
+resources.lsrk	24	write.array>=rows.len	true	refused
+resources.lsrk	24	>=	>	refused
+resources.lsrk	24	write.array>=rows.len	false	refused
+resources.lsrk	24	0xffffffffffffffff	0x10000000000000000	refused
+resources.lsrk	24	0xffffffffffffffff	0xfffffffffffffffe	refused
+resources.lsrk	26	<=	<	refused
+resources.lsrk	26	row.producer!=write.slot or row.layers<=write.layer	true	refused
+resources.lsrk	26	or	and	refused
+resources.lsrk	26	row.producer!=write.slot or row.layers<=write.layer	false	refused
+resources.lsrk	26	!=	==	refused
+resources.lsrk	26	0xffffffffffffffff	0xfffffffffffffffe	refused
+resources.lsrk	27	>=	>	refused
+resources.lsrk	27	row.levels<=write.mip or mip_base>=row.stride	false	refused
+resources.lsrk	27	row.levels<=write.mip or mip_base>=row.stride	true	refused
+resources.lsrk	27	or	and	refused
+resources.lsrk	27	<=	<	refused
+resources.lsrk	27	0xffffffffffffffff	0xfffffffffffffffe	refused
+resources.lsrk	28	not rc_array_bytes(row:,bytes:)	true	refused
+resources.lsrk	28	not rc_array_bytes(row:,bytes:)	false	refused
+resources.lsrk	28	not	(removed)	refused
+resources.lsrk	40	==	!=	refused
+resources.lsrk	40	and	or	refused
+resources.lsrk	40	!=	==	refused
+resources.lsrk	40	0	1	refused
+resources.lsrk	46	unchecked	false	refused
+resources.lsrk	46	unchecked	true	refused
+resources.lsrk	47	loan.renderer!=renderer	true	refused
+resources.lsrk	47	!=	==	refused
+resources.lsrk	47	loan.renderer!=renderer	false	refused
+resources.lsrk	48	loan.owner!=owner	false	refused
+resources.lsrk	48	loan.owner!=owner	true	refused
+resources.lsrk	48	!=	==	refused
+resources.lsrk	48	2	1	refused
+resources.lsrk	49	not	(removed)	refused
+resources.lsrk	49	not held	true	refused
+resources.lsrk	49	not held	false	refused
+resources.lsrk	49	3	2	refused
+pixel_hook.lsrk	15	!=	==	refused
+pixel_hook.lsrk	15	or	and	refused
+pixel_hook.lsrk	15	!=	==	refused
+pixel_hook.lsrk	22	or	and	refused
+pixel_hook.lsrk	22	not hook.uniform or producer!=hook.producer	true	refused
+pixel_hook.lsrk	22	!=	==	refused
+pixel_hook.lsrk	22	not hook.uniform or producer!=hook.producer	false	refused
+pixel_hook.lsrk	22	not	(removed)	refused
+pixel_hook.lsrk	23	declare	false	refused
+pixel_hook.lsrk	23	declare	true	refused
+pixel_hook.lsrk	24	hook.buffer==0	true	refused
+pixel_hook.lsrk	24	==	!=	refused
+pixel_hook.lsrk	24	hook.buffer==0	false	refused
+pixel_hook.lsrk	29	not hook.integer	true	refused
+pixel_hook.lsrk	29	not	(removed)	refused
+pixel_hook.lsrk	29	not hook.integer	false	refused
+pixel_hook.lsrk	30	not hook.snapping	false	refused
+pixel_hook.lsrk	30	not	(removed)	refused
+pixel_hook.lsrk	30	not hook.snapping	true	refused
+pixel_hook.lsrk	36	==	!=	refused
+pixel_hook.lsrk	36	==	!=	refused
+pixel_hook.lsrk	36	or	and	refused
+pixel_hook.lsrk	36	value.width==0 or value.height==0	true	refused
+pixel_hook.lsrk	36	value.width==0 or value.height==0	false	refused
+pixel_hook.lsrk	36	0	1	refused
+pixel_hook.lsrk	37	not fits	true	refused
+pixel_hook.lsrk	37	not	(removed)	refused
+pixel_hook.lsrk	37	not fits	false	refused
+pixel_hook.lsrk	38	present and row.width==value.width and row.height==value.height and row.integer_scale==value.integer_scale and row.bars==value.bars and row.snapping==value.snapping	true	refused
+pixel_hook.lsrk	38	and	or	refused
+pixel_hook.lsrk	38	==	!=	refused
+pixel_hook.lsrk	38	present and row.width==value.width and row.height==value.height and row.integer_scale==value.integer_scale and row.bars==value.bars and row.snapping==value.snapping	false	refused
+pixel_hook.lsrk	38	and	or	refused
+pixel_hook.lsrk	38	and	or	refused
+pixel_hook.lsrk	38	and	or	refused
+pixel_hook.lsrk	38	==	!=	refused
+pixel_hook.lsrk	38	==	!=	refused
+pixel_hook.lsrk	38	and	or	refused
+pixel_hook.lsrk	38	==	!=	refused
+pixel_hook.lsrk	38	==	!=	refused

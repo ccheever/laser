@@ -714,3 +714,16 @@ Building reloan.lsrk with --lean --release --emit-abi abi returned
 The working binder scans backwards in K before shifting the suffix.
 A [call-scoped read](readonly.rfc.md) would let it share the ordered
 search with the lookup operation and then resume writing.
+
+### Updating the reference count of a sampled attachment
+
+On 3214567e, assigning `rows[0].views=0xffffffff` on a local
+`FixedArray[RcSampleTarget,2]` returned `use a simple index and
+bind the new field value before assignment`. Tests now assign the
+whole row. Production code binds a local row, adjusts views and
+writes the row back. A direct field update at a constant in-bounds
+index would make the affected field explicit. The test also needed
+an explicit RcAttachmentSize import despite inferring the variable
+from rc_size_new. An omitted return type was refused on the pixel
+reset, and `out` was reserved. The reset now reports whether it
+released cached state. The shared checks passed after these edits.

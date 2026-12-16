@@ -376,3 +376,16 @@ common production join. Report new imports in NOTES.md.
 For device, gpu/emit.rs and zero_base.rs consume the same checked
 batch rows. The frame writer forwards the device's own resource
 handles. Keep ownership with the issuing device.
+
+## Attachment, layer, record and pixel consumers
+
+* Frame and passes can probe a sample row in attachments.lsrk before
+  requesting a new view. Device maintains the reference count and
+  consumes the retired pair. Never retain the index across a release.
+* Producer and assets pass one layer to resources.lsrk. The stride
+  includes every mip in that layer. The producer owns the bytes.
+* Producer, records, arrival and sync use RcRecordLoan for the current
+  callback. Report the first refusal before reading reference counts.
+* Passes and frame use pixel_hook.lsrk to apply options and publish
+  only fitted grids. Device uses the same hook to declare a vertex
+  uniform for its owner and forget the prepared resources on rebuild.

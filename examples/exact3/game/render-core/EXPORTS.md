@@ -192,3 +192,48 @@ enabled once selected. rc_plan_new starts an RcPlan at an offset.
 rc_plan_push appends a checked RcCheckedBatch only if its live
 spans and any parallel clips fit. rc_plan_draws tests for an
 emitting triangle batch in that plan's prefix.
+
+### shared/contracts/attachments.lsrk
+
+Use one RcAttachmentSize per target size. rc_size_new clears both depth
+tokens and the live prefix. Store the compact prefix of RcSampleTarget
+rows in the size's own storage. rc_sample_find returns the format's
+position or the live count. After checking this view has no acquisition
+of the texture, rc_sample_pin takes one reference. On false, leave the
+acquisitions unchanged. A new format requires room in the prefix.
+
+rc_sample_drop returns 0 for a stale texture, 1 for a surviving texture
+and 2 for the last reference. On 2 consume the pair at the new live count
+before another pin. Destroy the view before the texture. Use both words
+of each GPU identity. Tokens are opaque and zero is vacant. rc_depth_publish
+installs the first live depth pair. Before calling rc_depth_release retain
+the old pair locally. Supply the action returned by rc_gpu_users. Destroy
+the pair on true and erase the size on action 3.
+
+### shared/contracts/resources.lsrk
+
+RcLayerArray records the validated array declaration. Use rc_register_array
+from producer/registrar.lsrk and the offset at level count from rc_mip_offset
+in producer/pipeline.lsrk for the byte stride. rc_array_bytes compares that
+stride with the single layer supplied by the producer. Use rc_array_offset
+before writing. It checks slot, array, layer, mip and layer length. It returns
+the offset in the borrowed layer or u64::MAX on refusal. Use the block and
+rectangle checks in assets/layers.lsrk for the remaining range.
+
+RcRecordLoan borrows an RcRecords session for one producer callback.
+rc_record_payload_size checks a nonempty, exact-length payload.
+rc_record_payload and rc_record_poses return 1 for a foreign renderer,
+2 for a foreign owner, 3 for a stale allocation and 0 for success.
+Pass the allocating store's generation-aware lookup result as held.
+Only the unchecked-free fault supplies true for unchecked.
+
+### shared/contracts/pixel_hook.lsrk
+
+Keep RcPixelHook on the registered producer. rc_pixel_options applies
+the producer's options before fitting. Give rc_pixel_publish the fitted
+result and the previous row of the view table. On 0 refuse a zero
+virtual dimension, on 1 refuse the fit, on 2 keep the existing entry,
+on 3 publish the new row. rc_pixel_uniform selects no command (0),
+a vertex uniform declaration (1) or binding the prepared buffer (2).
+rc_pixel_rebuild forgets the cached clear and buffer and returns whether
+either existed. The declaration and view table survive device loss.

@@ -1,0 +1,56 @@
+from "types.lsrk" import RcRecords, RcPayloadId, RcPoseRange, RcLayerWrite
+
+// Keep producer and name ids local to a registration. Width, height,
+// format and levels come from a declaration accepted by rc_register_array.
+// The stride is the offset of the sentinel mip returned by rc_mip_offset.
+pub record RcLayerArray:
+	producer: u32
+	binding: u32
+	name: u32
+	width: u32
+	height: u32
+	layers: u32
+	format: u32
+	levels: u32
+	stride: u64
+
+// Producer::layer returns one layer, even for a large array.
+pub fn rc_array_bytes(row: RcLayerArray, bytes: u64) -> bool:
+	return bytes!=0 and row.stride==bytes
+
+// Validate the head before indexing the producer's one-layer borrow.
+// A base offset is relative to that borrow. Never add the layer number.
+pub fn rc_array_offset(rows: Slice[RcLayerArray], write: RcLayerWrite, mip_base, bytes: u64) -> u64:
+	if write.array>=rows.len: return 0xffffffffffffffff
+	let row=rows[write.array]
+	if row.producer!=write.slot or row.layers<=write.layer: return 0xffffffffffffffff
+	if row.levels<=write.mip or mip_base>=row.stride: return 0xffffffffffffffff
+	if not rc_array_bytes(row:,bytes:): return 0xffffffffffffffff
+	return mip_base
+
+// One sync callback borrows a Records session. Its epoch belongs to the
+// borrowing session. A renderer identity and owner number are separate.
+pub record RcRecordLoan:
+	session: RcRecords
+	renderer: u64
+	owner: u32
+	payload: u64
+
+pub fn rc_record_payload_size(loan: RcRecordLoan, bytes: u64) -> bool:
+	return bytes!=0 and loan.payload==bytes
+
+// Refusal order is observable. Codes 1, 2 and 3 mean foreign renderer,
+// foreign owner and no longer held respectively. Generation checks are
+// supplied by the issuing store's lookup, including the length of a run.
+fn rc_record_check(loan: RcRecordLoan, renderer: u64, owner: u32, held, unchecked: bool) -> u32:
+	if unchecked: return 0
+	if loan.renderer!=renderer: return 1
+	if loan.owner!=owner: return 2
+	if not held: return 3
+	return 0
+
+pub fn rc_record_payload(loan: RcRecordLoan, token: RcPayloadId, held, unchecked: bool) -> u32:
+	return rc_record_check(loan:,renderer: token.renderer,owner: token.owner,held:,unchecked:)
+
+pub fn rc_record_poses(loan: RcRecordLoan, token: RcPoseRange, held, unchecked: bool) -> u32:
+	return rc_record_check(loan:,renderer: token.renderer,owner: token.owner,held:,unchecked:)

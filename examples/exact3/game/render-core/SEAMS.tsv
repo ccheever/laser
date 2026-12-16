@@ -18,11 +18,11 @@ game_core::LookChange	payload	game/render-core/src/producer.rs,game/render-core/
 post::PostHooks	callback	game/render-core/src/frame.rs,game/render-core/src/phases.rs,game/render-core/src/post.rs,game/render-core/src/producer.rs,game/render-core/src/renderer.rs	3095	published
 frame::Plan	storage	game/render-core/src/frame.rs,game/render-core/src/frame/plan.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/phases.rs,game/render-core/src/spatial.rs,game/render-core/src/zero_base.rs	2974	published
 layers::LayerHooks	callback	game/render-core/src/frame.rs,game/render-core/src/layers.rs,game/render-core/src/producer.rs,game/render-core/src/producer/registrar.rs,game/render-core/src/renderer.rs	2882	published
-gpu::Msaa	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/phases.rs	2870	open
-producer::Array	payload	game/render-core/src/gpu.rs,game/render-core/src/layers.rs,game/render-core/src/producer.rs,game/render-core/src/producer/registrar.rs,game/render-core/src/producer/sync.rs	2831	open
-gpu::Attachments	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/pixel.rs	2718	open
-producer::Records	object	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/renderer/sync.rs	2718	open
-pixel::PixelHook	callback	game/render-core/src/frame.rs,game/render-core/src/pixel.rs,game/render-core/src/producer.rs,game/render-core/src/renderer.rs	2715	open
+gpu::Msaa	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/phases.rs	2870	published
+producer::Array	payload	game/render-core/src/gpu.rs,game/render-core/src/layers.rs,game/render-core/src/producer.rs,game/render-core/src/producer/registrar.rs,game/render-core/src/producer/sync.rs	2831	published
+gpu::Attachments	map	game/render-core/src/frame.rs,game/render-core/src/gpu.rs,game/render-core/src/gpu/msaa.rs,game/render-core/src/pixel.rs	2718	published
+producer::Records	object	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/renderer/sync.rs	2718	published
+pixel::PixelHook	callback	game/render-core/src/frame.rs,game/render-core/src/pixel.rs,game/render-core/src/producer.rs,game/render-core/src/renderer.rs	2715	published
 game_data::SortScratch	storage	game/render-core/src/phases.rs,game/render-core/src/renderer.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs	2702	open
 poses::Instances	map	game/render-core/src/poses.rs,game/render-core/src/producer/sync.rs,game/render-core/src/records.rs,game/render-core/src/records/seams.rs	2562	open
 rows::LookRow	payload	game/render-core/src/producer.rs,game/render-core/src/producer/sync.rs,game/render-core/src/renderer/sync.rs,game/render-core/src/renderer/world.rs,game/render-core/src/rows.rs	2429	open
