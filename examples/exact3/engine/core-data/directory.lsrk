@@ -111,7 +111,7 @@ owner CdDirectory:
 	used: u32=0
 
 	fn bind_plan(names, fetches, slots: Slice[u32], sends: bool) -> bool:
-		if ready: return false
+		if ready or links.len!=0: return false
 		if not cd_bind_plan(edit links:, names:, fetches:, slots:, sends:):
 			links.clear()
 			return false
@@ -205,3 +205,38 @@ owner CdDirectory:
 	fn live_at(index: u32, edit dst: Slice[u64]) -> bool:
 		if index>=used: return false
 		return cd_write_live(row: live.at(index), edit dst:)
+
+	// A fresh directory numbers canonical tickets in encounter order.
+	// Export in key order for the public sorted map. Never reuse Plan rows.
+	fn number_ticket(ticket: u64) -> u32:
+		if ready: return CD_MISSING
+		var lo: u32=0
+		var hi=links.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let row=links.at(mid)
+			if row.key==ticket: return row.ordinal
+			if row.key<ticket: lo=mid+1
+			else: hi=mid
+		let n=links.len
+		if n>=2147483647: return CD_MISSING
+		let added=CdBinding(key: ticket, ordinal: n)
+		if not links.push(added): return CD_MISSING
+		var i=n
+		while i>lo:
+			links[i]=links.at(i-1)
+			i-=1
+		links[lo]=added
+		return n
+
+	fn numbering_len() -> u32:
+		if ready: return 0
+		return links.len
+
+	fn ticket_pairs(edit keys: Slice[u64], edit ids: Slice[u32]) -> bool:
+		if ready or keys.len<links.len or ids.len<links.len: return false
+		for i in 0..<links.len:
+			let row=links.at(i)
+			keys[i]=row.key
+			ids[i]=row.ordinal
+		return true

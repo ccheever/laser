@@ -90,6 +90,7 @@ def coverage(calls):
     # These are Rust-facing entries. The tagged dispatchers call their
     # internal K projections. Root, poll and owner probes run separately.
     required={
+      "book.rs":"cd_due_choice cd_state index_number_ticket index_numbering_len index_ticket_pairs",
       "lib.rs":"index_bind_plan index_signature index_fetch_row index_assignments index_reserve_live index_put_live index_get_live index_take_live index_live_len index_live_ids index_live_at",
       "mutations/due.rs":"owner_open owner_set owner_first_at owner_first_kind",
       "members/sweeps.rs":"cd_order cd_need_roots",

@@ -38,12 +38,13 @@ def original_checks(run,work,crate,reference,scratch):
         append(src,'lib.rs','terminal_times')
         append(src,'lib.rs','adapter/directory')
         append(src,'lib.rs','directory_cases')
+        append(src,'lib.rs','due_choice')
         append(src,'pages/projection/tests.rs','generated_pages')
         log=run('cargo','test','--offline','--locked','--release','-p','exact-core-data',
                 '--lib','cd_generated_','--','--nocapture','--test-threads=1',cwd=work)
         stats={k:dict(inputs=int(total),accepted=int(ok)) for k,total,ok in
                re.findall(r'GENERATED (\w+) (\d+) (\d+)',log)}
-        assert set(stats)==set('object validate surface activities modules conforms image validator extract policy derive landing finite arguments collect literal selector delivery directory'.split()),stats
+        assert set(stats)==set('object validate surface activities modules conforms image validator extract policy derive landing finite arguments collect literal selector delivery directory due_choice'.split()),stats
         assert all(r['inputs']>=1_000_000 and 0<r['accepted']<r['inputs'] for r in stats.values())
         pairs=[dict(zip(('keys','bytes','round','rust_ns','k_ns'),map(int,row))) for row in
                re.findall(r'CD_WIDE (\d+) (\d+) (\d+) (\d+) (\d+)',log)]
@@ -116,12 +117,17 @@ ALTER = {
     'cd_terminal_default': 'dst[10] ^= 1;',
     'cd_terminal_dispatch': 'out_ret = 0;',
     'cd_host_shape': 'out_ret = 0;',
+    'cd_due_choice': 'out_ret = 0;',
+    'cd_state': 'out_ret = 4;',
     'cd_cell': 'out_ret ^= 1;',
     'cd_work_kind': 'out_ret = 0;',
     'cd_landing': 'out_ret = u64::MAX;',
 }
 
 OWNER_ALTER = {
+    'index_number_ticket': 'pair ^ 1',
+    'index_numbering_len': '0',
+    'index_ticket_pairs': 'arg_ids[2] ^= 1; pair',
     'index_bind_plan': 'pair ^ 1',
     'index_signature': 'u64::from(u32::MAX)',
     'index_fetch_row': 'u64::from(u32::MAX)',

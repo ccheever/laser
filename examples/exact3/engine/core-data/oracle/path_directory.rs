@@ -50,9 +50,16 @@ fn cd_path_directory() {
     assert_eq!(keys,[1,5,8]);
     let dump=data.retained_work();
     assert!(dump.contains("ticket: 8") && dump.contains("op_id: 18446744073709551615"));
+    data.resources.push(Resource {
+        name:"test".into(),source:"read".into(),ty,context:0,placeholder:Value::NONE,
+        baked:None,args:vec![],gate:None,mount:None,family:None,binding:0,fetch:None,
+        held:Asked{active:Some(cap(8)),..Default::default()},
+    });
     let mut bytes=vec![];
-    let map=data.canonical_encode(false,&mut bytes);
-    assert_eq!(map.get(&5),Some(&1));
+    let map=data.canonical_encode(true,&mut bytes);
+    assert_eq!(&bytes[11..19],&0u64.to_le_bytes());
+    assert_eq!(map.get(&8),Some(&0));
+    assert_eq!(map.get(&5),Some(&2));
     assert!(data.live.remove(&5).is_some());
     assert_eq!(data.target(cap(5)),None);
     assert!(matches!(data.state(cap(5)),TicketState::Consumed));
@@ -60,4 +67,11 @@ fn cd_path_directory() {
     assert!(matches!(data.state(cap(5)),TicketState::Cancelled));
     assert!(matches!(data.state(cap(8)),TicketState::Live));
     assert!(matches!(data.state(cap(11)),TicketState::Unknown));
+    data.due=mutations::Deadlines::new(1);
+    data.due.set(0,Some((0,Due::Then(1))));
+    assert_eq!(Book::due(&data),Some((0.,Due::Then(1))));
+    data.polls=Some(Box::new(polls::Samples{entries:vec![polls::Entry {
+        resource:2,ty,period:10.,next_ms:-0.,seq:0,marker:None,value:Value::NONE,
+    }]}));
+    assert_eq!(Book::due(&data).map(|(t,k)|(t.to_bits(),k)),Some((1<<63,Due::Poll(0))));
 }

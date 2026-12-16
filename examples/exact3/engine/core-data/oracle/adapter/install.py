@@ -54,6 +54,40 @@ def install(src):
             "        let live_keys=self.live.ids();\n")
     with (src/"lib.rs").open("a") as f:
         f.write(Path("oracle/adapter/directory.rs").read_text())
+    with (src/"lib.rs").open("a") as f:
+        f.write(Path("oracle/adapter/number.rs").read_text())
+    replace("book.rs","let mut ticket_map = BTreeMap::new();","let mut ticket_map=crate::Directory::default();")
+    for file in ("book.rs","members.rs","mutations.rs"):
+        if file!="book.rs":
+            replace(file,"ticket_map: &mut BTreeMap<u64, u64>", "ticket_map: &mut crate::Directory")
+        section(file,"let next = ticket_map.len() as u64;","out.extend_from_slice(&mapped",
+                "let mapped=ticket_map.number(cap.ticket());\n            ")
+    section("book.rs","            let next = ticket_map.len() as u64;", "        }\n        out.extend_from_slice(&(self.pending",
+            "            ticket_map.number(ticket);\n")
+    replace("book.rs","\n        ticket_map\n","\n        ticket_map.into_pairs()\n")
+    body("lib.rs","state", """let retired=usize::try_from(cap.ticket).is_ok_and(|t| self.retired.contains(t));
+        match k::cd_state(self.target(cap).is_some(),retired,cap.ticket,self.next).unwrap() {
+            1=>TicketState::Live,2=>TicketState::Consumed,3=>TicketState::Cancelled,
+            4=>TicketState::Unknown,_=>unreachable!(),
+        }""")
+    section("book.rs","        [mutation, poll]", "    }\n    fn step_poll", """        let (at,kind,index)=match mutation {
+            None=>(0,0,0),
+            Some((ms,due))=>{
+                let (kind,i)=match due {
+                    Due::Then(i)=>(1,i),Due::Queue(i)=>(2,i),Due::Timer(i)=>(3,i),
+                    Due::Poll(i)=>(4,i),Due::LiveTime=>(5,0),
+                };
+                (ms.to_bits(),kind,i as u64)
+            }
+        };
+        let (time,row)=match poll {
+            Some((ms,Due::Poll(i)))=>(ms.to_bits(),i as u64),
+            None=>(0,0),_=>unreachable!()
+        };
+        match crate::k::cd_due_choice(at,kind,index,poll.is_some(),time,row).unwrap(){
+            0=>None,1=>mutation,2=>poll,_=>unreachable!()
+        }
+""")
     p=src/"terminal_surface.rs"
     s=p.read_text()
     p.write_text(s[:s.index("impl Default")]+s[s.index("pub type Project"):s.index("pub(super) struct Samples")]+Path("oracle/adapter/terminal.rs").read_text()+Path("oracle/adapter/terminal_store.rs").read_text())

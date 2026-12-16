@@ -1,6 +1,4 @@
 file	line	column	was	became	result
-book.lsrk	52	5	repeats>0	true	failed-test
-book.lsrk	103	7	>=	>	failed-test
 fields.lsrk	28	5	field.kind!=2	false	failed-test
 image.lsrk	16	9	>=	>	failed-test
 kept.lsrk	167	29	>	>=	failed-test

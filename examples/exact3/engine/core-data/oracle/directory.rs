@@ -76,6 +76,24 @@ fn main() {
     }
     for ticket in [0,u64::MAX,8] { assert_eq!(s.take_live(0,ticket,&mut dst),Ok(true)); }
     assert_eq!(s.take_live(0,8,&mut dst),Ok(false));
+    let mut ids=[99;4];
+    assert_eq!(s.number_ticket(0,4),Ok(u32::MAX));
+    assert_eq!(s.numbering_len(0),Ok(0));
+    assert_eq!(s.ticket_pairs(0,&mut dst,&mut ids),Ok(false));
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert_eq!(s.ticket_pairs(0,&mut [],&mut []),Ok(true));
+    for (id,n) in [(7,0),(5,1),(7,0),(u64::MAX,2),(0,3),(5,1)] {
+        assert_eq!(s.number_ticket(0,id),Ok(n));
+    }
+    assert_eq!(s.bind_plan(0,&[],&[],&[],false),Ok(false));
+    assert_eq!(s.numbering_len(0),Ok(4));
+    assert_eq!(s.ticket_pairs(0,&mut dst[..3],&mut ids),Ok(false));
+    assert_eq!(s.ticket_pairs(0,&mut dst,&mut ids[..3]),Ok(false));
+    assert_eq!(ids,[99;4]);
+    assert_eq!(s.ticket_pairs(0,&mut dst[..4],&mut ids),Ok(true));
+    assert_eq!(dst[..4],[0,5,7,u64::MAX]);
+    assert_eq!(ids,[3,1,0,2]);
     for i in 0..2 { s.destroy(i).unwrap(); }
     println!("CD_DIRECTORY 2");
 }
