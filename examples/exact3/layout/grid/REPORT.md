@@ -95,7 +95,29 @@ grid and block runs use the typed Rust job carrier.
 
 ## Compile-only build
 
-The [current build](oracle/build.json) at df61003789 took 101.86 seconds
+The steering baseline 9103dc16d5 and integration head 31a620780c
+contain the identical grid tree `1745d7b445`. I checked both in a
+clean clone on 3214567e with no Rust source directory and recorded
+every attempted call to rustc, Cargo or Node. The same clone then
+fast-forwarded locally to the lead commit.
+
+| Revision | Exit | Seconds | Observed result |
+|---|---:|---:|---|
+| 9103dc16d5 | 1 | 67.08 | GdNames tried to run rustc for binding metadata |
+| 31a620780c | 1 | 56.20 | Same Rust call |
+| 16c6d333ef | 0 | 51.77 | Two Laser builds with Lean, zero host tool calls |
+
+Both failures printed `native K build: Rust binding failed to compile:`.
+With Rust available the older driver also schedules record and job
+tests. The lead driver keeps binding generation and tests in the full
+suite. Its [capture](oracle/build.json) matched byte for byte. The
+[four driver tests](oracle/test_build.py) and audit passed in the clean
+clone, which stayed clean. The coordinator still needs to merge the lead
+branch for this behavior to reach integration.
+
+### Previous driver and build measurements
+
+The same build at df61003789 took 101.86 seconds
 in a clean local clone with the group updates from 9103dc16d5 and the
 lead changes. It had no Rust source directory. Guards rejected calls to
 rustc, Cargo and Node. No guard fired. Exactly two Laser calls compiled
@@ -112,8 +134,6 @@ invoked `rustc --emit=metadata`. A local fast-forward to 256a57e4a8
 passed in 10.94 seconds with the same restrictions. All four build
 tests passed there and the clone stayed clean. The coordinator owns
 the integration branch. These local commits still need to land there.
-
-### Previous driver and build measurements
 
 On a clean checkout of the integration revision aa4e82d684, the
 ordinary build can pass when Rust is installed. Blocking Rust exposed

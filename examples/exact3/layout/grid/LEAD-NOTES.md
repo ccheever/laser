@@ -1022,3 +1022,17 @@ axis panics. Wrapping runs each caught zero and 59,748 respectively.
 The changed-output controls failed for both entry points in every
 mode. You can update the macOS qualification in your ledger. Keep
 the remaining limitations and the partial status.
+
+## Compile-only check at 9103dc16d5
+
+### Coordinator
+
+The grid tree is identical at 9103dc16d5 and 31a620780c. Both drivers
+invoke `rustc --emit=metadata` for GdNames, then schedule the record
+and job tests if host tools are available. A successful exit alone
+misses these calls. The [clean-clone comparison](REPORT.md#compile-only-build)
+shows the result with and without the lead changes. Please include
+the lead branch through 16c6d333ef in the next integration. Run
+`python3 oracle/test_build.py` separately from the timed command to
+check the two compiler calls and detect hidden host tools. No group
+or shared type changes are needed.
