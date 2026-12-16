@@ -727,3 +727,23 @@ pub fn test_gc_pages_capacity_limit() -> bool:
 	if gc_pages_capacity(words: 4294967223, pages: 1)!=4294967295: return false
 	if gc_pages_capacity(words: 4294967224, pages: 1)!=0: return false
 	return gc_pages_capacity(words: 0, pages: 4294967295)==0
+
+// Probe header arithmetic in isolation. One synthetic free credit
+// distinguishes a readable header from a short slice. Do not allocate
+// using that credit, since this loan contains no physical pages.
+pub fn test_gc_pages_pool_header() -> bool:
+	var p: FixedArray[u64, 148]=fixed_new()
+	p[2]=1
+	if gc_pages_room(p: p.as_slice().take(3))!=0: return false
+	if gc_pages_room(p: p.as_slice().take(4))!=1: return false
+	p[2]=0
+	if gc_pages_room(p: p.as_slice().take(4))!=0: return false
+	if gc_pages_room(p: p.as_slice().take(75))!=0: return false
+	if gc_pages_room(p: p.as_slice().take(76))!=1: return false
+	if gc_paged_map_first_key(p: p.as_slice(), h: 0).kind!=3: return false
+	let h=gc_paged_map_new(edit p: p.as_mut_slice())
+	if gc_paged_map_first_key(p: p.as_slice(), h:).kind!=0: return false
+	p[as_u32(h)+4]=1
+	if gc_paged_map_first_key(p: p.as_slice(), h:).kind!=3: return false
+	p[as_u32(h)+4]=0
+	return gc_pages_release(edit p: p.as_mut_slice(), h:)
