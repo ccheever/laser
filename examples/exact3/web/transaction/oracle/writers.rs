@@ -129,19 +129,22 @@ fn writer_vectors(){
         &format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}"),
         &format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}after"),
         &format!("{EARLY_RECORDER_TAIL}!{EARLY_RECORDER_HEAD}"),
-        &format!("{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}")]{
+        &format!("{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}"),
+        "<p fake-k=\"n12\">","<p data-k=\"n","<p data-k=\"n1\">"]{
         println!("{}",serde_json::json!(["prefix",s,[],strip_cold_data_k(&strip_early_recorder(s)),"","",""]));
     }
     let plan=Plan::default();
     let raw=format!("const regionViews=new Map();const r=document.currentScript.parentElement;document.currentScript.remove();coldPatch=true;{LOAD_REGION_ORIG}function regionRunLink(){{}}function regionEntryChange(){{}}routeURL(routeAddress(),true),routeAddress(),x===routeAddress()");
-    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1],[1,0,0,0],[1,0,0,0]].into_iter().enumerate(){
+    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0]].into_iter().enumerate(){
         let body=match i{
             10|11=>format!("{raw}{}",verified_script().repeat(i-9)),
             5=>raw.replace("regionRunLink","x"),6=>format!("{raw}document.currentScript"),
             7=>format!("{raw}r._focus"),8|9=>format!("{raw}{}"," ".repeat(15991+i-raw.len())),
             _=>raw.clone()
         };
-        let html=format!("<head></head><p data-k=\"n42\"><script>(()=>{{{body}}})();</script>tail");
+        let html=if i==12 {format!("<script>(()=>{{{body}}})();</script>tail")}
+            else if i==13 {format!("{}<script>(()=>{{{body}}})();</script>tail","p".repeat(513))}
+            else {format!("<head></head><p data-k=\"n42\"><script>(()=>{{{body}}})();</script>tail")};
         let doc=TxDoc{url:String::new(),file:String::new(),route_name:String::new(),
             has_inline_tabs:f[1]!=0,has_reactive_each:f[2]!=0,has_cold_handlers:f[3]!=0};
         let mut files=BTreeMap::new();
@@ -150,7 +153,8 @@ fn writer_vectors(){
             None=>("", "", "", ""),
             Some(ref v)=>(v.html.as_str(),v.boot_path.as_str(),v.integrity.values().next().unwrap().as_str(),std::str::from_utf8(&files[&v.boot_path]).unwrap())
         };
-        if i>=10 {assert!(!path.is_empty());assert_eq!(boot.matches(&verified_script()).count(),i-10);}
+        if i>=10 {assert!(!path.is_empty());}
+        if i==10||i==11 {assert_eq!(boot.matches(&verified_script()).count(),i-10);}
         println!("{}",serde_json::json!(["wake",html,f,out,path,sri,boot]));
     }
     let listeners="function routeInput(raw){}navigation.addEventListener('navigate',event=>{});navigation.addEventListener('currententrychange',({navigationType})=>{});";
