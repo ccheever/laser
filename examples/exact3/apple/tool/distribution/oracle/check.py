@@ -31,7 +31,7 @@ def copy():
     (tool/"build.rs").unlink(missing_ok=True)
     if not (tree/".git").exists():
         run(["git","init","-q"],tree)
-        for file in ("contract/cli/src/root.rs","apple/tool/src/lib.rs"):
+        for file in ("contract/cli/src/root.rs","engine/carrier/src/build.rs","apple/tool/src/lib.rs"):
             (tree/file).touch()
     for stem in ("auth","delivery"):
         src = Path(f"apple/tool/src/build/{stem}.rs")
@@ -39,9 +39,8 @@ def copy():
     (tool/"examples").mkdir(exist_ok=True)
     shutil.copyfile("oracle/vectors.rs", tool/"examples/distribution_vectors.rs")
 
-from cases import literal, flag, private, archives
-
-from cases import replay
+from cases import private, archives, replay
+import fixtures, supplement
 
 def verify():
     snapshots = Path("../../../base/snapshot")
@@ -53,6 +52,32 @@ def verify():
     assert os.environ["K_PIN"] in pin
     evidence = dict(compiler_pin=os.environ["K_PIN"],compiler=pin,rust_pin=os.environ["EXACT3_PIN"],
                     rustc=run(["rustc","--version"]).strip(),host=platform.platform(),commands=commands)
+    source=join()
+    (work/"distribution.lsrk").write_text(source)
+    build=[laser,"build","distribution.lsrk","--release","--lean","--static-lib","libdistribution.a","--emit-abi","abi"]
+    log=subprocess.run(build,cwd=work,env=native,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    print(log.stdout[-1600:],flush=True)
+    log.check_returncode()
+    match=re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)",log.stdout)
+    a,n=[int(x) for x in match.groups() if x]
+    evidence["rung1"]=dict(command="laser "+" ".join(build[1:]),approved=a,residual=n-a)
+    if "build" in sys.argv:
+        print(evidence["rung1"])
+        return
+    paired=["cargo","run","--release","--locked","--offline","-q"]
+    lib=dict(os.environ,DIST_LIB=str(work),CARGO_TARGET_DIR=str(work/"paired"))
+    if "bench" in sys.argv:
+        bench=json.loads(run(paired, Path("oracle/paired"),lib))
+        exe=str(work/"paired/release/distribution-paired")
+        def rss(arm):
+            pid=os.posix_spawn(exe,[exe,arm],lib)
+            _,status,usage=os.wait4(pid,0)
+            assert status==0
+            return usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+        bench["peak_rss_bytes"]={arm:[rss(arm) for _ in range(3)] for arm in ["rust","k"]}
+        print(bench)
+        Path("benchmark.json").write_text(json.dumps(bench,indent=2)+"\n")
+        return
     copy()
     shutil.copyfile("oracle/private.rs",tool/"examples/distribution_private.rs")
     recipe=(tool/"src/build/archive_recipes.rs").read_text()
@@ -69,16 +94,15 @@ def verify():
     saved = Path("oracle/assets.json")
     if "--record" in sys.argv: saved.write_text(json.dumps(rows,separators=(',',':'))+"\n")
     assert rows and rows==json.loads(saved.read_text())
-    source=join()
-    (work/"distribution.lsrk").write_text(source)
-    build=[laser,"build","distribution.lsrk","--release","--lean","--static-lib","libdistribution.a","--emit-abi","abi"]
-    log=subprocess.run(build,cwd=work,env=native,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    print(log.stdout[-1600:],flush=True)
-    log.check_returncode()
-    match=re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)",log.stdout)
-    a,n=[int(x) for x in match.groups() if x]
-    evidence["rung1"]=dict(command="laser "+" ".join(build[1:]),approved=a,residual=n-a)
-    tests=list(replay(rows))+list(private(extra))+list(archives(extra))+list(build_cases(extra))
+    examples=tool/"examples"
+    fixtures.extract(root, examples)
+    probe=(examples/"distribution_private.rs").read_text()
+    (examples/"distribution_more.rs").write_text(probe.replace('fn main() {','fn main() { more() }\nfn ordinary() {')+Path("oracle/fixtures.rs").read_text())
+    more=json.loads(run(cargo+["distribution_more"],tree))
+    path=Path("oracle/fixtures/host.json")
+    if "--record" in sys.argv: path.write_text(json.dumps(more,ensure_ascii=False)+"\n")
+    assert more==json.loads(path.read_text())
+    tests=list(replay(rows))+list(private(extra))+list(archives(extra))+list(build_cases(extra))+list(supplement.tests(more))
     (work/"replay.lsrk").write_text(source+"".join(tests))
     report=json.loads(run([laser,"test","replay.lsrk","--json","--pilot-fuel=100000000"],env=native))
     assert report["ok"] and report["passed"]==count_tests(tests) and [x["status"] for x in report["entries"]]==["complete"]
@@ -91,12 +115,35 @@ def verify():
     a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",result.stdout+result.stderr).groups())
     count=int(run(["node",Path("oracle/wasm.js").resolve(),"distribution.wasm",str(count_tests(tests))]))
     evidence["wasm"]=dict(command="laser "+" ".join(wasm[1:]),passed=count,approved=a,residual=n-a)
-    if "bench" in sys.argv:
-        bench=json.loads(run(["cargo","run","--release","--locked","--offline","-q"],
-                             Path("oracle/paired"),dict(os.environ,DIST_LIB=str(work))))
-        print(bench)
-        Path("benchmark.json").write_text(json.dumps(bench,indent=2)+"\n")
+    evidence["rung2"].update(archives=len(extra["archives"])+len(more["archives"]),journey_assets=len(more["assets"]),
+                             configs=len(extra["build"]["configs"])+1,stage_sets=len(extra["build"]["stages"]))
+    evidence["joined"]=supplement.joined(more,work,native)
+    evidence["generated"]=json.loads(run(paired+["--","generate"],Path("oracle/paired"),lib))
+    assert all(evidence["generated"][k]==1000000 for k in ("asset_maps","hooks","cargo_streams"))
+    evidence["mutations"]=supplement.mutations(more,work,"--sweep" in sys.argv)
+    print(evidence["mutations"],flush=True)
+    def script(name):
+        command=["python3","-B",f"oracle/adapter/{name}.py"]
+        commands.append(" ".join(command))
+        subprocess.run(command,check=True)
+    script("compare")
+    script("controls")
+    def result(name):
+        return json.loads((work/(name+".json")).read_text())
+    before,after=result("control"),result("linked")
+    evidence["rung3"]=dict(claimed=False,reference_control=before[0],dependent_control=before[1],tests=after,
+                           focused=result("focused"),controls=result("controls"))
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    assert len(before)==len(after)==2
+    for i,(stock,k) in enumerate(zip(before,after)):
+        for record in [stock,k]:
+            assert record["suites"]>0 and record["passed"]>0 and record["filtered"]==0,record
+            assert record["failed"]==len(record["failures"]),record
+            assert bool(record["status"])==bool(record["failed"]),record
+        assert stock["suites"]==k["suites"] and stock["ignored"]==k["ignored"]
+        assert k["passed"]>=stock["passed"] and set(k["failures"])<=set(stock["failures"])
+        if i==0: assert k["suites"]==4
+        else: assert k["status"]==0
     print(evidence["rung2"])
 
 if __name__=="__main__":

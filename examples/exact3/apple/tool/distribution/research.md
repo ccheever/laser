@@ -110,3 +110,17 @@ Plan constructor. This group does not replace either crate in the Apple
 workspace. The two sign-in link maps use the symbols group's actual
 at_ledger_live_symbols under the lead's join. They exercise live span
 selection, without observing a linker's output from a device build.
+
+## Performance baseline
+
+For the 4 KiB plan the median arm times were 12.763 ms for Rust and
+38.349 ms for K per thousand calls. Across the nine pairs the median
+ratio was 2.91, with a range of 2.81 to 3.18. Corresponding Rust noise
+pairs ranged from 0.68 to 1.11. The shared machine and the limited
+workload make this a baseline only. The measured K path is slower.
+It hashes twice while sizing and emitting. Both outputs contain 459
+bytes in a 512-byte allocation. Fresh-process median peak RSS was
+2,310,144 bytes for Rust and 2,195,456 bytes for K. RSS includes process
+and library overhead. It does not isolate allocator high-water marks.
+There is no timing claim about filesystem staging or the integrated
+build. Shipping Rust remains unchanged.
