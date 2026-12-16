@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -76,7 +76,7 @@
         ]
       },
       {
-        "command": "laser test tests.lsrk",
+        "command": "laser test tests.lsrk --native-timeout-ms 3600000",
         "exit": 0,
         "counts": [
           "3-arm parity test tests.lsrk: 303/303 passed (Native -O3 == ASan/UBSan == Pilot)"
@@ -95,7 +95,7 @@
         ]
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -104,7 +104,7 @@
         "mutation": "1.0-delta|1.0+delta"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -113,7 +113,7 @@
         "mutation": "#2980e6|#2980e7"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -122,7 +122,7 @@
         "mutation": "23.0*k|24.0*k"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -131,7 +131,7 @@
         "mutation": "row in 0..<20|row in 0..<19"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -140,7 +140,7 @@
         "mutation": "if at<now: continue|if at>now: continue"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -149,7 +149,7 @@
         "mutation": "tier*120|tier*119"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -158,7 +158,7 @@
         "mutation": "12742000.0|12000000.0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -167,7 +167,7 @@
         "mutation": "limit=as_u32(f64_to_i32_sat(count))|limit=1"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -176,7 +176,7 @@
         "mutation": "count>9.0|count>8.0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -185,7 +185,7 @@
         "mutation": "\"location\"|\"locations\""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -194,7 +194,7 @@
         "mutation": "b\"station \"|b\"bad station \""
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -203,7 +203,7 @@
         "mutation": "if at==now: return 1.0|if at==now: return 0.0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -212,7 +212,7 @@
         "mutation": "if base_validate(src)!=as_u64(src.len): return 0|if false: return 0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -221,7 +221,7 @@
         "mutation": "if base_validate(surface)!=as_u64(surface.len): return 0|if false: return 0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -230,7 +230,7 @@
         "mutation": "lon<=180.0|lon<180.0"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -239,7 +239,7 @@
         "mutation": " or f64_round(count)!=count|"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -248,7 +248,7 @@
         "mutation": "if folded<0: limit=0|if folded<0: limit=1"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -257,7 +257,7 @@
         "mutation": "while op==4 and j>0:|while op==4 and j>1:"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -266,7 +266,7 @@
         "mutation": "if tier==1: speed=0.8|if tier==1: speed=0.75"
       },
       {
-        "command": "laser test mut.lsrk",
+        "command": "laser test mut.lsrk --native-timeout-ms 3600000",
         "exit": 1,
         "expected": "test failure",
         "counts": [
@@ -280,7 +280,12 @@
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libcaltrain_data.rlib --crate-name caltrain_data --crate-type=rlib -L . -lstatic=app --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib",
+        "command": "rustc --edition=2021 -O $WORK/portable_query/lib.rs -L dependency=$WORK/deps -o $WORK/deps/librust_original.rlib --crate-type=rlib --crate-name rust_original --extern caltrain_math_oracle=$WORK/portable/debug/libcaltrain_math_oracle.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o $WORK/early/libcaltrain_data.rlib --crate-name caltrain_data --crate-type=rlib -L . -lstatic=app --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib --extern rust_original=$WORK/deps/librust_original.rlib",
         "exit": 0,
         "counts": []
       },
@@ -341,7 +346,7 @@
         "counts": []
       },
       {
-        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o early_units --test -L . -lstatic=app --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib",
+        "command": "rustc --edition=2021 -O $WORK/early/lib.rs -L dependency=$WORK/deps -o early_units --test -L . -lstatic=app --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib --extern rust_original=$WORK/deps/librust_original.rlib",
         "exit": 0,
         "counts": []
       },
@@ -353,50 +358,51 @@
     ]
   },
   "vendor": {
-    "vendor/base/006/text.lsrk": "006",
+    "vendor/base/006/text.lsrk": "007",
     "vendor/libm/cube.lsrk": "libm",
     "vendor/libm/fused.lsrk": "libm",
     "vendor/libm/integral.lsrk": "libm",
     "vendor/libm/power.lsrk": "libm",
     "vendor/libm/remainder.lsrk": "libm",
-    "vendor/libm/trig.lsrk": "libm",
-    "vendor/seam/auth.lsrk": "seam",
-    "vendor/seam/canvas.lsrk": "seam",
-    "vendor/seam/canvas_capture.lsrk": "seam",
-    "vendor/seam/encoding.lsrk": "seam",
-    "vendor/seam/failure.lsrk": "seam",
-    "vendor/seam/fetch_template.lsrk": "seam",
-    "vendor/seam/fetch_template_native.lsrk": "seam",
-    "vendor/seam/fetches.lsrk": "seam",
-    "vendor/seam/fetches_native.lsrk": "seam",
-    "vendor/seam/grants.lsrk": "seam",
-    "vendor/seam/launch_env.lsrk": "seam",
-    "vendor/seam/lib.lsrk": "seam",
-    "vendor/seam/listen.lsrk": "seam",
-    "vendor/seam/local_network.lsrk": "seam",
-    "vendor/seam/normalized.lsrk": "seam",
-    "vendor/seam/presence.lsrk": "seam",
-    "vendor/seam/process.lsrk": "seam",
-    "vendor/seam/request.lsrk": "seam",
-    "vendor/seam/request_http.lsrk": "seam",
-    "vendor/seam/request_preload.lsrk": "seam",
-    "vendor/seam/request_socket.lsrk": "seam",
-    "vendor/seam/request_socket_native.lsrk": "seam",
-    "vendor/seam/retirement.lsrk": "seam",
-    "vendor/seam/secrets.lsrk": "seam",
-    "vendor/seam/source.lsrk": "seam",
-    "vendor/seam/store.lsrk": "seam",
-    "vendor/seam/text.lsrk": "seam",
-    "vendor/seam/types.lsrk": "seam",
-    "vendor/seam/upload.lsrk": "seam"
+    "vendor/libm/trig.lsrk": "libm"
+  },
+  "mutation_sweeps": {
+    "wire": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "8348da9c09f58dd2c5c353ab42060f49d1ebe49fd79114b90b5eaf9adcd9d780"
+    },
+    "math": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "baf3cba84fd0522124a8becad56e41b4a018d26d11456ef6b8c80538adf32bce"
+    },
+    "schedule": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "62579803c96d38ae4eeeb885e36b24061adbde071f1290c15ecdde13dc8fe2e2"
+    },
+    "widget": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "61ba88aa9903d44ac05c8b9b0b8ca6985f72dc79bdc9ce1ae2fd02a7b6a701ea"
+    },
+    "value": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "4d8921103b4abd179a4cffa125ccb20fa9adb825b0491d7ab872905f10fb9e2f"
+    },
+    "map": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "2310f60e1558d2b1aeba983f2e8f63a559db7f9b32c8a2be6dd802d431b3ad11"
+    },
+    "lib": {
+      "compiler": "91ed8193 sample, 335a4d45 recheck of every survivor",
+      "inputs": "5e595018b2f365161d5bc6eebaaf6a05f498d3f1d37f7f33c0ec37f58d089505"
+    }
   },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_checkout": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "declarations": 150,
   "lean": {
-    "approved": 455,
-    "residual": 195,
+    "approved": 456,
+    "residual": 194,
     "functions": 92
   },
   "platform_math": {
@@ -428,9 +434,10 @@
   },
   "generated": "matched 1000000 generated train boards and 18001 portable distances and 1000000 generated queries and 1112064 Unicode scalars",
   "vectors": 293,
+  "adapter_lines": 2,
   "parity_tests": 303,
   "mutations": 20,
-  "adapter_vectors": 293,
+  "adapter_vectors": 295,
   "adapter_calls": {
     "command": "./early_replay",
     "suites": [
@@ -467,27 +474,209 @@
         "ct_progress_of"
       ]
     ],
+    "invocations": {
+      "lib.rs::query": 7546,
+      "lib.rs::canvas_surfaces": 1,
+      "lib.rs::app_id": 21,
+      "lib.rs::distance_m": 71,
+      "lib.rs::train_progress": 56,
+      "lib.rs::draw_2d": 31,
+      "lib.rs::draw": 22
+    },
     "substitutions": [
+      {
+        "method": "lib.rs::distance_m",
+        "same_output": true,
+        "invocations": 71,
+        "caught": 71,
+        "branches": [
+          ""
+        ]
+      },
       {
         "method": "lib.rs::train_progress",
         "same_output": true,
-        "missing": [
-          "ct_progress_of"
+        "invocations": 54,
+        "caught": 54,
+        "branches": [
+          ""
+        ]
+      },
+      {
+        "method": "lib.rs::draw",
+        "same_output": true,
+        "invocations": 21,
+        "caught": 21,
+        "branches": [
+          ""
         ]
       },
       {
         "method": "lib.rs::app_id",
         "same_output": true,
-        "missing": [
-          "ct_metadata"
+        "invocations": 1,
+        "caught": 1,
+        "branches": [
+          ""
+        ]
+      },
+      {
+        "method": "lib.rs::canvas_surfaces",
+        "same_output": true,
+        "invocations": 1,
+        "caught": 1,
+        "branches": [
+          ""
+        ]
+      },
+      {
+        "method": "lib.rs::query",
+        "same_output": true,
+        "invocations": 111,
+        "caught": 111,
+        "branches": [
+          "board",
+          "defaultLocation",
+          "nearest",
+          "nextTrains",
+          "other",
+          "search",
+          "station",
+          "stations"
+        ]
+      },
+      {
+        "method": "lib.rs::draw_2d",
+        "same_output": true,
+        "invocations": 31,
+        "caught": 31,
+        "branches": [
+          "map",
+          "other",
+          "plot"
         ]
       }
-    ]
+    ],
+    "perturbed": {
+      "entries": 7,
+      "branches": 11,
+      "refused": 18,
+      "trials": [
+        {
+          "method": "lib.rs::app_id",
+          "branch": "",
+          "result": "constant;alter:answer",
+          "detail": "./early_suite --test-threads=1 --nocapture: a test failed"
+        },
+        {
+          "method": "lib.rs::canvas_surfaces",
+          "branch": "",
+          "result": "constant;alter:panic",
+          "detail": "./early_replay: exit 101"
+        },
+        {
+          "method": "lib.rs::distance_m",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 70 answers changed"
+        },
+        {
+          "method": "lib.rs::draw",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 21 answers changed"
+        },
+        {
+          "method": "lib.rs::draw_2d",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 30 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 110 answers changed"
+        },
+        {
+          "method": "lib.rs::train_progress",
+          "branch": "",
+          "result": "swap:answer",
+          "detail": "./early_replay: 52 answers changed"
+        },
+        {
+          "method": "lib.rs::draw_2d",
+          "branch": "map",
+          "result": "swap:answer",
+          "detail": "./early_replay: 28 answers changed"
+        },
+        {
+          "method": "lib.rs::draw_2d",
+          "branch": "other",
+          "result": "swap:answer",
+          "detail": "./early_replay: 1 answers changed"
+        },
+        {
+          "method": "lib.rs::draw_2d",
+          "branch": "plot",
+          "result": "swap:answer",
+          "detail": "./early_replay: 1 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "board",
+          "result": "swap:answer",
+          "detail": "./early_replay: 38 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "defaultLocation",
+          "result": "swap:answer",
+          "detail": "./early_replay: 1 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "nearest",
+          "result": "swap:answer",
+          "detail": "./early_replay: 21 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "nextTrains",
+          "result": "swap:answer",
+          "detail": "./early_replay: 11 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "other",
+          "result": "swap:answer",
+          "detail": "./early_replay: 1 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "search",
+          "result": "swap:answer",
+          "detail": "./early_replay: 7 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "station",
+          "result": "swap:answer",
+          "detail": "./early_replay: 15 answers changed"
+        },
+        {
+          "method": "lib.rs::query",
+          "branch": "stations",
+          "result": "swap:answer",
+          "detail": "./early_replay: 16 answers changed"
+        }
+      ]
+    }
   },
   "early_returns": [
     {
       "method": "lib.rs::distance_m",
-      "exit": 101,
+      "exit": 0,
       "matched": false
     },
     {

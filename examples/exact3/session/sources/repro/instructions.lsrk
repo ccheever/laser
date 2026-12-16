@@ -1,0 +1,5 @@
+// Host samples from macOS proc_pid_rusage are required around each read.
+@export_abi
+pub fn ses_src_instructions(before, after: u64) -> u64:
+	requires before>0 and after>=before
+	return after-before

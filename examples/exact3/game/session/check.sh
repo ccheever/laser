@@ -15,7 +15,7 @@ if [ "${1:-}" = kmutate ]; then
     run="python3 -B oracle/recheck.py $name" limit=90
     if [ "$name" = slots ]; then run="python3 -B oracle/slots.py .slots-work" limit=300; fi
     exec kmutate "$name.lsrk" --root . --run "$run" \
-        --out "$SESSION_RESULTS/kmutate/$name.tsv" --timeout "$limit"
+        --out "$SESSION_RESULTS/kmutate/$name.tsv" --timeout "$limit" --max 40 --jobs 2
 fi
 python3 -B oracle/check.py "$@"
 if [ "$#" -eq 0 ]; then

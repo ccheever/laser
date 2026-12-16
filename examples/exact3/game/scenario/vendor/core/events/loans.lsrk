@@ -11,17 +11,6 @@ pub fn gc_events_messages(count: u32) -> GcSpan:
 	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
 	return GcSpan(first: 0, count:)
 
-@export_abi
-pub fn gc_events_primary_anchor(src: Slice[u8], player: u8, view: u32) -> u32:
-	var r=gc_events_start()
-	let a=gc_events_read_anchors(src:, edit r:, slots: false)
-	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-	let count=a.primary
-	for i in 0..<count:
-		let at=4+13*i
-		if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-	return GC_EVENTS_BAD
-
 // Each visitor receives the next matching row index. GcSpan.count==0
 // means exhaustion. Names are from the game's enum declaration.
 @export_abi

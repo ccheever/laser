@@ -93,7 +93,13 @@ pub fn scale() {
         let x = pick();
         let y = pick();
         let z = pick();
-        let s = match random() % 6 {
+        let s = match random() % 7 {
+            6 => {
+                let mut key = "a".repeat(64).into_bytes();
+                if n % 2 == 1 { key[(n / 2) % 64] = b'b'; }
+                let key = String::from_utf8(key).unwrap();
+                format!("StructuredBuffer<uint> {} : register(t7, space254);\nstatic const SamplerState s = nagaSamplerHeap[{key}[1]];", "a".repeat(64))
+            }
             0 => format!("{x}\r\n{NORMAL}{y}\n{z}"),
             1 => format!(
                 "StructuredBuffer<uint> {x} : register(t{y}, space254);\nstatic const SamplerState s = nagaSamplerHeap[{x}[{z}]];"

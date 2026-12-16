@@ -1,0 +1,61 @@
+// The final synthetic step has no TOML row.
+fn at_fields_notes_step(index: u32) -> u32:
+	if index<8: return index
+	if index==8: return 15
+	if index==9: return 17
+	return 4294967295
+
+// Both rows come from one canonical serde_json observation. Missing
+// members and explicit null compare equally under Value indexing.
+fn at_fields_equal_value(raw: Slice[u8], t: Arena[AtDevicesToken], a,b: u32) -> bool:
+	let x=t.at(a)
+	let y=t.at(b)
+	if a==0 or b==0: return (a==0 or x.tag==7) and (b==0 or y.tag==7)
+	return at_devices_same(a: raw.take(x.raw_end).tail(x.raw_start), b: raw.take(y.raw_end).tail(y.raw_start))
+
+fn at_fields_pair(raw,b: Slice[u8], t: Arena[AtDevicesToken], ui,reference: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	let x=at_devices_member(b:, t:, parent: ui, key:)
+	let y=at_devices_member(b:, t:, parent: reference, key:)
+	return at_fields_equal_value(raw:, t:, a: x, b: y)
+
+// Canonical [observed, expected] pair for a single step with no
+// presentation failures or outstanding shown-press receipts.
+fn at_fields_notes_compare(raw: Slice[u8]) -> bool:
+	facets fuel
+	var storage: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	if not at_devices_allocate(n: raw.len, edit storage:): return false
+	if at_devices_parse(s: raw, edit text: storage.as_mut_slice(), edit t:, edit cursor:)!=0: return false
+	if t.len<4 or t.at(1).tag!=1: return false
+	let b=storage.as_slice()
+	let ui: u32=2
+	let reference=t.at(ui).end
+	if reference>=t.len or t.at(reference).end!=t.len: return false
+	if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b"name"): return false
+	if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b"texts"): return false
+	if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b"url"): return false
+	if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b"delivery"): return false
+	if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b"cancelled"): return false
+	if not at_fields_pair(raw:, b:, t:, ui:, reference:, key: b"objects"): return false
+	let actual=at_devices_member(b:, t:, parent: ui, key: b"accessibility")
+	let wanted=at_devices_member(b:, t:, parent: ui, key: b"expectedAccessibility")
+	if not at_fields_equal_value(raw:, t:, a: actual, b: wanted): return false
+	let refused=t.at(at_devices_member(b:, t:, parent: reference, key: b"refused")).tag==8
+	let message=t.at(at_devices_member(b:, t:, parent: ui, key: b"refusal"))
+	if message.tag!=6 or (message.lo==message.hi)==refused: return false
+	if not at_devices_has(b:, t:, parent: ui, key: b"presenterFailure", value: b""): return false
+	let checks=at_devices_member(b:, t:, parent: ui, key: b"checks")
+	let turns=at_devices_member(b:, t:, parent: ui, key: b"turns")
+	if t.at(checks).tag!=1 or t.at(checks).end!=checks+1: return false
+	if t.at(turns).tag!=1: return false
+	var i=turns+1
+	var count: u64=0
+	while i<t.at(turns).end:
+		let cause=at_devices_member(b:, t:, parent: i, key: b"cause")
+		if not at_devices_has(b:, t:, parent: cause, key: b"Event", value: b"Back"): return false
+		count+=1
+		i=t.at(i).end
+	let backs=t.at(at_devices_member(b:, t:, parent: reference, key: b"backs"))
+	return backs.tag==9 and backs.bits==count

@@ -11,6 +11,18 @@ pub fn put(v: &mut Vec<u8>, fields: &[&str]) {
     }
 }
 pub fn bar(v: &mut Vec<u8>, r: &SliceReceipt) {
+    bar_fields(v, r, &r.key.target_schema_digest, &r.key.target_impl_digest);
+}
+pub fn bar_page(v: &mut Vec<u8>, r: &SliceReceipt) {
+    let prefix = |s: &String| s.floor_char_boundary(512);
+    bar_fields(
+        v,
+        r,
+        &r.key.target_schema_digest[..prefix(&r.key.target_schema_digest)],
+        &r.key.target_impl_digest[..prefix(&r.key.target_impl_digest)],
+    );
+}
+fn bar_fields(v: &mut Vec<u8>, r: &SliceReceipt, schema: &str, implementation: &str) {
     let mask = r.passed as u8
         | (r.baked_release_driven_externally as u8) << 1
         | (r.destroy_verified as u8) << 2
@@ -20,8 +32,8 @@ pub fn bar(v: &mut Vec<u8>, r: &SliceReceipt) {
         v,
         &[
             std::str::from_utf8(&[mask]).unwrap(),
-            &r.key.target_schema_digest,
-            &r.key.target_impl_digest,
+            schema,
+            implementation,
         ],
     );
 }

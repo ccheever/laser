@@ -1,2 +1,4 @@
+vendor/web/types.lsrk
+vendor/web-host/debt.lsrk
 store.lsrk
 held.lsrk

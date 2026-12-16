@@ -128,7 +128,7 @@ fn generate(n: usize) {
     println!(
         "{}",
         serde_json::json!({"inputs":{"row":total,"coverage":total,"shared":total,"authorize":total,"revision":stats[0],"observations":stats[1],"ceiling_rows":stats[2]}, "revision_errors":stats[3],"unreadable":stats[4],"ceiling_errors":stats[5],
-        "boundary_documents":boundary_documents(),"misses":misses,"shared":shared,"authorization_errors":refused,"callbacks":callbacks})
+        "wide_lookup_bytes":wide_hit(),"window_cases":window_cases(),"boundary_documents":boundary_documents(),"misses":misses,"shared":shared,"authorization_errors":refused,"callbacks":callbacks})
     );
 }
 
@@ -319,4 +319,49 @@ fn piece_cases(n: usize) -> [usize; 6] {
         counts[3] += usize::from(expected.is_err());
     }
     counts
+}
+
+fn window_cases() -> usize {
+    let own = owners::Owners::parse(DOC).unwrap();
+    let stock = original();
+    let mut count = 0;
+    for n in [65535, 65536, 65537, 131071, 131072, 131073] {
+        for prefix in ["leaf/n/", "leaf/", "leafy/", ""] {
+            let path = format!("{prefix}{}é文", "z".repeat(n - prefix.len()));
+            assert_eq!(
+                own.row(&path).map(|o| (o.path, o.owner, o.prose)),
+                stock.row(&path).map(|o| (&*o.path, &*o.owner, o.prose))
+            );
+            let names = ["none", &*path, "leaf", &*path, "other"];
+            assert_eq!(own.coverage(names), stock.coverage(names));
+            count += 1;
+        }
+    }
+    for message in [String::new(), "x".into(), "é".repeat(131073)] {
+        let map = inputs(Err(message.clone()));
+        assert_eq!(
+            pieces::check_transition_with_changed(&PIECE.replace("1", "2"), PIECE, "", &map, &[]),
+            stock_read_error(&message)
+        );
+        count += 1;
+    }
+    count
+}
+
+// A successful match only needs the prefix. Both supported 64-bit hosts
+// supply demand-zero pages for the tail. Never format a giant miss here.
+fn wide_hit() -> usize {
+    let own = owners::Owners::parse(DOC).unwrap();
+    let stock = original();
+    let mut zeros = vec![0u8; u32::MAX as usize + 17];
+    zeros[..7].copy_from_slice(b"leaf/n/");
+    let path = std::str::from_utf8(&zeros).unwrap();
+    let expect = stock.row(path).unwrap();
+    let got = own.row(path).unwrap();
+    assert_eq!(
+        (got.path, got.owner, got.prose),
+        (&*expect.path, &*expect.owner, expect.prose)
+    );
+    assert_eq!(own.coverage([path]), stock.coverage([path]));
+    path.len()
 }

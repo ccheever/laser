@@ -1,0 +1,287 @@
+# CLI release group
+
+All seven assigned paths reach differential testing. Four source
+files still depend on Rust. The three Rust test files retain every
+original case. See [coverage.csv](coverage.csv) for their K paths and
+[evidence.json](evidence.json) for commands, pins and individual outcomes.
+
+| Highest rung | Files | Original lines |
+|---|---:|---:|
+| 0 | 0 | 0 |
+| 1 | 0 | 0 |
+| 2 | 7 | 1,773 |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
+
+The 1,429 source lines are partial. The 344 test lines are replayed.
+No source row is complete. This is the release group of exact-cli.
+
+## Reproduction
+
+Source the lane environment and run `./check.sh` here. Outside a lane
+supply the compiler, Lean checker, pins, caches, Cargo target directory
+and RUST_TREE as in PORTING.md. The comparison uses pinned Rust 1.100.1
+with Cargo offline and locked. It links a new static library, keeps
+the reference tree intact and installs runtime replacements only in
+a private workspace. The K-only run is `./check.sh k`. The timing
+run is `./check.sh bench`. The base files matched snapshot 007.
+
+## Checks
+
+* Lean approved 7,072 sites with 3,797 residuals on each of native and
+  Wasm. All 3,274 tests passed on native O3, native ASan/UBSan and
+  Pilot. The Wasm replay made 23,064 calls.
+* Nine generated comparisons used a million inputs apiece for
+  verification commands, offline updates, revision paths, build
+  options, builder stderr, push, symbols, verified catalogs and build
+  records. The verifier also checked 32,259 documents. There were
+  34 typed build records and 152 build-why comparisons.
+* Rust and K agreed on 48 iOS scenarios with 234 steps and 65 macOS
+  scenarios with 116 steps. These use controlled provider responses.
+  The Update writer matched 21 Rust results. The 104 update handler
+  comparisons and four original local requests also passed.
+* Changing K replies affected exactly 15 iOS, 20 macOS, six update
+  success, ten catalog and 24 update selection cases. Returning the
+  Rust answer after calling K suppressed every change.
+* The controls discovered 37 distinct adapter bindings. All 37 skips
+  and all 37 wrong returns caused a comparison failure or changed
+  output. Separate tests detected Rust-answer substitution for all
+  37 entries, including the five above. For each of the other 32,
+  the same altered operand or result was visible through the public
+  operation until the driver substituted its stock Rust answer.
+  These tests select one entry per process using private probe
+  binaries. See [research.md](research.md) for the boundaries.
+* All 238 targeted K mutations were refused across eight groups.
+  The harness verified the compiler, staged program and test hashes
+  before reusing their results.
+* The four new consumers refused 160 of 160 kmutate variants using
+  the fast stage. The three earlier sweeps are unchanged. All 40 iOS,
+  39 macOS and 38 update publication changes were refused. The
+  [three survivors](mutation-survivors.tsv) have equivalent behavior
+  on the documented inputs. Historical sweeps in inherited files
+  describe earlier builds. Only the checks in evidence.json are
+  claimed for this build.
+
+The combined `./check.sh` finished with exit 0. `npm run check`
+passed all four stages, including 22 budget tests and 2,475 references
+with no errors or unchecked references. The separate Cargo exits
+below are part of the stock comparison.
+
+## Integration failures
+
+Both runs passed all eight tests in scope, including the embedded
+verify test. No Cargo package depends directly on exact-cli. The
+CLI plan uses the real binary via EXACT_VERIFY_TEST_BINARY. The
+comparison checks all 200 names and statuses. It retains Cargo exit
+101 in each suite. Stock failures prevent rung 3.
+
+| Suite in both runs | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-cli | 163 | 4 | 0 |
+| exact-session-verify --test cli | 24 | 2 | 7 |
+
+`every_cli_id_is_produced_by_its_fixture` disagrees on diagnostic text.
+
+```text
+The candidate failed the compatibility check: RequiresStagedRecovery { surface: "byte_store", recovery_max_reader: 1, candidate_written: 2 }
+The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: "byte_store", recovery_max_reader: 1, candidate_written: 2 }
+```
+
+The same host admission failure occurs in three tests.
+
+* macos_check_locates_refresh_and_active_motion_alongside_engine_refusals
+* macos_reader_refuses_remote_frames_on_every_developer_host
+* macos_source_refusals_are_findings
+
+```text
+build.host-unavailable
+macOS builds require an Apple Silicon macOS host with Xcode
+setup.macos-requires-xcode
+left: Environment
+right: Findings
+```
+
+`seeded_lost_clear_replays_each_edit_and_reports_the_missing_patch`
+failed its verdict check.
+
+```text
+left: String("incomplete (hostless): 9 held, 0 false, 1 unknown")
+right: "incomplete (hostless): 8 held, 0 false, 2 unknown"
+```
+
+`seeded_notes_save_reports_the_wire_body_and_replays_the_two_inputs`
+failed in session/verify/tests/cli.rs.
+
+```text
+called `Option::unwrap()` on a `None` value
+```
+
+## Remaining work by source
+
+| Rust source | K owns | Next dependency |
+|---|---|---|
+| build_why.rs | Unix revision choice and hashing, routing, lookup state, BuildRecord JSON, display and failure | Session why, build_record::why, OS paths and a streaming executable digest |
+| ops/verify.rs | Collection and field selection, positional validation and atomic replay groups for verify and wait | Session calls and a segmented Next transfer. Rust borrows Value fields and constructs Next in the destination. |
+| ops/update.rs | Flags, anchor, provider choice, errors, age warnings and both Update and VerifiedCatalog publication | Toolchain calls and a paged result transfer for very large responses |
+| ops/release.rs | Setup, host and profile decisions, iOS and macOS workflows, signing requests, Android staging, web measurement, receipt choice, admission checks, fault and archive phases, key and location columns, symbolication and migration ordering | SDK and build services, Apple classification and stamping, macOS packaging and admission diagnostics, typed Delivery and module-schema decoders and Contract session and policy |
+
+The inherited xcli_release_step selects update actions. The group still
+uses synchronous continuation interfaces. Completing the shared
+history protocol needs handles for the services above and integration
+with the CLI owner. The four shared records now have runtime
+consumers. XcliProviderSuccess covers steps 5 through 12.
+No status or rung was raised. The file-level limits and compiler
+diagnostics are in [BLOCKERS.md](BLOCKERS.md). Large transfers beyond
+a u32 slice, non-Unix paths and live signing, notarization and remote
+updates remain unverified.
+
+## Timing and memory
+
+The initial 18 rotating triples measured the full conversion boundary.
+For 11,648 argv inputs the median was 1.181 ms in Rust and 1.429 ms
+through K. Peak RSS was 5,079,040 and 5,111,808 bytes. The paired
+interval included zero. For 1,680 claims the medians were 0.674 and
+2.883 ms, with 5,242,880 and 5,406,720 bytes peak RSS. The claim path
+regressed. These samples predate the new Apple and update writers.
+See [research.md](research.md) for the method and limitations.
+
+A second run of the same timing harness on the typed session adapter
+measured 0.645 ms for Rust and 0.875 ms for K per 1,680 claims. Peak
+RSS was 5,226,496 and 5,242,880 bytes. K was still slower. The new
+argv medians were 1.199 and 1.472 ms. See the [new samples](oracle/typed-verify-timing.json).
+The two runs were on a shared machine at different times.
+
+## Earlier failures and fixes
+
+The original joined build failed on the imported base validator.
+
+```text
+Lean certify gate failed on `position` (7 residual site(s)): base_toml_position failed certify no_alloc
+[LSR0202] unused import `base_Decimal` from module `fields` (Go/Roc hygiene rule)
+[LSR0202] unused import `base_Width` from module `fields` (Go/Roc hygiene rule)
+```
+
+Staging the certified definitions together and trimming the unused
+imports fixed both. The root driver needs the same staging if it
+encounters this error. The lane BLOCKERS.md contains the reproducer.
+
+An intermediate adapter build picked up a source edit after binding
+generation. Rebuilding both together resolved the errors.
+
+```text
+error[E0433]: cannot find XcliProviderSuccess in k
+error[E0425]: cannot find function xcli_update_success in module k
+```
+
+An isolated smoke build reported `failed to load argument file: IO
+error: flags: No such file or directory`. All helpers now use the
+same scratch directory. The focused macOS test needed XcliSignBundle
+in its import after LSR0203. A first control assumed all nonempty
+macOS text came from K. It observed 20 changes where 23 were
+expected. Cases 4, 20 and 36 have tag 8 and receive the Rust
+admission mapper's text. The check now compares the exact selected
+success rows and verifies that the other rows stay unchanged.
+A redundant full run was stopped during a duplicate macOS mutation
+sweep after its Cargo comparisons. The final run includes the new
+controls. No original fixture or host prerequisite was changed.
+
+The first focused macOS mutation run reported `the command does not
+pass on the unchanged copy` and seeded nothing. After the import fix
+it refused 37 of 40. The first iOS run refused 36 of 40. The initial
+update writer run refused 38 of 40. The study describes the follow-up
+tests and three equivalent changes.
+
+The unmodified lead join of all landed groups also failed on the
+position contract. A first retry in the same directory failed the
+`dg_reader.lsrk` byte comparison. Retrying in fresh scratch with the
+release diagnostic staging joined 194 inputs on both targets with
+9,419 approvals and 5,014 residuals each. The lead driver still needs
+that change. The group did not edit it.
+
+## Update 7 rerun history
+
+Each source change had a full check. Counts are cumulative. Each
+Lean column gives the count on one target, identical on the other.
+
+| Last source changed | K tests | Wasm calls | Lean approvals | Residual sites |
+|---|---:|---:|---:|---:|
+| Clean baseline | 3,115 | 22,009 | 6,799 | 3,777 |
+| ops/release.rs | 3,124 | 22,013 | 6,816 | 3,781 |
+| ops/update.rs | 3,132 | 22,037 | 6,954 | 3,787 |
+| ops/verify.rs | 3,238 | 22,728 | 6,992 | 3,793 |
+| build_why.rs | 3,274 | 23,064 | 7,072 | 3,797 |
+
+The results below retain earlier failed attempts.
+
+* Both mutable slice arguments needed separate edit labels.
+  The first archive test reported LSR0105, expected MutSlice[u8]
+  and found Slice[u8], and LSR0107 for places. A scratch fingerprint
+  comparison also failed after one trailing newline was lost.
+  Restoring the original byte sequence reproduced the earlier hashes.
+* The archive sweep initially refused 39 of 40. The catalog sweep
+  refused 34 of 40. The first session sweep repeated a phase without
+  advancing. I stopped it and bounded the test transcript. The next
+  session run refused 38 of 40. Additional input and exact-capacity
+  tests caught all remaining changes. See research.md.
+* One verifier comparison failed with `AssertionError: exact-session-verify`.
+  In that run stock passed 23, failed 3 and ignored 7. The adapter
+  passed 24, failed 2 and ignored 7. The extra stock failure was
+  `a_handle_answers_at_once_and_wait_takes_the_receipt`.
+
+```text
+session/verify/tests/cli.rs:134:66
+called `Option::unwrap()` on a `None` value
+```
+
+  The unmodified rerun matched on all 200 names. No fixture or check
+  was changed to remove the discrepancy. Its cause remains unknown.
+* A scratch signing control used the wrong relative parser location
+  and failed with `FileNotFoundError(2, 'No such file or directory')`.
+  Running from the original CLI layout resolved it.
+* The lead driver still fails the imported position contract. In
+  fresh scratch the release staging joined all 198 inputs on both
+  targets with 9,692 approvals and 5,034 residuals each.
+
+## Control development failures
+
+The initial 37 skip and 37 replacement trials passed the full check
+but only five exercised an original Rust return. I expanded the Rust
+substitution test to cover the other 32. The first focused build
+reported E0753 for inner documentation included inside a module.
+Loading the stock verifier by module path preserved those comments.
+An early attempt to intercept deliberately invalid replies stopped
+at the revision probe.
+
+```text
+why.rs:29:57
+called `Result::unwrap()` on an `Err` value: TryFromIntError(NegOverflow)
+error: the crate `exact_session_host` requires panic strategy `abort` which is incompatible with this crate's strategy of `unwind`
+```
+
+The binding generator also produced `error: aborting due to 32 previous
+errors` from invalid conditional expressions. A misplaced expression
+in the symbol driver produced `error: unexpected closing delimiter`.
+I fixed both generators. The final probe keeps the pinned panic
+strategy and compares a second, valid change per entry. The invalid
+return trials remain separate.
+
+Additional focused failures and changes follow.
+
+* Web publication reused a destination and failed at tests.rs:14:53
+  with `called Option::unwrap() on a None value`. The control uses
+  independent output directories.
+* Assigning the initial Android phase to 1 made no change and produced
+  `AssertionError: xcli_android_begin`. Flipping direct admission
+  changes a public outcome.
+* A setup fixture for push called push_read during initialization.
+  The original input at stock_control_push_cases.rs:74:9 failed with
+  `0 {"byte_store":{"min_reader_version":1,"written_version":1},"collections":{}}`.
+  The valid change now operates only during a public call. An oversized
+  replacement receipt failed `assertion left != right` with both sides
+  zero. A larger raw profile exhausted the input-sized word store
+  and failed `assertion failed: size > bytes.len()`. Both replacements
+  now respect the supplied capacity.
+* Starting a migration prefix in an empty store produced
+  `migrate.rs:100:107: ContractViolation`. Both arms of the control now
+  lend one byte of initial storage. Production and unmodified Rust
+  tests retain their original allocation behavior.

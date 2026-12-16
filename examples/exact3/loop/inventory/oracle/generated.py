@@ -26,11 +26,16 @@ def compare(run,base,work,stage,limit=1_000_000):
     assert cache>0
     selection=json.loads(re.search('selection=(.*)',log)[1])
     assert selection==[limit]*6
-    return dict(selection=selection,cache=cache,listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
+    ok,errors=map(int,re.search(r"links=(\d+) errors=(\d+)",log).groups())
+    assert ok>0 and errors>0 and ok+errors==limit
+    return dict(links=dict(ok=ok,errors=errors),selection=selection,cache=cache,listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
 
 def tree_cases(base,examples):
     original=(base/'loop/src/tree.rs').read_text()
     piece=lambda x,y: original[original.index(x):original.index(y,original.index(x))]
+    reference=piece('    let resolved =\n        root.join(name).canonicalize()', '\n}').replace('root.join(name).canonicalize()', 'result')
+    code=P('oracle/link_cases.rs').read_text().replace('@REFERENCE@',reference).replace('@ADAPTER@',P('oracle/adapter/link.rs').read_text())
+    (examples/'link_cases.rs').write_text(code)
     blob=piece('let end = rest.iter()', '        input\n            .bytes')
     entry=piece('let (header, name) = entry.split_once','        let link = if')
     stat=piece("let (name, tail) = listing.split_once", '        #[cfg(unix)]')

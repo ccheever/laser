@@ -1,0 +1,64 @@
+from "text.lsrk" import base_compare, base_validate
+
+fn lo_cli_valid(text: Slice[u8], span: u64) -> bool:
+	facets no_gc, fuel
+	let p=as_u32(span>>32)
+	let n=as_u32(span)
+	if p>text.len or n>text.len-p: return false
+	return base_validate(text.tail(p).take(n))==as_u64(n)
+
+fn lo_cli_compare(text: Slice[u8], x, y: u64) -> i32:
+	facets no_gc, fuel
+	return base_compare(a: text.tail(as_u32(x>>32)).take(as_u32(x)), b: text.tail(as_u32(y>>32)).take(as_u32(y)))
+
+// Each row contains a packed name and three costs. The first row for a
+// name owns its totals. The result replaces the span with that row index.
+@export_abi
+pub fn lo_cli_rank(text: Slice[u8], rows: Slice[u64], checked: bool, edit slots: Slice[u32], edit totals: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=rows.len/4
+	if rows.len%4!=0 or slots.len<n or totals.len<n*3 or dst.len<12: return 4
+	for i in 0..<slots.len:
+		slots[i]=0
+	for i in 0..<n:
+		let name=rows[i*4]
+		if not lo_cli_valid(text:, span: name): return 4
+		var hash: u32=2166136261
+		let start=as_u32(name>>32)
+		for j in 0..<as_u32(name):
+			hash=(hash^as_u32(text[start+j]))*%16777619
+		var p=hash%slots.len
+		while slots[p]!=0:
+			if lo_cli_compare(text:, x: rows[(slots[p]-1)*4], y: name)==0: break
+			p=(p+1)%slots.len
+		if slots[p]==0:
+			slots[p]=i+1
+			for k in 0..<3:
+				totals[i*3+k]=0
+		let t=(slots[p]-1)*3
+		for k in 0..<3:
+			let prev=totals[t+k]
+			let next=prev+%rows[i*4+1+k]
+			if checked and next<prev: return 5
+			totals[t+k]=next
+	var used: u32=0
+	for i in 0..<slots.len:
+		if slots[i]==0: continue
+		let id=slots[i]-1
+		let cost=totals[id*3]
+		var at: u32=0
+		while at<used:
+			let prev=dst[at*4+1]
+			if cost>prev: break
+			if cost==prev and lo_cli_compare(text:, x: rows[id*4], y: rows[as_u32(dst[at*4])*4])<0: break
+			at+=1
+		if at==3: continue
+		if used<3: used+=1
+		var end=used*4
+		while end>at*4+4:
+			end-=1
+			dst[end]=dst[end-4]
+		dst[at*4]=as_u64(id)
+		for k in 0..<3:
+			dst[at*4+1+k]=totals[id*3+k]
+	return used

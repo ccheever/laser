@@ -1,0 +1,17 @@
+// Byte ranges are relative to the session. Each call lends one contiguous
+// part of the backing storage, so an offset can exceed one ABI slice.
+pub record SesJobsRange:
+	start: u64
+	size: u64
+
+pub record SesJobsPayload:
+	ticket: u32
+	key: SesJobsRange
+	host: SesJobsRange
+	directory: SesJobsRange
+	url: SesJobsRange
+	stage: SesJobsRange
+	elapsed: u64
+	text: SesJobsRange
+	checkpoint: SesJobsRange
+	observed: u32

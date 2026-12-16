@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-answers.lsrk	11	1	selected.len%2!=0 or places.len%7!=0 or spans.len%4!=0 or offsets.len%3!=0	false	refused	6	if selected.len%2!=0 or places.len%7!=0 or spans.len%4!=0 or offsets.len%3!=0: return CL_NONE
-answers.lsrk	29	1	!=	==	refused	5	if id!=i: return CL_NONE
-answers.lsrk	31	1	<	<=	refused	1	for i in 0..<messages.len:
-answers.lsrk	53	1	id==CL_NONE	false	refused	5	if id==CL_NONE:
-answers.lsrk	75	1	or	and	refused	5	if end<start or end>pairs.len or name==CL_NONE or folded==CL_NONE: return CL_NONE
-answers.lsrk	77	1	true	false	refused	6	if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name:, key: folded, stack: i, cache: false, declared: true, pairs: pairs.take(end).tail(start))==CL_NONE: return CL_NONE
-answers.lsrk	77	1	cl_font_store_add(edit stacks:, edit faces:, generation: 1, name:, key: folded, stack: i, cache: false, declared: true, pairs: pairs.take(end).tail(start))==CL_NONE	true	refused	6	if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name:, key: folded, stack: i, cache: false, declared: true, pairs: pairs.take(end).tail(start))==CL_NONE: return CL_NONE
-answers.lsrk	81	1	==	!=	refused	6	if id==CL_NONE: return 1
+answers.lsrk	46	1	<	<=	refused	1	for i in 0..<input.len/3:
+answers.lsrk	70	1	b>=65 and b<=90	true	refused	5	if b>=65 and b<=90: b+=32
+answers.lsrk	86	1	book.len!=3 or generation==0 or ends.len%2!=0 or exact.len!=ends.len/2 or text.len%2!=0	true	refused	5	if book.len!=3 or generation==0 or ends.len%2!=0 or exact.len!=ends.len/2 or text.len%2!=0: return CL_NONE
+answers.lsrk	86	1	or	and	refused	5	if book.len!=3 or generation==0 or ends.len%2!=0 or exact.len!=ends.len/2 or text.len%2!=0: return CL_NONE
+answers.lsrk	105	1	>	>=	refused	6	if pairs[2*j]>65535 or pairs[2*j+1]>1: return CL_NONE
+answers.lsrk	111	1	not stacks.push(ClFontStack(generation:,name:,key:,cache: false,font:,count: (stop-faces)/2))	true	refused	6	if not stacks.push(ClFontStack(generation:,name:,key:,cache: false,font:,count: (stop-faces)/2)): return CL_NONE
+answers.lsrk	132	1	(id>>32)!=1	true	refused	5	if (id>>32)!=1: return CL_NONE
+answers.lsrk	137	1	cl_catalog_find(state:,edit slots:,generation:,kind: 8,name: exact[first])!=first	true	refused	5	if cl_catalog_find(state:,edit slots:,generation:,kind: 8,name: exact[first])!=first: return CL_NONE

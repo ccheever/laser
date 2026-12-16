@@ -1,0 +1,86 @@
+from "break_ops.lsrk" import GcEntity, gc_frames_break_slot
+
+// Epochs' pending presentation notifications, after hierarchy filtering.
+// Three byte indices address a leaf of 256 entity numbers. Two adjacent
+// slots share one pair so the full u32 index range fits the leaf arena.
+pub record GcBreakPair:
+	even: u32
+	odd: u32
+
+pub record GcPresentBreaks:
+	count: u32
+	tables: u32
+	pages: u32
+
+pub fn gc_breaks_empty() -> GcPresentBreaks:
+	return GcPresentBreaks(count: 0, tables: 0, pages: 0)
+
+// Only publish a complete table. An unlinked partial suffix is spare
+// space for a retry. The root is table zero, all child numbers nonzero.
+fn gc_breaks_table(edit state: GcPresentBreaks, edit links: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if state.tables>=65793: return false
+	let end=(state.tables+1)*256
+	for i in links.len..<end:
+		if not links.push(0): return false
+	state.tables+=1
+	return true
+
+fn gc_breaks_pair(edit state: GcPresentBreaks, edit links: Arena[u32], edit pairs: Arena[GcBreakPair], index: u32) -> u32:
+	facets no_gc, fuel
+	if state.tables==0 and not gc_breaks_table(edit state:, edit links:): return 4294967295
+	var table: u32=0
+	for level in 0..<2:
+		let at=table*256+((index>>(24-8*level))&255)
+		if links.at(at)==0:
+			let next=state.tables
+			if not gc_breaks_table(edit state:, edit links:): return 4294967295
+			links[at]=next
+		table=links.at(at)
+	let at=table*256+((index>>8)&255)
+	if links.at(at)==0:
+		if state.pages>=16777216: return 4294967295
+		let end=(state.pages+1)*128
+		let empty=GcBreakPair(even: 4294967295, odd: 4294967295)
+		for i in pairs.len..<end:
+			if not pairs.push(empty): return 4294967295
+		state.pages+=1
+		links[at]=state.pages
+	return (links.at(at)-1)*128+((index>>1)&127)
+
+// The first insertion determines order. Reuse an old slot only if
+// it is still live and names this entity index, even after a drain.
+pub fn gc_breaks_push(edit state: GcPresentBreaks, edit links: Arena[u32], edit pairs: Arena[GcBreakPair], edit rows: Arena[GcEntity], entity: GcEntity) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	let at=gc_breaks_pair(edit state:, edit links:, edit pairs:, index: entity.index)
+	if at==4294967295: return false
+	var pair=pairs.at(at)
+	let odd=(entity.index&1)!=0
+	var slot=pair.even
+	if odd: slot=pair.odd
+	var previous: u32=0
+	if slot<state.count: previous=rows.at(slot).index
+	let i=gc_frames_break_slot(slot:, count: state.count, previous:, index: entity.index)
+	if i<rows.len: rows[i]=entity
+	else if not rows.push(entity): return false
+	if i==state.count:
+		if odd: pair.odd=i
+		else: pair.even=i
+		pairs[at]=pair
+		state.count+=1
+	return true
+
+// A preview, failed preparation or deadline leaves the list pending.
+// A committed presentation takes the prefix. Slots stay warm and are
+// validated against the new live rows by the next push.
+pub fn gc_breaks_copy(edit state: GcPresentBreaks, edit rows: Arena[GcEntity], take: bool, edit dst: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	let n=state.count
+	if dst.len<n: return 18446744073709551615
+	for i in 0..<n:
+		let e=rows.at(i)
+		dst[i]=as_u64(e.index)|(as_u64(e.generation)<<32)
+	if take: state.count=0
+	return as_u64(n)

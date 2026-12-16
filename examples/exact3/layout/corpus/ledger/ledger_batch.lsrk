@@ -198,3 +198,20 @@ pub fn lc_ledger_rejected(tag: u32, message: Slice[u8], edit dst: Slice[u8]) -> 
 	if not lc_ledger_quote(s: message, edit dst:, edit pos: pos.as_mut_slice()): return -1
 	if not lcl_add(s: b")", edit dst:, edit pos: pos.as_mut_slice()): return -1
 	return as_i64(pos[0])
+
+// Both replay and a stored floor publish seeds in ascending order.
+// Only the prefix returned on success is visible to the comparison.
+@export_abi
+pub fn lc_ledger_members(corpus, set_id: u32, flags: Slice[u8], edit seeds: Slice[u64]) -> i64:
+	facets fuel
+	let count=lc_ranges_len(corpus)
+	if count==0 or set_id>1 or count>as_u64(flags.len): return -2
+	let first=lc_ranges_seeds(corpus:, set_id:)
+	var n: u32=0
+	for i in 0..<as_u32(count):
+		if flags[i]>1: return -2
+		if flags[i]==1:
+			if n==seeds.len: return -1
+			seeds[n]=first+as_u64(i)
+			n+=1
+	return as_i64(n)

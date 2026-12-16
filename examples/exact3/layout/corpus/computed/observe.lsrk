@@ -32,6 +32,53 @@ pub fn lc_observe_threshold(excess: i32, cross: bool) -> u32:
 		height=4160
 	return (as_u32(width)&65535)|(as_u32(height)<<16)
 
+// For larger trees, work holds the first child of each node. During the
+// walk the second output word links to the parent's output position.
+// Following this chain needs no additional stack, even for a deep path.
+fn lcm_compact_walk(children, lengths: Slice[u32], text: Slice[u8], edit work: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	let count=children.len
+	var next: u32=1
+	var at: u32=0
+	for i in 0..<count:
+		if i>=next or children[i]>count-next: return -2
+		var node=lc_node_new(id: i, element: 0)
+		if not lc_node_text(edit node:, first: at, n: lengths[i], available: text.len): return -2
+		if base_validate(text.tail(at).take(lengths[i]))!=as_u64(lengths[i]): return -5
+		at+=lengths[i]
+		work[i]=next
+		next+=children[i]
+	if at!=text.len: return -2
+	var id: u32=0
+	var parent: u32=0xffffffff
+	for i in 0..<count:
+		order[i*2]=id
+		order[i*2+1]=parent
+		if children[id]!=0:
+			parent=i
+			id=work[id]
+		else:
+			while parent!=0xffffffff:
+				let p=order[parent*2]
+				if id+1<work[p]+children[p]:
+					id+=1
+					break
+				id=p
+				parent=order[parent*2+1]
+	for i in 1..<count:
+		order[i*2+1]=order[order[i*2+1]*2]
+	return as_i64(count)
+
+// When even the input tape needs paging, lend one parent at a time.
+// The host retains typed node handles and opaque cursors between calls.
+@export_abi
+pub fn lc_observe_child(total: u64, edit cursor: Slice[u64]) -> i64:
+	if cursor.len==0 or cursor[0]>total: return -2
+	if cursor[0]==total: return -1
+	let id=cursor[0]
+	cursor[0]+=1
+	return as_i64(id)
+
 // The caller serializes the borrowed tree in breadth-first order. The
 // adjacency list, text ranges and preorder continuation belong to K.
 @export_abi
@@ -40,7 +87,7 @@ pub fn lc_observe_engine_rows(children, lengths: Slice[u32], text: Slice[u8], ed
 	let count=children.len
 	if count==0 or lengths.len!=count: return -2
 	if work.len<count or order.len/2<count: return -1
-	if count>0xffffffff/44: return -1
+	if count>64: return lcm_compact_walk(children:, lengths:, text:, edit work:, edit order:)
 	var rows: Arena[LcNode]=arena_new(count*44)
 	var edges: Arena[u32]=arena_new(count*4)
 	var next: u32=1
@@ -102,3 +149,22 @@ pub fn lc_observe_compare(label, engine, browser: Slice[u8], left, right: Slice[
 		a=e
 		b=f
 	return as_i64(n)
+
+// The two separators of a diagnostic remain K output when the borrowed
+// label or either value needs several windows.
+@export_abi
+pub fn lc_observe_separator(index: u64, row: u32, browser: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row>=72: return -2
+	if browser: return lcm_copy(s: b", browser ", edit dst:)
+	var pos: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	let _=base_append(s: b" box ", edit dst:, edit state: pos.as_mut_slice())
+	let n=base_digits(bits: index, is_signed: false, edit dst: buf.as_mut_slice())
+	let _=base_append(s: buf.as_slice().take(as_u32(n)), edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b" ", edit dst:, edit state: pos.as_mut_slice())
+	let m=lc_computed_names(index: row, edit dst: buf.as_mut_slice())
+	let _=base_append(s: buf.as_slice().take(as_u32(m)), edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: b": engine ", edit dst:, edit state: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])

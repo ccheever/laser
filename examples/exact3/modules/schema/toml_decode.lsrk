@@ -80,7 +80,7 @@ fn ms_t_walk(e: Slice[u32], w: Slice[u8], protocol: bool, predicates: u32, diagn
 					if e[7]!=0 and err[4]==0:
 						var stop: u32=0
 						if v==MS_NONE: stop=item
-						let pending=ms_t_pending(e:, root: p, stop:, missing: false, buffered: true)
+						let pending=ms_t_pending(e:, root: p, stop:, direct: 0, missing: false, collect: true)
 						if pending!=0:
 							err[0]=pending
 							err[1]=7
@@ -299,9 +299,7 @@ fn ms_t_message(s: Slice[u8], e: Slice[u32], w: Slice[u8], code: i32, err: Slice
 			if not ms_put(edit dst:, edit n:, v: b"boolean \x60true\x60"): return false
 	else if k==14:
 		if not ms_put(edit dst:, edit n:, v: b"string "): return false
-		let size=base_quote(s: w.tail(e[p+5]).take(e[p+7]), edit dst: dst.tail_mut(n))
-		if size<0: return false
-		n+=as_u32(size)
+		if not ms_debug(edit dst:, edit n:, v: w.tail(e[p+5]).take(e[p+7])): return false
 	else if k==5 or k==6:
 		if not ms_put(edit dst:, edit n:, v: b"sequence"): return false
 	else:
@@ -405,7 +403,7 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 		if tape[7]!=0 and code>=0:
 			var stop=err[0]
 			if code==0 or (protocol and not direct): stop=0
-			let overflow=ms_t_pending(e: tape.take(as_u32(result)), root: 0, stop:, missing: code==11, buffered: protocol)
+			let overflow=ms_t_pending(e: tape.take(as_u32(result)), root: 0, stop:, direct: predicates, missing: code==11, collect: protocol)
 			if overflow!=0:
 				direct=true
 				code=13

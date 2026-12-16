@@ -1,0 +1,16 @@
+pub fn ks_build_file_start() -> KsRequest:
+	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+
+// Materialize the path with the operation. A short path buffer leaves
+// the state untouched. The caller retries with the same completion.
+pub fn ks_build_file_requests(completion: u32,edit state: KsRequest,edit path: Slice[u8]) -> i64:
+	facets fuel
+	var next=ks_build_action(previous: state,completion:)
+	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+		if next.key>9: return -1
+		let n=ks_build_path(index: as_u32(next.key),edit dst: path)
+		if n<0: return n
+		next.first=0
+		next.count=as_u32(n)
+	state=next
+	return as_i64(next.count)

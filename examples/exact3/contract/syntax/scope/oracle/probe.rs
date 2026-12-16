@@ -90,6 +90,18 @@ fn main(){
         Some("corpus")=>return corpus(),Some("bench")=>return bench(),_=>{}
     }
     large_units();
+    for (first,tab) in [("/a","/b"),("/a","/b/:id"),("/a/:id","/b"),("/a","/b:")]{
+        let src=ROUTES.replace("home \"/\"",&format!("home \"{first}\"\n  tab tabx \"{tab}\""));
+        println!("{}",probe(&parse(&src).unwrap(),false));
+    }
+    for key in ["AUTO","auto","REVERT-LAYER","revert-layer","revert-layerx"] {
+        let src=format!("timeline {key}\ncomponent App\n  view\n    text \"a\" animation-timeline=\"{key}\"\n");
+        println!("{}",probe(&parse(&src).unwrap(),false));
+    }
+    for time in ["1.000000000000000000000000000000001s","1s","4.94e-324s","1e309ms"]{
+        let src=format!("component App\n  view\n    text \"a\" animation=\"{time} spin\"\n");
+        println!("{}",probe(&parse(&src).unwrap(),false));
+    }
     let s=scope();
     for kind in KINDS{
         println!("{}",kind.what());
@@ -154,6 +166,9 @@ fn large_units(){
     Arc::make_mut(&mut s.elsewhere).insert((Kind::Call,"Other".into()),Elsewhere{
         file:"large".into(),unit:top,declared:"Other".into(),declaring:vec![top,low]});
     Arc::make_mut(&mut s.foreign_shapes).insert("Other".into(),vec![(low,"low".into()),(top,"high".into())]);
+    let owners=Arc::make_mut(&mut s.foreign_shapes).get_mut("Other").unwrap();
+    owners.extend((0..2050).map(|_|(top,"newest".into())));
+    s.names.insert((Kind::Call,"unrelated".to_owned()),"x".repeat(1<<20));
     for unit in [low-1,low,low+1,top]{
         s.unit=unit;
         let mut f=parse("component App\n  view\n    text Other()\n").unwrap();

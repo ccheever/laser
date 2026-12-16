@@ -50,12 +50,12 @@ each input and records the result, including edits on error. Production
 K builds without this tree or any generated Rust code.
 
 The 9,974 calls produced 3,927 distinct projected trees. The other
-197 inputs exercise app selection, resource inference, Unicode,
+215 inputs exercise app selection, resource inference, Unicode,
 vocabulary and shape resolution, style cycles and depth, reduced
 motion, conditional looks, binds, fragment substitution, section and
 grid errors, stack splits and outcome rewriting. The deterministic
-generator starts at 0x5eeda11. The mixed corpus has 341 changed packed
-answers, including 72 diagnostics. Different cases can become identical
+generator starts at 0x5eeda11. The mixed corpus has 359 changed packed
+answers, including 90 diagnostics. Different cases can become identical
 after a projection. Test counts and vector counts measure different
 things.
 
@@ -105,9 +105,9 @@ arrays used by tests.
 The workload is the last seeded outcomes tree. Each arm clones,
 normalizes, compares and drops 100 trees, with alternating order.
 The K arm includes Rust conversion and caller storage. The median of
-seven samples was 2.252 ms for Rust and 13.898 ms for K per hundred,
-about 6.2 times as long with this adapter. Both separate processes
-reported a high water mark of 8,003,584 bytes. This includes process
+seven samples was 2.674 ms for Rust and 18.169 ms for K per hundred,
+about 6.8 times as long with this adapter. Both separate processes
+reported a high water mark of 8,073,216 bytes. This includes process
 startup and cannot resolve the difference in per-call allocations.
 K used 79,720 scratch bytes on a 13,616-byte packed input. The test
 adapter currently reserves substantial headroom and the K generation
@@ -165,7 +165,7 @@ The other 13 mutation reports used identical implementation text for
 their files and identical vectors and checks. The group run does not
 assign a review rung.
 
-## Archive audit
+## Earlier archive audit
 
 The checkout came from git archive at ade709ca63. The test process
 received empty Cargo and Laser cache directories. The K-only build
@@ -238,3 +238,60 @@ archive's complete regular-file inventory and SHA-256 digests agreed
 before and after running the checks. The host was Linux x86-64.
 The scripts use portable Bash syntax and Cargo artifact paths.
 The macOS arm64 path has not been executed in this lane.
+
+## Independent audit follow-up
+
+The independent review reproduced the original results and showed
+that the old bypass test accepted the stock Rust normalization body.
+A skipped call changed results, but stock Rust agreed with all the
+expected answers. The revised check varies the linked K answer and
+observes it through the public entry. Both stock Rust and an overlay
+that calls K and discards its result fail the new assertion.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) gives the cases and checks.
+
+The eighteen added files vary span line and column independently,
+including the repeated empty-section case. The generator also varies
+those fields. The old generator missed both changes. The new one
+exposes both in its first 64 trees. The public differential still
+projects private occurrence IDs away. The allocation boundary is
+tested using arithmetic and a short workspace, without a document
+requiring billions of words.
+
+The mutation driver now gives kmutate a fast native comparison first.
+It uses the first 200 inputs and every changed answer. Survivors
+run the complete corpus. The check binds these results to the compiler
+pin, K sources, scripts, vectors and generated loans. The raw sample
+does not distinguish build errors from comparison failures. A refusal
+count therefore does not imply that every faulty program compiled.
+Focused retests require compilation and check each matching token if
+the report omitted its column. They keep separate outcomes for a
+false predicate and a K trap. Their keys hash the complete mutated
+translation unit, test, runner and compiler pin.
+
+Two loop changes exceeded the replay subprocess deadline. The first
+kept walking a poisoned generation. A two-element source with a
+40-word scratch loan makes the second work-item allocation fail
+while one item remains. The other edit continued after an invalid
+with-style property. A later sibling was appended to a rejected
+view. The finite witnesses in progress.lsrk and progress_view.lsrk
+failed on the respective changes. No timeout counts as a successful
+test or as a mutation refusal.
+
+The focused assertions cover work-object bounds and identity, short
+emission buffers, page bindings, terminal metadata, routes and chrome,
+the vocabulary walk, inheritance and style reachability, floating
+point comparison, fragment copy semantics and list lowering. Some
+check internal allocation and sharing invariants that ordinary
+answer comparisons cannot observe. A future storage redesign should
+review those assertions together with the affected K helpers.
+
+The follow-up used a clean git archive of the base and syntax trees
+at b0172debb1 with empty Cargo and Laser build caches. Every one of
+its 1,322 file hashes was unchanged after the check. Lean approved
+3,244 of 4,543 joined sites and 1,720 of 1,974 focused sites. The
+instrumented replay reached all 100 functions and 28 diagnostic
+sites. Each of the 22 batches completed across all three arms, with
+4,158 tests per arm. Native, Wasm and the adapter matched all 4,142
+fixed trees. The million generated trees included 413,448 diagnostics
+and no mismatches. The separate K-only build and paired measurement
+used archive 395b6ed791 with the same production sources and adapter.

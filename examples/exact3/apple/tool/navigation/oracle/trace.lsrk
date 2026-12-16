@@ -1,0 +1,42 @@
+// Only the route probe borrows the router's private region. Every value
+// including the expected names dies on return. Refuse a short workspace.
+fn at_navigation_trace(src: Slice[u8], edit h: Slice[u32]) -> bool:
+	facets fuel
+	if not rtInit(edit h:): return false
+	let req=rtParse(src:,edit h:)
+	if h[5]!=0: return false
+	let table=rtTable(table: req,edit h:)
+	let steps=rtGet(a: req,key: b"steps",h:)
+	let states=rtGet(a: req,key: b"states",h:)
+	let n=rtLen(a: steps,h:)
+	if h[5]!=0 or n==0 or rtLen(a: states,h:)!=n: return false
+	let router=rtFresh(next: 0,edit h:)
+	for i in 0..<n:
+		let step=rtAt(a: steps,i:,h:)
+		let button=rtGet(a: step,key: b"press",h:)
+		let url=rtGet(a: step,key: b"open",h:)
+		let command=rtNew(kind: RT_MAP,edit h:)
+		if url!=0:
+			let op=rtPut(a: command,key: b"verb",v: rtStr(s: b"go",edit h:),edit h:)
+			let arg=rtPut(a: command,key: b"arg",v: url,edit h:)
+		else if rtIs(a: button,s: b"First",h:) or rtIs(a: button,s: b"Second",h:):
+			let roots=rtAt(a: table,i: 1,h:)
+			var which: u32=0
+			if rtIs(a: button,s: b"Second",h:): which=1
+			let row=rtRow(t: table,i: rtAt(a: roots,i: which,h:),h:)
+			let op=rtPut(a: command,key: b"verb",v: rtStr(s: b"select",edit h:),edit h:)
+			let arg=rtPut(a: command,key: b"arg",v: rtName(row:,h:),edit h:)
+		else if not (rtIs(a: button,s: b"first paint",h:) or rtIs(a: button,s: b"first inside",h:)):
+			return false
+		if rtLen(a: command,h:)!=0:
+			if rtApply(t: table,r: router,step: command,checked: false,edit h:)!=0: return false
+		if h[5]!=0: return false
+		let expected=rtAt(a: states,i:,h:)
+		let texts=rtGet(a: expected,key: b"texts",h:)
+		let top=rtLast(a: rtSelected(r: router,h:),h:)
+		if rtLen(a: texts,h:)!=1 or not rtEq(a: rtAt(a: texts,i: 0,h:), b: rtName(row: top,h:),h:): return false
+		let selected=rtGet(a: expected,key: b"selected",h:)
+		if rtIs(a: rtTab(r: router,h:),s: b"second",h:):
+			if not rtIs(a: selected,s: b"Second",h:): return false
+		else if not rtIs(a: selected,s: b"First",h:): return false
+	return true

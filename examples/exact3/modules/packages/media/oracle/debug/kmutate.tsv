@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+debug.lsrk	13	1	lo<end	false	refused	6	while lo<end:
+debug.lsrk	13	1	<	<=	refused	63	while lo<end:
+debug.lsrk	15	1	<	<=	refused	7	if x<pkg_endpoint(mid*6): end=mid
+debug.lsrk	15	1	x<pkg_endpoint(mid*6)	true	refused	3	if x<pkg_endpoint(mid*6): end=mid
+debug.lsrk	15	1	x<pkg_endpoint(mid*6)	false	refused	6	if x<pkg_endpoint(mid*6): end=mid
+debug.lsrk	16	1	x>=pkg_endpoint(mid*6+3)	true	refused	5	else if x>=pkg_endpoint(mid*6+3): lo=mid+1
+debug.lsrk	16	1	>=	>	refused	5	else if x>=pkg_endpoint(mid*6+3): lo=mid+1
+debug.lsrk	26	1	pos<s.len	false	refused	1	while pos<s.len:
+debug.lsrk	29	1	x==4294967295	false	refused	5	if x==4294967295: return 4294967294
+debug.lsrk	31	1	>=	>	SURVIVED	9	if n>=dst.len: return 4294967295
+debug.lsrk	31	1	n>=dst.len	true	refused	5	if n>=dst.len: return 4294967295
+debug.lsrk	32	1	or	and	refused	4	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	==	!=	refused	4	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	==	!=	refused	4	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	or	and	refused	6	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	or	and	refused	3	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	x==34 or x==92 or x==0 or x==9 or x==10 or x==13	false	refused	3	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	==	!=	refused	2	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	x==34 or x==92 or x==0 or x==9 or x==10 or x==13	true	refused	1	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	32	1	or	and	refused	2	if x==34 or x==92 or x==0 or x==9 or x==10 or x==13:
+debug.lsrk	33	1	dst.len-n<2	false	refused	5	if dst.len-n<2: return 4294967295
+debug.lsrk	33	1	dst.len-n<2	true	refused	6	if dst.len-n<2: return 4294967295
+debug.lsrk	33	1	<	<=	refused	3	if dst.len-n<2: return 4294967295
+debug.lsrk	36	1	x==0	false	refused	1	if x==0: c=48
+debug.lsrk	36	1	x==0	true	refused	3	if x==0: c=48
+debug.lsrk	37	1	x==9	false	refused	9	if x==9: c=116
+debug.lsrk	38	1	==	!=	refused	3	if x==10: c=110
+debug.lsrk	38	1	x==10	true	refused	1	if x==10: c=110
+debug.lsrk	39	1	==	!=	refused	3	if x==13: c=114
+debug.lsrk	42	1	pkg_escape(x)	false	refused	5	else if pkg_escape(x):
+debug.lsrk	43	1	dst.len-n<5	true	refused	3	if dst.len-n<5: return 4294967295
+debug.lsrk	43	1	<	<=	refused	4	if dst.len-n<5: return 4294967295
+debug.lsrk	47	1	true	false	refused	7	let stop=base_padded(x: as_u64(x), hex: true, upper: false, width: 0, at: n+3, edit dst:)
+debug.lsrk	48	1	<	<=	SURVIVED	12	if stop<0 or as_u32(stop)>=dst.len: return 4294967295
+debug.lsrk	48	1	stop<0 or as_u32(stop)>=dst.len	false	refused	5	if stop<0 or as_u32(stop)>=dst.len: return 4294967295
+debug.lsrk	48	1	stop<0 or as_u32(stop)>=dst.len	true	refused	3	if stop<0 or as_u32(stop)>=dst.len: return 4294967295
+debug.lsrk	54	1	width>dst.len-n	false	refused	3	if width>dst.len-n: return 4294967295
+debug.lsrk	54	1	width>dst.len-n	true	refused	1	if width>dst.len-n: return 4294967295
+debug.lsrk	54	1	>	>=	refused	4	if width>dst.len-n: return 4294967295
+debug.lsrk	55	1	<	<=	refused	0	for j in 0..<width:

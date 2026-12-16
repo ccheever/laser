@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compare/record.lsrk	4	1	<	<=	refused	2	if n<0: return n
+compare/record.lsrk	5	1	n+as_i64(data.len)>as_i64(dst.len)	false	refused	2	if n+as_i64(data.len)>as_i64(dst.len): return -1
+compare/record.lsrk	11	1	tag==0	false	refused	2	if tag==0: return dt_record_append(n:, data: b",", edit dst:)
+compare/record.lsrk	12	1	tag==1	true	refused	2	if tag==1: return dt_record_append(n:, data: b"{\"cases\":[", edit dst:)
+compare/record.lsrk	15	1	tag==4	false	refused	2	if tag==4: return dt_record_append(n:, data: b",\"replay\":", edit dst:)
+compare/record.lsrk	17	1	tag==6	true	refused	2	if tag==6: return dt_record_append(n:, data: b"],\"inputs\":", edit dst:)
+compare/record.lsrk	19	1	tag==8	false	refused	2	if tag==8: return dt_record_append(n:, data: b"],\"version\":2}\n", edit dst:)
+compare/record.lsrk	23	1	n<0	false	refused	2	if n<0: return n
+compare/record.lsrk	23	1	<	<=	SURVIVED	11	if n<0: return n
+compare/record.lsrk	25	1	!=	==	refused	2	if item!=0: start=ends[item-1]
+compare/record.lsrk	27	1	==	!=	refused	2	if size==-1: return -4
+compare/record.lsrk	27	1	size==-1	true	refused	3	if size==-1: return -4
+compare/record.lsrk	28	1	size<0	true	refused	2	if size<0: return -2
+compare/record.lsrk	42	1	ends[i]<start or ends[i]>size	true	refused	2	if ends[i]<start or ends[i]>size: return false
+compare/record.lsrk	46	1	<	<=	refused	0	for i in 0..<counts.len:
+compare/record.lsrk	47	1	false	true	refused	2	if left<2 or counts[i]>left-2: return false
+compare/record.lsrk	56	1	not	(removed)	refused	2	if not dt_record_shape(size: text.len, ends:, counts:): return -3
+compare/record.lsrk	56	1	not dt_record_shape(size: text.len, ends:, counts:)	false	refused	3	if not dt_record_shape(size: text.len, ends:, counts:): return -3
+compare/record.lsrk	81	1	==	!=	refused	2	if size==-1: return -4
+compare/record.lsrk	96	1	request>=7	false	refused	2	if request>=7: return -3
+compare/record.lsrk	96	1	>=	>	refused	2	if request>=7: return -3
+compare/record.lsrk	112	1	count==0	false	refused	2	if count==0: next=3
+compare/record.lsrk	114	1	job[4]==0	false	refused	3	if job[4]==0:
+compare/record.lsrk	115	1	==	!=	refused	2	if (request==2 or request==6) and item!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+compare/record.lsrk	115	1	or	and	refused	2	if (request==2 or request==6) and item!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+compare/record.lsrk	115	1	==	!=	refused	2	if (request==2 or request==6) and item!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+compare/record.lsrk	115	1	(request==2 or request==6) and item!=0	true	refused	2	if (request==2 or request==6) and item!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+compare/record.lsrk	115	1	(request==2 or request==6) and item!=0	false	refused	2	if (request==2 or request==6) and item!=0: n=dt_record_mark(n:, tag: 0, edit dst:)
+compare/record.lsrk	116	1	request==3	false	refused	2	if request==3: n=dt_record_mark(n:, tag: 3, edit dst:)
+compare/record.lsrk	117	1	==	!=	refused	2	if request==4: n=dt_record_mark(n:, tag: 4, edit dst:)
+compare/record.lsrk	119	1	not	(removed)	refused	2	if not more:
+compare/record.lsrk	119	1	not more	false	refused	3	if not more:
+compare/record.lsrk	120	1	request==2	true	refused	2	if request==2:
+compare/record.lsrk	120	1	==	!=	refused	2	if request==2:
+compare/record.lsrk	122	1	==	!=	refused	2	if item==count: next=3
+compare/record.lsrk	132	1	next==6 and item==programs	false	refused	2	if next==6 and item==programs:
+compare/record.lsrk	136	1	not	(removed)	refused	3	if request==0 or (request==4 and not more):
+compare/record.lsrk	138	1	>=	>	refused	2	if row>=scripts or row>=prepared or row>=observed:
+compare/record.lsrk	141	1	n<0	false	refused	2	if n<0: return n
+compare/record.lsrk	141	1	<	<=	SURVIVED	10	if n<0: return n

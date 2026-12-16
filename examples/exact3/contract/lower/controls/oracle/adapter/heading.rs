@@ -1,7 +1,7 @@
 use contract_syntax::{Expr, Span};
 use exact_kernel_style::{StyleId, PropId};
 use crate::controls_wire::Packet;
-let mut p=Packet::new(tag,0,"",attrs,Span::default());
+let mut p=Packet::project(27,tag,0,"",attrs,Span::default());
 let tape=p.call(27)?;
 let level=attrs.iter().find(|a|a.name=="aria-level").map(|a|&a.value);
 let font=attrs.iter().rev().find(|a|a.name=="font").map(|a|&a.value);

@@ -4,3 +4,20 @@ span.lsrk	33	>	>=	For equal columns recomputing the same offset leaves end equal
 replacements.lsrk	41	<	<=	Equality already returned true in the first short-circuit operand.
 css_tokens.lsrk	138	>=	>	In skip only, the final two bytes of a comment are consumed through EOF even if its terminator goes unrecognized. The returned offset is the same.
 css.lsrk	121	after<s.len and s[after]==44	false	For a resolved name the extra trivia and delimiter tokenize entirely inside the suppressed fallback. They contain no open block, read, or charge.
+order.lsrk	73	or	and	A declaration already emitted or ready has no edge to any still pending declaration. The subsequent depends check is always false for both skipped states.
+css_tokens.lsrk	90	<	<=	After a successful scalar encoding the byte cursor is strictly positive. The empty input never enters the loop.
+location.lsrk	22	<	<=	Only an identifier with exactly the spelling -- could distinguish these. The grammar requires an ASCII letter after the double dash before emitting that identifier.
+location.lsrk	53	false	true	A u32 widened to u64 never sets the sign bit. Signed and unsigned decimal rendering agree over that entire domain.
+wire.lsrk	25	or	and	This private helper is reached only for a complete offset and length pair. Each caller checks its header, stride and count first. Both predecessor tests are false on every call.
+wire.lsrk	30	<	<=	base_quote emits at least two quote bytes on every success. All errors are strictly negative.
+suggest.lsrk	98	start==CLI_SUGGEST_SHORT	false	A search from the missing-prefix sentinel has no match. Both delimiter searches return msg.len and the following sep==last check returns zero.
+suggest.lsrk	180	<	<=	The extra iteration at the end searches an empty suffix and breaks at begin==end before writing any bytes.
+report.lsrk	132	>=	>	After UTF-8 validation no byte can be 192 (overlong leading byte).
+report.lsrk	143	or	and	The bytes before the first difference are identical. That prefix is either complete in both strings or incomplete in both.
+report.lsrk	160	false	true	The line count is a zero-extended u32. Its u64 sign bit is always zero.
+report.lsrk	161	<	<=	base_digits returns -1 or at least one decimal digit even for zero.
+sibling.lsrk	20	<	<=	Assigning the identical end offset on equality preserves the token.
+sibling.lsrk	34	kind==0	false	Every prefix branch returns kind and the fallback returns zero. With kind zero the span is unspecified scratch and is never read.
+editor.lsrk	47	false	true	An unbounded local arena gets one splice per declaration or literal at most. Nine input words per row bound the count below u32 exhaustion, so no representable input exhausts its slot indices.
+editor.lsrk	70	<	<=	Reads contain validated custom identifiers beginning with two hyphens. Successful CSS decoding always writes at least two bytes.
+editor.lsrk	390	false	true	Stage 7 consults only changes. It ignores all boolean parameters.

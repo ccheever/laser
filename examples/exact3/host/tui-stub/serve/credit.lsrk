@@ -1,0 +1,41 @@
+from "budget_guard.lsrk" import TuiBudgetGuardRow
+from "latest_binary_slot.lsrk" import TuiLatestBinarySlotRow
+
+// Commands 1 load, 2 compare and exchange, 3 release. Terminal results
+// 4 refused, 5 accepted, 6 notify or deliver. Words 0 and 1 retain the
+// length and presence of a queued payload, even a zero-length payload.
+// Words 2 and 3 supply the atomic operands. Only publish after success.
+@export_abi
+pub fn tui_serve_credit(op,last: u32,ok: bool,observed,amount,limit: u64,edit state: Slice[u64]) -> u32:
+	if state.len!=4 or op>4 or last>3 or state[1]>1: return 0xffffffff
+	let guard=TuiBudgetGuardRow(owner: 0,token: 0,counter: 0,bytes: amount,released: 0)
+	let slot=TuiLatestBinarySlotRow(owner: 0,token: 0,data: 0,notified: as_u32(state[1]),budget: 0,limit:,length: state[0])
+	var old=slot.length
+	var size: u64=0
+	if op==0: old=0
+	if op==0 or op==2: size=amount
+	if last==0:
+		if size>old: return 1
+		if old>size:
+			state[2]=old-size
+			return 3
+	if last==1 or (last==2 and not ok):
+		// The failed CAS supplies the next observation. Never publish
+		// a speculative charge or a notification on this path.
+		if size<=old: return 0xffffffff
+		let extra=size-old
+		if extra>slot.limit or observed>slot.limit-extra: return 4
+		state[2]=observed
+		state[3]=observed+extra
+		return 2
+	if op==0:
+		state[0]=guard.bytes
+		return 5
+	state[0]=size
+	state[1]=0
+	if op==2:
+		state[1]=1
+		if slot.notified==0: return 6
+		return 5
+	if op==3 and slot.notified==1: return 6
+	return 5

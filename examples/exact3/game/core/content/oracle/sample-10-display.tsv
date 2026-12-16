@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+display.lsrk	7	1	true	false	refused	4	return true
+display.lsrk	34	1	a[n]<b[n]	true	refused	6	if a[n]<b[n]: return 0
+display.lsrk	34	1	a[n]<b[n]	false	refused	5	if a[n]<b[n]: return 0
+display.lsrk	49	1	>	>=	refused	5	if pos>dst.len or text.len>dst.len-pos: return GC_CONTENT_NONE
+display.lsrk	49	1	pos>dst.len or text.len>dst.len-pos	false	refused	5	if pos>dst.len or text.len>dst.len-pos: return GC_CONTENT_NONE
+display.lsrk	57	1	true	false	refused	5	while true:
+display.lsrk	62	1	==	!=	refused	6	if n==0: break
+display.lsrk	129	1	==	!=	refused	5	let up=right==0 or (right==1 and even)
+display.lsrk	129	1	==	!=	refused	5	let up=right==0 or (right==1 and even)
+display.lsrk	133	1	up and (not down or gc_content_big_compare(a: rem.as_slice(), b: trial.as_slice())!=0)	true	refused	6	if up and (not down or gc_content_big_compare(a: rem.as_slice(), b: trial.as_slice())!=0):
+display.lsrk	135	1	==	!=	refused	41	if n==0:
+display.lsrk	142	1	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	false	refused	31	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE

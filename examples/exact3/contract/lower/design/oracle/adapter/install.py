@@ -63,6 +63,27 @@ def install(lower,work):
                     .into_iter().map(|(_,name)|name).collect(),
 """+original[b:]
     original=original.replace('use super::role_named;', '')
+    a=original.index('fn has_class_family(')
+    a=original.rindex('///',0,a)
+    b=original.index('/// Whether lowering',a)
+    original=original[:a]+original[b:]
+    a=original.index('                    let within = match a.iter().any')
+    b=original.index("                    // An element's own rows",a)
+    original=original[:a]+'''                    let (snapshot,extend)=design_fonts(file,a,!children.is_empty(),declared);
+                    let within=if extend {
+                        let mut frames=within.as_deref().cloned().unwrap_or_default();
+                        frames.push(snapshot.as_ref().unwrap().clone());
+                        Some(std::sync::Arc::new(frames))
+                    } else {within};
+'''+original[b:]
+    original=original.replace('                    let mut fonts = None;', '')
+    for _ in range(2):
+        a=original.index('                        let fonts = match super::rows::font_row')
+        b=original.index('                        };',a)+len('                        };')
+        original=original[:a]+'''                        let Some(fonts)=design_row_font(&r.name,&snapshot) else {continue;};'''+original[b:]
+    with (src/'theme/rows.rs').open('a') as f:
+        f.write((here/'row_loan.inc').read_text()+(here/'declared.inc').read_text())
+    original+=(here/'scan_fonts.inc').read_text()
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')
     (src/'theme/design_doc.rs').write_text((here.parent/'document.rs').read_text()+(here/'document.inc').read_text())

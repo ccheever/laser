@@ -11,6 +11,7 @@ fi
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 python3 -B ../../base/refresh.py vendor/base
+python3 -B ../../base/refresh.py ../vendor/base/006
 case "${1:-check}" in
     replay|check|refresh|projection|project-bench)
         PYTHONPATH="$PWD/oracle" CARGO_PROFILE_DEV_DEBUG=0 python3 -B row/check.py "$@"

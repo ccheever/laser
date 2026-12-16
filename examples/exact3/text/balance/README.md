@@ -42,7 +42,7 @@ updates [evidence.json](evidence.json). It records executable hashes and
 the actual Rust toolchain. The declared pins come from EXACT3_PIN and K_PIN
 (with LASER_PIN as a fallback). The stock and integration workspaces are separate. The
 latter substitutes the [adapter](oracle/adapter/lib.rs) and appends the
-original test module. The adapter has 163 Rust lines. Another 682 lines
+original test module. The adapter has 163 Rust lines. Another 748 lines
 of Rust handle recording, comparisons, allocation measurement and the
 supplemental integration tests. All harness code is excluded from coverage.
 
@@ -65,3 +65,40 @@ Balance::try_new exposes this limit. The original infallible API asserts
 on such requests. Skipped searches with a count above u32 use balance_wide,
 which validates and copies u64 endpoints without allocating score rows.
 Supply updated remaining and spent after callback charges. Table measurements use row-major square storage.
+
+### Checking the public answers
+
+The probe after integration uses the same adapter source and a separate
+copy of the bindings. It changes successful responses after K returns
+and checks the exact effect on the public result. It then builds a
+control per K-backed path that keeps the calls and substitutes the
+stock answer. Each control must fail its own comparison. These builds
+are separate from the unmodified integration suites.
+
+### Repeating the mutation checks
+
+The default check verifies oracle/sweep.json against the compiler pin
+and SHA-256 hashes of the inputs, and checks the list of equivalent
+edits. It replays the unchanged reference vectors on every run. To
+refresh after changing the K or its vectors, run these commands in
+the crate directory with the same environment and the already prepared
+scratch workspace. Keep output outside the source tree.
+
+```bash
+source oracle/env.sh balance
+mkdir -p "$d/samples"
+for file in layout search; do
+    stem=${file##*/}
+    kmutate "$PWD/$file.lsrk" --root "$PWD" --max 40 --jobs 2 \
+      --fast 'bash oracle/probe.sh vectors' --run 'bash oracle/probe.sh' \
+      --out "$d/samples/$stem.tsv" > "$d/samples/$stem.log" 2>&1
+done
+(cd "$d" && python3 "$src/oracle/mutate.py" > retained.log)
+python3 oracle/sweep.py --record "$d/samples" "$d/retained.log"
+```
+
+Use a fresh shell for check.sh. Limit the loop to affected modules
+when other samples are current. Inspect every survivor before recording.
+The receipt writer verifies that each one has an explanation in
+mutation-survivors.tsv. A change to shared inputs invalidates the
+samples that depend on them.

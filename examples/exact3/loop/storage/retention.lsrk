@@ -60,6 +60,17 @@ fn lo_storage_entry(edit s: Slice[u64], b: Slice[u8]) -> u32:
 		if name.len>4 and name.eq_at(name.len-4,b".log"):
 			return lo_storage_item(edit s:, op: 6, flag: 123, handle: 0, at: p, count: name.len)
 		s[23]=1
+	if s[50]!=0:
+		if s[20]==0:
+			s[21]=0
+			s[22]=0
+			return lo_storage_buffer(edit s:, b:, op: 7, flag: 122, handle: 0, start: 0)
+		if s[24]+4>as_u64(s.len):
+			let grow=lo_storage_request(edit s:, op: 1, flag: 131, handle: 0)
+			s[5]=s[24]+4
+			s[11]=3
+			return grow
+		return lo_storage_buffer(edit s:, b:, op: 7, flag: 127, handle: 0, start: s[22])
 	if s[20]==1:
 		s[25]=64+8*4
 		return lo_storage_old(edit s:)
@@ -69,8 +80,9 @@ fn lo_storage_entry(edit s: Slice[u64], b: Slice[u8]) -> u32:
 fn lo_storage_retention(edit s: Slice[u64], b, input: Slice[u8], r: Slice[u64]) -> u32:
 	let stage=s[4]
 	if stage==0:
-		if input.len<8 or input.read_u64_le(0)>1: return lo_storage_finish(edit s:, error: 100)
-		s[20]=input.read_u64_le(0)
+		if input.len<8 or input.read_u64_le(0)>3: return lo_storage_finish(edit s:, error: 100)
+		s[20]=input.read_u64_le(0)&1
+		s[50]=input.read_u64_le(0)>>1
 		s[24]=64
 		if s[20]==1: return lo_storage_buffer(edit s:, b:, op: 7, flag: 127, handle: 0, start: 0)
 		if input.len>8 and input[input.len-1]!=0: return lo_storage_finish(edit s:, error: 100)
@@ -80,7 +92,10 @@ fn lo_storage_retention(edit s: Slice[u64], b, input: Slice[u8], r: Slice[u64]) 
 	if r[2]!=0: return lo_storage_finish(edit s:, error: stage)
 	if stage==120: return lo_storage_request(edit s:, op: 6, flag: 121, handle: 0)
 	if stage==121: return lo_storage_buffer(edit s:, b:, op: 7, flag: 122, handle: 0, start: 0)
-	if stage==122 or stage==127: s[22]=r[5]
+	if stage==131 and s[5]>as_u64(s.len): return lo_storage_finish(edit s:, error: 101)
+	if stage==122 or stage==127:
+		if r[5]==0: s[50]=0
+		s[22]+=r[5]
 	if stage==123:
 		let name=b.tail(as_u32(s[7])).take(as_u32(s[8]))
 		if r[1]!=0 and not lo_storage_contains(input:, start: 8, end: input.len, name:):

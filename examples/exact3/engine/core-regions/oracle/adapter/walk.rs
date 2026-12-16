@@ -23,7 +23,9 @@
                 }
                 3=>{
                     if spill.is_empty(){spill.extend_from_slice(&inline);}
-                    spill.resize(crate::extent(spill.len(),2,0)? as usize,0);
+                    let capacity=spill.len().saturating_mul(2).min(u32::MAX as usize);
+                    if capacity==spill.len(){return Err(Trap::ValueTooLarge{pc:0})}
+                    spill.resize(capacity,0);
                     continue
                 }
                 _=>unreachable!()

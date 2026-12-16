@@ -1,0 +1,40 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/grid.lsrk --release --lean --json --static-lib $WORK/libgrid.a",
+    "$LASER build $WORK/grid.lsrk --release --lean --json --target=wasm32 -o $WORK/grid.wasm"
+  ],
+  "rung3": null,
+  "base": {
+    "snapshot": "007",
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
+  "build_targets": {
+    "sha256": "6fc52a40ae77e2c8fe95f32200ae9f4d0b55bb840aa688789efd16e92c85cb6d",
+    "owners": [
+      "GdNames",
+      "GdTrackSession",
+      "GdPlacementCells",
+      "GdSizing",
+      "GdWaterfall",
+      "GdHolds",
+      "GdBaselineMap"
+    ],
+    "native": {
+      "approved": 4122,
+      "residual": 2205,
+      "bytes": 138344
+    },
+    "wasm32": {
+      "approved": 4122,
+      "residual": 2205,
+      "bytes": 122435
+    }
+  }
+}
