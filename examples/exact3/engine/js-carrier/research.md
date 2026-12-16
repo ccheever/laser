@@ -87,3 +87,41 @@ Both libraries record a single thread, join, ask and answer with two drops.
 [observed] An additional near-carry vector brought the clock set to
 253 after a mutation survived. The current raw samples in oracle/bench.txt
 run 253,000 calls per leg. The last line measures only the paired executable.
+
+## Mutation findings
+
+[observed] The initial deadline sweep missed a near-carry when the
+seconds differed by two. With a limit of two seconds and elapsed
+0.999999999 seconds the credit must still be five milliseconds.
+The initial message probe used too little destination space, which
+allowed removal of the UTF-8 guard to survive. The updated invalid
+input now fits in the loan if that guard is removed. Another survivor
+selected the wire sandbox budget. A 1,025-byte source tests the
+difference between the default and sandbox text limits.
+
+[observed] The stand-alone [sweep results](oracle/mutations/) preserve
+the sampled edits. [Equivalent edits](mutation-survivors.tsv) explain
+where the result cannot change. The sampler treats compiler refusals as
+rejections. The 36 explicit mutations in check.sh must instead build
+and fail at run time. Neither check is exhaustive.
+
+## Friction and limits
+
+[observed] A field holding a callback is rejected with
+"expected one typed field per line". Requests carry control back to
+the Rust driver for callbacks and panic handling. The wire graph needs
+private results, so the build selects complete declarations from the
+vendored files. Each native job still crosses the ABI repeatedly.
+Frame packing copies data, indices in each loan are u32 and native
+driver allocation failures have no independent refusal protocol.
+The benchmark covers only the clock computation. No integrated latency
+or memory parity follows. There was no independent review in this lane.
+
+[observed] The final samples refused 192 of 200 edits. Four equivalents
+come from immediate wire round trips, two from deadline equality and
+two from rendering a subsecond number and guarding an output loan.
+The [inventory](oracle/mutations/index.json) records the compiler,
+commands and source-plus-check hashes. The comparison uses the stock
+Rust toolchain at the pin. The K test build and native probes are
+debug-instrumented where counts require it. The original release-only
+counter omission is not independently tested.
