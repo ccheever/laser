@@ -822,3 +822,17 @@ existing presentation value.
 
 In jni/gestures.rs use the returned ID after publication. Keep the
 command closure with the provider and leave the property order to K.
+
+## Gesture commit payloads
+
+### Motion
+
+Import `shared/commits_api.lsrk`. In gestures.rs replace pending_commits
+with `ah_commit_keep`, `ah_commit_view` and `ah_commit_retire`. Keep the
+returned ID in the mixed event queue. A view is invalidated by
+compaction or growth.
+
+### JNI
+
+For jni/gestures.rs project the payload returned by the motion drain. Do
+not retain references into a bank across callbacks.

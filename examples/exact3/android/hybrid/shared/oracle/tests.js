@@ -131,4 +131,23 @@ if (instance.laser_ah_invoker_detach !== undefined) {
   assert.equal(instance.laser_ah_invoker_defer(slot+8,slot+16,33,1,slot),0);
   assert.equal(view.getBigUint64(slot,true),2n);
 }
+if (instance.laser_ah_commit_keep !== undefined) {
+  const view = new DataView(instance.memory.buffer);
+  // Empty storage requests ten words. A missing key output refuses even
+  // when there would otherwise be space for a commit.
+  for (const [at,n] of [[8,2],[16,0],[24,0],[32,6],[40,0],[48,1]]) {
+    view.setUint32(slot+at,slot+at*16,true);
+    view.setUint32(slot+at+4,n,true);
+  }
+  const keep = () => {
+    assert.equal(instance.laser_ah_commit_keep(slot+8,slot+16,slot+24,
+      1n,0,slot+32,slot+40,slot+48,slot),0);
+    return view.getBigUint64(slot,true);
+  };
+  assert.equal(keep(),0xa00000000n);
+  assert.equal(instance.laser_ah_commit_retire(slot+8,slot+16,slot+24,1n,slot),0);
+  assert.equal(bytes[slot],0);
+  view.setUint32(slot+52,0,true);
+  assert.equal(keep(),0xffffffffffffffffn);
+}
 console.log(count);

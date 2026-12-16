@@ -1423,3 +1423,18 @@ bypasses of `ah_registration_start`, `ah_registration_reply`,
 `ah_registration_value`. All 2 K tests passed on three arms and wasm32.
 A million native comparisons covered 187,632 registrations, 1,499,796
 property seeds and 62,457 named registrations.
+
+## Isolated trial for commits — Gesture commit payloads
+
+K keeps all nine variants, raw float bits and reorder strings. The
+adapter converts provider values and retains no map of payloads. The
+original motion tests passed 49 with one ignored and reproduced 125
+vectors. The first sweep exposed missing assertions for malformed
+headers, truncated banks and counter limits. Added tests also exercise
+empty wasm32 loans.
+
+The motion adapter passed 47 tests with one ignored. It rejected
+bypasses of `ah_commit_keep`, `ah_commit_view`, `ah_commit_retire`. All
+5 K tests passed on three arms and wasm32. A million native comparisons
+covered 500,009 starts, 499,991 retirements, 55,334 reorders and 416
+growth requests.

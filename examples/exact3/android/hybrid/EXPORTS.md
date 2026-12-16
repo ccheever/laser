@@ -478,3 +478,21 @@ operations are `ah_binding_create`, `ah_binding_find`,
 property slot, operation and returned ID. Query the seed value only when
 requested. A zero result stops registration. Operation 9 publishes the
 handle.
+
+## Gesture commit payloads
+
+[shared/commits.lsrk](shared/commits.lsrk) defines `AhCommitBatch(count:
+u32, used: u32)`, `AhCommitSpan(first: u32, after: u32, offset: u32,
+found: bool)`. Its operations are `ah_commits_create`,
+`ah_commits_find`, `ah_commits_size`, `ah_commits_push`,
+`ah_commits_drop`.
+
+[shared/commits_api.lsrk](shared/commits_api.lsrk) exposes
+`ah_commit_size`, `ah_commit_keep`, `ah_commit_view`,
+`ah_commit_retire`. Use the original MotionGestureCommit declaration
+from `motion/vendor/motion/types.lsrk` via
+`shared/oracle/motiontype.py`. A commit uses ten u64 words for the ID,
+node, variant, six payload words and byte length. Reorder uses four
+lengths and a presence bit to distinguish an absent key from an empty
+string. A nonzero size packs required words above required bytes. All
+ones indicates refusal. Retire only after copying the indicated range.

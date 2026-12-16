@@ -60,6 +60,11 @@ def joined(work, landed):
         import runpy
         provider = runpy.run_path(str(ROOT / "shared/oracle/deadline.py"))
         code.append(provider["declaration"](ROOT))
+    for kind in ("commits","haptics"):
+        if ROOT / f"shared/{kind}_api.lsrk" in paths:
+            import runpy
+            provider = runpy.run_path(str(ROOT / "shared/oracle/motiontype.py"))
+            code.append(provider["declaration"](ROOT,kind))
     seen = set()
     imports = {}
     local = {p.name for p in paths if p.name != "types.lsrk"}

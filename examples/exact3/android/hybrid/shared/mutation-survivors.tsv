@@ -93,3 +93,10 @@ shared/binding.lsrk	22	<	<=	The entry rejects slots above four. Both calls to th
 shared/binding.lsrk	22	4	5	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
 shared/binding.lsrk	28	4	5	The entry rejects slots above four. Both calls to the private advance function also check for a slot below four.
 shared/binding_api.lsrk	4	4	3	Both registration operations require all four words before constructing the saved record.
+shared/commits.lsrk	34	>	>=	A descriptor occupies ten words. Consecutive possible sizes on this boundary are 4294967290 and 4294967300. Each changed comparison gives the same answer for those and every other multiple of ten. The separate byte count has exact boundary tests.
+shared/commits.lsrk	34	0xffffffff	0x100000000	A descriptor occupies ten words. Consecutive possible sizes on this boundary are 4294967290 and 4294967300. Each changed comparison gives the same answer for those and every other multiple of ten. The separate byte count has exact boundary tests.
+shared/commits.lsrk	34	0xffffffff	0xfffffffe	A descriptor occupies ten words. Consecutive possible sizes on this boundary are 4294967290 and 4294967300. Each changed comparison gives the same answer for those and every other multiple of ten. The separate byte count has exact boundary tests.
+shared/commits.lsrk	38	6	5	The caller requires exactly six payload words before invoking this private validator. Relaxing its lower bound adds no public input.
+shared/commits_api.lsrk	25	>	>=	Equality of count and descriptor word length means either an empty bank or fewer than ten words per entry. The lookup already yields no result in both cases. A failed retirement leaves the input unchanged.
+shared/commits_api.lsrk	29	8	9	The ninth copy would read the stored byte length into dst[8]. The immediately following range store overwrites that word before it can be observed.
+shared/commits_api.lsrk	37	>	>=	Equality of count and descriptor word length means either an empty bank or fewer than ten words per entry. The lookup already yields no result in both cases. A failed retirement leaves the input unchanged.
