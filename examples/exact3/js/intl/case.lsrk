@@ -1,14 +1,20 @@
 // Postcard CodePointTrie<u16> and VarZeroVec of case exceptions.
+// With validate, refuse what ICU's deserializer refuses: the header's
+// u16 varints past three bytes, a trie type other than 0 or 1, a null
+// value above u16, odd index or data spans, an uncased data value with
+// reserved delta bits, a fast index past the data, and an exception
+// table whose offsets or UTF-8 rows are malformed. A zero count ends
+// the table: zerovec ignores any bytes after it.
 fn intl_case_table(data: Slice[u8], validate: bool, edit table: IntlCase) -> bool:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
 	table.high=as_u32(intl_var(src: data, edit c:, narrow: true))
-	let shifted=intl_var(src: data, edit c:, narrow: true)
-	let null_index=intl_var(src: data, edit c:, narrow: true)
+	let shifted=intl_var16(src: data, edit c:)
+	let null_index=intl_var16(src: data, edit c:)
 	let null_data=intl_var(src: data, edit c:, narrow: true)
 	let null_value=intl_var(src: data, edit c:, narrow: true)
-	let kind=intl_byte(src: data, edit c:)
-	if shifted>65535 or null_index>65535 or kind>1 or null_value>65535: return false
+	let kind=intl_var(src: data, edit c:, narrow: true)
+	if kind>1 or null_value>65535: return false
 	table.fast=4096
 	if kind==0: table.fast=65536
 	table.index=intl_span(src: data, edit c:, text: false)
@@ -22,6 +28,9 @@ fn intl_case_table(data: Slice[u8], validate: bool, edit table: IntlCase) -> boo
 	let bytes=table.values_end-table.values
 	if bytes<4 or bytes%2!=0 or table.index_end-table.index<fast*2: return false
 	if not validate: return true
+	for i in 0..<bytes/2:
+		let v=data.read_u16_le(table.values+i*2)
+		if (v&11)==0 and v>=128: return false
 	for i in 0..<fast:
 		if as_u32(data.read_u16_le(table.index+i*2))+63>=bytes/2: return false
 	let ex=data.tail(table.exceptions).take(c.at-table.exceptions)
