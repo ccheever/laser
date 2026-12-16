@@ -620,3 +620,77 @@ negative trace were rejected in scratch/fresh/log-audit. The
 published layouts and signatures stayed stable through this update.
 The separate 152-source ledger check passed. A current combined
 evidence.json is still missing, as described above.
+
+## Integration review at 03cc742837 on compiler 3214567e
+
+The published groups still cover all 93 paths once. All 16 groups
+have 1,310 to 5,479 lines, with dependencies before consumers.
+Keep every path and K record layout unchanged. The inspection
+fixture import is fixed at 262fe62bc4. No group edits are needed
+for that failure.
+
+### tree
+
+Keep the tuple mapping in tree/schema.lsrk. The reader now uses
+optional type 180 rows for ResourceDecl.identity and RouteDecl.parent.
+The two Stmt.Call counts remain direct cell values.
+
+### members
+
+Use the u64 argument selector with u32 storage indices. The aggregate
+already checks the 007 marker separately. Keep the existing manifest.
+
+### walk
+
+The scratch ledger uses the brief's per-file counts. Keep row IDs
+for tuple entries and range IDs for edge lists. No schema change.
+
+### expr
+
+Keep the original EOF count after cs_ex_expand. Use cs_ex_commit
+when the parent owns a tree. The child payloads keep the expression
+parser's token and argument IDs. No schema change.
+
+### decl
+
+Keep src/routes.rs in this group and src/inline/routes.rs in inline.
+The source reader resumes the route and resource parsers with a
+32-word checkpoint per live declaration. It keeps completed replies
+in a separate loan.
+
+### view
+
+Keep one frame per suspended production and the current callback
+layout. Preserve the group's own line counts. Only the aggregate
+ledger adjusts them to the brief.
+
+### steps
+
+The shared reader uses cs_st_parse for the launch, font, sound
+and test branches. Keep the fresh evidence report and manifest
+order. No additional expression ID is reserved.
+
+### scope
+
+Keep the selected motion subset in slots.lsrk. No second motion
+join is needed. The resolved dependency is recorded in NEEDS.md.
+For a supported screen body, vendor shared/source.lsrk and its
+siblings with shared/source-vendor.py. Use cs_source_read for
+the raw document. A pending production returns 4 without a File.
+
+### normalize
+
+The raw reader uses cs_source_read without normalization. After
+merging and scope resolution call cs_source_normalize with a new
+generation. It invokes cs_normalize_merged once. The old generation
+remains live. A normalization diagnostic withholds the new root.
+Keep the route split step in the fast path. Inline must compare
+its route handling against cs_norm_splits before sharing that step.
+
+The current normalize/check.sh ends in oracle/stock.sh after the
+driver writes compare.log. The aggregate expects evidence.json
+in the freshly printed work directory. Its absence would fail
+oracle/groups.py at evidence.read_bytes(). Please run the parity
+and mutation stages and generate the report there with both pins,
+including the parity.log and seed.log consumed by oracle/evidence.py.
+No earlier report is copied into the check.
