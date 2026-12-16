@@ -308,5 +308,30 @@ fn audit() {
             .map(|b|format!("{b:02x}")).collect::<String>();
         record(4, &input, 39, DurableState::from_text(&input).map(|v|v.to_text()));
     }
+    let fields: Vec<_> = raw.split('\n').collect();
+    let encode = |s: &str| s.bytes().map(|b|format!("{b:02x}")).collect::<String>();
+    let mut checkpoint = |field: usize, value: &str, failure| {
+        let mut edited = fields.clone();
+        edited[field] = value;
+        let input = encode(&edited.join("\n"));
+        record(4, &input, failure, DurableState::from_text(&input).map(|v|v.to_text()));
+    };
+    for header in ["", "wrong 2 100 2 2", "exact-durable", "exact-durable 2 100 2 2 extra"] {
+        checkpoint(0, header, 32);
+    }
+    checkpoint(0, "exact-durable 2 100 1 2", 42);
+    checkpoint(2, &encode("1 100 0 1 pending 0 1"), 35);
+    for tickets in ["1 2", "2 1 2", "0 "] {
+        checkpoint(3, &encode(&format!("exact-requests 2\n1 4 1 0 1 {tickets} 0 pending\n")), 40);
+    }
+    for (op,kind) in [(1,"recover"), (1,"one"), (2,"recover")] {
+        checkpoint(4, &encode(&format!("{op} 0 1 0 {kind} 0 independent 0 1 0 1")), 43);
+    }
+    let valid = "1 0 1 0 recover 0 independent 0 1 0 1";
+    checkpoint(4, &encode(&format!("{valid}\n{valid}")), 43);
+    for image in [fields[..4].join("\n"), format!("{raw}\n")] {
+        let input = encode(&image);
+        record(4, &input, 31, DurableState::from_text(&input).map(|v|v.to_text()));
+    }
     std::fs::write(std::env::var("S").unwrap() + "/audit.cases", cases).unwrap();
 }

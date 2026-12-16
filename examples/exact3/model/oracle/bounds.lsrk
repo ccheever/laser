@@ -1,0 +1,35 @@
+// Control only. The Rust scalar walk passes exactly one UTF-8 scalar.
+pub fn model_spacing(m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	return model_white(m:, p: 0, end: m.len)
+
+pub fn test_model_byte_edges() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 192]=fixed_new()
+	let m: MutSlice[u64]=words.as_mut_slice()
+	let over=model_guard_input(edit m:, data: b"\xc1\x80", n: 2)
+	if model_valid(m:, s: over): return false
+	let first=model_guard_input(edit m:, data: b"\xc2\x80", n: 2)
+	if not model_valid(m:, s: first): return false
+	let above=model_guard_input(edit m:, data: b"\xf5\x80\x80\x80", n: 4)
+	if model_valid(m:, s: above): return false
+	let low=model_guard_input(edit m:, data: b"\xf0\x8f\xbf\xbf", n: 4)
+	if model_valid(m:, s: low): return false
+	let valid=model_guard_input(edit m:, data: b"\xf0\x90\x80\x80", n: 4)
+	if not model_valid(m:, s: valid): return false
+	let high=model_guard_input(edit m:, data: b"\xf4\x90\x80\x80", n: 4)
+	if model_valid(m:, s: high): return false
+	let last=model_guard_input(edit m:, data: b"\xf4\x8f\xbf\xbf", n: 4)
+	if not model_valid(m:, s: last): return false
+	let short=model_guard_input(edit m:, data: b"\xf4\x8f\xbf\xbf", n: 3)
+	if model_valid(m:, s: short): return false
+	let line=model_guard_input(edit m:, data: b"a\r\nb", n: 4)
+	let part=model_split(edit m:, c: 10)
+	if not model_eq(m:, s: part, t: b"a") or m[2]!=67: return false
+	let data=model_guard_input(edit m:, data: b"+9", n: 2)
+	if model_number(edit m:, s: data, width: 16, bad: 3)!=9: return false
+	let bad=model_guard_input(edit m:, data: b":", n: 1)
+	if model_number(edit m:, s: bad, width: 16, bad: 3)!=0 or m[1]!=3: return false
+	let empty=model_guard_input(edit m:, data: b"+", n: 0)
+	let value=model_number(edit m:, s: empty, width: 16, bad: 3)
+	return value==0 and m[1]==3

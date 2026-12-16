@@ -4,10 +4,11 @@ export S="${TRIAL_DIR:-$PWD/trial}"
 if [[ ${1:-} == replay ]]; then
     node oracle/wasm.js
     node oracle/guard.js "$S/model.wasm"
+    node oracle/whitespace.js
     exit
 fi
 bash oracle/join.sh
-cat oracle/loans.lsrk oracle/guards.lsrk oracle/ledger.lsrk oracle/adapter/encode.lsrk >> "$S/model.lsrk"
+cat oracle/loans.lsrk oracle/guards.lsrk oracle/bounds.lsrk oracle/ledger.lsrk oracle/adapter/encode.lsrk >> "$S/model.lsrk"
 cp oracle/carrier.txt "$S/reference-cap.log"
 mkdir -p "$S/fast"
 python3 - "$S" "${1:-all}" <<'PY'

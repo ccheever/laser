@@ -9,6 +9,7 @@ if [[ "${1:-}" == bench ]]; then
     python3 oracle/bench.py | tee "$S/timing.csv"
     exit
 fi
+python3 oracle/sweeps.py > "$S/sweeps.json"
 bash oracle/reference.sh
 python3 oracle/harvest.py | tee "$S/harvest.log"
 bash oracle/json.sh
@@ -28,7 +29,7 @@ bash oracle/echo.sh | tee "$S/echo.log"
 python3 oracle/cases.py turns json codec audit
 "$LASER" build "$S/model.lsrk" --release --lean --target=wasm32 -o "$S/model.wasm" > "$S/wasm.log"
 node oracle/wasm.js | tee "$S/wasm-run.log"
-cat "$S/model.lsrk" oracle/loans.lsrk oracle/guards.lsrk oracle/ledger.lsrk > "$S/loans.lsrk"
+cat "$S/model.lsrk" oracle/loans.lsrk oracle/guards.lsrk oracle/bounds.lsrk oracle/ledger.lsrk > "$S/loans.lsrk"
 "$LASER" test "$S/loans.lsrk" --json | tee "$S/loantest.log"
 pids=()
 for group in 0 1 2; do
@@ -46,6 +47,9 @@ cat "$S"/v[012].log
 [[ $failed == 0 ]]
 bash oracle/adapter/run.sh
 # Compare the unchanged mutation harness with the same committed corpus.
+rustc --edition=2024 -O oracle/whitespace.rs -o "$S/whitespace"
+"$S/whitespace" > "$S/whitespace.txt"
+cmp oracle/whitespace.txt "$S/whitespace.txt"
 TRIAL_DIR="$S/control" bash oracle/fast.sh >"$S/fast.log"
 TRIAL_DIR="$S/control" bash oracle/fast.sh replay >"$S/control.log"
 python3 oracle/typed.py | tee "$S/typed.log"
