@@ -57,3 +57,5 @@ if sweep<=1.0e-5: continue	if sweep<1.0e-5: continue	test_sh_chart_extents
 if rx>2.0: rx=2.0	if true: rx=2.0	test_sh_chart_extents
 if y>0.0: total+=y	if true: total+=y	test_sh_chart_extents
 or raw.len%2!=0 or not sw_utf8	or raw.len%2!=0 and not sw_utf8	test_sh_chart_input
+sh_mark(mark)==255 or fmt>9	sh_mark(mark)==255 and fmt>9	test_sh_chart_input
+fmt>9 or raw.len%2!=0	fmt>9 and raw.len%2!=0	test_sh_chart_input

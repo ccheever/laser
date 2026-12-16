@@ -246,18 +246,20 @@ pub fn test_sh_node_plan() -> bool:
 
 // Exercise each rejection independently, including the two cases
 // that cannot be constructed as a Rust &str or a slice of SeriesPoint.
-fn sh_bad_chart_input(fmt: u32,raw: Slice[u64],name: Slice[u8]) -> bool:
+fn sh_bad_chart_input(mark,fmt: u32,raw: Slice[u64],name: Slice[u8]) -> bool:
 	var m: FixedArray[u64,18]=fixed_new()
 	var t: FixedArray[u64,14]=fixed_new()
 	var b: FixedArray[u8,1024]=fixed_new()
 	var v: FixedArray[u8,1024]=fixed_new()
-	return sh_lower_chart(arm: true,mark: 0,series: 0,name:,raw:,fmt:,vw: 15.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())==6
+	let status=sh_lower_chart(arm: true,mark:,series: 0,name:,raw:,fmt:,vw: 15.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
+	return status==6 and v[0]==0 and m[0]==0
 
 pub fn test_sh_chart_input() -> bool:
 	var r: FixedArray[u64,4]=fixed_new()
-	if not sh_bad_chart_input(fmt: 10,raw: r.as_slice(),name: b"x"): return false
-	if not sh_bad_chart_input(fmt: 9,raw: r.as_slice().take(3),name: b"x"): return false
-	return sh_bad_chart_input(fmt: 9,raw: r.as_slice(),name: b"\xff")
+	if not sh_bad_chart_input(mark: 6,fmt: 0,raw: r.as_slice(),name: b"x"): return false
+	if not sh_bad_chart_input(mark: 0,fmt: 10,raw: r.as_slice(),name: b"x"): return false
+	if not sh_bad_chart_input(mark: 0,fmt: 9,raw: r.as_slice().take(3),name: b"x"): return false
+	return sh_bad_chart_input(mark: 0,fmt: 9,raw: r.as_slice(),name: b"\xff")
 
 pub fn test_sh_bounds() -> bool:
 	var r: FixedArray[u64,4]=fixed_new()
