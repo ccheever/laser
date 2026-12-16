@@ -9,3 +9,6 @@ te_fragment
 te_logical_pen
 te_piece_place
 te_end_finish
+te_paint_range
+te_paint_visual
+te_paint_snap

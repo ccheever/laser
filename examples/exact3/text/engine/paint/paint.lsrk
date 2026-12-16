@@ -14,3 +14,79 @@ pub fn te_font_extent(ascent, descent, gap: f32, specified: bool, height: f64, e
 @export_abi
 pub fn te_expand_space(first, fit, skipped, i, cp: u32) -> bool:
 	return first<=i and i<fit and i!=skipped and cp==32
+
+@export_abi
+pub fn te_paint_range(row: TeFlowSlot, source, newline, tab, mark: bool) -> bool:
+	if not source: return false
+	let tag=row.packed>>24
+	if tag==1: return newline
+	if tag==2: return tab
+	let cp=te_slot_scalar(row)
+	return tag==6 and mark and (cp==0x200e or cp==0x200f or cp==0x61c)
+
+fn te_paint_defined(raw: i32, diagnostic: u32) -> i32:
+	requires diagnostic==0
+	return raw
+
+fn te_paint_unit(px: f64, mode: u32) -> i32:
+	let q=lu_saturating(px:, mode:)
+	return te_paint_defined(raw: q.raw, diagnostic: q.diagnostic)
+
+pub record TePaintVisual:
+	used: f64
+	share: f64
+	aligned: f64
+	x: f64
+	gap: f64
+	edge1: f64
+	edge2: f64
+	snap: u32
+	fits: u32
+
+fn te_paint_origin(origin, spare: f64, base, align: u32, justified: bool) -> f64:
+	if align==4: return origin+spare/2.0
+	if align==3 or (align==1 and base==0): return origin+spare
+	if base==1 and (align==0 or (align==5 and not justified)): return origin+spare
+	return origin+0.0
+
+@export_abi
+pub fn te_paint_visual(origin, used, pen, available: f64, base, align, kind, spaces: u32, breaks: bool, leading: f64, count: u32) -> TePaintVisual:
+	var fit: u32=0
+	if lu_fits(used:, offer: available): fit=1
+	var hanging=pen-origin-used
+	if hanging<0.0: hanging=0.0
+	var retained: f64=0.0
+	if kind==1 or kind==3:
+		retained=available-used
+		if retained<0.0: retained=0.0
+		if retained>hanging: retained=hanging
+	var spare=available-used-retained
+	if spare< -0.015625: spare=0.0
+	var share: f64=0.0
+	var width=used
+	if align==5 and (kind==0 or kind==2) and spare>0.0 and spaces>0:
+		share=spare/u32_to_f64(spaces)
+		width=available
+	let aligned=te_paint_origin(origin:, spare:, base:, align:, justified: share!=0.0)
+	var x=aligned
+	if base==1: x=aligned-(hanging-retained)
+	var edge1: f64=0.0
+	var edge2: f64=0.0
+	var snap: u32=0
+	if share>0.0 and breaks:
+		snap=1
+		let head=leading+share*u32_to_f64(count)
+		var a=head
+		var b=available-head
+		if base==1:
+			a=b
+			b=head
+		edge1=x+lu_pixels(te_paint_unit(px: a, mode: LU_CEIL))
+		edge2=edge1+lu_pixels(te_paint_unit(px: b, mode: LU_CEIL))
+	return TePaintVisual(used: width, share:, aligned:, x:, gap: x-aligned, edge1:, edge2:, snap:, fits: fit)
+
+@export_abi
+pub fn te_paint_snap(cell, leading, next: u32, more: bool) -> u32:
+	if not more: return 2
+	if (cell<leading)!=(next<leading): return 1
+	return 0

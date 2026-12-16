@@ -18,3 +18,12 @@ Report the median ratio and the range of paired observations. Count
 live input and projection bytes separately. An overlapping range or
 a loss cannot establish parity. Repeat the integrated workload after
 the driver changes. Do not use these runs for adoption.
+
+[observed] The first replay matched 833 vectors and the stock suite.
+[Baseline](baseline.json) records 11 pairs per direction. Median K
+times including projection were 2.37 and 1.46 times the stock loops
+(LTR, RTL). Projection adds 32,768 bytes to 81,920 bytes of glyphs.
+The control varies widely. Keep Rust. The cursor records each charged
+read before yielding, which lets the end tests distinguish lost work
+from wrong output. The first integration retained private Rust state
+for every other walk. No reviewer sessions are permitted in this lane.

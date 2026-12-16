@@ -1,8 +1,8 @@
 from pathlib import Path
 import struct
 folder=Path(__file__).parent
-support=["vendor/base/007/libm/integral.lsrk","shared/flow.lsrk"]
-probes={"metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
+support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
+probes={"visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
 mutations=[]
 def observe(engine):
@@ -85,7 +85,21 @@ impl Cell {
         pen=engine_k::te_logical_pen(data.as_flattened(),pen,rtl).unwrap();
 ""","fn logical_used(")
 
+    edit("paint","        self.content_fits = fits", "        self.phase = Phase::Visual(", (adapter/"visual.rs").read_text())
+    edit("paint","        match self.order.get(self.visual_cursor)", "    }\n\n    fn finish(", """        let next=self.order.get(self.visual_cursor);
+        let i=engine_k::te_paint_snap(cell as u32,self.leading_end as u32,next.copied().unwrap_or_default() as u32,next.is_some()).unwrap();
+        i.checked_sub(1).map(|j|edges[j as usize])
+""")
+    edit("paint","    let cell = flow.cells[i];", "/// The shaping run", """    engine_k::te_paint_range(flow.cells[i].end_slot(i as u32),!flow.source(i).is_empty(),
+        settings.applies(PlaceRule::NewlineRange), settings.applies(PlaceRule::TabRange),
+        settings.applies(PlaceRule::DirectionalMark)).unwrap()
+}
+""","fn has_text_range(")
+
 mutations=[
+ ("align_spare","spare< -0.015625","spare<= -0.015625"),
+ ("align_share","share=spare/","share=available/"),
+ ("align_hang","x=aligned-(hanging-retained)","x=aligned+(hanging-retained)"),
  ("wrong_slot","row.index!=ask-1","row.index==ask-1"),
  ("trim_limit","if trimmed>te_end_trim","if trimmed>=te_end_trim"),
  ("last_read","if cost==0: return 0","if cost!=0: return 0"),

@@ -105,3 +105,11 @@ fn test_te_paint_limits() -> bool:
 	if te_fragment(edit row: short.as_mut_slice(), first: false, last: false, before: false, after: false, visual: 1, next: 0)!=0xffffffffffffffff: return false
 	if te_font_extent(ascent: f32_from_bits(0), descent: f32_from_bits(0), gap: f32_from_bits(0), specified: false, height: 0.0, edit extent: short.as_mut_slice()): return false
 	return te_end_step(edit q: q.as_mut_slice(), placed: false, paint: false, paragraph: false, cp: 0, place: false, outside: false, trimmed: 0)==-1
+
+fn te_check_visual(row: Slice[u8]) -> bool:
+	let v=te_paint_visual(origin: 1.25, used: 6.0, pen: f64_from_bits(row.read_u64_le(20)), available: f64_from_bits(row.read_u64_le(28)), base: row.read_u32_le(0), align: row.read_u32_le(4), kind: row.read_u32_le(8), spaces: 4, breaks: true, leading: 2.0, count: 1)
+	if v.fits!=row.read_u32_le(12) or v.snap!=row.read_u32_le(16): return false
+	if f64_to_bits(v.used)!=row.read_u64_le(36) or f64_to_bits(v.share)!=row.read_u64_le(44): return false
+	if f64_to_bits(v.aligned)!=row.read_u64_le(52) or f64_to_bits(v.x)!=row.read_u64_le(60): return false
+	if f64_to_bits(v.gap)!=row.read_u64_le(68) or f64_to_bits(v.edge1)!=row.read_u64_le(76): return false
+	return f64_to_bits(v.edge2)==row.read_u64_le(84)
