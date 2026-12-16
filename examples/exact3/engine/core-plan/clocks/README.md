@@ -19,9 +19,9 @@ the candidate and leaves its charge unknown.
 |---|---|---|
 | instant | cp_clocks_instant | Pure Gregorian range check |
 | TimeContext, epoch_at_zero, utc_offset, locale, time_zone, Default, from_host_facts | CpTimeContext and cp_time_context | Clock context owns epoch and offset bits and copied UTF-8. Session supplies host facts. |
-| LiveTimes, context, Default, Clone | empty prefix and cp_live_times_begin | Session retains one published context, sorted slots and text storage. |
-| LiveTimes::due, has_text | cp_live_times_due, cp_live_times_has_text | Borrow the published snapshot. |
-| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
+| LiveTimes, context, Default, Clone | CpLiveImage, CpLiveStore, cp_live_keep, cp_live_sizes, cp_live_lend | The session retains a handle to an immutable K snapshot. Clones share that handle. |
+| LiveTimes::due, has_text | cp_live_deadline, cp_session_live_text | Query the published snapshot. |
+| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context, cp_clocks_stage_stream and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
 | FIRE_LIMIT, row_interval, virtual_frame, beat_after | CP_CLOCKS_FIRE_LIMIT, cp_clocks_interval, cp_clocks_virtual_frame, cp_clocks_beat_after | Pure arithmetic. Frame multiplication precedes division. |
 | TimerKey::{Str,Num,Bool}, from_value | cp_clocks_key | K validates values, normalizes zero and compares payloads. A staged key transfers with the update. |
 | TimerSlot, armed, current_key, next_ms, frame_base, frame_k, rearmed_live | CpTimerSlot fields in clock slot buffers | Clock owns phase and key. Session retains lowered gate and key program handles. |
@@ -37,8 +37,9 @@ and scene name tables. The adapter transports their requests and replies.
 
 Run `./check.sh` with RUST_TREE or EXACT3_BASE and the environment
 from PORTING.md. Use a fresh CARGO_TARGET_DIR when changing Exact3 pins.
-The static K build reads only the frozen schema, vendor snapshots and
-production fragments. Oracle and adapter builds use a disposable Rust
+The standalone build uses the shared schema, vendor snapshots, production
+fragments and the lead's shared modules and session owner generators.
+Use the full core-plan checkout so those modules are present. Oracle and adapter builds use a disposable Rust
 workspace. The stock census has its own tree and Cargo target. Each
 command has a timeout. The full check writes evidence.json and exits
 nonzero if either census fails.

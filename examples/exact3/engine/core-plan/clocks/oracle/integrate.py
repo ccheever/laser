@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import owners
 from bypass import instrument, trace_bindings
 from bounded import run as bounded_run
 
@@ -39,19 +40,25 @@ def prepare(rust, dest, mode, abi=None):
                 if mode=="probe":
                     trace_bindings(abi)
                     body=body.replace('/clocks.rs','/probe.rs')
+                if mode!="oracle":
+                    body=owners.link(body,abi,mode=="probe")
             elif mode!="oracle":
                 marker = "#[cfg(test)]\nmod tests"
                 assert original.count(marker)==1
                 body = Path("oracle/adapter",Path(rel).name).read_text()+"\n"+original[original.index(marker):]
         if mode in ("oracle","probe") and rel in ("src/live_time.rs","src/state/timers.rs"):
             file=Path(rel).stem
-            if mode=="probe":
-                body=instrument(body,file)
             kind="timers" if file=="timers" else "live"
             body+="\n"+Path("oracle",f"probe_{kind}.rs").read_text()
         target = dest/crate/rel
         if target.read_text()!=body:
             target.write_text(body)
+    if mode in ("probe","overlay"):
+        owners.install(dest/crate)
+        if mode=="probe":
+            for rel in ["src/live_time.rs", "src/state/timers.rs"]:
+                target=dest/crate/rel
+                target.write_text(instrument(target.read_text(),target.stem))
     if abi:
         os.environ["CLOCK_ABI"]=str(abi.resolve())
 
