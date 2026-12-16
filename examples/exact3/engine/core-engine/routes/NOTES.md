@@ -22,6 +22,21 @@ the engine's turn and break its numbering. The shared fence queue is
 still passed by state and origin as (sequence, Option<visit>) pairs.
 The routing operation now uses ce_fence_store and ce_fence_read.
 
+DialogState uses a dedicated CeCommandFlight and keeps an active bit
+for a bound empty revision. The host supplies the presented node list
+through set_presented_dialogs. The only projected reads in dialogs.rs
+are visit and outlet observations from view.last.tables.sides.entries.
+The adapter owns no Projection.native table. shared/epochs.lsrk checks
+a CeProjectionLoan in the publication owner's arena. To consume that
+loan here please expose an active entry lookup by visit returning
+presence, node and outlet together with the generation-matched
+NodeNumbers loan. A native_tables handle alone cannot supply those
+three values. Keep the externally presented dialog list separate.
+
+The combined join at 03cc742837 reports CeProjection declared in
+types.lsrk and snapshot/mount.lsrk. Please coordinate a rename for
+the snapshot owner. The merged inventory now accepts local_drag.rs.
+
 ## Binding the group
 
 The group check builds native archives for the routes slice, route

@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     elif name=='selection':
         code=providers.deps().replace('  ','\t')+providers.join(['routing.lsrk','selection.lsrk','oracle/selection_test.lsrk'])
     elif name=='flight':
-        code=providers.join(['dialogs.lsrk','flight_row.lsrk','flight.lsrk','oracle/flight_test.lsrk'])
+        code=providers.shared('commands')+providers.join(['dialogs.lsrk','flight_row.lsrk','flight.lsrk','oracle/flight_test.lsrk'])
     elif name=='actions':
         code=providers.take('vendor/windows/window.lsrk','ce_broadcast_auth_fence_if_attached').replace('  ','\t')+providers.shared('visit_store')+providers.join(['navigation.lsrk','actions.lsrk','oracle/actions_test.lsrk'])
     elif name in ('mounts','cursor'):

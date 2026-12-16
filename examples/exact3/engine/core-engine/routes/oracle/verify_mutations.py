@@ -7,7 +7,7 @@ def verify(src):
     # clone has the same inputs as its unchanged control.
     changes=[
         ('selection.lsrk','if names[i]!=active: continue','if names[i]==active: continue'),
-        ('flight.lsrk','state.flying=n','state.flying=0'),
+        ('flight.lsrk','revision:,count:n)', 'revision:,count:0)'),
         ('reader.lsrk','return value==0','return value!=0'),
         ('cursor.lsrk','cursor[0]=outlet','cursor[0]=0'),
         ('mounts.lsrk','if not available: return 1','if not available: return 0'),
@@ -26,6 +26,22 @@ def verify(src):
         body=re.sub('^from .*\n','',P(file).read_text(),flags=re.M)
         assert body.count(before)==1 and body in src
         yield file,src.replace(body,body.replace(before,after))
+
+    # Keep the lead's providers unchanged. Bypass each new call at the
+    # consumer, including successful no-op reads and an unchecked receipt.
+    bypasses={
+        'ce_visit_bind': 'if true: return false',
+        'ce_visit_read': 'if false: return false',
+        'ce_fence_store': 'if false: return false',
+        'ce_fence_read': 'if false: return false',
+        'ce_cover_save': 'if true: return 3',
+        'ce_cover_load': 'let n: u32=0',
+        'ce_cover_forget': 'cache.count=0',
+        'ce_command_ack': 'let n=batch.count',
+    }
+    for name,replacement in bypasses.items():
+        line,=[l for l in src[src.index('fn ce_routes_covered('):].splitlines() if name+'(' in l and 'fn ' not in l]
+        yield name+'.lsrk', src.replace(line,line[:len(line)-len(line.lstrip())]+replacement)
 
 def digest(path):
     return hashlib.sha256(P(path).read_bytes()).hexdigest()

@@ -16,6 +16,7 @@ def join(files):
 def shared(*stores):
     root=P(os.environ.get('CE_ROUTES_ENGINE','..'))
     records=['CeSpan', 'CeEntries', 'CeRouteFence', 'CeRoutesVisit']
+    if 'commands' in stores: records.append('CeHostCommand')
     code=take(root/'types.lsrk',*records).replace('  ','\t')
     for store in stores:
         body=join([root/'shared'/(store+'.lsrk')])
