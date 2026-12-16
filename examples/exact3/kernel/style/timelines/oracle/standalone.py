@@ -5,6 +5,7 @@ import hashlib, json, os, re, shutil, sys
 here = Path('timelines/oracle')
 sys.path.insert(0, str(Path('oracle').resolve()))
 import check as c
+from audit import identify, output
 import snapshot, run as group, overlay
 
 work = c.work = c.target / ('timelines-bench' if c.bench else 'timelines-run')
@@ -131,11 +132,9 @@ def validate(ex,env):
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
 
 def check():
-    report['compiler_pin']=c.run('git','rev-parse','--verify',os.environ['K_PIN']+'^{commit}').strip()
+    identify(c)
     c.stage['base']=snapshot.validate()
     if c.standalone: return library()
-    report['rustc']=c.run('rustc','--version').strip()
-    assert report['rustc'].split()[1]==os.environ['RUSTUP_TOOLCHAIN'] and report['rust_pin']
     ex=workspace('stock')
     example('stock',None)
     env=library()
@@ -153,6 +152,5 @@ if __name__=='__main__':
         report['failures'].append(repr(e))
         raise
     finally:
-        if not c.standalone:
-            out=here.parent/('baseline.json' if c.bench else 'evidence.json')
-            out.write_text(json.dumps(report,indent=2)+'\n')
+        out = output("build.json" if c.standalone else "baseline.json" if c.bench else "evidence.json")
+        out.write_text(json.dumps(report,indent=2)+'\n')

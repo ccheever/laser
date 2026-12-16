@@ -1,31 +1,44 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ ${KS_JOINED_CHECK:-} == 1 ]]; then
+    # The lead runs this hook inside its disposable copy.
     exec python3 -B timelines/oracle/run.py --joined
 fi
-if [[ ${1:-} == combined ]]; then
-    export KS_GROUP=timelines
-    exec ./check.sh
+: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${K_PIN:?}"
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    CARGO_TARGET_DIR=$(mktemp -d)
+    export CARGO_TARGET_DIR
 fi
-: "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
-if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export TMPDIR="$CARGO_TARGET_DIR/timelines-tmp"
 mkdir -p "$TMPDIR/bin" "$LASER_CACHE_DIR"
+echo "Timeline results in $CARGO_TARGET_DIR/timelines-evidence"
+if [[ ${1:-} == build ]]; then
+    unset RUST_TREE
+else
+    if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
+    export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:-}}"
+    : "${RUST_TREE:?}" "${EXACT3_PIN:?}" "${RUSTUP_TOOLCHAIN:?}"
+fi
 if command -v llvm-ar >/dev/null; then
     ln -sf "$(command -v llvm-ar)" "$TMPDIR/bin/ar"
     export PATH="$TMPDIR/bin:$(dirname "$(command -v llvm-ar)"):$PATH"
 fi
-if [[ ${1:-} == slice ]]; then
-    exec python3 -B timelines/oracle/slice.py
-fi
 case ${1:-} in
-    dependent) exec python3 -B timelines/oracle/dependent.py ;;
-    entries) exec python3 -B timelines/oracle/entries.py ;;
-    boundaries) exec python3 -B timelines/oracle/boundaries.py ;;
+    combined)
+        # The lead's driver publishes in its own source directory.
+        copy=$(mktemp -d "$TMPDIR/combined.XXXXXXXX")
+        python3 -B -c 'import shutil,sys; shutil.copytree(".", sys.argv[1]+"/style",ignore=shutil.ignore_patterns(".git","target","__pycache__"))' "$copy"
+        cd "$copy/style"
+        export KS_GROUP=timelines
+        exec ./check.sh ;;
+    slice|dependent|entries|boundaries) exec python3 -B "timelines/oracle/$1.py" ;;
     build|bench) exec python3 -B timelines/oracle/standalone.py "$@" ;;
+    "") ;;
+    *) echo "Unknown timeline check: $1" >&2; exit 2 ;;
 esac
-python3 -B timelines/oracle/standalone.py "$@"
+python3 -B timelines/oracle/standalone.py
 python3 -B timelines/oracle/boundaries.py
 python3 -B timelines/oracle/entries.py
 exec python3 -B timelines/oracle/dependent.py

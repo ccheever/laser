@@ -15,17 +15,21 @@ fn convert(mut f: impl FnMut(&mut [u8]) -> i64) -> Option<String> {
         return None;
     }
     if n < -1 {
-        bytes.resize((-2 - n) as usize, 0);
-        n = f(&mut bytes)
+        let needed = u32::try_from(-2 - n).ok()?;
+        bytes.resize(usize::try_from(needed).ok()?, 0);
+        n = f(&mut bytes);
+        assert_eq!(n, i64::from(needed));
     }
-    bytes.truncate(n.try_into().unwrap());
+    let end = usize::try_from(n).ok()?;
+    assert!(end <= bytes.len());
+    bytes.truncate(end);
     Some(String::from_utf8(bytes).unwrap())
 }
 fn read(mode: u32, s: &str) -> Option<(Words, String)> {
+    u32::try_from(s.len()).ok()?;
     let mut v = [0; 5];
-    let text = convert(|dst| {
-        k::ks_timeline_parse(mode, s.as_bytes(), is_linked(), &mut v, dst).unwrap()
-    })?;
+    let text =
+        convert(|dst| k::ks_timeline_parse(mode, s.as_bytes(), is_linked(), &mut v, dst).unwrap())?;
     Some((v, text))
 }
 fn write_css(mode: u32, v: Words, s: &str) -> String {
@@ -51,7 +55,7 @@ fn name(n: u64) -> Option<RangeName> {
 impl DragTimeline {
     pub fn parse(css: &str) -> Option<Self> {
         let (v, mut text) = read(0, css)?;
-        text.truncate(v[2] as usize);
+        text.truncate(usize::try_from(v[2]).ok()?);
         Some(Self {
             name: (v[0] != 0).then_some(text),
             axis: [Axis::X, Axis::Y][v[1] as usize],
@@ -71,17 +75,20 @@ impl AnimationTimeline {
         Some(Self((v[0] != 0).then_some(t)))
     }
     pub fn name(&self) -> Option<&str> {
-        self.0
-            .as_deref()
-            .filter(|s| k::ks_animation_timeline_name(s.as_bytes()).unwrap())
+        let s = self.0.as_deref().unwrap_or("");
+        u32::try_from(s.len()).ok()?;
+        k::ks_animation_timeline_name(s.as_bytes())
+            .unwrap()
+            .then_some(s)
     }
     pub fn clock(&self) -> Option<&str> {
-        let s = self.0.as_deref()?;
+        let s = self.0.as_deref().unwrap_or("");
+        u32::try_from(s.len()).ok()?;
         let b = k::ks_animation_timeline_clock(s.as_bytes()).unwrap();
         (b.count != 0).then(|| &s[b.first as usize..][..b.count as usize])
     }
     pub fn anonymous(&self) -> Option<Anonymous> {
-        let (v, _) = read(6, self.0.as_deref()?)?;
+        let (v, _) = read(6, self.0.as_deref().unwrap_or(""))?;
         let axis = crate::TimelineAxis::ALL[v[1] as usize];
         Some(match v[0] {
             3 => Anonymous::Scroll {

@@ -2,12 +2,17 @@ include!("timelines_reference.inc");
 use std::cell::Cell;
 fn emit(mode: u32, status: u32, s: &str, t: &str, v: [u64; 14]) {
     print!("timelines ");
-    for b in [mode, status, s.len() as u32, t.len() as u32]
-        .into_iter()
-        .flat_map(u32::to_le_bytes)
-        .chain(v.into_iter().flat_map(u64::to_le_bytes))
-        .chain(s.bytes())
-        .chain(t.bytes())
+    for b in [
+        mode,
+        status,
+        u32::try_from(s.len()).unwrap(),
+        u32::try_from(t.len()).unwrap(),
+    ]
+    .into_iter()
+    .flat_map(u32::to_le_bytes)
+    .chain(v.into_iter().flat_map(u64::to_le_bytes))
+    .chain(s.bytes())
+    .chain(t.bytes())
     {
         print!("{b:02x}")
     }

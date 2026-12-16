@@ -9,8 +9,11 @@ import sys
 
 sys.path.insert(0, 'oracle')
 import check as c
+from audit import identify, output
 import run as group
-from sweep import sweep, modules
+from sweep import sweep, modules, files
+import shutil
+import tempfile
 
 group_dir = Path("timelines")
 here = group_dir / "oracle"
@@ -19,12 +22,26 @@ work = c.work = c.target / "timelines-run" / "limits"
 
 def check():
     work.mkdir(parents=True, exist_ok=True)
-    results = sweep()
+    # kmutate persists its cache next to its inputs. Keep those writes
+    # in a disposable copy, even on a cache miss or an interrupted run.
+    root = Path.cwd()
+    with tempfile.TemporaryDirectory(dir=work) as tmp:
+        for rel in [*files, here/"sweep.json"]:
+            if rel == here/"sweep.json" and not rel.exists():
+                continue
+            dst = Path(tmp) / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(rel, dst)
+        try:
+            os.chdir(tmp)
+            results = sweep()
+            shutil.copyfile(here/"sweep.json", output("sweep.json"))
+        finally:
+            os.chdir(root)
     assert set(results) == set(modules)
-    c.report["compiler_pin"] = c.run("git", "rev-parse", "--verify",
-                                      os.environ["K_PIN"]+"^{commit}").strip()
+    identify(c)
     c.stage = stage = c.report["rung2"]
-    stage["sweep_sha256"] = hashlib.sha256((here/"sweep.json").read_bytes()).hexdigest()
+    stage["sweep_sha256"] = hashlib.sha256(output("sweep.json").read_bytes()).hexdigest()
     fixture = (here / "boundaries.lsrk").read_text()
     control = work / "bounds.lsrk"
     body = group.code()
@@ -86,4 +103,4 @@ if __name__ == "__main__":
         c.report["failures"].append(repr(exc))
         raise
     finally:
-        (group_dir / "boundaries.json").write_text(json.dumps(c.report,indent=2)+"\n")
+        output("boundaries.json").write_text(json.dumps(c.report,indent=2)+"\n")

@@ -10,6 +10,7 @@ import sys
 here = Path("timelines/oracle")
 sys.path.insert(0, "oracle")
 import check as c
+from audit import identify, output
 from schema import prepare_generator
 
 runner = runpy.run_path(str(here / "run.py"))
@@ -30,9 +31,7 @@ def workspace(name):
 
 def replay():
     report = c.report
-    report["compiler_pin"] = c.run("git", "rev-parse", "--verify", os.environ["K_PIN"]+"^{commit}").strip()
-    report["rustc"] = c.run("rustc", "--version").strip()
-    assert report["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"] and report["rust_pin"]
+    identify(c)
     workspace("stock")
     data = c.cargo("stock", "run", "--jobs=1", "-p", "exact-kernel-style", "--example", "timelines")
     assert data and data == (here / "vectors.txt").read_text()
@@ -58,4 +57,4 @@ if __name__ == "__main__":
         c.report["failures"].append(str(exc))
         raise
     finally:
-        (here.parent / "slice.json").write_text(json.dumps(c.report, indent=2)+"\n")
+        output("slice.json").write_text(json.dumps(c.report, indent=2)+"\n")

@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, "oracle")
 import check as c
+from audit import identify, output
 
 here = Path("timelines/oracle")
 work = c.work = c.target / "timelines-run"
@@ -55,8 +56,7 @@ def check():
             if method:
                 methods.append(owner+method[1])
     assert sorted(rows) == sorted(methods), set(rows)^set(methods)
-    c.report["compiler_pin"] = c.run("git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}").strip()
-    c.report["rustc"] = c.run("rustc","--version").strip()
+    identify(c)
     src = 'use exact_kernel_style::timeline::*;\nfn main(){link();match std::env::args().nth(1).unwrap().as_str(){\n'
     for name, (_, expr) in rows.items():
         src += f'"{name}" => println!("{{:?}}", {expr}),\n'
@@ -99,4 +99,4 @@ if __name__ == "__main__":
         c.report["failures"].append(repr(exc))
         raise
     finally:
-        (here.parent/"entries.json").write_text(json.dumps(c.report, indent=2)+"\n")
+        output("entries.json").write_text(json.dumps(c.report, indent=2)+"\n")

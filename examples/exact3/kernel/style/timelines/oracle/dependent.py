@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, 'oracle')
 import check as c
+from audit import identify, output
 from overlay import apply
 
 work = c.work = c.target / "timelines-run"
@@ -53,8 +54,7 @@ def prepare(key):
 
 
 def check():
-    report["compiler_pin"] = c.run("git", "rev-parse", "--verify", os.environ["K_PIN"]+"^{commit}").strip()
-    report["rustc"] = c.run("rustc", "--version").strip()
+    identify(c)
     report["library_sha256"] = hashlib.sha256((abi / "libstyle.a").read_bytes()).hexdigest()
     # The upstream test checks acceptance only. Default::default() for
     # this i64 return means success with empty output, indistinguishable
@@ -113,4 +113,4 @@ if __name__ == "__main__":
         report["failures"].append(repr(exc))
         raise
     finally:
-        Path("timelines/dependent.json").write_text(json.dumps(report, indent=2)+"\n")
+        output("dependent.json").write_text(json.dumps(report, indent=2)+"\n")

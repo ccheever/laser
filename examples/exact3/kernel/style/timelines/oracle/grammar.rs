@@ -22,6 +22,91 @@ fn zero_signs() -> u32 {
             mask | ((v.is_sign_negative() as u32) << i)
         })
 }
+// NaN payloads can change in floating point arithmetic. Every other
+// result, including each sign of zero, must agree bit for bit.
+fn check_pair(got: [u64; 2], expected: [f64; 2], input: &[f64]) {
+    for (bits, value) in got.into_iter().zip(expected) {
+        if value.is_nan() {
+            assert!(f64::from_bits(bits).is_nan(), "{input:?} {bits:x}");
+        } else {
+            assert_eq!(bits, value.to_bits(), "{input:?}");
+        }
+    }
+}
+
+fn geometry() -> usize {
+    let mut count = 0;
+    let values = [
+        f64::NAN,
+        f64::from_bits(0xfff8_0000_0000_0012),
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::MAX,
+        -f64::MAX,
+        0.,
+        -0.,
+        1.,
+        -1.,
+    ];
+    for x in values {
+        for y in values {
+            for key in [
+                RangeName::Cover,
+                RangeName::Contain,
+                RangeName::Entry,
+                RangeName::Exit,
+                RangeName::EntryCrossing,
+                RangeName::ExitCrossing,
+            ] {
+                let input = [x, y, 1., y, -1.];
+                let mut got = [0; 2];
+                assert!(k::ks_range_name_offsets(
+                    key as u32 + 1,
+                    zero_signs(),
+                    &input.map(f64::to_bits),
+                    &mut got
+                )
+                .unwrap());
+                check_pair(got, key.offsets(x, y, 1., [y, -1.]), &input);
+                count += 1;
+            }
+            for text in ["normal", "-10px 0%", "100% 20%", "1px 2px"] {
+                let value = AnimationRange::parse(text).unwrap();
+                let mut got = [0; 2];
+                let basis = [x, y, 0., 0., 0., 0.];
+                assert!(k::ks_animation_range_place(
+                    &range(value),
+                    &basis.map(f64::to_bits),
+                    0,
+                    zero_signs(),
+                    &mut got
+                )
+                .unwrap());
+                check_pair(got, value.place([x, y], |_| None), &basis);
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+fn scalars() -> usize {
+    let mut count = 0;
+    for c in (0..=char::MAX as u32).filter_map(char::from_u32) {
+        let input = format!("{c}auto{c}");
+        let expected = AnimationTimeline::parse(&input).is_some();
+        let mut words = [0; 5];
+        let mut dst = [0; 16];
+        let n = k::ks_timeline_parse(1, input.as_bytes(), true, &mut words, &mut dst).unwrap();
+        assert_eq!(n, if expected { 4 } else { -1 }, "{input:?}");
+        if expected {
+            assert_eq!(&dst[..4], b"auto");
+        }
+        count += 1;
+    }
+    count
+}
+
 fn main() {
     for key in [RangeName::Contain, RangeName::Entry, RangeName::Exit] {
         for mask in 0..32 {
@@ -168,16 +253,16 @@ fn main() {
             let actual = if used == -1 {
                 None
             } else if used < -1 {
-                let mut big = vec![0; (-2 - used) as usize];
+                let mut big = vec![0; usize::try_from(u32::try_from(-2 - used).unwrap()).unwrap()];
                 assert_eq!(
                     k::ks_timeline_parse(mode, s.as_bytes(), true, &mut v, &mut big).unwrap(),
-                    big.len() as i64
+                    i64::try_from(big.len()).unwrap()
                 );
                 Some((v, String::from_utf8(big).unwrap()))
             } else {
                 Some((
                     v,
-                    std::str::from_utf8(&dst[..used as usize])
+                    std::str::from_utf8(&dst[..usize::try_from(used).unwrap()])
                         .unwrap()
                         .to_owned(),
                 ))
@@ -192,5 +277,5 @@ fn main() {
             }
         }
     }
-    println!("{n} {counts:?}");
+    println!("{n} {} {} {counts:?}", geometry(), scalars());
 }
