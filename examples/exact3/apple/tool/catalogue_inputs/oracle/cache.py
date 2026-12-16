@@ -6,7 +6,7 @@ import mutate
 index=Path('oracle/mutation-pins.json')
 def signature(name):
     body=mutate.body(name)
-    if name in ('batch','handoff','watch','payload','execution','host'):
+    if name in ('batch','handoff','watch','payload','execution','host','storage'):
         import join
         for path in join.providers():
             if path.name in body or path.name=='types.lsrk' or (name=='host' and path.name in ('diagnostic.lsrk','render.lsrk')):
@@ -32,7 +32,7 @@ def refresh(w,files,compiler):
     for name in files:
         prior=pins.get(name,{})
         rows=[r for r in records if r['file']==name+'.lsrk']
-        if (name in ('archive','recipe') or not rows or prior.get('rows')!=digest(rows)
+        if (name in ('storage','watch') or not rows or prior.get('rows')!=digest(rows)
             or prior.get('sha256')!=signature(name)
             or ('key' in prior and prior['key']!=fingerprint(name,prior['pin']))):
             current.append(name)

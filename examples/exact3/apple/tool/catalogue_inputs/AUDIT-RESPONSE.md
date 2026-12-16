@@ -68,18 +68,20 @@ cases. Both the exact comparison and the failure path must hold.
 The 40-fault sweeps use seed 7. The targeted suite independently
 repeats the audit's four escaped changes. In four additional full
 replays, each changed program passed 492 of 493 cases and failed
-exactly the test named above. See audit.whole_replay in evidence.json.
+exactly the test named above. See previous_archive_audit.results.whole_replay in evidence.json.
 
 ## F5. Historical counts appeared to be fresh measurements
 
-The default check always runs kmutate on archive.lsrk and recipe.lsrk
-and executes the targeted changes for both. It runs a new sweep for
+The archive repair ran kmutate on archive.lsrk and recipe.lsrk
+and executed the targeted changes for both. The subsequent discovery
+steering limits live sweeps to edited K modules. The current pair is
+watch.lsrk and storage.lsrk. It runs a new sweep for
 any other file whose source or replay changed. Unchanged files retain
 their recorded pins under historical. They contribute nothing to
 the live totals. New fingerprints include the compiler, replay source,
 vectors and vendored bytes. The check validates row digests and rejects
-unexpected survivors, missing rows and timeouts. Two consecutive runs
-also check the timestamps of both TSVs and all nine targeted logs.
+unexpected survivors, missing rows and timeouts. Two consecutive archive runs
+also checked the timestamps of both TSVs and all nine targeted logs.
 
 ## Other controls
 

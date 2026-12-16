@@ -115,10 +115,10 @@ stream.lsrk	7	1	!=	==	refused	2	if size.len!=1 or words.len!=8 or pending.len!=6
 stream.lsrk	13	1	old>0x1fff_ffff_ffff_ffff-add	false	refused	3	if old>0x1fff_ffff_ffff_ffff-add: return false
 stream.lsrk	22	1	<	<=	refused	2	if at<prefix:
 stream.lsrk	41	1	or	and	refused	2	if size.len!=1 or words.len!=8 or pending.len!=64 or dst.len<32: return false
-watch.lsrk	23	1	true	false	refused	11	while true:
-watch.lsrk	77	1	direction==1	false	refused	7	if direction==1:
-watch.lsrk	109	1	width==0	true	refused	12	if width==0: state=4294967295
-watch.lsrk	128	1	slot>=files.len	false	refused	9	if slot>=files.len: return 0
+watch.lsrk	15	1	s.len==1 and s[0]==46	false	refused	3	if s.len==1 and s[0]==46: return 2
+watch.lsrk	42	1	u.len==v.len and u.eq_at(0,v)	false	refused	3	if u.len==v.len and u.eq_at(0,v): continue
+watch.lsrk	92	1	index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2)	true	refused	4	if index>0 and not at_ci_ordered(path:,names: names.take(start),row: rows[index-1],expected: 2): return 0
+watch.lsrk	96	1	width==0	true	refused	6	if width==0: state=4294967295
 graph.lsrk	44	1	begin>0	true	refused	58	if begin>0: pos=ends[begin-1]
 graph.lsrk	71	1	prev!=deps.len	true	refused	199	if prev!=deps.len: return 0
 graph.lsrk	104	1	j>0	true	refused	175	if j>0: begin=deps[j-1].end
@@ -151,3 +151,7 @@ host.lsrk	19	1	or	and	refused	6	if job.len!=1 or stream==0 or stream>3 or ends.l
 host.lsrk	19	1	>	>=	refused	6	if job.len!=1 or stream==0 or stream>3 or ends.len>4294967295-base: return false
 host.lsrk	24	1	or	and	refused	8	if stop<start or stop>paths.len: return false
 host.lsrk	24	1	stop<start or stop>paths.len	true	refused	5	if stop<start or stop>paths.len: return false
+storage.lsrk	167	1	path.start>bytes.len or path.length>bytes.len-path.start	false	SURVIVED	6	if path.start>bytes.len or path.length>bytes.len-path.start: return 0
+storage.lsrk	205	1	selected>=rows.len	true	refused	12	if selected>=rows.len: return 0
+storage.lsrk	219	1	i<split	true	refused	11	if i<split:
+storage.lsrk	259	1	dst.len!=1	true	refused	9	if dst.len!=1: return false

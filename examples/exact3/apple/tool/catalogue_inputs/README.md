@@ -25,6 +25,12 @@ Archive stream positions and worker budgets are u64. One job owns each mutable s
 | archive_recipes, rust_archive_args, rust_archive_in | recipe, archive, part | K selects the arguments, emits length-prefixed bytes and identifies each borrowed continuation. Rust constructs the returned strings. |
 | catalogue_flags, push_rustflags | flags, cfg, token, rustflags | K owns the seven token texts, their order and the configuration syntax. Rust interns the returned bytes. |
 | Snapshot.watch, verify, first_changed, present, watched | snapshot_new, listing, lookup, watch, watch_next, stat, changed, AtSnapshot, AtWatchedInput | K orders paths, captures the first state including absence and selects the first change. Rust performs I/O and retains the backing arrays and verification loops. |
+| Snapshot.listing and manifests | manifests, save_listing, verify_listing, AtSourceListing | K orders and deduplicates full manifest names, checks the argument range and compares manifests before raw bytes. Rust executes git and retains the original buffers. |
+| Inputs.common_files, shared_watch, loader, exempt | common_files, common_hit, shared_watch, loader_list, exempt | K freezes present non-manifest paths, merges the watch set including absences, preserves loader order and requires lexical and canonical paths under one exemption. Rust supplies paths and canonicalization. |
+| Inputs.source_roots and source_owners | source_map, nearest, AtSourceScope | K merges component keys and classifies paths, including owners outside the selected closures. Rust supplies the selected inputs and ancestor sequence. |
+| locked_packages | identities, digests, AtLockIdentity | K rejects duplicate identities and resolves package and node digest IDs in separate maps. Rust still projects and serializes the TOML records, orders edges and frames fields. |
+| Inputs.load_from and Snapshot.watch callbacks | resolve, resolved, watch_request, observed, AtMetadataCall, AtWatchCall | K issues a single resolver request and retains the first observation on each path. Rust invokes the supplied callbacks and lends result slots. |
+| Settings and Inputs bytes | bytes_add, bytes_get, bytes_release, AtDiscoveryBytes | K owns span offsets, live generation, release and checked lookup. Rust lends separate growable buffers for wrapper, host and digests. |
 | Settings.hash, bypass, settings | config, build_environment, feed, finish, settings, discover, options, AtSettings | K classifies common TOML overrides, hashes the stream, selects dispatcher options and keeps the first refusal. Rust chooses fields and interprets target-specific flags. |
 | load_recipes arguments, packages, targets | batch, AtRecipeRange, AtRecipeMember, AtSpan | K indexes each argument, resolves the first flag pair and lends the sorted sets. The producer converts spans to arguments and paths. |
 | Inputs.load_from read | read_begin, read_complete, AtRecipeRead | K orders watch and read, validates completion identity and decides when NotFound is allowed. Rust executes the providers and retains the bytes. |
@@ -97,15 +103,22 @@ eight extra UTF-8 window cases. A seeded generator runs 5.4 million
 comparisons. It covers both archive builders, catalogue flags and
 rustflags on selected tokens and independent lists.
 
-Every full check seeds 40 mutations each in archive.lsrk and
-recipe.lsrk and executes the targeted regressions for those files.
-Changes to other implementations or their vectors trigger a sweep
-for them as well. Evidence separates live results from historical
+For this revision the full check seeds watch.lsrk and storage.lsrk
+and runs the targeted regressions for these two edited modules.
+A change to other implementations or their vectors invalidates
+their earlier measurements. Evidence separates live results from historical
 records, which retain their original compiler pins. New fingerprints
 cover the compiler, replay body and vendor bytes. The bypass probe
-checks the entire forwarding list. The return-value control also
+checks the entire forwarding list. The same instrumented build
+also calls each edited export and replaces the answer in turn. The return-value control also
 builds one Rust substitution for each of the five archive APIs.
 The stock and linked library suites must have identical counts and
 failed test names. Compilation errors, incomplete summaries, new
 failures and failures in group or dependent tests fail the check.
 See AUDIT-RESPONSE.md and REPORT.md for the results.
+
+After a successful build, run python3 -B oracle/storage_bench.py
+with W set to the check's at_catalogue_inputs output directory.
+It compares the K ID list and the linked path conversion with an
+optimized Rust stable sort and deduplication. The raw timings and
+process peaks are in oracle/storage-pairs.json.

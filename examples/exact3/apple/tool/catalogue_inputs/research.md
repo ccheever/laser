@@ -558,3 +558,73 @@ the two writing passes and allocation per argument separately. A
 shared borrowed argument range across the producer and the batch
 index may avoid reconstruction. Keep Rust in production. The raw
 job parser still charges only Rust for constructing errors.
+
+## Discovery storage at aa4e82d684
+
+The watch index already assigned each path a stable slot. A borrowed
+slice now lets the common snapshot implementation validate and read
+that slot without rebuilding an arena on every lookup. A miss still
+uses a short-lived callback transaction. Its accepted tape is committed
+to the borrowed storage. Re-reading a known absence never asks the OS.
+The sorted path index moves spans, preserving the original slots.
+
+The 13 discovery interfaces also move manifest, root and owner sets,
+digest lookup, loader and watch lists, common files, exemption matches,
+listing comparison, resolver completion and byte handles into K.
+Settings and resolution use the same loader ID. A generation identifies
+each separately retained byte table. The lease can grow while host
+vectors retain both initialized prefixes. Release invalidates all IDs.
+
+### Shared watch cost
+
+The linked arm uses the actual shared_paths adapter. The Rust arm
+materializes the same owned paths, sorts with PathBuf::cmp and
+deduplicates them as load_from does. The ID arm has prepacked input
+and reusable output. Each run checks original spelling and order
+against Rust before timing. Both workloads use 25 percent duplicates
+and include equivalent spellings with dot components. Timings exclude
+git, metadata, filesystem and Cargo execution. The end-to-end
+resolver has no paired performance result.
+
+| Paths and iterations | Rust µs | K IDs µs | K linked µs | Paired linked/Rust median and range | Peak RSS MiB, Rust / IDs / linked |
+| --- | ---: | ---: | ---: | --- | --- |
+| 96 × 500 | 30.91 | 78.71 | 97.95 | 3.40 (1.82–4.65) | 2.55 / 2.53 / 2.78 |
+| 512 × 25 | 150.02 | 1,249.96 | 1,147.32 | 8.41 (7.06–10.53) | 2.64 / 2.73 / 2.94 |
+
+The table shows medians of nine rotated runs. The elapsed ratio is
+the median of paired ratios. The ranges are observed extrema on a
+shared machine. Process peaks include the runtime and common fixture.
+The slower ID-only median at 512 paths cannot be interpreted as
+negative conversion cost. The independent runs overlap substantially.
+See oracle/storage-pairs.json and oracle/storage_bench.py.
+
+Even with packing excluded, ordered insertion scales poorly here.
+at_source_root_add performs a name scan before the ordered insert
+scans and moves a suffix. A follow-up should compare bulk sorting
+of component keys with an ordinal tie-breaker for the first spelling.
+Retain sorted publication, known absences, malformed loan rejection
+and first-error tests. Profile discovery as a whole before considering
+adoption. Neither workload supports replacing shipping Rust.
+
+### Interface limits
+
+The append-only span at storage.lsrk line 167 is constructed from
+a successful local append. The next operation can only grow the
+same arena. The sampled removal of this length check is equivalent
+for every caller. The check stays to make the precondition visible.
+Unlike byte strings, slices of record rows do not accept take in
+this compiler. The tests lend an exactly sized output array for
+the frozen common set and a separate one for fixture order. A view
+of the initialized prefix for arbitrary record slices would let both
+cases exercise the same growable loan.
+
+### Default inputs
+
+The first integrated library run exposed a gap between default and
+empty storage. A default Inputs value can reach private publication
+before discovery. Reading the wrapper then failed with "invalid input
+loan" because zero rows had been published. The ABI now publishes
+one initialized value for each default loan. A wrapper has length
+zero, a digest has length 32 and both occupy slot zero. The original
+private-publication test and the instrumented default value checks
+exercise both cases. No Rust assertion or K lookup guard changed.

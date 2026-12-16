@@ -24,6 +24,7 @@ def source():
 def tests():
     yield Path("oracle/recipe.lsrk").read_text()
     yield Path("oracle/archive.lsrk").read_text()
+    yield Path("oracle/storage.lsrk").read_text()
     yield Path("oracle/host.lsrk").read_text()
     yield Path("oracle/execution.lsrk").read_text()
     yield Path("oracle/payload.lsrk").read_text()

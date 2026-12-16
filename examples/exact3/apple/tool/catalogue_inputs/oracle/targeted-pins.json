@@ -1,5 +1,110 @@
 [
   {
+    "file": "watch.lsrk",
+    "was": "order[0]=slot",
+    "became": "order[0]=0",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_watch_change",
+    "sha256": "07e990e7b37d3a2a69c8da5265a64ba9c7447afe694755fd46ccf3bd3523e4bb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "96dafe4fd803635cfd653dbd5379bea23d49853739c64cbe8301338da680c1ed"
+  },
+  {
+    "file": "storage.lsrk",
+    "was": "after:,manifests: same",
+    "became": "after:,manifests: true",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_saved_listing",
+    "sha256": "3271656908b3be9c921129588dd1cf1823fe59de3938ded8c55a1c45c256f935",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "89e7fd7a5998374fae88251bdca586de4dc62c55c74cdd4866eda1b2c67d9f15"
+  },
+  {
+    "file": "storage.lsrk",
+    "was": "if status==1: return -as_i64(i)-1",
+    "became": "if status==1: return 1",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_lock_slots",
+    "sha256": "3271656908b3be9c921129588dd1cf1823fe59de3938ded8c55a1c45c256f935",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "89e7fd7a5998374fae88251bdca586de4dc62c55c74cdd4866eda1b2c67d9f15"
+  },
+  {
+    "file": "storage.lsrk",
+    "was": "if call.phase==2: return -1",
+    "became": "if call.phase==2: return 0",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_watch_callback",
+    "sha256": "3271656908b3be9c921129588dd1cf1823fe59de3938ded8c55a1c45c256f935",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "89e7fd7a5998374fae88251bdca586de4dc62c55c74cdd4866eda1b2c67d9f15"
+  },
+  {
+    "file": "storage.lsrk",
+    "was": "if job.live!=0 or job.generation==generation",
+    "became": "if job.live!=0 or job.generation!=generation",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_discovery_storage",
+    "sha256": "3271656908b3be9c921129588dd1cf1823fe59de3938ded8c55a1c45c256f935",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "key": "89e7fd7a5998374fae88251bdca586de4dc62c55c74cdd4866eda1b2c67d9f15"
+  },
+  {
+    "file": "jobs.lsrk",
+    "was": "n>limit",
+    "became": "n>=limit",
+    "exit": 1,
+    "failed": 4,
+    "first": "test_job_24",
+    "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
+  {
+    "file": "jobs.lsrk",
+    "was": "return cores-n",
+    "became": "return cores",
+    "exit": 1,
+    "failed": 8,
+    "first": "test_job_3",
+    "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
+  {
+    "file": "schedule.lsrk",
+    "was": "if failed: state[tail+1]=1",
+    "became": "if failed: state[tail+1]=0",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_queue",
+    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
+  {
+    "file": "schedule.lsrk",
+    "was": "return base+1",
+    "became": "return base",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_queue",
+    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
+  {
+    "file": "schedule.lsrk",
+    "was": "if not present: return 0",
+    "became": "if not present: return 1",
+    "exit": 1,
+    "failed": 1,
+    "first": "test_ci_cargo_279",
+    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
+    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  },
+  {
     "file": "recipe.lsrk",
     "was": "if simulator: return at_ci_copy",
     "became": "if not simulator: return at_ci_copy",
@@ -97,56 +202,6 @@
     "sha256": "08dc766062c1e0e89779eeaccad3ac066ab037a0eb98c3a111d12c9d1345afe2",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "key": "f816056ae312b7c6435e152ece5dc7eac72a4dd8adff0451bd292ff93a797d2a"
-  },
-  {
-    "file": "jobs.lsrk",
-    "was": "n>limit",
-    "became": "n>=limit",
-    "exit": 1,
-    "failed": 4,
-    "first": "test_job_24",
-    "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
-  },
-  {
-    "file": "jobs.lsrk",
-    "was": "return cores-n",
-    "became": "return cores",
-    "exit": 1,
-    "failed": 8,
-    "first": "test_job_3",
-    "sha256": "f558ff2249eb43d84d421e145c1e6b7098282b5d9e9ee916751bdddc6f150daf",
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
-  },
-  {
-    "file": "schedule.lsrk",
-    "was": "if failed: state[tail+1]=1",
-    "became": "if failed: state[tail+1]=0",
-    "exit": 1,
-    "failed": 1,
-    "first": "test_ci_queue",
-    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
-  },
-  {
-    "file": "schedule.lsrk",
-    "was": "return base+1",
-    "became": "return base",
-    "exit": 1,
-    "failed": 1,
-    "first": "test_ci_queue",
-    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
-  },
-  {
-    "file": "schedule.lsrk",
-    "was": "if not present: return 0",
-    "became": "if not present: return 1",
-    "exit": 1,
-    "failed": 1,
-    "first": "test_ci_cargo_279",
-    "sha256": "4052a625d464ce0f47b0c34414a721be35a04ada93c4cb260d10b0e6e8ca1375",
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
   },
   {
     "file": "inputs.lsrk",

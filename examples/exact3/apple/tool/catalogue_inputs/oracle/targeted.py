@@ -4,6 +4,11 @@ from pathlib import Path
 import mutate
 
 faults=[
+    ('watch','order[0]=slot','order[0]=0'),
+    ('storage','after:,manifests: same','after:,manifests: true'),
+    ('storage','if status==1: return -as_i64(i)-1','if status==1: return 1'),
+    ('storage','if call.phase==2: return -1','if call.phase==2: return 0'),
+    ('storage','if job.live!=0 or job.generation==generation','if job.live!=0 or job.generation!=generation'),
     ('jobs','n>limit','n>=limit'),
     ('jobs','return cores-n','return cores'),
     ('schedule','if failed: state[tail+1]=1','if failed: state[tail+1]=0'),
@@ -44,12 +49,14 @@ def run():
     if env.get('AT_SDKROOT'): env['SDKROOT']=env['AT_SDKROOT']
     with tempfile.TemporaryDirectory(dir=env['W']) as temp:
         root=Path(temp)
+        import join
+        join.stage(root)
         for file in Path('vendor/base').rglob('*.lsrk'):
             shutil.copyfile(file,root/file.name)
         for i,(name,old,new) in enumerate(faults):
             row=retained.get((name+'.lsrk',old,new))
             signature=cache.signature(name)
-            if (name not in ('archive','recipe') and row and row['sha256']==signature and row['exit']!=0
+            if (name not in ('storage','watch') and row and row['sha256']==signature and row['exit']!=0
                 and row['failed']>0 and ('key' not in row or row['key']==cache.fingerprint(name,row['pin']))):
                 history.append(row)
                 continue
