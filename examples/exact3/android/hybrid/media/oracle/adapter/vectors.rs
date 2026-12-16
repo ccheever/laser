@@ -10,14 +10,15 @@ pub fn decode_vector_tail(s: &[u8]) -> Option<VectorTail> {
     let nr = it.next()?;
     let count = it.next()?;
     let removals = it.by_ref().take(nr as usize).collect();
-    let mut upserts = Vec::new();
+    let mut upserts = Vec::with_capacity(count as usize);
     for _ in 0..count {
         let node = it.next()?;
         let site = it.next()?;
         let flags = it.next()? as u8;
         let current_argb = it.next()?;
-        let mut overrides = Vec::new();
-        for _ in 0..it.next()? {
+        let n = it.next()?;
+        let mut overrides = Vec::with_capacity(n as usize);
+        for _ in 0..n {
             overrides.push(VectorPartOverride {
                 rel_site: it.next()?,
                 flags: it.next()? as u8,

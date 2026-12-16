@@ -10,7 +10,7 @@ pub fn decode_transform_tail(s: &[u8]) -> Option<TransformTail> {
     let nr = it.next()?;
     let count = it.next()?;
     let removals = it.by_ref().take(nr as usize).collect();
-    let mut upserts = Vec::new();
+    let mut upserts = Vec::with_capacity(count as usize);
     for _ in 0..count {
         let node = it.next()?;
         let mut values = [0.; 6];
