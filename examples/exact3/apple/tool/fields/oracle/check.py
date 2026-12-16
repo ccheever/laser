@@ -1,0 +1,114 @@
+"""Regenerate the reference in scratch. A replay or build needs no Rust tree."""
+import functools, hashlib, json, os, platform, re, shutil, subprocess, sys
+from pathlib import Path
+
+here = Path.cwd()
+work = Path(os.environ["TMPDIR"]).resolve()
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+tests = rust/"apple/tool/tests"
+laser = os.environ["LASER"]
+native = os.environ.copy()
+if os.environ.get("AT_SDKROOT"):
+    native["SDKROOT"] = os.environ["AT_SDKROOT"]
+elif sys.platform == "darwin":
+    for entry in subprocess.check_output(["pkgutil","--files","com.apple.pkg.CLTools_Executables"], text=True).splitlines():
+        if entry.endswith("/CommandLineTools"):
+            candidates = sorted((Path(Path(sys.executable).anchor,entry,"SDKs")).glob("MacOSX26*.sdk"))
+            if candidates:
+                native["SDKROOT"] = str(candidates[0])
+            break
+
+def run(args, cwd=work, env=None):
+    p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=env)
+    if p.returncode:
+        print(p.stdout[-2000:], p.stderr[-3000:], file=sys.stderr)
+        raise SystemExit(p.returncode)
+    return p.stdout + (p.stderr if args[0]==laser and "--json" not in args else "")
+
+def build(name, args):
+    cmd = [laser,"build",name,"--release","--lean",*args]
+    log = run(cmd,env=native)
+    print(log[:180],flush=True)
+    a,b = map(int,re.search(r"(?:LEAN |(?=\d+/\d+ CheckIr sites approved by Lean))(\d+)/(\d+)",log).groups())
+    return dict(command="laser "+" ".join(cmd[1:]),approved=a,residual=b-a)
+
+def join():
+    return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
+
+def harness():
+    s = (tests/"fields/completed.rs").read_text()
+    frag = s[s.index("fn work("):s.index("fn exposes_text(")]
+    assert frag.count("within_take_budget(&[")==1
+    (work/"budget.inc").write_text(frag.replace("#[test]","").replace("within_take_budget(&[","observe(&["))
+    rows = ""
+    for setting in ("yes","no"):
+        args = ["rustc","--edition=2021","budget.rs","-o","budget","-C","overflow-checks="+setting]
+        if setting=="yes": args += ["--cfg","overflow_checks_on"]
+        shutil.copyfile("oracle/budget.rs",work/"budget.rs")
+        run(args+libs(("serde_json","exact_apple_tool")))
+        rows += run([work/"budget"])
+    return rows
+
+@functools.lru_cache(None)
+def libs(names):
+    manifest = work/"cargo.jsonl"
+    cmd=["cargo","test","--offline","--locked","-p","exact-apple-tool","--test","fields","--no-run","--message-format=json"]
+    manifest.write_text(run(cmd,cwd=rust))
+    paths={}
+    for row in map(json.loads,manifest.read_text().splitlines()):
+        if row["reason"]=="compiler-artifact":
+            for p in row["filenames"]:
+                if p.endswith(".rlib"): paths[row["target"]["name"]]=p
+    return [x for folder in sorted({str(Path(p).parent) for p in paths.values()}) for x in ("-L","dependency="+folder)] + [x for n in names for x in ("--extern",n+"="+paths[n])]
+
+def case(row):
+    _, values, turns, checked, expected = row
+    lines=[f"var data: FixedArray[u64,{max(1,len(values))}]=fixed_new()"]
+    lines.extend(f"data[{i}]={v}" for i,v in enumerate(values))
+    lines.append(f"return at_fields_budget(rows: data.as_slice().take({len(values)}), turns: {turns}, checked: {str(checked).lower()})=={expected}")
+    return "\n".join(lines)
+
+def replay(rows):
+    cases = [case(r) for r in rows]
+    cases.append("var data: FixedArray[u64,1]=fixed_new()\nreturn at_fields_budget(rows: data.as_slice(), turns: 0, checked: true)==2")
+    return "".join(f"\npub fn test_at_fields_{i}() -> bool:\n\tfacets fuel\n\t"+c.replace("\n","\n\t")+"\n" for i,c in enumerate(cases))
+
+def verify(source, cases):
+    count=cases.count("pub fn test_at_fields_")
+    (work/"suite.lsrk").write_text(source+cases)
+    cmd=[laser,"test","suite.lsrk","--json","--pilot-fuel","200000000","--native-timeout-ms","3600000"]
+    report=json.loads(run(cmd,env=native))
+    assert report["ok"] and report["passed"]==count and not report["failed"]
+    assert report["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    assert [(x["path"],x["status"]) for x in report["entries"]]==[("suite.lsrk","complete")]
+    print(count,"three-arm checks passed",flush=True)
+    (work/"portable.lsrk").write_text(source+cases.replace("pub fn test_","@export_abi\npub fn test_"))
+    wasm=build("portable.lsrk",["--target=wasm32","-o","fields.wasm"])
+    wasm["passed"]=int(run(["node",here/"oracle/wasm.js",str(count)]))
+    return dict(command="laser "+" ".join(cmd[1:]),arms=report["arms"],passed=count,wasm=wasm)
+
+def main(mode):
+    source=join()
+    (work/"fields.lsrk").write_text(source)
+    lean=build("fields.lsrk",["--static-lib","libfields.a","--emit-abi","abi"])
+    if mode=="build": return
+    if mode=="bench":
+        from bench import bench
+        return bench()
+    vectors=Path("oracle/vectors.jsonl")
+    if mode!="replay":
+        data=harness()
+        if mode=="harvest": vectors.write_text(data)
+        assert data==vectors.read_text(), "Rust vectors changed"
+    rows=list(map(json.loads,vectors.read_text().splitlines()))
+    checks=verify(source,replay(rows))
+    if mode=="replay": return
+    version=run([laser,"--version"]).strip()
+    assert os.environ["K_PIN"] in version
+    evidence=dict(compiler=os.environ["K_PIN"],laser=version,exact3=os.environ["EXACT3_PIN"],
+                  host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
+                  sha256=hashlib.sha256(source.encode()).hexdigest(),rung1=lean,
+                  rung2=dict(vectors=len(rows),oracle="./check.sh harvest",**checks),
+                  rung3=dict(passed=False,reason="Whole tool integration pending"))
+    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+if __name__=="__main__": main(sys.argv[1] if len(sys.argv)>1 else "full")

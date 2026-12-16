@@ -1,0 +1,34 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "4626cb754d73f1f10f3b847c48ef0b33ccaef117fab4c2634444eb48bcbaa730",
+  "rung1": {
+    "command": "laser build fields.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
+    "approved": 4,
+    "residual": 3
+  },
+  "rung2": {
+    "vectors": 102,
+    "oracle": "./check.sh harvest",
+    "command": "laser test suite.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 103,
+    "wasm": {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 -o fields.wasm",
+      "approved": 869,
+      "residual": 3,
+      "passed": 103
+    }
+  },
+  "rung3": {
+    "passed": false,
+    "reason": "Whole tool integration pending"
+  }
+}

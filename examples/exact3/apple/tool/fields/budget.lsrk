@@ -1,0 +1,20 @@
+// Consecutive (viewport resizes, publication attempts) pairs. The cold
+// snapshot is outside the walk's work charge, even when nonzero.
+// 0 over budget, 1 fits, 2 malformed, 3 checked arithmetic panic.
+@export_abi
+pub fn at_fields_budget(rows: Slice[u64], turns: u64, checked: bool) -> u32:
+	facets fuel, no_gc
+	certify no_alloc
+	if rows.len%2!=0: return 2
+	var resizes: u64=0
+	var takes: u64=0
+	for i in 1..<rows.len/2:
+		let r=rows[i*2]
+		let t=rows[i*2+1]
+		resizes=resizes+%r
+		takes=takes+%t
+		if checked and (resizes<r or takes<t): return 3
+	let total=turns+%resizes
+	if checked and (total<turns or total>9223372036854775807): return 3
+	if takes<=total*%2: return 1
+	return 0
