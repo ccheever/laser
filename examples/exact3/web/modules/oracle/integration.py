@@ -24,6 +24,8 @@ def install(work,root):
     println!("cargo:rerun-if-changed={}/libweb_modules_adapter.rlib",env!("MODULES_LIB"));''')
     write('../build.rs',build)
     bundle=splice(read('world_bundle.rs'),'    let Some((site, surface))', '    let (options, scale)',adapter('select'))
+    bundle=bundle.replace('use std::{collections::BTreeMap, path::Path};','use std::path::Path;')
+    bundle=bundle.replace('type Files = BTreeMap<String, Vec<u8>>;','use crate::kw::files::Files;')
     bundle=bundle.replace('&mut Files,','&mut Vec<u8>,').replace('delivery: publish(app,','delivery: publish_flat(app,')
     bundle=splice(bundle,'fn options(', 'pub(super) fn publish(',adapter('options')+'\n')
     bundle=bundle.replace('messages: BTreeMap<String, serde_json::Value>,','messages: String,')
@@ -162,6 +164,7 @@ def integrate(work,full):
     tree=install(work,root)
     (tree/'target').mkdir(exist_ok=True)
     from guards import instrument, guard
+    from gate import outcome, accept
     env=dict(os.environ,MODULES_LIB=str(work),BINDINGS=str(instrument(work)),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     cmd=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_modules_adapter',
@@ -177,13 +180,13 @@ def integrate(work,full):
             report['targets'][key]=previous['targets'][key]
         suites=suites[2:]
     for key,base,package in suites:
-        if key=='stock-dependent': base=stock_tree(work,root)
+        if key in ('stock','stock-dependent'): base=stock_tree(work,root)
         trace=work/(key+'.tsv')
         trace.write_text('')
         env['MODULES_TRACE']=str(trace)
         if base==tree: env['CARGO_TARGET_DIR']=str(work/'linked-target')
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(base/'Cargo.toml'),'-p',package]
-        if (not full or key=='stock') and package=='exact-static-web':
+        if not full and package=='exact-static-web':
             cmd+=['--lib','--test','pinned_modules','--test','products','--test','static_data_pages']
         print(key,cmd,flush=True)
         log=work/(key+'.log')
@@ -200,7 +203,7 @@ def integrate(work,full):
                 calls[entry]+=1
         tests=sorted(tests)
         result=dict(target_dir='$TMPDIR/linked-target' if base==tree else '$CARGO_TARGET_DIR',command=' '.join(cmd).replace(str(work),'$TMPDIR').replace(str(root),'$RUST_TREE'),
-                    exit=status,counts=dict(summary),calls=dict(calls),test_threads=tests)
+                    exit=status,run=outcome(text,status),counts=dict(summary),calls=dict(calls),test_threads=tests)
         if key=='linked':
             result['skip']=guard(work,text,env,trace)
             if result['skip']['survived'] or not result['skip']['refused']: result['exit']=status or 1
@@ -211,8 +214,10 @@ def integrate(work,full):
         Path('integration.json').write_text(json.dumps(report,indent=2)+'\n')
         if not summary or (key=='linked' and not calls):
             raise RuntimeError(f'{key} did not reach its test or adapter entry points')
+    report['matched']=accept(report)
+    Path('integration.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
 if __name__=='__main__':
     result=integrate(Path(os.environ['TMPDIR']), '--full' in sys.argv)
-    sys.exit(int(any(target['exit'] for target in result['targets'].values())))
+    sys.exit(int(not result['matched']))

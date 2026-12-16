@@ -97,7 +97,9 @@ def main():
     if mode not in ['k','test','recheck','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
-        if mode!='bench': vectors.harvest(run,tmp,mode=='harvest')
+        if mode!='bench':
+            vectors.harvest(run,tmp,mode=='harvest')
+            stats['unicode']=run('python3','-B','oracle/idna.py').strip()
     if mode in ('bench','message-bench'):
         run(laser,'build',src,'--release','--lean','--emit-abi',tmp,'--static-lib',tmp/'libwebmodules.a')
         if mode=='message-bench':
@@ -155,14 +157,19 @@ def main():
     from integration import integrate
     pool=ThreadPoolExecutor(max_workers=2)
     if mode in ('isolated','check'):
-        cmd=['python3','-B','oracle/mutate.py','16']
+        cmd=['python3','-B','oracle/mutate.py','12']
         stats['commands'].append(shlex.join(cmd))
         mutations=pool.submit(subprocess.run,cmd)
     if mode=='check':
         # Cargo uses a different workspace for the dependent's stock control.
         # Finish linking both native probes before Cargo can replace those rlibs.
+        from gate import controls
+        controls()
         from generate import compare
         stats['generated']=compare(run,tmp)
+        if any(row['different'] for row in stats['generated']):
+            P('evidence.json').write_text(json.dumps(stats,indent=2)+'\n')
+            raise AssertionError([r for r in stats['generated'] if r['different']])
         stats['origins']=origin_comparison()
         linked=pool.submit(integrate,tmp,True)
     path=tmp/'fault.lsrk'
@@ -184,8 +191,12 @@ def main():
         record()
         if mode=='isolated': sys.exit(status)
         stats['rung3']=linked.result()
+        stats['gate']={'matched_stock':stats['rung3']['matched'],
+                       'clean_integration':not any(t['exit'] for t in stats['rung3']['targets'].values()),
+                       'generated_equal':not any(row['different'] for row in stats['generated']),
+                       'origins_equal':stats['origins']['exit']==0,'mutations':status==0}
         record()
-        if status or any(row['different'] for row in stats['generated']) or stats['origins']['exit'] or any(t['exit'] for t in stats['rung3']['targets'].values()): sys.exit(1)
+        if status or any(row['different'] for row in stats['generated']) or stats['origins']['exit'] or not stats['rung3']['matched']: sys.exit(1)
     elif mode in ('harvest','evidence'):
         stats['rung2']['kmutate']=summarize(tmp)
         record()

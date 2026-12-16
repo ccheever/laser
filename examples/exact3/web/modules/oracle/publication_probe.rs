@@ -134,6 +134,10 @@ fn compare(i: usize, seed: u64) {
     );
 }
 fn main() {
+    assert_eq!(kw::grow(0), 1);
+    assert_eq!(kw::grow(0x7fffffff), 0xfffffffe);
+    assert_eq!(kw::grow(0x80000000), u32::MAX as usize);
+    assert_eq!(kw::grow(0xfffffffe), u32::MAX as usize);
     let count = std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let mut seed = 1241u64;
     for i in 0..count {

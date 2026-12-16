@@ -41,17 +41,17 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "fe440ecc2cb6d8ad2ca6f94d4a37c0dbdb47bb37c441fa1cd26f368d69950d61"
+    "webjoined.lsrk": "fe0d13ce9f4e2bbe5156ed5eb4e05fc3d54da3ee08f913c7ac192111d724d1be"
   },
   "native64": {
     "lean_certify_ok": true,
-    "approved": 2329,
-    "residual": 1550
+    "approved": 2336,
+    "residual": 1553
   },
   "wasm32": {
     "lean_certify_ok": true,
-    "approved": 2329,
-    "residual": 1550
+    "approved": 2336,
+    "residual": 1553
   },
   "public_functions": {
     "modules": 67

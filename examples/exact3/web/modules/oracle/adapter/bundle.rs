@@ -91,7 +91,7 @@ fn publish_flat(
         )
         .unwrap();
         match n {
-            -1 => topics.resize(topics.len() * 2, 0),
+            -1 => topics.resize(crate::kw::grow(topics.len()), 0),
             n if n < 0 => return Err(bridge_error(dir, &manifest, n, &mut names)),
             _ => {
                 ends.truncate(n as usize);

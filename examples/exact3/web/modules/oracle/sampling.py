@@ -2,23 +2,48 @@
 import csv, hashlib, json, os
 from pathlib import Path
 
+def fingerprint(group,compiler):
+    inputs=[*sorted(group),*sorted(Path('vendor').rglob('*.lsrk')),
+            'oracle/private.lsrk','oracle/wire.tsv','oracle/vectors.jsonl',
+            'oracle/vectors.py','oracle/wasm.mjs','oracle/stage.py',
+            '../types.lsrk','../shared/file_map.lsrk','../sanitize/sanitize.lsrk']
+    hashes={str(p):hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in inputs}
+    return hashlib.sha256(json.dumps([compiler,hashes],sort_keys=True).encode()).hexdigest()
+
 def retained():
-    record=json.loads(Path('oracle/retained.json').read_text())
-    samples=Path('oracle/335a4d45-mutations.tsv')
+    # Archive older evidence under its original pin. It is never promoted to
+    # the current sweep. Append-only cases in this revision affect three files.
+    meta=Path('oracle/retained.json')
+    record=json.loads(meta.read_text())
     def digest(p):
-        return hashlib.sha256(p.read_bytes()).hexdigest()
-    assert record['samples']==digest(samples)
-    if record['rust_pin']!=os.environ['EXACT3_PIN']: return {},None
-    if any(digest(Path('oracle')/p)!=h for p,h in record['vectors'].items()): return {},None
-    with samples.open() as f:
-        rows=list(csv.DictReader(f,delimiter='\t'))
-    assert len(rows)==record['summary']['sampled']
+        return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    def prior(p,limit):
+        return hashlib.sha256(Path(p).read_bytes()[:limit]).hexdigest()
+    if record['rust_pin']!=os.environ['EXACT3_PIN']: return {},{}
+    for path,h in {**record['vendors'],**record['reviewed_inputs']}.items():
+        if digest(path)!=h: return {},{}
+    for path,(limit,h) in record['inputs'].items():
+        assert prior(path,limit)==h
+    limit,h=record['legacy_tests']
+    assert prior('oracle/private.lsrk',limit)==h
     old={}
+    pins={}
+    def read(p,h):
+        assert digest(p)==h
+        with Path(p).open() as f: return list(csv.DictReader(f,delimiter='\t'))
+    rows=read('oracle/335a4d45-mutations.tsv',record['samples'])
+    assert len(rows)==record['summary']['sampled']
     for name,h in record['sources'].items():
-        if Path(name).is_file() and digest(Path(name))==h:
+        if name in ('message.lsrk','idna.lsrk','preview.lsrk'): continue
+        if Path(name).is_file() and digest(name)==h:
             old[name]=[r for r in rows if r['file']==name]
+            pins[name]=record['compiler_pin']
             assert old[name]
-    return old,record['compiler_pin']
+    pub=record['publication']
+    if digest('publication.lsrk')==pub['source']:
+        old['publication.lsrk']=read(pub['pattern'],pub['samples'])
+        pins['publication.lsrk']=pub['compiler_pin']
+    return old,pins
 
 def summarize(tmp):
     path=Path('mutation-results.tsv')
@@ -45,7 +70,9 @@ def summarize(tmp):
         data=[r for rows in group.values() for r in rows]
         return dict(compiler_pin=compiler,files=sorted(group),sampled=len(data),
                     refused=sum(r['result']=='refused' for r in data))
-    return dict(seed=1241,retained=counts(old,pin),current=counts(fresh,os.environ['K_PIN']))
+    archives=[counts({name:v for name,v in old.items() if pin[name]==key},key) for key in sorted(set(pin.values()))]
+    return dict(seed=1241,retained=archives,archive_sha256=hashlib.sha256(Path('oracle/retained.json').read_bytes()).hexdigest(),
+                current=counts(fresh,os.environ['K_PIN']),current_sha256=fingerprint(fresh,os.environ['K_PIN']))
 
 if __name__=='__main__':
     print(summarize(Path(os.environ['TMPDIR'])))

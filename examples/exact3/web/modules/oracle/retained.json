@@ -29,5 +29,49 @@
   "vectors": {
     "vectors.jsonl": "9d6b5dd55eef14212ae96f3ff59ba7fc6a46399f4bc4a1cd31ffccd24a4995b3",
     "wire.tsv": "847f9f87e5fb170931e32ca5b5bb84de49f8ff6d91c4c2757d68589831db9753"
+  },
+  "inputs": {
+    "oracle/vectors.jsonl": [
+      108683,
+      "9d6b5dd55eef14212ae96f3ff59ba7fc6a46399f4bc4a1cd31ffccd24a4995b3"
+    ],
+    "oracle/private.lsrk": [
+      33704,
+      "9978a274b0b2c69faf67d98e4c06d5b55a3165997ca57c397b9f606064f799f6"
+    ],
+    "oracle/wire.tsv": [
+      9102,
+      "847f9f87e5fb170931e32ca5b5bb84de49f8ff6d91c4c2757d68589831db9753"
+    ]
+  },
+  "legacy_tests": [
+    27516,
+    "21ab5c4f9502b4680c3d3d08c2b25e5db590b3fd7ee6d966ccf899a78753a6b5"
+  ],
+  "vendors": {
+    "vendor/base/007/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "vendor/base/007/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "vendor/base/007/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/007/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/contract/shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "vendor/contract/url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
+  },
+  "publication": {
+    "pattern": "oracle/3214567e-publication.tsv",
+    "samples": "00c621a45191d23f87ed2cab1d6f895d7aa493e90514ab9ce1de1254ea5d1ae9",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "be09e92d045fdd46bc40ebdcd6c48f918158836aa42eef7b2d26eec69467cfb4"
+  },
+  "reviewed_inputs": {
+    "oracle/vectors.jsonl": "cee9f06a7940fe86067e26d82c32c29ceeaa61da1f79053ef8e339a7f297938a",
+    "oracle/private.lsrk": "539b1230556b7a07e901c59d8c82be8c8fb79bc1392b94e3bddefcaae737a3ce",
+    "oracle/wire.tsv": "847f9f87e5fb170931e32ca5b5bb84de49f8ff6d91c4c2757d68589831db9753",
+    "oracle/wasm.mjs": "80585268093d803979c3e2180ce1a91669cc40e7a7174b679dc52b8c7a4af0d4"
   }
 }
