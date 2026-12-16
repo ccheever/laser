@@ -26,7 +26,7 @@ def diagnostic(d,tree,results):
         cmd+=['--','--exact',*failed]
         path=d/(package+'-control.log')
         with path.open('w') as f:
-            env=dict(os.environ,RUST_TEST_THREADS='2',CARGO_TARGET_DIR=str(P(os.environ['CARGO_TARGET_DIR'])/'surfaces-reference'))
+            env=dict(os.environ,RUST_TEST_THREADS='2',CARGO_TARGET_DIR=str(P(os.environ['CARGO_TARGET_DIR'])/'surfaces-control'))
             proc=sp.run(cmd,cwd=root,env=env,stdout=f,stderr=sp.STDOUT)
         errors=re.findall(r'^test (\S+) \.\.\. FAILED$',path.read_text(),re.M)
         control[package]=dict(command=' '.join(cmd),code=proc.returncode,selected=len(failed),failed=len(errors),unmatched=sorted(set(failed)-set(errors)))

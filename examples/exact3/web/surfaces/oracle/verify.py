@@ -1,4 +1,4 @@
-import json, re, subprocess as sp
+import os, json, re, subprocess as sp
 from pathlib import Path as P
 import link, publish
 
@@ -55,11 +55,14 @@ def adapter_probe(d,tree,libs):
         start=skipped.index('{',skipped.index('fn '+key+'('))+1
         skipped=skipped[:start]+'return '+answer+';'+skipped[start:]
     base+='mod adapted {\n'+text+'\n}\n#[allow(unreachable_code,unused_variables)] mod skipped {\n'+skipped+'\n}\n'
-    probe=base+P('oracle/adapter/probe.rs').read_text()
+    probe=base+P('oracle/large.rs').read_text()+P('oracle/adapter/probe.rs').read_text()
     exe=link.compile_rs(d,libs+integrate.link(d),'probe_adapter',probe)
     passed,refused=map(int,sp.check_output([exe]).split())
     assert passed==refused==8
-    return dict(command='rustc -O probe_adapter.rs + ./probe_adapter',passed=passed,skips_refused=refused)
+    size=int(sp.check_output([exe,'large']))
+    assert size==1<<30
+    return dict(command='rustc -O probe_adapter.rs + ./probe_adapter + ./probe_adapter large',
+                passed=passed,skips_refused=refused,publication_asset_bytes=size)
 
 def lead_join(d,laser):
     import sys,tempfile
@@ -71,7 +74,15 @@ join.assemble(['chunks','sanitize','surfaces'],Path(sys.argv[1]),{})
 """
     with tempfile.TemporaryDirectory(dir=d) as temp:
         dest=P(temp)
-        sp.run([sys.executable,'-B','-c',assemble,dest],cwd='..',check=True)
+        web=P(os.environ.get('SURFACES_WEB','..')).resolve()
+        if P.cwd().resolve()!=web/'surfaces':
+            # The lead must see this copy's K, including its mutation.
+            view=dest/'web'
+            view.mkdir()
+            for child in web.iterdir():
+                (view/child.name).symlink_to(P.cwd() if child.name=='surfaces' else child)
+            web=view
+        sp.run([sys.executable,'-B','-c',assemble,dest],cwd=web,check=True)
         r=json.loads(sp.check_output([laser,'build',dest/'webjoined.lsrk','--release','--lean','--json','--static-lib',dest/'libwebjoined.a','--emit-abi',dest/'abi']))
         assert r['ok']
         return dict(command='lead oracle/join.py assemble chunks sanitize surfaces + laser build webjoined.lsrk --release --lean --static-lib libwebjoined.a --emit-abi abi',approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])

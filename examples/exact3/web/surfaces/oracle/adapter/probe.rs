@@ -1,4 +1,8 @@
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("large") {
+        retry_publication();
+        return large_publication();
+    }
     let src = " //hello\n a b";
     let id = "s1";
     let body = "<p>safe</p>";

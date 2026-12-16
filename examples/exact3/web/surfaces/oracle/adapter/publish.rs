@@ -49,6 +49,13 @@ pub(crate) fn rewrite_dynamic_styles_to_cssom(source: &str) -> String {
     }
 }
 
+// Each ABI slice has its own u32 length. A large opaque file needs
+// storage in the draft, but does not need five equally large workspaces.
+const LIMIT: usize = u32::MAX as usize;
+pub(crate) fn grow(capacity: usize) -> usize {
+    capacity.saturating_mul(2).min(LIMIT)
+}
+
 pub(crate) fn attach(
     document_files: &BTreeSet<String>,
     files: &mut BTreeMap<String, Vec<u8>>,
@@ -61,10 +68,11 @@ pub(crate) fn attach(
     for doc in document_files {
         super::span(&mut store, &mut rows, doc.as_bytes());
     }
-    let mut cap = store.len().max(32768);
+    let mut cap = store.len().clamp(32768, 1 << 20);
+    let mut heap_cap = store.len().saturating_add(3 * cap).min(LIMIT);
     let count = files.len().try_into().unwrap();
     loop {
-        let mut heap = vec![0; cap * 4];
+        let mut heap = vec![0; heap_cap];
         let mut table = vec![0; 4 * (files.len() + 9)];
         let mut changes = vec![0; 8 * (files.len() + 9)];
         let mut next = vec![0; changes.len()];
@@ -86,12 +94,17 @@ pub(crate) fn attach(
         )
         .map_err(|e| format!("{e:?}"))?;
         if n == -1 {
-            cap = cap.checked_mul(2).ok_or("capacity")?;
+            if heap_cap == LIMIT && cap == LIMIT {
+                return Err("capacity".into());
+            }
+            heap_cap = grow(heap_cap);
+            cap = grow(cap);
             continue;
         }
         if n < 0 {
             return Err(format!("unexpected attachment status {n}"));
         }
+        drop(store);
         let take = |row: &[u32]| heap[row[0] as usize..row[0] as usize + row[1] as usize].to_vec();
         *files = table[..4 * n as usize]
             .chunks_exact(4)
