@@ -1,0 +1,96 @@
+// A job holds consecutive slots 1..s[19]. A successful transfer pops
+// without closing. All failures unwind in reverse acquisition order.
+const LO_STORAGE_MIN_FREE_BYTES: u64=34359738368
+
+@export_abi
+pub fn lo_storage_minimum() -> u64:
+	return LO_STORAGE_MIN_FREE_BYTES
+
+@export_abi
+pub fn lo_storage_available(blocks, size: u64) -> u64:
+	if size>0 and blocks>0xffffffffffffffff/size: return 0xffffffffffffffff
+	return blocks*size
+
+fn lo_storage_request(edit s: Slice[u64], op, flag, handle: u64) -> u32:
+	s[0]=op
+	s[1]+=1
+	s[2]=handle
+	s[3]=s[1]
+	s[4]=flag
+	for i in 5..<11: s[i]=0
+	s[11]=4
+	s[13]+=1
+	return as_u32(op)
+
+fn lo_storage_finish(edit s: Slice[u64], error: u64) -> u32:
+	if error!=0 and s[15]==0: s[15]=error
+	if s[19]>0:
+		return lo_storage_request(edit s:, op: 5, flag: 99, handle: s[19])
+	s[0]=0
+	s[11]=0
+	if s[17]!=0: s[11]=2
+	if s[15]!=0: s[11]=1
+	return 0
+
+fn lo_storage_item(edit s: Slice[u64], op, flag, handle: u64, at, count: u32) -> u32:
+	let code=lo_storage_request(edit s:, op:, flag:, handle:)
+	s[7]=as_u64(at)
+	s[8]=as_u64(count)
+	return code
+
+fn lo_storage_begin(edit s: Slice[u64], b: Slice[u8], input: Slice[u8]) -> u32:
+	let job=s[16]
+	if job==1:
+		return lo_storage_request(edit s:, op: 20, flag: 10, handle: 0)
+	if job==2: return lo_storage_walk_start(edit s:, input:, b:)
+	if job==3:
+		if input.len!=8: return lo_storage_finish(edit s:, error: 100)
+		s[20]=input.read_u64_le(0)
+		return lo_storage_request(edit s:, op: 2, flag: 30, handle: 0)
+	return lo_storage_finish(edit s:, error: 100)
+
+fn lo_storage_lock(edit s: Slice[u64], b: Slice[u8], root: Slice[u8], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage==10:
+		if r[2]!=0: return lo_storage_finish(edit s:, error: 10)
+		if r[5]>as_u64(b.len) or as_u64(root.len)>=r[5]: return lo_storage_finish(edit s:, error: 14)
+		if not b.eq_at(0,root) or b[root.len]!=10: return lo_storage_finish(edit s:, error: 14)
+		let start=root.len+1
+		var end=as_u32(r[5])
+		while end>start and b[end-1]==10: end-=1
+		return lo_storage_item(edit s:, op: 2, flag: 11, handle: 0, at: start, count: end-start)
+	if stage==11:
+		if r[2]!=0: return lo_storage_finish(edit s:, error: 11)
+		return lo_storage_request(edit s:, op: 11, flag: 12, handle: 1)
+	if stage==12:
+		if r[2]==0:
+			s[19]=0
+			s[12]=1
+			return lo_storage_finish(edit s:, error: 0)
+		if r[2]!=7: return lo_storage_finish(edit s:, error: 12)
+		let code=lo_storage_request(edit s:, op: 16, flag: 13, handle: 0)
+		s[6]=50
+		return code
+	s[20]+=1
+	if s[20]>=20: return lo_storage_finish(edit s:, error: 13)
+	return lo_storage_request(edit s:, op: 11, flag: 12, handle: 1)
+
+fn lo_storage_space(edit s: Slice[u64], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage==30 and r[2]==1: return lo_storage_request(edit s:, op: 2, flag: 31, handle: 0)
+	if r[2]!=0 and not (stage==32 and r[2]==1): return lo_storage_finish(edit s:, error: 30)
+	if stage==30: return lo_storage_request(edit s:, op: 2, flag: 32, handle: 1)
+	if stage==33:
+		s[21]=lo_storage_available(blocks: r[1], size: r[5])
+		if s[21]<s[20]: return lo_storage_finish(edit s:, error: 31)
+		return lo_storage_finish(edit s:, error: 0)
+	return lo_storage_request(edit s:, op: 6, flag: 33, handle: s[19])
+
+@export_abi
+pub fn lo_storage_same_volume(parent, child: u64) -> bool:
+	return parent==child
+
+@export_abi
+pub fn lo_storage_destinations(edit dst: Slice[u8]) -> u64:
+	let paths=b"Cargo target directory\x00Cargo build directory\x00hourly record directory\x00cache\x00hourly\x00hourly subset record directory\x00cache\x00hourly-subset\x00daily record directory\x00cache\x00daily\x00daily subset record directory\x00cache\x00daily-subset\x00all-tiers record directory\x00cache\x00all-tiers\x00all-tiers subset record directory\x00cache\x00all-tiers-subset\x00receipt directory\x00cache\x00receipts\x00qualification record directory\x00cache\x00qualifications\x00qualification input directory\x00cache\x00qualification-inputs\x00failed qualification directory\x00cache\x00failed-qualifications\x00shared preparation directory\x00root\x00target/hourly/prebuilt-artifacts\x00"
+	return lo_storage_fixed(name: paths, edit dst:)

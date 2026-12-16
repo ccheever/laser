@@ -1,0 +1,48 @@
+fn gp_max(x, floor: f32) -> f32:
+	if x>=floor: return x
+	return floor
+
+fn gp_clamp(x: f32) -> f32:
+	if x<0.0: return 0.0
+	if x>1.0: return 1.0
+	return x
+
+fn gp_sigmoid(c: f32) -> f32:
+	let lo: f32=-12.47393
+	let hi: f32=4.026069
+	var ev=f32_from_bits(base_log2f(f32_to_bits(gp_max(x: c, floor: 1.0e-10))))
+	if ev<lo: ev=lo
+	if ev>hi: ev=hi
+	let x=(ev-lo)/(hi-lo)
+	let x2=x*x
+	let x4=x2*x2
+	let a=((15.5*x4)*x2)-((40.14*x4)*x)
+	let b=(a+(31.96*x4))-((6.868*x2)*x)
+	return ((b+(0.4298*x2))+(0.1191*x))-0.00232
+
+fn gp_power(x, power: f32) -> f32:
+	return f32_from_bits(base_powf(x: f32_to_bits(gp_clamp(x)), y: f32_to_bits(power)))
+
+fn gp_grade(c, luma, sat: f32) -> f32:
+	return gp_power(x: luma+((c-luma)*sat), power: 2.2)
+
+@export_abi
+pub fn gp_agx(exposure, contrast, saturation, red, green, blue: f32, edit dst: Slice[f32]) -> bool:
+	if dst.len<3: return false
+	let scale=f32_from_bits(base_exp2f(f32_to_bits(exposure)))
+	let x=gp_max(x: red*scale, floor: 0.0)
+	let y=gp_max(x: green*scale, floor: 0.0)
+	let z=gp_max(x: blue*scale, floor: 0.0)
+	let a=gp_sigmoid(((0.84247906*x)+(0.0784336*y))+(0.079223745*z))
+	let b=gp_sigmoid(((0.042328242*x)+(0.87846864*y))+(0.07916613*z))
+	let c=gp_sigmoid(((0.042375655*x)+(0.0784336*y))+(0.879143*z))
+	let power=gp_max(x: contrast, floor: 0.01)
+	let r=gp_power(x: ((1.196879*a)+(-0.09802088*b))+(-0.09902974*c), power:)
+	let g=gp_power(x: ((-0.05289685*a)+(1.1519031*b))+(-0.09896118*c), power:)
+	let h=gp_power(x: ((-0.052971635*a)+(-0.09804345*b))+(1.1510737*c), power:)
+	let luma=((0.2126*r)+(0.7152*g))+(0.0722*h)
+	let sat=gp_max(x: saturation, floor: 0.0)
+	dst[0]=gp_grade(c: r, luma:, sat:)
+	dst[1]=gp_grade(c: g, luma:, sat:)
+	dst[2]=gp_grade(c: h, luma:, sat:)
+	return true

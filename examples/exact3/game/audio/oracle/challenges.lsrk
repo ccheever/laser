@@ -122,7 +122,7 @@ pub fn test_ga_retry_edges() -> bool:
 	var undo: FixedArray[u64,8]=fixed_new()
 	var h: FixedArray[u64,5]=fixed_new()
 	var one: FixedArray[u64,1]=fixed_new()
-	if ga_voice_key(instance: false, id: 1, scope: 2, serial: 0, key: b"", edit pair: one.as_mut_slice())!=8: return false
+	if ga_voice_key(instance: false, id: 1, edit pair: one.as_mut_slice())!=8: return false
 	let init=ga_stream_begin(edit state: s.as_mut_slice(), history: 3, origin: 11, rate: 1, hz: 1)
 	if ga_retry(edit state: s.as_mut_slice(), edit places: places.as_mut_slice(), undo: undo.as_slice(), history: 3, first: 0, origin: 0, count: 0): return false
 	s[4]=GA_MAX
@@ -425,10 +425,10 @@ pub fn test_ga_bank_edges() -> bool:
 	params[16]=ga_bits(10.0)
 	a[15]=ga_bits(1.0)
 	a[16]=a[15]
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: small.as_slice(), pcm: pcm.as_slice(), op: 0, used: 24, size: 0, edit err: e.as_mut_slice())!=8: return false
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: small.as_slice(), pcm: pcm.as_slice(), op: 0, used: 24, size: 0, edit err: e.as_mut_slice())!=8: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 2, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
 	if a[12]!=ga_bits(45.0) or a[18]!=1: return false
-	if ga_register(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
 	if a[14]!=1 or a[18]!=3: return false
 	if ga_bank_decode(src: b"\x01\x00\x00\x00\x01\x00\x00\x00\xff\x00\x00\x00\x00", edit buses: buses.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: e.as_mut_slice())!=472 or e[0]!=4: return false
 	// Do not let a second, truncated count replace the invalid UTF-8 offset.

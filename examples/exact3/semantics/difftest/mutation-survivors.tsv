@@ -41,3 +41,4 @@ shared/validation_rows.lsrk	160	<	<=	Every legal call has a live index strictly 
 shared/visitors.lsrk	58	and	or	Both parts of this precondition already hold for every legal call. The weaker check changes only out-of-contract arguments.
 shared/walk_rows.lsrk	24	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
 shared/walk_rows.lsrk	102	<	<=	Every legal call has a live index strictly below length. The only extra index allowed by this weaker precondition is outside the API domain.
+validation/verdict.lsrk	110	<	<=	A seventh tag byte is discarded at the separator or end. Only tags of exactly four or six bytes enter the category result.

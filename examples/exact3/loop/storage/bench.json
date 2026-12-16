@@ -1,0 +1,77 @@
+{
+  "samples": [
+    {
+      "rust": {
+        "ns": 5650168,
+        "peak_rss_kib": 3200
+      },
+      "k": {
+        "ns": 51950596,
+        "peak_rss_kib": 3144
+      }
+    },
+    {
+      "k": {
+        "ns": 45444567,
+        "peak_rss_kib": 3268
+      },
+      "rust": {
+        "ns": 5868469,
+        "peak_rss_kib": 3144
+      }
+    },
+    {
+      "rust": {
+        "ns": 5893747,
+        "peak_rss_kib": 3224
+      },
+      "k": {
+        "ns": 46161766,
+        "peak_rss_kib": 3144
+      }
+    },
+    {
+      "k": {
+        "ns": 51697229,
+        "peak_rss_kib": 3164
+      },
+      "rust": {
+        "ns": 5766548,
+        "peak_rss_kib": 3224
+      }
+    },
+    {
+      "rust": {
+        "ns": 5929634,
+        "peak_rss_kib": 3012
+      },
+      "k": {
+        "ns": 46284868,
+        "peak_rss_kib": 3256
+      }
+    },
+    {
+      "k": {
+        "ns": 48995406,
+        "peak_rss_kib": 3144
+      },
+      "rust": {
+        "ns": 5650219,
+        "peak_rss_kib": 3240
+      }
+    },
+    {
+      "rust": {
+        "ns": 7307417,
+        "peak_rss_kib": 3144
+      },
+      "k": {
+        "ns": 65373115,
+        "peak_rss_kib": 3236
+      }
+    }
+  ],
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}

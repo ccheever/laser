@@ -1,0 +1,69 @@
+fn gc_history_twins(made, loaded: Slice[u8]) -> bool:
+	facets fuel
+	if not gc_history_sections_check(): return false
+	var rows: Arena[GcCapability]=arena_new(0)
+	let second=gc_history_cap_make(edit rows:, bodies: b"\x05\x05")
+	let first=gc_history_cap_slot(edit rows:, body: 5)
+	if first!=0 or second!=1 or rows.len!=1: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gc_schema_message(code: 7, name: b"double", other: b"", first: as_u64(first), second: as_u64(second), edit dst: dst.as_mut_slice())
+	return n==made.len and n==loaded.len and dst.as_slice().eq_at(0, made) and dst.as_slice().eq_at(0, loaded)
+
+fn gc_history_double(encoded: Slice[u8], n, status, at: u32, word: u64) -> bool:
+	facets fuel
+	var live: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows: live, bodies: b"\x05")!=1: return false
+	if not gc_capability_write(edit rows: live, slot: 0, word: 1234605616436508552): return false
+	var data: FixedArray[u8, 9]=fixed_new()
+	var index: Arena[GcHistorySection]=arena_new(0)
+	if gc_history_cap_save(edit rows: live, edit dst: data.as_mut_slice(), edit index:)!=8: return false
+	if index.len!=1 or not data.as_slice().eq_at(0, encoded): return false
+	data[8]=42
+	index[0]=GcHistorySection(body: 5, start: 0, end: n)
+	var staged: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows: staged, bodies: b"\x05")!=1: return false
+	if not gc_capability_write(edit rows: staged, slot: 0, word: 77): return false
+	let bytes=data.as_slice().take(n)
+	let r=gc_history_cap_load(edit rows: staged, src: bytes, edit index:)
+	if r.status!=status or r.at!=at or staged.at(0).value!=word: return false
+	let check=gc_history_cap_read(body: 5, initial: 77, src: bytes)
+	return check.status==status and check.word==word and live.at(0).value==1234605616436508552
+
+fn gc_history_sections_check() -> bool:
+	facets fuel
+	var live: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows: live, bodies: b"\x06\x04\x05\x01\x03\x02")!=6: return false
+	if not gc_capability_write(edit rows: live, slot: 0, word: 9): return false
+	if not gc_capability_write(edit rows: live, slot: 2, word: 7): return false
+	var index: Arena[GcHistorySection]=arena_new(0)
+	var bytes: FixedArray[u8, 32]=fixed_new()
+	if gc_history_cap_save(edit rows: live, edit dst: bytes.as_mut_slice(), edit index:)!=32 or index.len!=4: return false
+	if index.at(0).body!=1 or index.at(1).body!=2 or index.at(2).body!=5 or index.at(3).body!=6: return false
+	let src=bytes.as_slice()
+	if src.read_u64_le(0)!=1 or src.read_u64_le(8)!=2 or src.read_u64_le(16)!=7 or src.read_u64_le(24)!=9: return false
+	var staged: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows: staged, bodies: b"\x06\x04\x05\x01\x03\x02")!=6: return false
+	let last=index.at(3)
+	index[3]=index.at(0)
+	let repeated=gc_history_cap_load(edit rows: staged, src:, edit index:)
+	if repeated.status!=3 or repeated.pos!=0 or repeated.at!=0: return false
+	index[3]=GcHistorySection(body: 9, start: 0, end: 0)
+	if gc_history_cap_load(edit rows: staged, src:, edit index:).status!=3: return false
+	index[3]=GcHistorySection(body: 6, start: 1, end: 0)
+	if gc_history_cap_load(edit rows: staged, src:, edit index:).status!=3: return false
+	index[3]=GcHistorySection(body: 6, start: 24, end: 33)
+	if gc_history_cap_load(edit rows: staged, src:, edit index:).status!=3: return false
+	if staged.at(0).value!=0 or staged.at(2).value!=0: return false
+	index[3]=last
+	let result=gc_history_cap_load(edit rows: staged, src:, edit index:)
+	if result.status!=0 or result.pos!=32 or staged.at(0).value!=9 or staged.at(2).value!=7: return false
+	var absent: Arena[GcHistorySection]=arena_new(0)
+	if gc_history_cap_load(edit rows: staged, src: b"", edit index: absent).status!=1: return false
+	var short: FixedArray[u8, 7]=fixed_new()
+	if gc_history_cap_save(edit rows: staged, edit dst: short.as_mut_slice(), edit index: absent)!=GD_NONE: return false
+	if absent.len!=0: return false
+	var tiny: Arena[GcHistorySection]=arena_new(1)
+	var spare: FixedArray[u8, 32]=fixed_new()
+	if gc_history_cap_save(edit rows: live, edit dst: spare.as_mut_slice(), edit index: tiny)!=GD_NONE: return false
+	let bad=gc_history_cap_read(body: 7, initial: 81, src: b"")
+	return bad.status==3 and bad.at==0 and bad.word==81

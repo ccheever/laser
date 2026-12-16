@@ -12,6 +12,7 @@ fn plan(word: &str, kind: u8) -> Plan {
 }
 
 fn main() {
+    original::extra();
     let fixture = include_str!(concat!(env!("RUST_TREE"), "/engine/core-plan/tests/hello/bound_display.rs"));
     let entry = fixture.split("unused.theme_entry(\"none\", \"\", \"").nth(1).unwrap().split('"').next().unwrap();
     for word in [entry, "#0AaFf9", "#12345678", "#12345", "#1234567", "#123456789", "#000000g0", "0000000",

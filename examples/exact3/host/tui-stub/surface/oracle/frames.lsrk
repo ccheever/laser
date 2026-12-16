@@ -31,3 +31,30 @@ pub fn test_tui_frames_refusal() -> bool:
 	if tui_frame(op: 5,width: 1.0,height: 1.0,available: 3,mask: 8,fmt: b"",raster: b"",fit: b"",edit frame: frame.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	if tui_frame(op: 5,width: 1.0,height: 1.0,available: 3,mask: 0,fmt: b"",raster: b"",fit: b"",edit frame: frame.as_mut_slice().take_mut(4),edit dst: dst.as_mut_slice())!=0xffffffff: return false
 	return tui_frame(op: 7,width: 1.0,height: 1.0,available: 3,mask: 0,fmt: b"",raster: b"",fit: b"",edit frame: frame.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffff
+
+pub fn test_tui_frames_listener_storage() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 3]=fixed_new()
+	var r: FixedArray[u64, 3]=fixed_new()
+	var b: FixedArray[u8, 4]=fixed_new()
+	if not tui_surface_store(event: 8,slot: 3,id: b"a",edit descriptors: d.as_mut_slice().take_mut(1),edit spans: r.as_mut_slice().take_mut(1),edit names: b.as_mut_slice().take_mut(1)): return false
+	if not tui_surface_store(event: 2,slot: 0,id: b"",edit descriptors: d.as_mut_slice().take_mut(2),edit spans: r.as_mut_slice().take_mut(2),edit names: b.as_mut_slice().take_mut(1)): return false
+	if not tui_surface_store(event: 9,slot: 7,id: b"\xe9\x9b\xaa",edit descriptors: d.as_mut_slice(),edit spans: r.as_mut_slice(),edit names: b.as_mut_slice()): return false
+	if d[0]!=0x800000003 or d[1]!=0x200000000 or d[2]!=0x900000007 or r[0]!=1 or r[1]!=0x100000000 or r[2]!=0x100000003: return false
+	if tui_surface_store(event: 7,slot: 1,id: b"",edit descriptors: d.as_mut_slice(),edit spans: r.as_mut_slice(),edit names: b.as_mut_slice()): return false
+	if tui_surface_store(event: 2,slot: 1,id: b"x",edit descriptors: d.as_mut_slice(),edit spans: r.as_mut_slice(),edit names: b.as_mut_slice()): return false
+	if tui_surface_store(event: 8,slot: 1,id: b"\xff",edit descriptors: d.as_mut_slice(),edit spans: r.as_mut_slice(),edit names: b.as_mut_slice()): return false
+	if tui_surface_store(event: 9,slot: 1,id: b"ab",edit descriptors: d.as_mut_slice(),edit spans: r.as_mut_slice(),edit names: b.as_mut_slice().take_mut(1)): return false
+	if tui_surface_store(event: 9,slot: 1,id: b"",edit descriptors: d.as_mut_slice().take_mut(0),edit spans: r.as_mut_slice().take_mut(0),edit names: b.as_mut_slice()): return false
+	if tui_surface_store(event: 9,slot: 1,id: b"",edit descriptors: d.as_mut_slice(),edit spans: r.as_mut_slice().take_mut(1),edit names: b.as_mut_slice()): return false
+	var order: FixedArray[u32, 2]=fixed_new()
+	var selected: FixedArray[u64, 2]=fixed_new()
+	var ranges: FixedArray[u64, 2]=fixed_new()
+	var text: FixedArray[u8, 4]=fixed_new()
+	order[0]=2
+	if tui_surface_select(order: order.as_slice(),descriptors: d.as_slice(),spans: r.as_slice(),names: b.as_slice(),edit selected: selected.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit text: text.as_mut_slice())!=4: return false
+	if selected[0]!=d[2] or selected[1]!=d[0] or ranges[0]!=3 or ranges[1]!=0x300000001 or not text.as_slice().eq_at(0,b"\xe9\x9b\xaaa"): return false
+	if tui_surface_select(order: order.as_slice(),descriptors: d.as_slice(),spans: r.as_slice(),names: b.as_slice(),edit selected: selected.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit text: text.as_mut_slice().take_mut(3))!=0xffffffffffffffff: return false
+	if tui_surface_select(order: order.as_slice(),descriptors: d.as_slice(),spans: r.as_slice(),names: b.as_slice().take(3),edit selected: selected.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit text: text.as_mut_slice())!=0xffffffffffffffff: return false
+	order[0]=3
+	return tui_surface_select(order: order.as_slice(),descriptors: d.as_slice(),spans: r.as_slice(),names: b.as_slice(),edit selected: selected.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit text: text.as_mut_slice())==0xffffffffffffffff

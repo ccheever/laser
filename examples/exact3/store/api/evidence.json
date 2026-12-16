@@ -1,10 +1,10 @@
 {
   "crate": "store/api",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "3e90d6c7dc6aea8ac8f077cf4a00ddb4b52c98628eb9a4fa6271cd191c9b31f8",
+  "joined_sha256": "c4702ac205b7b0b0cd56f5decd292411557745cb6be98f36195d7bad63391e13",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
@@ -16,14 +16,14 @@
       ],
       "targets": {
         "native64": {
-          "approved": 168,
-          "residual": 155,
-          "total": 323
+          "approved": 169,
+          "residual": 158,
+          "total": 327
         },
         "wasm32": {
-          "approved": 168,
-          "residual": 155,
-          "total": 323
+          "approved": 169,
+          "residual": 158,
+          "total": 327
         }
       }
     },
@@ -33,14 +33,15 @@
         "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
         "laser test sapi_tests.lsrk --target=native64 --json",
         "python3 store/api/oracle/mutate.py sapi $dir",
-        "./sapi-debug and ./sapi-release, each followed by node store/api/oracle/wasm.js sapi"
+        "./sapi-debug and ./sapi-release, each followed by node store/api/oracle/wasm.js sapi",
+        "python3 store/api/oracle/refusal.py yes"
       ],
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 11,
+      "tests": 14,
       "rust_vectors": {
         "commands": 2146,
         "output_bytes": 20366
@@ -65,7 +66,7 @@
           "output_bytes": 4214663
         }
       },
-      "refused": 21,
+      "refused": 25,
       "mutations": [
         "key",
         "reserved",
@@ -87,11 +88,55 @@
         "owner-cap",
         "owner-value",
         "large-copy",
-        "empty-hidden-error"
-      ]
+        "empty-hidden-error",
+        "utf8-overlong2",
+        "refusal-denied",
+        "refusal-upper",
+        "refusal-reason"
+      ],
+      "shared": {
+        "sha256": "7313489c6a62bd731d5e442398aa48db23fe664d03fa04ae2a2a2a2eb2f76543",
+        "passed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm32": 3,
+        "native64_lean": {
+          "approved": 2,
+          "total": 2
+        },
+        "wasm32_lean": {
+          "approved": 2,
+          "total": 2
+        }
+      }
     },
     "3": {
+      "adapter": {
+        "entries": [
+          "laser_sapi_add",
+          "laser_sapi_bounds",
+          "laser_sapi_check",
+          "laser_sapi_default_durable",
+          "laser_sapi_empty",
+          "laser_sapi_format",
+          "laser_sapi_offsets",
+          "laser_sapi_plan"
+        ],
+        "probes": 12,
+        "generated": {
+          "validate_key": 1000000,
+          "read": 1000000,
+          "read_many": 1000000,
+          "range": 1000000,
+          "visit": 1000000,
+          "refusal_display": 1000000
+        }
+      },
       "commands": [
+        "python3 \"$common/adapter/audit.py\" \"$root/store/api/src/lib.rs\"",
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-api -p exact-store-memory --tests"
       ],

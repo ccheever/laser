@@ -106,3 +106,162 @@ pub fn test_loc_restore_safe() -> bool:
   facets no_gc, fuel
   if not loc_case(config: LOC_NOTES, op: 18, raw: b"/notes/9007199254740991?offset=-9007199254740991", code: 0, want: b"/notes/9007199254740991?offset=-9007199254740991"): return false
   return true
+
+// Generated-table findings, a vector on each side. An outlet named M or C
+// is refused, not read as Main or Context; a parent of Some("") is looked
+// up; a page map naming no row still orders the static-path check first.
+pub fn test_loc_place_parent_and_page_frames() -> bool:
+  facets no_gc, fuel
+  if not loc_table_case(config: b"a|/||~M", code: 1, detail: b"a"): return false
+  if not loc_table_case(config: b"a|/||~C", code: 1, detail: b"a"): return false
+  if not loc_table_case(config: b"a|/||M", code: 0, detail: b""): return false
+  if not loc_table_case(config: b"a|/||M,~side|||~side", code: 0, detail: b""): return false
+  if not loc_table_case(config: b"a|/||M||||~", code: 5, detail: b""): return false
+  if not loc_table_case(config: b"a|/||M||||", code: 0, detail: b""): return false
+  if not loc_table_case(config: b"a|/:id|id:0:1|M\nb|/:id|id:0:1|M\nc|/x||M\nd|/x||M", code: 1, detail: b"b"): return false
+  return loc_table_case(config: b"a|/:id|id:0:1|M\nb|/:id|id:0:1|M\nc|/x||M\nd|/x||M\n*", code: 1, detail: b"d")
+
+fn loc_emit_bytes(edit a: Slice[u32], dst: u32, b: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<b.len:
+    let _=loc_emit(edit a: a, dst: dst, c: as_u32(b[i]))
+  return dst
+
+// A chain in the adapter's tree form: the root route, then route a under
+// outlet o at each further level, without parameters, contexts or fragments.
+fn loc_chain_tree(edit a: Slice[u32], root: Slice[u8], levels: u32) -> u32:
+  facets no_gc, fuel
+  let s=loc_buf(edit a: a, n: 0)
+  for i in 0..<levels:
+    if i==0:
+      let _=loc_emit_num(edit a: a, dst: s, n: as_u64(root.len))
+      let _=loc_emit_bytes(edit a: a, dst: s, b: root)
+    else:
+      let _=loc_emit_num(edit a: a, dst: s, n: as_u64(1))
+      let _=loc_emit_bytes(edit a: a, dst: s, b: b"a")
+    let _=loc_emit_num(edit a: a, dst: s, n: as_u64(0))
+    let _=loc_emit(edit a: a, dst: s, c: 0)
+    if i+1<levels:
+      let _=loc_emit_num(edit a: a, dst: s, n: as_u64(1))
+      let _=loc_emit_num(edit a: a, dst: s, n: as_u64(1))
+      let _=loc_emit_bytes(edit a: a, dst: s, b: b"o")
+    else:
+      let _=loc_emit_num(edit a: a, dst: s, n: as_u64(0))
+  for i in 0..<levels:
+    let _=loc_emit(edit a: a, dst: s, c: 0)
+  return s
+
+// loc_call's steps for a typed tree built in place.
+fn loc_tree_case(op: u32, root: Slice[u8], levels: u32, code: u32, detail: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 8192]=fixed_new()
+  let a=mem.as_mut_slice()
+  a[0]=32
+  a[24]=1
+  a[30]=op
+  let s=loc_chain_tree(edit a: a, root: root, levels: levels)
+  if loc_table(edit a: a, config: b"a|/||M,~o|||~o")==0: return false
+  let _=loc_value_op(edit a: a, op: op, s: s, replies: 0)
+  return a[1]==0 and a[2]==code and (code==0 or loc_is(a: a, s: a[3], b: detail))
+
+// A typed tree is read whole and its limits are met in preorder: the
+// root's own refusal comes before the nesting limit below it.
+pub fn test_loc_typed_tree_limits_in_preorder() -> bool:
+  facets no_gc, fuel
+  if not loc_tree_case(op: 57, root: b"a", levels: 8, code: 0, detail: b""): return false
+  if not loc_tree_case(op: 57, root: b"a", levels: 9, code: 11, detail: b"location tree"): return false
+  if not loc_tree_case(op: 57, root: b"zz", levels: 9, code: 5, detail: b"zz"): return false
+  if not loc_tree_case(op: 63, root: b"a", levels: 8, code: 0, detail: b""): return false
+  return loc_tree_case(op: 63, root: b"zz", levels: 9, code: 5, detail: b"zz")
+
+fn loc_reason_case(op: u32, raw: Slice[u8], at: u32, want: u32) -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 4096]=fixed_new()
+  let p=loc_call(edit a: mem.as_mut_slice(), op: op, raw: raw, replies: b"", config: b"")
+  return p!=0 and mem[1]==0 and mem[2]==0 and loc_byte(a: mem.as_slice(), s: p, i: at)==want
+
+// Reason's serde through the interface: status byte, then index or message.
+pub fn test_loc_reason_serde_ops() -> bool:
+  facets no_gc, fuel
+  var code: FixedArray[u8, 1]=fixed_new()
+  code[0]=11
+  if not loc_reason_case(op: 93, raw: code.as_slice(), at: 8, want: 82): return false
+  var over: FixedArray[u8, 1]=fixed_new()
+  over[0]=12
+  var mem: FixedArray[u32, 1024]=fixed_new()
+  if loc_call(edit a: mem.as_mut_slice(), op: 93, raw: over.as_slice(), replies: b"", config: b"")!=0: return false
+  if not loc_reason_case(op: 94, raw: b"Limit", at: 1, want: 10): return false
+  if not loc_reason_case(op: 94, raw: b"Limits", at: 0, want: 1): return false
+  if not loc_reason_case(op: 95, raw: b"Utf8", at: 1, want: 3): return false
+  var bad: FixedArray[u8, 1]=fixed_new()
+  bad[0]=255
+  if not loc_reason_case(op: 95, raw: bad.as_slice(), at: 18, want: 239): return false
+  var ten: FixedArray[u8, 8]=fixed_new()
+  ten[0]=10
+  if not loc_reason_case(op: 96, raw: ten.as_slice(), at: 1, want: 10): return false
+  ten[0]=11
+  if not loc_reason_case(op: 96, raw: ten.as_slice(), at: 0, want: 1): return false
+  var minus: FixedArray[u8, 8]=fixed_new()
+  for i in 0..<8: minus[i]=255
+  return loc_reason_case(op: 97, raw: minus.as_slice(), at: 24, want: 45)
+
+pub fn test_loc_reason_serde() -> bool:
+  facets no_gc, fuel
+  var mem: FixedArray[u32, 4096]=fixed_new()
+  let a=mem.as_mut_slice()
+  a[0]=32
+  let names=loc_reason_names(edit a: a)
+  if not loc_is(a: a, s: names, b: b"one of `Table`, `Syntax`, `Escape`, `Utf8`, `UnknownRoute`, `UnknownParameter`, `Duplicate`, `Missing`, `Type`, `Placement`, `Limit`"): return false
+  let ok=loc_reason_from_name(edit a: a, s: loc_lit(edit a: a, b: b"Limit"), bytes: false)
+  if loc_len(a: a, s: ok)!=2 or loc_byte(a: a, s: ok, i: 0)!=0 or loc_byte(a: a, s: ok, i: 1)!=10: return false
+  let near=loc_reason_from_name(edit a: a, s: loc_lit(edit a: a, b: b"limit"), bytes: false)
+  if loc_byte(a: a, s: near, i: 0)!=1: return false
+  let last=loc_reason_from_index(edit a: a, n: as_u64(10))
+  if loc_byte(a: a, s: last, i: 1)!=10: return false
+  let over=loc_reason_from_index(edit a: a, n: as_u64(11))
+  if loc_byte(a: a, s: over, i: 0)!=1: return false
+  if loc_reason_serialize(edit a: a, code: 0)!=0 or loc_reason_serialize(edit a: a, code: 12)!=0: return false
+  return loc_reason_serialize(edit a: a, code: 11)!=0
+
+// The interface forwards measurement, URL and display operations to
+// loc_run, refuses invalid UTF-8 before reading a fragment (54), and
+// answers the row index (77), identifier (79) and stack (loc_stack) calls.
+pub fn test_loc_interface_forwarding() -> bool:
+  facets no_gc, fuel
+  var x: FixedArray[u32, 1024]=fixed_new()
+  var y: FixedArray[u32, 1024]=fixed_new()
+  let p=loc_call(edit a: x.as_mut_slice(), op: 0, raw: b"/a b?x=%7e", replies: b"", config: b"")
+  let q=loc_run(edit a: y.as_mut_slice(), op: 0, raw: b"/a b?x=%7e", key: b"", config: b"")
+  if p==0 or q==0 or x[2]!=0 or y[2]!=0: return false
+  let n=loc_len(a: y.as_slice(), s: q)
+  if loc_len(a: x.as_slice(), s: p)!=n: return false
+  for i in 0..<n:
+    if loc_byte(a: x.as_slice(), s: p, i: i)!=loc_byte(a: y.as_slice(), s: q, i: i): return false
+  var bad: FixedArray[u8, 3]=fixed_new()
+  bad[0]=47
+  bad[1]=255
+  bad[2]=97
+  let _=loc_call(edit a: x.as_mut_slice(), op: 54, raw: bad.as_slice(), replies: b"", config: b"r|/||M")
+  if x[2]!=2 or not loc_is(a: x.as_slice(), s: x[3], b: b"stored location"): return false
+  if loc_call(edit a: x.as_mut_slice(), op: 77, raw: b"q", replies: b"", config: b"r|/||M\nq|/q||M")!=1 or x[2]!=0: return false
+  if loc_call(edit a: x.as_mut_slice(), op: 77, raw: b"zz", replies: b"", config: b"r|/||M\nq|/q||M")!=0 or x[2]!=5: return false
+  if loc_call(edit a: x.as_mut_slice(), op: 79, raw: b"ab-9", replies: b"", config: b"")!=1 or x[2]!=0: return false
+  if loc_call(edit a: x.as_mut_slice(), op: 79, raw: b"Ab", replies: b"", config: b"")!=0 or x[2]!=0: return false
+  if loc_stack(columns: 3, modals: 0, column: 2, modal: 0)!=5: return false
+  return loc_stack(columns: 0, modals: 1, column: 0, modal: 2)==6
+
+// Table rules the sweep found unreached: enum variants need not be
+// identifiers but must be distinct; an outlet place must be an identifier
+// (lowercase, digits, '-'), and no parent or declared outlet is required.
+pub fn test_loc_variant_and_outlet_names() -> bool:
+  facets no_gc, fuel
+  if not loc_table_case(config: b"a|/|z:5:1:x%20y+b|M", code: 0, detail: b""): return false
+  if not loc_table_case(config: b"a|/|z:5:1:b+b|M", code: 1, detail: b"a"): return false
+  if not loc_table_case(config: b"a|/||M,~9", code: 0, detail: b""): return false
+  if not loc_table_case(config: b"a|/||M,~X", code: 1, detail: b"a"): return false
+  var one: FixedArray[u8, 1]=fixed_new()
+  one[0]=5
+  if not loc_reason_case(op: 96, raw: one.as_slice(), at: 1, want: 5): return false
+  var top: FixedArray[u8, 8]=fixed_new()
+  for i in 0..<8: top[i]=255
+  return loc_reason_case(op: 96, raw: top.as_slice(), at: 25, want: 49)

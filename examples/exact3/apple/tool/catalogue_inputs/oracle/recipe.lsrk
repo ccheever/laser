@@ -1,0 +1,20 @@
+pub fn test_ci_recipe_boundaries() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,52]=fixed_new()
+	if at_catalogue_literal(index: 3,edit dst: dst.as_mut_slice())!=52: return false
+	if not dst.as_slice().eq_at(0,b"set CARGO_BUILD_JOBS to a nonzero integer or default"): return false
+	if at_catalogue_literal(index: 4,edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=115: return false
+	if not at_catalogue_declared(b"LIBC_BUILD_VERBOSE"): return false
+	if not at_catalogue_declared(b"ICU4X_DATA_DIR"): return false
+	if not at_catalogue_declared(b"RUSTC_BOOTSTRAP"): return false
+	if not at_catalogue_declared(b"RUST_LIBC_UNSTABLE_FREEBSD_VERSION"): return false
+	if at_catalogue_declared(b"RUSTC_BOOTSTRAP!") or at_catalogue_declared(b"RUSTC_BOOTSTRA"): return false
+	if at_ci_equal(a: b"xx",b: b"x") or at_ci_prefix(a: b"x",b: b"xx"): return false
+	if not at_ci_prefix(a: b"x",b: b"x") or not at_ci_prefix(a: b"xy",b: b"x"): return false
+	var c=AtCiCursor(n: 0,write: false)
+	at_ci_add(edit c:,edit dst: dst.as_mut_slice(),s: b"abc")
+	if c.n!=3 or dst[0]!=115: return false
+	c.write=true
+	at_ci_add(edit c:,edit dst: dst.as_mut_slice(),s: b"def")
+	return c.n==6 and dst.as_slice().eq_at(3,b"def")

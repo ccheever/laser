@@ -1,0 +1,26 @@
+
+pub fn test_cl_params_style_provider() -> bool:
+  var paint: FixedArray[u8,160]=fixed_new()
+  var bytes: FixedArray[u8,128]=fixed_new()
+  if cl_scale_column(column: 4, edit dst: bytes.as_mut_slice())!=8 or not bytes.as_slice().eq_at(0,b"terminal"): return false
+  if cl_scale_column(column: 5, edit dst: bytes.as_mut_slice())!=0: return false
+  if cl_scale_evaluate(expr: b"calc(1px + 1px)", column: 3, edit scratch: bytes.as_mut_slice())!=0x140000000: return false
+  if cl_scale_evaluate(expr: b"calc(0px)", column: 4, edit scratch: bytes.as_mut_slice())!=0x100000000: return false
+  if cl_scale_evaluate(expr: b"calc(1px + 1)", column: 0, edit scratch: bytes.as_mut_slice())!=0: return false
+  if cl_scale_evaluate(expr: b"calc(2px)", column: 5, edit scratch: bytes.as_mut_slice())!=0: return false
+  if cl_scale_evaluate(expr: b"calc(CaLc(2px)", column: 1, edit scratch: bytes.as_mut_slice())!=0x140000000: return false
+  if cl_scale_evaluate(expr: b"calc(2px", column: 0, edit scratch: bytes.as_mut_slice().take_mut(8))!=0: return false
+  if cl_scale_evaluate(expr: b"calc(2px", column: 0, edit scratch: bytes.as_mut_slice().take_mut(9))!=0x140000000: return false
+  if cl_scale_evaluate(expr: b"calc(2px))(", column: 2, edit scratch: bytes.as_mut_slice())!=0: return false
+  if cl_scale_shadow_reason(tag: 2, text: b"0 0 1px 2px red", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())!=0: return false
+  if cl_scale_shadow_reason(tag: 3, text: b"0 0 1px 2px red", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())==0: return false
+  if not bytes.as_slice().eq_at(0,b"a text shadow has no spread"): return false
+  if cl_scale_shadow_reason(tag: 2, text: b"0 0 -1px red", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())!=31: return false
+  if not bytes.as_slice().eq_at(0,b"a blur radius is never negative"): return false
+  if cl_scale_shadow_reason(tag: 3, text: b"0 0", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())!=0: return false
+  let asset=b"0 1px 2px -exact-platform-color(ios named:space.md, #000000)"
+  for tag in 2..<4:
+    if cl_scale_shadow_reason(tag:, text: asset, edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())!=0: return false
+  if cl_scale_shadow_reason(tag: 2, text: b"0 1px -exact-platform-color(ios named:x, light-dark(red, blue)), 1px 0 red", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())!=0: return false
+  if cl_scale_shadow_reason(tag: 2, text: b"0 1px -exact-platform-color(ios bad, #000)", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())==0: return false
+  return cl_scale_shadow_reason(tag: 1, text: b"", edit paint: paint.as_mut_slice(), edit dst: bytes.as_mut_slice())==0xffffffff

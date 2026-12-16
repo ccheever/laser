@@ -13,7 +13,8 @@ def lower(body):
     def emit(line):
         out.append(line)
     def expr(s):
-        s=s.replace('edit ','')
+        s=s.replace('edit ','').replace('s.eq_at(at,token)', 'equal_at(s,at,token)')
+        s=s.replace('as_u32(', 'as_u32!(')
         s=s.replace(' and ',' && ').replace(' or ',' || ').replace('not ','!')
         s=re.sub(r'\b(?:edit )?(\w+): (?=[^,)])','',s)
         s=re.sub(r'\b(\w+):(?=[,)])',r'\1',s)
@@ -23,7 +24,7 @@ def lower(body):
         return s.replace('f32_to_bits(', 'f32::to_bits(').replace('f32_from_bits(', 'f32::from_bits(')
     for line in body.splitlines():
         s=line.strip()
-        if not s or s.startswith(('//','@')): continue
+        if not s or s.startswith(('//','@','facets ')): continue
         d=line.count('\t',0,len(line)-len(line.lstrip()))
         while depth>d:
             emit('}')
@@ -40,7 +41,7 @@ def lower(body):
             emit(f'let mut cursor{d}:u32={expr(lo)}; let limit{d}={expr(hi)};')
             emit(f'while cursor{d}<limit{d} {{ let {var}=cursor{d}; cursor{d}+=1;')
             depth+=1
-        elif s.startswith(('if ','else:')):
+        elif s.startswith(('if ','else:','while ')):
             level=0
             for i,c in enumerate(s):
                 if c=='(':
@@ -64,7 +65,9 @@ def generate(root):
     match=match.replace('-%','-').replace('+%','+')
     utf8=(root/'vendor/data/text.lsrk').read_text()
     utf8=utf8[utf8.index('pub fn gd_utf8'):utf8.index('fn gd_digits')]
-    units=[match,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
+    base=(root/'vendor/base/text.lsrk').read_text()
+    base=base[base.index('pub fn base_scalar'):base.index('// Case data')]
+    units=[match,base,utf8]+[(root/(name+'.lsrk')).read_text().split('// Runtime only')[0] for name in ['minify','frames','effect','builders']]
     # Keep only functions reachable from a const call in the adapter.
     # In particular, frame packing, lookup and generation edits are native.
     callers=''.join(p.read_text() for p in (root/'oracle/adapter').glob('*.rs'))
@@ -83,6 +86,15 @@ def generate(root):
                 pending.append(name)
     units=[f for name,f in functions.items() if name in needed]
     return '''#![allow(dead_code,unused_parens)]
+macro_rules! as_u32 { ($x:expr) => { ($x as u32) } }
+const fn equal_at(s:&[u8], at:u32, token:&[u8])->bool {
+    let mut i=0;
+    while i<token.len() {
+        if s[at as usize+i]!=token[i] {return false}
+        i+=1;
+    }
+    true
+}
 const fn as_u8(x:u32)->u8 {x as u8}
 const fn as_u64(x:u32)->u64 {x as u64}
 const fn gm_u32(x:f32)->u32 {x as u32}

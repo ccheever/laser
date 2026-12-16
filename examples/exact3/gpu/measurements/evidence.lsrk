@@ -132,13 +132,33 @@ fn gm_work(s: Slice[u8], proc: GmProcess, state: GmSet, slot: u32, bank: Slice[u
 pub fn gm_evidence(s: Slice[u8], edit words: Slice[u64], edit d: Slice[u8]) -> u32:
 	facets fuel
 	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT
+	return gm_assess(s:, framed: false, edit words:, edit d:)
+
+// Evidence::row takes one str. Embedded newlines belong to that argument.
+// The host concatenates length-prefixed UTF-8 loans, never synthetic lines.
+@export_abi
+pub fn gm_evidence_rows(s: Slice[u8], edit words: Slice[u64], edit d: Slice[u8]) -> u32:
+	requires words.len>=36
+	return gm_assess(s:, framed: true, edit words:, edit d:)
+
+fn gm_assess(s: Slice[u8], framed: bool, edit words: Slice[u64], edit d: Slice[u8]) -> u32:
+	facets fuel
 	var processes: FixedArray[GmProcess, 3]=fixed_new()
 	var sets: FixedArray[GmSet, 6]=fixed_new()
 	var bank: FixedArray[u64, 1740]=fixed_new()
 	var next: u32=0
 	var stray=gm_issue(0)
 	while next<s.len:
-		let line=gm_line(s:, edit next:)
+		var line=GmSpan(p: 0, n: 0)
+		if framed:
+			if s.len-next<4: return GM_SHORT
+			let n=s.read_u32_le(next)
+			next+=4
+			if n>s.len-next or base_validate(s.tail(next).take(n))!=as_u64(n): return GM_SHORT
+			line=GmSpan(p: next, n:)
+			next+=n
+		else:
+			line=gm_line(s:, edit next:)
 		let trimmed=gm_trim(s:, r: line)
 		let kind=gm_identify(s:, r: trimmed)
 		if kind==0: continue

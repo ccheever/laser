@@ -1,0 +1,20 @@
+// Startup requests. Failure of an effect ends startup. Only completions
+// reach this entry. Assets use the same operation numbers as ga_leaf.
+// 1 reserves a mount, 2 restores, 3 drains, 4 parks, 5 creates a frame
+// host and 6 ends. A window in the final batch wins over end-of-stream.
+@export_abi
+pub fn ga_launch(done: u32, assets,kept,opening,ended: bool) -> u32:
+	if done==0: return 27
+	if done==27:
+		if assets: return 28
+		return 1
+	if done==28: return 1
+	if done==1:
+		if kept: return 2
+		return 3
+	if done==2 or done==4: return 3
+	if done==3:
+		if opening: return 5
+		if ended: return 6
+		return 4
+	return 0

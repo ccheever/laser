@@ -1,4 +1,4 @@
-from "files.lsrk" import cli_grant_order, cli_grants_check
+from "files.lsrk" import cli_grant_path, cli_grant_order, cli_grants_check
 
 fn cli_sort_case(data, paths, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -39,3 +39,59 @@ fn cli_io_case(phase, depth: u32, status: u64, name: Slice[u8], kept: bool, expe
 	if code==8 and phase==10 and state[1]!=depth+1: return false
 	if code==12 and state[1]!=depth-1: return false
 	return true
+
+pub fn test_cli_path_commit() -> bool:
+	facets no_gc, fuel
+	var names: FixedArray[u8, 6]=fixed_new()
+	var paths: FixedArray[u32, 4]=fixed_new()
+	var cursor: FixedArray[u32, 2]=fixed_new()
+	if cli_grant_path(path: b"a", edit data: names.as_mut_slice(), edit paths: paths.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	for i in 0..<3:
+		var n: u32=6
+		var m: u32=4
+		var c: u32=2
+		if i==0: n-=1
+		if i==1: m-=1
+		if i==2: c-=1
+		if cli_grant_path(path: b"b/\xff.t", edit data: names.as_mut_slice().take_mut(n), edit paths: paths.as_mut_slice().take_mut(m), edit cursor: cursor.as_mut_slice().take_mut(c))!=-1: return false
+		if cursor[0]!=1 or cursor[1]!=1 or names[0]!=97 or paths[0]!=0 or paths[1]!=1: return false
+	if cli_grant_path(path: b"b/\xff.t", edit data: names.as_mut_slice(), edit paths: paths.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=1: return false
+	if cursor[0]!=6 or cursor[1]!=2 or paths[2]!=1 or paths[3]!=5: return false
+	if not names.as_slice().eq_at(0,b"ab/\xff.t"): return false
+	if cli_grant_path(path: b"", edit data: names.as_mut_slice(), edit paths: paths.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=-1: return false
+	cursor[0]=4294967295
+	if cli_grant_path(path: b"", edit data: names.as_mut_slice(), edit paths: paths.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=-2: return false
+	if cursor[0]!=4294967295 or cursor[1]!=2: return false
+	cursor[0]=0
+	cursor[1]=4294967295
+	if cli_grant_path(path: b"", edit data: names.as_mut_slice(), edit paths: paths.as_mut_slice(), edit cursor: cursor.as_mut_slice())!=-2: return false
+	return cursor[0]==0 and cursor[1]==4294967295
+
+pub fn test_cli_path_bounds() -> bool:
+	facets no_gc, fuel
+	var paths: FixedArray[u32, 2]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	paths[0]=4294967295
+	if cli_grant_order(data: b"x", paths: paths.as_slice(), edit ids: ids.as_mut_slice())!=-2: return false
+	paths[0]=1
+	paths[1]=1
+	if cli_grant_order(data: b"x", paths: paths.as_slice(), edit ids: ids.as_mut_slice())!=-2: return false
+	paths[1]=0
+	return cli_grant_order(data: b"x", paths: paths.as_slice(), edit ids: ids.as_mut_slice())==1
+
+pub fn test_cli_path_no_use() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 10]=fixed_new()
+	var paths: FixedArray[u32, 2]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	paths[1]=4
+	state[0]=13
+	if cli_grants_check(kept: false, status: 0, name: b"", data: b"a.rs", paths: paths.as_slice(), ids: ids.as_slice(), edit state: state.as_mut_slice())!=0: return false
+	state[0]=13
+	state[6]=3
+	if cli_grants_check(kept: false, status: 0, name: b"", data: b"a.rs", paths: paths.as_slice(), ids: ids.as_slice(), edit state: state.as_mut_slice())!=15: return false
+	if state[9]!=0: return false
+	state[0]=13
+	state[4]=0
+	if cli_grants_check(kept: false, status: 0, name: b"", data: b"a.ts", paths: paths.as_slice(), ids: ids.as_slice(), edit state: state.as_mut_slice())!=15: return false
+	return state[9]==1

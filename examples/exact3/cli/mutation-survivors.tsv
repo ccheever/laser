@@ -47,3 +47,23 @@ admission/guidance.lsrk	13	0	1	After completion the request is 0 or 2. A zero re
 shared/fix_file.lsrk	36	>	>=	At equality the remaining size is zero. The next disjunct already rejects every suffix shorter than eight bytes.
 shared/fix_asked.lsrk	35	<	<=	At four bytes the quotient is zero and every unsigned index fails the second condition.
 shared/fix_asked.lsrk	53	<	<=	A validated identity contains at least its four-byte length. With four bytes free for the level the second condition already refuses the edit.
+shared/fix_item.lsrk	41	>	>=	At used there are no remaining bytes. The adjacent check already rejects all suffixes shorter than four.
+shared/fix_outcome.lsrk	49	>	>=	At the end of the tail no length prefix fits. The next guard already rejects fewer than four remaining bytes.
+shared/fix_rows.lsrk	16	16	15	The public client requires 16 bytes. On a direct 15-byte call the fourth checked word read still traps before returning.
+shared/fix_rows.lsrk	21	>	>=	At the end of the source the remaining length is zero. The following guard rejects it.
+shared/fix_rows.lsrk	21	<	<=	With only four bytes left the member list is empty or short. Both cases already return none.
+shared/fix_rows.lsrk	21	4	5	With only four bytes left the member list is empty or short. Both cases already return none.
+fix/projection.lsrk	24	>=	>	base_pull emits value tags 1 through 12 and errors from 16 upward. Tag 13 is unreachable.
+shared/fix_controller.lsrk	18	>=	>	Equal boundaries give a zero length. The same guard rejects a length below two.
+fix/normalize.lsrk	49	<	<=	Required fields have codes below 100 and optional codes start at 101. There is no field with code 100.
+fix/shape.lsrk	114	>	>=	At exact exhaustion ms_debug must append the opening quote first. That write fails before any store and returns the same short-output result.
+fix/shape.lsrk	122	false	true	The only caller passes the already oversized p to xc_error after a true result. Both branches return -1 without another store.
+process/fields.lsrk	12	<	<=	base_quote emits at least the two enclosing quotes or returns a negative status. Zero cannot reach this comparison.
+process/render.lsrk	152	<	<=	xcli_render_field returns a negative error or a complete serialized Value. Even an empty string needs two bytes.
+process/envelope.lsrk	14	<	<=	Base quoting always emits at least two bytes or a negative status. It cannot return zero.
+process/envelope.lsrk	109	<	<=	Even the empty findings forest requires both array delimiters. The other results are negative statuses.
+process/finish.lsrk	37	and	or	Request flags contain only bool. true is exactly four bytes and matches the literal. false is five and has a different prefix. For missing keys op_lookup leaves the original array prefix and returns OP_BAD-2. The two predicates always agree.
+launch/publish.lsrk	68	<	<=	The diagnostics array is at least two bytes even when empty. A serialization error returns a negative status.
+launch/entry.lsrk	12	>	>=	For n=1 both ends of word 1 equal line.len by xcli_p_start and xcli_p_end. No special entry name is empty.
+feedback/redact.lsrk	56	<	<=	The footer search starts after the opening label and five dashes. base_find returns an absolute offset at least that large or -1. It cannot return zero.
+feedback/surface.lsrk	40	>	>=	When n is zero xf_host sees an empty word. Every known host has at least three bytes. OR with zero preserves the current mask.

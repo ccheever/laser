@@ -1,0 +1,65 @@
+from "events.lsrk" import P3SweepEvent, p3_event_miss, p3_event_clamp, p3_event_impact, p3_event_offer
+
+fn event_payload(e: P3SweepEvent) -> bool:
+	return e.ax==0.0 and e.ay==0.0 and e.az==0.0 and e.bx==0.0 and e.by==0.0 and e.bz==0.0 and e.vn==0.0 and e.k==0.0
+
+fn impact(slot: u32) -> P3SweepEvent:
+	return p3_event_impact(sweep: slot, advances: 7, at: 0.5, nx: 0.0, ny: 1.0, nz: -1.0, ax: 1.0, ay: 2.0, az: 3.0, bx: -2.0, by: 4.0, bz: -3.0, vn: -5.0, k: 6.0)
+
+pub fn test_event_miss() -> bool:
+	var r=p3_event_miss()
+	if r.tag!=0 or r.sweep!=0xffffffff or r.advances!=0 or f32_to_bits(r.at)!=0x7f800000: return false
+	if r.nx!=0.0 or r.ny!=0.0 or r.nz!=0.0 or not event_payload(r): return false
+	if p3_event_offer(edit first: r, event: p3_event_miss(), writable: true, remaining: 0.5): return false
+	let clamp=p3_event_clamp(sweep: 3, advances: 5, at: 0.0, nx: -1.0, ny: 0.25, nz: 0.5)
+	if not p3_event_offer(edit first: r, event: clamp, writable: false, remaining: 0.5): return false
+	if r.tag!=2 or r.sweep!=3 or r.advances!=5 or r.at!=0.0 or not event_payload(r): return false
+	return r.nx== -1.0 and r.ny==0.25 and r.nz==0.5
+
+pub fn test_event_impact() -> bool:
+	var r=p3_event_miss()
+	if p3_event_offer(edit first: r, event: impact(9), writable: false, remaining: 0.5): return false
+	if p3_event_offer(edit first: r, event: impact(8), writable: false, remaining: 0.25): return false
+	if not p3_event_offer(edit first: r, event: impact(2), writable: true, remaining: 0.5): return false
+	if r.tag!=1 or r.sweep!=2 or r.advances!=7 or r.at!=0.5: return false
+	if r.nx!=0.0 or r.ny!=1.0 or r.nz!= -1.0 or r.ax!=1.0 or r.ay!=2.0 or r.az!=3.0: return false
+	return r.bx== -2.0 and r.by==4.0 and r.bz== -3.0 and r.vn== -5.0 and r.k==6.0
+
+pub fn test_event_order() -> bool:
+	var r=impact(3)
+	if p3_event_offer(edit first: r, event: impact(2), writable: true, remaining: 1.0) or r.sweep!=3: return false
+	var c=p3_event_clamp(sweep: 4, advances: 1, at: 0.75, nx: 1.0, ny: 0.0, nz: 0.0)
+	if p3_event_offer(edit first: r, event: c, writable: true, remaining: 1.0): return false
+	c.at=0.125
+	if not p3_event_offer(edit first: r, event: c, writable: true, remaining: 1.0): return false
+	return r.at==0.125 and r.sweep==4 and r.tag==2 and event_payload(r)
+
+@export_abi
+pub fn p3_replay() -> u32:
+	if not test_event_miss(): return 1
+	if not test_event_impact(): return 2
+	if not test_event_order(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_event_impact(n: u32) -> u32:
+	return impact(n).tag
+
+@export_abi
+pub fn p3_guard_event_clamp(n: u32) -> u32:
+	return p3_event_clamp(sweep: n, advances: 0, at: 0.0, nx: 0.0, ny: 0.0, nz: 0.0).tag
+
+@export_abi
+pub fn p3_guard_event_first(n: u32) -> u32:
+	var r=p3_event_miss()
+	r.tag=n
+	if p3_event_offer(edit first: r, event: impact(0), writable: true, remaining: 1.0): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_event_offer(n: u32) -> u32:
+	var r=p3_event_miss()
+	var e=impact(0)
+	e.tag=n
+	if p3_event_offer(edit first: r, event: e, writable: true, remaining: 1.0): return 1
+	return 0

@@ -43,6 +43,7 @@ apple.lsrk
 permissions.lsrk
 construct.lsrk
 parse_type.lsrk
+contract.lsrk
 parse.lsrk
 interface.lsrk
 imports.lsrk
@@ -61,6 +62,7 @@ inputs.lsrk
 literals.lsrk
 vendor/base/toml/reader.lsrk
 vendor/base/toml/position.lsrk
+vendor/toml/diagnostic.lsrk
 vendor/contract/syntax/shared.lsrk
 vendor/contract/syntax/lex/grammar_table.lsrk
 vendor/contract/syntax/lex/text.lsrk

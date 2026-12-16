@@ -1,0 +1,101 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "oracle/group.py": "538a9070f407c5d70a238d9e12f228c99e31c6aef2362eb65280c07a54c60cc0",
+      "oracle/interface.py": "a1bd37f178a4b88174839d8314fae5ffb15bbb78ce23a57a57a44ba0e8ae4694",
+      "oracle/replies.py": "0b33eea26eb283aa449a9292374f7425584254aea63f4582b6d1079592c67243",
+      "oracle/rustlib.py": "444020431a905fa9fddd6da7a87d17278190aa6bf12d1d37ff893436f470740b",
+      "oracle/seams.py": "4e96fccecf6c896af777fe1dd5d95e8a73d6c303ae8a6b1f33de0ccd71815160",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a",
+      "semantics/check.sh": "210be1d15b18f34e211bb1947e39f33cee99ed1cb828f2df5ff5a5ce41c4d080",
+      "semantics/oracle/replay.lsrk": "21eebc004f442cdac5362881d2791355fb4d453b4ee537183ce02d82d06473ae",
+      "semantics/oracle/spec.py": "799a5f3e9d806b1b88894ff029a73bcab22fef0236e42aef2c6eee55d5c4da6a",
+      "semantics/oracle/vectors.txt": "7188bdb2d3cfd09410aa3b38f3c9ff53e155dea86583ad4206266ee34898f640",
+      "semantics/order": "952d5a491e54e173650ef20df0687ebbfe26976ba4a7d1f14da2da8f018b3557",
+      "semantics/trials.lsrk": "9810a92da4f5746350cd5c9380103aaa4f8ddf9e7c28a86c22305affcca37475"
+    },
+    "staged": {
+      "test.lsrk": "8397cb9e59d474db18d1e8f167c742b4845e8b88b5d228787b7a4e62b9bbff3c",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+    },
+    "faults": [
+      [
+        "k<2:",
+        "k<1:"
+      ],
+      [
+        "2046-e",
+        "2045-e"
+      ],
+      [
+        "x*dt_arith_pow(e-30)",
+        "x*dt_arith_pow(e-29)"
+      ],
+      [
+        "n: 120)-%60",
+        "n: 120)-%59"
+      ],
+      [
+        "shift=53+",
+        "shift=52+"
+      ],
+      [
+        ">0x7ff0000000000000",
+        ">=0x7ff0000000000000"
+      ],
+      [
+        "role!=2",
+        "role==2"
+      ],
+      [
+        "if x>=skip",
+        "if x>skip"
+      ],
+      [
+        "if tag==4: skip=2",
+        "if tag==4: skip=1"
+      ],
+      [
+        "0x6c62272e07bb0142",
+        "0x6c62272e07bb0143"
+      ],
+      [
+        "right^255",
+        "right^254"
+      ],
+      [
+        "at: as_u32(mid)",
+        "at: as_u32(mid)-1"
+      ],
+      [
+        "end-start>=6",
+        "end-start>6"
+      ],
+      [
+        "as_u64(count)==expected",
+        "as_u64(count)!=expected"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_trial_0_0 status=0 result=6",
+    "laser_test_dt_trial_0_0 status=0 result=1",
+    "laser_test_dt_trial_0_0 status=0 result=3",
+    "laser_test_dt_trial_0_0 status=0 result=14",
+    "laser_test_dt_trial_0_0 status=0 result=2",
+    "laser_test_dt_trial_boundary status=0 result=1",
+    "laser_test_dt_trial_1_0 status=0 result=22",
+    "laser_test_dt_trial_2_0 status=0 result=16",
+    "laser_test_dt_trial_2_0 status=0 result=52",
+    "laser_test_dt_trial_lines_0 status=0 result=1",
+    "laser_test_dt_trial_lines_0 status=0 result=1",
+    "laser_test_dt_trial_lines_0 status=0 result=1",
+    "laser_test_dt_trial_lines_0 status=0 result=4",
+    "laser_test_dt_trial_lines_0 status=0 result=2"
+  ],
+  "sha256": "31a88cd2d0aee0bbfa301d6043d0ecb94d927c0a38dfdfd4f4361f28f7b27f06"
+}

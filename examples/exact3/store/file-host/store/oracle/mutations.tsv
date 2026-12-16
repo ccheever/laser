@@ -29,3 +29,10 @@ flush	flush or	flush and
 admission	admission or	admission and
 light	records+%light	records-%light
 room	used>=limit	used<=limit
+direct	if not bound: return rate	if bound: return rate
+flush_units	pressure/4096+256	pressure/4096+255
+partial	pressure%4096	pressure%4095
+ceiling	tail*rate+4095	tail*rate+4096
+calls	4095)/4096+2	4095)/4096+1
+saturation	units>(18446744073709551615-last)	units>=(18446744073709551615-last)
+price	units*rate+last	units*rate-last

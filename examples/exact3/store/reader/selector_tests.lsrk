@@ -48,3 +48,53 @@ pub fn test_sr_directory_partition() -> bool:
 	if sr_native_directory(lo: 0x0123456789abcdee, hi: 0xfedcba9876543210, b: b.as_slice(), edit name: name.as_mut_slice()): return false
 	if sr_native_directory(lo: 0x0123456789abcdef, hi: 0xfedcba9876543211, b: b.as_slice(), edit name: name.as_mut_slice()): return false
 	return not sr_native_directory(lo: 0xfedcba9876543210, hi: 0x0123456789abcdef, b: b.as_slice(), edit name: name.as_mut_slice())
+
+fn sr_test_reseal(edit b: FixedArray[u8, 64], header: bool) -> bool:
+	facets no_gc, fuel
+	if header:
+		let c=sr_checksum(b: b.as_slice().take(12), polynomial: SR_C)
+		for i in 0..<4:
+			b[12+i]=as_u8((c>>as_u32(8*i))&255)
+	let e=sr_checksum(b: b.as_slice().take(60), polynomial: SR_IEEE)
+	for i in 0..<4:
+		b[60+i]=as_u8((e>>as_u32(8*i))&255)
+	return true
+
+// Rust's native_directory (native.rs) answers None unless selector_store
+// accepts the selector: 64 bytes, the selector record header with its sum,
+// 2 at 48, zeros at 52..60, a store that is not all zero and the closing sum.
+// One field is wrong in each case below, under resealed sums. A store with
+// one zero half is still a store.
+pub fn test_sr_directory_invalid_selector() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8, 64]=fixed_new()
+	var name: FixedArray[u8, 32]=fixed_new()
+	var short: FixedArray[u8, 31]=fixed_new()
+	let lo: u64=0x0123456789abcdef
+	let hi: u64=0xfedcba9876543210
+	for v in 0..<8:
+		if not sr_test_selector(lo: lo, hi: hi, edit b: b): return false
+		var header=false
+		if v==0:
+			b[0]=b[0]^1
+			header=true
+		if v==1:
+			b[10]=b[10]^1
+			header=true
+		if v==2: b[12]=b[12]^1
+		if v==3: b[48]=3
+		if v==4: b[55]=1
+		if v==5:
+			for i in 32..<48:
+				b[i]=0
+		if v!=6:
+			if not sr_test_reseal(edit b: b, header: header): return false
+		if v==6: b[63]=b[63]^1
+		if v==7:
+			if sr_native_directory(lo: lo, hi: hi, b: b.as_slice(), edit name: short.as_mut_slice()): return false
+		else:
+			if sr_native_directory(lo: lo, hi: hi, b: b.as_slice(), edit name: name.as_mut_slice()): return false
+	if not sr_test_selector(lo: 0xffffffffffffffff, hi: hi, edit b: b): return false
+	if not sr_native_directory(lo: 0xffffffffffffffff, hi: hi, b: b.as_slice(), edit name: name.as_mut_slice()): return false
+	if not sr_test_selector(lo: lo, hi: 0xffffffffffffffff, edit b: b): return false
+	return sr_native_directory(lo: lo, hi: 0xffffffffffffffff, b: b.as_slice(), edit name: name.as_mut_slice())

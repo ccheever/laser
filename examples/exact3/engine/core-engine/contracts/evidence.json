@@ -1,0 +1,2003 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "passed": true,
+  "rungs": {
+    "1": {
+      "dispatch": {
+        "commands": [
+          "laser verify dispatch.lsrk --lean --target=native64 --json",
+          "laser build dispatch.lsrk --lean --target=native64 --release --emit-abi abi --static-lib abi/libdispatch.a",
+          "laser verify dispatch.lsrk --lean --target=wasm32 --json",
+          "laser build dispatch.lsrk --lean --target=wasm32 --release -o dispatch.wasm"
+        ],
+        "native64": {
+          "approved": 6,
+          "residual": 4
+        },
+        "wasm32": {
+          "approved": 6,
+          "residual": 4
+        }
+      }
+    },
+    "2": {
+      "dispatch": {
+        "verified": {
+          "native64": {
+            "approved": 163,
+            "residual": 6
+          },
+          "wasm32": {
+            "approved": 163,
+            "residual": 6
+          }
+        },
+        "commands": [
+          "laser verify campaign.lsrk --lean --target=native64 --json",
+          "laser verify campaign.lsrk --lean --target=wasm32 --json",
+          "laser test campaign.lsrk --json --native-timeout-ms 3600000",
+          "laser build campaign.lsrk --target=wasm32 --release --lean -o campaign.wasm",
+          "node ../oracle/wasm_test.js campaign.wasm",
+          "invert session presence",
+          "bypass raw clock refusal query in ce_post_step"
+        ],
+        "source": "5c6559cefc324981d45b5812a94d1615f2824ff5c72add8a57af321450fc14d2",
+        "tests": 158,
+        "wasm_tests": 158,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 150,
+        "bypass_clock_failures": 119,
+        "cases": {
+          "portable/a_named_style_follows_the_body_wherever_it_is_mounted": {
+            "post": 0,
+            "revision": 27,
+            "distinct": 1
+          },
+          "portable/a_named_style_mounted_at_another_body_takes_its_size_there": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/a_receipt_another_construction_issued_is_refused": {
+            "post": 0,
+            "revision": 2,
+            "distinct": 1
+          },
+          "portable/a_refused_resize_runs_the_input_queued_before_it": {
+            "post": 1,
+            "revision": 0,
+            "distinct": 1
+          },
+          "portable/a_resize_a_solver_refuses_names_its_refusal_and_keeps_the_revision_in_flight": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/bound_display::bound_block_display_rechecks_carried_terminal_state": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "portable/bound_display::bound_block_display_restores_stacked_children_and_reflows_the_next_box": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/bound_display::display_slot_toggle_reflows_the_sibling_on_each_press": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/centered_caption_matches_a_centered_button_in_both_directions": {
+            "post": 24,
+            "revision": 48,
+            "distinct": 2
+          },
+          "portable/conditional_layout::conditional_description_margins_match_static_layout_after_remount": {
+            "post": 32,
+            "revision": 48,
+            "distinct": 2
+          },
+          "portable/conditional_layout::conditional_description_tracks_font_changes_and_replaced_rows": {
+            "post": 4,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/conditional_layout::fractional_font_sizes_commit_with_the_state_that_changed_them": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "portable/conditional_layout::optional_display_reflows_the_panel_on_show_and_hide": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/display_guards::display_empty_guards_reflow_search_and_results_independently": {
+            "post": 4,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_first_swaps_panels_when_the_list_empties_and_refills": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_length_guard_counts_items_in_a_nonempty_list": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_length_guard_reads_each_callers_query": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_membership_keeps_the_same_card_on_another_visit": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_nested_rows_keep_slot_fills_and_props_with_a_tab_panel": {
+            "post": 4,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_nested_rows_keep_the_callers_query_on_update": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name": {
+            "post": 4,
+            "revision": 10,
+            "distinct": 2
+          },
+          "portable/display_guards::display_window_in_a_slot_fill_keeps_the_callers_item_on_scroll": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "portable/display_guards::display_window_reads_the_latest_local_when_a_row_first_appears": {
+            "post": 10,
+            "revision": 12,
+            "distinct": 2
+          },
+          "portable/display_guards::display_window_recreates_the_component_call_inside_each_row": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/display_guards::display_window_tracks_the_callers_local_in_a_visible_fill": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "portable/display_includes_distinguishes_substrings_from_list_members": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_index_of_uses_the_first_utf16_offset_or_list_position": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/display_prefix_suffix_distinguishes_both_ends_of_the_same_string": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/eager_keyed::eager_keyed_width_preserves_the_scroll_range_after_row_changes": {
+            "post": 15,
+            "revision": 9,
+            "distinct": 2
+          },
+          "portable/eager_keyed::grouped_symbols_track_the_session_body_and_row_font": {
+            "post": 0,
+            "revision": 40,
+            "distinct": 1
+          },
+          "portable/eager_keyed::horizontal_cards_follow_the_strip_after_resize": {
+            "post": 72,
+            "revision": 72,
+            "distinct": 2
+          },
+          "portable/eager_keyed::horizontal_padding_refreshes_the_document_without_moving_cards": {
+            "post": 3,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/eager_keyed::native_document_reverts_to_short_content_when_overflow_ends": {
+            "post": 4,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/eager_keyed::overflowing_axes_keep_the_other_native_span": {
+            "post": 6,
+            "revision": 6,
+            "distinct": 2
+          },
+          "portable/eager_keyed::zero_list_radius_tracks_paint_without_changing_scroll_extent": {
+            "post": 12,
+            "revision": 8,
+            "distinct": 2
+          },
+          "portable/eager_lists::eager_percentage_height_updates_the_scene_and_scroll_range": {
+            "post": 5,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/eager_lists::zero_row_insets_preserve_geometry_across_resize_and_append": {
+            "post": 8,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/failure_tests::a_failed_operation_leaves_nothing_a_later_operation_observes": {
+            "post": 69,
+            "revision": 158,
+            "distinct": 5
+          },
+          "portable/failure_tests::an_invalid_colour_commits_after_a_dropped_input_and_can_be_restored": {
+            "post": 8,
+            "revision": 13,
+            "distinct": 4
+          },
+          "portable/failure_tests::replacing_duplicate_keyed_rows_deletes_every_occurrence": {
+            "post": 3,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/forgotten_turns_are_dropped_and_the_newest_is_kept": {
+            "post": 3,
+            "revision": 0,
+            "distinct": 1
+          },
+          "portable/grid_column_choices_keep_handler_arguments_and_regions_after_reindexing": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/grid_column_choices_reflow_each_grid_on_a_press": {
+            "post": 2,
+            "revision": 6,
+            "distinct": 2
+          },
+          "portable/host_acknowledges_the_taken_image_and_gets_the_suffix_afterward": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 3
+          },
+          "portable/host_bounded_input_drains_in_order_without_effects": {
+            "post": 17,
+            "revision": 0,
+            "distinct": 1
+          },
+          "portable/host_cold_route_refusal_keeps_the_session_unopened": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 3
+          },
+          "portable/host_refusal_after_a_later_turn_keeps_the_latest_committed_reader": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/host_resize_aborts_layout_overflow_and_retries_from_the_committed_viewport": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/host_selected_session_uses_its_generated_bodies_and_rejects_a_foreign_plan": {
+            "post": 0,
+            "revision": 2,
+            "distinct": 1
+          },
+          "portable/large_seek_clock_advance_is_bounded_and_refuses_invalid_targets": {
+            "post": 6,
+            "revision": 0,
+            "distinct": 1
+          },
+          "portable/native_button_sizing_follows_the_label_from_open": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/numeric_grid_lines_move_a_tile_across_both_axes": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "portable/only_a_native_popup_sizes_a_flex_start_select_to_its_widest_option": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "portable/plain_overflow_clips_descendants_at_the_padding_edge_without_scrolling": {
+            "post": 0,
+            "revision": 4,
+            "distinct": 1
+          },
+          "portable/plain_text_with_selection_and_outline_disabled_keeps_its_scene": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "portable/positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset": {
+            "post": 12,
+            "revision": 21,
+            "distinct": 2
+          },
+          "portable/positioned::relative_percent_offset_uses_the_padded_content_height": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "portable/positioned::viewport_zero_minima_keep_an_absolute_child_at_the_resized_corner": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "portable/reader::reader_policy_and_height_follow_the_shown_frame": {
+            "post": 0,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/recovery_right_after_a_refusal_presents_the_turn_committed_during_the_flight": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "portable/root_font_command_resizes_inherited_text_and_relative_lengths_in_one_revision": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 3
+          },
+          "portable/scroll_overflow::bound_scroll_overflow_keeps_the_clip_and_horizontal_position": {
+            "post": 40,
+            "revision": 48,
+            "distinct": 2
+          },
+          "portable/scroll_overflow::zero_list_padding_preserves_row_width_and_scroll_extent_in_a_flex_row": {
+            "post": 6,
+            "revision": 4,
+            "distinct": 2
+          },
+          "portable/text::a_host_presents_hello_and_can_refuse_its_frozen_revision": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/text::hidden_text_keeps_its_measured_space_without_paint_or_accessibility": {
+            "post": 0,
+            "revision": 4,
+            "distinct": 1
+          },
+          "portable/text::mounted_hidden_labels_reserve_space_and_stay_out_of_text_queries": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/text_box_trim_follows_the_paragraph_and_inherits_only_the_edge": {
+            "post": 3,
+            "revision": 3,
+            "distinct": 2
+          },
+          "portable/the_hosts_body_font_sizes_hello_and_a_change_restyles_it": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "portable/two_engines_alive_at_once_lay_out_at_their_own_columns": {
+            "post": 0,
+            "revision": 386,
+            "distinct": 2
+          },
+          "portable/window_padding_keeps_only_the_rows_around_each_scroll_position": {
+            "post": 12,
+            "revision": 18,
+            "distinct": 2
+          },
+          "portable/window_start_matches_the_omitted_origin_on_open_and_scroll": {
+            "post": 12,
+            "revision": 16,
+            "distinct": 2
+          },
+          "select/a_named_style_follows_the_body_wherever_it_is_mounted": {
+            "post": 0,
+            "revision": 27,
+            "distinct": 1
+          },
+          "select/a_named_style_mounted_at_another_body_takes_its_size_there": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "select/a_receipt_another_construction_issued_is_refused": {
+            "post": 0,
+            "revision": 2,
+            "distinct": 1
+          },
+          "select/a_refused_resize_runs_the_input_queued_before_it": {
+            "post": 1,
+            "revision": 0,
+            "distinct": 1
+          },
+          "select/a_resize_a_solver_refuses_names_its_refusal_and_keeps_the_revision_in_flight": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/bound_display::bound_block_display_rechecks_carried_terminal_state": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "select/bound_display::bound_block_display_restores_stacked_children_and_reflows_the_next_box": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/bound_display::display_slot_toggle_reflows_the_sibling_on_each_press": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/centered_caption_matches_a_centered_button_in_both_directions": {
+            "post": 24,
+            "revision": 48,
+            "distinct": 2
+          },
+          "select/conditional_layout::conditional_description_margins_match_static_layout_after_remount": {
+            "post": 32,
+            "revision": 48,
+            "distinct": 2
+          },
+          "select/conditional_layout::conditional_description_tracks_font_changes_and_replaced_rows": {
+            "post": 4,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/conditional_layout::fractional_font_sizes_commit_with_the_state_that_changed_them": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "select/conditional_layout::optional_display_reflows_the_panel_on_show_and_hide": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/content_sized_textarea_publishes_the_editors_height_in_the_edit_revision": {
+            "post": 5,
+            "revision": 7,
+            "distinct": 2
+          },
+          "select/display_guards::display_empty_guards_reflow_search_and_results_independently": {
+            "post": 4,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/display_guards::display_first_swaps_panels_when_the_list_empties_and_refills": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_length_guard_counts_items_in_a_nonempty_list": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_length_guard_reads_each_callers_query": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_membership_keeps_the_same_card_on_another_visit": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_nested_rows_keep_slot_fills_and_props_with_a_tab_panel": {
+            "post": 4,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/display_guards::display_nested_rows_keep_the_callers_query_on_update": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/display_guards::display_window_in_a_slot_fill_keeps_the_callers_item_on_scroll": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "select/display_guards::display_window_reads_the_latest_local_when_a_row_first_appears": {
+            "post": 10,
+            "revision": 12,
+            "distinct": 2
+          },
+          "select/display_guards::display_window_recreates_the_component_call_inside_each_row": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_guards::display_window_tracks_the_callers_local_in_a_visible_fill": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "select/display_includes_distinguishes_substrings_from_list_members": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_index_of_uses_the_first_utf16_offset_or_list_position": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/display_prefix_suffix_distinguishes_both_ends_of_the_same_string": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/eager_keyed::eager_keyed_width_preserves_the_scroll_range_after_row_changes": {
+            "post": 15,
+            "revision": 9,
+            "distinct": 2
+          },
+          "select/eager_keyed::grouped_symbols_track_the_session_body_and_row_font": {
+            "post": 0,
+            "revision": 40,
+            "distinct": 1
+          },
+          "select/eager_keyed::horizontal_cards_follow_the_strip_after_resize": {
+            "post": 72,
+            "revision": 72,
+            "distinct": 2
+          },
+          "select/eager_keyed::horizontal_padding_refreshes_the_document_without_moving_cards": {
+            "post": 3,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/eager_keyed::native_document_reverts_to_short_content_when_overflow_ends": {
+            "post": 4,
+            "revision": 4,
+            "distinct": 2
+          },
+          "select/eager_keyed::overflowing_axes_keep_the_other_native_span": {
+            "post": 6,
+            "revision": 6,
+            "distinct": 2
+          },
+          "select/eager_keyed::zero_list_radius_tracks_paint_without_changing_scroll_extent": {
+            "post": 12,
+            "revision": 8,
+            "distinct": 2
+          },
+          "select/eager_lists::eager_percentage_height_updates_the_scene_and_scroll_range": {
+            "post": 5,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/eager_lists::zero_row_insets_preserve_geometry_across_resize_and_append": {
+            "post": 8,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/failure_tests::a_failed_operation_leaves_nothing_a_later_operation_observes": {
+            "post": 69,
+            "revision": 158,
+            "distinct": 5
+          },
+          "select/failure_tests::a_refused_publication_leaves_the_host_numbers": {
+            "post": 16,
+            "revision": 15,
+            "distinct": 3
+          },
+          "select/failure_tests::an_invalid_colour_commits_after_a_dropped_input_and_can_be_restored": {
+            "post": 8,
+            "revision": 13,
+            "distinct": 4
+          },
+          "select/failure_tests::replacing_duplicate_keyed_rows_deletes_every_occurrence": {
+            "post": 3,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/failure_tests::secure_field_sites_mask_plain_and_captured_turns": {
+            "post": 2,
+            "revision": 6,
+            "distinct": 3
+          },
+          "select/forgotten_turns_are_dropped_and_the_newest_is_kept": {
+            "post": 3,
+            "revision": 0,
+            "distinct": 1
+          },
+          "select/grid_column_choices_keep_handler_arguments_and_regions_after_reindexing": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/grid_column_choices_reflow_each_grid_on_a_press": {
+            "post": 0,
+            "revision": 2,
+            "distinct": 1
+          },
+          "select/host_acknowledges_the_taken_image_and_gets_the_suffix_afterward": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 3
+          },
+          "select/host_bounded_input_drains_in_order_without_effects": {
+            "post": 17,
+            "revision": 0,
+            "distinct": 1
+          },
+          "select/host_cold_route_refusal_keeps_the_session_unopened": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 3
+          },
+          "select/host_refusal_after_a_later_turn_keeps_the_latest_committed_reader": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/host_resize_aborts_layout_overflow_and_retries_from_the_committed_viewport": {
+            "post": 0,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/host_selected_session_uses_its_generated_bodies_and_rejects_a_foreign_plan": {
+            "post": 0,
+            "revision": 2,
+            "distinct": 1
+          },
+          "select/large_seek_clock_advance_is_bounded_and_refuses_invalid_targets": {
+            "post": 6,
+            "revision": 0,
+            "distinct": 1
+          },
+          "select/native_button_sizing_follows_the_label_from_open": {
+            "post": 2,
+            "revision": 4,
+            "distinct": 2
+          },
+          "select/numeric_grid_lines_move_a_tile_across_both_axes": {
+            "post": 4,
+            "revision": 6,
+            "distinct": 2
+          },
+          "select/only_a_native_popup_sizes_a_flex_start_select_to_its_widest_option": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "select/plain_overflow_clips_descendants_at_the_padding_edge_without_scrolling": {
+            "post": 0,
+            "revision": 4,
+            "distinct": 1
+          },
+          "select/plain_text_with_selection_and_outline_disabled_keeps_its_scene": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "select/popup_titles_use_option_labels_then_values_and_unmatched_current_values": {
+            "post": 1,
+            "revision": 2,
+            "distinct": 2
+          },
+          "select/positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset": {
+            "post": 1,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/positioned::relative_percent_offset_uses_the_padded_content_height": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 2
+          },
+          "select/positioned::viewport_zero_minima_keep_an_absolute_child_at_the_resized_corner": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "select/reader::reader_policy_and_height_follow_the_shown_frame": {
+            "post": 0,
+            "revision": 4,
+            "distinct": 2
+          },
+          "select/recovery_right_after_a_refusal_presents_the_turn_committed_during_the_flight": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "select/root_font_command_resizes_inherited_text_and_relative_lengths_in_one_revision": {
+            "post": 2,
+            "revision": 5,
+            "distinct": 3
+          },
+          "select/scroll_overflow::bound_scroll_overflow_keeps_the_clip_and_horizontal_position": {
+            "post": 40,
+            "revision": 48,
+            "distinct": 2
+          },
+          "select/scroll_overflow::zero_list_padding_preserves_row_width_and_scroll_extent_in_a_flex_row": {
+            "post": 6,
+            "revision": 4,
+            "distinct": 2
+          },
+          "select/text::a_controlled_editor_discards_a_refused_edit_and_measures_the_next_key": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 3
+          },
+          "select/text::a_host_presents_hello_and_can_refuse_its_frozen_revision": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/text::hidden_text_keeps_its_measured_space_without_paint_or_accessibility": {
+            "post": 0,
+            "revision": 4,
+            "distinct": 1
+          },
+          "select/text::mounted_hidden_labels_reserve_space_and_stay_out_of_text_queries": {
+            "post": 2,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/text::shown_hyphens_match_the_paragraph_without_changing_source_offsets": {
+            "post": 0,
+            "revision": 1,
+            "distinct": 1
+          },
+          "select/text_box_trim_follows_the_paragraph_and_inherits_only_the_edge": {
+            "post": 3,
+            "revision": 3,
+            "distinct": 2
+          },
+          "select/the_hosts_body_font_sizes_hello_and_a_change_restyles_it": {
+            "post": 0,
+            "revision": 3,
+            "distinct": 1
+          },
+          "select/two_engines_alive_at_once_lay_out_at_their_own_columns": {
+            "post": 0,
+            "revision": 386,
+            "distinct": 2
+          },
+          "select/window_padding_keeps_only_the_rows_around_each_scroll_position": {
+            "post": 12,
+            "revision": 18,
+            "distinct": 2
+          },
+          "select/window_start_matches_the_omitted_origin_on_open_and_scroll": {
+            "post": 12,
+            "revision": 16,
+            "distinct": 2
+          }
+        },
+        "sha256": "65753e5cea5b38412e7639e8a6c39a0205993dd7592df315324352685e1465e0"
+      },
+      "requests": {
+        "verified": {
+          "native64": {
+            "approved": 205,
+            "residual": 25
+          },
+          "wasm32": {
+            "approved": 205,
+            "residual": 25
+          }
+        },
+        "commands": [
+          "laser verify requests.lsrk --lean --target=native64 --json",
+          "laser verify requests.lsrk --lean --target=wasm32 --json",
+          "laser test requests.lsrk --json --native-timeout-ms 3600000",
+          "laser build requests.lsrk --target=wasm32 --release --lean -o requests.wasm",
+          "node ../oracle/wasm_test.js requests.wasm",
+          "union link mask instead of intersecting",
+          "replace if opened: return 3 with if not opened: return 3",
+          "replace writes or font or modals with writes or modals"
+        ],
+        "source": "f442bf0b0f217e1e26e31d1c1cfb18482155a14757824aa07109238d99d1d65d",
+        "tests": 175,
+        "wasm_tests": 175,
+        "arms": [
+          "Native -O3",
+          "ASan/UBSan",
+          "Pilot"
+        ],
+        "mutated_failures": 171,
+        "root_failures": 160,
+        "terminal_failures": 2,
+        "counts": {
+          "link_mask": 720,
+          "open": 710,
+          "terminal": 4
+        }
+      },
+      "cases": {
+        "portable/a_named_style_follows_the_body_wherever_it_is_mounted": {
+          "dispatch": 27,
+          "requests": 6
+        },
+        "portable/a_named_style_mounted_at_another_body_takes_its_size_there": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "portable/a_receipt_another_construction_issued_is_refused": {
+          "dispatch": 2,
+          "requests": 4
+        },
+        "portable/a_refused_resize_runs_the_input_queued_before_it": {
+          "dispatch": 1,
+          "requests": 2
+        },
+        "portable/a_resize_a_solver_refuses_names_its_refusal_and_keeps_the_revision_in_flight": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "portable/bound_display::bound_block_display_rechecks_carried_terminal_state": {
+          "dispatch": 3,
+          "requests": 0
+        },
+        "portable/bound_display::bound_block_display_restores_stacked_children_and_reflows_the_next_box": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "portable/bound_display::display_slot_toggle_reflows_the_sibling_on_each_press": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "portable/centered_caption_matches_a_centered_button_in_both_directions": {
+          "dispatch": 72,
+          "requests": 48
+        },
+        "portable/conditional_layout::conditional_description_margins_match_static_layout_after_remount": {
+          "dispatch": 80,
+          "requests": 32
+        },
+        "portable/conditional_layout::conditional_description_tracks_font_changes_and_replaced_rows": {
+          "dispatch": 9,
+          "requests": 2
+        },
+        "portable/conditional_layout::fractional_font_sizes_commit_with_the_state_that_changed_them": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "portable/conditional_layout::optional_display_reflows_the_panel_on_show_and_hide": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "portable/display_guards::display_empty_guards_reflow_search_and_results_independently": {
+          "dispatch": 9,
+          "requests": 2
+        },
+        "portable/display_guards::display_first_swaps_panels_when_the_list_empties_and_refills": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_length_guard_counts_items_in_a_nonempty_list": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_length_guard_needs_the_dynamic_guard_link": {
+          "dispatch": 0,
+          "requests": 15
+        },
+        "portable/display_guards::display_length_guard_reads_each_callers_query": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_membership_keeps_the_same_card_on_another_visit": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_nested_rows_keep_slot_fills_and_props_with_a_tab_panel": {
+          "dispatch": 9,
+          "requests": 2
+        },
+        "portable/display_guards::display_nested_rows_keep_the_callers_query_on_update": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name": {
+          "dispatch": 14,
+          "requests": 4
+        },
+        "portable/display_guards::display_window_in_a_slot_fill_keeps_the_callers_item_on_scroll": {
+          "dispatch": 10,
+          "requests": 4
+        },
+        "portable/display_guards::display_window_reads_the_latest_local_when_a_row_first_appears": {
+          "dispatch": 22,
+          "requests": 4
+        },
+        "portable/display_guards::display_window_recreates_the_component_call_inside_each_row": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "portable/display_guards::display_window_tracks_the_callers_local_in_a_visible_fill": {
+          "dispatch": 10,
+          "requests": 4
+        },
+        "portable/display_includes_distinguishes_substrings_from_list_members": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_index_of_uses_the_first_utf16_offset_or_list_position": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/display_prefix_suffix_distinguishes_both_ends_of_the_same_string": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/eager_keyed::eager_keyed_width_preserves_the_scroll_range_after_row_changes": {
+          "dispatch": 24,
+          "requests": 6
+        },
+        "portable/eager_keyed::grouped_symbols_track_the_session_body_and_row_font": {
+          "dispatch": 40,
+          "requests": 4
+        },
+        "portable/eager_keyed::horizontal_cards_follow_the_strip_after_resize": {
+          "dispatch": 144,
+          "requests": 24
+        },
+        "portable/eager_keyed::horizontal_padding_refreshes_the_document_without_moving_cards": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "portable/eager_keyed::native_document_reverts_to_short_content_when_overflow_ends": {
+          "dispatch": 8,
+          "requests": 2
+        },
+        "portable/eager_keyed::overflowing_axes_keep_the_other_native_span": {
+          "dispatch": 12,
+          "requests": 4
+        },
+        "portable/eager_keyed::zero_list_radius_tracks_paint_without_changing_scroll_extent": {
+          "dispatch": 20,
+          "requests": 4
+        },
+        "portable/eager_lists::eager_percentage_height_updates_the_scene_and_scroll_range": {
+          "dispatch": 8,
+          "requests": 2
+        },
+        "portable/eager_lists::zero_row_insets_preserve_geometry_across_resize_and_append": {
+          "dispatch": 13,
+          "requests": 2
+        },
+        "portable/failure_tests::a_failed_operation_leaves_nothing_a_later_operation_observes": {
+          "dispatch": 227,
+          "requests": 68
+        },
+        "portable/failure_tests::a_routed_open_settles_at_the_time_sampled_when_its_turn_began": {
+          "dispatch": 0,
+          "requests": 3
+        },
+        "portable/failure_tests::an_invalid_colour_commits_after_a_dropped_input_and_can_be_restored": {
+          "dispatch": 21,
+          "requests": 6
+        },
+        "portable/failure_tests::open_samples_live_clock_lent_before_open": {
+          "dispatch": 0,
+          "requests": 2
+        },
+        "portable/failure_tests::replacing_duplicate_keyed_rows_deletes_every_occurrence": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "portable/forgotten_turns_are_dropped_and_the_newest_is_kept": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "portable/grid_column_choices_keep_handler_arguments_and_regions_after_reindexing": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "portable/grid_column_choices_reflow_each_grid_on_a_press": {
+          "dispatch": 8,
+          "requests": 2
+        },
+        "portable/host_acknowledges_the_taken_image_and_gets_the_suffix_afterward": {
+          "dispatch": 5,
+          "requests": 4
+        },
+        "portable/host_bounded_input_drains_in_order_without_effects": {
+          "dispatch": 17,
+          "requests": 2
+        },
+        "portable/host_cold_route_refusal_keeps_the_session_unopened": {
+          "dispatch": 5,
+          "requests": 3
+        },
+        "portable/host_refusal_after_a_later_turn_keeps_the_latest_committed_reader": {
+          "dispatch": 5,
+          "requests": 4
+        },
+        "portable/host_resize_aborts_layout_overflow_and_retries_from_the_committed_viewport": {
+          "dispatch": 5,
+          "requests": 4
+        },
+        "portable/host_selected_session_uses_its_generated_bodies_and_rejects_a_foreign_plan": {
+          "dispatch": 2,
+          "requests": 3
+        },
+        "portable/large_seek_clock_advance_is_bounded_and_refuses_invalid_targets": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "portable/native_button_sizing_follows_the_label_from_open": {
+          "dispatch": 6,
+          "requests": 4
+        },
+        "portable/numeric_grid_lines_keep_the_solver_track_limit": {
+          "dispatch": 0,
+          "requests": 4
+        },
+        "portable/numeric_grid_lines_move_a_tile_across_both_axes": {
+          "dispatch": 10,
+          "requests": 4
+        },
+        "portable/only_a_native_popup_sizes_a_flex_start_select_to_its_widest_option": {
+          "dispatch": 1,
+          "requests": 2
+        },
+        "portable/plain_overflow_clips_descendants_at_the_padding_edge_without_scrolling": {
+          "dispatch": 4,
+          "requests": 8
+        },
+        "portable/plain_text_with_selection_and_outline_disabled_keeps_its_scene": {
+          "dispatch": 3,
+          "requests": 6
+        },
+        "portable/positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset": {
+          "dispatch": 33,
+          "requests": 6
+        },
+        "portable/positioned::relative_percent_offset_uses_the_padded_content_height": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/positioned::viewport_zero_minima_distinguish_a_theme_entry_from_a_literal": {
+          "dispatch": 0,
+          "requests": 2
+        },
+        "portable/positioned::viewport_zero_minima_keep_an_absolute_child_at_the_resized_corner": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "portable/positioned::viewport_zero_minima_refuse_a_margin_that_can_move_the_root": {
+          "dispatch": 0,
+          "requests": 1
+        },
+        "portable/reader::reader_policy_and_height_follow_the_shown_frame": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "portable/recovery_right_after_a_refusal_presents_the_turn_committed_during_the_flight": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "portable/root_font_command_can_pin_the_current_size_from_a_key": {
+          "dispatch": 0,
+          "requests": 3
+        },
+        "portable/root_font_command_resizes_inherited_text_and_relative_lengths_in_one_revision": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "portable/scroll_overflow::bound_scroll_overflow_keeps_the_clip_and_horizontal_position": {
+          "dispatch": 88,
+          "requests": 12
+        },
+        "portable/scroll_overflow::bound_scroll_overflow_refuses_a_second_scroll_axis_and_cell_insets": {
+          "dispatch": 0,
+          "requests": 5
+        },
+        "portable/scroll_overflow::bound_scroll_overflow_refuses_extents_missing_from_child_frames": {
+          "dispatch": 0,
+          "requests": 2
+        },
+        "portable/scroll_overflow::zero_list_padding_preserves_row_width_and_scroll_extent_in_a_flex_row": {
+          "dispatch": 10,
+          "requests": 2
+        },
+        "portable/text::a_host_presents_hello_and_can_refuse_its_frozen_revision": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "portable/text::hidden_text_keeps_its_measured_space_without_paint_or_accessibility": {
+          "dispatch": 4,
+          "requests": 4
+        },
+        "portable/text::mounted_hidden_labels_reserve_space_and_stay_out_of_text_queries": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "portable/text_box_trim_follows_the_paragraph_and_inherits_only_the_edge": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "portable/the_hosts_body_font_sizes_hello_and_a_change_restyles_it": {
+          "dispatch": 3,
+          "requests": 4
+        },
+        "portable/two_engines_alive_at_once_lay_out_at_their_own_columns": {
+          "dispatch": 386,
+          "requests": 279
+        },
+        "portable/window_padding_keeps_only_the_rows_around_each_scroll_position": {
+          "dispatch": 30,
+          "requests": 10
+        },
+        "portable/window_start_matches_the_omitted_origin_on_open_and_scroll": {
+          "dispatch": 28,
+          "requests": 7
+        },
+        "select/a_named_style_follows_the_body_wherever_it_is_mounted": {
+          "dispatch": 27,
+          "requests": 6
+        },
+        "select/a_named_style_mounted_at_another_body_takes_its_size_there": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "select/a_receipt_another_construction_issued_is_refused": {
+          "dispatch": 2,
+          "requests": 4
+        },
+        "select/a_refused_resize_runs_the_input_queued_before_it": {
+          "dispatch": 1,
+          "requests": 2
+        },
+        "select/a_resize_a_solver_refuses_names_its_refusal_and_keeps_the_revision_in_flight": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/bound_display::bound_block_display_rechecks_carried_terminal_state": {
+          "dispatch": 3,
+          "requests": 0
+        },
+        "select/bound_display::bound_block_display_restores_stacked_children_and_reflows_the_next_box": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "select/bound_display::display_slot_toggle_reflows_the_sibling_on_each_press": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "select/centered_caption_matches_a_centered_button_in_both_directions": {
+          "dispatch": 72,
+          "requests": 48
+        },
+        "select/conditional_layout::conditional_description_margins_match_static_layout_after_remount": {
+          "dispatch": 80,
+          "requests": 32
+        },
+        "select/conditional_layout::conditional_description_tracks_font_changes_and_replaced_rows": {
+          "dispatch": 9,
+          "requests": 2
+        },
+        "select/conditional_layout::fractional_font_sizes_commit_with_the_state_that_changed_them": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/conditional_layout::optional_display_reflows_the_panel_on_show_and_hide": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "select/content_sized_textarea_publishes_the_editors_height_in_the_edit_revision": {
+          "dispatch": 12,
+          "requests": 2
+        },
+        "select/content_sizing_refuses_fields_without_a_controlled_multiline_edit": {
+          "dispatch": 0,
+          "requests": 4
+        },
+        "select/display_guards::display_empty_guards_reflow_search_and_results_independently": {
+          "dispatch": 9,
+          "requests": 2
+        },
+        "select/display_guards::display_first_swaps_panels_when_the_list_empties_and_refills": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_length_guard_counts_items_in_a_nonempty_list": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_length_guard_needs_the_dynamic_guard_link": {
+          "dispatch": 0,
+          "requests": 15
+        },
+        "select/display_guards::display_length_guard_reads_each_callers_query": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_membership_keeps_the_same_card_on_another_visit": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_nested_rows_keep_slot_fills_and_props_with_a_tab_panel": {
+          "dispatch": 9,
+          "requests": 2
+        },
+        "select/display_guards::display_nested_rows_keep_the_callers_query_on_update": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "select/display_guards::display_window_in_a_slot_fill_keeps_the_callers_item_on_scroll": {
+          "dispatch": 10,
+          "requests": 4
+        },
+        "select/display_guards::display_window_reads_the_latest_local_when_a_row_first_appears": {
+          "dispatch": 22,
+          "requests": 4
+        },
+        "select/display_guards::display_window_recreates_the_component_call_inside_each_row": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "select/display_guards::display_window_tracks_the_callers_local_in_a_visible_fill": {
+          "dispatch": 10,
+          "requests": 4
+        },
+        "select/display_includes_distinguishes_substrings_from_list_members": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_index_of_uses_the_first_utf16_offset_or_list_position": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/display_prefix_suffix_distinguishes_both_ends_of_the_same_string": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/eager_keyed::eager_keyed_width_preserves_the_scroll_range_after_row_changes": {
+          "dispatch": 24,
+          "requests": 6
+        },
+        "select/eager_keyed::grouped_symbols_track_the_session_body_and_row_font": {
+          "dispatch": 40,
+          "requests": 4
+        },
+        "select/eager_keyed::horizontal_cards_follow_the_strip_after_resize": {
+          "dispatch": 144,
+          "requests": 24
+        },
+        "select/eager_keyed::horizontal_padding_refreshes_the_document_without_moving_cards": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "select/eager_keyed::native_document_reverts_to_short_content_when_overflow_ends": {
+          "dispatch": 8,
+          "requests": 2
+        },
+        "select/eager_keyed::overflowing_axes_keep_the_other_native_span": {
+          "dispatch": 12,
+          "requests": 4
+        },
+        "select/eager_keyed::zero_list_radius_tracks_paint_without_changing_scroll_extent": {
+          "dispatch": 20,
+          "requests": 4
+        },
+        "select/eager_lists::eager_percentage_height_updates_the_scene_and_scroll_range": {
+          "dispatch": 8,
+          "requests": 2
+        },
+        "select/eager_lists::zero_row_insets_preserve_geometry_across_resize_and_append": {
+          "dispatch": 13,
+          "requests": 2
+        },
+        "select/failure_tests::a_failed_operation_leaves_nothing_a_later_operation_observes": {
+          "dispatch": 227,
+          "requests": 68
+        },
+        "select/failure_tests::a_refused_publication_leaves_the_host_numbers": {
+          "dispatch": 31,
+          "requests": 6
+        },
+        "select/failure_tests::a_routed_open_settles_at_the_time_sampled_when_its_turn_began": {
+          "dispatch": 0,
+          "requests": 3
+        },
+        "select/failure_tests::an_invalid_colour_commits_after_a_dropped_input_and_can_be_restored": {
+          "dispatch": 21,
+          "requests": 6
+        },
+        "select/failure_tests::open_samples_live_clock_lent_before_open": {
+          "dispatch": 0,
+          "requests": 2
+        },
+        "select/failure_tests::replacing_duplicate_keyed_rows_deletes_every_occurrence": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "select/failure_tests::secure_field_sites_mask_plain_and_captured_turns": {
+          "dispatch": 8,
+          "requests": 4
+        },
+        "select/forgotten_turns_are_dropped_and_the_newest_is_kept": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/grid_column_choices_keep_handler_arguments_and_regions_after_reindexing": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/grid_column_choices_reflow_each_grid_on_a_press": {
+          "dispatch": 2,
+          "requests": 2
+        },
+        "select/host_acknowledges_the_taken_image_and_gets_the_suffix_afterward": {
+          "dispatch": 5,
+          "requests": 4
+        },
+        "select/host_bounded_input_drains_in_order_without_effects": {
+          "dispatch": 17,
+          "requests": 2
+        },
+        "select/host_cold_route_refusal_keeps_the_session_unopened": {
+          "dispatch": 5,
+          "requests": 3
+        },
+        "select/host_refusal_after_a_later_turn_keeps_the_latest_committed_reader": {
+          "dispatch": 5,
+          "requests": 4
+        },
+        "select/host_resize_aborts_layout_overflow_and_retries_from_the_committed_viewport": {
+          "dispatch": 5,
+          "requests": 4
+        },
+        "select/host_selected_session_uses_its_generated_bodies_and_rejects_a_foreign_plan": {
+          "dispatch": 2,
+          "requests": 3
+        },
+        "select/large_seek_clock_advance_is_bounded_and_refuses_invalid_targets": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "select/native_button_sizing_follows_the_label_from_open": {
+          "dispatch": 6,
+          "requests": 4
+        },
+        "select/numeric_grid_lines_keep_the_solver_track_limit": {
+          "dispatch": 0,
+          "requests": 4
+        },
+        "select/numeric_grid_lines_move_a_tile_across_both_axes": {
+          "dispatch": 10,
+          "requests": 4
+        },
+        "select/only_a_native_popup_sizes_a_flex_start_select_to_its_widest_option": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/plain_overflow_clips_descendants_at_the_padding_edge_without_scrolling": {
+          "dispatch": 4,
+          "requests": 8
+        },
+        "select/plain_text_with_selection_and_outline_disabled_keeps_its_scene": {
+          "dispatch": 3,
+          "requests": 6
+        },
+        "select/popup_titles_use_option_labels_then_values_and_unmatched_current_values": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/positioned::relative_percent_offset_uses_the_padded_content_height": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "select/positioned::viewport_zero_minima_distinguish_a_theme_entry_from_a_literal": {
+          "dispatch": 0,
+          "requests": 2
+        },
+        "select/positioned::viewport_zero_minima_keep_an_absolute_child_at_the_resized_corner": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/positioned::viewport_zero_minima_refuse_a_margin_that_can_move_the_root": {
+          "dispatch": 0,
+          "requests": 1
+        },
+        "select/reader::reader_policy_and_height_follow_the_shown_frame": {
+          "dispatch": 4,
+          "requests": 2
+        },
+        "select/recovery_right_after_a_refusal_presents_the_turn_committed_during_the_flight": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/root_font_command_can_pin_the_current_size_from_a_key": {
+          "dispatch": 0,
+          "requests": 3
+        },
+        "select/root_font_command_resizes_inherited_text_and_relative_lengths_in_one_revision": {
+          "dispatch": 7,
+          "requests": 2
+        },
+        "select/scroll_overflow::bound_scroll_overflow_keeps_the_clip_and_horizontal_position": {
+          "dispatch": 88,
+          "requests": 12
+        },
+        "select/scroll_overflow::bound_scroll_overflow_refuses_a_second_scroll_axis_and_cell_insets": {
+          "dispatch": 0,
+          "requests": 5
+        },
+        "select/scroll_overflow::bound_scroll_overflow_refuses_extents_missing_from_child_frames": {
+          "dispatch": 0,
+          "requests": 2
+        },
+        "select/scroll_overflow::zero_list_padding_preserves_row_width_and_scroll_extent_in_a_flex_row": {
+          "dispatch": 10,
+          "requests": 2
+        },
+        "select/text::a_controlled_editor_discards_a_refused_edit_and_measures_the_next_key": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "select/text::a_host_presents_hello_and_can_refuse_its_frozen_revision": {
+          "dispatch": 3,
+          "requests": 2
+        },
+        "select/text::hidden_text_keeps_its_measured_space_without_paint_or_accessibility": {
+          "dispatch": 4,
+          "requests": 4
+        },
+        "select/text::mounted_hidden_labels_reserve_space_and_stay_out_of_text_queries": {
+          "dispatch": 5,
+          "requests": 2
+        },
+        "select/text::shown_hyphens_match_the_paragraph_without_changing_source_offsets": {
+          "dispatch": 1,
+          "requests": 2
+        },
+        "select/text_box_trim_follows_the_paragraph_and_inherits_only_the_edge": {
+          "dispatch": 6,
+          "requests": 2
+        },
+        "select/the_hosts_body_font_sizes_hello_and_a_change_restyles_it": {
+          "dispatch": 3,
+          "requests": 4
+        },
+        "select/two_engines_alive_at_once_lay_out_at_their_own_columns": {
+          "dispatch": 386,
+          "requests": 279
+        },
+        "select/window_padding_keeps_only_the_rows_around_each_scroll_position": {
+          "dispatch": 30,
+          "requests": 10
+        },
+        "select/window_start_matches_the_omitted_origin_on_open_and_scroll": {
+          "dispatch": 28,
+          "requests": 7
+        }
+      }
+    }
+  },
+  "mode": "contracts",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "integration": {
+    "portable": {
+      "cases": {
+        "two_engines_alive_at_once_lay_out_at_their_own_columns": "engine/core-engine/tests/column.rs",
+        "plain_text_with_selection_and_outline_disabled_keeps_its_scene": "engine/core-engine/tests/contract.rs",
+        "host_acknowledges_the_taken_image_and_gets_the_suffix_afterward": "engine/core-engine/tests/contract.rs",
+        "host_refusal_after_a_later_turn_keeps_the_latest_committed_reader": "engine/core-engine/tests/contract.rs",
+        "display_prefix_suffix_distinguishes_both_ends_of_the_same_string": "engine/core-engine/tests/contract.rs",
+        "display_includes_distinguishes_substrings_from_list_members": "engine/core-engine/tests/contract.rs",
+        "display_index_of_uses_the_first_utf16_offset_or_list_position": "engine/core-engine/tests/contract.rs",
+        "host_cold_route_refusal_keeps_the_session_unopened": "engine/core-engine/tests/contract.rs",
+        "host_bounded_input_drains_in_order_without_effects": "engine/core-engine/tests/contract.rs",
+        "host_resize_aborts_layout_overflow_and_retries_from_the_committed_viewport": "engine/core-engine/tests/contract.rs",
+        "host_selected_session_uses_its_generated_bodies_and_rejects_a_foreign_plan": "engine/core-engine/tests/contract.rs",
+        "window_padding_keeps_only_the_rows_around_each_scroll_position": "engine/core-engine/tests/contract.rs",
+        "a_receipt_another_construction_issued_is_refused": "engine/core-engine/tests/contract.rs",
+        "a_refused_resize_runs_the_input_queued_before_it": "engine/core-engine/tests/contract.rs",
+        "recovery_right_after_a_refusal_presents_the_turn_committed_during_the_flight": "engine/core-engine/tests/contract.rs",
+        "centered_caption_matches_a_centered_button_in_both_directions": "engine/core-engine/tests/contract.rs",
+        "the_hosts_body_font_sizes_hello_and_a_change_restyles_it": "engine/core-engine/tests/contract.rs",
+        "root_font_command_can_pin_the_current_size_from_a_key": "engine/core-engine/tests/contract.rs",
+        "root_font_command_resizes_inherited_text_and_relative_lengths_in_one_revision": "engine/core-engine/tests/contract.rs",
+        "a_named_style_follows_the_body_wherever_it_is_mounted": "engine/core-engine/tests/contract.rs",
+        "window_start_matches_the_omitted_origin_on_open_and_scroll": "engine/core-engine/tests/contract.rs",
+        "forgotten_turns_are_dropped_and_the_newest_is_kept": "engine/core-engine/tests/contract.rs",
+        "a_named_style_mounted_at_another_body_takes_its_size_there": "engine/core-engine/tests/contract.rs",
+        "a_resize_a_solver_refuses_names_its_refusal_and_keeps_the_revision_in_flight": "engine/core-engine/tests/contract.rs",
+        "large_seek_clock_advance_is_bounded_and_refuses_invalid_targets": "engine/core-engine/tests/contract.rs",
+        "grid_column_choices_keep_handler_arguments_and_regions_after_reindexing": "engine/core-engine/tests/contract.rs",
+        "grid_column_choices_reflow_each_grid_on_a_press": "engine/core-engine/tests/contract.rs",
+        "numeric_grid_lines_keep_the_solver_track_limit": "engine/core-engine/tests/contract.rs",
+        "numeric_grid_lines_move_a_tile_across_both_axes": "engine/core-engine/tests/contract.rs",
+        "only_a_native_popup_sizes_a_flex_start_select_to_its_widest_option": "engine/core-engine/tests/contract.rs",
+        "native_button_sizing_follows_the_label_from_open": "engine/core-engine/tests/contract.rs",
+        "plain_overflow_clips_descendants_at_the_padding_edge_without_scrolling": "engine/core-engine/tests/contract.rs",
+        "text_box_trim_follows_the_paragraph_and_inherits_only_the_edge": "engine/core-engine/tests/contract.rs",
+        "bound_display::display_slot_toggle_reflows_the_sibling_on_each_press": "engine/core-engine/tests/contract/bound_display.rs",
+        "bound_display::bound_block_display_restores_stacked_children_and_reflows_the_next_box": "engine/core-engine/tests/contract/bound_display.rs",
+        "bound_display::bound_block_display_rechecks_carried_terminal_state": "engine/core-engine/tests/contract/bound_display.rs",
+        "conditional_layout::optional_display_reflows_the_panel_on_show_and_hide": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "conditional_layout::conditional_description_margins_match_static_layout_after_remount": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "conditional_layout::conditional_description_tracks_font_changes_and_replaced_rows": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "conditional_layout::fractional_font_sizes_commit_with_the_state_that_changed_them": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "display_guards::display_empty_guards_reflow_search_and_results_independently": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_membership_keeps_the_same_card_on_another_visit": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_first_swaps_panels_when_the_list_empties_and_refills": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_counts_items_in_a_nonempty_list": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reads_each_callers_query": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_needs_the_dynamic_guard_link": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_reads_the_latest_local_when_a_row_first_appears": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_tracks_the_callers_local_in_a_visible_fill": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_nested_rows_keep_the_callers_query_on_update": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_nested_rows_keep_slot_fills_and_props_with_a_tab_panel": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_in_a_slot_fill_keeps_the_callers_item_on_scroll": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_recreates_the_component_call_inside_each_row": "engine/core-engine/tests/contract/display_guards.rs",
+        "eager_keyed::zero_list_radius_tracks_paint_without_changing_scroll_extent": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::eager_keyed_width_preserves_the_scroll_range_after_row_changes": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::horizontal_cards_follow_the_strip_after_resize": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::horizontal_padding_refreshes_the_document_without_moving_cards": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::native_document_reverts_to_short_content_when_overflow_ends": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::overflowing_axes_keep_the_other_native_span": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::grouped_symbols_track_the_session_body_and_row_font": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_lists::zero_row_insets_preserve_geometry_across_resize_and_append": "engine/core-engine/tests/contract/eager_lists.rs",
+        "eager_lists::eager_percentage_height_updates_the_scene_and_scroll_range": "engine/core-engine/tests/contract/eager_lists.rs",
+        "positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::relative_percent_offset_uses_the_padded_content_height": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::viewport_zero_minima_distinguish_a_theme_entry_from_a_literal": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::viewport_zero_minima_refuse_a_margin_that_can_move_the_root": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::viewport_zero_minima_keep_an_absolute_child_at_the_resized_corner": "engine/core-engine/tests/contract/positioned.rs",
+        "reader::reader_policy_and_height_follow_the_shown_frame": "engine/core-engine/tests/contract/reader.rs",
+        "scroll_overflow::zero_list_padding_preserves_row_width_and_scroll_extent_in_a_flex_row": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "scroll_overflow::bound_scroll_overflow_keeps_the_clip_and_horizontal_position": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "scroll_overflow::bound_scroll_overflow_refuses_extents_missing_from_child_frames": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "scroll_overflow::bound_scroll_overflow_refuses_a_second_scroll_axis_and_cell_insets": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "text::hidden_text_keeps_its_measured_space_without_paint_or_accessibility": "engine/core-engine/tests/contract/text.rs",
+        "text::a_host_presents_hello_and_can_refuse_its_frozen_revision": "engine/core-engine/tests/contract/text.rs",
+        "text::mounted_hidden_labels_reserve_space_and_stay_out_of_text_queries": "engine/core-engine/tests/contract/text.rs"
+      },
+      "support_roster": [
+        "failure_tests::a_failed_operation_leaves_nothing_a_later_operation_observes",
+        "failure_tests::a_routed_open_settles_at_the_time_sampled_when_its_turn_began",
+        "failure_tests::an_invalid_colour_commits_after_a_dropped_input_and_can_be_restored",
+        "failure_tests::open_samples_live_clock_lent_before_open",
+        "failure_tests::replacing_duplicate_keyed_rows_deletes_every_occurrence"
+      ],
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test contract",
+        "cfg": [],
+        "exit": 101,
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`"
+      },
+      "fixture": {
+        "command": "cargo run --offline --locked -p exact-core-engine --features development --example ce_regen",
+        "cfg": [],
+        "exit": 0,
+        "stock": "6db7d209ea1dd0bb6a1d1f680cbfcebdf25d3993e373116ceab0620920c8865e",
+        "generated": "8ca6a887ed0ce50da709b7261c367aa45808a15e9ec226d43bce1bbb7bd356d4",
+        "added": "    clipboard: None,\n"
+      },
+      "regenerated": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test contract --test column",
+        "cfg": [],
+        "exit": 0,
+        "passed": 80,
+        "failed": []
+      },
+      "inputs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test contract --test column",
+        "cfg": [],
+        "exit": 0,
+        "passed": 80,
+        "failed": []
+      },
+      "support": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --lib failure_tests::",
+        "cfg": [],
+        "exit": 0,
+        "passed": 5,
+        "failed": []
+      },
+      "adapted_stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test contract",
+        "cfg": [],
+        "exit": 101,
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`"
+      },
+      "adapted": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test contract --test column",
+        "cfg": [],
+        "exit": 0,
+        "passed": 80,
+        "failed": []
+      },
+      "adapted_support": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --lib failure_tests::",
+        "cfg": [],
+        "exit": 0,
+        "passed": 5,
+        "failed": []
+      }
+    },
+    "select": {
+      "cases": {
+        "two_engines_alive_at_once_lay_out_at_their_own_columns": "engine/core-engine/tests/column.rs",
+        "plain_text_with_selection_and_outline_disabled_keeps_its_scene": "engine/core-engine/tests/contract.rs",
+        "content_sized_textarea_publishes_the_editors_height_in_the_edit_revision": "engine/core-engine/tests/contract.rs",
+        "content_sizing_refuses_fields_without_a_controlled_multiline_edit": "engine/core-engine/tests/contract.rs",
+        "host_acknowledges_the_taken_image_and_gets_the_suffix_afterward": "engine/core-engine/tests/contract.rs",
+        "host_refusal_after_a_later_turn_keeps_the_latest_committed_reader": "engine/core-engine/tests/contract.rs",
+        "display_prefix_suffix_distinguishes_both_ends_of_the_same_string": "engine/core-engine/tests/contract.rs",
+        "display_includes_distinguishes_substrings_from_list_members": "engine/core-engine/tests/contract.rs",
+        "display_index_of_uses_the_first_utf16_offset_or_list_position": "engine/core-engine/tests/contract.rs",
+        "host_cold_route_refusal_keeps_the_session_unopened": "engine/core-engine/tests/contract.rs",
+        "host_bounded_input_drains_in_order_without_effects": "engine/core-engine/tests/contract.rs",
+        "host_resize_aborts_layout_overflow_and_retries_from_the_committed_viewport": "engine/core-engine/tests/contract.rs",
+        "host_selected_session_uses_its_generated_bodies_and_rejects_a_foreign_plan": "engine/core-engine/tests/contract.rs",
+        "window_padding_keeps_only_the_rows_around_each_scroll_position": "engine/core-engine/tests/contract.rs",
+        "a_receipt_another_construction_issued_is_refused": "engine/core-engine/tests/contract.rs",
+        "a_refused_resize_runs_the_input_queued_before_it": "engine/core-engine/tests/contract.rs",
+        "recovery_right_after_a_refusal_presents_the_turn_committed_during_the_flight": "engine/core-engine/tests/contract.rs",
+        "centered_caption_matches_a_centered_button_in_both_directions": "engine/core-engine/tests/contract.rs",
+        "the_hosts_body_font_sizes_hello_and_a_change_restyles_it": "engine/core-engine/tests/contract.rs",
+        "root_font_command_can_pin_the_current_size_from_a_key": "engine/core-engine/tests/contract.rs",
+        "root_font_command_resizes_inherited_text_and_relative_lengths_in_one_revision": "engine/core-engine/tests/contract.rs",
+        "a_named_style_follows_the_body_wherever_it_is_mounted": "engine/core-engine/tests/contract.rs",
+        "window_start_matches_the_omitted_origin_on_open_and_scroll": "engine/core-engine/tests/contract.rs",
+        "forgotten_turns_are_dropped_and_the_newest_is_kept": "engine/core-engine/tests/contract.rs",
+        "a_named_style_mounted_at_another_body_takes_its_size_there": "engine/core-engine/tests/contract.rs",
+        "a_resize_a_solver_refuses_names_its_refusal_and_keeps_the_revision_in_flight": "engine/core-engine/tests/contract.rs",
+        "large_seek_clock_advance_is_bounded_and_refuses_invalid_targets": "engine/core-engine/tests/contract.rs",
+        "grid_column_choices_keep_handler_arguments_and_regions_after_reindexing": "engine/core-engine/tests/contract.rs",
+        "grid_column_choices_reflow_each_grid_on_a_press": "engine/core-engine/tests/contract.rs",
+        "numeric_grid_lines_keep_the_solver_track_limit": "engine/core-engine/tests/contract.rs",
+        "numeric_grid_lines_move_a_tile_across_both_axes": "engine/core-engine/tests/contract.rs",
+        "only_a_native_popup_sizes_a_flex_start_select_to_its_widest_option": "engine/core-engine/tests/contract.rs",
+        "popup_titles_use_option_labels_then_values_and_unmatched_current_values": "engine/core-engine/tests/contract.rs",
+        "native_button_sizing_follows_the_label_from_open": "engine/core-engine/tests/contract.rs",
+        "plain_overflow_clips_descendants_at_the_padding_edge_without_scrolling": "engine/core-engine/tests/contract.rs",
+        "text_box_trim_follows_the_paragraph_and_inherits_only_the_edge": "engine/core-engine/tests/contract.rs",
+        "bound_display::display_slot_toggle_reflows_the_sibling_on_each_press": "engine/core-engine/tests/contract/bound_display.rs",
+        "bound_display::bound_block_display_restores_stacked_children_and_reflows_the_next_box": "engine/core-engine/tests/contract/bound_display.rs",
+        "bound_display::bound_block_display_rechecks_carried_terminal_state": "engine/core-engine/tests/contract/bound_display.rs",
+        "conditional_layout::optional_display_reflows_the_panel_on_show_and_hide": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "conditional_layout::conditional_description_margins_match_static_layout_after_remount": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "conditional_layout::conditional_description_tracks_font_changes_and_replaced_rows": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "conditional_layout::fractional_font_sizes_commit_with_the_state_that_changed_them": "engine/core-engine/tests/contract/conditional_layout.rs",
+        "display_guards::display_empty_guards_reflow_search_and_results_independently": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_membership_keeps_the_same_card_on_another_visit": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_first_swaps_panels_when_the_list_empties_and_refills": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_counts_items_in_a_nonempty_list": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reads_each_callers_query": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_length_guard_needs_the_dynamic_guard_link": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_reads_the_latest_local_when_a_row_first_appears": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_tracks_the_callers_local_in_a_visible_fill": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_nested_rows_keep_the_callers_query_on_update": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_nested_rows_keep_slot_fills_and_props_with_a_tab_panel": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_in_a_slot_fill_keeps_the_callers_item_on_scroll": "engine/core-engine/tests/contract/display_guards.rs",
+        "display_guards::display_window_recreates_the_component_call_inside_each_row": "engine/core-engine/tests/contract/display_guards.rs",
+        "eager_keyed::zero_list_radius_tracks_paint_without_changing_scroll_extent": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::eager_keyed_width_preserves_the_scroll_range_after_row_changes": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::horizontal_cards_follow_the_strip_after_resize": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::horizontal_padding_refreshes_the_document_without_moving_cards": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::native_document_reverts_to_short_content_when_overflow_ends": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::overflowing_axes_keep_the_other_native_span": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_keyed::grouped_symbols_track_the_session_body_and_row_font": "engine/core-engine/tests/contract/eager_keyed.rs",
+        "eager_lists::zero_row_insets_preserve_geometry_across_resize_and_append": "engine/core-engine/tests/contract/eager_lists.rs",
+        "eager_lists::eager_percentage_height_updates_the_scene_and_scroll_range": "engine/core-engine/tests/contract/eager_lists.rs",
+        "positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::relative_percent_offset_uses_the_padded_content_height": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::viewport_zero_minima_distinguish_a_theme_entry_from_a_literal": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::viewport_zero_minima_refuse_a_margin_that_can_move_the_root": "engine/core-engine/tests/contract/positioned.rs",
+        "positioned::viewport_zero_minima_keep_an_absolute_child_at_the_resized_corner": "engine/core-engine/tests/contract/positioned.rs",
+        "reader::reader_policy_and_height_follow_the_shown_frame": "engine/core-engine/tests/contract/reader.rs",
+        "scroll_overflow::zero_list_padding_preserves_row_width_and_scroll_extent_in_a_flex_row": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "scroll_overflow::bound_scroll_overflow_keeps_the_clip_and_horizontal_position": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "scroll_overflow::bound_scroll_overflow_refuses_extents_missing_from_child_frames": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "scroll_overflow::bound_scroll_overflow_refuses_a_second_scroll_axis_and_cell_insets": "engine/core-engine/tests/contract/scroll_overflow.rs",
+        "text::shown_hyphens_match_the_paragraph_without_changing_source_offsets": "engine/core-engine/tests/contract/text.rs",
+        "text::hidden_text_keeps_its_measured_space_without_paint_or_accessibility": "engine/core-engine/tests/contract/text.rs",
+        "text::a_host_presents_hello_and_can_refuse_its_frozen_revision": "engine/core-engine/tests/contract/text.rs",
+        "text::mounted_hidden_labels_reserve_space_and_stay_out_of_text_queries": "engine/core-engine/tests/contract/text.rs",
+        "text::a_controlled_editor_discards_a_refused_edit_and_measures_the_next_key": "engine/core-engine/tests/contract/text.rs"
+      },
+      "support_roster": [
+        "failure_tests::a_failed_operation_leaves_nothing_a_later_operation_observes",
+        "failure_tests::a_refused_publication_leaves_the_host_numbers",
+        "failure_tests::a_routed_open_settles_at_the_time_sampled_when_its_turn_began",
+        "failure_tests::an_invalid_colour_commits_after_a_dropped_input_and_can_be_restored",
+        "failure_tests::open_samples_live_clock_lent_before_open",
+        "failure_tests::replacing_duplicate_keyed_rows_deletes_every_occurrence",
+        "failure_tests::secure_field_sites_mask_plain_and_captured_turns"
+      ],
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test contract",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 101,
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`"
+      },
+      "fixture": {
+        "command": "cargo run --offline --locked -p exact-core-engine --features development --example ce_regen",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 0,
+        "stock": "6db7d209ea1dd0bb6a1d1f680cbfcebdf25d3993e373116ceab0620920c8865e",
+        "generated": "8ca6a887ed0ce50da709b7261c367aa45808a15e9ec226d43bce1bbb7bd356d4",
+        "added": "    clipboard: None,\n"
+      },
+      "regenerated": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test contract --test column",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 101,
+        "passed": 69,
+        "failed": [
+          "display_guards::display_first_swaps_panels_when_the_list_empties_and_refills",
+          "display_guards::display_length_guard_counts_items_in_a_nonempty_list",
+          "display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords",
+          "display_guards::display_length_guard_reads_each_callers_query",
+          "display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes",
+          "display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills",
+          "display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills",
+          "display_guards::display_membership_keeps_the_same_card_on_another_visit",
+          "display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update",
+          "display_guards::display_nested_rows_keep_the_callers_query_on_update",
+          "display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name",
+          "display_includes_distinguishes_substrings_from_list_members",
+          "display_index_of_uses_the_first_utf16_offset_or_list_position",
+          "display_prefix_suffix_distinguishes_both_ends_of_the_same_string",
+          "grid_column_choices_reflow_each_grid_on_a_press",
+          "positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset"
+        ],
+        "location": "engine/core-engine/tests/contract.rs:62:52",
+        "diagnostic": "called `Option::unwrap()` on a `None` value"
+      },
+      "inputs": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test contract --test column",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 101,
+        "passed": 69,
+        "failed": [
+          "display_guards::display_first_swaps_panels_when_the_list_empties_and_refills",
+          "display_guards::display_length_guard_counts_items_in_a_nonempty_list",
+          "display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords",
+          "display_guards::display_length_guard_reads_each_callers_query",
+          "display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes",
+          "display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills",
+          "display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills",
+          "display_guards::display_membership_keeps_the_same_card_on_another_visit",
+          "display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update",
+          "display_guards::display_nested_rows_keep_the_callers_query_on_update",
+          "display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name",
+          "display_includes_distinguishes_substrings_from_list_members",
+          "display_index_of_uses_the_first_utf16_offset_or_list_position",
+          "display_prefix_suffix_distinguishes_both_ends_of_the_same_string",
+          "grid_column_choices_reflow_each_grid_on_a_press",
+          "positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset"
+        ],
+        "location": "engine/core-engine/tests/contract.rs:62:52",
+        "diagnostic": "called `Option::unwrap()` on a `None` value"
+      },
+      "support": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --lib failure_tests::",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 0,
+        "passed": 7,
+        "failed": []
+      },
+      "adapted_stock": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test contract",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 101,
+        "diagnostic": "error[E0063]: missing field `clipboard` in initializer of `Links`"
+      },
+      "adapted": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --no-fail-fast --test contract --test column",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 101,
+        "passed": 69,
+        "failed": [
+          "display_guards::display_first_swaps_panels_when_the_list_empties_and_refills",
+          "display_guards::display_length_guard_counts_items_in_a_nonempty_list",
+          "display_guards::display_length_guard_counts_utf16_units_when_numbers_share_the_keywords",
+          "display_guards::display_length_guard_reads_each_callers_query",
+          "display_guards::display_length_guard_reflows_a_retained_row_when_its_item_changes",
+          "display_guards::display_length_guard_reflows_siblings_when_a_list_empties_and_refills",
+          "display_guards::display_length_guard_reflows_siblings_when_a_query_clears_and_refills",
+          "display_guards::display_membership_keeps_the_same_card_on_another_visit",
+          "display_guards::display_nested_rows_in_a_fill_read_the_callers_item_on_update",
+          "display_guards::display_nested_rows_keep_the_callers_query_on_update",
+          "display_guards::display_outside_a_region_keeps_its_keyword_when_a_colour_shares_the_name",
+          "display_includes_distinguishes_substrings_from_list_members",
+          "display_index_of_uses_the_first_utf16_offset_or_list_position",
+          "display_prefix_suffix_distinguishes_both_ends_of_the_same_string",
+          "grid_column_choices_reflow_each_grid_on_a_press",
+          "positioned::relative_percent_offset_tracks_the_parent_height_and_the_inset"
+        ],
+        "location": "engine/core-engine/tests/contract.rs:62:52",
+        "diagnostic": "called `Option::unwrap()` on a `None` value"
+      },
+      "adapted_support": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --lib failure_tests::",
+        "cfg": [
+          "exact_native",
+          "exact_typography",
+          "exact_canvas_images",
+          "exact_select_control"
+        ],
+        "exit": 0,
+        "passed": 7,
+        "failed": []
+      }
+    }
+  },
+  "stock_passed": false,
+  "scope": "differential with regenerated external fixture",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

@@ -1,0 +1,145 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/args_cases.rs @flags -L . -lstatic=manual -o arguments",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/arguments",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ],
+  "lean": {
+    "approved": 4881,
+    "residual": 2976,
+    "modules": 18
+  },
+  "os_arguments": 100008,
+  "tests": {
+    "ok": true,
+    "passed": 19,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 26239.536,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_xcli_args_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_args_18",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "mutations": [
+    "operation ordinal",
+    "first nonflag",
+    "strict",
+    "json",
+    "encoding",
+    "lossy position",
+    "invalid verb"
+  ]
+}

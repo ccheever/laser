@@ -164,3 +164,43 @@ pub fn launch_urls(b: &[u8], url: &str) -> Vec<String> {
     }
     out
 }
+
+fn observe_frame(request: &Request, row: &PendingHttp) {
+    let (meta, h) = crate::ah_marshal::pairs(&request.headers);
+    let mut x = crate::ah_trace::words(&[
+        request.method.len() as u64,
+        request.url.len() as u64,
+        h.len() as u64,
+    ]);
+    x.extend(crate::ah_trace::words(&meta));
+    x.extend(request.method.as_bytes());
+    x.extend(request.url.as_bytes());
+    x.extend(h);
+    x.extend(&request.body);
+    let mut bytes = vec![];
+    let mut spans = vec![];
+    let mut push = |data: &[u8]| {
+        spans.extend([bytes.len() as u32, data.len() as u32]);
+        bytes.extend_from_slice(data);
+    };
+    push(row.method.as_bytes());
+    push(row.url.as_bytes());
+    for (name, value) in &row.headers {
+        push(name.as_bytes());
+        push(value.as_bytes());
+    }
+    push(&row.body);
+    let body = spans.split_off(spans.len() - 2);
+    spans.splice(
+        4..4,
+        [
+            spans[2] + spans[3],
+            row.headers.len() as u32,
+            body[0],
+            body[1],
+        ],
+    );
+    let mut expected: Vec<u8> = spans.into_iter().flat_map(u32::to_le_bytes).collect();
+    expected.extend(bytes);
+    crate::ah_trace::emit(26, &x, &expected);
+}

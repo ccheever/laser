@@ -1,0 +1,46 @@
+from "types.lsrk" import AtResidentInputs
+from "lock.lsrk" import AtStoreLock, at_lock_take
+
+// The per-key lock outlives the archive lock. Transfer its handle
+// to the resident row only after acquisition. A failed attempt leaves
+// the open handle with the pending lock for cleanup.
+pub fn at_resident_hold(edit loan: AtStoreLock, directory, empty: u32) -> AtResidentInputs:
+	requires directory!=4294967295
+	requires empty!=4294967295
+	var file: u32=4294967295
+	if loan.held==1: file=at_lock_take(edit loan:)
+	return AtResidentInputs(directory:, configuration: empty, _lock: file)
+
+pub fn at_resident_find(rows: Arena[AtResidentInputs], directory: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.directory==directory and row._lock!=4294967295: return i
+	return 4294967295
+
+// Result of removing "verified" under both locks. 1 reuses the
+// intermediates, 2 removes the unverified directory, 3 propagates
+// the I/O error. A released row may not touch either path.
+pub fn at_resident_reopen(row: AtResidentInputs, error: i32) -> u32:
+	if row._lock==4294967295: return 0
+	if error==0: return 1
+	if error==2: return 2
+	return 3
+
+pub fn at_resident_configure(edit row: AtResidentInputs, configuration, lists: u32) -> bool:
+	if row._lock==4294967295 or configuration>=lists: return false
+	row.configuration=configuration
+	return true
+
+// Under verify, issue an empty marker write before closing the file.
+// A failed write still consumes the row. Drop only closes the file.
+pub record AtResidentRelease:
+	file: u32
+	mark: u32
+
+pub fn at_resident_release(edit row: AtResidentInputs, verify: bool) -> AtResidentRelease:
+	let file=row._lock
+	row._lock=4294967295
+	var mark: u32=4294967295
+	if verify and file!=4294967295: mark=row.directory
+	return AtResidentRelease(file:, mark:)

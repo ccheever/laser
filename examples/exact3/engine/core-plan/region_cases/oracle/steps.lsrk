@@ -1,0 +1,17 @@
+// Every distinct action, initializer, derive and trap body from the oracle.
+fn cp_region_cases_steps(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var steps: FixedArray[u64,512]=fixed_new()
+	var cursor: u32=0
+	while cursor<data.len:
+		let size=data.read_u32_le(cursor)
+		let count=data.read_u32_le(cursor+4)
+		cursor+=8
+		let actual=ce_lower(s: data.tail(cursor).take(size), edit steps: steps.as_mut_slice())
+		if actual!=as_u64(count): return 1
+		cursor+=size
+		for i in 0..<count:
+			if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+			if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+			cursor+=12
+	return 0

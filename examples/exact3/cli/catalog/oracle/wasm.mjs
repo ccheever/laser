@@ -102,6 +102,14 @@ const override=(output,refused)=>{
 }
 const generate=(output,refused=null,tape=32768,result=16384,doc=32768)=>
     invoke('output',override(output,refused),firstRow,slice(1,tape),slice(2,result),slice(3,doc),slice(6,16384))
+for(const [doc,refused,code,message] of JSON.parse(read('invalid.json'))){
+    assert.equal(generate(doc,refused),code,doc)
+    const expected=Buffer.from(message)
+    const error=cap=>invoke('schema_error',override(doc,refused),firstRow,slice(1,32768),slice(2,16384),slice(6,cap))
+    assert.equal(error(expected.length-1),-1,doc)
+    assert.equal(error(expected.length),expected.length,doc)
+    assert.deepEqual(mem.subarray(start(6),start(6)+expected.length),expected,doc)
+}
 assert.equal(generate('{'),-2)
 assert.equal(generate('{}','['),-4)
 assert.equal(generate('{"$defs":{"record":{}}}'),-3)
@@ -230,7 +238,16 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         loan(0,src),Number(unix),slice(2,events),slice(5,bytes),slice(9,cap))
     for(const [name,unix,at,n,size] of rows){
         const src=data.subarray(at,at+n),want=data.subarray(at+n,at+n+size)
-        assert.equal(table(src,unix,size),size,name)
+        const actual=table(src,unix,size)
+        if(actual===-2 || actual===-3){
+            assert.equal(want.readUInt32LE(0),1,name)
+            const error=cap=>invoke('catalog_error',loan(0,src),slice(2,65536),slice(5,131072),slice(9,cap))
+            assert.equal(error(size-4),size-4,name)
+            assert.deepEqual(mem.subarray(start(9),start(9)+size-4),want.subarray(4),name)
+            assert.equal(error(size-5),-1,name)
+            continue
+        }
+        assert.equal(actual,size,name)
         assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
         assert.equal(table(src,unix,size-1),-1,name)
     }

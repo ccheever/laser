@@ -1,0 +1,48 @@
+fn cp_windows_zero_vectors(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpRowsRoot]=arena_new(0)
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var buf: FixedArray[u8,16]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=as_u32(data[i])
+		let n=as_u32(data[i+1])
+		var word: FixedArray[u8,16]=fixed_new()
+		for j in 0..<n:
+			word[j]=data[i+2+j]
+		let key=word.as_slice().take(n)
+		i+=2+n
+		if op!=8:
+			if cp_windows_zero(edit roots:, edit store:, edit nodes:, op:, rank: 0, key:, edit dst: buf.as_mut_slice())!=0: return i
+		let count=as_u32(data[i])
+		i+=1
+		if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 6, rank: 0, key:, edit dst: buf.as_mut_slice())!=as_u64(count): return i
+		for rank in 0..<count:
+			let len=as_u32(data[i])
+			i+=1
+			if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 7, rank:, key:, edit dst: buf.as_mut_slice())!=as_u64(len)+1: return i
+			if not data.eq_at(i,buf.as_slice().take(len)): return i
+			i+=len
+		if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 7, rank: count, key:, edit dst: buf.as_mut_slice())!=0: return i
+		if op==8:
+			if cp_windows_zero(edit roots:, edit store:, edit nodes:, op:, rank: 0, key:, edit dst: buf.as_mut_slice())!=0: return i
+		if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 5, rank: 0, key:, edit dst: buf.as_mut_slice())!=as_u64(data[i]): return i
+		i+=1
+	let refused: u64=0xffffffffffffffff
+	if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 9, rank: 0, key: b"", edit dst: buf.as_mut_slice())!=refused: return 1
+	if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 5, rank: 0, key: b"\xff", edit dst: buf.as_mut_slice())!=refused: return 2
+	if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 3, rank: 0, key: b"\xff", edit dst: buf.as_mut_slice())!=refused: return 3
+	return 0
+
+pub fn test_cp_windows_fresh_store() -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpRowsRoot]=arena_new(0)
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var store=CoreOrderedStore(free: 0, available: 1)
+	var buf: FixedArray[u8,1]=fixed_new()
+	if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 6, rank: 0, key: b"", edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return 1
+	store.free=1
+	store.available=0
+	if cp_windows_zero(edit roots:, edit store:, edit nodes:, op: 6, rank: 0, key: b"", edit dst: buf.as_mut_slice())!=0xffffffffffffffff: return 2
+	return 0
