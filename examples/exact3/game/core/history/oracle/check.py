@@ -125,6 +125,7 @@ pub fn record_game() {
     }
 }
 """)
+    (work / 'hooks.rs').write_text((game / 'core/tests/boundary.rs').read_text() + (here / 'hooks.rs').read_text())
     shutil.copy(here / 'games.rs', work)
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
                                     (here / 'interruptions.rs').read_text() +
