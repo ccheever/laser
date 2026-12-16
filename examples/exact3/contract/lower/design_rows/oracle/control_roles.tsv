@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-control_roles.lsrk	13	1	<	<=	refused	3	for i in 0..<expr.len/3:
-control_roles.lsrk	16	1	<	<=	refused	2	for i in 0..<classes.len/4:
-control_roles.lsrk	35	1	not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p]))	false	refused	34	if not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p])): continue
-control_roles.lsrk	63	1	not cl_dr_range(text:,a: attrs[p],b: attrs[p+1])	false	refused	36	if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
-control_roles.lsrk	112	1	true	false	refused	39	return true
-control_roles.lsrk	125	1	id==0	true	refused	25	if id==0: return around
-control_roles.lsrk	157	1	sc_ci(a: s,b: b"radio")	true	refused	25	if sc_ci(a: s,b: b"radio"): value=value|16
-control_roles.lsrk	158	1	sc_ci(a: s,b: b"range")	true	refused	27	if sc_ci(a: s,b: b"range"): value=value|64
+control_roles.lsrk	13	1	<	<=	refused	1	for i in 0..<expr.len/3:
+control_roles.lsrk	16	1	<	<=	refused	4	for i in 0..<classes.len/4:
+control_roles.lsrk	35	1	not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p]))	false	refused	28	if not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p])): continue
+control_roles.lsrk	63	1	not cl_dr_range(text:,a: attrs[p],b: attrs[p+1])	false	refused	29	if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
+control_roles.lsrk	112	1	true	false	refused	30	return true
+control_roles.lsrk	125	1	id==0	true	refused	41	if id==0: return around
+control_roles.lsrk	157	1	sc_ci(a: s,b: b"radio")	true	refused	27	if sc_ci(a: s,b: b"radio"): value=value|16
+control_roles.lsrk	158	1	sc_ci(a: s,b: b"range")	true	refused	29	if sc_ci(a: s,b: b"range"): value=value|64

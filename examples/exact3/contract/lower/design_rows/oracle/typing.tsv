@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-typing.lsrk	24	1	not cl_walk_step(edit walk:, edit stack:, edit scopes:, edit bindings:, op: 58, pairs: pair.as_slice())	true	refused	8	if not cl_walk_step(edit walk:, edit stack:, edit scopes:, edit bindings:, op: 58, pairs: pair.as_slice()): return CL_NONE
-typing.lsrk	39	1	!=	==	refused	6	if found.status!=0:
-typing.lsrk	51	1	types.len<3 or rows.len%4!=0 or rows.len/4>dst.len	false	refused	6	if types.len<3 or rows.len%4!=0 or rows.len/4>dst.len: return CL_NONE
-typing.lsrk	59	1	and	or	refused	8	if tag>=7 and tag<=9:
-typing.lsrk	59	1	tag>=7 and tag<=9	false	refused	6	if tag>=7 and tag<=9:
-typing.lsrk	60	1	first>=i	true	refused	7	if first>=i: return CL_NONE
-typing.lsrk	62	1	<	<=	refused	1	for j in start..<end:
-typing.lsrk	64	1	==	!=	refused	8	if tag==11:
+typing.lsrk	10	1	or	and	refused	15	if scopes.len<7 or calls.len%5!=0 or calls.len/5!=ends.len or dst.len<names.len: return CL_NONE
+typing.lsrk	20	1	==	!=	refused	19	if op==6:
+typing.lsrk	21	1	!=	==	refused	19	if hi-lo!=1 or calls[5*i+3]==0 or calls[5*i+3]>i: return CL_NONE
+typing.lsrk	26	1	op==11	true	refused	11	else if op==11:
+typing.lsrk	43	1	lo!=names.len or stack.len!=0	false	refused	14	if lo!=names.len or stack.len!=0: return CL_NONE
+typing.lsrk	60	1	first>=i	false	refused	18	if first>=i: return CL_NONE
+typing.lsrk	64	1	==	!=	refused	18	if tag==11:
+typing.lsrk	80	1	p.len<8 or split==0 or split>=p.len or split%4!=0 or p.len%4!=0 or dst.len<p.len	true	refused	13	if p.len<8 or split==0 or split>=p.len or split%4!=0 or p.len%4!=0 or dst.len<p.len: return CL_NONE
