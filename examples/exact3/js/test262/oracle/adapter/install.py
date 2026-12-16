@@ -134,3 +134,26 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     let base=base as usize;
     let (harness,own)=program.text.split_at(base);''')
     replace('run','Limits, Phase, ', 'Program, Refused};','Limits, ')
+    replace('cli','use std::sync::atomic::','use std::sync::mpsc::','')
+    replace('cli','    let next = AtomicUsize::new(0);','    let states = Mutex',
+            '    let next=Mutex::new([0u64]);')
+    replace('cli','(0..jobs.max(1))','.map(|_| s.spawn(drive))',
+            '(0..crate::ffi::t262_threads(jobs as u64).unwrap())')
+    replace('cli','    next: &AtomicUsize,','    states: &Mutex','    next: &Mutex<[u64;1]>,')
+    replace('cli','        let i = next.fetch_add','        let w = match current', '''        let i=crate::ffi::t262_claim(&mut *next.lock().unwrap(),tests.len() as u64).unwrap() as usize;
+        if i==tests.len(){break;}''')
+    replace('cli','    let value = |name:', '    let started = Instant', '''    let mut data=Vec::new();
+    let mut ends=Vec::new();
+    for arg in args {
+        data.extend_from_slice(arg.as_bytes());
+        ends.push(u32::try_from(data.len()).unwrap());
+    }
+    let option=|key|args.get(crate::ffi::t262_option(&data,&ends,key).unwrap() as usize);
+    let cores=std::thread::available_parallelism().map_or(1,|n|n.get());
+    let jobs=crate::ffi::t262_jobs(option(0).map_or(&[],String::as_bytes),cores as u64).unwrap() as usize;''')
+    replace('cli','            features.entry(f)', '        }\n        records', '''            let f=features.entry(f).or_default();
+            let mut counts=f.map(|n|n as u64);
+            assert!(crate::ffi::t262_feature(&mut counts,state.index() as u32).unwrap());
+            *f=counts.map(|n|n as usize);''')
+    replace('cli','value("--records")',' {\n        std::fs::write','option(1)')
+    replace('cli','args.iter().any(|a| a == "--write-ledger")',' {\n        return std::fs::write','option(2).is_some()')

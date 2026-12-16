@@ -35,6 +35,12 @@ def cases(code):
         ('run','if end==2: return as_u64(3)<<32','as_u64(3)','as_u64(4)','judge_66'),
         ('totals','if tag==5: n=t262_put','tag==5','tag==8','report_reason_5'),
         ('vm_api','words[1]=20000000','20000000','20000001','limits_true'),
+        ('cli','cursor[0]=i+1','i+1','i','wire_claim'),
+        ('cli','if cores==0: return 1','return 1','return 2','wire_options'),
+        ('totals','if row[i]>0xffffffffffffffff-totals[i]', '>', '>=', 'report_merge'),
+        ('ibex3','if kind==4: return as_u64(prelude)','kind==4','kind==3','engine_base'),
+        ('suite','if s[a-1]==32 and s.eq_at(a,name)', '==32', '==31', 'sample_spans'),
+        ('run','if async_run: n=t262_put','if async_run','if not async_run','mask_program_loans'),
     ]:
         matches=[(i+1,l.strip()) for i,l in enumerate(Path(file+'.lsrk').read_text().splitlines()) if l.strip().startswith(source)]
         assert len(matches)==1,source

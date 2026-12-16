@@ -240,3 +240,15 @@ pub fn t262_rank(a,b: Slice[u8],x,y: u64) -> i32:
 	if x>y: return -1
 	if x<y: return 1
 	return base_compare(a:,b:)
+
+@export_abi
+pub fn t262_area(dir: Slice[u8]) -> u32:
+	return t262_byte(s:dir,p:0,ch:47)
+
+@export_abi
+pub fn t262_merge(edit totals: Slice[u64],row: Slice[u64]) -> bool:
+	if totals.len!=7 or row.len!=7: return false
+	for i in 0..<7:
+		if row[i]>0xffffffffffffffff-totals[i]: return false
+	for i in 0..<7: totals[i]+=row[i]
+	return true

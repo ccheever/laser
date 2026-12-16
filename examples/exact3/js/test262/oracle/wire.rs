@@ -1,6 +1,9 @@
 mod wire {
     use super::State;
     include!("adapter/cli.rs");
+    pub fn without_path(s: &State) -> String {
+        encode(s)
+    }
 }
 fn check_wire(s: &str, i: usize) {
     use exact_js_test262::cli::*;
@@ -18,7 +21,9 @@ fn check_wire(s: &str, i: usize) {
         "{line:?}"
     );
     let state = State::Refused(line.clone(), s.into());
-    assert_eq!(wire::reply(path, &state), reply(path, &state), "{line:?}");
+    let encoded = reply(path, &state);
+    assert_eq!(wire::reply(path, &state), encoded, "{line:?}");
+    assert_eq!(wire::without_path(&state), &encoded[2..]);
 }
 fn wire_cases() {
     use exact_js_test262::cli::*;

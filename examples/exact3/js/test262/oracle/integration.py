@@ -20,13 +20,14 @@ def exercise(run, root, profile, reference):
         exe=profile/('test262-'+engine)
         records=root/(engine+'.tsv')
         ledger=root/'tests/sample'/('ledger-'+engine+'.txt')
-        command=['sample','--jobs','1','--records',records]
+        jobs='2' if engine.endswith('es2024') else '1'
+        command=['sample','--jobs',jobs,'--records',records]
         if engine.endswith('es2024'):
             # No ES ledger ships in tests/sample. Both writes go to
             # disposable scratch copies. Compare the entire output below.
             command.append('--write-ledger')
         printed=run(exe,*command,cwd=root)
-        summary,n=re.subn(r' in [0-9]+\.[0-9] s with 1 workers',' in TIME s with 1 workers',printed,count=1)
+        summary,n=re.subn(rf' in [0-9]+\.[0-9] s with {jobs} workers',f' in TIME s with {jobs} workers',printed,count=1)
         assert n==1
         records=records.read_bytes()
         rows[engine]=len(records.splitlines())
@@ -42,4 +43,4 @@ def exercise(run, root, profile, reference):
                         if x!=y: raise AssertionError((engine,key,i,x,y))
                     raise AssertionError((engine,key,len(got),len(want)))
     return reports,cases,dict(command=' '.join(args),passed=counts,
-        process='test262-ENGINE sample --jobs 1 --records FILE [--write-ledger for es2024]',records=rows)
+        process='test262-ENGINE sample --jobs N --records FILE (1 for ibex3, 2 and --write-ledger for es2024)',records=rows)

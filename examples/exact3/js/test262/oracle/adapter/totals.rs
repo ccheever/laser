@@ -76,12 +76,11 @@ impl Totals {
     pub fn areas(&self) -> BTreeMap<String, Counts> {
         let mut out: BTreeMap<String, Counts> = BTreeMap::new();
         for (dir, counts) in &self.dirs {
-            let row = out
-                .entry(dir.split('/').next().unwrap().into())
-                .or_default();
-            for (a, b) in row.iter_mut().zip(counts) {
-                *a += b;
-            }
+            let end = t262_area(dir.as_bytes()).unwrap() as usize;
+            let row = out.entry(dir[..end].to_string()).or_default();
+            let mut acc = row.map(|n| n as u64);
+            assert!(t262_merge(&mut acc, &counts.map(|n| n as u64)).unwrap());
+            *row = acc.map(|n| n as usize);
         }
         out
     }
@@ -143,9 +142,7 @@ impl Totals {
         for (dir, row) in rows {
             let c = row.map(|n| n as u64);
             out += &rendered(256 + dir.len(), |d| t262_row(dir.as_bytes(), &c, d));
-            for (a, b) in all.iter_mut().zip(c) {
-                *a += b;
-            }
+            assert!(t262_merge(&mut all, &c).unwrap());
         }
         out += &rendered(256, |d| t262_row(b"all", &all, d));
         out

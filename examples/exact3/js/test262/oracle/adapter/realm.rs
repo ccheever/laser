@@ -3,8 +3,11 @@
     let mut end=End::Completed;
     let mut task=None;
     loop {
-        step=crate::ffi::t262_realm(step,matches!(step,1|3|4) && realm.is_retired(),images,
-            matches!(end,End::Trapped(_)),matches!(end,End::Completed),task.is_some()).unwrap();
+        let trapped=matches!(end,End::Trapped(_));
+        let retired=matches!(step,3|4) || (step==1 && !trapped);
+        let retired=retired && realm.is_retired();
+        step=crate::ffi::t262_realm(step,retired,images,
+            trapped,matches!(end,End::Completed),task.is_some()).unwrap();
         match step {
             0=>return end,
             1=>{
@@ -26,6 +29,7 @@
                     *printed=Some(v.as_str().unwrap_or_default().to_string());
                 }
             }
+            7=>step=4,
             6=>return failure(engine,Some(realm),task.take().unwrap()),
             _=>unreachable!()
         }
