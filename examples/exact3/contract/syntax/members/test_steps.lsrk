@@ -62,7 +62,10 @@ pub fn cs_failure_fragment(text: Slice[u8], at: u32, edit dst: Slice[u8]) -> u32
   if at>dst.len: return CS_NONE
   var n=at
   var i: u32=0
-  while i<text.len:
+  // Every valid scalar consumes at least one byte. Bound the number
+  // of decode attempts independently of the scalar width.
+  for byte in 0..<text.len:
+    if i==text.len: break
     let c=cs_decode(text:, i:)
     if c.size==0: return CS_NONE
     if c.code<32 or (c.code>=127 and c.code<=159) or c.code==34 or c.code==92:

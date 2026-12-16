@@ -258,7 +258,7 @@ on Linux. The new round of changes was exercised here on macOS arm64.
 
 All four previously thin mutations failed their old test and an
 independent new test when applied separately to the joined K.
-The final replay has 596 cases and the negative suite has 91 cases.
+The final replay has 596 cases and the negative suite has 92 cases.
 The group join approved 977 of 1,548 sites with 571 checks remaining.
 The lead's Rust-free build joined 152 sources. Lean approved 11,922
 of 17,122 sites in the standalone join and 11,728 of 16,674 in the

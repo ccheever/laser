@@ -126,7 +126,7 @@ ParamValue::text compares the displayed NaN spelling. Row storage preserves
 opaque input bits, including NaN payloads and both zero signs. Only the
 number writer folds negative zero, matching Rust's integer formatting.
 
-The default check runs 50 targeted mutations. It verifies the recorded
+The default check runs 51 targeted mutations. It verifies the recorded
 kmutate results and resamples modules when the compiler, joined K, vendor,
 cases, vectors, sweep inputs or recorded results differ. Run
 `./check.sh sweep` for a fresh sweep ignoring all records.
@@ -136,8 +136,8 @@ replay includes all views. See [evidence](evidence.json) for actual counts.
 
 ## Scaffolding
 
-The seven production K files total 570 lines. The private tests occupy
-593 lines. The oracle directory contains 2,466 lines of harness source
+The seven production K files total 573 lines. The private tests occupy
+593 lines. The oracle directory contains 2,467 lines of harness source
 outside adapter/, including the benchmark, replay and audit scripts.
 The adapter is 808 source lines including the projection generator and
 its runner. check.sh has 59 lines. These counts exclude Cargo.lock,
