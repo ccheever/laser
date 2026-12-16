@@ -746,3 +746,23 @@ the next callback can run in K without observing additional producers.
 The 40 sampled source changes all failed. A first edge test used a
 raw data address for a Wasm slice. Passing a pointer to the two-word
 descriptor fixed the harness.
+
+## Producer Store at 335a4d45
+
+[observed] K now chooses the least free record and the trimmed prefix,
+using the existing free-run implementation. A lease retains generation
+and length in eight bytes, the same as the Rust pair. Its scope user
+map is still external. Never truncate the generation vector with the
+visible mirror. On exhaustion the lease and runs stay unchanged.
+
+The [metadata benchmark](oracle/integrated/lease_section.csv) times
+131,072 loans and releases over 256 rows. Each comparison checks the
+same issued generations and final states. K took 184.08% longer than
+the original tuple operations (+180.12 to +186.18%) and 181.31%
+longer than checked Rust record edits (+179.95 to +185.78%). These
+are projections of the operations, excluding the allocator, bytes and
+user maps on all three arms. Three binding crossings per round trip
+make a single loan and release a poor performance unit. Group leasing
+and free-run edits in one call once user references are also available.
+Of 30 sampled edits, 29 failed. Changing the extent comparison to
+strict inequality changes no returned value at equality.

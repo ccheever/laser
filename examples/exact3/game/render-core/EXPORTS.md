@@ -50,3 +50,17 @@ frame encoding uses the session writer.
 List references encode owner plus one in u64. Zero ends a walk
 without a match. A result of u64::MAX from resume ends it with a
 match. A subscription never stores a host function address.
+
+## shared/payload.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcPayloadLease | generation u32, length u32. A zero length is vacant. Only the start of a run owns a lease. |
+| rc_payload_vacant | Initialize a new row once with generation zero. |
+| rc_payload_extent | Retain at least the previous backing length and cover the run. Requires a nonzero count and an end representable in u32. |
+| rc_payload_issue | Lend a free run's first row and a positive count. Writes length and returns the retained generation. |
+| rc_payload_retire | After validating the handle and users, lend the first row and the widened successor generation. Reject exhaustion and a mismatched successor without editing. On success advance the generation and clear the length. |
+
+Use rc_payload_named and rc_next_generation in records/records.lsrk
+for the identity check and the full-width successor. Releasing a
+run can trim the mirror. Its generation storage persists.

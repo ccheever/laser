@@ -296,7 +296,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -317,8 +317,8 @@
         ],
         "defects": [
           "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "defects::a_restored_simulation_its_host_presented_advances",
           "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
+          "defects::a_restored_simulation_its_host_presented_advances",
           "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
           "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
           "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
@@ -356,17 +356,17 @@
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
-          "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
           "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
+          "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
           "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
           "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
         "round2_mesh": [
-          "round2_mesh::model_one_draws_all_256_parts",
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
           "round2_mesh::seeded_last_part_bound_is_refused",
-          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
-          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
+          "round2_mesh::model_one_draws_all_256_parts",
+          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
+          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
         ],
         "suite": [
           "draw_builder_example",
@@ -374,10 +374,10 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "changing_scope_membership_allocates_nothing_after_warmup",
-          "every_transform_changes_without_presentation_allocations",
+          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "fixture_tick_and_sync_allocate_nothing_after_warmup",
+          "every_transform_changes_without_presentation_allocations",
           "parented_movers_allocate_nothing_after_warmup",
           "resource_driven_present_allocates_nothing_after_warmup",
           "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
@@ -387,8 +387,8 @@
           "seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance",
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
-          "tick_and_sync_sorts_allocate_nothing_after_warmup",
           "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
+          "tick_and_sync_sorts_allocate_nothing_after_warmup",
           "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
@@ -399,10 +399,10 @@
           "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/lib.rs - (line 21)",
           "render-core/src/adding.rs - adding (line 8)",
-          "render-core/src/lib.rs - (line 50) - compile",
+          "render-core/src/lib.rs - (line 21)",
           "render-core/src/lib.rs - (line 42) - compile fail",
+          "render-core/src/lib.rs - (line 50) - compile",
           "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 69) - compile",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",

@@ -606,6 +606,18 @@ sync still accept arbitrary producer state. The original deadline
 test rejected four additional wrong results. See the grouped API
 in LEAD-NOTES.md and the paired dispatch data in research.md.
 
+### Store and payloads
+
+The Store boundary covers 7,051 waiting lines, with Payloads
+covering 2,410 overlapping lines. K owns the payload lease,
+generation checks, lowest free slot and prefix trimming. Typed user
+maps, scope loans and observer callbacks still prevent completion.
+Three wrong lease answers caused the original payload test to
+reject a stale id or report generation exhaustion. This join was
+built on 335a4d45. The installation changed during the later
+schedule checks. The final combined run repeats those checks
+under one pin.
+
 ### Repeated checks after each shared change
 
 All entries below use 335a4d45. The default runs each passed 500
@@ -622,3 +634,4 @@ unchanged units.
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Registered and Uniform | 351 | 1,794 / 2,302 | 508 | 3 | 267 | 11 | 5 | 2,534 / 2,628 |
 | Producer subscriptions | 359 | 1,813 / 2,307 | 494 | 5 | 272 | 14 | 9 | 2,574 / 2,668 |
+| Store and payloads | 361 | 1,814 / 2,309 | 495 | 7 | 276 | 14 | 12 | 2,603 / 2,698 |

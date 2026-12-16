@@ -344,12 +344,12 @@
       "log": "fitted_camera"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_df67d30031cd12b7 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_df67d30031cd12b7.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_e46f27a5b1517382 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_e46f27a5b1517382.rlib",
       "exit": 0,
       "log": "log68"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_df67d30031cd12b7.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_e46f27a5b1517382.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log69"
     },
@@ -389,12 +389,12 @@
       "log": "log76"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_df67d30031cd12b7 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_df67d30031cd12b7.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_e46f27a5b1517382 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_e46f27a5b1517382.rlib",
       "exit": 0,
       "log": "log77"
     },
     {
-      "command": "$work/adapter-target/debug/build/exact-game-render-core/abf360c148bed40a/out/baked_warnings-abf360c148bed40a --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+      "command": "$work/adapter-target/debug/build/exact-game-render-core/05f8900ca588316d/out/baked_warnings-05f8900ca588316d --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
       "exit": 0,
       "log": "baked.log"
     },
@@ -449,12 +449,12 @@
       "log": "shelf-laws.log"
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact mesh::seeded_a_pass_that_tests_no_depth_is_refused mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused mesh::ten_pixels_are_what_the_world_and_the_camera_put_there mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives --show-output --test-threads=1",
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact mesh::seeded_a_pass_that_tests_no_depth_is_refused mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows mesh::ten_pixels_are_what_the_world_and_the_camera_put_there mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives --show-output --test-threads=1",
       "exit": 0,
       "log": "mesh.log"
     },
     {
-      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact round2_mesh::model_one_draws_all_256_parts round2_mesh::a_shared_tint_wakes_and_changes_both_views round2_mesh::seeded_last_part_bound_is_refused round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused --show-output --test-threads=1",
+      "command": "cargo test --offline --locked -p exact-game-render-core --test suite -- --exact round2_mesh::a_shared_tint_wakes_and_changes_both_views round2_mesh::seeded_last_part_bound_is_refused round2_mesh::model_one_draws_all_256_parts round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels --show-output --test-threads=1",
       "exit": 0,
       "log": "round2_mesh.log"
     },
@@ -628,7 +628,11 @@
         "rc_pass_step": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pass_target_color_format": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pass_target_extent": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_payload_extent": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_payload_issue": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_payload_named": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_payload_retire": "screen_hud_forget_view_handles_clipped_views_without_panic_and_reuses_payloads",
+        "rc_payload_vacant": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pipeline_blend": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pipeline_lazy": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
         "rc_pipeline_stage": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
@@ -819,6 +823,9 @@
         "rc_deadline_resume",
         "rc_displayed_tick",
         "rc_hook_install",
+        "rc_payload_issue",
+        "rc_payload_retire",
+        "rc_payload_vacant",
         "rc_registration_has",
         "rc_registration_set",
         "rc_splice_time",
@@ -838,8 +845,8 @@
           ],
           "rig": [
             "rig_and_hand_cuts_reach_every_report_phase",
-            "shifted_projection_has_no_depth_parallax",
-            "rig_motion_wakes_an_unchanged_world_until_settled"
+            "rig_motion_wakes_an_unchanged_world_until_settled",
+            "shifted_projection_has_no_depth_parallax"
           ],
           "rig_fixes": [
             "fresh_and_late_renderer_views_step_every_tick"
@@ -852,12 +859,12 @@
             "each_root_slot_endpoint_admits_the_old_composition",
             "each_transition_is_sent_once_and_both_generations_settle",
             "finding_a_root_with_a_zero_rotation_is_drawn_where_the_report_says",
-            "nonfinite_translation_or_scale_leaves_the_target_clear",
             "only_the_changed_owner_pays_for_a_producer_admission",
             "overwriting_an_exception_settles_both_raw_and_drawn_endpoints",
             "producers_read_each_endpoints_own_composition",
             "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
             "seeded_flushing_partial_squares_changes_the_midpoint",
+            "nonfinite_translation_or_scale_leaves_the_target_clear",
             "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
             "the_shader_keeps_the_squared_length_band_of_the_math",
             "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
@@ -871,8 +878,8 @@
           "keys": [
             "a_keyed_session_creates_each_module_by_its_key",
             "a_registration_outside_the_table_is_refused_by_name",
-            "a_table_reads_back_as_written_and_refuses_disorder",
             "a_stale_row_is_refused_by_name",
+            "a_table_reads_back_as_written_and_refuses_disorder",
             "keys_are_installed_before_the_first_frame",
             "seeded_text_for_keys_is_refused",
             "text_with_no_selection_is_refused_with_how_to_declare_it",
@@ -921,12 +928,12 @@
             "camera_and_edits_visit_only_their_chunks"
           ],
           "spatial_bound": [
-            "bound_follows_a_y_ordered_draw",
-            "bound_follows_an_unordered_draw"
+            "bound_follows_an_unordered_draw",
+            "bound_follows_a_y_ordered_draw"
           ],
           "spatial_transition": [
-            "late_entity_bound_reaches_the_origin",
             "late_instance_bound_reaches_the_origin",
+            "late_entity_bound_reaches_the_origin",
             "overflow_flip_keeps_the_previous_scale",
             "recycled_instance_bound_follows_its_first_place"
           ]
@@ -988,8 +995,8 @@
             "counted_product_past_u32_is_refused",
             "counted_range_is_refused",
             "counted_record_without_pipeline_is_refused",
-            "declined_counted_pipeline_keeps_ordinary_spans",
             "empty_stream_keeps_its_record_and_draws_zero_vertices",
+            "declined_counted_pipeline_keeps_ordinary_spans",
             "seeded_declined_sample_validation_is_refused",
             "seeded_ignored_count_is_refused"
           ],
@@ -1017,9 +1024,9 @@
             "forgetting_a_view_visits_only_its_records_and_orders",
             "private_overlay_payloads_wake_only_their_view_in_both_directions",
             "seeded_a_set_left_with_one_user_is_refused",
-            "seeded_a_single_view_tracking_geometry_users_is_refused",
             "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
             "seeded_geometry_users_rebuilt_each_frame_are_refused",
+            "seeded_a_single_view_tracking_geometry_users_is_refused",
             "seeded_private_payload_global_wake_is_refused",
             "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
             "seeded_tracking_left_to_the_host_is_refused",
@@ -1038,8 +1045,8 @@
           "changed_looks": [
             "seeded_a_changed_look_searched_by_key_is_refused",
             "seeded_an_entity_record_searched_by_key_is_refused",
-            "seeded_an_unchanged_payload_counted_again_is_refused",
-            "a_changed_look_in_its_place_is_one_record_write"
+            "a_changed_look_in_its_place_is_one_record_write",
+            "seeded_an_unchanged_payload_counted_again_is_refused"
           ],
           "displayed_tick": [
             "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
@@ -1048,8 +1055,8 @@
             "the_initial_frame_never_reads_a_future_tick"
           ],
           "model_limit": [
-            "seeded_missing_model_limit_is_refused",
-            "the_last_model_draws_and_the_next_is_refused_before_mutation"
+            "the_last_model_draws_and_the_next_is_refused_before_mutation",
+            "seeded_missing_model_limit_is_refused"
           ],
           "pose_reads": [
             "cached_generation_does_not_read_replacement_pose",
@@ -1057,10 +1064,10 @@
             "removed_owner_reads_current_when_its_record_returns",
             "restored_page_counts_each_absence",
             "seeded_generation_bypass_is_refused",
-            "seeded_unconditional_cache_read_is_refused",
             "seeded_missing_work_is_refused",
-            "uncached_owner_reads_count_pending_membership",
-            "unsubscribed_owner_reads_pending_settlement"
+            "seeded_unconditional_cache_read_is_refused",
+            "unsubscribed_owner_reads_pending_settlement",
+            "uncached_owner_reads_count_pending_membership"
           ],
           "producer_time": [
             "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
@@ -1076,24 +1083,24 @@
             "a_batch_of_geometry_its_pipeline_does_not_read_is_refused",
             "a_batch_past_the_end_of_its_geometry_is_refused",
             "a_batch_that_samples_a_texture_its_pass_does_not_read_is_refused",
-            "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
             "a_batch_through_a_pipeline_of_another_role_is_refused",
-            "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
+            "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
             "a_colour_pass_into_a_depth_texture_is_refused",
+            "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
             "a_double_that_registers_what_it_writes_is_accepted",
             "a_frame_at_a_phase_past_the_later_tick_is_refused",
             "a_frame_of_a_simulation_that_presented_unread_is_refused",
             "a_look_two_producers_declare_is_refused",
             "a_pass_that_reads_a_texture_no_pass_drew_is_refused",
             "a_pass_that_reads_five_textures_is_refused",
-            "a_payload_record_of_another_size_than_registered_is_refused",
             "a_pass_that_reads_the_texture_it_draws_into_is_refused",
+            "a_payload_record_of_another_size_than_registered_is_refused",
             "a_payload_record_of_six_bytes_is_refused",
             "a_producer_added_after_the_first_sync_is_refused",
             "a_producer_that_takes_part_in_no_pass_is_refused",
-            "a_record_with_a_clip_is_refused",
             "a_producer_with_no_name_is_refused",
             "a_report_of_a_simulation_that_presented_unread_is_refused",
+            "a_record_with_a_clip_is_refused",
             "a_rewrite_past_the_end_of_its_geometry_is_refused",
             "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
             "a_view_of_no_size_is_refused",
@@ -1131,8 +1138,8 @@
           ],
           "lazy_pipelines": [
             "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
-            "seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
-            "hints_are_ordered_and_leave_unused_handles_pending"
+            "hints_are_ordered_and_leave_unused_handles_pending",
+            "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
           ],
           "schedule2": [
             "a_fixed_frame_refuses_linear_pipelines_before_uploads",
@@ -1157,9 +1164,9 @@
             "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
             "seeded_shared_depth_is_refused_by_both_schedules",
             "seeded_third_camera_matrix_omission_is_refused",
+            "final_retirement_releases_each_fresh_views_named_targets",
             "three_cameras_supply_three_depth_footprints",
-            "three_passes_keep_each_named_targets_depth",
-            "final_retirement_releases_each_fresh_views_named_targets"
+            "three_passes_keep_each_named_targets_depth"
           ],
           "zero_base": [
             "zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"
@@ -1172,8 +1179,8 @@
             "seeded_scope_scan_is_refused"
           ],
           "shelf_waits": [
-            "removal_sync_cannot_recreate_a_retired_views_wait",
-            "two_shelves_in_one_producer_and_scope_do_not_coalesce"
+            "two_shelves_in_one_producer_and_scope_do_not_coalesce",
+            "removal_sync_cannot_recreate_a_retired_views_wait"
           ],
           "shelf_ready::model": [
             "a_new_view_resolves_a_shelf_completed_after_retirement",
@@ -1205,8 +1212,8 @@
             "readiness_visits_only_eight_and_sixty_four_pending_payloads",
             "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
             "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
-            "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
-            "sprite_and_tile_arrival_law_through_two_events"
+            "sprite_and_tile_arrival_law_through_two_events",
+            "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose"
           ],
           "shelf_ready::pictures::constructors": [
             "each_constructor_check_refuses_a_waiting_seed",
@@ -1243,13 +1250,13 @@
           "restarts": [
             "a_view_read_after_the_world_keeps_its_restore_tick",
             "a_view_receives_its_worlds_restore_tick",
-            "seeded_load_reported_as_a_restore_is_refused",
             "seeded_frontier_tick_is_refused",
+            "seeded_load_reported_as_a_restore_is_refused",
             "three_restores_report_the_least_then_load_reports_another_history"
           ],
           "lifetime_and_unwind": [
-            "refused_read_world_preserves_known_looks_across_restore",
             "refused_read_view_preserves_seat_for_forget_and_resync",
+            "refused_read_world_preserves_known_looks_across_restore",
             "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
           ],
           "render_lens": [
@@ -1264,10 +1271,10 @@
             "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
           ],
           "told_pose": [
-            "equal_break_does_no_ordinary_sync_or_order_work",
             "first_subscribed_record_reads_its_pose",
-            "only_the_record_that_asks_is_told",
+            "equal_break_does_no_ordinary_sync_or_order_work",
             "repeated_first_pose_reaches_each_subscriber",
+            "only_the_record_that_asks_is_told",
             "seeded_equal_break_notifies_every_subscriber_is_refused",
             "seeded_equal_break_orders_unmoved_subscribers_is_refused",
             "seeded_missing_break_is_refused",
@@ -1278,8 +1285,8 @@
         },
         "passes": {
           "phases::depth_tests": [
-            "deferred_negative_zero_precedes_positive_zero",
-            "seeded_admitted_depth_ties_by_instance"
+            "seeded_admitted_depth_ties_by_instance",
+            "deferred_negative_zero_precedes_positive_zero"
           ],
           "passes": [
             "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
@@ -1291,33 +1298,33 @@
             "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
             "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
             "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
-            "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
-            "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
             "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
+            "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+            "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
             "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
-            "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
             "pixel_clear_named_depth_alias_occludes_the_colour_load",
+            "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
             "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
             "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
             "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
             "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
             "seeded_a_producers_pose_written_into_both_generations_is_refused",
-            "seeded_report_binding_validation_is_refused",
+            "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
             "the_first_pipeline_fixes_the_default_format",
-            "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
+            "seeded_report_binding_validation_is_refused"
           ],
           "passes::attachments": [
             "a_changed_encoded_pass_is_asked_again_at_its_frame",
             "a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
             "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
             "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
-            "pixel_clear_clears_the_bars_once_per_colour_attachment",
             "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+            "pixel_clear_clears_the_bars_once_per_colour_attachment",
             "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
             "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
-            "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
-            "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
             "pixel_clear_prepass_requires_matching_face_coverage",
+            "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+            "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
             "seeded_rescan_of_the_encoded_pass_is_refused",
             "seeded_retarget_in_place_is_refused",
             "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
@@ -1326,11 +1333,11 @@
           "round3": [
             "a_target_name_has_one_size_and_kind_in_a_schedule",
             "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
-            "every_batch_is_collected_before_preparation",
-            "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
-            "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
-            "seeded_conflicting_target_declarations_are_refused",
             "refused_schedule_preserves_uploads_and_creation_commands",
+            "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+            "every_batch_is_collected_before_preparation",
+            "seeded_conflicting_target_declarations_are_refused",
+            "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
             "seeded_preparation_before_schedule_or_batch_validation_is_refused"
           ]
         },
@@ -1342,8 +1349,8 @@
           ],
           "defects": [
             "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-            "defects::a_restored_simulation_its_host_presented_advances",
             "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
+            "defects::a_restored_simulation_its_host_presented_advances",
             "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
             "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
             "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
@@ -1381,17 +1388,17 @@
           "mesh": [
             "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
             "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
-            "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
             "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
+            "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
             "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
             "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
           ],
           "round2_mesh": [
-            "round2_mesh::model_one_draws_all_256_parts",
             "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
             "round2_mesh::seeded_last_part_bound_is_refused",
-            "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
-            "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
+            "round2_mesh::model_one_draws_all_256_parts",
+            "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
+            "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
           ],
           "suite": [
             "draw_builder_example",
@@ -1399,10 +1406,10 @@
             "scheduled_pass_builder_example"
           ],
           "steady_alloc": [
-            "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
             "changing_scope_membership_allocates_nothing_after_warmup",
-            "every_transform_changes_without_presentation_allocations",
+            "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
             "fixture_tick_and_sync_allocate_nothing_after_warmup",
+            "every_transform_changes_without_presentation_allocations",
             "parented_movers_allocate_nothing_after_warmup",
             "resource_driven_present_allocates_nothing_after_warmup",
             "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
@@ -1412,8 +1419,8 @@
             "seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance",
             "seeded_allocating_resource_walk_is_refused",
             "seeded_an_identity_made_with_the_world_is_refused",
-            "tick_and_sync_sorts_allocate_nothing_after_warmup",
             "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
+            "tick_and_sync_sorts_allocate_nothing_after_warmup",
             "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
           ],
           "steady_alloc_all": [
@@ -1424,10 +1431,10 @@
             "render-core/src/adding.rs - adding (line 25) - compile fail",
             "render-core/src/adding.rs - adding (line 19) - compile fail",
             "render-core/src/adding.rs - adding (line 31) - compile fail",
-            "render-core/src/lib.rs - (line 21)",
             "render-core/src/adding.rs - adding (line 8)",
-            "render-core/src/lib.rs - (line 50) - compile",
+            "render-core/src/lib.rs - (line 21)",
             "render-core/src/lib.rs - (line 42) - compile fail",
+            "render-core/src/lib.rs - (line 50) - compile",
             "render-core/src/lib.rs - (line 61) - compile fail",
             "render-core/src/lib.rs - (line 69) - compile",
             "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
@@ -1461,11 +1468,11 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_hole_search_is_refused",
           "seeded_repeated_conversion_is_refused",
+          "seeded_repeated_hole_search_is_refused",
           "seeded_split_payload_run_is_refused",
-          "seeded_wrong_payload_offset_is_refused",
-          "seeded_unzeroed_payload_run_is_refused"
+          "seeded_unzeroed_payload_run_is_refused",
+          "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",
@@ -1508,7 +1515,7 @@
       "passed": 736,
       "ignored": 10,
       "programs": 38,
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "trace_summary": {
         "unit": {
           "passed": 51,
@@ -1547,7 +1554,7 @@
           "rc_shader_origin",
           "rc_validate_tile_rect"
         ],
-        "referenced": 283
+        "referenced": 287
       },
       "diagnostics": {
         "rc_registration_set": "displayed tick and phase: None",
@@ -1558,7 +1565,10 @@
         "rc_deadline_first": "the producer deadline includes tick five only",
         "rc_deadline_resume": "the producer deadline includes tick five only",
         "rc_deadline_admit": "the producer deadline includes tick five only",
-        "rc_hook_install": "the producer deadline includes tick five only"
+        "rc_hook_install": "the producer deadline includes tick five only",
+        "rc_payload_issue": "which it does not hold",
+        "rc_payload_retire": "payload generations exhausted",
+        "rc_payload_vacant": "payload generations exhausted"
       }
     }
   },
@@ -1571,6 +1581,7 @@
       "shared/registered.lsrk",
       "shared/binding.lsrk",
       "shared/callbacks.lsrk",
+      "shared/payload.lsrk",
       "schedule/builders.lsrk",
       "schedule/projection.lsrk",
       "schedule/depth_fit.lsrk",
@@ -1642,12 +1653,12 @@
       "frame/present.lsrk",
       "frame/report.lsrk"
     ],
-    "sha256": "2d7c37dd324ff61f683b55234c534c7906ae36413b352a00a122c39a7d8afeef",
+    "sha256": "5c2ff7f01c848495ca02d14b5a0e8f819a537fe8fe700f85adecf6ccf4935c2e",
     "native64": {
-      "verified_fns": 359,
-      "lean_approved_sites": 1813,
-      "lean_total_sites": 2307,
-      "residual_sites": 494,
+      "verified_fns": 361,
+      "lean_approved_sites": 1814,
+      "lean_total_sites": 2309,
+      "residual_sites": 495,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -1721,6 +1732,7 @@
         "rc_outside": 7,
         "rc_page_runs": 8,
         "rc_part_words": 5,
+        "rc_payload_retire": 1,
         "rc_pixel_grid": 4,
         "rc_place_cell": 7,
         "rc_planes": 12,
@@ -1745,10 +1757,10 @@
       }
     },
     "wasm32": {
-      "verified_fns": 359,
-      "lean_approved_sites": 1813,
-      "lean_total_sites": 2307,
-      "residual_sites": 494,
+      "verified_fns": 361,
+      "lean_approved_sites": 1814,
+      "lean_total_sites": 2309,
+      "residual_sites": 495,
       "residuals_by_function": {
         "base_scalar": 4,
         "gd_balance": 8,
@@ -1822,6 +1834,7 @@
         "rc_outside": 7,
         "rc_page_runs": 8,
         "rc_part_words": 5,
+        "rc_payload_retire": 1,
         "rc_pixel_grid": 4,
         "rc_place_cell": 7,
         "rc_planes": 12,
@@ -2011,6 +2024,8 @@
         "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
         "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
         "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
+        "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
+        "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
         "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
         "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
       },
@@ -2019,13 +2034,17 @@
         "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
         "node $crate/oracle/schedule/wasm.js",
         "node $crate/shared/callback_edges.js",
+        "$LASER test payload_test.lsrk",
+        "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+        "node $crate/oracle/schedule/wasm.js",
+        "node $crate/shared/payload_edges.js",
         "$LASER test test.lsrk",
         "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
         "node $crate/oracle/schedule/wasm.js",
         "node $crate/shared/edges.js"
       ],
-      "native": 5,
-      "wasm": 5,
+      "native": 7,
+      "wasm": 7,
       "native_arms": 3
     }
   },
@@ -2082,7 +2101,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2108,8 +2127,8 @@
         ],
         "rig": [
           "rig_and_hand_cuts_reach_every_report_phase",
-          "shifted_projection_has_no_depth_parallax",
-          "rig_motion_wakes_an_unchanged_world_until_settled"
+          "rig_motion_wakes_an_unchanged_world_until_settled",
+          "shifted_projection_has_no_depth_parallax"
         ],
         "rig_fixes": [
           "fresh_and_late_renderer_views_step_every_tick"
@@ -2122,12 +2141,12 @@
           "each_root_slot_endpoint_admits_the_old_composition",
           "each_transition_is_sent_once_and_both_generations_settle",
           "finding_a_root_with_a_zero_rotation_is_drawn_where_the_report_says",
-          "nonfinite_translation_or_scale_leaves_the_target_clear",
           "only_the_changed_owner_pays_for_a_producer_admission",
           "overwriting_an_exception_settles_both_raw_and_drawn_endpoints",
           "producers_read_each_endpoints_own_composition",
           "seeded_a_slot_that_keeps_a_removed_pose_is_refused",
           "seeded_flushing_partial_squares_changes_the_midpoint",
+          "nonfinite_translation_or_scale_leaves_the_target_clear",
           "seeded_raw_reads_disagree_with_initial_and_moved_producer_poses",
           "the_shader_keeps_the_squared_length_band_of_the_math",
           "seeded_mixing_raw_rotations_changes_the_midpoint_picture",
@@ -2207,7 +2226,7 @@
       }
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2224,8 +2243,8 @@
         "keys": [
           "a_keyed_session_creates_each_module_by_its_key",
           "a_registration_outside_the_table_is_refused_by_name",
-          "a_table_reads_back_as_written_and_refuses_disorder",
           "a_stale_row_is_refused_by_name",
+          "a_table_reads_back_as_written_and_refuses_disorder",
           "keys_are_installed_before_the_first_frame",
           "seeded_text_for_keys_is_refused",
           "text_with_no_selection_is_refused_with_how_to_declare_it",
@@ -2309,7 +2328,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2345,12 +2364,12 @@
           "camera_and_edits_visit_only_their_chunks"
         ],
         "spatial_bound": [
-          "bound_follows_a_y_ordered_draw",
-          "bound_follows_an_unordered_draw"
+          "bound_follows_an_unordered_draw",
+          "bound_follows_a_y_ordered_draw"
         ],
         "spatial_transition": [
-          "late_entity_bound_reaches_the_origin",
           "late_instance_bound_reaches_the_origin",
+          "late_entity_bound_reaches_the_origin",
           "overflow_flip_keeps_the_previous_scale",
           "recycled_instance_bound_follows_its_first_place"
         ]
@@ -2420,7 +2439,7 @@
       }
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2527,7 +2546,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2565,8 +2584,8 @@
           "counted_product_past_u32_is_refused",
           "counted_range_is_refused",
           "counted_record_without_pipeline_is_refused",
-          "declined_counted_pipeline_keeps_ordinary_spans",
           "empty_stream_keeps_its_record_and_draws_zero_vertices",
+          "declined_counted_pipeline_keeps_ordinary_spans",
           "seeded_declined_sample_validation_is_refused",
           "seeded_ignored_count_is_refused"
         ],
@@ -2594,9 +2613,9 @@
           "forgetting_a_view_visits_only_its_records_and_orders",
           "private_overlay_payloads_wake_only_their_view_in_both_directions",
           "seeded_a_set_left_with_one_user_is_refused",
-          "seeded_a_single_view_tracking_geometry_users_is_refused",
           "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
           "seeded_geometry_users_rebuilt_each_frame_are_refused",
+          "seeded_a_single_view_tracking_geometry_users_is_refused",
           "seeded_private_payload_global_wake_is_refused",
           "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
           "seeded_tracking_left_to_the_host_is_refused",
@@ -2611,22 +2630,60 @@
           "slow_counted_device"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "command": "./check.sh at render-core root",
+      "diagnostics": {
+        "rc_payload_issue": "which it does not hold",
+        "rc_payload_retire": "payload generations exhausted",
+        "rc_payload_vacant": "payload generations exhausted"
+      },
+      "refused_bypasses": {
+        "rc_payload_issue": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_payload_retire": "screen_hud_forget_view_handles_clipped_views_without_panic_and_reuses_payloads",
+        "rc_payload_vacant": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
+      },
+      "shared": {
+        "sources": {
+          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
+          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
+          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
+          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
+          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
+        },
+        "commands": [
+          "$LASER test callback_test.lsrk",
+          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/callback_edges.js",
+          "$LASER test payload_test.lsrk",
+          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/payload_edges.js",
+          "$LASER test test.lsrk",
+          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/edges.js"
+        ],
+        "native": 7,
+        "wasm": 7,
+        "native_arms": 3
+      }
     }
   },
   "producer": {
     "1": {
       "native64": {
-        "verified_fns": 48,
-        "lean_total_sites": 113,
-        "lean_approved_sites": 70,
-        "residual_sites": 43
+        "verified_fns": 50,
+        "lean_total_sites": 115,
+        "lean_approved_sites": 71,
+        "residual_sites": 44
       },
       "wasm32": {
-        "verified_fns": 48,
-        "lean_total_sites": 113,
-        "lean_approved_sites": 70,
-        "residual_sites": 43
+        "verified_fns": 50,
+        "lean_total_sites": 115,
+        "lean_approved_sites": 71,
+        "residual_sites": 44
       }
     },
     "2": {
@@ -2679,7 +2736,7 @@
       }
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2696,8 +2753,8 @@
         "changed_looks": [
           "seeded_a_changed_look_searched_by_key_is_refused",
           "seeded_an_entity_record_searched_by_key_is_refused",
-          "seeded_an_unchanged_payload_counted_again_is_refused",
-          "a_changed_look_in_its_place_is_one_record_write"
+          "a_changed_look_in_its_place_is_one_record_write",
+          "seeded_an_unchanged_payload_counted_again_is_refused"
         ],
         "displayed_tick": [
           "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
@@ -2706,8 +2763,8 @@
           "the_initial_frame_never_reads_a_future_tick"
         ],
         "model_limit": [
-          "seeded_missing_model_limit_is_refused",
-          "the_last_model_draws_and_the_next_is_refused_before_mutation"
+          "the_last_model_draws_and_the_next_is_refused_before_mutation",
+          "seeded_missing_model_limit_is_refused"
         ],
         "pose_reads": [
           "cached_generation_does_not_read_replacement_pose",
@@ -2715,10 +2772,10 @@
           "removed_owner_reads_current_when_its_record_returns",
           "restored_page_counts_each_absence",
           "seeded_generation_bypass_is_refused",
-          "seeded_unconditional_cache_read_is_refused",
           "seeded_missing_work_is_refused",
-          "uncached_owner_reads_count_pending_membership",
-          "unsubscribed_owner_reads_pending_settlement"
+          "seeded_unconditional_cache_read_is_refused",
+          "unsubscribed_owner_reads_pending_settlement",
+          "uncached_owner_reads_count_pending_membership"
         ],
         "producer_time": [
           "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
@@ -2734,24 +2791,24 @@
           "a_batch_of_geometry_its_pipeline_does_not_read_is_refused",
           "a_batch_past_the_end_of_its_geometry_is_refused",
           "a_batch_that_samples_a_texture_its_pass_does_not_read_is_refused",
-          "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
           "a_batch_through_a_pipeline_of_another_role_is_refused",
-          "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
+          "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
           "a_colour_pass_into_a_depth_texture_is_refused",
+          "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
           "a_double_that_registers_what_it_writes_is_accepted",
           "a_frame_at_a_phase_past_the_later_tick_is_refused",
           "a_frame_of_a_simulation_that_presented_unread_is_refused",
           "a_look_two_producers_declare_is_refused",
           "a_pass_that_reads_a_texture_no_pass_drew_is_refused",
           "a_pass_that_reads_five_textures_is_refused",
-          "a_payload_record_of_another_size_than_registered_is_refused",
           "a_pass_that_reads_the_texture_it_draws_into_is_refused",
+          "a_payload_record_of_another_size_than_registered_is_refused",
           "a_payload_record_of_six_bytes_is_refused",
           "a_producer_added_after_the_first_sync_is_refused",
           "a_producer_that_takes_part_in_no_pass_is_refused",
-          "a_record_with_a_clip_is_refused",
           "a_producer_with_no_name_is_refused",
           "a_report_of_a_simulation_that_presented_unread_is_refused",
+          "a_record_with_a_clip_is_refused",
           "a_rewrite_past_the_end_of_its_geometry_is_refused",
           "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
           "a_view_of_no_size_is_refused",
@@ -2788,6 +2845,8 @@
           "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
           "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
           "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
+          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
+          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
           "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
           "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
         },
@@ -2796,13 +2855,17 @@
           "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/callback_edges.js",
+          "$LASER test payload_test.lsrk",
+          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/payload_edges.js",
           "$LASER test test.lsrk",
           "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
           "node $crate/oracle/schedule/wasm.js",
           "node $crate/shared/edges.js"
         ],
-        "native": 5,
-        "wasm": 5,
+        "native": 7,
+        "wasm": 7,
         "native_arms": 3
       }
     }
@@ -2872,7 +2935,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -2914,8 +2977,8 @@
         ],
         "lazy_pipelines": [
           "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
-          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
-          "hints_are_ordered_and_leave_unused_handles_pending"
+          "hints_are_ordered_and_leave_unused_handles_pending",
+          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
         ],
         "schedule2": [
           "a_fixed_frame_refuses_linear_pipelines_before_uploads",
@@ -2940,9 +3003,9 @@
           "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
           "seeded_shared_depth_is_refused_by_both_schedules",
           "seeded_third_camera_matrix_omission_is_refused",
+          "final_retirement_releases_each_fresh_views_named_targets",
           "three_cameras_supply_three_depth_footprints",
-          "three_passes_keep_each_named_targets_depth",
-          "final_retirement_releases_each_fresh_views_named_targets"
+          "three_passes_keep_each_named_targets_depth"
         ],
         "zero_base": [
           "zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"
@@ -2994,7 +3057,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3014,8 +3077,8 @@
           "seeded_scope_scan_is_refused"
         ],
         "shelf_waits": [
-          "removal_sync_cannot_recreate_a_retired_views_wait",
-          "two_shelves_in_one_producer_and_scope_do_not_coalesce"
+          "two_shelves_in_one_producer_and_scope_do_not_coalesce",
+          "removal_sync_cannot_recreate_a_retired_views_wait"
         ],
         "shelf_ready::model": [
           "a_new_view_resolves_a_shelf_completed_after_retirement",
@@ -3047,8 +3110,8 @@
           "readiness_visits_only_eight_and_sixty_four_pending_payloads",
           "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
           "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
-          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
-          "sprite_and_tile_arrival_law_through_two_events"
+          "sprite_and_tile_arrival_law_through_two_events",
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose"
         ],
         "shelf_ready::pictures::constructors": [
           "each_constructor_check_refuses_a_waiting_seed",
@@ -3117,7 +3180,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3154,13 +3217,13 @@
         "restarts": [
           "a_view_read_after_the_world_keeps_its_restore_tick",
           "a_view_receives_its_worlds_restore_tick",
-          "seeded_load_reported_as_a_restore_is_refused",
           "seeded_frontier_tick_is_refused",
+          "seeded_load_reported_as_a_restore_is_refused",
           "three_restores_report_the_least_then_load_reports_another_history"
         ],
         "lifetime_and_unwind": [
-          "refused_read_world_preserves_known_looks_across_restore",
           "refused_read_view_preserves_seat_for_forget_and_resync",
+          "refused_read_world_preserves_known_looks_across_restore",
           "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
         ],
         "render_lens": [
@@ -3175,10 +3238,10 @@
           "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
         ],
         "told_pose": [
-          "equal_break_does_no_ordinary_sync_or_order_work",
           "first_subscribed_record_reads_its_pose",
-          "only_the_record_that_asks_is_told",
+          "equal_break_does_no_ordinary_sync_or_order_work",
           "repeated_first_pose_reaches_each_subscriber",
+          "only_the_record_that_asks_is_told",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
@@ -3242,7 +3305,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3257,8 +3320,8 @@
       "exact_game_post_selected": 1,
       "cases": {
         "phases::depth_tests": [
-          "deferred_negative_zero_precedes_positive_zero",
-          "seeded_admitted_depth_ties_by_instance"
+          "seeded_admitted_depth_ties_by_instance",
+          "deferred_negative_zero_precedes_positive_zero"
         ],
         "passes": [
           "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
@@ -3270,33 +3333,33 @@
           "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
           "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
           "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
-          "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
-          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
           "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
+          "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+          "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
           "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
-          "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
           "pixel_clear_named_depth_alias_occludes_the_colour_load",
+          "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
           "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
           "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
           "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
           "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
           "seeded_a_producers_pose_written_into_both_generations_is_refused",
-          "seeded_report_binding_validation_is_refused",
+          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
           "the_first_pipeline_fixes_the_default_format",
-          "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused"
+          "seeded_report_binding_validation_is_refused"
         ],
         "passes::attachments": [
           "a_changed_encoded_pass_is_asked_again_at_its_frame",
           "a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
           "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
           "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
-          "pixel_clear_clears_the_bars_once_per_colour_attachment",
           "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+          "pixel_clear_clears_the_bars_once_per_colour_attachment",
           "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
           "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
-          "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
-          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
           "pixel_clear_prepass_requires_matching_face_coverage",
+          "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+          "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
           "seeded_rescan_of_the_encoded_pass_is_refused",
           "seeded_retarget_in_place_is_refused",
           "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
@@ -3305,11 +3368,11 @@
         "round3": [
           "a_target_name_has_one_size_and_kind_in_a_schedule",
           "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
-          "every_batch_is_collected_before_preparation",
-          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
-          "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
-          "seeded_conflicting_target_declarations_are_refused",
           "refused_schedule_preserves_uploads_and_creation_commands",
+          "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+          "every_batch_is_collected_before_preparation",
+          "seeded_conflicting_target_declarations_are_refused",
+          "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
           "seeded_preparation_before_schedule_or_batch_validation_is_refused"
         ]
       },
@@ -3370,7 +3433,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -3391,8 +3454,8 @@
         ],
         "defects": [
           "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
-          "defects::a_restored_simulation_its_host_presented_advances",
           "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
+          "defects::a_restored_simulation_its_host_presented_advances",
           "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
           "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
           "defects::an_advance_of_no_ticks_changes_nothing_and_uploads_nothing",
@@ -3430,17 +3493,17 @@
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
           "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
-          "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
           "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
+          "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
           "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
           "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives"
         ],
         "round2_mesh": [
-          "round2_mesh::model_one_draws_all_256_parts",
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
           "round2_mesh::seeded_last_part_bound_is_refused",
-          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
-          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
+          "round2_mesh::model_one_draws_all_256_parts",
+          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
+          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels"
         ],
         "suite": [
           "draw_builder_example",
@@ -3448,10 +3511,10 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "changing_scope_membership_allocates_nothing_after_warmup",
-          "every_transform_changes_without_presentation_allocations",
+          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "fixture_tick_and_sync_allocate_nothing_after_warmup",
+          "every_transform_changes_without_presentation_allocations",
           "parented_movers_allocate_nothing_after_warmup",
           "resource_driven_present_allocates_nothing_after_warmup",
           "seeded_allocating_hier_sort_is_refused_by_the_same_acceptance",
@@ -3461,8 +3524,8 @@
           "seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance",
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
-          "tick_and_sync_sorts_allocate_nothing_after_warmup",
           "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
+          "tick_and_sync_sorts_allocate_nothing_after_warmup",
           "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
@@ -3473,10 +3536,10 @@
           "render-core/src/adding.rs - adding (line 25) - compile fail",
           "render-core/src/adding.rs - adding (line 19) - compile fail",
           "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/lib.rs - (line 21)",
           "render-core/src/adding.rs - adding (line 8)",
-          "render-core/src/lib.rs - (line 50) - compile",
+          "render-core/src/lib.rs - (line 21)",
           "render-core/src/lib.rs - (line 42) - compile fail",
+          "render-core/src/lib.rs - (line 50) - compile",
           "render-core/src/lib.rs - (line 61) - compile fail",
           "render-core/src/lib.rs - (line 69) - compile",
           "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
@@ -4544,7 +4607,7 @@
       "arms": 3
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -4562,11 +4625,11 @@
           "first_run_counts_its_free_slot_conversion",
           "first_run_preserves_single_allocations_and_their_holes",
           "payload_runs_use_the_lowest_contiguous_space_and_free_whole",
-          "seeded_repeated_hole_search_is_refused",
           "seeded_repeated_conversion_is_refused",
+          "seeded_repeated_hole_search_is_refused",
           "seeded_split_payload_run_is_refused",
-          "seeded_wrong_payload_offset_is_refused",
-          "seeded_unzeroed_payload_run_is_refused"
+          "seeded_unzeroed_payload_run_is_refused",
+          "seeded_wrong_payload_offset_is_refused"
         ],
         "consumer_laws": [
           "free_run_predecessor_descends_once_at_both_sizes",

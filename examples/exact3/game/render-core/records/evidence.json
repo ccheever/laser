@@ -325,7 +325,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -363,8 +363,8 @@
           "counted_product_past_u32_is_refused",
           "counted_range_is_refused",
           "counted_record_without_pipeline_is_refused",
-          "declined_counted_pipeline_keeps_ordinary_spans",
           "empty_stream_keeps_its_record_and_draws_zero_vertices",
+          "declined_counted_pipeline_keeps_ordinary_spans",
           "seeded_declined_sample_validation_is_refused",
           "seeded_ignored_count_is_refused"
         ],
@@ -392,9 +392,9 @@
           "forgetting_a_view_visits_only_its_records_and_orders",
           "private_overlay_payloads_wake_only_their_view_in_both_directions",
           "seeded_a_set_left_with_one_user_is_refused",
-          "seeded_a_single_view_tracking_geometry_users_is_refused",
           "seeded_forgetting_a_view_by_walking_its_peers_is_refused",
           "seeded_geometry_users_rebuilt_each_frame_are_refused",
+          "seeded_a_single_view_tracking_geometry_users_is_refused",
           "seeded_private_payload_global_wake_is_refused",
           "seeded_shared_payload_pose_and_geometry_sleep_is_refused",
           "seeded_tracking_left_to_the_host_is_refused",
@@ -409,7 +409,45 @@
           "slow_counted_device"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "command": "./check.sh at render-core root",
+      "diagnostics": {
+        "rc_payload_issue": "which it does not hold",
+        "rc_payload_retire": "payload generations exhausted",
+        "rc_payload_vacant": "payload generations exhausted"
+      },
+      "refused_bypasses": {
+        "rc_payload_issue": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "rc_payload_retire": "screen_hud_forget_view_handles_clipped_views_without_panic_and_reuses_payloads",
+        "rc_payload_vacant": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
+      },
+      "shared": {
+        "sources": {
+          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
+          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
+          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
+          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
+          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
+          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
+        },
+        "commands": [
+          "$LASER test callback_test.lsrk",
+          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/callback_edges.js",
+          "$LASER test payload_test.lsrk",
+          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/payload_edges.js",
+          "$LASER test test.lsrk",
+          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
+          "node $crate/oracle/schedule/wasm.js",
+          "node $crate/shared/edges.js"
+        ],
+        "native": 7,
+        "wasm": 7,
+        "native_arms": 3
+      }
     }
   }
 }

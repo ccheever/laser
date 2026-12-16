@@ -214,3 +214,40 @@ The subscription API supplies neither draw nor resource callbacks.
 Keep batch.rs, phases.rs, post.rs, buffers.rs, gpu/named.rs,
 gpu/pipelines.rs and layers.rs partial. A deadline indicates a
 producer to query, never permission to evaluate a draw callback.
+
+## Producer store and payloads
+
+Import RcPayloadLease and rc_payload_vacant, rc_payload_extent,
+rc_payload_issue and rc_payload_retire from shared/payload.lsrk.
+
+### records
+
+In records.rs replace the generation and length pair. Initialize
+only new rows, reuse retained generations, check rc_payload_named
+and retire before releasing the run. Use the K free-run operations
+from storage/runs.lsrk for the store's single-record slots too.
+Their high-water mark replaces a second host scan. Keep
+records/seams.rs, counted.rs and clip.rs partial while they still
+consume typed user lists, subscription callbacks and clip tables.
+
+### producer
+
+producer/sync.rs can borrow the new leases through Store. Check
+owner and renderer before resolving a lease, then resolve users
+by scope. The lease does not carry an Owner or a user list.
+
+### frame
+
+In frame.rs, frame/plan.rs, frame/report.rs and report.rs use
+the mirror prefix after a release. Its extent may be less than
+the number of retained lease rows. The frame still borrows the
+live producer and command sink.
+
+### sync, spatial and passes
+
+renderer.rs, renderer/pose_map.rs, renderer/sync.rs, renderer/world.rs,
+spatial.rs, spatial/store.rs and batch.rs can use the Store lookup
+through the existing interface. Retain live owner maps, pose and
+order observations and callbacks until their producers publish them.
+The change removes two sets of host allocation decisions. It frees
+no additional complete row.

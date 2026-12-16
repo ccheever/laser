@@ -197,7 +197,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -217,8 +217,8 @@
           "seeded_scope_scan_is_refused"
         ],
         "shelf_waits": [
-          "removal_sync_cannot_recreate_a_retired_views_wait",
-          "two_shelves_in_one_producer_and_scope_do_not_coalesce"
+          "two_shelves_in_one_producer_and_scope_do_not_coalesce",
+          "removal_sync_cannot_recreate_a_retired_views_wait"
         ],
         "shelf_ready::model": [
           "a_new_view_resolves_a_shelf_completed_after_retirement",
@@ -250,8 +250,8 @@
           "readiness_visits_only_eight_and_sixty_four_pending_payloads",
           "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
           "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
-          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
-          "sprite_and_tile_arrival_law_through_two_events"
+          "sprite_and_tile_arrival_law_through_two_events",
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose"
         ],
         "shelf_ready::pictures::constructors": [
           "each_constructor_check_refuses_a_waiting_seed",

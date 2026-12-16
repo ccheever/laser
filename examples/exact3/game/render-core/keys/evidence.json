@@ -301,7 +301,7 @@
       }
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -318,8 +318,8 @@
         "keys": [
           "a_keyed_session_creates_each_module_by_its_key",
           "a_registration_outside_the_table_is_refused_by_name",
-          "a_table_reads_back_as_written_and_refuses_disorder",
           "a_stale_row_is_refused_by_name",
+          "a_table_reads_back_as_written_and_refuses_disorder",
           "keys_are_installed_before_the_first_frame",
           "seeded_text_for_keys_is_refused",
           "text_with_no_selection_is_refused_with_how_to_declare_it",

@@ -32,3 +32,67 @@ struct Shadow(Rc<Cell<u32>>);""").replace('r.name("shadowed");','r.name("shadowe
     '        renderer.frame_lit_scheduled', '''        assert!(renderer.wants_frame(&sim,&view));
         renderer.frame_lit_scheduled''').replace('    println!(','''    assert_eq!(counter.get(),1011);
     println!(''')
+
+
+def payload(stock):
+    # Use the original game's setup. Benchmark full producer sync, including
+    # a run and a singleton for each gap. Do not time a caught panic.
+    text=(stock/'game/render-core/tests/unit/payload_runs.rs').read_text()
+    scene=text[text.index('use exact_game_core::*;'):text.index('impl Producer for Probe')]
+    return 'use exact_game_render_core::*;\n'+scene+"""
+use std::hint::black_box;
+use std::time::Instant;
+impl Producer for Probe {
+    fn register(&mut self,r:&mut Registrar<'_>){
+        r.name("payload run probe");
+        r.look::<Mark>();
+        r.payload(4);
+        r.pipeline(Pipeline::new(Role::DepthOnly,"unused",&[]));
+    }
+    fn sync(&mut self,c:&Changes<'_>,out:&mut Records<'_>){
+        for _ in c.of::<Mark>(){
+            let mut holes=Vec::with_capacity(self.0);
+            let mut separators=Vec::with_capacity(self.0);
+            let mut high=0;
+            for i in 0..self.0 {
+                let n=(i%4+1) as u32;
+                let run=out.payloads(n);
+                assert_eq!(run.index(),high);
+                holes.push(run);
+                high+=n;
+                let id=out.payload(&[self.1;4]);
+                assert_eq!(id.index(),high);
+                separators.push(id);
+                high+=1;
+            }
+            for id in holes.drain(..){out.free_payload(id)}
+            for i in 0..self.0 {
+                let run=out.payloads((i%4+1) as u32);
+                out.payload_at(run,0,&[self.1;4]);
+                holes.push(run);
+            }
+            for id in holes.into_iter().chain(separators){out.free_payload(id)}
+            let all=out.payloads(high);
+            assert_eq!(all.index(),0);
+            out.free_payload(all);
+            *self.2.borrow_mut()=Ok(());
+        }
+    }
+    fn draw(&self,_:Role,_:&mut Pass<'_>){}
+    fn report(&self,_:&ViewMath,_:&mut Reported<'_>){}
+}
+fn main(){
+    let start=Instant::now();
+    let mut count=0;
+    for i in 0..64 {
+        let result=Rc::new(RefCell::new(Err("no producer sync")));
+        let mut r=Renderer::new(exact_gpu_device::Capabilities::default(),1,1);
+        r.add(Probe(128,black_box(i),result.clone()));
+        let mut sim=Sim::new::<Scene>((),1,Identity::default()).unwrap();
+        r.advance(&mut sim,&mut [],0,&Settings::default());
+        (*result.borrow()).unwrap();
+        count+=1;
+    }
+    println!("{} {count} {} {}",start.elapsed().as_nanos(),count*385,count*448);
+}
+"""

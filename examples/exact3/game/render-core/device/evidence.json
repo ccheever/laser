@@ -339,7 +339,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
+      "archive_sha256": "a205df9688d513e28d4d51ff914c2865ded52407f4429ddd3f1baccbe333176e",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -381,8 +381,8 @@
         ],
         "lazy_pipelines": [
           "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
-          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
-          "hints_are_ordered_and_leave_unused_handles_pending"
+          "hints_are_ordered_and_leave_unused_handles_pending",
+          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
         ],
         "schedule2": [
           "a_fixed_frame_refuses_linear_pipelines_before_uploads",
@@ -407,9 +407,9 @@
           "seeded_multisampled_attachments_kept_after_their_last_view_are_refused",
           "seeded_shared_depth_is_refused_by_both_schedules",
           "seeded_third_camera_matrix_omission_is_refused",
+          "final_retirement_releases_each_fresh_views_named_targets",
           "three_cameras_supply_three_depth_footprints",
-          "three_passes_keep_each_named_targets_depth",
-          "final_retirement_releases_each_fresh_views_named_targets"
+          "three_passes_keep_each_named_targets_depth"
         ],
         "zero_base": [
           "zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"

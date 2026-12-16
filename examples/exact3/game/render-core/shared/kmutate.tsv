@@ -93,3 +93,33 @@ shared/callbacks.lsrk	62	<=	<	refused	-
 shared/callbacks.lsrk	65	has and accept(tick:,end:)	true	refused	-
 shared/callbacks.lsrk	65	and	or	refused	-
 shared/callbacks.lsrk	65	has and accept(tick:,end:)	false	refused	-
+shared/payload.lsrk	9	0	1	refused	-
+shared/payload.lsrk	9	0	1	refused	-
+shared/payload.lsrk	15	and	or	refused	-
+shared/payload.lsrk	15	>	>=	refused	-
+shared/payload.lsrk	15	<=	<	refused	-
+shared/payload.lsrk	15	-	+	refused	-
+shared/payload.lsrk	15	0xffffffff	0x100000000	refused	-
+shared/payload.lsrk	15	0xffffffff	0xfffffffe	refused	-
+shared/payload.lsrk	15	0	1	refused	-
+shared/payload.lsrk	16	+	-	refused	-
+shared/payload.lsrk	17	>=	>	SURVIVED	If held equals finish both branches return that same extent. Unequal inputs take the original branch.
+shared/payload.lsrk	17	held>=finish	true	refused	-
+shared/payload.lsrk	17	held>=finish	false	refused	-
+shared/payload.lsrk	22	>	>=	refused	-
+shared/payload.lsrk	22	0	1	refused	-
+shared/payload.lsrk	30	>	>=	refused	-
+shared/payload.lsrk	30	false	true	refused	-
+shared/payload.lsrk	30	next>0xffffffff	true	refused	-
+shared/payload.lsrk	30	next>0xffffffff	false	refused	-
+shared/payload.lsrk	30	0xffffffff	0xfffffffe	refused	-
+shared/payload.lsrk	30	0xffffffff	0x100000000	refused	-
+shared/payload.lsrk	31	!=	==	refused	-
+shared/payload.lsrk	31	next!=as_u64(row.generation)+1	true	refused	-
+shared/payload.lsrk	31	next!=as_u64(row.generation)+1	false	refused	-
+shared/payload.lsrk	31	false	true	refused	-
+shared/payload.lsrk	31	+	-	refused	-
+shared/payload.lsrk	31	1	2	refused	-
+shared/payload.lsrk	31	1	0	refused	-
+shared/payload.lsrk	33	0	1	refused	-
+shared/payload.lsrk	34	true	false	refused	-
