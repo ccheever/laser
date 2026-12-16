@@ -4,13 +4,19 @@ from pathlib import Path
 import tempfile
 
 
+CONTROLS = ["failure_name", "binding", "case"]
+
+
 def negative_controls(data, publish):
     rejected=[]
     with tempfile.TemporaryDirectory() as tmp:
         dest=Path(tmp)/"evidence.json"
         dest.write_text("prior")
-        for change in ("failure_name","binding","case"):
+        for change in CONTROLS:
             bad=deepcopy(data)
+            # Give the copy all other required metadata. A rejection must
+            # be attributable to the single changed observation below.
+            bad["publication_controls"]=CONTROLS.copy()
             section=bad["rung3"]
             if change=="failure_name":
                 section["exact-session"]["cases_failed"][:1]=["fabricated failure"]

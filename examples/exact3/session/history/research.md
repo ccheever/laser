@@ -46,10 +46,11 @@ writer position from the position a later lookup sees.
 between-turn rows, 26 layout measurements and a failed Find, 22
 delivered verdicts, six reply attempts, 22 commits, 20 input/handler
 pairs, 20 checkpoint ranges, 26 subjects, 12 request histories and
-22 write histories, plus 76 exact text observations. Fourteen private
+22 write histories, plus 76 exact text observations. Eighteen private
 tests check malformed text, short
 loans, absent state, refusal actions, precision and boundary precedence.
-They also check callback state, short diagnostic loans, restore positions and layout commands. The Rust overlay is absent
+They also check callback state, short diagnostic loans, restore
+positions, layout commands and page transitions. The Rust overlay is absent
 from these K builds.
 
 The harness appends a private test module to a scratch copy for access
@@ -78,7 +79,7 @@ Those probes do not add to the unmodified test totals.
 ## Generated comparisons
 
 The seeded generator uses seed 13755541532827519489. Its one million
-iterations exercise twelve checks per iteration. These are shared
+iterations exercise fourteen checks per iteration. These are shared
 inputs, including 70,300 invalid UTF-8 samples. Invalid strings enter
 byte readers directly. A legal fallback string drives APIs requiring
 Rust str. The generator includes all single-byte tags, long numeric
@@ -97,10 +98,18 @@ counts and stores the seed under rung2.generated.
   Each coordinate and baseline offset receives the special f32 inputs.
   The direct measurement arm compared 2,086 NaNs by class and every
   other result by bits.
-* The original replies.rs runs with a controllable engine. Tests
+* The original replies.rs and the shipped reply adapter run with the
+  same controllable engine, including multi-page turn loans. Tests
   compare offer, outstanding work, absorption, delivery verdict, first
   refusal and test-door results. The real between.rs and the adapter
   run against the same generated calls, edits, arrivals and resets.
+* The two record readers run with the same synthetic checkpoint lookup
+  and turn projector. They compare whole ordered records on truncated
+  and extra engine turns, edit boundaries and logical journal offsets
+  above 2^32. Another trace compares the state and request methods
+  across compact and paged byte and row loans. The wrong-answer
+  controls flip the returned report flag and zero the record count
+  without skipping either call. Both comparisons failed at trace zero.
 * Private Rust methods still need an actual resident to supply an
   engine and nested journal values. The generated checks cover the
   projected reader contracts. The unfiltered Cargo suites below are
@@ -134,14 +143,34 @@ group checks both the lower bound and decrement. Changing the
 decrement to zero removes progress in a loop over equal ranks.
 Keep that timeout separate from assertion failures.
 
-The [sweep index](oracle/sweeps.tsv) retains the six earlier results
-at their own source revisions and the five new samples. All used
+The [sweep index](oracle/sweeps.tsv) retains the eleven earlier results
+at their own revisions and the new pages sample. All used
 3214567e. The snapshot digest starts with the full compiler revision.
 For each K file, sources.order, renderer, Wasm runner and frozen vector
 file present at that revision, append NUL, the relative name, NUL and
 the binary SHA-256 digest in sorted path order. The imported types
 file is named types.lsrk. This identifies the committed snapshots for
 the samples. The full check reruns every directed fault.
+I rebuilt the fingerprints in a full development clone. The replay
+also verifies the committed input hashes from a source export without
+a Git directory. A one-character change to pages.lsrk in that export
+failed the input check and named the changed file.
+
+[observed] The first page sample let a one-row output and zero-row
+release page pass through weakened preconditions. The Wasm driver
+checks both for status 4. K tests the valid minimums of two and one.
+The second sample caught both weakened preconditions. To reproduce,
+set SES_TYPES as above and run the following in the group directory.
+
+```
+kmutate pages.lsrk --root . --max 40 --jobs 2 --timeout 30 \
+  --fast './check.sh sweep pages' --run './check.sh sweep' --out pages.tsv
+```
+
+The fast stage runs the window, release and settlement cases in Wasm.
+The full replay runs for a change that gets past that stage. A stalled
+binary search with equal lower and upper bounds timed out twice.
+
 
 The first formatter sweep missed a short prefix write. The added
 four-byte destination checks the untouched first byte. The first
@@ -170,11 +199,16 @@ as in the first trial.
 
 ## Joining the providers
 
-The eight-group check in joined.json includes checks, archive, sources,
+The earlier eight-group check in joined.json includes checks, archive, sources,
 waits, carriers, jobs, editing and history. The 279 portable cases plus
 an archive hit/miss and mounted caller check passed on all four arms.
 Lean approved 3,624 sites with 2,341 residual checks per joined target.
-The history-only entry has 225 approved sites and 67 residual checks.
+On the new history entry both targets have 241 approved sites and 77
+residual checks. The direct archive, sources and history check passed
+285 cases on each arm with 1,122 approvals and 688 residual sites per
+target. The full parent group list at 31a620780c stops in checks
+before compiling history. The syntax provider test_steps.lsrk fails
+the sibling byte comparison in checks/oracle/stage.py.
 The archive's RAM hit carries the row index, which can differ from the
 payload. My first assertion expected payload 9, while the correct
 result is row 1. The corrected probe checks the public RAM lookup.

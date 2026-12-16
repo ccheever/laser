@@ -27,8 +27,12 @@ def compare_suites(data):
         assert stock["passed"] and bool(stock["exit"])==bool(stock["failed"])
         assert len(stock["cases_failed"])==stock["failed"]
         assert linked["matches_stock"] and linked["bindings"]
+    for key in ("exit","passed","cases"):
+        assert a["dialogs"][key]==b["dialogs"][key],key
     for arm in (a,b):
         dialogs=arm["dialogs"]
+        passed=all(arm[p]["exit"]==0 for p in ("exact-session","exact-session-host-engine"))
+        assert arm["ok"] is (passed and dialogs["exit"]==0 and dialogs["passed"]==2)
         if dialogs["exit"]:
             assert "error[E0433]: cannot find type `Interim`" in dialogs["output"]
             control=arm["constructor_control"]
@@ -45,10 +49,12 @@ def compare_suites(data):
 def audit(data=None):
     if data is None:
         data=json.loads(Path("evidence.json").read_text())
+        assert data["parity"] is True
     compare_suites(data)
+    from publication import CONTROLS
     import sweeps
     assert data["rung1"]["sweeps"]==sweeps.verify(data["compiler_pin"])
-    assert data["publication_controls"]==["failure_name","binding","case"]
+    assert data["publication_controls"]==CONTROLS
     portable=data["rung2"]
     import generated
     generated.verify(portable["generated"],1_000_000)
