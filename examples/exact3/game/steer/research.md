@@ -93,3 +93,9 @@ The positive integration trace reached all 27 direct targets. The [finding-by-fi
 Lean approved 1208 of 1566 sites per target under entry assumptions. The other 358 sites retain runtime checks.
 
 For dt_100000, 11 paired release samples had matching checksums. Rust took a median 198,583 ns and K including the ABI took 450,583 ns. Joint peak RSS was 2,146,304 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+
+## Update 7 measurements
+
+On Laser 3214567e, 265 Rust vectors and 28 private cases passed on each of native, sanitizer, Pilot and Wasm. All 48 fixed mutations were detected. The 40 new state mutations were also detected after targeted tests. The [evidence](evidence.json) records 65 default tests in both the reference and the overlay, plus 25 passing tests in exact-game-lantern-field. Native integration reached 28 distinct binding targets. The source checks separately rejected 29 missing calls and 29 Rust-answer substitutions.
+
+Lean approved 1228 of 1611 sites per target under entry assumptions. The other 383 sites retain runtime checks. The [paired release samples](oracle/bench.txt) for dt_100000 gave medians of 198,583 ns for Rust and 307,042 ns for K including the ABI. Peak RSS was 2,129,920 bytes for the shared process. The machine was busy and these samples do not predict whole-game performance.
