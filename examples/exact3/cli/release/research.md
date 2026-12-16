@@ -683,3 +683,17 @@ the three macOS tests reach host-unavailable before source admission.
 Verifier expected eight held and two unknown but got nine held and one
 unknown, and the seeded notes case unwrapped None. Preserve those tests
 and compare names and results in the overlay.
+
+[observed] The first kmutate pass on ios.lsrk rejected 36 of 40.
+Four changes survived on valid provider rows. Private tests now exercise
+a missing member, nested arrays in an extra reason field, capacity
+failure while decoding detail and a stamped completion carrying a
+conflicting flavor. These check private failure and publication rules.
+
+[observed] The 18 rotating triples in oracle/verify-timing.json gave
+median Rust and K times of 1.181 and 1.429 ms for 11,648 argv inputs,
+with peak RSS of 5,079,040 and 5,111,808 bytes. The paired change
+interval spanned zero. For 1,680 claims the medians were 0.674 and
+2.883 ms with peak RSS 5,242,880 and 5,406,720 bytes. The K claims
+path includes JSON conversion and multiple scans. This is a regression
+at the observed boundary. These samples predate the iOS adapter.
