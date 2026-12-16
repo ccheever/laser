@@ -1,0 +1,27 @@
+from "types.lsrk" import FhCount
+
+pub fn work_empty() -> FhCount:
+	return FhCount(opens: 0,reads: 0,read_bytes: 0,lengths: 0,listings: 0,creates: 0,unlinks: 0)
+
+// One private table per observing thread. Let the caller pass a row
+// through fh_tally. Save it only on a recognized operation.
+pub fn work_start(edit rows: Arena[FhCount]) -> bool:
+	facets fuel
+	rows.clear()
+	for i in 0..<8:
+		if not rows.push(work_empty()):
+			rows.clear()
+			return false
+	return true
+
+pub fn work_put(edit rows: Arena[FhCount], kind: u32, row: FhCount) -> bool:
+	requires kind<8
+	if rows.len!=8: return false
+	rows[kind]=row
+	return true
+
+pub fn work_take(edit rows: Arena[FhCount], kind: u32) -> FhCount:
+	requires kind<8 and rows.len==8
+	let saved=rows.at(kind)
+	rows[kind]=work_empty()
+	return saved

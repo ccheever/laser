@@ -1,0 +1,84 @@
+file	line	class	was	became	result	seconds	source
+shared/pending_api.lsrk	4	1	and	or	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	1	>=	>	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	1	and	or	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	1	<=	<	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	1	<=	<	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	2	-	+	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	0xffffffff	0xfffffffe	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	1	2	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	5	6	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	2	3	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	8	7	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	5	6	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	8	9	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	0xffffffff	0x100000000	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	2	1	refused	2	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	5	4	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	1	0	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	4	3	5	4	refused	1	return st.len>=5 and st[1]<=as_u64((st.len-5)/8) and st[2]<=0xffffffff
+shared/pending_api.lsrk	8	1	not ah_pending_valid(st:)	false	refused	1	if not ah_pending_valid(st:): return 0xffffffffffffffff
+shared/pending_api.lsrk	8	1	not	(removed)	refused	1	if not ah_pending_valid(st:): return 0xffffffffffffffff
+shared/pending_api.lsrk	8	1	not ah_pending_valid(st:)	true	refused	1	if not ah_pending_valid(st:): return 0xffffffffffffffff
+shared/pending_api.lsrk	8	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_pending_valid(st:): return 0xffffffffffffffff
+shared/pending_api.lsrk	8	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if not ah_pending_valid(st:): return 0xffffffffffffffff
+shared/pending_api.lsrk	10	3	1	0	refused	1	s.count=as_u32(st[1])
+shared/pending_api.lsrk	10	3	1	2	refused	1	s.count=as_u32(st[1])
+shared/pending_api.lsrk	11	3	2	3	refused	1	s.used=as_u32(st[2])
+shared/pending_api.lsrk	11	3	2	1	refused	1	s.used=as_u32(st[2])
+shared/pending_api.lsrk	17	1	or	and	refused	1	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	1	!=	==	refused	1	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	1	not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len)	true	refused	3	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	1	not	(removed)	refused	1	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	1	not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len)	false	refused	1	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	3	1	0	refused	1	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	17	3	1	2	refused	1	if not ah_pending_valid(st:) or st[1]!=as_u64(admitted.len): return 0xffffffffffffffff
+shared/pending_api.lsrk	18	3	2	1	refused	1	let s=AhPendingFrames(count:admitted.len,used:as_u32(st[2]))
+shared/pending_api.lsrk	18	3	2	3	refused	1	let s=AhPendingFrames(count:admitted.len,used:as_u32(st[2]))
+shared/pending_api.lsrk	19	3	0	1	refused	1	var bytes: u64=0
+shared/pending_api.lsrk	20	1	<	<=	refused	0	for i in 0..<s.count:
+shared/pending_api.lsrk	21	1	admitted[i]==0	false	refused	1	if admitted[i]==0:
+shared/pending_api.lsrk	21	1	==	!=	refused	1	if admitted[i]==0:
+shared/pending_api.lsrk	21	1	admitted[i]==0	true	refused	1	if admitted[i]==0:
+shared/pending_api.lsrk	21	3	0	1	refused	1	if admitted[i]==0:
+shared/pending_api.lsrk	22	3	12	13	refused	1	bytes+=12
+shared/pending_api.lsrk	22	3	12	11	refused	1	bytes+=12
+shared/pending_api.lsrk	24	2	+	-	refused	2	let at=5+8*i
+shared/pending_api.lsrk	24	3	8	9	refused	1	let at=5+8*i
+shared/pending_api.lsrk	24	3	5	4	refused	1	let at=5+8*i
+shared/pending_api.lsrk	24	3	8	7	refused	1	let at=5+8*i
+shared/pending_api.lsrk	24	3	5	6	refused	1	let at=5+8*i
+shared/pending_api.lsrk	25	2	+	-	refused	1	let n=st[at+5]
+shared/pending_api.lsrk	25	3	5	6	refused	1	let n=st[at+5]
+shared/pending_api.lsrk	25	3	5	4	refused	1	let n=st[at+5]
+shared/pending_api.lsrk	26	1	not ah_pending_find(s:,start:st[at+4],n:)	false	refused	1	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	1	not ah_pending_find(s:,start:st[at+4],n:)	true	refused	1	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	1	not	(removed)	refused	2	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	2	+	-	refused	1	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	3	4	5	refused	1	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	3	0xffffffffffffffff	0x10000000000000000	refused	0	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	26	3	4	3	refused	1	if not ah_pending_find(s:,start:st[at+4],n:): return 0xffffffffffffffff
+shared/pending_api.lsrk	27	1	n!=0	true	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	27	1	!=	==	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	27	1	n!=0	false	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	27	2	+	-	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	27	3	4	5	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	27	3	4	3	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	27	3	0	1	refused	1	if n!=0: bytes+=4+n
+shared/pending_api.lsrk	28	1	bytes>0xffffffff	false	SURVIVED	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	28	1	>	>=	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	28	1	bytes>0xffffffff	true	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	28	3	0xffffffff	0x100000000	SURVIVED	2	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	28	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	28	3	0xffffffff	0xfffffffe	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	28	3	0xffffffffffffffff	0x10000000000000000	refused	0	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	1	bytes>0xffffffff	false	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	1	bytes>0xffffffff	true	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	1	>	>=	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	3	0xffffffffffffffff	0x10000000000000000	refused	0	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	3	0xffffffff	0xfffffffe	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff
+shared/pending_api.lsrk	29	3	0xffffffff	0x100000000	refused	1	if bytes>0xffffffff: return 0xffffffffffffffff

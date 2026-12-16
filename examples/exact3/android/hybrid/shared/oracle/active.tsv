@@ -1,0 +1,66 @@
+file	line	class	was	became	result	seconds	source
+shared/active.lsrk	11	3	0	1	refused	4	return AhLoanTable(count:0)
+shared/active.lsrk	15	1	<=	<	refused	2	requires s.count<=ids.len
+shared/active.lsrk	16	3	0	1	refused	3	var lo: u32=0
+shared/active.lsrk	18	1	<	<=	refused	2	while lo<hi:
+shared/active.lsrk	18	1	lo<hi	false	refused	2	while lo<hi:
+shared/active.lsrk	19	2	-	+	refused	4	let mid=lo+(hi-lo)/2
+shared/active.lsrk	19	2	+	-	refused	1	let mid=lo+(hi-lo)/2
+shared/active.lsrk	19	3	2	1	refused	55	let mid=lo+(hi-lo)/2
+shared/active.lsrk	19	3	2	3	SURVIVED	2	let mid=lo+(hi-lo)/2
+shared/active.lsrk	20	1	ids[mid]<id	true	refused	2	if ids[mid]<id: lo=mid+1
+shared/active.lsrk	20	1	<	<=	refused	2	if ids[mid]<id: lo=mid+1
+shared/active.lsrk	20	1	ids[mid]<id	false	refused	1	if ids[mid]<id: lo=mid+1
+shared/active.lsrk	20	2	+	-	refused	1	if ids[mid]<id: lo=mid+1
+shared/active.lsrk	20	3	1	0	refused	48	if ids[mid]<id: lo=mid+1
+shared/active.lsrk	20	3	1	2	refused	3	if ids[mid]<id: lo=mid+1
+shared/active.lsrk	22	1	and	or	refused	2	return AhLoanRank(rank:lo,found:lo<s.count and ids[lo]==id)
+shared/active.lsrk	22	1	==	!=	refused	3	return AhLoanRank(rank:lo,found:lo<s.count and ids[lo]==id)
+shared/active.lsrk	22	1	<	<=	refused	2	return AhLoanRank(rank:lo,found:lo<s.count and ids[lo]==id)
+shared/active.lsrk	25	1	==	!=	refused	2	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	25	1	count==0xffffffff	false	refused	2	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	25	1	count==0xffffffff	true	refused	2	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	25	3	0xffffffff	0x100000000	refused	0	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	25	3	0xffffffffffffffff	0x10000000000000000	refused	0	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	25	3	0xffffffffffffffff	0xfffffffffffffffe	refused	4	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	25	3	0xffffffff	0xfffffffe	refused	2	if count==0xffffffff: return 0xffffffffffffffff
+shared/active.lsrk	26	2	+	-	refused	2	return (as_u64(count)+1)<<32
+shared/active.lsrk	26	2	<<	>>	refused	2	return (as_u64(count)+1)<<32
+shared/active.lsrk	26	3	32	33	refused	2	return (as_u64(count)+1)<<32
+shared/active.lsrk	26	3	1	2	refused	2	return (as_u64(count)+1)<<32
+shared/active.lsrk	26	3	32	31	refused	2	return (as_u64(count)+1)<<32
+shared/active.lsrk	26	3	1	0	refused	3	return (as_u64(count)+1)<<32
+shared/active.lsrk	30	1	<=	<	refused	1	requires s.count<=ids.len
+shared/active.lsrk	32	1	insert	true	refused	3	if insert:
+shared/active.lsrk	32	1	insert	false	refused	2	if insert:
+shared/active.lsrk	33	1	r.found	true	refused	1	if r.found: return 0x100000001+as_u64(r.rank)
+shared/active.lsrk	33	1	r.found	false	refused	2	if r.found: return 0x100000001+as_u64(r.rank)
+shared/active.lsrk	33	2	+	-	refused	3	if r.found: return 0x100000001+as_u64(r.rank)
+shared/active.lsrk	33	3	0x100000001	0x100000000	refused	2	if r.found: return 0x100000001+as_u64(r.rank)
+shared/active.lsrk	33	3	0x100000001	0x100000002	refused	2	if r.found: return 0x100000001+as_u64(r.rank)
+shared/active.lsrk	34	1	s.count==ids.len	false	refused	2	if s.count==ids.len: return ah_slots_room(count:s.count)
+shared/active.lsrk	34	1	s.count==ids.len	true	refused	2	if s.count==ids.len: return ah_slots_room(count:s.count)
+shared/active.lsrk	34	1	==	!=	refused	1	if s.count==ids.len: return ah_slots_room(count:s.count)
+shared/active.lsrk	36	1	i>r.rank	false	refused	3	while i>r.rank:
+shared/active.lsrk	36	1	>	>=	refused	3	while i>r.rank:
+shared/active.lsrk	37	2	-	+	refused	2	ids[i]=ids[i-1]
+shared/active.lsrk	37	3	1	0	refused	2	ids[i]=ids[i-1]
+shared/active.lsrk	37	3	1	2	refused	2	ids[i]=ids[i-1]
+shared/active.lsrk	38	3	1	2	refused	2	i-=1
+shared/active.lsrk	38	3	1	0	refused	31	i-=1
+shared/active.lsrk	40	3	1	0	refused	2	s.count+=1
+shared/active.lsrk	40	3	1	2	refused	2	s.count+=1
+shared/active.lsrk	42	1	not r.found	true	refused	2	if not r.found: return 0
+shared/active.lsrk	42	1	not	(removed)	refused	2	if not r.found: return 0
+shared/active.lsrk	42	1	not r.found	false	refused	2	if not r.found: return 0
+shared/active.lsrk	42	3	0	1	refused	3	if not r.found: return 0
+shared/active.lsrk	43	1	<	<=	refused	0	for i in r.rank+1..<s.count: ids[i-1]=ids[i]
+shared/active.lsrk	43	2	+	-	refused	3	for i in r.rank+1..<s.count: ids[i-1]=ids[i]
+shared/active.lsrk	43	2	-	+	refused	2	for i in r.rank+1..<s.count: ids[i-1]=ids[i]
+shared/active.lsrk	43	3	1	2	refused	2	for i in r.rank+1..<s.count: ids[i-1]=ids[i]
+shared/active.lsrk	43	3	1	0	refused	3	for i in r.rank+1..<s.count: ids[i-1]=ids[i]
+shared/active.lsrk	44	3	1	0	refused	2	s.count-=1
+shared/active.lsrk	44	3	1	2	refused	2	s.count-=1
+shared/active.lsrk	45	2	+	-	refused	2	return as_u64(r.rank)+1
+shared/active.lsrk	45	3	1	0	refused	2	return as_u64(r.rank)+1
+shared/active.lsrk	45	3	1	2	refused	2	return as_u64(r.rank)+1

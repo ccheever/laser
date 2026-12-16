@@ -22,6 +22,10 @@ def case(op, *v):
         'retry': 'ticks rerun delta shown held changed armed reset empty now',
         'retire': 'level start now count order',
     }
+    if op == 'game':
+        values = [literal(x[1:]) if x.startswith('x') else x for x in v]
+        labels = 'game name count id columns looks resources expected raw change before value added changed'
+        return [f'return gc_history_game_trace({named_args(labels, values)})']
     if op in traces:
         labels = traces[op]
         args = named_args(labels, v)
@@ -67,7 +71,7 @@ def case(op, *v):
 
 
 def replay(vectors):
-    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk')]
+    tests = [Path(__file__).with_name(name).read_text() for name in ('private.lsrk', 'ownership.lsrk', 'interruptions.lsrk', 'limits.lsrk', 'loaded.lsrk', 'ranks.lsrk', 'retries.lsrk', 'snapshots.lsrk', 'games.lsrk')]
     for i, line in enumerate(vectors.splitlines()):
         tests.append(f'pub fn test_gc_history_{i}() -> bool:\n')
         tests.extend('\t' + s + '\n' for s in case(*line.split()))

@@ -7,10 +7,7 @@ use exact_op::*;
 use serde_json::to_string as encode;
 #[allow(dead_code)]
 mod reference {
-    include!(concat!(
-        env!("EXACT3_DIR"),
-        "/cli/op/oracle/vectors.rs"
-    ));
+    include!(concat!(env!("EXACT3_DIR"), "/cli/op/oracle/vectors.rs"));
     use exact_diag::{ids, Fix};
     fn harvest() {}
     fn finding(severity: Severity) -> Diagnostic {
@@ -116,5 +113,41 @@ fn main() {
         );
         count += 2;
     }
+    let mut rows = 0;
+    for i in 0..1_000_000u32 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let raw = seed.to_be_bytes();
+        let b = ffi::OpBinding {
+            lo: 0,
+            hi: 1,
+            tag: 2,
+            start: 1,
+            end: 9,
+            number: 0,
+        };
+        let mut data = [0; 9];
+        data[0] = b'f';
+        data[1..].copy_from_slice(&raw);
+        let mut buf = [0; 32];
+        let r = ffi::op_select(5, b"go", b"f", b"/a", &data, &[b], &mut buf).unwrap();
+        let os: &std::ffi::OsStr = std::os::unix::ffi::OsStrExt::from_bytes(&raw);
+        assert_eq!(r.error, 0, "input {i}: {raw:?}");
+        assert_eq!(
+            &buf[..r.size as usize],
+            std::path::Path::new("/a")
+                .join(os)
+                .as_os_str()
+                .as_encoded_bytes(),
+            "input {i}: {raw:?}"
+        );
+        let n = ffi::op_path(b"", &raw, true, &mut buf).unwrap();
+        assert_eq!(
+            &buf[..n as usize],
+            String::from_utf8_lossy(&raw).as_bytes(),
+            "input {i}: {raw:?}"
+        );
+        rows += 1;
+    }
+    println!("{rows} typed path selections and lossy displays matched");
     println!("{count} seeded envelope, text, request, integer and OS path results matched");
 }

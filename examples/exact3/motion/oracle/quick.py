@@ -1,6 +1,7 @@
 """Replay a kmutate copy against the committed answers without Rust."""
 import gzip
 import json
+from test_report import complete, TIMEOUT
 import os
 from pathlib import Path
 import struct
@@ -39,9 +40,9 @@ def run(name):
             subprocess.run([laser,"build",src,"--release","--lean","--target=wasm32","-o",wasm,"--json"],check=True)
             subprocess.run(["node",oracle/"wasm.mjs",wasm],check=True)
         else:
-            p=subprocess.run([laser,"test",src,"--json"],stdout=subprocess.PIPE,text=True)
+            p=subprocess.run([laser,"test",src,*TIMEOUT,"--json"],stdout=subprocess.PIPE,text=True)
             print(p.stdout)
-            result=json.loads(p.stdout)
+            result=complete(json.loads(p.stdout),src)
             if (p.returncode or not result["ok"] or result["passed"]!=n or
                     result["arms"]!=["native-o3","native-asan-ubsan","pilot"]):
                 sys.exit(1)

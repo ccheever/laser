@@ -1,0 +1,238 @@
+// Query modes distinguish free replacement names (including call heads),
+// written names, reads, resource idents, and the untyped argument probe.
+const CS_SU_FREE: u32=0
+const CS_SU_OCCURS: u32=1
+const CS_SU_READ: u32=2
+const CS_SU_IDENT: u32=3
+const CS_SU_LEAF: u32=4
+const CS_SU_ANY_IDENT: u32=5
+
+fn cs_su_mentions(root, name, mode: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  if root==CS_NONE: return false
+  var top=x.top
+  if top==w.len:
+    x.fault=CS_STACK_FULL
+    return false
+  w[top]=root
+  top+=1
+  while top>x.top:
+    top=top-1
+    let id=w[top]
+    let tag=r[id*4+1]
+    if mode==CS_SU_LEAF:
+      if tag==21 or tag==23: continue
+      if tag==4: return true
+      if tag==5:
+        let items=cs_su_field(id: id, i: 0, r:, c:)
+        if cs_walk_len(id: items, ranges: g)==0: return true
+    else:
+      if tag==7 or (tag==10 and mode<=CS_SU_READ):
+        let key=cs_su_field(id: id, i: 0, r:, c:)
+        if cs_su_eq(a: key, z: name, g:, b:): return true
+    var cur=cs_scoped_operands(id)
+    while true:
+      let item=cs_walk_next(edit cur:, reverse: false, rows: r, cells: c, ranges: g, edges: e)
+      if not item.present: break
+      if mode==CS_SU_FREE or mode==CS_SU_OCCURS or mode==CS_SU_IDENT:
+        let binds=item.binds
+        if cs_su_eq(a: item.single, z: name, g:, b:) or cs_su_has(list: binds.names, name:, g:, e:, b:):
+          if mode==CS_SU_OCCURS: return true
+          continue
+      if top==w.len:
+        x.fault=CS_STACK_FULL
+        return false
+      w[top]=item.value
+      top+=1
+  return false
+
+// Return the child block's cell slot together with the introducing
+// binder. The Match tuple stores its name just before its block.
+fn cs_su_block(id, i: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> CsWalkItem:
+  let tag=r[id*4+1]
+  let s=r[id*4+2]
+  if tag==7 and i<2: return cs_walk_cell(slot: s+1+i, cells: c)
+  if tag==8:
+    if i==1: return cs_walk_cell(slot: s+2, cells: c)
+    if i==0:
+      let pair=cs_su_field(id: id, i: 1, r:, c:)
+      var item=cs_walk_cell(slot: r[pair*4+2]+1, cells: c)
+      item.single=cs_su_field(id: pair, i: 0, r:, c:)
+      return item
+  if tag==9:
+    let arms=cs_su_field(id: id, i: 2, r:, c:)
+    if i<cs_walk_len(id: arms, ranges: g): return cs_walk_arm(arm: e[g[arms*2]+i], rows: r, cells: c)
+  if tag==10 and i==0: return cs_walk_cell(slot: s+2, cells: c)
+  return cs_walk_blank()
+
+fn cs_su_argument(id, i: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32]) -> u32:
+  let tag=r[id*4+1]
+  if tag<=1 and i==0: return cs_su_field(id: id, i: 1, r:, c:)
+  if tag==2 or tag==3 or tag==10:
+    var args=cs_su_field(id: id, i: 1, r:, c:)
+    if tag==3: args=cs_su_field(id: id, i: 2, r:, c:)
+    if i<cs_walk_len(id: args, ranges: g): return e[g[args*2]+i]
+  if tag>=7 and tag<=9:
+    if i==0: return cs_su_field(id: id, i: 0, r:, c:)
+    if i==1 and tag==9:
+      let outcome=cs_su_field(id: id, i: 1, r:, c:)
+      if outcome!=CS_NONE: return cs_su_field(id: outcome, i: 2, r:, c:)
+  return CS_NONE
+
+// Scan one statement or a suffix. The explicit stack keeps a sibling
+// cursor so a wide flat block does not cost one frame per statement.
+fn cs_stmt_occurs(body, start, stop, name, mode: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  var list=body
+  var at=start
+  var end=stop
+  var child: u32=0
+  var found=false
+  while true:
+    if at>=end:
+      if base==x.top: break
+      x.top=x.top-4
+      list=w[x.top]
+      at=w[x.top+1]
+      end=w[x.top+2]
+      child=w[x.top+3]
+      continue
+    let id=e[g[list*2]+at]
+    if child==0:
+      if r[id*4+1]<=1 and mode==CS_SU_OCCURS:
+        let key=cs_su_field(id: id, i: 0, r:, c:)
+        if cs_su_eq(a: key, z: name, g:, b:):
+          found=true
+          break
+      var i: u32=0
+      while true:
+        let arg=cs_su_argument(id:, i:, r:, c:, g:, e:)
+        if arg==CS_NONE: break
+        if cs_su_mentions(root: arg, name:, mode:, edit x:, r:, c:, g:, e:, b:, edit w:):
+          found=true
+          break
+        i+=1
+      if found: break
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    let binds=item.binds
+    if mode==CS_SU_OCCURS and (cs_su_eq(a: item.single, z: name, g:, b:) or cs_su_has(list: binds.names, name:, g:, e:, b:)):
+      found=true
+      break
+    if w.len-x.top<4:
+      x.fault=CS_STACK_FULL
+      break
+    w[x.top]=list
+    w[x.top+1]=at
+    w[x.top+2]=end
+    w[x.top+3]=child+1
+    x.top+=4
+    list=item.value
+    at=0
+    end=cs_walk_len(id: list, ranges: g)
+    child=0
+  x.top=base
+  return found
+
+// A String map uses tuple 197. An expression map uses tuple 184.
+// Search from the end so generated maps also have last-write semantics.
+fn cs_su_find(list, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8]) -> u32:
+  facets fuel
+  var i=cs_walk_len(id: list, ranges: g)
+  while i!=0:
+    i=i-1
+    let pair=e[g[list*2]+i]
+    let key=cs_su_field(id: pair, i: 0, r:, c:)
+    if cs_su_eq(a: key, z: name, g:, b:): return pair
+  return CS_NONE
+
+fn cs_su_authored(key, name: u32, g: Slice[u32], b: Slice[u8]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: key, ranges: g)
+  for i in 0..<n:
+    if b[g[key*2]+i]==64:
+      return cs_walk_len(id: name, ranges: g)==i and b.eq_at(g[key*2],b.tail(g[name*2]).take(i))
+  return false
+
+// The linked binder log carries (previous, original, spelling). The
+// lookup status is 0 for a miss, 1 for a spelling and 2 for a tree.
+fn cs_su_lookup(s: CsSubst, name, mode: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> CsResult:
+  facets fuel
+  let miss=CsResult(status: 0, value: name)
+  var link=s.binders
+  while link!=CS_NONE:
+    let key=w[link+1]
+    if cs_su_eq(a: key, z: name, g:, b:) or (mode==1 and cs_su_authored(key:, name:, g:, b:)):
+      if mode!=0: return miss
+      return CsResult(status: 1, value: w[link+2])
+    link=w[link]
+  var list=s.map
+  if mode==2: list=s.resources
+  let pair=cs_su_find(list:, name:, r:, c:, g:, e:, b:)
+  if pair==CS_NONE: return miss
+  let val=cs_su_field(id: pair, i: 1, r:, c:)
+  if r[pair*4]==197: return CsResult(status: 1, value: val)
+  if r[val*4+1]==7: return CsResult(status: 1, value: cs_su_field(id: val, i: 0, r:, c:))
+  return CsResult(status: 2, value: val)
+
+fn cs_su_free(s: CsSubst, name: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  var link=s.binders
+  while link!=CS_NONE:
+    let old=w[link+1]
+    let renamed=w[link+2]
+    if not cs_su_eq(a: old, z: renamed, g:, b:) and cs_su_eq(a: renamed, z: name, g:, b:): return true
+    link=w[link]
+  let list=s.map
+  let n=cs_walk_len(id: list, ranges: g)
+  for i in 0..<n:
+    let pair=e[g[list*2]+i]
+    let val=cs_su_field(id: pair, i: 1, r:, c:)
+    if r[pair*4]==197:
+      if cs_su_eq(a: val, z: name, g:, b:): return true
+    else:
+      if cs_su_mentions(root: val, name:, mode: CS_SU_FREE, edit x:, r:, c:, g:, e:, b:, edit w:): return true
+  return false
+
+// kind 0 expression, 1 statement suffix, 2 argument list.
+// A nonzero letter requests unconditional alpha conversion.
+fn cs_su_enter(edit s: CsSubst, key, kind, scope, start, peers, letter: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  var name=key
+  if letter!=0:
+    x.fresh+=1
+    let serial=x.fresh
+    name=cs_su_fresh(name: key, tag: letter, serial:, edit x:, edit g:, edit h:, edit b:)
+  else:
+    if cs_su_free(s:, name: key, edit x:, r:, c:, g:, e:, b:, edit w:):
+      let saved=x
+      var k: u32=0
+      while x.fault==0:
+        x=saved
+        k+=1
+        name=cs_su_fresh(name: key, tag: 0, serial: k, edit x:, edit g:, edit h:, edit b:)
+        if name==CS_NONE: return name
+        if cs_su_free(s:, name:, edit x:, r:, c:, g:, e:, b:, edit w:) or cs_su_has(list: peers, name:, g:, e:, b:): continue
+        if kind==0 and cs_su_mentions(root: scope, name:, mode: CS_SU_OCCURS, edit x:, r:, c:, g:, e:, b:, edit w:): continue
+        if kind==1 and cs_stmt_occurs(body: scope, start:, stop: cs_walk_len(id: scope, ranges: g), name:, mode: CS_SU_OCCURS, edit x:, r:, c:, g:, e:, b:, edit w:): continue
+        if kind==2:
+          var used=false
+          let n=cs_walk_len(id: scope, ranges: g)
+          for j in 0..<n:
+            if cs_su_mentions(root: e[g[scope*2]+j], name:, mode: CS_SU_OCCURS, edit x:, r:, c:, g:, e:, b:, edit w:): used=true
+          if used: continue
+        break
+  if name==CS_NONE or w.len-x.top<3 or x.fault!=0: return CS_NONE
+  w[x.top]=s.binders
+  w[x.top+1]=key
+  w[x.top+2]=name
+  s.binders=x.top
+  x.top+=3
+  return name
+
+fn cs_su_env(map: u32, calls: bool) -> CsSubst:
+  return CsSubst(map:, free: CS_NONE, binders: CS_NONE, calls:, value_only: CS_NONE, records: CS_NONE, callee: CS_NONE, resources: CS_NONE)

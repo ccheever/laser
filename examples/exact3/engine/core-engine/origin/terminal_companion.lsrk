@@ -190,11 +190,16 @@ pub fn ce_origin_nodes(keys:Slice[u32], edit order:Slice[u64]) -> u64:
 	if order.len<keys.len: return 4294967296
 	for i in 0..<keys.len:
 		order[i]=(as_u64(keys[i])<<32)|as_u64(i)
-	var i=keys.len/2
+	return ce_origin_order(edit order:,size:keys.len)
+
+pub fn ce_origin_order(edit order:Slice[u64],size:u32) -> u64:
+	facets fuel
+	requires size<=order.len
+	var i=size/2
 	while i>0:
 		i-=1
-		ce_origin_sift(edit order:,start:i,end:keys.len)
-	var end=keys.len
+		ce_origin_sift(edit order:,start:i,end:size)
+	var end=size
 	while end>1:
 		end-=1
 		let last=order[end]
@@ -202,8 +207,31 @@ pub fn ce_origin_nodes(keys:Slice[u32], edit order:Slice[u64]) -> u64:
 		order[0]=last
 		ce_origin_sift(edit order:,start:0,end:)
 	var count:u32=0
-	for j in 0..<keys.len:
-		if j+1<keys.len and (order[j]>>32)==(order[j+1]>>32): continue
+	for j in 0..<size:
+		if j+1<size and (order[j]>>32)==(order[j+1]>>32): continue
 		order[count]=order[j]
 		count+=1
 	return as_u64(count)
+
+// A window command has a name and at most one literal argument. Copy
+// both together so a short buffer never exposes a partial command.
+fn ce_origin_literal(name,arg:Slice[u8], edit dst:Slice[u8]) -> u32:
+	if name.len>dst.len or arg.len>dst.len-name.len: return 0
+	for i in 0..<name.len:
+		dst[i]=name[i]
+	for i in 0..<arg.len:
+		dst[name.len+i]=arg[i]
+	return (arg.len<<8)|name.len
+
+@export_abi
+pub fn ce_origin_command(code:u32, edit dst:Slice[u8]) -> u32:
+	if code==1: return ce_origin_literal(name:b"setScheme",arg:b"light",edit dst:)
+	if code==2: return ce_origin_literal(name:b"setScheme",arg:b"dark",edit dst:)
+	if code==3: return ce_origin_literal(name:b"setScheme",arg:b"system",edit dst:)
+	if code==4 or code==6: return ce_origin_literal(name:b"focus",arg:b"",edit dst:)
+	if code==5: return ce_origin_literal(name:b"blur",arg:b"",edit dst:)
+	if code==7: return ce_origin_literal(name:b"hideWindow",arg:b"",edit dst:)
+	if code==8: return ce_origin_literal(name:b"setWindowOpacity",arg:b"",edit dst:)
+	if code==9: return ce_origin_literal(name:b"exitFullscreen",arg:b"",edit dst:)
+	if code==10: return ce_origin_literal(name:b"openURL",arg:b"",edit dst:)
+	return 0

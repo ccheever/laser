@@ -45,3 +45,9 @@ if evidence.exists():
         print('terminal replacement',len(terminal),'rounds',terminal[0])
         ratio(terminal,'k_ns','shipping_ns')
         ratio(terminal,'k_ns','direct_ns')
+    directory=json.loads(evidence.read_text())['differential'].get('directory',[])
+    for width in sorted({r['tickets'] for r in directory}):
+        rows=[r for r in directory if r['tickets']==width]
+        print('live queries',len(rows),'rounds',rows[0])
+        ratio(rows,'k_ns','shipping_ns')
+        ratio(rows,'k_ns','paired_ns')

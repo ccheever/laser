@@ -10,3 +10,6 @@ terminal_companion.lsrk
 ../engine/queue.lsrk
 inspection.lsrk
 access.lsrk
+mounted.lsrk
+catalog.lsrk
+staging.lsrk

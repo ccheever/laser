@@ -20,14 +20,17 @@ def publication(src,replace):
         };
 '''+src[b:]
     src=src.replace('let edit = if development {','let edit = if mode==1 {')
-    src=section(src,'    let index = files','    if index == files.len()', '''
-    let mut data=Vec::new();
-    let ends:Vec<_>=files.iter().map(|p|{
-        data.extend_from_slice(p.as_os_str().as_encoded_bytes());
-        u32::try_from(data.len()).unwrap()
-    }).collect();
-    let index=usize::try_from(k::ce_inspect_intern(&data,&ends,path.as_os_str().as_encoded_bytes()).unwrap()).unwrap();
+    src=src.replace('files: Vec<PathBuf>', 'files: InspectPaths').replace('files: &mut Vec<PathBuf>', 'files: &mut InspectPaths')
+    src=src.replace('files: Vec::new()', 'files: InspectPaths::default()').replace('let mut files = Vec::new()', 'let mut files = InspectPaths::default()')
+    src=section(src,'    let index = files','    Source {','    let index=files.put(path);\n')
+    src=src.replace('std::fs::read_to_string(dev.directory.join(file))','std::fs::read(dev.directory.join(file))').replace('ce_source_place(text.as_bytes(),','ce_source_place(&text,')
+    src=section(src,'        Err(format!(\n            "{file}: the source differs', '    }\n\n    /// Read and reset', '''
+        let mut bytes=vec![0;file.len()+80];
+        let n=k::ce_inspect_revision_error(file.as_bytes(),&mut bytes).unwrap();
+        bytes.truncate(n.try_into().unwrap());
+        Err(String::from_utf8(bytes).unwrap())
 ''')
+    src+='\n'+part('paths')
     src=src.replace('p.strip_prefix(&dev.directory)\n                    .unwrap_or(p)','inspect_relative(&dev.directory,p)')
     src=src.replace('file\n            .strip_prefix(&dev.directory)\n            .unwrap_or(file)','inspect_relative(&dev.directory,file)')
     return src+'\n'+part('maps')

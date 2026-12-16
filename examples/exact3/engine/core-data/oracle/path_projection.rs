@@ -35,3 +35,29 @@ fn cd_path_projection() {
     let questions = BTreeMap::from([(0usize, change.question())]);
     assert!(landing(&data, b.plan(), 0, &questions, None).is_some());
 }
+
+#[test]
+fn cd_path_page_storage() {
+    let mut cache=Cache::new(exact_plan::builder::PlanBuilder::default().plan(),0);
+    for i in [9,1,3] {
+        cache.views.insert(i,View {
+            flat:PageProjection{resource:0,field:i,item:exact_plan::TypesId(0),pc:0},
+            maximum:None,value:OnceCell::new(),previous:RefCell::new(None),
+            #[cfg(debug_assertions)]
+            reads:Default::default(),
+        });
+    }
+    assert_eq!(cache.views.get(&1).map(|v|v.flat.field),Some(1));
+    assert!(cache.views.get(&2).is_none());
+    assert!(cache.views.get(&usize::MAX).is_none());
+    cache.commit_reads([(9,Value::Number(4.))].into());
+    cache.invalidate(false);
+    assert_eq!(*cache.views[&9].previous.borrow(),Some(Value::Number(4.)));
+    cache.invalidate(true);
+    assert!(cache.views[&9].previous.borrow().is_none());
+    let pages=super::Pages{ordinal:0,max:10,cursor_ty:exact_plan::TypesId(0),
+        query:vec![],next:vec![],state:Default::default(),chunks:vec![Value::NONE],
+        aggregate:Default::default(),previous:Default::default(),projection:cache};
+    assert_eq!(pages.count(&super::Delta::Keep),1);
+    assert_eq!(pages.count(&super::Delta::Clear),0);
+}

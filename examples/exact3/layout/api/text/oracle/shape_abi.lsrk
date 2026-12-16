@@ -51,13 +51,13 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 	if op==3:
 		let shaper=LaDeterministicShaper(em: f32_from_bits(v[1]))
 		let m=la_deterministic_shaper_shaper_metrics(shaper:, font: la_font_id(v[2]))
-		dst[0]=f32_to_bits(m.ascent)
-		dst[1]=f32_to_bits(m.descent)
+		dst[0]=la_text_product(em: v[1], value: m.ascent)
+		dst[1]=la_text_product(em: v[1], value: m.descent)
 		dst[2]=f32_to_bits(m.line_gap)
-		dst[3]=f32_to_bits(m.x_height)
+		dst[3]=la_text_product(em: v[1], value: m.x_height)
 		dst[4]=f32_to_bits(m.alphabetic_baseline)
-		dst[5]=f32_to_bits(m.ideographic_baseline)
-		dst[6]=f32_to_bits(m.hanging_baseline)
+		dst[5]=la_text_product(em: v[1], value: m.ideographic_baseline)
+		dst[6]=la_text_product(em: v[1], value: m.hanging_baseline)
 		let cap=la_deterministic_shaper_shaper_capabilities()
 		dst[7]=la_text_bit(cap.range_in_context)
 		dst[8]=la_text_bit(cap.unsafe_to_break)
@@ -76,7 +76,7 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[1]=r.target.start
 		dst[2]=r.target.end
 		dst[3]=r.font.index
-		dst[4]=r.font.size_bits
+		dst[4]=la_font_instance_at_size_bits(font: r.font, bits: v[2]).size_bits
 		return 5
 	if op==10:
 		let h=la_text_extend(hash: la_text_wide(lo: v[1], hi: v[2]), scalar: v[3])
@@ -150,7 +150,7 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[0]=run.font.index
 		dst[1]=run.font.size_bits
 		dst[2]=run.glyphs.count
-		return 3+run.glyphs.count*5
+		return la_text_shape_count(edit dst:, n: run.glyphs.count, em: v[13])
 	if op==9 or op==17:
 		let x=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: v[25]), hash: la_text_wide(lo: v[26], hi: v[27]))
 		let y=LaShapeParagraph(id: 1, text: LaSpan(start: v[25], count: text.len-v[25]), hash: la_text_wide(lo: v[28], hi: v[29]))
@@ -211,7 +211,7 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 		return k.lo
 	if op==7:
 		let f=LaFontInstance(index: as_u32(a), size_bits: as_u32(b))
-		return as_u64(f32_to_bits(la_font_instance_size(f)))
+		return as_u64(f.size_bits)
 	if op==8:
 		let f=la_font_instance_default()
 		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
@@ -294,3 +294,18 @@ pub fn la_text_pair(op: u32, v: Slice[u32], left, right: Slice[u8], x, y: u64, s
 		cmp=la_shape_input_ord_cmp(a:, b:, store: left)
 	if cmp!=0: return cmp
 	return base_compare(a: left, b: right)
+
+// K canonicalizes NaNs on f32 conversion. Rust copies the original
+// bits for glyph advances and quiets signaling NaNs on multiplication.
+fn la_text_nan(bits: u32) -> bool:
+	return (bits&0x7fffffff)>0x7f800000
+
+fn la_text_product(em: u32, value: f32) -> u32:
+	if la_text_nan(em): return em|0x00400000
+	return f32_to_bits(value)
+
+fn la_text_shape_count(edit dst: Slice[u32], n, em: u32) -> u32:
+	facets fuel
+	if la_text_nan(em):
+		for i in 0..<n: dst[4+i*5]=em
+	return 3+n*5

@@ -1,0 +1,24 @@
+from "types.lsrk" import FhNumbered, FhLegacy
+
+from "numbered.lsrk" import numbered_find, numbered_insert, numbered_remove, numbered_resize
+@export_abi
+pub fn test_fh_numbered_owner() -> bool:
+	facets fuel
+	var rows: Arena[FhNumbered]=arena_new(0)
+	if numbered_remove(edit rows:,number: 0): return false
+	if not numbered_insert(edit rows:,row: FhNumbered(number: 4294967295,handle: 7,length: 2)) or not numbered_insert(edit rows:,row: FhNumbered(number: 0,handle: 7,length: 2)): return false
+	if not numbered_insert(edit rows:,row: FhNumbered(number: 4,handle: 7,length: 2)) or numbered_insert(edit rows:,row: FhNumbered(number: 4,handle: 7,length: 2)): return false
+	if numbered_find(rows:,number: 0)!=0 or numbered_find(rows:,number: 4)!=1 or numbered_find(rows:,number: 4294967295)!=2: return false
+	if not numbered_remove(edit rows:,number: 4) or rows.len!=2 or numbered_find(rows:,number: 4294967295)!=1: return false
+	var v=FhLegacy(dir: 0,parent_syncs: 0,new_writer: 0,numbers: 0,held: 4,io: 0,fault: 0)
+	if numbered_resize(edit rows:,edit volume: v,number: 4,length: 9): return false
+	if not numbered_resize(edit rows:,edit volume: v,number: 0,length: 4294967296) or v.held!=4294967298: return false
+	let z=rows.at(0)
+	if z.handle!=7 or z.length!=4294967296: return false
+	return numbered_remove(edit rows:,number: 4294967295) and numbered_remove(edit rows:,number: 0) and rows.len==0
+
+@export_abi
+pub fn test_fh_numbered_capacity() -> bool:
+	facets fuel
+	var rows: Arena[FhNumbered]=arena_new(1)
+	return not numbered_insert(edit rows:,row: FhNumbered(number: 8,handle: 7,length: 2)) and rows.len==0

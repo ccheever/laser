@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "inventory": {
     "files": 120,
     "lines": 48021,
@@ -98,7 +98,7 @@
       "exit": 0
     },
     {
-      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-0960309fa3e8d10c.rlib",
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_bridge $S/bridge.rs -L native=$S -l static=gv -l static=gvslots -o $S/libgv_bridge-a8eb80eaaf154880.rlib",
       "exit": 0
     },
     {
@@ -178,55 +178,55 @@
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_buffer_usage $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_clamp_anisotropy $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_convert $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_grant $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_names $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_refusal $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_profile_select $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_supported_capabilities $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_texture_usage $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=gv_timing_step $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=slots_find $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=slots_set $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/a3b66796433135a4/out/gv_core-a3b66796433135a4 --test-threads=1",
+      "command": "GV_BYPASS=slots_word $S/overlay-target/debug/build/exact-gpu-vulkan/1e99569eb9eb5692/out/gv_core-1e99569eb9eb5692 --test-threads=1",
       "exit": 0
     },
     {

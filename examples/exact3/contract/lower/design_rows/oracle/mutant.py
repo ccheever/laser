@@ -11,6 +11,10 @@ with tempfile.TemporaryDirectory(dir=work) as path:
     tests+='\n'+(here/'calls.lsrk').read_text()
     tests+='\n'+(here/'services.lsrk').read_text()
     tests+='\n'+(here/'providers.lsrk').read_text()
+    tests+='\n'+(here/'typing.lsrk').read_text()
+    tests+='\n'+(here/'loan.lsrk').read_text()
+    tests+='\n'+(here/'authored.lsrk').read_text()
+    tests+='\n'+(here/'answers.lsrk').read_text()
     # The complete graph is checked separately. Trim unreachable declarations
     # to avoid compiling unrelated providers on every single mutation.
     chunks=re.split(r'(?=^(?:@export_abi\n)?(?:pub )?(?:fn |const |record |sum ))', (k+tests).replace('@export_abi\n',''),flags=re.M)
@@ -24,6 +28,18 @@ with tempfile.TemporaryDirectory(dir=work) as path:
         if not name.startswith('test_cl_design_rows_'):continue
         if group=='query':
             if any(s in b for s in ('cl_rows_refold(', 'cl_rows_judge(', 'cl_rows_service(', 'cl_rows_reach(', 'cl_rows_left_reaches(', 'cl_rows_reached(', 'cl_rows_before(', 'cl_rows_request(', 'cl_rows_check(', 'cl_rows_first_failing(', 'cl_rows_review(')):roots.append(name)
+            continue
+        if group=='answers':
+            if any(s in b for s in ('cl_rows_messages(', 'cl_rows_declared(', 'cl_rows_measure(', 'cl_rows_style(')):roots.append(name)
+            continue
+        if group=='authored':
+            if any(s in b for s in ('cl_rows_document(',)):roots.append(name)
+            continue
+        if group=='loan':
+            if any(s in b for s in ('cl_rows_lend(',)):roots.append(name)
+            continue
+        if group=='typing':
+            if any(s in b for s in ('cl_rows_types(', 'cl_rows_lexical(')):roots.append(name)
             continue
         if group=='providers':
             if any(s in b for s in ('cl_rows_class(', 'cl_rows_theme(')):roots.append(name)

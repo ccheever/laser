@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/native/pictures/src/lib.rs,6,src,untouched,0,,Interface mapped
+game/native/pictures/tests/both.rs,216,test,untouched,0,,Interface mapped
+game/native/pictures/tests/window_loss.rs,439,test,untouched,0,,Interface mapped
+game/native/pictures/tests/window_loss/schedules.rs,575,test,untouched,0,,Interface mapped

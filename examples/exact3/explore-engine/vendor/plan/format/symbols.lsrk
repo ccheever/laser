@@ -1,0 +1,16 @@
+// The host supplies stdout after nm exits successfully. Check the
+// whole stream even if both mangled fragments occur in the first line.
+@export_abi
+pub fn plan_has_collection_code(symbols: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if not plan_utf8(data: symbols, offset: 0, len: symbols.len): return 3
+	var codec=false
+	var selected=false
+	for i in 0..<symbols.len:
+		if symbols[i]==101:
+			if symbols.len-i>=20 and symbols.eq_at(i,b"exact_plan9generated"): codec=true
+			if symbols.len-i>=22 and symbols.eq_at(i,b"exact_plan10collection"): selected=true
+			if codec and selected: return 1
+	if not codec: return 2
+	return 0
