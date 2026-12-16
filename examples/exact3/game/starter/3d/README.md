@@ -24,4 +24,6 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 434 lines of Rust, Python and JavaScript, including 189 Rust lines. The adapter has 166 additional lines including its installation scripts. The committed vectors occupy 911 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 567 lines of Rust, Python and JavaScript, including 257 Rust lines. The adapter has 176 additional lines including its installation scripts. The committed vectors and contract probes occupy 918 lines. All of these counts exclude generated bindings. None count as ported code.
+
+CtTurn embeds the rover fields in fields.lsrk. The World adapter loans those fields to ct_turn. K merges input, advances mood and publishes the updated rover. The launcher gets its constant title from K at build time.

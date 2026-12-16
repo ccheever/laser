@@ -221,3 +221,43 @@ instances.lsrk	200	1	i==51	true	refused	2	if i==51:
 instances.lsrk	200	1	==	!=	refused	2	if i==51:
 instances.lsrk	220	1	i==55	false	refused	3	if i==55:
 instances.lsrk	225	1	i==56	true	refused	2	if i==56:
+turn.lsrk	7	1	and	or	refused	2	requires stride<=255 and state.mood<4
+turn.lsrk	7	1	<	<=	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	1	<=	<	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	3	4	5	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	3	255	254	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	3	4	3	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	8	3	0	1	refused	1	var op:u32=0
+turn.lsrk	9	1	!=	==	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	1	(pressed&16)!=0	false	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	1	(pressed&16)!=0	true	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	2	&	|	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	3	16	17	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	3	16	15	refused	1	if (pressed&16)!=0:
+turn.lsrk	11	3	4	3	refused	1	op=4
+turn.lsrk	12	1	not present	false	refused	1	if not present: return op
+turn.lsrk	12	1	not	(removed)	refused	1	if not present: return op
+turn.lsrk	12	1	not present	true	refused	1	if not present: return op
+turn.lsrk	13	3	4	3	refused	1	var row:FixedArray[i32,4]=fixed_new()
+turn.lsrk	13	3	4	5	SURVIVED	2	var row:FixedArray[i32,4]=fixed_new()
+turn.lsrk	14	3	0	1	refused	1	row[0]=state.rover.x
+turn.lsrk	15	3	1	2	refused	1	row[1]=state.rover.z
+turn.lsrk	16	3	2	3	refused	1	row[2]=state.rover.target_x
+turn.lsrk	16	3	2	1	refused	1	row[2]=state.rover.target_x
+turn.lsrk	17	3	3	4	refused	1	row[3]=state.rover.target_z
+turn.lsrk	17	3	3	2	refused	1	row[3]=state.rover.target_z
+turn.lsrk	18	2	|	&	refused	1	let motion=ct_tick(edit rover:row.as_mut_slice(),keys:held|pressed,stride:)
+turn.lsrk	19	1	motion!=0	true	SURVIVED	1	if motion!=0:
+turn.lsrk	19	1	!=	==	refused	1	if motion!=0:
+turn.lsrk	19	1	motion!=0	false	refused	1	if motion!=0:
+turn.lsrk	20	3	3	2	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	20	3	0	1	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	20	3	3	4	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	20	3	1	2	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	21	1	motion>=2	false	refused	1	if motion>=2:
+turn.lsrk	21	1	motion>=2	true	refused	2	if motion>=2:
+turn.lsrk	21	1	>=	>	refused	1	if motion>=2:
+turn.lsrk	21	3	2	1	refused	1	if motion>=2:
+turn.lsrk	23	3	1	2	refused	1	state.z=ct_coordinate(row[1])
+turn.lsrk	23	3	1	0	refused	1	state.z=ct_coordinate(row[1])
+turn.lsrk	24	2	+	-	refused	1	return op+motion

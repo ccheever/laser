@@ -27,4 +27,6 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | view.lsrk | 40 | 40 | 0 |
 | launch.lsrk | 22 | 22 | 0 |
 | instances.lsrk | 40 | 38 | 2 |
-The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+turn.lsrk had 38 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+The integrated run passed all 9 scenarios. Bypassing ct_turn failed 4. A separate generated comparison used 512 turns and 8,192 floating point cases including both zeros, both infinities, a subnormal and NaNs. Compare by bits except for NaN payloads, which are compared by class. The sweep checks invalid entry contracts separately from the 59 passing K and wasm tests. ABI observations detect an entirely missing entry during the observed run, without proving that every return value is used.
