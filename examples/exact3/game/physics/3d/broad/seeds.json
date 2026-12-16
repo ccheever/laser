@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "9f89a494f75c4b707ff5b0d56f913091e606e8a192144f5f0ca8d4552daac2a2",
+    "replay": "9c80512d3b6b2fe953a88d7bca0cfe2c4d70971f4a9d2e901d49d42272e7b07f",
     "files": {
-      "broad/oracle/replay.lsrk": "ce715104929d01de740ecd06882c900b65e3f3260f097fea8651e5f66108bc58",
-      "broad/oracle/mutations.tsv": "72ae87b459dad94cd6198326ad26103a28a3c6a2851ba92afcff36c7b41acd2a",
-      "broad/oracle/vectors.txt": "24acd46f8fa0ac6446057f7a029435c38705640ad9d2594cb31f813505aae542",
-      "oracle/group.mjs": "9acbaa40eb0a72c7359208751c75eb903ea1e9e8c4a030e06113faea71b55d6f"
+      "broad/oracle/replay.lsrk": "5abe9cde1f8061afb13087b110c3f5bad41eedf6185161898ac80edc44603183",
+      "broad/oracle/mutations.tsv": "c532e24d93467659a3ba1fd9087f8d1917c483b7f727b19806210469b8cace44",
+      "broad/oracle/vectors.txt": "509a64404de944371d2c7e7a048943c72c1040028689b7b02a7aa75c4e622c3e",
+      "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "122fba485dd40b86b66427be2baa8582a7ec43da6e2421ec6235ece6422ca3d3",
+  "production": "7f6b2e40344118a460031e2c605ac21f21d7a797a218fd4c1fb522490c3044b7",
   "rejected": [
     "grow",
     "stale",
@@ -72,6 +72,15 @@
     "proxy_material",
     "proxy_restitution",
     "proxy_no_collider",
-    "proxy_negative"
+    "proxy_negative",
+    "slot_length",
+    "slot_output",
+    "slot_hole",
+    "slot_tag",
+    "slot_index",
+    "slot_trim",
+    "slot_origin",
+    "slot_start",
+    "slot_count"
   ]
 }

@@ -158,9 +158,44 @@ fn p3_tb_predict(d: Slice[u8]) -> u32:
 	if d.len!=4*(at+22+count): return 210
 	return 0
 
+fn p3_tb_slots(d: Slice[u8]) -> u32:
+	facets fuel
+	let count=p3_tb_read(d:, i: 1)
+	let limit=p3_tb_read(d:, i: 2)
+	if count>9: return 221
+	var loan: FixedArray[P3DerivedSlot, 9]=fixed_new()
+	var ids: FixedArray[u32, 10]=fixed_new()
+	let mask=P3Filter(present: false, on: 32, touches: 16)
+	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
+	var proxy=p3_tb_proxy(root: 1, f: mask, area:)
+	ids[0]=77
+	if p3_slot_scan(loan: loan.as_slice(), count: 10, limit:, edit ids: ids.as_mut_slice()).status!=1: return 222
+	if p3_slot_scan(loan: loan.as_slice(), count: 1, limit:, edit ids: ids.as_mut_slice().take_mut(0)).status!=1: return 223
+	loan[0]=P3DerivedSlot(occupied: 2, proxy:)
+	if p3_slot_scan(loan: loan.as_slice(), count: 1, limit:, edit ids: ids.as_mut_slice()).status!=1: return 224
+	loan[0]=P3DerivedSlot(occupied: 1, proxy:)
+	if p3_slot_scan(loan: loan.as_slice(), count: 1, limit:, edit ids: ids.as_mut_slice()).status!=1: return 225
+	proxy.key=0
+	proxy.present=2
+	loan[0]=P3DerivedSlot(occupied: 1, proxy:)
+	if p3_slot_scan(loan: loan.as_slice(), count: 1, limit:, edit ids: ids.as_mut_slice()).status!=1: return 226
+	if ids[0]!=77: return 227
+	proxy.present=0
+	for i in 0..<count:
+		proxy.key=as_u64(0xffffffff-i)*4294967296+as_u64(i)
+		proxy.root=proxy.key
+		loan[i]=P3DerivedSlot(occupied: p3_tb_read(d:, i: 3+i), proxy:)
+	let result=p3_slot_scan(loan: loan.as_slice(), count:, limit:, edit ids: ids.as_mut_slice().take_mut(count))
+	if result.status!=0 or result.count!=p3_tb_read(d:, i: 3+count): return 228
+	if result.extent!=p3_tb_read(d:, i: 4+count): return 229
+	for j in 0..<result.count:
+		if ids[j]!=p3_tb_read(d:, i: 5+count+j): return 230
+	return 0
+
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==12: return p3_tb_slots(d)
 	if p3_tb_read(d:, i: 0)==11:
 		var status=p3_proxy_material(friction: p3_bt_f(d:, i: 1), restitution: p3_bt_f(d:, i: 2))
 		if status==0 and p3_tb_read(d:, i: 5)!=0:

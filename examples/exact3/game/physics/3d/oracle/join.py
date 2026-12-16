@@ -22,6 +22,7 @@ def paths(group):
     result=[]
     if group=="broad":
         result.append(Path("shared/proxy.lsrk"))
+        result.append(Path("shared/slots.lsrk"))
     if group in ("bodies","solver"):
         result.append(Path("shared/body.lsrk"))
     if group=="solver":
@@ -48,6 +49,7 @@ def library(extra="",groups=("rotation",)):
     def source(p):
         code=p.read_text()
         if p.parent==Path("shared"):
+            code=code.replace('from "proxy.lsrk" import P3ProxyRow, p3_proxy_create\n', "")
             code=code.replace('from "body.lsrk" import P3BodyRow, p3_body_edit\n', "")
             code=re.sub(r'(?m)^from "geometry.lsrk" import P3GeometryRow\n', "", code)
             code=re.sub(r"(?m)^pub (?=fn [^\n]+Arena\[)", "", code)

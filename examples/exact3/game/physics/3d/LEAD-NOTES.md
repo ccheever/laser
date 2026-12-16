@@ -479,3 +479,11 @@ Keep the previous publication when staged growth or a limit check fails.
 In `src/step.rs` (1,063), retain the arena for the attempt. Enumerate
 root bodies even when they have no collider. A successful refresh
 can reuse a removed index with a different generation.
+
+### broad snapshot adoption
+
+The `Derived::ids` enumeration and the required extent after a limit
+change in `src/broadphase.rs` now call `p3_slot_scan` in
+`broad/slots.lsrk`. Pass the input slots, live prefix length and
+new exclusive limit. Borrow a destination at least as long as that
+prefix. K rejects malformed slot identities before writing ids.

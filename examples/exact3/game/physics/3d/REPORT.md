@@ -617,3 +617,14 @@ test stayed ignored. Rows passed 513 vectors and recorded 53 fault
 checks with the earlier Wasm reader. Its seed key predates the view
 refresh in `492af4b7ed` and requires a rerun. The Rows unit failure
 above is preserved with both outputs in `rows/integration.json`.
+
+## Derived.slots adoption
+
+The broad projection passed 460 vectors on native, Wasm and three
+arms. All 70 targeted edits were rejected. Replacing the new
+`slots` result changed 35
+cases. Both targets approved 3,153 sites and retained
+1,246 in this group. The joined build approved
+4,296 sites and retained 1,732 per target.
+Rust still holds the enclosing transaction between calls. No additional
+file was marked complete.

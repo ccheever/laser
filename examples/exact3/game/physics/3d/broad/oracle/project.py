@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("held","candidate","cold_bound","material","rolling")
+extra=("slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -83,6 +83,14 @@ def install(src,skip=False):
         for name,reply in [("held","false"),("candidate","None"),("cold_bound","p.bound")]:
             at=s.index("{",s.index("pub fn "+name+"("))+1
             s=s[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+reply+';}'+s[at:]
+    slots=(adapter/"slots.rs").read_text()
+    if skip:
+        at=slots.index("{")+1
+        slots=slots[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("slots"){return (vec![],0);}' +slots[at:]
+    a=s.index("    pub fn ids(")
+    s=s[:a]+slots+s[s.index("    pub fn children(",a):]
+    a=s.index("            let required = self",s.index("        if self.slots.len() > l.max_entity_slots"))
+    s=s[:a]+"            let required = self.slot_snapshot(l.max_entity_slots).1;\n"+s[s.index('            capacity("max_entity_slots"',a):]
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

@@ -173,6 +173,30 @@
       "exit": 1
     },
     {
+      "command": "$LASER test check_slots.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_slots.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_slots.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_slots.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs slots",
+      "exit": 0
+    },
+    {
       "command": "$LASER test check_solver_bodies.lsrk --native-timeout-ms 3600000 --json",
       "exit": 0
     },
@@ -207,6 +231,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -214,6 +239,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 3,
@@ -245,6 +271,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -252,6 +279,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 3,
@@ -283,6 +311,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -290,6 +319,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 3,
@@ -322,6 +352,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -329,6 +360,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 3,
@@ -365,6 +397,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -372,6 +405,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 3,
@@ -403,6 +437,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -410,6 +445,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 4,
@@ -439,6 +475,46 @@
         "hits"
       ]
     },
+    "slots": {
+      "files": {
+        "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+        "shared/check_body.lsrk": "104a4dbe18c14f5eb38774549b97514d3f7cb2673af3ff17a59d3da6e02cf027",
+        "shared/check_geometry.lsrk": "0c4b87cedeb4843fdc87e5558da6fb5f399fa61faf3dfbfa52811ab0c036bd36",
+        "shared/check_part.lsrk": "da6cfb8eb6b97bc86b1ccaaffda55cbfb375802205be414599fb1dd7d5f1d1e5",
+        "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
+        "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
+        "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
+        "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
+        "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
+        "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
+        "shared/part_walk.lsrk": "4c079412c53dde1a9e996af3c3865bed8730e5a506f13ab925876d89034c3bfb",
+        "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
+        "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
+        "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
+        "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 10,
+        "residual": 2
+      },
+      "wasm32": {
+        "approved": 10,
+        "residual": 2
+      },
+      "refused_preconditions": [
+        "slot_create",
+        "slot_store",
+        "slot_next"
+      ]
+    },
     "solver_bodies": {
       "files": {
         "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
@@ -448,6 +524,7 @@
         "shared/check_patch.lsrk": "91843b2aab2075f030f341bfff5f01274a6a93cb2021ca8dcfd39c0bfb37966d",
         "shared/check_proxy.lsrk": "a82f30a36824504c564a43028c7eefe29a9b648abc0d6cfc0542774f46687c15",
         "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/check_slots.lsrk": "e60b54e1569c44d4be6f28e214ac8614cfb881043927701eb669c0e88b03cb87",
         "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
         "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
         "shared/part.lsrk": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
@@ -455,6 +532,7 @@
         "shared/patch.lsrk": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
         "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
         "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558",
+        "shared/slots.lsrk": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
         "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
       },
       "tests": 3,

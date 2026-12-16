@@ -59,3 +59,12 @@ proxy_material	if not p3_proxy_finite(friction): return 1	if false: return 1
 proxy_restitution	restitution<=1.0	restitution<1.0
 proxy_no_collider	if not present and arm!=0.0: return 3	if false: return 3
 proxy_negative	if arm<0.0: return 4	if arm<=0.0: return 4
+slot_length@slots	count>loan.len	count>=loan.len
+slot_output@slots	count>ids.len	count>=ids.len
+slot_hole@slots	if row.occupied==0:	if false:
+slot_tag@slots	row.occupied!=1	row.occupied==1
+slot_index@slots	key&0xffffffff)!=i	key&0xffffffff)==i
+slot_trim@slots	edit slots:, limit:)	edit slots:, limit: 0)
+slot_origin@slots	ids[n]=next	ids[n]=n
+slot_start@slots	start=next+1	start=next
+slot_count@slots	count: n, extent:	count: 0, extent:

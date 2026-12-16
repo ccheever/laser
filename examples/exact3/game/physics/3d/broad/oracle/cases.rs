@@ -197,6 +197,27 @@ fn predictions(){
             row.push(index.held(&body) as u32);
             put(&mut row,index.cold_bound(&proxy));
             emit("candidate",row);
+            if i<40 {
+                let size=i%10;
+                let limit=(i/10*3) as u32;
+                let mut view=Derived::default();
+                view.slots.resize(size,None);
+                let mut data=vec![12,size as u32,limit];
+                for (j,slot) in view.slots.iter_mut().enumerate(){
+                    let live=(j+i)%3!=1;
+                    data.push(live as u32);
+                    if live {
+                        let mut p=proxy.clone();
+                        p.id=EntityKey{index:j as u32,generation:u32::MAX-j as u32};
+                        p.body.id=p.id;
+                        *slot=Some(p);
+                    }
+                }
+                let ids:Vec<_>=view.ids().collect();
+                data.extend([ids.len() as u32,slot_extent(&view,limit) as u32]);
+                data.extend(ids);
+                emit("slots",data);
+            }
         }
     });
 }
