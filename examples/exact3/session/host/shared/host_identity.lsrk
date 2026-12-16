@@ -1,0 +1,181 @@
+from "host_development.lsrk" import HostDevelopment, HostPlace, HostMount, HostSelected, host_same_place
+
+// Authored graph includes nodes that were never mounted. Tag 0 is a file
+// (including builtin sources), 1 a literal testId, 2 a parsed use extent.
+// key is respectively revision, testId or nonempty source text.
+pub record HostAuthored:
+	capture: u64
+	tag: u32
+	place: HostPlace
+	key: u32
+	kind: u32
+
+pub record HostSourceIdentity:
+	capture: u64
+	place: HostPlace
+	revision: u32
+	slice: u32
+
+// Enclosing is an ordered subrange of the retained sources arena.
+// An unproved chain differs from a proved empty chain.
+pub record HostExpansion:
+	instance: u64
+	call: HostSourceIdentity
+	known: bool
+	first: u32
+	count: u32
+
+pub record HostIdentity:
+	capture: u64
+	plan: u32
+	graph: u32
+	place: HostPlace
+	revision: u32
+	keys: u32
+	instance: u64
+	expansion: u32
+	anchor: u32
+	kind: u32
+
+pub record HostResolution:
+	capture: u64
+	place: HostPlace
+	revision: u32
+	instance: u64
+	expansion: u32
+
+pub fn host_file_revision(dev: HostDevelopment, edit facts: Arena[HostAuthored], file: u32) -> u32:
+	facets fuel
+	var revision: u32=0
+	for i in 0..<facts.len:
+		let r=facts[i]
+		if r.capture!=dev.capture or r.tag!=0 or r.place.file!=file: continue
+		if revision!=0: return 0
+		revision=r.key
+	return revision
+
+fn host_literal_ticket(dev: HostDevelopment, edit facts: Arena[HostAuthored], id: u32) -> u32:
+	facets fuel
+	if not dev.complete or id==0: return 0
+	var hit: u32=0
+	for i in 0..<facts.len:
+		let r=facts[i]
+		if r.capture!=dev.capture or r.tag!=1 or r.key!=id: continue
+		if hit!=0: return 0
+		hit=i+1
+	return hit
+
+pub fn host_source_identity(dev: HostDevelopment, edit facts: Arena[HostAuthored], place: HostPlace) -> HostSourceIdentity:
+	facets fuel
+	let rev=host_file_revision(dev:, edit facts:, file: place.file)
+	var src=HostSourceIdentity(capture: dev.capture, place:, revision: rev, slice: 0)
+	if rev==0 or place.start>=place.end: return src
+	var key: u32=0
+	for i in 0..<facts.len:
+		let r=facts[i]
+		if r.capture==dev.capture and r.tag==2 and host_same_place(a: place, b: r.place):
+			key=r.key
+			break
+	if key==0: return src
+	var seen=false
+	for i in 0..<facts.len:
+		let r=facts[i]
+		if r.capture==dev.capture and r.tag==2 and r.place.file==place.file and r.key==key:
+			if seen: return src
+			seen=true
+	src.slice=key
+	return src
+
+pub fn host_expansion_add(dev: HostDevelopment, edit calls: Arena[HostExpansion], edit sources: Arena[HostSourceIdentity], row: HostExpansion) -> bool:
+	facets fuel
+	if row.instance==0 or row.call.capture!=dev.capture or row.call.revision==0: return false
+	if row.first>sources.len or row.count>sources.len-row.first: return false
+	if not row.known and row.count!=0: return false
+	for i in 0..<row.count:
+		let s=sources[row.first+i]
+		if s.capture!=dev.capture or s.revision==0: return false
+	for i in 0..<calls.len:
+		if calls[i].call.capture==dev.capture and calls[i].instance==row.instance: return false
+	return calls.push(row)
+
+pub fn host_enclosing(dev: HostDevelopment, edit calls: Arena[HostExpansion], instance: u64) -> u32:
+	facets fuel
+	for i in 0..<calls.len:
+		let r=calls[i]
+		if r.call.capture==dev.capture and r.instance==instance: return i+1
+	return 0
+
+pub fn host_identity_bind(dev: HostDevelopment, selected: HostSelected, edit facts: Arena[HostAuthored], edit calls: Arena[HostExpansion], edit held: Arena[HostIdentity]) -> i64:
+	facets fuel
+	let m=selected.mount
+	if m.capture!=dev.capture or selected.presented_revision!=dev.presented or selected.source_revision!=dev.revision or m.keys==0: return -1
+	let revision=host_file_revision(dev:, edit facts:, file: selected.place.file)
+	if revision==0: return -2
+	let expansion=host_enclosing(dev:, edit calls:, instance: m.instance)
+	if m.instance!=0 and expansion==0: return -3
+	var id=HostIdentity(capture: dev.capture, plan: dev.plan, graph: dev.revision, place: selected.place, revision:, keys: m.keys, instance: m.instance, expansion:, anchor: 0, kind: 0)
+	let literal=host_literal_ticket(dev:, edit facts:, id: m.test_id)
+	if literal!=0:
+		let f=facts[literal-1]
+		if host_same_place(a: f.place, b: id.place):
+			id.anchor=f.key
+			id.kind=f.kind
+	if not held.push(id): return -4
+	return as_i64(held.len)
+
+fn host_same_callers(a, b: HostExpansion, edit sources: Arena[HostSourceIdentity]) -> bool:
+	facets fuel
+	if not a.known or not b.known or a.count!=b.count: return false
+	for i in 0..<a.count:
+		let old=sources[a.first+i]
+		let now=sources[b.first+i]
+		if old.revision==now.revision:
+			if not host_same_place(a: old.place, b: now.place): return false
+		else:
+			if old.place.file!=now.place.file or old.slice==0 or old.slice!=now.slice: return false
+	return true
+
+// Only the same graph and plan can reuse a numeric use id directly.
+// Otherwise require one extent match and proof of the full caller chain.
+fn host_rebind_call(dev: HostDevelopment, id: HostIdentity, edit calls: Arena[HostExpansion], edit sources: Arena[HostSourceIdentity]) -> u32:
+	facets fuel
+	if id.expansion==0 or id.expansion>calls.len: return 0
+	let old=calls[id.expansion-1]
+	if old.call.capture!=id.capture or old.instance!=id.instance: return 0
+	var ticket: u32=0
+	var multiple=false
+	for i in 0..<calls.len:
+		let row=calls[i]
+		if row.call.capture!=dev.capture or not host_same_place(a: old.call.place, b: row.call.place): continue
+		if old.call.revision!=row.call.revision and (old.call.slice==0 or old.call.slice!=row.call.slice): continue
+		if id.graph==dev.revision and dev.plan!=0 and id.plan==dev.plan and id.instance==row.instance: return i+1
+		if ticket!=0: multiple=true
+		ticket=i+1
+	if multiple or ticket==0: return 0
+	if not host_same_callers(a: old, b: calls[ticket-1], edit sources:): return 0
+	return ticket
+
+pub fn host_identity_resolve(dev: HostDevelopment, id: HostIdentity, edit facts: Arena[HostAuthored], edit calls: Arena[HostExpansion], edit sources: Arena[HostSourceIdentity], edit dst: Arena[HostResolution]) -> i64:
+	facets fuel
+	var instance=id.instance
+	var expansion: u32=0
+	if instance!=0:
+		expansion=host_rebind_call(dev:, id:, edit calls:, edit sources:)
+		if expansion==0: return -3
+		instance=calls[expansion-1].instance
+	var place=id.place
+	var rev=host_file_revision(dev:, edit facts:, file: place.file)
+	if rev!=id.revision or rev==0:
+		let ticket=host_literal_ticket(dev:, edit facts:, id: id.anchor)
+		if ticket==0 or facts[ticket-1].kind!=id.kind: return -2
+		place=facts[ticket-1].place
+		rev=host_file_revision(dev:, edit facts:, file: place.file)
+		if rev==0: return -2
+	if not dst.push(HostResolution(capture: dev.capture, place:, revision: rev, instance:, expansion:)): return -4
+	return as_i64(dst.len)
+
+pub fn host_selected_valid(dev: HostDevelopment, selected: HostSelected, resolved: HostResolution, keys: u32) -> bool:
+	if resolved.capture!=dev.capture or selected.mount.capture!=dev.capture: return false
+	if selected.presented_revision!=dev.presented or selected.source_revision!=dev.revision: return false
+	if selected.mount.instance!=resolved.instance or selected.mount.keys!=keys: return false
+	return host_same_place(a: selected.place, b: resolved.place)
