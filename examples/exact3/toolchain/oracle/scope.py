@@ -119,11 +119,16 @@ def joined_receipt(root, work, row):
         return original
     fresh=mirror_path(work,name)/name/'evidence.json'
     data=fresh.read_bytes()
-    if original.is_file() and original.read_bytes()==data:
+    if name!='transport' and original.is_file() and original.read_bytes()==data:
         return original
     copy=root/'oracle/rechecks'/name/'evidence.json'
     copy.parent.mkdir(parents=True,exist_ok=True)
     copy.write_bytes(data)
+    if name=='transport':
+        # Controls run in the disposable group before the seed driver computes
+        # its input key. Retain those exact bytes for an independent review.
+        for filename in ('impact.json','seed-receipt.json'):
+            (copy.parent/filename).write_bytes((fresh.parent/'oracle'/filename).read_bytes())
     return copy
 
 
@@ -134,8 +139,17 @@ def check_receipt(group, before, compiler, rust, expected, receipt=None):
     if file.stat().st_mtime_ns==before:
         raise ValueError(f'{group.name} check left stale evidence')
     data=json.loads(file.read_bytes())
-    if (data['compiler'],data['rust'])!=(compiler,rust) or not data['rustc'] or data['passed'] is not True:
-        raise ValueError(f'{group.name} failed or used different tools')
+    if data['passed'] is not True:
+        raise ValueError(f'{group.name} failed')
+    check_differential(group, data, compiler, rust, expected)
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def check_differential(group, data, compiler, rust, expected):
+    # A failed integration may have a complete differential. Never turn
+    # that into a passing check_receipt or a successful group exit.
+    if (data['compiler'],data['rust'])!=(compiler,rust) or not data['rustc']:
+        raise ValueError(f'{group.name} used different tools')
     check_shared(group, data)
     two=data['rungs']['2']
     if not two['three_arm'] or two['wasm32']!=two['three_arm']:
@@ -154,7 +168,6 @@ def check_receipt(group, before, compiler, rust, expected, receipt=None):
             raise ValueError(f'{group.name} short generated comparison')
     if not faults:
         raise ValueError(f'{group.name} no mutation refused')
-    return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
 def seam_table(root):

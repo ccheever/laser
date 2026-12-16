@@ -107,6 +107,10 @@ def main():
                 link=mirror.parent/dep
                 if not link.exists():link.symlink_to(root.parent/dep,target_is_directory=True)
             group=mirror/name
+            if name=='transport' and os.getenv('XTC_REFRESH_SEEDS'):
+                # This group has its own receipt ahead of the shared cache.
+                # Leave the owner's copy intact, forcing both stages in scratch.
+                (group/'oracle/seed-receipt.json').unlink(missing_ok=True)
         try:
             file=group/'evidence.json'
             before=file.stat().st_mtime_ns if file.is_file() else None

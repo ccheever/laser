@@ -178,7 +178,10 @@ The default `./check.sh` runs open groups in disposable copies. Where
 their results differ from the reports in the source tree, the lead
 saves the fresh report under `oracle/rechecks/<group>/evidence.json`.
 The linked report names the exact file used. A missing report or
-mismatched hash fails review. Joined case reports also live under
+mismatched hash fails review. If the transport check fails its own
+joined audit, review still checks the differential, the separate
+control report and every mutation witness. The group exit and the
+combined failure stay visible. Joined case reports also live under
 `oracle/rechecks/` so the lead never has to overwrite a group report.
 The default `./check.sh` refreshes each case report from the linked
 toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
@@ -187,8 +190,9 @@ crate tests, even when a separate oracle invokes those entries.
 The integration gate runs stock and overlay suites separately. Each
 uses a scratch copy with a Git index for the packaging test. A private
 stock target directory prevents Cargo from reusing binaries with the
-wrong compile-time manifest path. The
-stock executable must emit no K binding log. Both runs must have the
+wrong compile-time manifest path. After the last stock run, the
+runner keeps its log and test results and removes its private target
+before linking the dependent overlay. The stock executable must emit no K binding log. Both runs must have the
 same test names, suite counts, results and failure names. A command
 failure with no complete test output fails that comparison. Stock
 failures stay visible in evidence.json. Missing K calls independently
@@ -199,7 +203,11 @@ from the actual adapter. A temporary binding changes a genuine K
 refusal to success. First the live adapter must transmit the changed
 answer. Then a separate build for each entry calls K and discards its
 answer in favor of stock Rust. The guard must identify that entry.
-Other groups still have binding omission controls only.
+Storage exercises 45 bindings with skip and replacement controls. It
+also checks 36 Unix entries against builds that return Rust answers.
+Transport checks 32 entries in four ways, including a build per entry
+that discards the K answer. The other groups still need equivalent
+checks for masked results.
 
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
@@ -243,7 +251,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,852 | 694 |
+| oracle | 4,040 | 697 |
 | storage/oracle | 4,175 | 1,495 |
 | transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |
