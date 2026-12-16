@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+authored.lsrk	11	1	rows.len<4 or decl.len%3!=0	false	refused	5	if rows.len<4 or decl.len%3!=0: return CL_NONE
+authored.lsrk	16	1	not	(removed)	refused	4	if not cs_file_publish(edit lease:, edit entries:, edit links:, cells:, root:, diagnostics: rows.take(0)): return CL_NONE
+authored.lsrk	18	1	file.root!=root	false	SURVIVED	5	if file.root!=root: return CL_NONE
+authored.lsrk	29	1	size==CL_NONE	true	refused	4	if size==CL_NONE: return CL_NONE
+authored.lsrk	35	1	<	<=	SURVIVED	6	while cursor<uses.len and uses.at(cursor).node!=attr: cursor+=1
+authored.lsrk	35	1	and	or	refused	7	while cursor<uses.len and uses.at(cursor).node!=attr: cursor+=1
+authored.lsrk	38	1	or	and	SURVIVED	4	if not item.attr or cursor+1>=item.end or count>=dst.len/2: return CL_NONE
+authored.lsrk	40	1	!=	==	refused	7	if value.attr or value.node!=item.value or value.parent!=cursor: return CL_NONE

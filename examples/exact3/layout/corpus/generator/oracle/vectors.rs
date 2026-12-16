@@ -24,6 +24,40 @@ fn main() {
             ])
         );
     }
+    for (id, &corpus) in ranges::CORPORA.iter().enumerate() {
+        for set in ranges::Set::BOTH {
+            let answers = generate::variety(corpus, set);
+            println!(
+                "{}",
+                serde_json::json!(["population", id, set as u32, answers])
+            );
+        }
+    }
+    for first in (0..6).chain((6..19u64).map(|i| i * 1000)) {
+        let family = generate::Family::for_seed(first);
+        let mut distinct: [std::collections::BTreeSet<String>; 3] = Default::default();
+        for seed in first..first + 3 {
+            let doc = generate::generate(seed);
+            let keys = [
+                doc.html(),
+                ledger::shape(&doc, true),
+                ledger::shape(&doc, false),
+            ];
+            if seed == first {
+                println!(
+                    "{}",
+                    serde_json::json!(["projection", first, family.to_string(), keys])
+                );
+            }
+            for (seen, key) in distinct.iter_mut().zip(keys) {
+                seen.insert(key);
+            }
+        }
+        println!(
+            "{}",
+            serde_json::json!(["prefix", first, distinct.map(|s| s.len())])
+        );
+    }
 }
 fn boundaries() {
     use document::{Element, Node};

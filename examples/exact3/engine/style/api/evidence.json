@@ -1,8 +1,8 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
-  "compiler_sha256": "eef968f6c544805048be16bf42d0bb0e38aef63bc918c52cd56539f281a60e2e",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "Darwin 27.0.0 arm64",
   "rungs": {
     "1": {
@@ -14,20 +14,20 @@
       "modules": {
         "style": {
           "native64": {
-            "approved": 728,
-            "residual": 487
+            "approved": 955,
+            "residual": 606
           },
           "wasm32": {
-            "approved": 728,
-            "residual": 487
+            "approved": 955,
+            "residual": 606
           },
-          "tests": 6,
+          "tests": 9,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm_tests": 6
+          "wasm_tests": 9
         }
       }
     },
@@ -41,8 +41,9 @@
       ],
       "vectors": 135,
       "sha256": "d1eb2ede8fc12569f0cd3d7b258c773aa164f10d2a8f6b9b1cfa84187aed6ea2",
-      "mutations": 29,
+      "mutations": 32,
       "native": [
+        "8000000 generated style records matched (5078588 accepted, 2921412 refused)",
         "4131 style results matched"
       ]
     },
@@ -65,5 +66,9 @@
         "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
       ]
     }
-  }
+  },
+  "rejected_bypasses": [
+    "style_unpack",
+    "style_pack"
+  ]
 }

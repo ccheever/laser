@@ -1,0 +1,60 @@
+from "types.lsrk" import CeEngine, CeLifecycle, CeCoreDrawing, CeQueuedInput, CeClockState, CeClockArm, CeTurnLog, CeSpan
+from "posted.lsrk" import CeInputRing
+from "shell.lsrk" import ce_shell_find
+from "journal_store.lsrk" import CeTurnStore, ce_turn_suffix
+
+// Both implementors borrow the underlying engine. Only drawing commits
+// inputs after an accepted posted viewport. Zero drawing means core.
+pub record CeLifecycleTarget:
+	owner: CeLifecycle
+	drawing: u32
+
+pub record CeLifecycleBorrow:
+	session: u64
+	posted: u32
+	selected: u8
+	wake: u32
+	turns: CeSpan
+
+pub fn ce_hook_core(owner: CeLifecycle) -> CeLifecycleTarget:
+	requires owner.engine>0
+	return CeLifecycleTarget(owner:,drawing:0)
+
+pub fn ce_hook_drawing(owner: CeLifecycle, drawing: CeCoreDrawing) -> CeLifecycleTarget:
+	requires owner.engine>0 and drawing.engine>0
+	let core=CeLifecycle(engine:drawing.engine,publisher:owner.publisher,records:owner.records,posted_viewport:owner.posted_viewport)
+	return CeLifecycleTarget(owner:core,drawing:owner.engine)
+
+// Use the owner's current tables. Wake is a borrowed API handle, not an
+// owner number. A zero owner number is valid on a nonzero handle.
+pub fn ce_hook_read(target: CeLifecycleTarget, edit engines: Arena[CeEngine], ring: CeInputRing, edit rows: Arena[CeQueuedInput], clock: CeClockState, arm: CeClockArm, turns: CeTurnStore, start: u64) -> CeLifecycleBorrow:
+	requires ring.head<16 and ring.count<=16 and (ring.count==0 or ring.head<rows.len)
+	let engine=ce_shell_find(edit engines:,life:target.owner)
+	var wake: u32=0
+	if ring.count!=0:
+		let row=rows.at(ring.head)
+		wake=row.wake
+	var selected: u8=0
+	if arm.selected!=0 or clock.clock!=0: selected=1
+	let span=ce_turn_suffix(forgotten:turns.log.forgotten,count:turns.count,start:)
+	return CeLifecycleBorrow(session:engine.session_id,posted:ring.count,selected:,wake:,turns:span)
+
+sum CeResizeReceiver:
+	Core
+	Drawing
+
+fn ce_hook_after(receiver: CeResizeReceiver, accepted: bool) -> u32:
+	match receiver:
+		CeResizeReceiver.Core: return 0
+		CeResizeReceiver.Drawing:
+			if accepted: return 2
+			return 0
+
+// 1 resize the underlying engine, 2 notify drawing, 0 return its verdict.
+@export_abi
+pub fn ce_hook_resize(target: CeLifecycleTarget, prior: u32, accepted: bool) -> u32:
+	requires prior<=2
+	if prior==0: return 1
+	if prior==2: return 0
+	if target.drawing==0: return ce_hook_after(receiver:CeResizeReceiver.Core,accepted:)
+	return ce_hook_after(receiver:CeResizeReceiver.Drawing,accepted:)

@@ -1,0 +1,16 @@
+// Reuse the same selection buffers for changed indices, live entities
+// and near candidates. Only the initialized prefix is sent back to Core.
+@export_abi
+pub fn kin_collect(keys: Slice[u64], edit order: Slice[u32], edit dst: Slice[u64]) -> u32:
+	requires order.len>=keys.len and dst.len>=keys.len
+	let n=kin_unique(keys:, edit order:)
+	for i in 0..<n:
+		dst[i]=keys[order[i]]
+	return n
+
+@export_abi
+pub fn kin_pair_count(count: u64, edit dst: Slice[u8]) -> u32:
+	if count>4294967295 or dst.len<4: return 0
+	for i in 0..<4:
+		dst[i]=as_u8(count>>as_u64(i*8))
+	return 4

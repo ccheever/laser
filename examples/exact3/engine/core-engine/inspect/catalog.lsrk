@@ -1,0 +1,42 @@
+from "types.lsrk" import CeSpan
+
+// Paths are raw Unix bytes. Equal component sequences share the first
+// spelling. A capacity miss leaves both cursors and both arrays intact.
+pub record CeInspectFiles:
+	count: u32
+	used: u32
+
+@export_abi
+pub fn ce_inspect_file_add(edit store: CeInspectFiles, edit data: Slice[u8], edit ends: Slice[u32], path: Slice[u8]) -> i64:
+	requires store.used<=data.len and store.count<=ends.len
+	let index=ce_inspect_intern(files:data.take(store.used),ends:ends.take(store.count),path:)
+	if index<0: return -2
+	if index<as_i64(store.count): return index
+	if store.count==ends.len or path.len>data.len-store.used: return -1
+	for i in 0..<path.len: data[store.used+i]=path[i]
+	store.used+=path.len
+	ends[store.count]=store.used
+	store.count+=1
+	return index
+
+@export_abi
+pub fn ce_inspect_file_get(store: CeInspectFiles, ends: Slice[u32], index: u64) -> CeSpan:
+	requires store.count<=ends.len
+	let missing=CeSpan(first:4294967295,count:0)
+	if index>=as_u64(store.count): return missing
+	let at=as_u32(index)
+	var first: u32=0
+	if at!=0: first=ends[at-1]
+	let end=ends[at]
+	if end<first or end>store.used: return missing
+	return CeSpan(first:,count:end-first)
+
+@export_abi
+pub fn ce_inspect_revision_error(file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let suffix=b": the source differs from the mounted publication; reopen the app"
+	if base_validate(file)!=as_u64(file.len): return -2
+	let n=as_u64(file.len)+as_u64(suffix.len)
+	if n>as_u64(dst.len): return -1
+	for i in 0..<file.len: dst[i]=file[i]
+	for i in 0..<suffix.len: dst[file.len+i]=suffix[i]
+	return as_i64(n)

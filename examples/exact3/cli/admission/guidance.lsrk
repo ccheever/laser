@@ -1,0 +1,17 @@
+from "admission_guidance.lsrk" import XcliAdmissionGuidance, xcli_guidance_begin, xcli_guidance_complete
+from "text.lsrk" import base_find
+
+@export_abi
+pub fn xcli_platform_guidance(preview: bool,key: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var s=xcli_guidance_begin(preview:)
+	if s.request==0: return 0
+	var packet: FixedArray[u8,512]=fixed_new()
+	let n=mac_guidance(raw: key,edit dst: packet.as_mut_slice())
+	if n>512: return -2
+	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+	if s.request==0: return 0
+	let size=s.end-s.first
+	if size>dst.len: return -1
+	for i in 0..<size: dst[i]=packet[s.first+i]
+	return as_i64(size)

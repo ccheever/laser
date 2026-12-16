@@ -1,3 +1,4 @@
 file	line	was	became	reason
 dialogs/codec.lsrk	41	<	<=	Exactly four remaining bytes can hold the action count alone. With a nonzero count the action bound refuses and with zero actions there is no final stack count. Both comparisons return malformed without publishing a result.
 dialogs/roots.lsrk	83	dst[0]!=0	false	The remaining read-only ancestor walk can only set the dirty word to one. If it was already set then continuing cannot change any returned bit or flip ID on a valid scene loan.
+dialogs/turn.lsrk	31	>	>=	The comparison changes only for equal timestamps. Returning either identical value gives the same clock reading.

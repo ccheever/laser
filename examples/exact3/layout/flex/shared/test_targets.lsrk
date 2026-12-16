@@ -66,3 +66,9 @@ fn fx_targets_lookup(rows: Slice[FxTarget], index: u32) -> i32:
 	facets no_gc
 	let row=fx_targets_at(rows:, index:)
 	return row.size
+
+fn test_target_rows() -> bool:
+	facets no_gc
+	var rows: FixedArray[FxTarget, 2]=fixed_new()
+	if fx_targets_borrow(edit rows: rows.as_mut_slice())!=0: return false
+	return fx_targets_read(rows: rows.as_slice())==0

@@ -1,3 +1,7 @@
+#[cfg(content_adapter)]
+mod closed_game {
+    include!(env!("CONTENT_ABI"));
+}
 mod content;
 mod content_initialisers;
 mod look_bake;

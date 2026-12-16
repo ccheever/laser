@@ -1,5 +1,5 @@
 from "types.lsrk" import LoSpan
-from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_compare, lo_catalog_equal, lo_catalog_store, lo_catalog_find, lo_catalog_package, lo_catalog_set_gate, lo_catalog_set_platform, lo_catalog_set_flags, lo_catalog_gate, lo_catalog_price, lo_catalog_hourly_host, lo_catalog_command_compare, lo_catalog_size
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load, lo_catalog_unit_add, lo_catalog_compare, lo_catalog_equal, lo_catalog_store, lo_catalog_find, lo_catalog_package, lo_catalog_set_gate, lo_catalog_set_platform, lo_catalog_set_flags, lo_catalog_gate, lo_catalog_price, lo_catalog_hourly_host, lo_catalog_command_compare, lo_catalog_size
 
 // Host entries for the Wasm replay and the Rust adapter. Each loads the
 // projection, applies one operation and writes the projection back.
@@ -267,8 +267,23 @@ fn lo_catalog_t_budget(ub, pb, cb, lb, nb: u32) -> u64:
 	var numbers: Arena[u64]=arena_new(nb)
 	return lo_catalog_load(w: w.as_slice(), text: b"abcdefghij", edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)
 
+// A full unit arena refuses an added row with 0xffffffff and keeps its rows.
+fn lo_catalog_t_full() -> bool:
+	facets fuel
+	var w: FixedArray[u64,82]=fixed_new()
+	if not lo_catalog_t_sample(edit w: w.as_mut_slice()): return false
+	var units: Arena[LoCatalogUnit]=arena_new(416)
+	var packages: Arena[LoCatalogPackage]=arena_new(0)
+	var copies: Arena[LoCatalogCopy]=arena_new(0)
+	var labels: Arena[LoSpan]=arena_new(0)
+	var numbers: Arena[u64]=arena_new(0)
+	if lo_catalog_load(w: w.as_slice(), text: b"abcdefghij", edit units:, edit packages:, edit copies:, edit labels:, edit numbers:)!=0: return false
+	if lo_catalog_unit_add(edit units:, u: units.at(1))!=0xffffffff: return false
+	return units.len==2
+
 // A refused row names its word: label 2, number 4, unit 1, package 1, copy 0.
 pub fn test_lo_catalog_storage() -> bool:
+	if not lo_catalog_t_full(): return false
 	if lo_catalog_t_budget(ub: 0, pb: 0, cb: 0, lb: 0, nb: 0)!=0: return false
 	if lo_catalog_t_budget(ub: 0, pb: 0, cb: 0, lb: 16, nb: 0)!=77: return false
 	if lo_catalog_t_budget(ub: 0, pb: 0, cb: 0, lb: 0, nb: 32)!=82: return false

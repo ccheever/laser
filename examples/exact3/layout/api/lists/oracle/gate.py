@@ -104,7 +104,7 @@ def tests(data, folder=OUT):
     import abi_trace
     abi=''.join(Path('oracle',f+'.lsrk').read_text() for f in ['probe','lane_abi','child_abi'])
     s+=abi_trace.k_replay(abi)[0]
-    for profile in ('release','debug','streams'):
+    for profile in ('release','debug','streams','suite'):
         data=lzma.decompress(Path(f'oracle/abi-{profile}.xz').read_bytes())
         for i,block in enumerate(abi_trace.chunks(data)):
             lit=''.join(rf'\x{x:02x}' for x in block)
