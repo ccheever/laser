@@ -2606,3 +2606,9 @@ After correction the full trace passed 991/991 on each target.
 LEAN approved 10,726/14,886 wasm32 sites. The upstream merge is
 current through 31a620780c. Compiler notes and all 517 vendored
 K files and four adapters were unchanged.
+
+## Layout iterator sweep
+
+The initial independent sweep rejected 142/151 edits. After checking
+the terminal cursor and the request type for both providers, the
+second sweep rejected 151/151 edits, with zero timeouts.

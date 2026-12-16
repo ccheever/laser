@@ -2525,3 +2525,11 @@ and observes the callbacks before and after both kinds of change.
 The feedback adapter holds a mutable loan of the window program.
 Reading position through a method borrowing the whole region failed
 E0502. Reading from the disjoint port field works for this path.
+
+## Layout iterator faults
+
+The first independent sweep changed an uncover request into a
+measurement application. Both use a zero selection flag, so the
+original projection could not distinguish them for a first header.
+The replay now rejects a request to the wrong provider. It also
+checks the terminal phase after every refusal and exhaustion.

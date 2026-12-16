@@ -193,7 +193,7 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,216 lines and the index Rust adapter has 624. The
-session oracle has 18,154 lines and its adapter has 4,857 lines of Rust
+session oracle has 18,158 lines and its adapter has 4,857 lines of Rust
 and 2,250 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. The upstream host view is 72 Rust lines. The
