@@ -1,4 +1,4 @@
-"""Lossless space runs for the two deeply indented statement fixtures."""
+"""Lossless space runs for large and deeply indented fixtures."""
 from pathlib import Path
 import struct,re
 def pack(frame,literal,index):
@@ -17,4 +17,4 @@ def pack(frame,literal,index):
         last=b
     assert last==size
     return (f'pub fn test_cli_indented_{index}() -> bool:\n'
-            f'  return cli_depth_stream(data: {literal(encoded)},expected: {literal(expected)},size: {size})\n')
+            f'  return cli_depth_stream(data: {literal(encoded)},expected: {literal(expected)},size: {size},templates: {str(96 in data).lower()})\n')
