@@ -62,3 +62,14 @@ longer offers the original allocation-free metrics path. For n cells,
 g glyphs and r run slices the live projections alone can cost 20n +
 20g + 20r bytes before vector slack and output. Treat this as a memory
 regression. The logical pen is unchanged from the paired measurement.
+
+## General walk
+
+[observed] The adapter drives the same K cursor for synchronous and
+budgeted painting. The original tests directly overwrite the Rust
+ObserveBox view, so the test bridge restores that phase on entry.
+The differential replay adds five phase traces for plain text, boxes,
+tabs, a newline and a directional mark. Replies for phases that call
+other owners are reconstructed from the original transitions. This
+checks scheduling and cursor progress independently of final output.
+It does not prove that those owners are themselves in K.

@@ -32,3 +32,17 @@ te_simple_order
 te_simple_emit
 te_paint_search
 te_paint_probe
+te_paint_open
+te_paint_charge
+te_paint_step
+te_paint_trim_ink
+te_paint_slot
+te_paint_run
+te_paint_shape
+te_paint_measure
+te_paint_width
+te_paint_observe
+te_paint_level
+te_paint_glyph
+te_paint_edges
+te_paint_metrics

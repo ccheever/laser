@@ -2,7 +2,7 @@ from pathlib import Path
 import struct
 folder=Path(__file__).parent
 support=["vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk","shared.lsrk","shared/flow.lsrk"]
-probes={"cached":"lines/paint/fast.rs","rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
+probes={"trace":"lines/paint.rs","cached":"lines/paint/fast.rs","rectangles":"lines/pieces.rs","groups_walk":"lines/paint/alignment.rs","visual":"lines/paint.rs","metrics":"lines/paint.rs","align":"lines/paint/alignment.rs","glyphs":"lines/paint/fast.rs","pieces":"lines/pieces.rs","ends":"lines/paint/ends.rs"}
 bypassed=["Visual piece fragmentation and decorated intervals","Alignment extent include and grow","Font extents and justification space eligibility","Content, place and hyphen end walks","Logical advance per cached run"]
 mutations=[]
 def observe(engine):
@@ -88,6 +88,9 @@ impl Cell {
 }
 ""","fn has_text_range(")
 
+    import runpy
+    runpy.run_path(str(folder/"driver.py"))["stage"](page)
+
 mutations=[
  ("align_spare","used-retained\n\tif spare< -0.015625","used-retained\n\tif spare<= -0.015625"),
  ("align_share","share=spare/","share=available/"),
@@ -131,4 +134,9 @@ mutations.extend([
     ("coverage", "a!=covered", "a==covered"),
     ("simple_base", "base==1 and c.level!=1", "base==1 and c.level==1"),
     ("line_height", "px: ascent+descent, mode: LU_CEIL", "px: ascent-descent, mode: LU_CEIL"),
+])
+mutations.extend([
+    ("cleanup", "job.phase=17", "job.phase=15"),
+    ("cursor", "job.cursor>index", "job.cursor>=index"),
+    ("release", "if reply==0: job.phase=15", "if reply!=0: job.phase=15"),
 ])

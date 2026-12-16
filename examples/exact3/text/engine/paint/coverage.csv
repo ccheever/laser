@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 text/engine/src/lines/pieces.rs,367,src,partial,3,paint/pieces.lsrk,K owns indexing and observation through ordered rectangle publication. Host lends growable buffers and retires the member list.
 text/engine/src/lines/paint/alignment.rs,382,src,partial,3,paint/alignment.lsrk,K walks and indexes groups and resolves attachments. Adapter supplies backing slices and the layout resolver for authored lengths.
-text/engine/src/lines/paint.rs,1277,src,partial,3,paint/paint.lsrk,K computes line extents and range eligibility plus hanging and justification geometry. Rust keeps the paint job and output.
+text/engine/src/lines/paint.rs,1277,src,partial,3,paint/paint.lsrk,K drives all 17 phases and computes metrics width and alignment. Rust stages typed payloads and handles requests and output.
 text/engine/src/lines/paint/ends.rs,337,src,complete,3,paint/ends.lsrk shared/flow.lsrk,"K owns End cursor, cell and trim requests, three walks, cost, fit restoration, hyphen and skipped position. Rust converts requested inputs and publications. Skip and wrong cost fail the stock test."
 text/engine/src/lines/paint/fast.rs,620,src,partial,3,paint/fast.lsrk,K selects cached ranges and computes metrics plus visual glyph placements. Adapter stores projections and calls the shaping provider.
 text/engine/src/lines/paint/tests.rs,317,test,replayed,3,paint/paint.lsrk paint/ends.lsrk paint/pieces.lsrk,All four unchanged paint tests run through K extents and the backward walks.

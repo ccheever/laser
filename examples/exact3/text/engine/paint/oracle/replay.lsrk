@@ -253,3 +253,16 @@ fn te_check_cached(row: Slice[u8]) -> bool:
 		let v=dst[i]
 		if v.source_start!=row.read_u32_le(pos) or v.source_end!=row.read_u32_le(pos+4) or as_u32(v.inline_pos)!=row.read_u32_le(pos+8): return false
 	return true
+
+fn te_check_trace(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job=te_paint_open(start: 0, end: row.read_u32_le(0), scratch: 0)
+	var pos: u32=4
+	while pos<row.len:
+		if job.phase!=row.read_u32_le(pos): return false
+		let phase=te_paint_step(edit job:, reply: row.read_u32_le(pos+4), index: row.read_u32_le(pos+8))
+		if phase!=row.read_u32_le(pos+12): return false
+		let cursor=row.read_u32_le(pos+16)
+		if cursor!=TE_PAINT_NONE and cursor!=job.cursor: return false
+		pos+=20
+	return job.phase==17 and job.result==0
