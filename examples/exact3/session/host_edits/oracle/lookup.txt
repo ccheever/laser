@@ -1,0 +1,66 @@
+lookup 0 0 0
+lookup 0 1 0
+lookup 0 2 0
+lookup 0 3 0
+lookup 0 4 0
+lookup 0 5 0
+lookup 0 6 0
+lookup 0 7 0
+lookup 0 8 0
+lookup 0 9 0
+lookup 1 0 1
+lookup 1 1 0
+lookup 1 2 0
+lookup 1 3 0
+lookup 1 4 0
+lookup 1 5 0
+lookup 1 6 0
+lookup 1 7 0
+lookup 1 8 0
+lookup 1 9 0
+lookup 2 0 1
+lookup 2 1 0
+lookup 2 2 0
+lookup 2 3 0
+lookup 2 4 0
+lookup 2 5 0
+lookup 2 6 0
+lookup 2 7 0
+lookup 2 8 0
+lookup 2 9 0
+lookup 3 0 1
+lookup 3 1 0
+lookup 3 2 0
+lookup 3 3 0
+lookup 3 4 0
+lookup 3 5 0
+lookup 3 6 0
+lookup 3 7 0
+lookup 3 8 0
+lookup 3 9 0
+lookup 16 0 1
+lookup 16 1 0
+lookup 16 2 0
+lookup 16 3 9
+lookup 16 4 0
+lookup 16 5 0
+lookup 16 6 0
+lookup 16 7 0
+lookup 16 8 0
+lookup 16 9 0
+row 1 1
+row 2 0
+row 3 0
+row 9 0
+row 2 1
+row 1 0
+row 1 0
+row 5 0
+row 4 1
+row 4 0
+row 3 0
+row 5 0
+row 2 1
+row 7 0
+row 8 0
+row 9 0

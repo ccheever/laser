@@ -1,0 +1,12 @@
+from "types.lsrk" import SesAcceptedEdit
+
+// Replay searches the retained prefix in order. The first matching row
+// shadows even a later argument edit at the same checkpoint.
+@export_abi
+pub fn ses_host_argument(rows: Slice[SesAcceptedEdit], count, index: u32) -> u32:
+	facets no_gc, fuel
+	requires count<=rows.len
+	for i in 0..<count:
+		let row=rows[i]
+		if as_u64(row.checkpoint)==as_u64(index)+1: return row.splice
+	return 0

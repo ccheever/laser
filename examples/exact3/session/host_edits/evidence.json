@@ -1,0 +1,48 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "rustc --version",
+      "rustc --edition=2021 -O $TARGET/host_k/lookup.rs -o $TARGET/host_k/lookup",
+      "$TARGET/host_k/lookup",
+      "$LASER verify $TARGET/host_k/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $TARGET/host_k/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TARGET/host_k/session.lsrk --lean --release --emit-abi $TARGET/host_k --static-lib $TARGET/host_k/libsession.a",
+      "$LASER build $TARGET/host_k/session.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/session.wasm"
+    ],
+    "native64": {
+      "approved": 2,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 2,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "$LASER test $TARGET/host_k/replay.lsrk --json",
+      "$LASER build $TARGET/host_k/replay.lsrk --lean --release --target=wasm32 -o $TARGET/host_k/replay.wasm",
+      "node ../checks/oracle/wasm.js $TARGET/host_k/replay.wasm",
+      "$LASER test $TARGET/host_k/mutation.lsrk --json"
+    ],
+    "passed": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 5,
+    "lookup_vectors": 50,
+    "sha256": "2528d8e0c0c79787b069f80263f46de66aed8532cb91f808313aa7677f36ffff",
+    "rejected": [
+      [
+        "return row.splice",
+        "return row.inverse"
+      ]
+    ]
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

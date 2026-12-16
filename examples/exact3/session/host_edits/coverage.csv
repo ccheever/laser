@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/hosts/style.rs,389,src,untouched,0,,Interface only
 session/src/hosts/style_tests.rs,1268,test,untouched,0,,Rust oracle
-session/src/hosts/undo.rs,343,src,untouched,0,,Interface only
+session/src/hosts/undo.rs,343,src,partial,1,lookup.lsrk,Argument splice lookup verified on projected rows. Live journal and inverse still Rust
 session/src/hosts/undo_tests.rs,716,test,untouched,0,,Rust oracle
