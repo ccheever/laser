@@ -9,6 +9,7 @@ import sys
 import traceback
 import collect
 import clearance
+import layout
 import replay
 
 home = Path.cwd()
@@ -71,6 +72,9 @@ def main():
     print('Capturing route clearance diagnostics', flush=True)
     observed = clearance.capture(stock, diagnostics, select([]))
     c.report['capture']['clearance'] = observed
+    lengths = work / 'layout.jsonl'
+    print('Capturing layout operations and keyboard placement', flush=True)
+    c.report['capture']['layout'] = layout.capture(stock, lengths, select([]))
     traces = []
     baseline = {}
     for config, flags in configs.items():
@@ -84,7 +88,10 @@ def main():
     replayed = replay.run(work, traces)
     assert set(replayed['cases']) == set(roster) - set(collect.DEPENDENCIES)
     c.report['rungs'][2] = {'viewport': replayed, 'clearance': clearance.run(work, diagnostics)}
+    c.report['rungs'][2]['layout'] = layout.run(work, lengths)
     pending = dict(collect.DEPENDENCIES)
+    for name in layout.CASES:
+        del pending[name]
     assert pending.pop(observed['case']) == 'contract::compile'
     c.report['pending_dependencies'] = pending
     install(stock)
@@ -95,7 +102,7 @@ def main():
         record = collect.capture(stock, trace, select(flags), flags)
         assert trace.read_bytes() == (work / (config + '.tsv')).read_bytes(), config
         c.report['integration']['adapted-' + config]['compared'] = record['rows']
-    for trace in [*traces, diagnostics]:
+    for trace in [*traces, diagnostics, lengths]:
         assert trace.read_bytes() == (home / 'oracle' / trace.name).read_bytes(), trace.name
     c.check_pins()
     c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -

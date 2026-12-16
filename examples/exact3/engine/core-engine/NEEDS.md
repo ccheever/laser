@@ -62,3 +62,16 @@ initializer for exact-core-plan::Links at the reference pin. Both the
 unmodified and the adapted contract targets report E0063 for clipboard.
 The separate scratch diagnostic in oracle/adapter/run.py never changes
 the pinned fixture and cannot qualify the original target for rung 3.
+
+## Geometry test dependencies
+
+The viewport bridge does not receive calls from six of the assigned
+tests. For layout_env_1245.rs, exact-core-layout needs the scalar
+environment path of math::eval_ops and contract-lower needs the
+keyboardgeometrychange placement rule from nodes.rs. The geometry
+group has temporary providers for those two paths. The owners test
+uses the attribute and value checks from contract-lower. For grouped,
+the missing combined operation is compile_path_source_mapped with
+class-origin spans and the shorthand failure. For inspector it is the
+combination of route lowering, inspector validation and Plan decoding
+after edits to the inspector rows.

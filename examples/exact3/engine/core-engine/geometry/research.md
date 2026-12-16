@@ -24,3 +24,20 @@ declarations, expanding tabs in the scratch join to match the lowerer's
 two-space indentation. The schema image and byte primitives come from
 the other checked-in providers. These tests make no coverage claim on
 contract or layout production code.
+
+Two temporary providers serve only the dependency cases in the root
+file. The core-layout ledger describes a font evaluator and leaves
+general expressions with Rust. env_ops.lsrk accepts postorder scalar
+programs up to 64 rows. It retains binary64 values through sums,
+products, offsets and segment edges and narrows once at the root.
+The observer rejects unrepresented MathOp variants. It includes the
+four rectangles and the fold counts even when the expected result
+is undefined. No basis-dependent expression is supported.
+
+The placement rule in contract/lower/src/nodes.rs has no equivalent
+in this checkout's K lowerer. root.lsrk checks the event name, tag and
+first-node condition. Its caller extracts those fields from the three
+test inputs and the simple accepted examples. These providers are for
+the differential oracle. They can be removed when the actual operations
+are available. Neither replaces a whole crate or feeds the Rust
+engine's run-time decisions.
