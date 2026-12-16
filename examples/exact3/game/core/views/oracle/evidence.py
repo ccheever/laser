@@ -67,6 +67,12 @@ graph = Path("graph/native.log").read_text()
 graph_result = re.search(r"(\d+)/(\d+) passed", graph)
 assert graph_result and graph_result[1] == graph_result[2]
 assert Path("graph/wasm.log").read_text().strip() == "anchor imports passed on wasm32"
+lens_wasm = Path("lens-wasm.log").read_text().splitlines()
+if len(lens_wasm)==1:
+    assert lens_wasm[0].startswith("not run: rustc wasm32-unknown-unknown")
+else:
+    assert [row.split()[0] for row in lens_wasm] == ["release","debug"]
+    assert all(int(n)>0 for row in lens_wasm for n in row.split()[1:])
 owners = {}
 for name in ("layer","snapshot","scene"):
     run = Path("layers",name+".tests").read_text()
@@ -127,7 +133,7 @@ data = dict(
                imports=dict(native_sanitized_pilot=int(graph_result[1]),
                             wasm32=Path("graph/wasm.log").read_text().strip(),
                             source_sha256=hashlib.sha256(Path("graph/anchors.lsrk").read_bytes()).hexdigest())),
-    rung3=dict(owners=owners, generated_frames=len(turns.splitlines()),
+    rung3=dict(owners=owners, lens_wasm=lens_wasm, generated_frames=len(turns.splitlines()),
                frames_sha256=hashlib.sha256(turns).hexdigest(),
                core=cargo("exact-game-core"), dependent=cargo("exact-game-camera"),
                cases_by_module=case_counts(),
