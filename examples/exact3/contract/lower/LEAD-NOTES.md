@@ -2450,3 +2450,26 @@ line 228, unknown PlanCode. cl_routes_guard_row now builds that
 span. The lead stages its import from the Plan records sibling.
 All four route cases and the guard and rollback probes passed in
 isolation. No change to attributes or the frozen declarations.
+
+## Parameter visits and scoped names at 9103dc16d5
+
+### params
+
+For params/rewrite.rs import ClParamPart, ClParamAt, ClParamIssue,
+cl_param_source_parts, cl_param_at, cl_param_visit and cl_param_message
+from shared/param_visit.lsrk. Stage rewrite_ops.lsrk via
+oracle/shared.py stage_param_visit. EXPORTS.md gives the call order.
+
+Replace source_projection's recursive callback dispatch with the
+ordered ranges from cl_param_source_parts using the existing
+cl_params_parts actions. Keep the sealed revision until the last
+range is consumed. cl_param_at combines the range with the K
+occurrence flags, span and template context. cl_param_visit replaces
+the named closure and written callback for one text, including
+defaults, options and row computations. cl_param_message renders
+unknown and row scope diagnostics. Preserve the two-pass error
+order and distinguish absent from explicitly empty identity.
+
+These operations do not synthesize missing binders, expanded argument
+sites or checked roots. Keep the syntax edit private until all visits
+complete and publish with the original occurrence and revision.

@@ -1,0 +1,27 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, cs_ast_empty
+from "syntax_index.lsrk" import ClSyntaxUse
+from "param_visit.lsrk" import ClParamPart, ClParamAt, ClParamIssue, cl_param_source_parts, cl_param_visit
+from "param_visit_test.lsrk" import cl_part_fixture
+
+@export_abi
+pub fn cl_param_visit_guard(op, value: u32) -> bool:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var parts: Arena[ClParamPart]=arena_new(0)
+  var actions: FixedArray[u32,1]=fixed_new()
+  actions[0]=op
+  return not cl_param_source_parts(lease: cs_ast_empty(), entries:, uses:, start: value, actions: actions.as_slice(), everything: true, edit parts:)
+
+@export_abi
+pub fn cl_param_visit_capacity() -> bool:
+  facets fuel
+  if not cl_part_fixture(generation: 41, mode: 0): return false
+  let at=ClParamAt(generation: 42, component: 1, node: 5, span: 8, flags: 0, value: true, quoted: false)
+  var issues: Arena[ClParamIssue]=arena_new(0)
+  var hits: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,32]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  if cl_param_visit(at:, generation: 42, component: 1, identity: b"A", names: b"", ends: ends.as_slice().take(0), text: b"param.z", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=7: return false
+  if cl_param_visit(at:, generation: 42, component: 1, identity: b"A", names: b"", ends: ends.as_slice().take(0), text: b"param.x param.y", edit hits: hits.as_mut_slice(), edit dst: dst.as_mut_slice(), edit issues:)!=4294967295: return false
+  return issues.len==1 and issues.at(0).at.node==5 and issues.at(0).start==6

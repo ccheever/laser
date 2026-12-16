@@ -60,6 +60,14 @@ def builder_sources(src, source):
     return modules,suffix
 
 
+def stage_param_visit(work,params):
+    # The rewrite visitor uses the original scanner and token spelling.
+    body=reachable(import_records(params),['cl_params_found','cl_params_token_name','cl_params_scoped'])
+    for name in ('cl_put','cl_text'):
+        body=body.replace(f'\nfn {name}(',f'\npub fn {name}(')
+    (work/'rewrite_ops.lsrk').write_text(body.replace('@export_abi\n',''))
+
+
 def stage_file_tokens(work):
     # Use the same state parser, tag expansion, Forma spelling and physical
     # row predicates as the production join. Include the two consumers.
@@ -247,7 +255,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -304,6 +312,7 @@ def shared_checks(run, src, work, laser):
     stage_cli(src,work)
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
     (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
+    stage_param_visit(work,params)
     verify_sweep_inputs(src, work)
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):

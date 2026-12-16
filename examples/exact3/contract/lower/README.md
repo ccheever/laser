@@ -27,7 +27,7 @@ the joined native and Wasm builds and the joined Wasm callback probe.
 This mode does not run the Rust suites. `./check.sh adapter` adds them.
 
 The shared check compares the [mutation inputs](oracle/mutation-inputs.tsv)
-for param_folded, file_tokens, element_attrs and pool against the current
+for param_folded, file_tokens, element_attrs, pool and param_visit against the current
 compiler pin, binaries, staged K dependencies, tests and guard drivers.
 A change identifies the affected input before the test run. Keep the
 original seed results for unchanged modules. When changing a module

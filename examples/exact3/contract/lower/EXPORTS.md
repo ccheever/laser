@@ -1406,3 +1406,44 @@ publishes a file before reading a component view.
    owner's cycle check. Distinct attributes can share an expression.
    The caller still selects carried candidates, computes replacement
    bodies and deduplicates fallback spans across accepted attributes.
+
+## Parameter source parts and scoped text visits
+
+Use [param_visit.lsrk](shared/param_visit.lsrk) with the syntax
+document, [occurrence index](shared/syntax_index.lsrk) and its
+occurrences dependency. For a sibling build call stage_param_visit
+in [oracle/shared.py](oracle/shared.py) with the scratch directory
+and the library from params/oracle/join.py. It selects the original
+word scanner, token spelling, scope formatter and byte helpers into
+rewrite_ops.lsrk. The production join already supplies those bodies.
+
+1. For one image source lend the action prefix returned by
+   [cl_params_parts](params/parts.lsrk), the same syntax revision and
+   the source expression's occurrence index to cl_param_source_parts.
+   Use an empty Arena[ClParamPart]. Each result names one complete
+   subtree by a half-open occurrence range. A data subject is a
+   computation. Symbols can carry values. The view walk skips URLs.
+   Set everything for the all-reads walk to receive URLs as data.
+   Bad lengths, invalid branch actions and interrupted appends leave
+   the result empty.
+2. At a literal or template text call cl_param_at with that part,
+   the current occurrence, the component ID and the inherited bits
+   from [cl_params_visits](params/visits.lsrk). Bit zero permits a
+   value and bit one marks a quoted hole. Flags hold the left and
+   right glue bits and initial quote at bit eight. A stale selection
+   returns generation zero. For a plain default or option use
+   ClParamAt with its original span, value true, quoted false and
+   zero flags.
+3. Pass cl_param_visit the matching generation and component, the
+   effective identity, concatenated declared names and their exclusive
+   byte ends. An explicit empty identity stays empty. Supply a hits
+   buffer for the quote and two words per match, a private output
+   buffer and an Arena[ClParamIssue]. The returned length selects the
+   replacement text. On 4294967295 discard the scratch bytes. Earlier
+   issues survive and the failed visit publishes none.
+4. Keep each original literal with its issues. Use cl_param_message
+   with the display name and original text, a place buffer and a
+   message buffer. Emit the value issues in encounter order as
+   forma-param-unknown, then the computation issues as
+   forma-param-scope, at their saved spans. Each output is a byte
+   length or 4294967295. See [the cases](shared/param_visit_test.lsrk).
