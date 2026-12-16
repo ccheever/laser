@@ -87,6 +87,8 @@ def private(case):
         call=f'cl_theme_role_rows(mode: {mode},pool: {literal(pool)},ends: ends.as_slice(),edit selected: selected.as_mut_slice(),edit dst: dst.as_mut_slice())'
         for bad in (call.replace('dst.as_mut_slice()', 'dst.as_mut_slice().take_mut(0)'),call.replace('selected.as_mut_slice()', 'selected.as_mut_slice().take_mut(1)'),call.replace('ends.as_slice()', 'ends.as_slice().take(1)'),call.replace(f'mode: {mode}','mode: 3')):
             body.append(f'if {bad}!=CL_NONE: return false')
+        body+=[f'ends[1]=0',f'if {call}!=CL_NONE: return false',f'ends[1]={ends[1]}',
+               'ends[0]=CL_NONE',f'if {call}!=CL_NONE: return false',f'ends[0]={ends[0]}']
         body.append(f'if {call}!={len(expected)}: return false')
         text=''
         for i,(span,name) in enumerate(expected):
