@@ -148,6 +148,21 @@ if 'integrate' in sys.argv:
 else:
     counts={'gates':vectors('gates',gates(rust)),'launch':vectors('launch',launch(rust)),'bundle':vectors('bundle',bundle(rust)),'wharf':vectors('wharf',wharf(rust)),'publication':vectors('publication',publication(rust)),'capture':vectors('capture',capture(rust)), 'reload':vectors('reload',reload(rust)), 'events':vectors('events',events(rust)), 'restore':vectors('restore',restore(rust)), 'screen':vectors('screen',screen(rust)), 'examples':vectors('examples',examples(rust)), 'atlas':vectors('atlas',atlas(rust)), 'store':vectors('store',store(rust)), 'script':vectors('script',script(rust)), 'shelf':vectors('shelf',shelf(rust)), 'display':vectors('display',display(rust)), 'turn':vectors('turn',turn(rust)), 'pointer':vectors('pointer',pointer(rust)), 'names':vectors('names',names(rust)), 'command':vectors('command',command(rust)), 'writer':vectors('writer',writer(rust)), 'pacing':vectors('pacing',pacing(rust)), 'metrics':vectors('metrics',metrics(rust)), 'codecs':vectors('codecs',codecs(rust))}
     bindings()
+    # Exercise the exact adapter with overflow checks and debug assertions
+    # independently enabled. Capture both the panic and the resulting state.
+    scene=(rust.parent/'examples/atlas/scene.rs').read_text()
+    operation='w.resource_mut::<Animation>().0'
+    original=next(line.strip() for line in scene.splitlines() if operation in line)
+    tick=P('oracle/advance.rs').read_text().replace('// PINNED',original.replace(operation,'*tick'))
+    (work/'advance.rs').write_text(P('oracle/adapter/advance.rs').read_text()+tick)
+    proof['overflow']=[]
+    for debug in ('yes','no'):
+        for checks in ('yes','no'):
+            run('rustc','--edition=2021','-O','-Cdebug-assertions='+debug,'-Coverflow-checks='+checks,
+                work/'advance.rs','--extern','gn='+str(binding),'-o',work/'advance')
+            result=run(work/'advance').strip()
+            assert ('overflow='+str(checks=='yes').lower()) in result,result
+            proof['overflow'].append(result)
     stress=codecs(rust).split('fn main()')[0]+P('oracle/stress.rs').read_text()
     (work/'stress.rs').write_text(stress)
     run('rustc','--edition=2021','-O','-Coverflow-checks=yes',work/'stress.rs','--extern','native='+str(binding),'-o',work/'stress')
