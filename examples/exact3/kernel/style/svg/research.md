@@ -330,3 +330,19 @@ control varied considerably. The median of paired ratios can have
 a different sign from the ratio of separate medians, as in the
 fallback run. This shared-machine experiment includes the adapter
 and does not isolate parser cost or imply a shipping decision.
+
+## Final integration evidence
+
+[observed] Stock and overlay matched 2,123 records. The style tests
+called 44 distinct bindings and the dependent called nine. The
+example detected all 93 individual skips. Of these, 34 produced a
+nonzero exit and the remaining 59 completed with changed output.
+Stock and overlay each passed 153 style and 30 SVG-file tests.
+The 101 core and ten imported tests passed O3, sanitizers, Pilot
+and Node Wasm. Native64 and wasm32 each had 9,531 approved sites
+and 4,238 residual checks. Source, generated sibling, archive and
+Wasm matched the separate build without Rust. The 16 generated
+comparisons each ran one million cases. The new public filter
+entry and the direct grammar each accepted 101,765. The added
+typed run again produced 545,697 nonempty patterns and 535,506
+accepted filters.
