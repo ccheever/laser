@@ -34,6 +34,12 @@ approvals and 6,224 residual sites on each target, in 38 s from a clean
 archive with cold caches. Run it before you push. It must stay green on
 the integration branch.
 
+At 08:45 the integration branch (31a620780) still predated the build
+mode (b45d4d53d), so `./check.sh build` there fails with
+`AssertionError` (the old script accepts only `bench`). lane/loop-lead
+contains origin/port/exact3 and passes from a fresh clone in 38 s, so
+merging it is a fast-forward that fixes the joined measure.
+
 Decisions on the requests in your NOTES.md:
 
 * **Inventory, policy and storage:** your rows are gone from the
