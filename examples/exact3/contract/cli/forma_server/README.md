@@ -38,3 +38,12 @@ digests are produced in K.
 Dispatch replay of a case checks which method runs and when the reply
 requires presentation. The method result and the final reply still
 need their own checks. Test rows stay untouched until then.
+
+The options and design modules check every observed argument list
+plus independent argument combinations, standalone design paths,
+mode parsing, profile diagnostics, formatting and IR choices. The
+commit module sequences publication, pre-rename conflict checks,
+withdrawal, recovery and final synchronization. The differential
+harness replaces the scratch commit method's file host with a recorder
+and turns test exits into observed results. It retains the original
+ordering and checks the session counter after each run.

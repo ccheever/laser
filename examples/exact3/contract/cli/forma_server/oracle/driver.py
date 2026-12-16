@@ -3,9 +3,9 @@ from pathlib import Path
 import hashlib,shutil,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 import group_runner as g
-import collect,traces,wire,protocol,journal,recovery,options
+import collect,traces,wire,protocol,journal,recovery,options,design,commit
 
-modules=('wire','protocol','journal','recovery','options')
+modules=('wire','protocol','journal','recovery','options','design','commit')
 w=g.work
 
 def stage():
@@ -15,7 +15,7 @@ def stage():
         shutil.copyfile(g.repo.parent/'vendor/base'/(m+'.lsrk'),w/(m+'.lsrk'))
 
     cli=g.repo.parent
-    for p in (cli/'paths/exports.lsrk',cli/'paths/workspace_policy.lsrk',cli/'shared.lsrk',cli/'forma_view/temporary.lsrk'):
+    for p in (cli/'paths/root.lsrk',cli/'paths/exports.lsrk',cli/'paths/workspace_policy.lsrk',cli/'shared.lsrk',cli/'forma_view/temporary.lsrk'):
         shutil.copyfile(p,w/p.name)
 
 def compare(name):
@@ -33,6 +33,8 @@ def check():
     journal.generate(seen)
     recovery.generate(seen)
     options.generate(seen)
+    design.generate(seen)
+    commit.generate(seen)
     out=[]
     for m in modules:
         h=hashlib.sha256((w/(m+'_test.lsrk')).read_bytes()).hexdigest()

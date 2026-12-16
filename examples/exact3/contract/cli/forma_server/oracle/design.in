@@ -1,0 +1,37 @@
+from "design.lsrk" import cli_forma_explicit, cli_forma_app_contract, cli_forma_modes, cli_forma_profiled, cli_forma_eval_token, cli_forma_fmt, cli_forma_ir
+
+fn cli_path_equivalent(s,want: Slice[u8],directory,manifest: bool) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=cli_forma_app_contract(path: s,directory:,manifest:,edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not dst.as_slice().eq_at(0,want): return false
+	if n==0: return true
+	return cli_forma_app_contract(path: s,directory:,manifest:,edit dst: dst.as_mut_slice().take_mut(want.len-1))==-1
+
+fn cli_mode_check(s,want: Slice[u8],expected: i64) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,256]=fixed_new()
+	let n=cli_forma_modes(s:,edit rows: rows.as_mut_slice())
+	if n!=expected: return false
+	for i in 0..<want.len:
+		if rows[i]!=as_u32(want[i]): return false
+	if n<=0: return true
+	return cli_forma_modes(s:,edit rows: rows.as_mut_slice().take_mut(as_u32(n)-1))==-1
+
+fn cli_profile_check(src,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	for i in 0..<want.len: rows[i]=as_u32(want[i])
+	return cli_forma_profiled(src:,lines: rows.as_slice().take(want.len))
+
+pub fn test_cli_design_ir() -> bool:
+	facets no_gc, fuel
+	if cli_forma_ir(params: true,library: true,exported: false,parsed: false)!=0: return false
+	if cli_forma_ir(params: false,library: false,exported: false,parsed: true)!=0: return false
+	if cli_forma_ir(params: true,library: false,exported: false,parsed: true)!=1: return false
+	if cli_forma_ir(params: false,library: true,exported: false,parsed: true)!=2: return false
+	if cli_forma_ir(params: false,library: true,exported: true,parsed: true)!=3: return false
+	if cli_forma_ir(params: true,library: true,exported: false,parsed: true)!=3: return false
+	if cli_forma_eval_token(name: b"param.icon",has_value: true): return false
+	if cli_forma_eval_token(name: b"brand",has_value: false): return false
+	return cli_forma_eval_token(name: b"param",has_value: true)

@@ -1,0 +1,37 @@
+from "commit.lsrk" import CliFormaCommit, cli_forma_commit, cli_forma_commit_request, cli_forma_commit_complete
+from "shared.lsrk" import CliRequest, CliCompletion
+
+fn cli_commit_check(files,expected: u32,start: u64,crash: bool,trace: Slice[u8],end: u64,code: u32) -> bool:
+	facets no_gc, fuel
+	var job=cli_forma_commit(session: 15,generation: 80,files:,expected:,next: start,crash:)
+	if job.op!=1 or job.failed!=0 or job.index!=0 or job.outcome!=0 or job.stale!=4294967295: return false
+	var next=start
+	for i in 0..<(trace.len/3):
+		let req=cli_forma_commit_request(job:)
+		let op=as_u32(trace[3*i])
+		if req.op!=op or req.sequence!=i+1 or req.session!=15 or req.generation!=80 or req.length!=files: return false
+		if op==3: next+=1
+		if req.offset!=next: return false
+		if (op>=3 and op<=5) or op==12 or op==13 or op==19 or op==22 or op==25:
+			if as_u32(trace[3*i+1])!=req.handle: return false
+		let status=as_i64(trace[3*i+2])-1
+		let done=CliCompletion(session: 15,generation: 80,sequence: i+1,result: status,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		let observed=b"oldother"
+		var pos: u32=0
+		if status==2: pos=3
+		if not cli_forma_commit_complete(edit job:,done:,observed: observed.tail(pos).take(3),want: b"old"): return false
+	return job.outcome==code and job.op==0 and job.next==end
+
+pub fn test_cli_commit_stale() -> bool:
+	facets no_gc, fuel
+	var job=cli_forma_commit(session: 1,generation: 1,files: 1,expected: 1,next: 0,crash: false)
+	for i in 0..<4:
+		var done=CliCompletion(session: 1,generation: 1,sequence: 1,result: 1,errno: 0,mode: 0,size: 0,device: 0,inode: 0)
+		if i==0: done.session=2
+		if i==1: done.generation=3
+		if i==2: done.sequence=0
+		if i==3:
+			job.sequence=4294967295
+			done.sequence=4294967295
+		if cli_forma_commit_complete(edit job:,done:,observed: b"",want: b""): return false
+	return job.op==1 and job.outcome==0
