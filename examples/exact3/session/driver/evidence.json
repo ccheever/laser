@@ -24,9 +24,6 @@
       "$LASER build $BUILD/linked/session.lsrk --release --lean --emit-abi $BUILD/linked --static-lib $BUILD/linked/libsession.a",
       "rustc --edition=2021 -O probe.rs -Lnative=. -lstatic=session",
       "$BUILD/linked/probe"
-    ],
-    "session_vectors": [
-      "cargo run --offline --locked -p exact-session --example driver_harvest"
     ]
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -149,14 +146,8 @@
     "steps.lsrk": "6060e0b99671b8fd7c5f520e8ce89ba4b1a0346b18159fa2792e1ae0fc1e9215",
     "text.lsrk": "6a6dacfb644c878d98dd378c82dfd121d8cd707a975b87409709ac13c5d1df89",
     "messages.lsrk": "0d36482499cf620e0bedfdafedaf9f5a9f00964e5f1083c9826fd6853ae97872",
-    "schedule.lsrk": "7cb7cef11cf31053fbe9cefb0cbc0b34c7920e9db5bdf067c7d3ae80e7cc8725",
+    "schedule.lsrk": "cfe3441de60514f6c0ec9d357bcb496a54e8e19c9b965b0f9fdcbc2df371377f",
     "oracle/adapter/driver.rs": "3fe8b759aedb6325cfc8ffa710a81bff762ba37124ffa9a7d32ddeac611b3f8c",
     "oracle/harvest.rs": "0d1b14cb2d5bb349d525d3c2ce7b01f51a387fa84a7c6c5ebc931064806bea9c"
-  },
-  "session_vectors": {
-    "rows": 32,
-    "sha256": "d5a5ea7e19ea80d5938fa50b55a6b20edddc85cd71914dc9695cc2265690611f",
-    "stock_matches": true,
-    "adapted_matches": true
   }
 }

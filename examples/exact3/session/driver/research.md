@@ -7,7 +7,7 @@ The comparison uses 16 fixed and 24 seeded cases with exact f64 bit inputs.
 The point and box predicates need no heap in K. The input vector in the
 Rust harness models an existing answer and must be prepared before timing.
 
-The first layout run in bench.json alternates the order of 350,000
+The layout run in bench.json alternates the order of 350,000
 calls to each implementation and repeats Rust for a control. Both use
 a 1,680-byte input set and need no per-call heap storage. Results have
 large scheduling outliers, including in the control. The median K
@@ -65,9 +65,32 @@ operator and can fail compilation. The targeted set separately requires
 completed tests with failing assertions. The distinct binding count
 comes from the projection's call sites.
 
-[observed] The median of the first 11 paired layout samples was
-673,459 ns for Rust and 882,708 ns for K. The median of the paired
-changes was +31%. The second Rust arm had a median of 675,750 ns and
-an outlier over 28 ms. Keep the raw samples in bench.json. This
+[observed] The median of the 11 paired layout samples was
+700,583 ns for Rust and 912,250 ns for K. The median of the paired
+changes was +30.2%. The second Rust arm had a median of 720,500 ns and
+an outlier over 45 ms. Keep the raw samples in bench.json. This
 comparison does not measure heap pressure in the resident or the
 allocation cost of hint generation.
+
+The focused native Cargo runs executed all 19 cases in the unchanged
+test file. Both passed 18. Both failed the Notes CLI count at line
+734, with four successful tests where the assertion expects three.
+This covers the input of each test. The portable replay covers the
+decision logic and recorded vectors. It does not run a resident in
+Pilot or Wasm. The Rust projection still owns opaque service handles,
+the reader, formatting inputs and collection of owned results. The
+claim is partial at rung 2.
+
+The aggregate repository check reached its 60-second limit. These
+were the final errors.
+
+    caps tests: spawnSync /opt/homebrew/Cellar/node/26.15.0/bin/node ETIMEDOUT
+    issues: spawnSync /opt/homebrew/Cellar/node/26.15.0/bin/node ETIMEDOUT
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    4 check(s) failed in 60.18s.
+
+Run separately, all four checks passed. Budgets covered seven
+categories and 22 of 22 cap tests passed. Issue format passed.
+The reference check found zero errors and zero unchecked references
+across 337 LLP documents, 2,307 references and 60,905 files.

@@ -73,6 +73,6 @@ parent for Unix sockets.
 
 The six K implementation files total 515 lines. The 775-line Rust
 projection and 100-line binding probe are scaffolding. The Rust oracle
-and timing sources in oracle/ total 336 lines. Generated bindings,
+and timing sources in oracle/ total 335 lines. Generated bindings,
 vendored base 007, Python orchestration and test vectors receive no
 port credit.
