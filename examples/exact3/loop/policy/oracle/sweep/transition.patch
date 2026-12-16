@@ -1,0 +1,186 @@
+diff --git a/examples/exact3/loop/policy/transition.lsrk b/examples/exact3/loop/policy/transition.lsrk
+index 0716149111..e834c5941f 100644
+--- a/examples/exact3/loop/policy/transition.lsrk
++++ b/examples/exact3/loop/policy/transition.lsrk
+@@ -90 +90 @@ pub fn lo_policy_transition(plan: bool, before, after, message, data: Slice[u8],
+-			if files[j+2]>4294967295 and files[j+2]!=~as_u64(0): return LO_POLICY_ERROR
++			if files[j+2]>9223372036854775807 and files[j+2]!=~as_u64(0): return LO_POLICY_ERROR
+@@ -178,0 +179,178 @@ pub fn lo_policy_observe(file, value: Slice[u8], failed: bool, edit observation:
++
++// Borrow the sorted, validated path list directly. Each published row
++// has one text span in b and the exact u64 ceiling. No decimal framing.
++@export_abi
++pub fn lo_policy_ceilings(s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit pairs: Slice[u64], edit dst: Slice[u8]) -> u64:
++	facets no_gc, fuel
++	if not pt_init(edit t:): return ~0
++	var p=pt_state()
++	var w=pt_writer()
++	let root=pt_validate(edit p:, edit t:, edit b:, edit events:, edit raw:, s:, edit w:, edit dst:)
++	if p.err==1 or w.full: return ~0
++	if root==0: return lo_policy_result(w)
++	var count: u32=0
++	var n=as_u32(t[root+7])
++	while n!=0:
++		if t[n+8]!=~as_u64(0):
++			if count>=pairs.len/2: return ~0
++			let name=t[n+7]
++			pairs[2*count]=(name<<32)|(name>>32)
++			pairs[2*count+1]=t[n+10]
++			count+=1
++		n=pt_next(t:, n:)
++	return as_u64(count)
++
++// Preserve original indices for prefetch, including a missing target.
++// A missing target ends subsequent reads only when reached in order.
++@export_abi
++pub fn lo_policy_batch(selected: Slice[u32], edit batch: Slice[u32]) -> u32:
++	facets no_gc, fuel
++	if batch.len<selected.len: return LO_POLICY_NONE
++	var count: u32=0
++	for i in 0..<selected.len:
++		if selected[i]==LO_POLICY_NONE: continue
++		batch[count]=i
++		count+=1
++	return count
++
++// If not even one line fits, stop before a token requiring more
++// lookahead. Mode 3 continues a line comment. Mode 4 continues a word.
++fn lo_policy_fragment(edit lex: PtLex, edit state: Slice[u64], s: Slice[u8]) -> u32:
++	facets no_gc, fuel
++	requires state.len==7
++	if lex.mode==3: return s.len
++	var i: u32=0
++	if lex.mode==4:
++		i=pt_word(s:, start: 0)
++		if i==s.len: return i
++		lex.mode=0
++	while i<s.len:
++		if i!=0 and s.len-i<8: break
++		if lex.mode==0:
++			if pt_at(s:, i:, v: b"/*"):
++				lex.depth+=1
++				i+=2
++				continue
++			if lex.depth!=0:
++				if pt_at(s:, i:, v: b"*/"):
++					lex.depth-=1
++					i+=1
++				i+=1
++				continue
++			if pt_at(s:, i:, v: b"//"):
++				lex.mode=3
++				return s.len
++		let x=s[i]
++		if x!=32 and x!=9 and x!=12 and x!=13: state[6]=1
++		if lex.mode==0:
++			if i!=0 and (x==114 or x==98 or x==99):
++				var r=i
++				if x!=114: r+=1
++				if r<s.len and s[r]==114:
++					r+=1
++					while r<s.len and s[r]==35: r+=1
++					if r==s.len: break
++			if i!=0 and x==39 and pt_at(s:, i: i+1, v: b"\\u{"):
++				var j=i+4
++				while j<s.len and s[j]!=125: j+=1
++				if s.len-j<2: break
++			let next=pt_code(edit st: lex, s:, i:)
++			if next==s.len and lex.mode==0 and pt_word(s:, start: i)==s.len: lex.mode=4
++			i=next
++			continue
++		if lex.mode==1:
++			if x==92 and s.len-i>=2: i+=1
++			if x==34: lex.mode=0
++		else if x==34:
++			var count: u32=0
++			while count<lex.hashes and count<s.len-i-1 and s[i+1+count]==35: count+=1
++			if count==lex.hashes:
++				lex.mode=0
++				i+=count
++			else if i!=0 and count==s.len-i-1: break
++		i+=1
++	while i<s.len and s[i]>=128 and s[i]<192: i+=1
++	return i
++
++// A partial window retains no pointer. Consume complete lines first,
++// leaving a partial UTF-8 scalar with its line for the next window.
++// State holds the batch cursor, byte position, lines, lexer and pending
++// code flag. A line longer than a loan may itself span several windows.
++fn lo_policy_window(file, value: Slice[u8], more: bool, edit state: Slice[u64]) -> bool:
++	facets no_gc, fuel
++	requires state.len==7
++	let rust=pt_ends(s: file, v: b".rs")
++	var limit=value.len
++	var split=false
++	if more:
++		while limit>0 and value[limit-1]!=10: limit-=1
++		if limit==0:
++			limit=as_u32(base_validate(value))
++			if limit==0 or value.len-limit>3: return false
++			split=true
++	let bytes=value.take(limit)
++	if not pt_utf(bytes): return false
++	var lex=PtLex(depth: as_u32(state[3]), mode: as_u32(state[4]), hashes: as_u32(state[5]))
++	var at: u32=0
++	if split and rust:
++		limit=lo_policy_fragment(edit lex:, edit state:, s: bytes)
++		at=limit
++	while at<limit:
++		var end=at
++		while end<limit and bytes[end]!=10: end+=1
++		var len=end-at
++		if end<limit and len>0 and bytes[end-1]==13: len-=1
++		let line=bytes.tail(at).take(len)
++		if lex.mode==3:
++			lex.mode=0
++		else:
++			var start: u32=0
++			if lex.mode==4:
++				lex.mode=0
++				start=pt_word(s: line, start: 0)
++			if not rust or pt_scan(edit st: lex, s: line.tail(start)): state[6]=1
++		if not split:
++			state[2]+=state[6]
++			state[6]=0
++		if end==limit: break
++		at=end+1
++	state[1]+=as_u64(limit)
++	state[3]=as_u64(lex.depth)
++	state[4]=as_u64(lex.mode)
++	state[5]=as_u64(lex.hashes)
++	return true
++
++// Action 0 starts. 1 supplies the final bytes, 2 supplies a read error,
++// 3 supplies a partial window. The host only executes a returned target.
++@export_abi
++pub fn lo_policy_read(action: u32, message: u64, value, data: Slice[u8], selected, batch: Slice[u32], edit files: Slice[u64], edit state: Slice[u64]) -> u32:
++	facets no_gc, fuel
++	if state.len!=7 or selected.len!=files.len/4 or action>3: return LO_POLICY_NONE
++	if action!=0:
++		if state[0]>=as_u64(batch.len): return LO_POLICY_NONE
++		let original=batch[as_u32(state[0])]
++		if original>=selected.len or selected[original]>=selected.len: return LO_POLICY_NONE
++		let j=original*4
++		if action==2:
++			files[j+2]=message
++			files[j+3]=3
++			return LO_POLICY_NONE
++		let name=lo_policy_span(files[j])
++		if not lo_policy_fits(s: name, size: data.len): return LO_POLICY_NONE
++		let file=data.tail(name.start).take(name.count)
++		if action==1 and state[1]==0:
++			if not lo_policy_observe(file:, value:, failed: false, edit observation: files.tail_mut(j+2).take_mut(2)): return LO_POLICY_NONE
++		else:
++			if not lo_policy_window(file:, value:, more: action==3, edit state:):
++				files[j+2]=~0
++				files[j+3]=2
++				return LO_POLICY_NONE
++			if action==3: return selected[original]
++			files[j+2]=state[2]
++			files[j+3]=2
++		state[0]+=1
++		for i in 1..<7: state[i]=0
++	if state[0]>=as_u64(batch.len): return LO_POLICY_NONE
++	let next=batch[as_u32(state[0])]
++	if next>=selected.len or selected[next]>=selected.len: return LO_POLICY_NONE
++	return selected[next]

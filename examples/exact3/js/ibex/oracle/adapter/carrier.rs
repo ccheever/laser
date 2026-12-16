@@ -47,7 +47,11 @@ fn invoke_bytes() {
                 })
             }
             7 => return Err(fault.unwrap()),
-            8 => panic!("attempt to add with overflow"),
+            8 => {
+                // Checked Rust exits here with the same observable state.
+                // Otherwise K receives the completion and wraps the counter.
+                let _ = self.retire_replacements + 1;
+            }
             _ => unreachable!(),
         }
     }

@@ -10,6 +10,8 @@ use serde_json::json;
 mod native {include!("abi/rows.rs");}
 mod index;
 include!("private.rs");
+include!("wrappers.rs");
+include!("cohort_trace.rs");
 
 // Only typed payloads not inspected by the original body are projected.
 // Each kept identity occupies one leaf slot equal to its old position.
@@ -91,6 +93,15 @@ fn structure(old:&[&str],new:&[&str],cap:usize,compact:bool){
     let mapped:Vec<_>=(0..=old.len()).map(|i|runs.map_old(i).map_or(0,|p|p+1)).collect();
     let indices:Vec<_>=new.iter().map(|id|runs.index_of(id,&r.at).unwrap()).collect();
     for (_,k) in &runs.inserted{p.kept.push((k.clone(),Some(kept(k,0))));}
+    if std::env::args().nth(1).as_deref()==Some("transfers"){
+        for (i,k) in changes.iter().rev(){
+            if i%2==0 && r.at.get(&k.identity).is_some(){p.kept.push((k.identity.clone(),Some(kept(&k.identity,0))));}
+        }
+        adapted::compare(&r,&surviving,&changes,&p,&edits,tracker.1.get());
+        check_patch(&r,runs,&surviving,&changes,&facts,&inserts,tracker.1.get(),&edits,new);
+        stage::check_transfers(&r,&p);
+        return
+    }
     let strategy=stage::strategy(&r,&p);
     let lis=increasing(&before);
     println!("{}",json!(["runs",old.len(),new.len(),cap,packed(&surviving),facts,packed(&runs.runs),inserts,p.dropped,flags,tracker.1.get(),identities,mapped,indices,strategy,before.iter().map(|i|i.unwrap_or(u32::MAX as usize)).collect::<Vec<_>>(),lis,edits]));
@@ -106,9 +117,12 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
     let changes:Vec<u32>=steps.iter().enumerate().filter(|(_,s)|s.operand!=u64::MAX)
         .flat_map(|(i,s)|[i as u32,(s.operand>>32) as u32,s.operand as u32]).collect();
     let mut actual=vec![0;3*n];
-    let flats:Vec<_>=(0..p.derives.len()).flat_map(|i|exact_plan::bytecode::page_derive(p,i)
+    let want:Vec<_>=(0..p.derives.len()).flat_map(|i|exact_plan::bytecode::page_derive(p,i)
         .map_or([u32::MAX,0],|v|[v.resource as u32,v.field as u32])).collect();
-    let pages:Vec<_>=p.resource_pages.iter().map(|r|r.resource.0).collect();
+    let (rows,pool,pages,resources,types,fields)=cd_projection(p);
+    let mut flats=vec![0;want.len()];
+    assert!(native::cp_rows_projections(&rows,&pool,&pages,&resources,&types,&fields,0,&mut flats).unwrap());
+    assert_eq!(flats,want);
     let count=native::cp_rows_lengths(code,p.slots.len() as u32,deriving,n as u32,&pages,&flats,&mut actual).unwrap();
     assert_eq!(changes,&actual[..3*count as usize],"{code:?}");
     let mut reader=exact_plan::bytes::Reader::new(code);
@@ -125,9 +139,33 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
     if print{println!("{}",json!(["code",code,p.slots.len(),deriving,n,pages,flats,changes,index,own]));}
 }
 fn main(){
+    if std::env::args().nth(1).as_deref()==Some("transfers"){
+        check_recurring();
+        let mut state=12345u32;
+        let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223);(state>>9) as usize};
+        let all=["","b","é","a/b","d","f","g","h","i","j","x","y"];
+        let mut compared=0;
+        for i in 0..4096{
+            let mut ids=all;
+            if i%4!=0 {for j in 1..ids.len(){ids.swap(j,next()%(j+1));}}
+            let old=next()%10;
+            structure(&all[..old],&ids[..next()%13],old+next()%5,i%2==0);
+            compared+=1;
+        }
+        println!("{compared}");return
+    }
+    if std::env::args().nth(1).as_deref()==Some("groups"){println!("{}",check_groups());return}
     let plans=feeds();
     let page=&plans[0];
     if std::env::args().nth(1).is_some(){
+        let (p,index,projected)=plans.iter().find_map(|p|(0..p.derives.len()).find_map(|i|
+            exact_plan::bytecode::page_derive(p,i).map(|view|(p,i,view)))).unwrap();
+        let (rows,_,pages,resources,types,fields)=cd_projection(p);
+        let mut row=rows[index*5..index*5+5].to_vec();
+        row[0]=0;
+        let original=p.code(p.derives[index].body);
+        let mut body=Vec::new();
+        let mut accepted=0;
         let mut seed=0x6132fc90u32;
         let mut tags=[false;256];
         let mut tested=0;
@@ -137,7 +175,50 @@ fn main(){
             data[0]=((i/4)%256) as u8;
             if i%4==0 {data[0..7].copy_from_slice(&[8,0,0,0,0,33,2]);}
             if i%4==1 {data[0..7].copy_from_slice(&[7,0,0,0,0,33,2]);}
+            let bits=[0_u64,1,1<<63,0x7ff0000000000000,0xfff0000000000000,0x7ff8000000000001,0x7ff8000000000002];
+            let left=if i<49 {bits[i/7]} else {u64::from_le_bytes(data[8..16].try_into().unwrap())};
+            let right=if i<49 {bits[i%7]} else if i%2==0 {left} else {u64::from_le_bytes(data[16..24].try_into().unwrap())};
+            let same=identical(&Value::Number(f64::from_bits(left)),&Value::Number(f64::from_bits(right)));
+            assert_eq!(native::cp_rows_identical(0,0,left,right,&[],&[]).unwrap(),same,"{left:x} {right:x}");
+            let a=Value::Number(f64::from_bits(left));
+            let b=Value::Number(f64::from_bits(right));
+            assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b));
+            batches::compare(&a,&b,i);
+            let nested=|mut v:Value|{
+                for j in 0..data[7]%6 {
+                    v=match j%3{
+                        0=>Value::some(v),
+                        1=>Value::record(vec![Value::Bool(true),v]),
+                        _=>Value::list(vec![v]),
+                    };
+                }
+                v
+            };
+            let (a,b)=(nested(a),nested(b));
+            if i%16==0{
+                batches::compare(&a,&b,i);
+                let text=String::from_utf8_lossy(&data[..i%33]);
+                batches::compare(&Value::str(&text),&Value::Bool(i%32==0),i);
+            }
+            assert_eq!(native::cp_rows_key_equal(&key_wire(&a),&key_wire(&b)).unwrap(),equivalent(&a,&b),"{left:x} {right:x}");
             let code=&data[..(seed%33) as usize];
+            body.clear();
+            body.extend_from_slice(original);
+            let at=seed as usize%body.len();
+            match i%6{
+                0=>body[at]=(i/6) as u8,
+                1=>body.truncate(at),
+                2=>body.extend_from_slice(code),
+                3=>body[1..5].copy_from_slice(&seed.to_le_bytes()),
+                4=>{body.clear();body.extend_from_slice(code);},
+                _=>{}
+            }
+            row[1]=body.len() as u32;
+            let expected=exact_plan::bytecode::page_projection(p,&body).filter(|v|v.item==projected.item);
+            let mut flat=[0;2];
+            assert!(native::cp_rows_projections(&row,&body,&pages,&resources,&types,&fields,0,&mut flat).unwrap(),"{body:?}");
+            assert_eq!(flat,expected.map_or([u32::MAX,0],|v|[v.resource as u32,v.field as u32]),"{body:?}");
+            accepted+=usize::from(expected.is_some());
             if let Some(tag)=code.first(){tags[*tag as usize]=true;}
             scan(page,code,seed,8,false);
             let text=String::from_utf8_lossy(code);
@@ -153,6 +234,7 @@ fn main(){
             let want=owner("/0",&s);
             assert_eq!(want,(got!=0).then(||{let at=(got>>32) as usize;&s[at..at+got as u32 as usize]}),"{s:?}");
         }
+        assert!(accepted>0 && accepted<tested);
         assert!(tags.iter().all(|t|*t));
         println!("{tested}");
         return

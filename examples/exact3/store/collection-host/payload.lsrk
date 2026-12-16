@@ -1,0 +1,105 @@
+// The linked worker keeps its own payload bytes across turns. A nonzero
+// address in a reply descriptor is a one-based offset into the byte loan.
+// Only ch_payload_result converts it to a linear memory address.
+pub record ChPayload:
+	slot: u32
+	start: u64
+	size: u64
+
+fn ch_live(state: Slice[u64], slot: u32) -> ChPayload:
+	if state[slot]==0 or state[slot+1]==0:
+		return ChPayload(slot:, start: 0, size: 0)
+	return ChPayload(slot:, start: state[slot+1]-1, size: state[slot+2])
+
+fn ch_pack_payload(edit state: Slice[u64], edit bank: Slice[u8], row: ChPayload, at: u32) -> u32:
+	if row.size==0: return at
+	let start=as_u32(row.start)
+	let size=as_u32(row.size)
+	for i in 0..<size: bank[at+i]=bank[start+i]
+	state[row.slot+1]=as_u64(at)+1
+	return at+size
+
+// Keep the published reply and the other pending slot. Moving ranges
+// in source order only shifts bytes to the left. Check the entire loan
+// before moving either range, so a failed growth can be retried.
+fn ch_retain(edit state: Slice[u64], edit bank: Slice[u8], receipt: bool, data: Slice[u8]) -> u64:
+	requires state.len==24
+	var other: u32=16
+	if receipt: other=20
+	var a=ch_live(state:, slot: 12)
+	var b=ch_live(state:, slot: other)
+	if b.size==0 or a.start>b.start:
+		let tmp=a
+		a=b
+		b=tmp
+	let cap=as_u64(bank.len)
+	if b.start>cap or b.size>cap-b.start: return 0
+	if a.size>b.start-a.start: return 0
+	if as_u64(data.len)>cap-a.size-b.size: return 0
+	let next=ch_pack_payload(edit state:, edit bank:, row: a, at: 0)
+	let dst=ch_pack_payload(edit state:, edit bank:, row: b, at: next)
+	for i in 0..<data.len: bank[dst+i]=data[i]
+	return as_u64(dst)+1
+
+// A poll with no receipt replaces an old pending receipt. An ordinary
+// empty response, including a projected cancellation, still has a reply.
+// 63 requests larger loans before consuming a completion.
+pub fn ch_payload_finish(edit state: Slice[u64], edit bank: Slice[u8], op, action, error, served: u32, prior, lease: u64, data: Slice[u8]) -> u32:
+	requires state.len==24
+	requires error<=10
+	if op==CH_APPLY_BATCH and action==CH_DEFER: return 2
+	let receipt=op==CH_TAKE
+	var handle: u64=0
+	if data.len!=0:
+		handle=ch_retain(edit state:, edit bank:, receipt:, data:)
+		if handle==0: return CH_SPACE
+	if receipt:
+		var status=1+error
+		if error==0 and data.len==0: status=0
+		let saved=ch_stage(edit state:, receipt: true, status:, address: handle, length: as_u64(data.len), delta: 0)
+		return 0
+	return ch_finish(edit state:, projected: ch_selected(), op:, action:, error:, served:, address: handle, length: as_u64(data.len), prior:, lease:)
+
+// Complete an outstanding view command or a local decoder refusal.
+// The engine lends only the bare body. Keep the port unchanged until
+// the complete wire reply or diagnostic is in the session.
+pub fn ch_complete_view(edit state: Slice[u64], edit bank: Slice[u8], edit port: Slice[u64], op, command, outcome: u32, body: Slice[u8], edit tmp: Slice[u8], edit h: Slice[u64]) -> u32:
+	requires state.len==24
+	requires port.len==2
+	requires h.len>=8
+	var pending: FixedArray[u64,2]=fixed_new()
+	pending[0]=port[0]
+	pending[1]=port[1]
+	var code=command
+	var length: u32=0
+	if command!=CH_EMPTY and command<32:
+		let request=h[5]
+		let framed=ch_view_finish(edit port: pending.as_mut_slice(), command:, request:, result: outcome, body:, edit dst: tmp, edit h:)
+		h[5]=request
+		code=as_u32(framed)
+		length=as_u32(framed>>32)
+	if code==13 or code==CH_SPACE: return CH_SPACE
+	var error: u32=0
+	if code!=0 and code!=CH_EMPTY:
+		length=ch_reason(code:, edit dst: tmp)
+		if length==0: return CH_SPACE
+		error=7
+	let prior=port[1]
+	let status=ch_payload_finish(edit state:, edit bank:, op:, action: CH_ANSWER, error:, served: 0, prior:, lease: pending[1], data: tmp.take(length))
+	if status==CH_SPACE: return status
+	port[0]=pending[0]
+	port[1]=pending[1]
+	return status
+
+pub fn ch_payload_result(state: Slice[u64], bank: Slice[u8], base: u32, edit fields: Slice[u64]) -> u32:
+	requires state.len==24
+	requires fields.len>=3
+	if state[12]==0: return 7
+	let row=ch_live(state:, slot: 12)
+	let cap=as_u64(bank.len)
+	if row.start>cap or row.size>cap-row.start: return 14
+	fields[0]=0
+	if row.size!=0: fields[0]=as_u64(base)+row.start
+	fields[1]=row.size
+	fields[2]=state[15]
+	return as_u32(state[12]-1)

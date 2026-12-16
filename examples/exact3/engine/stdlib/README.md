@@ -28,11 +28,13 @@ subset offline and builds with --offline --locked. It rewrites evidence.json.
 Run `./check.sh bench` for paired samples. Shared drivers live under
 engine/wire/oracle relative to examples/exact3.
 
-unicode18.lsrk includes the SHA-256 of each Unicode 18.0.0 source.
-To regenerate, run `python3 oracle/unicode.py "$UCD" > unicode18.lsrk`
-with the three named files in UCD. The join replaces the case and
-context constants in the unchanged text snapshot. The adapter supplies
-Rust slices and materializes returned strings for contract-types.
+Snapshot 007 supplies both Unicode 18.0.0 case and context tables.
+The join uses vendor/base/text.lsrk unchanged. The adapter supplies Rust
+slices and materializes returned strings for contract-types. The native
+comparison checks whitespace and both mappings for every Unicode scalar.
+It checks floating results by bits, including signed zero. Per R4, NaNs
+are compared by class. Every float position receives both zeros, both
+infinities, NaN and both signs of the least positive subnormal.
 
 The input and output unsigned words hold binary64 bits. Count status 1
 means invalid or absent and 2 indicates nonfinite range input or short
@@ -44,7 +46,7 @@ short format storage. The caller can release buffers on return. Keep
 
 ## Scaffolding
 
-The local oracle has 1,366 lines including vectors, manifests and test
+The local oracle has 1,432 lines including vectors, manifests and test
 drivers. A further 84 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

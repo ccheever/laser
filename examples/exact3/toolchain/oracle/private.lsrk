@@ -5,7 +5,7 @@ fn xtc_tick(action: u32, edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	var buf: FixedArray[u8, 12]=fixed_new()
 	buf[4]=1
 	buf[8]=97
-	return xtc_payload_step(action:, input: b"\x00\x01aarch64-apple-darwin", edit job:, edit bytes: buf.as_mut_slice(), reply:)
+	return xtc_payload_step(action:, input: b"\x00\x01aarch64-apple-darwin", edit job:, edit bytes: buf.as_mut_slice(), reply:, file: b"")
 
 fn xtc_interrupted(which: u32) -> bool:
 	facets no_gc, fuel
@@ -17,6 +17,7 @@ fn xtc_interrupted(which: u32) -> bool:
 	if j[1]!=1 or j[0]!=2: return false
 	r[0]=1
 	r[1]=17
+	if which!=71: r[7]=0xffffffffffffffff
 	if which==71:
 		r[2]=2
 		if xtc_tick(action: 1, edit job: j.as_mut_slice(), reply: r.as_slice())!=0: return false
@@ -91,9 +92,80 @@ fn xtc_capacity(cancel: bool) -> bool:
 	if cancel: return j[15]==99 and j[10]==2
 	return j[15]==98 and j[10]==1
 
+fn xtc_host_entries() -> bool:
+	facets no_gc, fuel
+	if xtc_entry_mode(raw: 0x81ed)!=0x81ed: return false
+	if xtc_entry_mode(raw: 0x100000410)!=0xa000: return false
+	if xtc_entry_mode(raw: 0x100000010)!=0x4000: return false
+	if xtc_entry_mode(raw: 0x100000080)!=0x8000: return false
+	var buf: FixedArray[u8,5]=fixed_new()
+	for i in 0..<5:
+		buf[i]=92
+	if xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 6,n: 0,raw: 0): return false
+	if xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 1,n: 5,raw: 0): return false
+	if not xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 5,n: 0,raw: 0): return false
+	if not xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 1,n: 4,raw: 0x8000): return false
+	if buf[4]!=92: return false
+	buf[2]=97
+	if not xtc_archive_path(edit bytes: buf.as_mut_slice(),at: 1,n: 4,raw: 0x100000080): return false
+	if not buf.as_slice().eq_at(0,b"\x5c/a//"): return false
+	var j: FixedArray[u64,33]=fixed_new()
+	j[22]=32
+	j[23]=31
+	if xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0): return false
+	j[23]=33
+	if xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0): return false
+	j[23]=32
+	if xtc_push_path(edit job: j.as_mut_slice(),b: b"\x01\x00\x00\x00",id: 0): return false
+	if not xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0): return false
+	return j[22]==33 and not xtc_push_path(edit job: j.as_mut_slice(),b: b"\x00\x00\x00\x00",id: 0)
+
+fn xtc_short_loans() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	let input=b"\x00\x01aarch64-apple-darwin"
+	if xtc_payload_step(action: 0,input:,edit job: j.as_mut_slice().take_mut(31),edit bytes: b.as_mut_slice(),reply: r.as_slice(),file: b"")!=255: return false
+	if xtc_payload_step(action: 0,input: input.take(1),edit job: j.as_mut_slice(),edit bytes: b.as_mut_slice(),reply: r.as_slice(),file: b"")!=255: return false
+	if xtc_payload_step(action: 0,input:,edit job: j.as_mut_slice(),edit bytes: b.as_mut_slice().take_mut(3),reply: r.as_slice(),file: b"")!=255: return false
+	if j[0]!=0 or j[1]!=0 or j[10]!=0: return false
+	// Cancel a read with no directory handle left to close.
+	j[0]=8
+	j[1]=1
+	if xtc_tick(action: 2,edit job: j.as_mut_slice(),reply: r.as_slice())!=0: return false
+	return j[10]==2 and j[15]==99 and j[12]==0
+
+fn xtc_file_loan() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64, 32]=fixed_new()
+	var reply: FixedArray[u64, 8]=fixed_new()
+	var pool: FixedArray[u8, 9]=fixed_new()
+	pool[4]=1
+	pool[8]=97
+	job[0]=8
+	job[1]=13
+	job[4]=4
+	job[7]=9
+	job[18]=8
+	job[22]=32
+	reply[0]=13
+	// Supplying a truncated loan must preserve the outstanding read.
+	reply[7]=5
+	if xtc_payload_step(action: 1,input: b"\x08\x01",edit job: job.as_mut_slice(),edit bytes: pool.as_mut_slice(),reply: reply.as_slice(),file: b"\x7fELF")!=255: return false
+	if job[0]!=8 or job[1]!=13 or job[10]!=0 or job[11]!=0: return false
+	reply[7]=4
+	if xtc_payload_step(action: 1,input: b"\x08\x01",edit job: job.as_mut_slice(),edit bytes: pool.as_mut_slice(),reply: reply.as_slice(),file: b"\x7fELF")!=0: return false
+	if job[15]!=80 or job[25]!=5 or job[7]!=9 or pool[8]!=97: return false
+	job[22]=0x80000000
+	if xtc_next_name(edit job: job.as_mut_slice())!=1 or job[3]!=0xffffffff: return false
+	job[22]=0xffffffff
+	return xtc_next_name(edit job: job.as_mut_slice())==3 and job[24]==98
+
 @export_abi
 pub fn xtc_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_host_entries() or not xtc_file_loan() or not xtc_short_loans(): return false
 	// The longest API spelling must round-trip through the private writer.
 	var part: FixedArray[u8,14]=fixed_new()
 	part[13]=243

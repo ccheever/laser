@@ -1,0 +1,52 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "broad/proxy.lsrk",
+  "sha256": "d52eda8e47c626e324d9e21299f84a9a3d50c403e6b4501e637e7b39bb968fb5",
+  "command": [
+    "kmutate",
+    "broad/proxy.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./broad/check.sh audit",
+    "--max",
+    "150"
+  ],
+  "tried": 17,
+  "refused": 11,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "10",
+      "was": "and",
+      "became": "or"
+    },
+    {
+      "line": "10",
+      "was": "1",
+      "became": "2"
+    },
+    {
+      "line": "10",
+      "was": "1",
+      "became": "2"
+    },
+    {
+      "line": "15",
+      "was": "and",
+      "became": "or"
+    },
+    {
+      "line": "15",
+      "was": "1",
+      "became": "2"
+    },
+    {
+      "line": "15",
+      "was": "1",
+      "became": "2"
+    }
+  ],
+  "pin_note": "The queue inherited 335a4d45. The executable for this file was 3214567e."
+}

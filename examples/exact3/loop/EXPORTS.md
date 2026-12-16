@@ -68,3 +68,88 @@ Host entries in shared/unit_controls_test.lsrk exercise the module on
 both targets: lo_controls_roundtrip and lo_controls_apply (find, hit,
 set, all, widens, selected, add).
 
+
+## shared/unit_load.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the unit table load
+seam: the directory listing, kind checks and name rule that
+`units::toml_files` and `read_declarations` run around a stat and a
+read. No record; every value is a word, a span or a byte.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_load_check(w, text) -> u64 | fn | Validates a listing projection: a count of at most 0xfffff, then one path span per path, strictly increasing as bytes. Returns 0, or one plus the first refused word. |
+| lo_load_entries(w, text, dir, edit list) -> u64 | fn | The first component under `dir/` of every listed path, once each, then `dir` itself when listed, in byte order (Rust's BTreeSet, so `dir/a` sorts before `dir/a.toml`). Writes spans into text and returns the count, or 1<<63 plus the refused listing word. A short list returns a length that suffices, at least the count, and writes nothing; retry with it. |
+| lo_load_keep(entries, text, dir, kinds, edit keep) -> u64 | fn | Kinds per entry: 0 missing, 1 regular file, 2 directory, 3 other (a link). Writes the indices of the kept `.toml` files and returns their count, or 1<<63 \| code<<32 \| index of the first refused entry: code 1 the declaration root is not a directory, code 2 an entry must be a regular file (a `.toml` entry, or under loop/tables/units any directory), code 3 an entry span outside the text. `requires kinds.len==entries.len and keep.len>=entries.len`. |
+| lo_load_unit(path) -> u64 | fn | file_unit plus the name rule: the span of NAME in `loop/tables/units/NAME.toml` when NAME matches `[a-z][a-z0-9]*(-[a-z0-9]+)*` and is not `all`, else 0xffffffff. |
+| lo_load_message(code, file, edit dst) -> u32 | fn | Writes `FILE: MESSAGE` for codes 1 to 4 (4 is `disappeared`) and returns its length, or the length alone, writing nothing, when dst is short. Another code or a file over 0xffff bytes returns 0xffffffff. |
+
+Host entries in shared/unit_load_test.lsrk (lo_load_entries_abi,
+lo_load_keep_abi, lo_load_unit_abi, lo_load_message_abi) exercise the
+module on both targets.
+
+## shared/unit_owner.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the owner map seam:
+`Units::owner_by_directory` and `Units::owner`. No record. The map
+projection is two span words per local package in name order over one
+text, its directory then its name. The table is u32 slots, each zero or
+one plus a package position.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_owner_build(pairs, text, edit slots) -> u64 | fn | Fills slots from the projection and returns the slot count the table needs, 2*packages+1. A shorter slots is left untouched; retry with the returned count. A longer one works. When packages share a directory the last in name order owns it, as the HashMap collect keeps the last insert. Refuses with 1<<63 for an odd or oversized word count and 1<<63 \| i+1 for a word i outside text, writing nothing. |
+| lo_owner_find(path, pairs, text, slots) -> u64 | fn | The package whose directory most closely contains path: path itself, then each prefix before a slash from the longest, then the root "". The high half counts the directories tested (Units::owner's path_checks); the low half is one plus the owner's position, or 0. Read the owner's name from pairs[2*position+1]. All ones when slots is not a table lo_owner_build wrote over these pairs and text, or the path is longer than 0xfffffffd bytes. |
+
+Host entries in shared/unit_owner_test.lsrk (lo_owner_build_abi,
+lo_owner_find_abi) exercise the module on both targets.
+
+## shared/process_output.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the process output
+seam: `process::Output`, the result `run_until` builds after wait,
+`command_output`'s budget stop, the total that hourly artifacts
+`execute` folds, and the failure message of `Unit::missing_requirements`.
+It uses the frozen LoOutput record of types.lsrk unchanged.
+
+A table is host-held: six words per row, LoOutput's fields in order
+(success, timed_out, code, log, elapsed_ms, cpu_ms), and log span words
+(start<<32|count) over one UTF-8 byte store. A row's log is the index of
+its span. code is the exit code, or 0xffffffff for none (timed out, a
+signal, a budget stop). Rust's Some(-1) has no row.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_output_none() -> u32 | const | 0xffffffff, the code of a result without one. |
+| lo_output_finish(timed_out, status, log, elapsed_ms, cpu_ms) -> LoOutput | create | The result after a run: success only when it did not time out and status is 0; a timed-out run keeps no code. status is the exit code, or 0xffffffff for a signal. |
+| lo_output_budget(error) -> bool | query | command_output: the error text starts with `budget-exceeded`. |
+| lo_output_stopped(log) -> LoOutput | create | command_output's result for a budget stop: timed out, no code, no time; its log is the error. |
+| lo_output_get(w, row) -> LoOutput, lo_output_put(o, edit w, row) -> u32 | fn | Read and write row row of the words; put returns row+1. `requires 6*row+6<=w.len`. Read only a checked table. |
+| lo_output_check(w, logs, bytes) -> u64 | fn | 0, or one plus the first refused word, counting the row words and then the log spans. A word count that is not a multiple of six refuses word 0. Flags are 0 or 1, code and log fit u32, log names a span, every span lies in bytes and is UTF-8. |
+| lo_output_trim(s) -> u64 | query | str::trim: the span left after dropping Unicode White_Space (char::is_whitespace) at both ends. s must be UTF-8. |
+| lo_output_tail(s, limit) -> u32 | query | process::tail: the start byte of the last limit scalars. |
+| lo_output_failure(w, logs, bytes, row, limit) -> u64 | query | tail(output.log.trim(), limit) for a failed row, as a span of bytes; all ones for a row that succeeded; 0xfffffffffffffffe for a row or log lo_output_check refuses. `requires 6*row+6<=w.len`. |
+| lo_output_missing(commands, text, w, logs, bytes, limit, edit message) -> u64 | fn | Unit::missing_requirements: row i is the output of command i (a span word over text). Writes "missing requirements: " and, for each failed row in order joined by ", ", the command, ": " and its failure text. Returns the byte count, or 0 with nothing written when every row succeeded. A shorter message is left untouched; retry with the count. Refuses, writing nothing, with 1<<63 for a row count that differs from the command count, 1<<63 \| 1<<62 \| i+1 for command i outside text or not UTF-8, and 1<<63 \| n for a table lo_output_check refuses with n. |
+| lo_output_fold(edit w, total, part, timed) -> u32 | edit | The artifacts total: success needs both; a failed part's code replaces the total's. With timed, the times add and a timed-out part times out the total (each test executable); without, only success and code fold (the documentation run). The caller appends the part's header and log to the total's log. 1 when the total is timed out and the caller stops, 0 to continue, 2 with no edit for a flag above 1, a code or total log past u32 or a time past u64 (where a Rust test build panics). `requires` both rows in w. |
+
+Host entries in shared/process_output_test.lsrk exercise the module on
+both targets. Adopted by units/output.lsrk for Unit::missing_requirements
+(see LEAD-NOTES.md).
+
+## shared/tree_digest.lsrk
+
+Published 2026-12-16 under compiler 3214567e for the artifact keys
+seam: `tree::digest` and `tree::content_key`, the SHA-256 digests that
+artifact keys, input fingerprints, workspace directories and receipt
+digests are made of. No record. It imports `base_sha256` from the
+vendored process/vendor/base/digest.lsrk (snapshot 007, unchanged);
+copy that file beside it.
+
+| Name | Kind | Contract |
+|---|---|---|
+| lo_digest_size(parts) -> u64 | fn | The message size of tree::digest: eight bytes plus the bytes of each part. |
+| lo_digest(parts, text, edit scratch, edit hex) -> u64 | fn | tree::digest over span words of text: SHA-256 of each part's length (u64 little endian) and bytes, written as 64 lower-case hex digits into hex. Returns the message size; a shorter scratch leaves hex untouched, retry with the size. Refuses, writing nothing, with 1<<63 \| i+1 for part i outside text and 1<<63 for a message past 4 GiB. `requires hex.len>=64`. |
+| lo_content_key(identity, names, prints, text, edit scratch, edit hex) -> u64 | fn | tree::content_key: SHA-256 of the identity span and then, for each name in order, its fingerprint span, or for an absent input (print word all ones) the 64 hex digits of digest(["absent", name]). Returns the scratch size it needs (the key's message and room for the longest absent name's message); a shorter scratch leaves hex untouched. Refuses, writing nothing, with 1<<63 for a name and print count that differ or a size past 4 GiB, and 1<<63 \| i+1 for a span outside text, counting the identity as 0, names from 1 and prints after them. `requires hex.len>=64`. |
+
+Host entries in shared/tree_digest_test.lsrk exercise the module on
+both targets; the replay compares node's own SHA-256.

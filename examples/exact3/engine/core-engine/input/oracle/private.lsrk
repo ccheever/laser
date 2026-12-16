@@ -2,37 +2,86 @@
 pub fn test_ce_input_short_loan() -> bool:
 	var a:FixedArray[u64,1]=fixed_new()
 	a[0]=42
-	if ce_parse_core_gesture_commit(kind:29,appkit:false,value:b"1,1",edit dst:a.as_mut_slice())!=255: return false
-	if ce_parse_core_gesture_commit(kind:25,appkit:true,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=255: return false
-	if ce_parse_core_gesture_commit(kind:25,appkit:false,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=0: return false
+	if ce_parse_core_gesture_commit(kind:29,appkit:false,total:3,value:b"1,1",edit dst:a.as_mut_slice())!=255: return false
+	if ce_parse_core_gesture_commit(kind:25,appkit:true,total:13,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=255: return false
+	if ce_parse_core_gesture_commit(kind:25,appkit:false,total:13,value:b"1,1,1,1,0,1,0",edit dst:a.as_mut_slice())!=0: return false
 	return a[0]==42
 
 @export_abi
-pub fn test_ce_input_height() -> bool:
-	var a:FixedArray[u32,9]=fixed_new()
-	if ce_input_height_release_allowed(prop:0,rows:a.as_slice()): return false
-	a[0]=3
-	if ce_input_height_release_allowed(prop:0,rows:a.as_slice().take(2)): return false
-	a[3]=51
-	a[4]=1
-	if not ce_input_height_release_allowed(prop:1,rows:a.as_slice().take(6)): return false
-	a[5]=4294967295
-	if ce_input_height_release_allowed(prop:1,rows:a.as_slice().take(6)): return false
-	a[4]=2
-	a[5]=0x80000000
-	a[6]=3
-	if not ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
-	a[6]=19
-	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
-	a[6]=11
-	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
-	a[6]=7
-	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
-	a[6]=3
-	a[5]=0x7f800000
-	if ce_input_height_release_allowed(prop:1,rows:a.as_slice()): return false
-	if ce_input_height_release_allowed(prop:2,rows:a.as_slice()): return false
-	return ce_input_height_release_allowed(prop:0,rows:a.as_slice())
+pub fn test_ce_input_gesture_length() -> bool:
+	var a:FixedArray[u64,13]=fixed_new()
+	if ce_parse_core_gesture_commit(kind:9,appkit:false,total:4294967296,value:b"",edit dst:a.as_mut_slice())!=0: return false
+	if ce_parse_core_gesture_commit(kind:11,appkit:true,total:4294967297,value:b"1,1",edit dst:a.as_mut_slice())!=0: return false
+	if ce_parse_core_gesture_commit(kind:11,appkit:true,total:4,value:b"1,1",edit dst:a.as_mut_slice())!=0: return false
+	return ce_parse_core_gesture_commit(kind:9,appkit:false,total:0,value:b"",edit dst:a.as_mut_slice())==11
+
+@export_abi
+pub fn test_ce_input_height_column() -> bool:
+	var s:FixedArray[u64,6]=fixed_new()
+	if ce_input_height_release_allowed(mounted:false,carried:false,kind:0,length:0,key:0,edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_release_allowed(mounted:true,carried:false,kind:0,length:0,key:0,edit state:s.as_mut_slice())!=1: return false
+	if ce_input_height_release_allowed(mounted:true,carried:true,kind:0,length:0,key:0,edit state:s.as_mut_slice())!=0: return false
+	for i in 1..<4:
+		if ce_input_height_release_allowed(mounted:true,carried:true,kind:i,length:1,key:0,edit state:s.as_mut_slice())!=0: return false
+	var short:FixedArray[u64,5]=fixed_new()
+	if ce_input_height_release_allowed(mounted:true,carried:true,kind:0,length:1,key:0,edit state:short.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:true,key:1,id_length:1,name:b"a",id:b"a",edit state:short.as_mut_slice())!=0: return false
+	for i in 0..<6:
+		s[i]=99
+	if ce_input_height_release_allowed(mounted:true,carried:true,kind:0,length:1,key:4294967296,edit state:s.as_mut_slice())!=2: return false
+	return s[0]==4294967296 and s[1]==4294967296 and s[2]==0 and s[3]==0 and s[4]==1 and s[5]==0
+
+@export_abi
+pub fn test_ce_input_height_rows() -> bool:
+	var s:FixedArray[u64,6]=fixed_new()
+	if ce_input_height_release_allowed(mounted:true,carried:true,kind:0,length:3,key:4294967296,edit state:s.as_mut_slice())!=2: return false
+	if ce_input_height_row(mounted:false,layout:true,display:1,disabled:false,parent:true,key:1,id_length:3,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:false,display:1,disabled:false,parent:true,key:1,id_length:3,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:2,disabled:false,parent:true,key:1,id_length:3,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:3,disabled:true,parent:true,key:1,id_length:3,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:3,disabled:false,parent:true,key:8,id_length:3,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=2: return false
+	if s[1]!=8 or s[2]!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:true,key:9,id_length:2,name:b"abc",id:b"ab",edit state:s.as_mut_slice())!=2: return false
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:true,key:10,id_length:3,name:b"a",id:b"a",edit state:s.as_mut_slice())!=4: return false
+	if s[5]!=1 or s[1]!=9: return false
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:true,key:0,id_length:3,name:b"\x00c",id:b"\x00d",edit state:s.as_mut_slice())!=2: return false
+	if s[5]!=0 or s[2]!=0 or s[1]!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:true,key:27,id_length:3,name:b"a",id:b"a",edit state:s.as_mut_slice())!=4: return false
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:true,key:27,id_length:3,name:b"\x00c",id:b"\x00c",edit state:s.as_mut_slice())!=2: return false
+	if s[1]!=27 or s[2]!=1 or s[3]!=0 or s[5]!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:false,key:0,id_length:3,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=0: return false
+	s[5]=0 // Start the alternate last row from the same cursor.
+	if ce_input_height_row(mounted:true,layout:true,display:1,disabled:false,parent:false,key:0,id_length:3,name:b"abc",id:b"xbc",edit state:s.as_mut_slice())!=3: return false
+	return s[1]==0
+
+@export_abi
+pub fn test_ce_input_height_parts() -> bool:
+	var s:FixedArray[u64,6]=fixed_new()
+	s[1]=7
+	s[4]=4294967297
+	s[5]=4294967295
+	if ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:false,key:0,id_length:4294967297,name:b"",id:b"",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:false,key:0,id_length:4294967297,name:b"a",id:b"ab",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:false,key:0,id_length:4294967297,name:b"abc",id:b"abc",edit state:s.as_mut_slice())!=0: return false
+	if ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:false,key:0,id_length:4294967297,name:b"a",id:b"a",edit state:s.as_mut_slice())!=4: return false
+	if s[5]!=4294967296: return false
+	if ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:false,key:0,id_length:4294967297,name:b"b",id:b"b",edit state:s.as_mut_slice())!=3: return false
+	if s[1]!=7: return false
+	s[5]=4294967297
+	return ce_input_height_row(mounted:true,layout:true,display:0,disabled:false,parent:false,key:0,id_length:4294967297,name:b"b",id:b"b",edit state:s.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_input_height_style() -> bool:
+	if ce_input_height_style(border:false,tag:1,raw:0): return false
+	if ce_input_height_style(border:true,tag:0,raw:0): return false
+	if ce_input_height_style(border:true,tag:3,raw:0): return false
+	if ce_input_height_style(border:true,tag:1,raw:4294967295): return false
+	if not ce_input_height_style(border:true,tag:1,raw:0): return false
+	if not ce_input_height_style(border:true,tag:2,raw:0x80000000): return false
+	if ce_input_height_style(border:true,tag:2,raw:0x80000001): return false
+	if ce_input_height_style(border:true,tag:2,raw:0x7f800000): return false
+	if ce_input_height_style(border:true,tag:2,raw:0x7fc00000): return false
+	return ce_input_height_style(border:true,tag:2,raw:0x7f7fffff)
 
 @export_abi
 pub fn test_ce_input_hold_order() -> bool:
@@ -63,11 +112,11 @@ pub fn test_ce_input_composition() -> bool:
 @export_abi
 pub fn test_ce_input_ranges() -> bool:
 	var next:FixedArray[u64,1]=fixed_new()
-	if ce_input_settle(attempt:9998,target:3,edge:true,measured:false,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=33 or next[0]!=f64_to_bits(2.0): return false
-	if ce_input_settle(attempt:9999,target:3,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=0: return false
-	if ce_input_settle(attempt:9999,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=16: return false
-	if ce_input_settle(attempt:10000,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:5.0,limit:5.0,edit next:next.as_mut_slice())!=16: return false
-	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:6.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,edit next:next.as_mut_slice())!=35 or next[0]!=f64_to_bits(5.0): return false
+	if ce_input_settle(attempt:9998,target:3,edge:true,measured:false,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=33 or next[0]!=f64_to_bits(2.0): return false
+	if ce_input_settle(attempt:9999,target:3,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=0: return false
+	if ce_input_settle(attempt:9999,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:10000,target:2,edge:false,measured:true,offset:4.0,corrected:2.0,maximum:5.0,prior:5.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=16: return false
+	if ce_input_settle(attempt:0,target:3,edge:false,measured:false,offset:6.0,corrected:2.0,maximum:5.0,prior:2.0,limit:5.0,ieee_zero:false,edit next:next.as_mut_slice())!=35 or next[0]!=f64_to_bits(5.0): return false
 	if ce_input_window(at:7.0,maximum:5.0,limit:6.0,end:false,native:true,actions:true,appkit:true,completed:true,edges:false,remeasures:true,edit dst:next.as_mut_slice())!=770 or next[0]!=f64_to_bits(6.0): return false
 	if ce_input_window(at:5.0,maximum:5.0,limit:5.0,end:false,native:true,actions:false,appkit:true,completed:true,edges:true,remeasures:true,edit dst:next.as_mut_slice())!=3: return false
 	if ce_input_window(at:5.0,maximum:5.0,limit:5.0,end:false,native:false,actions:false,appkit:false,completed:false,edges:false,remeasures:true,edit dst:next.as_mut_slice())!=1: return false

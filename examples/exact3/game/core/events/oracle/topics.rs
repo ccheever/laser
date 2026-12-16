@@ -234,6 +234,40 @@ fn logical_contacts() {
     swapped.extend_from_slice(&ordered[8 + 39..]);
     swapped.extend_from_slice(&ordered[8..8 + 39]);
     anchor(&swapped);
+    // One player's contacts that a key read one byte off would reorder:
+    // views 1 and 2 (low byte only), one view whose view sizes differ in
+    // the top byte, and player 3's slots across views 0 and 1.
+    for contacts in [
+        [(2u8, 1u32, Second, 4u32), (2, 2, First, 4)],
+        [(2, 7, First, 0xFF00_0000), (2, 7, Second, 4)],
+        [(3, 0, Second, 4), (3, 1, First, 4)],
+    ] {
+        let mut c = Anchors::default();
+        for (pl, view, slot, height) in contacts {
+            let p = Pointer { position: [1, 2], view_size: [3, height], view, phase: Down, ray: None };
+            c.admit(Player(pl), slot, p, true);
+        }
+        anchor(&wire(&c));
+    }
+}
+
+// Rust's Debug text of the anchor rows, compact and pretty. The adapter's
+// rows are K's, and K writes this text for them.
+#[test]
+fn anchors_debug() {
+    use exact_game_core::Ray;
+    let mut a = Anchors::default();
+    a.primary.push(ContactAnchor(Player(255), u32::MAX, [i32::MIN, 7]));
+    let mut p = Pointer { position: [-30, 40], view_size: [5, u32::MAX], view: 9, phase: PointerPhase::Down, ray: None };
+    assert!(a.admit(Player(1), ContactSlot::Second, p, true));
+    p.position = [-3, 4];
+    p.phase = PointerPhase::Move;
+    p.ray = Some(Ray { origin: [1, -2, 3], direction: [0, i32::MIN, -1] });
+    assert!(a.admit(Player(1), ContactSlot::Second, p, false));
+    let q = Pointer { position: [0, 0], view_size: [0, 0], view: 0, phase: PointerPhase::Down, ray: None };
+    assert!(!a.admit(Player(0), ContactSlot::First, q, false));
+    assert_eq!(format!("{a:?}"), "Anchors { primary: [ContactAnchor(Player(255), 4294967295, [-2147483648, 7])], slots: [HeldContact { player: Player(0), slot: First, pointer: Pointer { position: [0, 0], view_size: [0, 0], view: 0, phase: Down, ray: None }, anchor: [0, 0], owned: false }, HeldContact { player: Player(1), slot: Second, pointer: Pointer { position: [-3, 4], view_size: [5, 4294967295], view: 9, phase: Move, ray: Some(Ray { origin: [1, -2, 3], direction: [0, -2147483648, -1] }) }, anchor: [-30, 40], owned: true }] }");
+    assert_eq!(format!("{a:#?}"), "Anchors {\n    primary: [\n        ContactAnchor(\n            Player(\n                255,\n            ),\n            4294967295,\n            [\n                -2147483648,\n                7,\n            ],\n        ),\n    ],\n    slots: [\n        HeldContact {\n            player: Player(\n                0,\n            ),\n            slot: First,\n            pointer: Pointer {\n                position: [\n                    0,\n                    0,\n                ],\n                view_size: [\n                    0,\n                    0,\n                ],\n                view: 0,\n                phase: Down,\n                ray: None,\n            },\n            anchor: [\n                0,\n                0,\n            ],\n            owned: false,\n        },\n        HeldContact {\n            player: Player(\n                1,\n            ),\n            slot: Second,\n            pointer: Pointer {\n                position: [\n                    -3,\n                    4,\n                ],\n                view_size: [\n                    5,\n                    4294967295,\n                ],\n                view: 9,\n                phase: Move,\n                ray: Some(\n                    Ray {\n                        origin: [\n                            1,\n                            -2,\n                            3,\n                        ],\n                        direction: [\n                            0,\n                            -2147483648,\n                            -1,\n                        ],\n                    },\n                ),\n            },\n            anchor: [\n                -30,\n                40,\n            ],\n            owned: true,\n        },\n    ],\n}");
 }
 
 // Rust's answer for one anchors section: the canonical acceptance, or the

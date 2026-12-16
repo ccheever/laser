@@ -1,10 +1,122 @@
 # SDUI host audit response
 
+## Second review
+
+The reviewer confirmed the three complete source rows and both replayed
+test files. The verdict was **verified with gaps**. All 62 edge inputs
+agreed, including the signed-zero chart cases. The three gaps were in
+dependency freshness and test coverage. The coordinator reserves rung 4.
+
+### F1 · Stale vector dependency
+
+The clean check at the reviewed integration revision stopped on
+`AssertionError: vendor/vector/wire.lsrk`. After merging `e8e8008207`
+I copied the current [vector wire](vendor/vector/wire.lsrk) and
+[core types](vendor/engine/core/types.lsrk) without changes. The core
+types also differed at this newer revision. The 20 vendored base files
+already matched snapshot 007. The [check](oracle/check.py) still
+compares peer files byte for byte, checks base against its published
+snapshots and compares the fresh recording with the committed vectors.
+
+### F2 · PRJ1 delta eligibility
+
+[The replay](oracle/replay.lsrk) now checks the frame type, node count
+and first emitted node. With revisions 8 and 6 and one text edit,
+requests for 5 and 7 require both nodes in a full frame. A request for
+6 returns only the edited node. Changing Text to Kpi in one frame
+forces a full frame. The check also varies the kind at node 300 of a
+512-node sandboxed scene and checks the empty current-revision delta.
+
+[The writer comparison](oracle/writers.rs) adds one million histories.
+It varies each condition independently, including the revision, node
+kind, parent, index, profile, arena, skeleton and length. Each K result
+must match the entire Rust frame or the exact refusal. The supplemental
+[public caller](oracle/routes.rs) includes P1, P2, P3 and P11. The
+stock and overlay programs must print identical output.
+
+### F3 · High semantic tags
+
+The replay checks the spelling and length of `component-island` at 128
+and `deferred-slot` at 129. It also checks 127, 130 and a short buffer.
+The native comparison calls K for all 256 possible tag bytes and checks
+both roles and spellings against stock Rust for every defined kind.
+K supplies the spellings for the K writer inputs. The public caller
+also visits every defined kind through the integrated crate.
+
+### Second review fault controls
+
+The unchanged Wasm sample passed. Each of the five edits that escaped
+the earlier sample now fails the named K test below. Each edit is in
+[the regular fault list](oracle/mutations.tsv).
+
+| Edit | Test | Native evidence |
+| --- | --- | --- |
+| A1, ignore the previous revision | `test_sh_delta_topology` | Reapplied to native K, first disagreement at eligibility case 0 |
+| A2, ignore a kind change | `test_sh_delta_topology` | Reapplied to native K, first disagreement at eligibility case 10 |
+| A4, reduce the minimum x range | `test_sh_plot_bounds` | The reviewer also observed a mismatch on generated Scatter case 33,909 |
+| A6, change the high tag offset | `test_sh_island_tags` | Reapplied to native K, wrong spelling at 128 |
+| A7, negative zero baseline | `test_sh_plot_bounds` | The reviewer also observed a mismatch on generated Area case 2 |
+
+The chart replay checks a range of 5e−13 and the threshold of 1e−12.
+For an all-positive series it checks the sign of the Bar and Area
+baselines and the positive Line minimum. A3, A5 and A8 were already
+refused by the PRJ1 error, SDV1 and projection tests.
+
+### Clean run and mutation sample
+
+The clean archive of `9985d933ac` used compiler `3214567e` and Rust
+1.100.1. All 40 K cases, 33 named fault controls, 17 host tests and
+40 dependent server tests passed. The server and remaining skip controls
+had been outside the reviewer's time budget. Each of the 72 direct K
+bindings had a failing skip control. The benchmark, standalone replay
+and Wasm sample also passed. All 67,140 entries in the source manifest
+were unchanged. The later work below extends this run.
+
+The [current sample](oracle/mutation-round2.tsv) records the compiler
+on each row. I reran `kmutate` on PRJ1, scene projection and chart for
+the new audit tests, and on the two new implementation files. Of 200
+edits, 197 failed immediately. Two chart changes preserved the result.
+One storage change refused a batch with no new rows. The added checks
+for empty and populated stores with zero writes now reject that edit.
+I also added it to the regular named fault list.
+
+The seven unchanged modules retain their 280 results on `91ed8193`.
+In total, 466 changes failed and [14 have equivalence arguments](mutation-survivors.tsv).
+Build failures count as refusals. No sample timed out.
+
+### Additional K ownership
+
+The [slot and event operations](storage.lsrk) and [JNI helpers](jni.lsrk)
+extend the partial rows. The [core replay](oracle/replay.lsrk) now calls
+the merged K quota and rollback implementation. The [coverage table](coverage.csv)
+names the public maps, graph snapshots, session, callbacks and platform
+operations that remain in Rust. The [research notes](research.md)
+describe the costs and the parts that require Rust-owned state.
+
+### Final verification
+
+[The current evidence](evidence.json) comes from the expanded archive
+`6e111108d1` with compiler `3214567e` and Rust 1.100.1 on macOS arm64.
+All 44 cases passed on optimized native, ASan/UBSan, Pilot and release
+Wasm. All 40 named faults failed their intended tests. The unmodified
+host and server passed 17 and 40 tests respectively. They reached
+75 direct bindings, including all six new ones. The supplemental caller
+covered the other three. Each of the 78 skips failed on its first caller.
+
+The PRJ1 eligibility stream matched 785,682 full frames, 214,286 deltas
+and 32 refusals. The separate storage comparison matched one million
+slot batches, one million cell comparisons and one million event
+operations. The benchmark and both standalone modes passed. The latter
+ran without a Rust tree setting. All 67,146 entries in the archive
+manifest were unchanged. Linux and Android remain untested.
+
+## First review
+
 The first audit found two wrong chart domains, a missing delta comparison
 and gaps in generated coverage. This response covers the fixes in the lane.
-An independent rerun is pending.
+The second review confirmed the corrected results on all 62 of its inputs.
 
-## F1 · Chart domains lost the sign of zero
+### F1 · Chart domains lost the sign of zero
 
 I reproduced C1 and C2 before editing [chart.lsrk](chart.lsrk).
 Both Wasm exports returned status 0 with a false result. In the Line
@@ -23,7 +135,7 @@ The stock and integrated [caller](oracle/routes.rs) print all four domain
 words for C1 and C2. Rust's zero tie choice was observed on macOS arm64.
 The comparison keeps signed zeros distinct on every host.
 
-## F2 · IEEE equality in PRJ1 deltas
+### F2 · IEEE equality in PRJ1 deltas
 
 The existing K comparison already uses floating-point equality. The
 missing test now encodes a delta for each optional numeric column
@@ -33,7 +145,7 @@ the node. Reusing the same NaN payload includes it. A one-bit subnormal
 change also includes it. This catches a wrong choice even when the
 encoder omits a nonfinite number from the payload.
 
-## F3 · Generated comparisons for the writers
+### F3 · Generated comparisons for the writers
 
 [writers.rs](oracle/writers.rs) runs in the normal native comparison.
 The stock and K-backed implementations receive the same typed inputs.
@@ -52,7 +164,7 @@ differences against platform Rust separately. Other marks use the stock
 crate directly. Numeric NaNs compare by class. Signed zeros and all
 other numeric results compare by bits. Encoded bytes compare exactly.
 
-## Mutation checks
+### Mutation checks
 
 The following changes are in [the named fault list](oracle/mutations.tsv).
 Each must fail the indicated replay test. The supplemental Rust caller
@@ -70,7 +182,7 @@ on equality makes the distance comparison unordered and selects index 1.
 Rust selects index 0. This input is also in the native comparison.
 The existing tests for M1, M3, M4, M6, M7 and M10–M12 remain in place.
 
-## Check and ownership
+### Check and ownership
 
 The Wasm runner isolates exports and reports every failure before exiting
 unsuccessfully. The original million-input fixture streams remain. An
@@ -84,7 +196,7 @@ modules. The adapter continues to check span widths before packing.
 Infallible APIs still have no recoverable error for a span over the u32
 ABI limit. The platform JNI and Android files remain outside the K claim.
 
-## Independent edits and the new sample
+### Independent edits and the new sample
 
 I applied each of M2, M5, M8 and M9 in isolation to a scratch copy.
 The unchanged Wasm sample passed. Each edited sample failed its named
@@ -109,9 +221,9 @@ The [equivalence table](mutation-survivors.tsv) explains the remaining
 pie slices, and reassigning an identical binary64 maximum preserves
 all bits.
 
-## Verification from a clean archive
+### First review verification from a clean archive
 
-The [full check](evidence.json) and [benchmark](bench.json) used the
+The first review’s full check and benchmark used the
 implementation, replay and private boundary tests from archive
 `2f9c54c2e` on macOS arm64. The lane supplied compiler `91ed8193`
 (Update 5) and Rust 1.100.1. The full check verified all 20 vendored

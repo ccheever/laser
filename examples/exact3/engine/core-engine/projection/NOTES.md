@@ -2,45 +2,75 @@
 
 ## For the lead
 
-Use join.list for production. For the native bridge, build with
-`--owner CeProjectionSizes --lean --release --emit-abi` and the static
-library option, leaving the native target implicit. The Rust binding
-needs ce_bindings::host::Session as well as the scalar exports.
-Call oracle/adapter/install.py install(src) after the other group
-bridges in scratch. The bridge replaces the image_intrinsics BTreeMap
-declaration in state.rs. Check any rewritten state initializers too.
+The private snapshot owner rename in the lead's join resolves the
+CeProjection collision reported at 03cc742837. At aa4e82d684 the
+253-input production graph passed laser check with zero diagnostics.
 
-At e8e8008207 the 185-input assembly passed laser check with zero
-diagnostics. Routes, publish and shared/projection_store.lsrk have
-landed. Their current interfaces cover selections, publication steps
-and the developer style snapshot. The following live storage and
-session interfaces are still needed. Projection uses temporary loans
-and group-private records meanwhile. See BLOCKERS.md for the separate
-contract fixture failure.
+### Publication
 
-### Requested scene owner interface
+The group consumes CeProjection, CePublicationState, CeProjectionLoan,
+CeEntries, CeVisitLoan, CeRoutesVisit, CeSpan and CeStaged. The epoch
+owner switches the active token at scene acceptance. Its two span
+pages retain the live preorder child boundaries across refusal.
+The routes index supplies the seven control words. The publication
+consumer reads URLs in tab order by origin and queries pushed on
+the typed visit prefix. Removed the two persistent publication mirrors.
 
-Please expose session-scoped operations on CeStaged.items and
-CeProjection.tables for allocating, reading, installing and releasing
-rows and their child and side-table storage. For the absent owner the
-needed row carries node, generation, kind, flags, x_bits, y_bits,
-width_bits, height_bits, children_offset and children_count (all u32)
-and one checked handle to its child pool. Other groups should borrow
-by handle until revision acknowledgement. The local candidate uses
-indices and stores the frame bits in a private CeProjectionEdit.
+A token still needs a common storage owner mapping CeProjection.tables
+and rows to exact_scene::Tables, Sides and PublishedRows, with access
+to HostRow, child IDs, keys, stacking and native payloads. The new
+functions only consume numeric handles. Provide reads by token and
+ordinal and a paired release of numbers, child IDs and native tables
+when ce_projection_finish returns 1 or 2. CeStaged needs the same
+storage operations for dialog updates, items, rows and removals.
+The Rust bridge transfers those payloads using K's ordered plan.
 
-For structural acceptance we also need an atomic consume operation on
-the same table owner. Given the previous generation, handles for moved
-items and fresh side stores and the repair plan, install once or leave
-the previous generation live on refusal. Releasing an unaccepted
-candidate must preserve all borrowed items.
+### Integration
 
-### Requested session interface
+Call oracle/adapter/install.py install(src) after routes and native.
+The standalone harness uses the route group's index and inspector
+operations and lends the projected stack from exact_route. The joined
+bridge uses the existing routes adapter's packet. In the aggregate
+build link both native owners separately with unique symbol prefixes.
+The bridge uses the lead link helper in that environment. Keep the
+scratch epoch field with PublicationState and keep image_intrinsics
+with the host. The K imports use the same public records in both builds.
 
-Please expose a checked session handle and a reader loan mapping a
-node and generation to its mounted slot, resolved source bytes, scene
-revision and current frame. Provide a batch operation on that session
-equivalent to CoreSession.set_intrinsic_sizes, taking slot IDs, width
-and height bits and a clear flag. Refusal must leave the prior layout
-live. Only acceptance advances the retained dimensions and observation.
-The group owns CeProjectionSizes and its typed dimension arena.
+The latest bridge consumes the routes group's VisitRows and the
+ce_routes_publication spans directly. Reuse the lead's sizes binding
+when it exists and link the ledger once. Run the publish transform
+after projection. Both fallible encoders keep their publisher hooks.
+The structural path finishes the publisher loan before refreshing
+the epoch page and installing numbers.
+
+At aa4e82d684 the lead's oracle/adapter/landed.py stopped at the
+publish branch with LSR0101 for CeShown and CeSpan. The queue source
+needs the shared definitions from types.lsrk, shared/shown.lsrk
+and shared/epochs.lsrk. Use publish/oracle/run.py source_code() for
+the queue. In scratch that let the owner build and the adjacent
+source transforms run. The publisher's services also need its
+CePublishView binding and state::Loans installation. The scratch
+probe checked source order only and did not link the whole engine.
+
+### Structure
+
+The builder borrows the shared route prefix through projected() and
+uses ce_built_begin to index splices, held ranges, fresh keys and
+changed bindings. Native and portable direct installs refresh the
+child page immediately after the encoder accepts the structural edit.
+CeBuilt still lacks a staged number handle and a way to transfer
+StagedNumbers to NodeNumbers. Please provide a typed install operation
+that consumes that handle with its new PublishedRows and moved Sides,
+or releases the staged owner on refusal. The current Rust caller moves
+those payloads, including dialog updates and menu storage.
+
+### Image sizes
+
+The reader now asks the session owner for the installed token before
+and after the batch and borrows child ranges by preorder ordinal.
+The active generation is the engine generation. A companion scene
+header keeps its own generation. Core-plan still needs a real
+ReaderProjection loan and a checked Session.set_intrinsic_sizes
+transaction on mounted slots with width and height bits or clear,
+preserving layout on refusal. The shared token alone cannot resolve
+an image source or apply the pending layout changes.

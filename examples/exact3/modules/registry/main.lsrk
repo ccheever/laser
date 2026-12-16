@@ -1,0 +1,34 @@
+// -1 requests the declaration transaction. Positive lengths select exit 1.
+// Zero selects success, -2 requests a larger stderr loan.
+const MR_USAGE: Slice[u8]=b"Usage: export-declarations (writes the registry declarations directory)\n"
+
+@export_abi
+pub fn mr_main(argc: u32, finished: bool, errors: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if argc!=1:
+		if dst.len<MR_USAGE.len: return -2
+		for i in 0..<MR_USAGE.len:
+			dst[i]=MR_USAGE[i]
+		return as_i64(MR_USAGE.len)
+	if not finished: return -1
+	if errors.len==0: return 0
+	if dst.len<=errors.len: return -2
+	for i in 0..<errors.len:
+		dst[i]=errors[i]
+	dst[errors.len]=10
+	return as_i64(errors.len)+1
+
+// The Rust executable lends its Vec<String> as a typed list.
+@export_abi
+pub fn mr_messages(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s) or s[4]!=6: return -2
+	var n: u32=0
+	var p: u32=5
+	while p<s.len:
+		if p!=5:
+			if not ms_put(edit dst:, edit n:, v: b"\n"): return -1
+		if s[p+4]!=1: return -2
+		if not ms_write(edit dst:, edit n:, s:, p:): return -1
+		p=ms_next(s:, p:)
+	return as_i64(n)

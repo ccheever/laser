@@ -161,3 +161,42 @@ entries. It matched the additional ten stock results and three million
 typed comparisons. With the parser fixed I copied the new sanitizer
 from 549c1a092f, reran the benchmark and started `./check.sh` in another
 fresh work directory. No failing suite was removed.
+
+## Update 7 and the matrix diagnostic
+
+The compiler moved from 335a4d45 to 3214567e while the second run was
+building the unmodified Rust control. The first Laser invocation read
+the new revision. The binary's SHA-256 was unchanged at recheck.
+I reran the comparison, combined build and boundary cases on that
+compiler. The 747-case standalone replay also passed with RUST_TREE
+unset. The full replay had already started from a process with the
+older report reader, so I checked its one complete version 2 entry
+with [the new validator](oracle/laser_report.py) and removed the
+temporary directory prefix from its path. The same validator runs
+inside the current command. All 97 fault witnesses executed and the
+three typed streams matched a million results each.
+
+The second full command exited 1. Stock web had 1,041 passes, 43
+failures and 250 ignored. The adapter had 1,040, 44 and 250.
+The new failure was every_mechanism_and_pair_publishes, which had
+passed in the first run. Output from the unchanged Rust test included
+
+```
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=85161
+native-select+design-mode
+Style(BadColor { style: TextColor })
+left: 2700
+right: 2701
+```
+
+The check rejected the differing passes, failures and names. No
+exception was added. The two dependent suites retained matching names
+and counts. The matrix finding concerns a color in a generated
+publication. Its origin is unresolved.
+
+## Later shared-interface run
+
+The mechanism matrix passed in both stock and adapter executions.
+The earlier failure remains unexplained. No test or comparison rule was
+removed. [The current report](REPORT.md) supersedes the earlier counts
+and links to the latest evidence.

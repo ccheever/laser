@@ -29,7 +29,7 @@ The lead owns types.lsrk. Join order follows PLAN.md.
 | Plan::hatch_platform_bit, add_hatch, handles_hatch | plan_hatch_platform_bit, plan_add_hatch, plan_handles_hatch | immutable masks, candidate owns inserted strings and rows |
 | Plan::package_extensions, view_event_name, view_named, fetch_named, fetch_parts, module_named | plan_package_extensions, plan_view_event_name, plan_view_named, plan_fetch_named, plan_fetch_parts, plan_module_named | borrowed plan, caller owns result indices |
 | Plan::add_view, set_module_substitute, set_tool_face | plan_add_view, plan_set_module_substitute, plan_set_tool_face | exclusive candidate owns interning and edits |
-| Plan::with_design | plan_with_design | codec supplies structure and live mask, result borrows next or owns private remap |
+| Plan::with_design | plan_with_design, plan_publish_pool | codec supplies structure and live mask, result borrows next or owns private remap |
 | Plan::resource_each, route_guard_resources, route_hold_slot, route_static_pages | plan_resource_each, plan_route_guard_resources, plan_route_hold_slot, plan_route_static_pages | loaned codes or indices, client owns result arena |
 
 The decoder or builder publishes a candidate only after structural and
@@ -44,12 +44,12 @@ Exact3 checkout and RUSTUP_TOOLCHAIN to the version in its
 rust-toolchain.toml for the oracle. Cargo runs offline and locked. Use
 an external TMPDIR for scratch output. The last line prints the path
 to the new evidence.json. A checkout's tracked copy stays unchanged.
-The full check needs kmutate on PATH or KMUTATE set to its executable.
+For a fresh mutation sweep put kmutate on PATH or set KMUTATE to its executable.
 The generated differential compares one million cases per entry for
 paths, CSS names, route guard resources and static pages. These four
 interfaces return no floating point results. Code and data are bytes.
-A floating point result would require comparison by NaN class and
-otherwise by bits including signed zeros.
+Any new float interface needs bitwise comparison with both zeros, both
+infinities, NaN and a subnormal in the generated inputs.
 Use `./check.sh bench` for the
 portable asset path workload. Compare alternating optimized calls on the
 same corpus, including a repeat Rust control, paired median and quartiles.
@@ -61,9 +61,11 @@ Run `env -u RUST_TREE ./check.sh build` to build without Rust sources.
 Join the shared text implementation once. Both the production and
 test joins read the committed generated/constants and generated/typed
 K files after schema/wire and schema/rows. See NOTES.md for the
-production order and error mapping. Both a standalone join and the lead
-record import experiment run. The Wasm subset covers source predicates,
-paths and CSS names.
+production order and error mapping. The native adapter links libdirect.a. Its module
+imports the lead's records, rows, typed table accessors and Plan
+operations from shared/. The original standalone join and record experiment also
+run. Node replays predicates, component calls, edits, redecode and
+publication checks on Wasm.
 
 The runtime adapter replaces the component module and redirects the
 public semantic validator, table queries, string predicates, resource
@@ -71,14 +73,45 @@ classification, data compaction, design edits and package helpers in
 a scratch copy. The original test files are unchanged. All component
 logic is in K. The lib.rs row is partial. The shared K codec supplies
 both structure images and the value mask. It encodes the plan, then
-plan_redecode selects the surface and calls the owned decoder. Rust
-stages the calls, projects rows and materializes the Plan and Cow
-carriers from K outputs. K handles IconPathId conversion and redaction, CodeError::at
+plan_redecode selects the surface and calls the owned decoder. One K call owns the intermediate image. A second
+entry handles both structure images, the design decision and packing
+the remapped pool. Rust projects arguments and publishes Plan and Cow
+from K outputs. Rust retains the public growable vectors that callers
+can edit after return. See repro/lend_rows.lsrk for the fixed loan
+that already fails to escape. K handles IconPathId conversion and redaction, CodeError::at
 and PlanError::Display. Rust supplies trait signatures, enum projections,
 derived Debug, the Error marker, public type declarations and constants.
 Their K counterparts use the lead layouts. Uncalled original
 private validators in the overlay carry no coverage. The semantic
 adapter assumes structurally admitted input, just like its caller.
+
+### Shared Plan operations
+
+The public adapter packs table rows and length-prefixed strings into
+one loan with a split offset. The K consumer in oracle/adapter/plan_ops.lsrk
+uses plan_pool and plan_str and calls the shared operations below.
+It validates both parts of the loan and reads the affected typed row
+from the resulting table. Only the edited table needs owned cells.
+
+| Rust API | Imported K operation |
+|---|---|
+| add_hatch | plan_edit_add_hatch |
+| add_view | plan_edit_add_view |
+| set_module_substitute | plan_edit_module_substitute |
+| set_tool_face | plan_edit_tool_face |
+| view_named | plan_view_by_tag |
+| package_extensions | plan_packages_by_extension |
+
+The resulting operation, row index, fields and added string boundaries
+come back together. Rust converts them to its public Vec, Strings,
+borrowed row or BTreeMap. Keeping the pooled prefix preserves the
+identity callers use for caches. The standalone tests retain the
+local K entry for direct mutation checks of the original algorithms.
+The Rust overlay calls plan_semantics_apply and plan_semantics_catalog.
+Seven additional tests exercise the imports on all three native arms
+and Wasm. One further case checks short projections. The controls
+change K answers after return and verify that substituting each
+original Rust body is detected even when K still ran.
 
 ## Refusal and publication
 
@@ -93,7 +126,9 @@ scratch panic example runs under unwinding against both builds.
 
 ## Replaying the mutation audit
 
-The full check runs the campaign automatically. For a separate run
+The full check verifies oracle/mutations/manifest.json against each
+implementation, its vectors, guards and receipt. It retains the compiler
+pin of each matching sweep and reruns changed inputs. For a separate run
 from this directory use the same environment and an empty output path.
 
 ```sh
@@ -107,17 +142,25 @@ compressed file contains UTF-8 K tests. The full check regenerates
 them with stock Rust, compares the bytes and executes those tests
 plus the guard cases on optimized native, ASan/UBSan and Pilot.
 It also checks the source lines and survivor explanations in the
-fresh receipts in scratch. Archived results live under oracle/mutations. A survivor makes kmutate
+receipts in scratch. Archived results live under oracle/mutations. A survivor makes kmutate
 exit 1. See mutation-survivors.tsv for the equivalence arguments.
 The default sample is 40 faults with seed 1 per implementation file.
 
+The new Plan projection has a separate sweep in plan_checks.py.
+Its receipt covers the compiler pin, imported providers, projected
+source, guards and driver. Run `python3 oracle/plan_checks.py "$TMPDIR/plan-sweep"`
+for a fresh campaign. Its two surviving redundant guards are explained
+in research.md.
+
 ## Scope and reproduction
 
-The eleven implementation files total 1,281 lines. The adapter folder
-contains 1,735 lines including the public probes. Other oracle sources
-contain 2,435 lines excluding compressed vectors, TSV files and generated
-build outputs. The launcher adds 11 lines. These are scaffolding counts.
-See AUDIT-RESPONSE.md for the fault list and REPORT.md for the run.
+The twelve implementation files in order total 1,311 lines. The
+adapter has 2,007 source lines including its probes. The other oracle
+sources have 3,056 lines across Python, Rust, K and JavaScript, plus
+the 13-line shell launcher. These are scaffolding counts and exclude
+receipts and compressed vectors.
+See AUDIT-RESPONSE.md for the fault list. Compiler pins and counts
+are in evidence.json.
 
 To time the integrated calls, pass the scratch directory printed by a
 successful full run to `python3 oracle/integrated_cost.py`. It builds

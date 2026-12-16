@@ -1,0 +1,58 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "handle.lsrk": "d0f450c3a078ddb27528c1effa40e6cc4111cf5c976c2980b5f6f1f6d2f40e26",
+    "shader_key.lsrk": "c38adaeac5c35fb3455c6e9749e05e5b4af644baa1841b83d271b7b4e0bb46d5",
+    "command.lsrk": "e51002b3c1ab75a2d7863320011bde770d64bc74d4e188c337301d2e597c5448"
+  },
+  "consumer": "c2dd0e344973bc06b60f299acbfe5ad097aa0002e058b24340c6450ba1fbd94e",
+  "tests": 10,
+  "passed": 10,
+  "arms": [
+    "native-asan-ubsan",
+    "native-o3",
+    "pilot"
+  ],
+  "lean": {
+    "handle.lsrk native64": {
+      "approved": 73,
+      "residual": 39
+    },
+    "shader_key.lsrk native64": {
+      "approved": 29,
+      "residual": 15
+    },
+    "command.lsrk native64": {
+      "approved": 407,
+      "residual": 76
+    },
+    "consumer.lsrk native64": {
+      "approved": 49,
+      "residual": 3
+    },
+    "handle.lsrk wasm32": {
+      "approved": 73,
+      "residual": 39
+    },
+    "shader_key.lsrk wasm32": {
+      "approved": 29,
+      "residual": 15
+    },
+    "command.lsrk wasm32": {
+      "approved": 407,
+      "residual": 76
+    },
+    "consumer.lsrk wasm32": {
+      "approved": 49,
+      "residual": 3
+    }
+  },
+  "wasm": 10,
+  "probe": [
+    "commands: 200827 single commands of all 41 variants at exact and short loans, 20000 frames equal to encode and encode_live",
+    "handles: 239867 operations answered as Rust's validator answers ({\"accepted\": 94022, \"cancel\": 14994, \"commit\": 29937, \"refused 38\": 6570, \"refused 39\": 93999, \"refused 39 before creation\": 1855, \"refused 40\": 7029, \"refused 41\": 36392, \"reset\": 1937}); rows grew 5 times",
+    "type boundaries: 162 fields take their last valid value and refuse the first invalid one",
+    "handle values: 100026 orders, texts and preconditions as Rust's types give them",
+    "keys: 200000 key pairs ordered as Rust orders them; 9424 rebuilds kept the key order"
+  ]
+}

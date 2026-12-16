@@ -1,1 +1,7 @@
 admission.lsrk
+limits.lsrk
+pipelines.lsrk
+draw.lsrk
+preflight.lsrk
+snapshot.lsrk
+diagnostics.lsrk

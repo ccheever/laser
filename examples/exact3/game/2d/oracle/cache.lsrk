@@ -1,0 +1,31 @@
+fn g2_check_cacheedit(s: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u8, 192]=fixed_new()
+	var payload: FixedArray[u8, 48]=fixed_new()
+	var count: u32=0
+	for j in 0..<9:
+		let k=j*6
+		let action=g2_w(s:, i: k)
+		let index=g2_w(s:, i: k+1)
+		let byte=g2_w(s:, i: k+2)
+		var length: u32=0
+		if byte!=0:
+			length=48
+			for i in 0..<48: payload[i]=as_u8(byte+i)
+		if action==4: count=count+1
+		let n=g2_cache_edit(action:, index:, payload: payload.as_slice().take(length), edit rows: rows.as_mut_slice().take_mut(count*48))
+		if n!=g2_w(s:, i: k+3): return false
+		count=n
+		if g2_cache_hash(previous: 0, bytes: rows.as_slice().take(count*48))!=g2_wide(s:, i: k+4): return false
+	return count==0
+
+@export_abi
+pub fn test_g2_cache_edit_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u8, 48]=fixed_new()
+	var bytes: FixedArray[u8, 48]=fixed_new()
+	if g2_cache_edit(action: 5, index: 0, payload: bytes.as_slice(), edit rows: rows.as_mut_slice().take_mut(47))!=0xffffffff: return false
+	if g2_cache_edit(action: 5, index: 1, payload: bytes.as_slice(), edit rows: rows.as_mut_slice())!=0xffffffff: return false
+	if g2_cache_edit(action: 6, index: 0, payload: bytes.as_slice(), edit rows: rows.as_mut_slice())!=0xffffffff: return false
+	if g2_cache_edit(action: 3, index: 0, payload: bytes.as_slice(), edit rows: rows.as_mut_slice())!=0xffffffff: return false
+	return g2_cache_edit(action: 4, index: 0, payload: bytes.as_slice().take(47), edit rows: rows.as_mut_slice())==0xffffffff

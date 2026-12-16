@@ -28,7 +28,18 @@ unsafe fn copy_text(ptr:*const c_char)->String {
         replace('CStr::from_ptr('+field+').to_string_lossy().into_owned()','copy_text('+field+')')
     replace('    if let Reply::Response { headers','''    if !at_change(matches!(&*raw.cast::<Reply>(),Reply::Response{..}),true,0).unwrap(){return}
     if let Reply::Response { headers''')
-    replace('        if len > 0 {','        if at_change(true,false,len as u64).unwrap() {')
+    section('        if len > 0 {','\n    }', '''        if at_change(true,false,len as u64).unwrap() {
+            let source=slice::from_raw_parts(bytes,len);
+            let mut next=vec![0;len];
+            let mut job=AtBody{size:len as u64,offset:0};
+            loop {
+                let n=at_window_body(job).unwrap() as usize;
+                if n==0 {break}
+                let start=job.offset as usize;
+                if !at_write_body(&mut job,&source[start..start+n],&mut next[start..start+n]).unwrap(){return}
+            }
+            if job.offset==job.size {*body=next;}
+        }''')
     section('    let kind = match kind {','        _ => panic!', '''    let kind = match at_reply(true,kind).unwrap() {
         2 => FailureKind::Network,
         3 => FailureKind::Refused,
@@ -86,9 +97,10 @@ unsafe fn copy_text(ptr:*const c_char)->String {
     file=folder/'tests/bridge.rs'
     s=file.read_text()
     section('    let value=serde_json::json!', '    let bytes = value.into_bytes()', '''    use serde_json::json;
-    let fields=[json!(body),json!(capability.info()),json!(headers),json!(method),json!(target),json!(url)].map(|v|v.to_string());
-    let [b,c,h,m,t,u]=fields.each_ref().map(|s|s.as_bytes());
-    let value=render(|dst|at_debug(b,c,h,m,t,u,*forced,dst).unwrap());
+    let encoded=render(|dst|at_debug_body(body,dst).unwrap());
+    let fields=[json!(capability.info()),json!(headers),json!(method),json!(target),json!(url)].map(|v|v.to_string());
+    let [c,h,m,t,u]=fields.each_ref().map(|s|s.as_bytes());
+    let value=render(|dst|at_debug(encoded.as_bytes(),c,h,m,t,u,*forced,dst).unwrap());
 ''')
     replace('    for id in ["list", "row-1", "row-2", "title", "save", "error"] {','''    for i in 0.. {
         let id=render(|dst|at_probe(i,dst).unwrap());

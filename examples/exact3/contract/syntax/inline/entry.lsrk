@@ -1,0 +1,79 @@
+fn cs_in_bool(value: bool) -> u32:
+  if value: return 1
+  return 0
+
+// Internal graph entry on a checked normalizer workspace. All handles
+// belong to that same generation. CS_NONE discards the entire attempt.
+@export_abi
+pub fn cs_in_apply(op, x, y, z: u32, edit a: Slice[u64]) -> u32:
+  if a.len<2 or a[0]<2 or a[0]>as_u64(a.len): return CS_NONE
+  var result: u32=CS_NONE
+  if op==0:
+    cs_collect_expr_idents(edit a:, expr: x, bound: y, names: z)
+    result=z
+  else if op==1: result=cs_in_bool(cs_device_fact(a:, r: x))
+  else if op==2: result=cs_in_bool(cs_reads_device(a:, r: x))
+  else if op==3: result=cs_request_reads(edit a:, r: x)
+  else if op==4: result=cs_attribute_values(a:, attr: x)
+  else if op==5: result=cs_in_bool(cs_commands(edit a:, body: x, name: y))
+  else if op==6: result=cs_guard_root_resources(edit a:, file: x, cond: y)
+  else if op==7: result=cs_in_bool(cs_has_settled_route_guards(edit a:, file: x))
+  else if op==8: result=cs_in_bool(cs_is_action(a:, ty: x))
+  else if op==9: result=cs_discarded_slots(edit a:, file: x)
+  else if op==10: result=cs_in_needs_rename(edit a:, nodes: x, file: cs_in_first(a:, x: y), discarded: cs_in_second(a:, x: y), depth: z)
+  else if op==11: result=cs_in_bool(cs_mounts(edit a:, nodes: x))
+  else if op==12: result=cs_in_bool(cs_in_computed(a:, expr: x))
+  else if op==13: result=cs_in_bool(cs_in_panel(a:, tabs: x!=0, attrs: y, kids: z))
+  else if op==14: result=cs_in_split_slot_children(edit a:, children: x)
+  else if op==15: result=cs_in_arm_gate(edit a:, subject: cs_in_first(a:, x:), outcome: cs_in_second(a:, x:), arms: y, shown: z, span: cs_norm_get(a:, x:, i: 2))
+  else if op==16:
+    cs_norm_splits(edit a:, file: x)
+    result=x
+  else if op==17: result=cs_expand_outlets(edit a:, file: x, view: y)
+  else if op==18: result=cs_in_route_arm_match(edit a:, cond: x)
+  else if op==19: result=cs_in_route_visits(edit a:, file: x, routes: cs_in_first(a:, x: y), name: cs_in_second(a:, x: y), sp: z)
+  else if op==20: result=cs_in_lookup(edit a:, visits: cs_in_first(a:, x: x), lifted: cs_in_second(a:, x: x), visit: cs_in_first(a:, x: y), fallback: cs_in_second(a:, x: y), sp: z)
+  else if op==21: result=cs_in_zero(edit a:, ty: cs_in_first(a:, x: x), placeholder: cs_in_second(a:, x: x), file: y, sp: z)
+  else if op==22: result=cs_in_request_names(edit a:, c: x, n: y)
+  else if op==23: result=cs_in_early(edit a:, root: x, owners: cs_in_first(a:, x: y), owned: cs_in_second(a:, x: y), errors: z)
+  else if op==24: result=cs_in_lift_plan(edit a:, c: x, input: y)
+  else if op==25: result=cs_in_lift_finish(edit a:, c: x, input: y, plan: z)
+  else if op==29: result=cs_in_rename(edit a:, nodes: x, map: cs_in_first(a:, x: y), n: z, discarded: cs_in_second(a:, x: y))
+  else if op==30: result=cs_in_call_edits(edit a:, body: x, captures: y, calls: z)
+  else if op==31: result=cs_in_records(edit a:, file: x)
+  else if op==32: result=cs_in_value_names(edit a:, c: x)
+  else if op==33: result=cs_in_clock(edit a:, file: x)
+  else if op==34: result=cs_in_bool(cs_in_mentions(edit a:, e: x, names: y))
+  else if op==35: result=cs_in_view_start(edit a:, nodes: x, config: y, scope: z)
+  else if op==36: result=cs_in_step(edit a:, state: x)
+  else if op==37:
+    cs_norm_extend(edit a:, x:, y:)
+    result=x
+  else if op==39: result=cs_in_bool(cs_in_untyped(edit a:, expr: x))
+  else if op==40: result=cs_in_ascribe_args(edit a:, nodes: x, types: y)
+  else if op==41: result=cs_in_bool(cs_in_body_candidate(edit a:, c: x, compiled: y))
+  else if op==42: result=cs_in_bool(cs_in_body_ready(a:, source: x, expanded: y, errors: z))
+  else if op==43: result=cs_in_initialize(edit a:, file: x)
+  else if op==44: result=cs_in_finish_root(edit a:, root: x, staged: y)
+  else if op==45: result=cs_in_select_types(edit a:, file: x, compiled: y)
+  else if op==47: result=cs_in_preflight(edit a:, node: x, input: y, errors: z)
+  else if op==48: result=cs_in_plan_props(edit a:, c: x, node: y)
+  else if op==49: result=cs_in_prepared(edit a:, c: x, node: y, frame: z)
+  else if op==56: result=cs_in_bodies(edit a:, file: x, compiled: y)
+  else if op==57: result=cs_in_body_reply(edit a:, plan: x, index: y, reply: z)
+  else if op==58: result=cs_in_body_done(edit a:, plan: x)
+  else if op==59: result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
+  else if op==60: result=cs_in_share_jobs(edit a:, nodes: x, actions: y, file: z)
+  else if op==63: result=cs_in_visit_start(edit a:, prepared: x, input: y)
+  else if op==64: result=cs_in_visit_names(edit a:, prepared: x, plan: y)
+  else if op==65: result=cs_in_visit_finish(edit a:, prepared: x, input: y, plan: z)
+  else if op==69: result=cs_in_derive_replies(edit a:, prepared: x, derives: y)
+  else if op==70: result=cs_in_renamed_states(edit a:, prepared: x, c: y)
+  else if op==71: result=cs_in_action_scope(edit a:, prepared: x, input: y, plan: z)
+  else if op==72: result=cs_in_action_jobs(edit a:, prepared: x, input: y, scope: z)
+  else if op==73: result=cs_in_action_finish(edit a:, prepared: x, jobs: y)
+  else if op==74: result=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
+  else if op==75: result=cs_in_fill_error(edit a:, name: x, sp: y, errors: z)
+  else if op==76: result=cs_in_nav_key(edit a:, file: x, body: y, context: z)
+  if a[0]==0: return CS_NONE
+  return result

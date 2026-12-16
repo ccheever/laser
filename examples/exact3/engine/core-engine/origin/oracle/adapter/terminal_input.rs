@@ -1,8 +1,11 @@
     pub fn drain_terminal_commands(&mut self) -> Vec<(String, Vec<exact_plan::Value>)> {
+        #[cfg(not(exact_core_no_std))]
         use crate::state::PendingHostCommand as C;
         use exact_plan::Value;
         let mut output = Vec::new();
-        let selected = SELECT & exact_core_plan::HOST_COMMANDS != 0;
+        let queues = k::ce_origin_command_queues(&self.shell, SELECT).unwrap();
+        let selected = queues & 1 != 0;
+        #[cfg(not(exact_core_no_std))]
         if k::ce_drain_terminal_commands(selected, 0, 0).unwrap() != 11 {
             for cmd in core::mem::take(&mut self.window.pending_host_commands) {
                 let (tag, scheme) = match &cmd {
@@ -19,32 +22,27 @@
                     C::ScrollBy(..) => (10, 0),
                     C::OpenUrl(_) => (11, 0),
                 };
-                let pair = match (
-                    k::ce_drain_terminal_commands(selected, tag, scheme).unwrap(),
-                    cmd,
-                ) {
-                    (0, _) => continue,
-                    (n @ 1..=3, _) => (
-                        "setScheme",
-                        vec![Value::str(["light", "dark", "system"][n as usize - 1])],
-                    ),
-                    (4, C::Focus(id)) => ("focus", vec![Value::str(&id)]),
-                    (5, _) => ("blur", vec![]),
-                    (6, _) => ("focus", vec![]),
-                    (7, _) => ("hideWindow", vec![]),
-                    (8, C::SetWindowOpacity(b)) => (
-                        "setWindowOpacity",
-                        vec![Value::Number(f32::from_bits(b).into())],
-                    ),
-                    (9, _) => ("exitFullscreen", vec![]),
-                    (10, C::OpenUrl(url)) => ("openURL", vec![Value::str(&url)]),
-                    _ => unreachable!(),
+                let code = k::ce_drain_terminal_commands(selected, tag, scheme).unwrap();
+                if code == 0 {
+                    continue;
+                }
+                let mut dst = [0; 16];
+                let sizes = k::ce_origin_command(code, &mut dst).unwrap();
+                let n = (sizes & 255) as usize;
+                let name = core::str::from_utf8(&dst[..n]).unwrap();
+                let arg = &dst[n..n + (sizes >> 8) as usize];
+                let args = match cmd {
+                    C::Focus(id) => vec![Value::str(&id)],
+                    C::OpenUrl(id) => vec![Value::str(&id)],
+                    C::SetWindowOpacity(b) => vec![Value::Number(f32::from_bits(b).into())],
+                    C::SetScheme(_) => vec![Value::str(core::str::from_utf8(arg).unwrap())],
+                    _ => Vec::new(),
                 };
-                output.push((pair.0.to_owned(), pair.1));
+                output.push((name.to_owned(), args));
             }
         }
-        if let Some(session) = &mut self.session {
-            output.extend(session.drain_commands());
+        if queues & 2 != 0 {
+            output.extend(self.session.as_mut().unwrap().drain_commands());
         }
         output
     }
@@ -55,9 +53,10 @@
         modal_node: Option<u32>,
         chord: &str,
     ) -> Result<bool, String> {
-        let Some(session) = self.session.as_mut() else {
+        if !k::ce_origin_reader(&self.shell, true).unwrap() {
             return Ok(false);
-        };
+        }
+        let session = self.session.as_mut().unwrap();
         let raw = session.reader();
         let modal = modal_node.and_then(|n| self.view.numbers.resolve(&raw, n));
         let mut candidate = node.and_then(|n| self.view.numbers.resolve(&raw, n));
@@ -141,7 +140,7 @@
             .session
             .as_mut()
             .is_some_and(|s| s.close_modal(modal_id));
-        let dirty = k::ce_close_terminal_modal_silently(self.session.is_some(), closed).unwrap();
+        let dirty = k::ce_close_terminal_modal_silently(&self.shell, closed).unwrap();
         if dirty {
             self.view.status.changed(false);
         }
@@ -161,7 +160,7 @@
         loop {
             step = k::ce_dismiss_terminal_modal(
                 step,
-                self.session.is_some(),
+                &self.shell,
                 closed,
                 dialog_node.is_some(),
                 target.is_some(),

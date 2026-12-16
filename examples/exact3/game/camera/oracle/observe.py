@@ -89,6 +89,36 @@ unit=w/'unit'
 rustc(w/'overlay/game/camera/src/lib.rs','--test',*common,'-o',unit,'-Lnative='+str(w),'-ldylib=camera')
 with (w/'unit.log').open('w') as log:
     run(unit,'--test-threads=1',stdout=log)
+# Limits and leaks are results (R12). Interrupted blends nest one level
+# per interruption; stock and adapter must reach the same depths on an
+# 8 MiB stack, debug and optimized. Caught refusals must keep no memory,
+# in ordinary and typed delivery.
+shutil.copy('oracle/depth.rs',w)
+depth={}
+# The stock crate is built by Cargo's dev profile (opt-level 1), so the
+# adapter is built the same way here, and again with -O.
+for profile,flags in [('dev',['-Copt-level=1','-Cdebug-assertions=on']),('release',['-O','-Cdebug-assertions=on'])]:
+    adapter=w/('libcamera_port_'+profile+'.rlib')
+    rustc(w/'overlay/game/camera/src/lib.rs',*flags,'--crate-type=rlib','--crate-name=camera_port',*common,'-o',adapter,'-Lnative='+str(w),'-ldylib=camera')
+    for label,subject in [('stock',library('exact_game_camera')),('port',adapter)]:
+        exe=w/('depth-'+profile+'-'+label)
+        rustc(w/'depth.rs',*flags,*common,'--extern','exact_game_camera='+str(subject),'-Lnative='+str(w),'-o',exe)
+        result=subprocess.run([exe],capture_output=True,env=dict(os.environ,CAM_DEPTHS='1024,2048,4096,8192'))
+        if result.returncode: sys.exit(f'depth {profile} {label} exited {result.returncode}')
+        depth[profile,label]=result.stdout
+    assert depth[profile,'stock']==depth[profile,'port'],('nested blends differ',profile)
+(w/'depth.log').write_bytes(depth['dev','port'])
+leaks=[]
+for label,subject in [('stock',library('exact_game_camera')),('port',port),('stock typed',stock_typed),('port typed',port_typed)]:
+    exe=w/('alloc-'+label.replace(' ','-'))
+    rustc('oracle/alloc.rs','-O',*common,'--extern','exact_game_camera='+str(subject),'-Lnative='+str(w),'-o',exe)
+    result=subprocess.run([exe],capture_output=True,text=True)
+    if result.returncode: sys.exit('failed '+str(exe))
+    growth=list(map(int,result.stdout.split()))
+    assert growth==[0,0,0],('caught refusals keep memory',label,growth)
+    leaks.append(label)
+(w/'alloc.log').write_text(' '.join(x.replace(' ','-') for x in leaks)+'\n')
+print('nested blends',depth['dev','port'].decode().split()[::5],'caught refusals keep nothing',len(leaks),flush=True)
 # The delivery configuration changes only how the adapter raises a refusal.
 delivery=w/'typed'
 rustc(w/'overlay/game/camera/src/lib.rs','--test','--cfg','exact_camera_delivery_refusals',*common,'-o',delivery,'-Lnative='+str(w),'-lstatic=camera')

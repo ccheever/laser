@@ -5,7 +5,8 @@ types and its turn; three new child modules hold the K row table (k_rows.rs),
 the box tree's edits (tree.rs) and the style cascade (cascade.rs). The journal
 gains a record of a K row's state (Undo::LayoutK), kept beside the cell images
 and trimmed with them, and the two conversions of its touch stamp the adapter
-needs."""
+needs. With the protocol group's adapter applied first, the journal's log is
+K's, and the K row state takes the log's tag 18."""
 from pathlib import Path
 import shutil
 here = Path(__file__).parent
@@ -44,7 +45,22 @@ patch("    pub(crate) fn reserve_one(&mut self)",
         Ok(())
     }
     pub(crate) fn reserve_one(&mut self)""")
-patch("""            .retain(|r| !matches!(r, Undo::Layout(..) | Undo::LayoutPage(_)));
+# With the protocol group's adapter on the same tree the journal's log is K's
+# (shared/journal.lsrk): the K row state is its tag 18, carried by this writer.
+k_log = "core_journal_note" in text
+if k_log:
+    patch("""        self.retain_records(|tag| !matches!(tag, k_tags::LAYOUT | k_tags::LAYOUT_PAGE));
+""", """        self.retain_records(|tag| !matches!(tag, k_tags::LAYOUT | k_tags::LAYOUT_PAGE | k_tags::LAYOUT_K));
+        self.layout_k.clear();
+""")
+    patch("        Undo::Demand(id, previous) => (t::DEMAND, id.0 as u64, 0, previous, Image::None),\n",
+          "        Undo::Demand(id, previous) => (t::DEMAND, id.0 as u64, 0, previous, Image::None),\n"
+          "        Undo::LayoutK(slot, previous) => (t::LAYOUT_K, u64::from(slot), 0, previous, Image::None),\n")
+    patch("        (t::DEMAND, Image::None) => Undo::Demand(CellId(key as usize), previous),\n",
+          "        (t::DEMAND, Image::None) => Undo::Demand(CellId(key as usize), previous),\n"
+          "        (t::LAYOUT_K, Image::None) => Undo::LayoutK(slot, previous),\n")
+else:
+    patch("""            .retain(|r| !matches!(r, Undo::Layout(..) | Undo::LayoutPage(_)));
 """, """            .retain(|r| !matches!(r, Undo::Layout(..) | Undo::LayoutPage(_) | Undo::LayoutK(..)));
         self.layout_k.clear();
 """)
@@ -65,7 +81,10 @@ patch("        pop_vec(&mut self.journal.cells, w.cells, &mut budget);\n",
 patch("        self.journal.cells.truncate(w.cells);\n",
       "        self.journal.cells.truncate(w.cells);\n        self.journal.layout_k.truncate(w.layout_k);\n")
 patch("        trim(&mut j.cells);\n", "        trim(&mut j.cells);\n        trim(&mut j.layout_k);\n")
-text += """
+# The demand group's adapter adds the same conversions; add them once when
+# both adapters run on one tree.
+if "fn k_words(self)" not in text:
+    text += """
 impl TouchStamp {
     pub(crate) fn k_words(self) -> [u64; 2] {
         [self.turn.0, self.watermark as u64]

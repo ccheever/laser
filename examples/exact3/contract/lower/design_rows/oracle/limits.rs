@@ -136,6 +136,8 @@ fn shared_storage_limits() {
             &ids,
             b"a",
             source,
+            &[],
+            &[],
             &mut [0; 6],
             &mut [0; 5],
             dst,
@@ -168,4 +170,73 @@ fn shared_storage_limits() {
         cl_rows_materialize(&keys, &offers, &mut dst, &mut rows, &mut places).unwrap(),
         u32::MAX
     );
+}
+
+#[test]
+fn lexical_slot_boundary() {
+    for depth in [0u32, 1, 65_534, 65_535, 65_536] {
+        let mut calls = Vec::new();
+        let mut ends = Vec::new();
+        calls.extend([3, 0, 0, 0, 0]);
+        ends.push(0);
+        for i in 0..depth {
+            calls.extend([6, i, i, 1, 0]);
+            ends.push(i + 1);
+        }
+        calls.extend([8, depth, depth, 0, 0]);
+        ends.push(depth + 1);
+        for i in (0..depth).rev() {
+            calls.extend([11, i, i + 1, 0, 0]);
+            ends.push(depth + 1);
+        }
+        let size = depth as usize;
+        let mut dst = vec![42; size + 1];
+        let n = cl_rows_lexical(
+            &calls,
+            &vec![0; size + 1],
+            &ends,
+            &mut vec![0; 7 + 4 * size],
+            &mut vec![0; 4 * size],
+            &mut dst,
+        )
+        .unwrap();
+        assert_eq!(n, 2 * depth + 3);
+        assert_eq!(dst[size], if depth == 0 { u32::MAX } else { 1 });
+    }
+}
+
+#[test]
+fn messages_and_atomic_refusals() {
+    let count = 65_536;
+    let selected = vec![0; 2 * count];
+    let mut origins = vec![u32::MAX; count];
+    let mut words = vec![42; 9 * count];
+    let mut bytes = vec![0; 3 * count];
+    for len in [0, 3 * count - 1, 3 * count] {
+        let n = cl_rows_messages(
+            &selected,
+            &[0; 7],
+            &[7, 3, 4, 5],
+            &[0, 1, 3],
+            b"xok",
+            &mut origins,
+            &mut words,
+            &mut bytes[..len],
+        )
+        .unwrap();
+        if len < bytes.len() {
+            assert_eq!(n, u32::MAX);
+            assert!(origins.iter().all(|&id| id == u32::MAX));
+            assert!(words.iter().all(|&w| w == 42));
+            assert!(bytes.iter().all(|&b| b == 0));
+        } else {
+            assert_eq!(n as usize, count);
+            assert!(origins.iter().all(|&id| id == 0));
+            assert!(bytes.chunks_exact(3).all(|s| s == b"xok"));
+            for (i, d) in words.chunks_exact(9).enumerate() {
+                let p = 3 * i as u32;
+                assert_eq!(d, [p, p + 1, p + 1, p + 3, 7, 3, 4, 5, 0]);
+            }
+        }
+    }
 }

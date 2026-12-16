@@ -1,0 +1,43 @@
+// The pinned StyleMask::INHERITED in bit order. Construction reads
+// defaults too, regardless of either provenance mask.
+const KS_INHERITED_IDS: Slice[u8]=b"\x2a\x3a\x40\x41\x42\x43\x44\x45\x46\x48\x4b\x4d\x57\x5f\x61\x62\x63\x64\x65\x66\x67\x68\x69\x6a\x6b\x78\x7b\x7c\x7d\x7e\x7f\x80\x81\x82\x89\x8c\x91\x97\x9a\x9b\xa2\xa3\xac\xb1\xb2\xba\xbb\xbf\xc0\xca\xcc\xd3\xd8\xd9\xda\xde\xe0\xe9\xf3\xf4\xf5\xf6\xf7"
+
+pub fn ks_storage_has(words: Slice[u64],id: u32) -> bool:
+	return ((words[id>>6]>>(id&63))&1)!=0
+
+// One byte per typed clone. Nothing is published on a short loan.
+@export_abi
+pub fn ks_inherited_style_new(edit ids: Slice[u8]) -> u32:
+	if ids.len<KS_INHERITED_IDS.len: return 0
+	for i in 0..<KS_INHERITED_IDS.len:
+		ids[i]=KS_INHERITED_IDS[i]
+	return KS_INHERITED_IDS.len
+
+@export_abi
+pub fn ks_inherited_style_copy_rows(mask: Slice[u64],edit ids: Slice[u8]) -> u32:
+	if mask.len!=4 or ids.len<KS_INHERITED_IDS.len: return 0xffffffff
+	var n: u32=0
+	for i in 0..<KS_INHERITED_IDS.len:
+		let id=KS_INHERITED_IDS[i]
+		if ks_storage_has(words: mask,id: as_u32(id)):
+			ids[n]=id
+			n+=1
+	return n
+
+// A typed comparison supplies one bit per compact column. Unpack
+// into the original schema positions, including unmasked values.
+@export_abi
+pub fn ks_inherited_style_changed_mask(different: u64,edit changed: Slice[u64]) -> bool:
+	if changed.len!=4 or (different>>KS_INHERITED_IDS.len)!=0: return false
+	for i in 0..<4:
+		changed[i]=0
+	for j in 0..<KS_INHERITED_IDS.len:
+		if ((different>>j)&1)==0: continue
+		let id=as_u32(KS_INHERITED_IDS[j])
+		let word=id>>6
+		changed[word]=changed[word]|(as_u64(1)<<(id&63))
+	return true
+
+pub fn ks_storage_inherited_id(i: u32) -> u32:
+	requires i<63
+	return as_u32(KS_INHERITED_IDS[i])

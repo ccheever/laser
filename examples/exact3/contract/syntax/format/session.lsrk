@@ -1,0 +1,53 @@
+// The low byte is a request. Higher bits travel with the response
+// across host calls. Errors from a parser or user closure cancel the
+// session immediately and retain their original diagnostics.
+const CS_FMT_SCOPED: u32=256
+const CS_FMT_SLATE: u32=512
+const CS_FMT_NORMALIZE: u32=1024
+const CS_FMT_CHECK: u32=2048
+
+@export_abi
+pub fn cs_format() -> u32:
+  return CS_FMT_NORMALIZE+5
+
+@export_abi
+pub fn cs_format_checked(normalize: bool) -> u32:
+  if normalize: return CS_FMT_NORMALIZE+CS_FMT_CHECK+5
+  return CS_FMT_CHECK+5
+
+@export_abi
+pub fn cs_format_scoped(canonical: bool) -> u32:
+  if canonical: return CS_FMT_SLATE+CS_FMT_SCOPED+1
+  return CS_FMT_SCOPED+1
+
+@export_abi
+pub fn cs_format_slate(normalize: bool) -> u32:
+  if normalize: return CS_FMT_SLATE+CS_FMT_NORMALIZE+2
+  return CS_FMT_SLATE+2
+
+@export_abi
+pub fn cs_fmt_resume(request: u32, accepted: bool) -> u32:
+  let op=request&255
+  let mode=request-op
+  if not accepted:
+    if op==8: return 20
+    if op==10: return 21
+    if op==12: return 22
+    return CS_NONE
+  if op==1:
+    if (mode&CS_FMT_SLATE)!=0: return mode+2
+    return mode+5
+  if op==5 and (mode&CS_FMT_CHECK)==0: return mode+7
+  if op==12 or (op==10 and (mode&CS_FMT_SLATE)==0):
+    if (mode&CS_FMT_SCOPED)!=0: return mode+13
+    return 0
+  if op==13: return 0
+  if op==0 or op>13: return CS_NONE
+  return request+1
+
+@export_abi
+pub fn cs_fmt_diagnostic(op: u32, edit dst: Slice[u8]) -> u32:
+  if op==20: return cs_bytes(edit dst:, pos: 0, src: b"fmt-token-change\x00formatting would change a source token; source was not written")
+  if op==21: return cs_bytes(edit dst:, pos: 0, src: b"fmt-tree-change\x00formatting would change the parsed program; source was not written")
+  if op==22: return cs_bytes(edit dst:, pos: 0, src: b"fmt-slate-tree-change\x00Slate formatting would change the parsed program; source was not written")
+  return CS_NONE

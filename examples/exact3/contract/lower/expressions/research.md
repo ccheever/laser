@@ -69,7 +69,7 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 3.92 and 49.43
+in oracle/bench-current.csv the respective medians were 14.45 and 260.08
 ms, and 2,228,224 and 2,506,752 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
@@ -276,3 +276,210 @@ the wrapper bytes. All 786,402 layouts and 1,310,750 refusals matched,
 including the local count on error and unchanged output buffers. This
 isolated experiment does not test typed inference. It is separate from
 the automatic clean run and its counts in evidence.json.
+
+## Failure injection for the shared services
+
+The first clean run at bcacc72a15 stopped with five unaccounted edits
+in visits.lsrk. Removing the root parent guard is equivalent because
+cl_occ_add refuses every present parent for the first row. The other
+four concerned failed admission, a missing lookup and a broken or
+incomplete cleanup. The mutation workspace now injects these replies
+only for generations 990 through 993, with 994 as a positive control.
+The production checks still import the unchanged lead modules. The
+occurrence snapshot is private and the caller discards it on refusal.
+
+## Using the three published services
+
+The seven-module build uses the lead's occurrences, typed and functions
+files directly. The assembler imports the same base byte map as the
+function service. Joining a second copy failed with LSR0203. The lead's
+services stay outside the private source count. The function lookup now
+uses the returned pair for both the parameters and the expression. A
+duplicate name replaces the last paired declaration. An unpaired tail
+cannot replace it. A miss reaches cl_fn_select, preserving builtin order.
+
+The entry lends declaration and rewritten-body arrays. K fills the index
+and serializes its rows into caller-provided buffers. Each lookup restores
+the row arena, so the current native adapter pays linear conversion work
+per lookup. The closed-body path also emits twice. The first invocation
+lends bytes to the builder. The second reconstructs the private range,
+checks every admitted byte and commits the builder's offset. A fragment
+never gets a code handle. A single resident K job could retain the arenas.
+
+The reference FnBudget map used expression addresses. The scratch driver
+instruments the pinned type checker's recursion to emit ordered parent
+and child events and typed results. It leaves condition checking,
+unification, short circuits and errors in contract-types. K assigns the
+occurrences, splits new lexical scopes, stores missing and failed results
+separately and links the children. Each invocation has its own handle
+space. No identity passes between independent invocations. The producer
+trace is dropped before lowering the arms. On success or either refusal
+the adapter passes just the K snapshot to cl_expr_clear_visits. K checks
+the generation, restores and drains the chain, and invalidates the snapshot.
+Typed references outside that trace borrow one scope and one checked type
+per fragment. A job-wide checked visitor is still needed.
+
+The first adapter smoke test used a library that predated the new clear
+entry and stopped at the expected-entry assertion for cl_expr_clear_visits.
+The original TSV also lacked an open ternary in the mixed executable.
+Both programs now run the live fixtures, including malformed left, right
+and nested arms and two calls to the same function with a nested ternary.
+The mixed comparison checks these fixtures followed by every TSV row.
+The public executable has no example-side FFI controls. Its name map and
+type trace are independently required by the per-entry bypass checks.
+
+An exploratory mutation run crossed the compiler switch and was stopped
+after the snapshot layout changed. It is excluded from the counts. The
+fresh run used the committed consumer. The separate Update 7 JSON batch
+reported complete entries for both parity.lsrk and visit_tests.lsrk and
+zero entry errors. The driver also runs each file separately, requiring
+an exit code of zero and a complete passing count.
+
+The first two repository checks reached the LLP step and reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The standalone reference check
+passed. After the clean run, the unchanged `npm run check` command
+passed in 28.77 seconds with zero errors and zero unchecked references.
+
+## Consuming the checked and syntax interfaces
+
+At 03cc742837 the lead supplied eight services used here. The compiler
+builds 18 modules including the consumer, assembler, declarations, base
+table, five contract-types modules and the syntax document. The six
+type and syntax siblings are byte-compared with their upstream paths
+before staging. The group also uses the syntax tree's codec generator
+in the scratch Rust checkout. No generated syntax is needed for K-only
+replay. The flat group join, including the shared modules, passed release
+Lean with 2,599 of 4,147 sites certified. The parent inventory accounted
+for all 186 paths. Its source assembler collected 553 files, clearing
+the earlier color mismatch. It did not include visits.lsrk. See NOTES.md
+for the separate consumer and assembler inputs.
+
+K now selects the closed subtree path and builds its postorder edges
+from cs_expr_children. The caller interns only the strings of an
+accepted projection. An unsupported tag requests the general visitor.
+A broken document or failed emission never does. The file loan is the
+original list of function declarations, including parameters, types
+and bodies. K reads and checks the authored body and returns the name
+range for each declaration. The rewritten body for the inline call is
+the corresponding entry of the shared list and can be a different tree.
+
+The lowering overlay lends frame contents, preserving empty regions.
+It no longer calls Scope.lookup in expr.rs. K constructs the lexical
+directory and determines the nearest spelling, region depth, target
+and checked type. The Rust spelling table encodes equal strings with
+equal IDs. Type IDs come from ct_ty_intern, including real Unknown,
+nominal carriers, list bounds and action parameters. Field overflow
+uses the wide checked position so the author sees the actual index.
+The isolated function, arrow, option arm and let bindings take their
+slots from cl_locals_push and cl_locals_resolve. A Rust Scope is still
+needed by the unported checker. Each query rebuilds its temporary
+directory, so this boundary does more work than a retained generation.
+
+The recorder maps each structural event to the nearest open ternary
+slot. Non-ternary visits retain their scoped links without acquiring a
+memo entry. A first run reported failures in test_cl_expressions_memo,
+test_cl_expressions_memo_missing and test_cl_expressions_recorded on
+all three arms. The reverse loop started at n minus two and tried to
+close the root before the last child. Starting at n minus one restored
+the expected nested answers. The producer still runs the original
+inference walk. K owns the typed directory, reservations, finalization,
+transfer to occurrences and cleanup on both exits.
+
+The first release build failed the two cutpoint checks recorded in
+BLOCKERS.md. Moving header construction into separate helpers fixed
+both. An exploratory Wasm sweep then reported
+`40 seeded, 37 refused, 0 timed out, 3 SURVIVED`. The replacements
+forced every body to be a reference, ignored a rejected local frame
+or refused a minimum-sized directory. The new empty-loans case
+rejected all three in the native release library. It also rejects the
+other strict comparison change on the same line. The regular sweep
+uses generated C ABI declarations and a fresh process per edit. This
+allows cache reuse of the 17 unchanged dependency modules. Each
+test must return a successful ABI status and a true result.
+
+I linked the benchmark driver to the new release archive and the
+unmodified reference. The medians above measure command argument
+conversion. They cannot estimate the cost of rebuilding a document
+or scope directory.
+
+The first repository gate passed all seven budget categories. The
+regression tests and issue checks then reported `spawnSync ... ETIMEDOUT`.
+The reference check reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+A second run also reported `budgets: spawnSync ... ETIMEDOUT`.
+Both ended with `Gate exceeded its 60-second budget.` All four steps
+passed individually, including 22 regression cases, issue formatting
+and 2,305 references in 337 LLP documents across 60,865 files with
+zero errors or unchecked references.
+The final combined `npm run check` on the staged files passed in
+32.50 seconds without changing the timeout or check commands.
+
+## Assembler and Code admission
+
+At integration aa4e82d684 the lead's sibling staging script checks
+the assembler's Plan declarations and substitutes imports from
+records.lsrk. The group uses that script and the lead's four unmodified
+Plan siblings. The aggregate assembler picked up visits.lsrk among 589
+paths. It contains one definition each of cl_expr_typed, cl_expr_finish,
+cl_admit_pending, plan_asm_finish and plan_builder_code.
+
+The checked body stays in the same region from emission to admission.
+K receives the complete pool plus the set of indexed ranges. It rebuilds
+Plan's links from those ranges and calls cl_admit_pending once. An
+unindexed prefix counts toward the offset of new bytes and cannot be
+used for deduplication. For open expressions the input instead consists
+of the unfinished writer, its labels and its pending patches. K appends
+Return, patches absolute jump operands and interns the result. The
+overlay copies the new range into the host builder only if K returned
+the previous end of the pool. It makes no content lookup or second
+commit. This still copies the pool and rebuilds the index per body.
+A succession of distinct bodies can therefore cost quadratic work.
+The entry job should retain Plan's three stores for its full lifetime.
+
+The added public test interleaves literals, a call to a function
+returning the same literal and two equal ternaries containing a call.
+The stock offsets are 0, 10, 10, 10, 20, 0, 20 and 10. Both writers
+must agree on lengths, bytes, offsets and reuse. Two additional runs
+flip the low offset bit after a successful call, separately for
+cl_expr_finish and the complete-body path of cl_expr_typed.
+
+The initial stage stopped at the equality assertion on
+vendor/contract/syntax/shared/document.lsrk. The syntax publication
+added an authored walk and field lookup after the lower snapshot.
+The sibling build now compares the group's unchanged copy to syntax.
+The first mutation attempt reported `the command does not pass on
+the unchanged copy`. An empty index used a u32 slice instead of u64.
+The Wasm compiler then reported `LSR1003` on spans because the empty
+label slice still borrowed it. A separate empty array fixed that loan.
+The first adapter compile returned `E0425: cannot find type PlanBuilder
+in crate exact_plan`. The public path is exact_plan::builder::PlanBuilder.
+
+The initial four-edit sample returned `3 refused, 0 timed out, 1 SURVIVED`.
+A valid expression used as a File now tests the root rejection. The
+default sample then reported `35 refused, 0 timed out, 5 SURVIVED`.
+New cases distinguish a plain empty frame from a region, query a
+three-word type header after resolution and read a nonzero unary
+operator. The synthetic lookup miss now happens after inference so
+the consumer's final lookup must handle it. Repeating the identical
+samples rejected all four edits and 39 of 40 default edits. The
+remaining root guard is redundant with cl_occ_add's parent check
+before any externally visible write. See mutation-survivors.tsv.
+
+The separate flat build used the lead's older document, the published
+row sources and builder_sources. It certified 3,606 of 5,242 sites.
+The 24-module sibling build certified 5,078 of 7,455 sites. The
+Rust-free two-entry JSON batch reported 104 and 16 passes, both
+complete. The clean run used a 4,197-file archive of lower, shared
+types, syntax and base snapshots.
+
+The first repository gate passed seven budget categories and ten
+regression cases, then reported `caps tests: spawnSync ... ETIMEDOUT`,
+`issues: spawnSync ... ETIMEDOUT`, `LLP references and metadata:
+spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
+All four commands passed individually, with 22 of 22 regression cases,
+issue format checked and 2,371 references across 337 LLP documents
+and 66,336 files. No reference was unchecked.
+The combined retry passed in 36.33 seconds with the original timeout.
+The clean archive's before and after manifests matched. The recorded
+module hashes, two answer replacements, bypass sets, Rust captures,
+suite counts and repeated mutation identities matched the run outputs.

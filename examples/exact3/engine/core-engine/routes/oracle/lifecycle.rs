@@ -71,7 +71,9 @@ mod replay {
         let mut flight = Vec::new();
         let mut ids = Vec::new();
         let mut hits = [0; 3];
+        let mut runs = 0;
         for i in 0..1_000_000 {
+            runs += 1;
             s ^= s << 13;
             s ^= s >> 7;
             s ^= s << 17;
@@ -107,7 +109,7 @@ mod replay {
                 7..=9 => {
                     let rev = (s & 48 != 0).then_some(Revision { header: h });
                     engine.bind_dialog_revision(rev.as_ref());
-                    flight.resize(state.pending.max(state.flying) as usize, 0);
+                    flight.resize(state.pending.max(state.bound.count) as usize, 0);
                     assert!(ce_routes_deliver(
                         true,
                         rev.is_some(),
@@ -126,7 +128,7 @@ mod replay {
                     } else {
                         d.in_flight.as_ref().map_or(h, |p| p.0)
                     };
-                    let mut dst = vec![0; state.flying as usize];
+                    let mut dst = vec![0; state.bound.count as usize];
                     let emit = s % 14 != 10;
                     engine.ok = !emit || s & 32 != 0;
                     let reply = ce_routes_receive(
@@ -180,15 +182,19 @@ mod replay {
             assert_eq!(state.active, d.in_flight.is_some());
             if let Some((ack, cmds)) = &d.in_flight {
                 assert_eq!(
-                    Acknowledgement::new(state.session, state.revision, state.generation),
+                    Acknowledgement::new(
+                        state.bound.session,
+                        state.bound.revision,
+                        state.bound.generation
+                    ),
                     *ack
                 );
-                assert!(flight[..state.flying as usize]
+                assert!(flight[..state.bound.count as usize]
                     .iter()
                     .copied()
                     .eq(cmds.iter().map(word)));
             } else {
-                assert_eq!(state.flying, 0)
+                assert_eq!(state.bound.count, 0)
             }
             assert_eq!(
                 ce_routes_dialog_count(&state, 0).unwrap() as usize,
@@ -208,7 +214,7 @@ mod replay {
             );
         }
         assert!(hits.iter().all(|n| *n > 0));
-        println!("{} {} {}", hits[0], hits[1], hits[2]);
+        println!("{runs} {} {} {}", hits[0], hits[1], hits[2]);
     }
 }
 fn main() {

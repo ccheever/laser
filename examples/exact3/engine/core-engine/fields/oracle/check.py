@@ -1,7 +1,7 @@
 """Rebuild the Rust reference, compare committed vectors, verify and replay K."""
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-import join, carried_tests, site_tests, publication_tests, stock_rows, stock_tests
+import test_report, join, carried_tests, site_tests, publication_tests, stock_rows, stock_tests
 from adapter.run import integrated
 import csv, hashlib, json, os, platform, re, subprocess, sys
 
@@ -22,10 +22,12 @@ def run(*cmd, cwd=None, reject=False):
         args = args.replace(a, b)
     commands.append(args if not args.startswith('rustc -O') else 'rustc -O oracle/reference.rs (see compile_reference)')
     p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
-    if reject:
-        if p.returncode and 'FAIL test_ce_' in p.stdout + p.stderr:
-            return
-        raise RuntimeError('mutation did not fail replay: ' + p.stdout[-400:])
+    if cmd[0]==laser and cmd[1]=='test':
+        count,failed=test_report.read(p,cmd[2])
+        if bool(failed)!=reject:
+            raise RuntimeError('unexpected K test results: '+str(failed))
+        return count
+    assert not reject
     if p.returncode:
         print((p.stdout + p.stderr)[-3000:],flush=True)
         p.check_returncode()
@@ -167,6 +169,7 @@ def audit(code):
 def build(code):
     import snapshots
     evidence["base"] = snapshots.verify()
+    evidence["providers"] = snapshots.providers()
     evidence['unique_symbols']=audit(code)
     path = scratch/'fields.lsrk'
     path.write_text(code)
@@ -198,9 +201,8 @@ def replay(name, code, tests, count, faults, quick=False):
     audit(code+tests)
     path = scratch/(name+('_quick' if quick else '_tests')+'.lsrk')
     path.write_text(code+tests)
-    log = run(laser,'test',path)
-    a,b = map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert a==b and a>0 and '3-arm parity' in log
+    flags=['--json','--native-timeout-ms','3600000']
+    a = run(laser,'test',path,*flags)
     if quick: return
     wasm = path.with_suffix('.wasm')
     run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm,*stack)
@@ -208,7 +210,7 @@ def replay(name, code, tests, count, faults, quick=False):
     for old,new in faults:
         assert code.count(old)==1,old
         path.write_text(code.replace(old,new)+tests)
-        run(laser,'test',path,reject=True)
+        run(laser,'test',path,*flags,reject=True)
     path.write_text(code+tests)
     entry = dict(tests=a, wasm_tests=a, vectors=count, refused=faults)
     evidence['rungs'].setdefault(2,{})[name]=entry
@@ -219,12 +221,14 @@ seeds={
     'carried':[('flags=flags|16','flags=flags|32'),('if b==58: return i==0','if b==58: return i!=0'),
                ('dst[first]=123','dst[first]=125'),('span.a<span.b','span.a<=span.b'),
                ('pool.eq_at(at,target)','not pool.eq_at(at,target)')],
-    'controls':[('hi<=lo: hi=lo','hi<lo: hi=lo'),('hi=lo\n','hi=0.0\n'),('million: f32=1000000.0','million: f32=100000.0')],
+    'controls':[('hi<=lo:', 'hi<lo:'),('hi=lo\n','hi=0.0\n'),
+                ('snapped*1000000000.0)))/1000000000.0','snapped*100000000.0)))/100000000.0'),
+                ('(kinds&64)!=0','(kinds&64)==0'),('million: f32=1000000.0','million: f32=100000.0')],
     'effects':[('if n>8: n=8','if n>7: n=7'),('eps: f32=0.000001','eps: f32=0.00001'),
-               ('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r: spacing=c','if c<r: spacing=c'),
+               ('x>10000.0: return 10000.0','x>1000.0: return 1000.0'),('if c<=r:', 'if c<r:'),('(gap_tags&16)!=0','(gap_tags&16)==0'),
                ('entry[5]|(entry[6]<<1)','entry[6]|(entry[5]<<1)')],
     'projection':[('value<10000000000000000.0','value<=10000000000000000.0'),
-                  ('payload=value[0]+%1','payload=value[0]+%2'),('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
+                  ('payload=value[0]+%1','payload=value[0]+%2'),('key.len<4','key.len<5'),('dst[at]=101\n\tat+=1\n\tlet digits=base_digits','dst[at]=69\n\tat+=1\n\tlet digits=base_digits')],
     'markdown':[('return as_i64(used)','return as_i64(used)+1')],
     'sides':[('compared+=1','compared+=2'),('rows[p+2]=handle','rows[p+2]=0'),
              ('not before.eq_at(0,after)','before.eq_at(0,after)')]
@@ -263,7 +267,15 @@ def main(mode):
         evidence['stock_native_rows']=len(extra.splitlines())
         actual+=extra
         (scratch/'verified.tsv').write_text(actual)
-        assert actual==vectors.read_text(), 'stale vectors'
+        range_bits,grid_bits=map(int,run(scratch/'reference','zeros').split())
+        assert not (range_bits&~192 or grid_bits&~48)
+        policy={'range':range_bits,'points':grid_bits}
+        evidence['zero_first_operand_bits']=policy
+        expected=carried_tests.resolve_vectors(vectors.read_text(),policy)
+        if actual!=expected:
+            from difflib import unified_diff
+            raise AssertionError('stale vectors\n'+'\n'.join(unified_diff(
+                expected.splitlines(),actual.splitlines(),n=1))[:2400])
         generated()
         if mode=='generate':
             return
@@ -291,7 +303,7 @@ def main(mode):
     site_rows=[r for r in rows if r[0] in ('site','sha')]
     if mode!='quick' or sys.argv[-1]=='sites':
         replay('sites',join.sites,site_tests.generate(site_rows),len(site_rows),
-               [('s[0]>8','s[0]>7'),('end-pos!=33','end-pos!=32'),
+               [('s[0]>8','s[0]>7'),('as_u64(data.len)+72)>>6','as_u64(data.len)+71)>>6'),('end-pos!=33','end-pos!=32'),
                 ('if s[i]==92','if s[i]==93'),('file=j','file=used'),('id<as_u64(decl)','id<=as_u64(decl)'),
                 ('return 3\n\tlet end=data.len','return 2\n\tlet end=data.len')],mode=='quick')
     if mode=='quick' and sys.argv[-1]=='sites': return

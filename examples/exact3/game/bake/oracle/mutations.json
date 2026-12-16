@@ -1,0 +1,1 @@
+[["name.len==6", "name.len==7"], ["b>>4", "b>>3"], ["n==capacity", "n!=capacity"], ["return gb_unique(rows:pairs,width:64)", "return gb_unique(rows:pairs,width:32)"], ["job[2]=0", "job[2]=1"], ["renderer=none", "renderer=omit"], ["store.count=n+1", "store.count=n"]]

@@ -69,3 +69,8 @@ specialize.lsrk
 cache.lsrk
 guards.lsrk
 choices.lsrk
+vendor/plan/code/unsettled.lsrk
+view.lsrk
+cards.lsrk
+lazy_view.lsrk
+drag_view.lsrk

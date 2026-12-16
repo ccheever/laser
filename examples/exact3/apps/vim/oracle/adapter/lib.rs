@@ -1,5 +1,5 @@
 mod limits;
-use limits::{low, position, width};
+use limits::{grow, low, position, width};
 pub mod buffer;
 /// Build-time generated product links for `apps/vim/terminal.contract`.
 pub mod terminal_links {
@@ -284,7 +284,7 @@ impl VimHost {
             if n > 0 {
                 return read(&mut &bytes[..n as usize]);
             }
-            bytes.resize(width(bytes.len() * 2) as usize, 0)
+            bytes.resize(grow(bytes.len()) as usize, 0)
         }
     }
     fn ex(&mut self, cmd: &str) {

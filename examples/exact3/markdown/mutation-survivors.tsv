@@ -40,3 +40,4 @@
 "wide/mw.lsrk"	"986"	"5"	"mw_ws(i:, z0:, z1:, z2:, z3:, z4:, z5:, z6:, z7:)"	"false"	"Only delimiter flanking reads punctuation. With left whitespace, lspace already makes the left test true when the right is nonspace and the right test is false. Right whitespace is symmetric. The underscore exceptions cannot observe the masked bit."
 "wide/mw.lsrk"	"1522"	"5"	"h==0"	"false"	"As in mx_embed, a host at zero starts with a directory value above ASCII and matches no provider."
 "wide/mw.lsrk"	"2486"	"14"	"<"	"<="	"A third link pass cannot call found. Its only two branches require priority 1 or 2. The face lookup is read-only, and prefix atoms are handled by the separate block pass."
+"block.lsrk"	"221"	"62"	"<"	"<="	"When nxt equals MD_END, md_line returns nxt. The empty interval has no dash or pipe so md_alignment returns false without reading a byte. The other comparison on the same line has a regression at column 52."

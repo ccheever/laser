@@ -362,6 +362,19 @@ fn cross_check() {
         let r = crate::edits::role_hint(&wrapped, colour)
             .map(|r| (r.clause(), r.lead("color", &wrapped)));
         assert_eq!(l, r, "role {i} {wrapped:?}");
+
+        // Keep the original random stream intact. Vary separators independently
+        // of colour context and include both aliases and non-alias role names.
+        let boundary = ["", ")", "(", ",", "\u{85}", "  "][i % 6];
+        let word = [role, "-exact-label", "-exact-tint", "-apple-system-label",
+            "-apple-system-accentcolor", "-APPLE-SYSTEM-TINT", "-apple-system-"][(i / 6) % 7];
+        let source = format!("({word}{boundary}{ws}{a})");
+        let colour_context = (i / 42) % 2 == 0;
+        let left = edits::role_hint(&source, colour_context)
+            .map(|r| (r.clause(), r.lead("color", &source)));
+        let right = crate::edits::role_hint(&source, colour_context)
+            .map(|r| (r.clause(), r.lead("color", &source)));
+        assert_eq!(left, right, "role boundary {i} {source:?} colour={colour_context}");
         let err = StyleValueError::WrongKind {
             style: StyleId::LineHeight,
             expected: "",
@@ -454,6 +467,7 @@ fn cross_check() {
         "contains_absolute",
         "positioned",
         "role_hint",
+        "role_boundaries",
         "value_edit",
         "grid_tokens",
         "check_prop_value",

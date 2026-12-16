@@ -55,6 +55,13 @@ pub fn ga_named(name: Slice[u8]) -> u64:
 	if not gd_utf8(name): return 0
 	return gd_fnv1a(name)
 
+// A name's hash continued over its next part. Parts of a Rust str split at
+// character boundaries are each UTF-8, so no name length is held in 32 bits.
+@export_abi
+pub fn ga_named_part(hash: u64, part: Slice[u8]) -> u64:
+	if not gd_utf8(part): return 0
+	return gd_fnv(h: hash, data: part)
+
 @export_abi
 pub fn ga_fixed(x: f32) -> u32:
 	let ga_q16: f32=65536.0
@@ -77,7 +84,22 @@ pub fn ga_digest(samples: Slice[f32]) -> u64:
 
 @export_abi
 pub fn ga_key_of(scope, serial: u64, key: Slice[u8]) -> u64:
+	let v=ga_key_begin(scope:, serial:, size: as_u64(key.len))
+	return ga_key_end(v: ga_key_part(v:, part: key))
+
+// An instance key in parts, so no key length is held in 32 bits: the
+// scope and the length first, then each part, then the finish.
+@export_abi
+pub fn ga_key_begin(scope, serial, size: u64) -> GDSip:
 	let a=gd_word(v: gd_hasher(), word: scope, rounds: 1)
 	let b=gd_word(v: a, word: serial, rounds: 1)
-	let c=gd_hash_bytes(v: b, data: key, rounds: 1)
-	return gd_finish(v: c, rounds: 1, final_rounds: 3)
+	return gd_word(v: b, word: size, rounds: 1)
+
+@export_abi
+pub fn ga_key_part(v: GDSip, part: Slice[u8]) -> GDSip:
+	return gd_hash_raw(v:, data: part, rounds: 1)
+
+@export_abi
+pub fn ga_key_end(v: GDSip) -> u64:
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+

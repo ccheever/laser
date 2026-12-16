@@ -3,14 +3,23 @@ import os,re,shutil
 
 root=Path(__file__).resolve().parent.parent
 
+modules=['shared/'+name+'.lsrk' for name in ('occurrences','locals','scope_walk','facts')]
+modules+=['vendor/contract/types/shared/'+name+'.lsrk' for name in ('checked','lexical','checked_shapes','inferred','ternaries')]
+
+modules+=['shared/syntax_index.lsrk','vendor/contract/syntax/shared/document.lsrk']
+
 def join(work):
     parts=['vendor/base/'+s+'.lsrk' for s in ['fields','text','radix','number']]
     parts+=(root/'sources.txt').read_text().splitlines()
+    # The parent publishes schema/common via base.txt. Standalone
+    # visitors use the byte-checked snapshot in this group.
+    parts.insert(parts.index("vendor/kernel/style/vendor/kernel/schema/rom.lsrk")+1,
+                 "vendor/kernel/style/vendor/kernel/schema/common.lsrk")
     lines=[]
     imports=[]
     for rel in parts:
         source=(root/rel).read_text().expandtabs(2)
-        imports.extend(x for x in source.splitlines() if x.startswith('from "occurrences.lsrk"'))
+        imports.extend(x for x in source.splitlines() if x.startswith('from "') and x.split('"')[1] in {Path(m).name for m in modules})
         lines.extend(x for x in source.splitlines() if not x.startswith('from '))
     code='\n'.join(imports+lines)+'\n'
     shared=root.parent/'types.lsrk'
@@ -18,7 +27,8 @@ def join(work):
         shared=Path(os.environ['WC_SHARED_TYPES'])
     if shared.exists():
         shutil.copyfile(shared,work/'types.lsrk')
-        shutil.copyfile(shared.parent/'shared/occurrences.lsrk',work/'occurrences.lsrk')
+        for module in modules:
+            shutil.copyfile(shared.parent/module,work/Path(module).name)
         names=re.findall(r'^pub record (Cl\w+):',shared.read_text(),re.M)
         used=set(re.findall(r'\bCl\w+',code))
         code=''.join(f'from "types.lsrk" import {x}\n' for x in names if x in used)+code
@@ -34,12 +44,16 @@ def tests(rows,literal):
         text+='  return true\n'
     if any(row.startswith('21\t') for row in rows):
         text+=count_admission(literal)+count_occurrences(literal)
+        import count_services
+        text+=count_services.walk()+count_services.document(literal)
         text+="\n"+(root/"repro/count-scope.lsrk").read_text()
         for i,line in enumerate((root/'oracle/scopes.tsv').read_text().splitlines()):
             src,want=line.split('\t')
             text+=f'\npub fn test_cl_wc_scope_{i}() -> bool:\n  facets no_gc, fuel\n'
             text+=f'  return cl_wc_plan_is(t:{literal(src)},want:{literal(want)})\n'
     ops={int(r.split('\t')[0]) for r in rows}
+    if 2 in ops:
+        text+=(root/'oracle/span_bounds.lsrk').read_text()
     if 22 in ops:
         text+=(root/'oracle/style_bounds.lsrk').read_text()
     if 12 in ops:

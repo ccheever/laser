@@ -10,7 +10,10 @@ from pathlib import Path
 def audit():
     lengths = {}
     partial = set()
-    for path in [Path('coverage.csv'), *sorted(Path().glob('*/coverage.csv'))]:
+    ledgers = sorted(Path().glob('*/coverage.csv'))
+    if Path('paint/coverage.csv') not in ledgers:
+        ledgers.append(Path('coverage.csv'))
+    for path in ledgers:
         with path.open(newline='') as stream:
             for row in csv.DictReader(stream):
                 key = row['rust_path']
@@ -18,6 +21,10 @@ def audit():
                     partial.add(key)
                 assert key not in lengths, (path, key)
                 lengths[key] = int(row['rust_lines'])
+    # The incoming request in web/SEAMS.tsv is outside our inventory.
+    # Preserve its four group-ledger lengths for standalone crate checks.
+    incoming = {'web/src/' + name + '.rs': size for name, size in
+                [('snapshot', 173), ('head', 517), ('native_route', 902), ('plan', 703)]}
     counts = Counter()
     seen = set()
     rows = set()
@@ -34,12 +41,18 @@ def audit():
             counts[entry['state']] += 1
             targets = entry['rows waiting'].split(',')
             assert len(targets) == len(set(targets)), name
-            rows.update(targets)
-            size = sum(lengths[key] for key in targets)
+            if name == 'CoreEngine.web':
+                assert set(targets) == incoming.keys()
+                size = sum(incoming.values())
+            else:
+                rows.update(targets)
+                size = sum(lengths[key] for key in targets)
             assert int(entry['lines waiting']) == size <= prior, (name, size, prior)
             prior = size
+    assert "CoreEngine.web" in seen
     assert rows == partial, sorted(rows ^ partial)
     return dict(interfaces=len(seen), states=dict(counts), paths=len(rows),
+                consumer_paths=len(incoming), consumer_lines=sum(incoming.values()),
                 rust_lines=sum(lengths[key] for key in rows))
 
 
@@ -48,6 +61,14 @@ def shared_results():
     report = json.loads((root / 'evidence.json').read_text())
     assert report['mode'] == 'seams' and report['passed']
     graph = report['combined']
+    import combined
+    order = []
+    current = combined.assemble(combined.manifest(), order)
+    assert graph['order'] == order, 'Joined input order has changed'
+    assert hashlib.sha256(current.encode()).hexdigest() == graph['sha256'], 'Joined source has changed'
+    import shared_sweeps
+    sweeps = shared_sweeps.verify()
+    assert graph['sweeps'] == sweeps
     modules = graph['shared']
     names = (root / 'join.list').read_text().splitlines()
     assert sorted(names) == sorted(name + '.lsrk' for name in modules)
@@ -64,6 +85,8 @@ def shared_results():
         source = path.read_text()
         assert str(path) in graph['order']
         assert result['sha256'] == hashlib.sha256(path.read_bytes()).hexdigest(), path
+        test = root / (name + '_test.lsrk')
+        assert result['test_sha256'] == hashlib.sha256(test.read_bytes()).hexdigest(), test
         assert result['tests'] == result['wasm_tests'] > 0
         tests += result['tests']
         missing = [symbol for symbol in re.findall(r'^pub (?:record|fn) (\w+)', source, re.M)
@@ -81,7 +104,7 @@ def shared_results():
             if status == 'SURVIVED':
                 observed.add((row['file'], row['line'], row['was'], row['became']))
     assert observed == known, observed ^ known
-    return dict(modules=len(names), tests_per_target=tests, mutations=dict(trials))
+    return dict(modules=len(names), tests_per_target=tests, mutations=dict(trials), sweeps=sweeps)
 
 
 if __name__ == '__main__':

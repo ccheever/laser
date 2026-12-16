@@ -1051,3 +1051,156 @@ differ from serde:
 The final comparison found no other difference in one million
 inputs. 67 new Rust rows from these classes are in oracle/decode.jsonl
 (1,551 lines).
+
+## The budget report on the shared catalog
+
+On 2026-12-16 the whole body of Units::budget_report_for moved into K
+(report.lsrk). It is the first consumer of the published unit catalog
+(shared/unit_catalog.lsrk). The Rust adapter converts Units to catalog
+words, lends ten loans and builds BudgetDistribution, the errors and
+the priced rows from K's result words. Before this step, Rust called
+the K pieces (pricing, path ranges, endpoints, the projection, the
+workspace sum, margins, warning order, copies) one at a time and glued
+their answers together. K now does that orchestration as well: the path
+cases, the prefix table, the owner ranges, the closures, the sweep,
+the every-path refusals, the error order, the copied declarations and
+the ranking.
+
+Correctness evidence:
+
+* 1,000,000 native comparisons of the stock report and the K report on
+  sampled catalogs, alternating with and without priced rows. Medians
+  compare as bits. The sampler covers packages with non-ASCII names, a
+  nested and an empty directory, the recorded timing file as a package
+  directory, dependency names with no package, copied units and a twin
+  unit that differs only in budget presence (None or Some(0)).
+* 600 frozen harvested stock reports, plus a live harvest in the full
+  check, replayed on wasm32 from empty loans. Every result word, the
+  five work counters, leader names and prices, error text and priced
+  rows must match. Each vector is also replayed with a refused catalog
+  and with too many or too few input flags.
+* 75 K tests over the same 600 vectors in native-o3, native-asan-ubsan
+  and the Pilot.
+* 16 named faults, each refused by the Wasm replay.
+* The adapter contract and the unmodified registry integration test
+  pass through K and fail with `LOOP_UNIT_BYPASS=report`.
+* kmutate tried 500 of 1,501 possible faults: 412 refused and 88
+  explained in mutation-survivors.tsv. Two of the 88 were test gaps
+  (a refused catalog and mismatched input flags). The replay now refuses
+  both, checked by a single-mutant rerun. The rest are storage failures
+  of unbounded arenas, consistency checks on sibling K answers, and
+  equivalent forms.
+
+Ownership and failure: within one call K owns the five catalog arenas
+and every scratch arena. A short loan names the loan and its need
+and publishes nothing. A refused catalog names its word. A failed
+consistency check names its step. The host owns Units, the conversion
+and the final Rust values.
+
+A difference that the comparison controls rather than removes: Rust
+caches each package closure in a OnceLock and counts closures and
+dependency edges only when it fills one. K computes the closures the
+report needs on every call. The counters agree on a fresh Units, which
+is how both the harvest and the comparison run. After an earlier
+selection or report on the same Units, Rust counts fewer.
+
+Authoring friction (also in BLOCKERS.md): the entry has 21 stages over
+ten loans. Loops in the entry failed the Lean cutpoint gate until each
+moved into a small helper. A depth-first walk that popped a moved stack
+inside a `while` was refused, and now keeps an explicit size. An arena
+cannot be lent as a slice, so every invocation reloads the catalog
+from words.
+
+Weak evidence: the catalogs are sampled, not the 786 pinned
+declarations. The mutation sweep sampled a third of the possible
+faults. Outside the check, the whole adapter test binary (509 tests,
+two threads) ran once with the report, load and owner adapters in
+place: 489 passed, 8 failed and 12 were ignored. The same 8 fail in the
+harvest build of the same tree, which keeps the stock bodies and only
+adds logging, so none is attributed to K. Two name their cause: the
+copied tree has no main branch, and the receipt digest covers source
+the adapters change. None of the 8 is among the tests the check
+selects. A whole-binary run under LOOP_UNIT_BYPASS=report was stopped
+after 201 tests to free a process slot and is not counted.
+
+## Tight loans in the decode replay
+
+The decode sweep on 2026-12-16 seeded 500 of 965 possible faults in
+decode.lsrk. 427 were refused, none timed out and 73 survived. It ran
+from 00:06 to 01:20 CET. The pinned compiler changed from 335a4d45 to
+3214567e at 00:26, so about a quarter of the mutants were built by the
+earlier compiler. Every retest below ran on 3214567e.
+
+Most survivors pointed to one gap. The replay found each loan's least
+size, required the full answer there and a retry one below, but did not
+require the call to use the least loan. A guard that asked for one more
+byte than the decoder writes passed. The replay now fills each least
+loan with a marker and requires the call to write its last element. It
+allows three documented floors where the contract permits slack:
+
+* a rows loan of exactly 10 words, the entry precheck (line 273);
+* a dst of 16 plus the file name length, the refusal prefix;
+* the dst of a declaration whose awaited is an array (line 293, below).
+
+It also scans every dst and rows size below the least one for each
+declaration with platform or awaited and for every fourth other vector.
+20 Rust samples (awaited arrays with numbers, infinities, NaN and
+trailing comments, platform tables and arrays, check as a number) and
+three long file names add 23 rows to oracle/decode.jsonl (1,574 lines).
+
+one_mutant.py rebuilt each surviving mutant, one occurrence at a time,
+and reran `bash check.sh decode`. 28 of the 73 now fail. One of
+them, the second `and` of line 295, needed four more Rust rows: a key
+that sorts before `awaited` and is refused first, beside an awaited
+array that is refused or accepted. Those rows bring oracle/decode.jsonl
+to 1,578 lines. mutation-survivors.tsv explains the other 45. 37 are
+equivalent or unreachable, from the code and a probe of the projection
+rows. Eight are not refused because of the over-ask at line 293 or the
+reader's event layout (line 326). The decode mode of check.sh replays
+1,564 of the 1,578 vectors and lists the other 14, whose numbers the
+vendored reader converts early (BLOCKERS.md). It made 6,134 short-loan
+retries, found 7,698 least loans and scanned 418,917 smaller loans. Of
+the least loans it checks for use, 6,096 were tight and 38 sat at a
+documented floor.
+
+Line 293 over-asks. When the projection refuses an awaited array with
+`invalid type: sequence, expected struct Awaited`, line 293 requires
+room for that refusal and the prefix before the decoder knows whether
+serde accepts the sequence. When it does, the published bytes are the
+other fields plus the three strings, which can be fewer. On that path
+the least dst is set by line 293 and not by the bytes written, so the
+replay allows slack there. That hides off-by-one changes to the later
+guards (lines 298 and 344) and to the end lo_units_decode_used finds.
+Moving the check after the sequence decision would make the path
+tight, but any edit to decode.lsrk needs a fresh sweep, so it waits for
+the optimization pass. The over-ask changes no answer: the caller
+retries with the larger dst.
+
+
+## Requirements through the output table
+
+`Unit::missing_requirements` now answers through units/output.lsrk and
+the published ../shared/process_output.lsrk (see ../research.md, "The
+process output table"). Rust still runs each requirement through the
+caller's closure and returns its first error unchanged; the adapter
+projects each command and Output, and K decides which runs failed,
+trims and cuts each log and writes the message.
+
+Evidence, from a dry run of the adapter tree outside the check
+(2026-12-16, compiler 3214567e): the contract, which compares the K
+message with the stock body over 604 fixed and seeded runs, and the
+unmodified test
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+both pass, and both fail with LOOP_UNIT_BYPASS=requirements. The
+unmodified hourly_records_keep_generated_reasons_with_large_logs (five
+failed requirements, each 2,001 scalars of log) passes through K and
+fails under the bypass when its temporary files are on the root
+volume. It stays out of the units check, whose temporary files are on
+the shared build volume where the hourly dispatch refuses to start with
+less than 32 GiB free.
+
+What Rust still owns here: running each command, the first-error
+return, and the Output values themselves. Cost: one projection and one
+K call per Unit::missing_requirements, plus a second call when the
+first message loan is short. No timing was taken; requirement commands
+are shell processes, which dominate the call.

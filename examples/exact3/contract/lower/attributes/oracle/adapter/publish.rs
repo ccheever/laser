@@ -6,9 +6,11 @@
             let next=cl_ffi::cl_handlers_step(count,self.actions[ai].0,ordinal,code.offset,code.len,&mut row).unwrap();
             if next==u32::MAX {break}
             ordinal=next;
-            code=self.expr_code(&args[next as usize],scope,locals)?;
+            code=self.attribute_argument(&args[next as usize],scope,locals)?;
         }
         let kind=EventKind::from_name(event).expect("tag table admitted an unknown handler");
+        let result=cl_ffi::cl_handlers_event(kind as u8,&self.b.plan().code,&mut row).unwrap();
+        let kind=EventKind::from_wire(u8::try_from(result.checked_sub(1).unwrap()).unwrap()).unwrap();
         let codes=row[2..].chunks_exact(2).map(|p|Code{offset:p[0],len:p[1]}).collect();
         handlers.push((kind,ActionsId(row[1]),codes));
         Ok(())

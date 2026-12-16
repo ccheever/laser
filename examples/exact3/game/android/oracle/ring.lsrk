@@ -1,0 +1,62 @@
+pub fn test_ga_samples() -> bool:
+	facets fuel
+	var rows: FixedArray[GaReading,16]=fixed_new()
+	var snap: FixedArray[GaReading,16]=fixed_new()
+	let d=ga_ring_data
+	var h=GaHistory(wrapped: false, written: 0, capacity: 1)
+	for j in 0..<d.len/21:
+		let p=j*21
+		let i=as_u64(d[p+1])
+		if i==0: h=GaHistory(wrapped: false, written: 0, capacity: ga_ring(capacity: as_u64(d[p]), written: 0).capacity)
+		var present: u32=0
+		if i%3==0: present=1
+		let row=GaReading(index: i, elapsed: as_u64(d.read_u32_le(p+5)), extra: as_u64(d.read_u32_le(p+9)), present:)
+		if ga_record(edit h:, edit dst: rows.as_mut_slice(), value: row, hashes: false)!=1: return false
+		if h.written!=as_u64(d[p+2]): return false
+		if ga_ring(capacity: h.capacity, written: h.written).lost!=as_u64(d[p+3]): return false
+		let n=ga_snapshot(h:, src: rows.as_slice(), edit dst: snap.as_mut_slice())
+		if n!=as_u32(d[p+4]): return false
+		var digest: u64=0
+		for k in 0..<n:
+			let a=snap[k]
+			digest=((digest<<9)|(digest>>55))^a.index^(a.elapsed<<32)^a.extra^as_u64(a.present)
+		if digest!=d.read_u64_le(p+13): return false
+	return true
+
+pub fn test_ga_subscriber() -> bool:
+	var rows: FixedArray[GaReading,1]=fixed_new()
+	var pair: FixedArray[GaReading,2]=fixed_new()
+	var snap: FixedArray[GaReading,1]=fixed_new()
+	var h=GaHistory(wrapped: false, written: 0, capacity: 2)
+	var row=GaReading(index: 8, elapsed: 0, extra: 0, present: 0)
+	if ga_record(edit h:, edit dst: rows.as_mut_slice(), value: row, hashes: true)!=0 or h.written!=0: return false
+	row.present=1
+	if ga_record(edit h:, edit dst: rows.as_mut_slice(), value: row, hashes: true)!=1 or h.written!=1: return false
+	if ga_record(edit h:, edit dst: rows.as_mut_slice(), value: row, hashes: true)!=2 or h.written!=1: return false
+	h.written=2
+	if ga_snapshot(h:, src: rows.as_slice(), edit dst: snap.as_mut_slice())!=0: return false
+	if ga_snapshot(h:, src: pair.as_slice(), edit dst: snap.as_mut_slice())!=0: return false
+	if ga_snapshot(h:, src: rows.as_slice(), edit dst: pair.as_mut_slice())!=0: return false
+	h.capacity=1
+	h.written=0xffffffffffffffff
+	row.index=9
+	if ga_record(edit h:, edit dst: rows.as_mut_slice(), value: row, hashes: true)!=3: return false
+	return rows[0].index==9 and h.written==0xffffffffffffffff
+
+pub fn test_ga_wrapped() -> bool:
+	var rows: FixedArray[GaReading,2]=fixed_new()
+	var dst: FixedArray[GaReading,2]=fixed_new()
+	rows[0]=GaReading(index: 1, elapsed: 0, extra: 0, present: 0)
+	rows[1]=GaReading(index: 2, elapsed: 0, extra: 0, present: 0)
+	var h=GaHistory(wrapped: false, written: 0, capacity: 2)
+	if ga_lost(h)!=0: return false
+	h.wrapped=true
+	if ga_lost(h)!=0xfffffffffffffffe: return false
+	if ga_snapshot(h:, src: rows.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0].index!=1: return false
+	h.written=1
+	if ga_lost(h)!=0xffffffffffffffff: return false
+	if ga_snapshot(h:, src: rows.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[0].index!=2 or dst[1].index!=1: return false
+	h.written=2
+	if ga_lost(h)!=0: return false
+	h.written=3
+	return ga_lost(h)==1

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+display.lsrk	49	1	>	>=	refused	51	if pos>dst.len or text.len>dst.len-pos: return GC_CONTENT_NONE
+display.lsrk	79	1	and	or	refused	52	if exponent==2047 and mantissa!=0: return gc_content_print(edit dst:, pos: at, text: b"NaN")
+display.lsrk	80	1	(bits>>63)!=0	true	refused	69	if (bits>>63)!=0: at=gc_content_print(edit dst:, pos: at, text: b"-")
+display.lsrk	92	1	not gc_content_big_set(edit a: rem.as_mut_slice(), value: mantissa*4)	true	refused	53	if not gc_content_big_set(edit a: rem.as_mut_slice(), value: mantissa*4): return GC_CONTENT_NONE
+display.lsrk	99	1	not	(removed)	refused	73	if not gc_content_big_scale(edit a: low.as_mut_slice(), bits: shift): return GC_CONTENT_NONE
+display.lsrk	105	1	gc_content_big_compare(a: rem.as_slice(), b: scale.as_slice())==0	false	refused	68	while gc_content_big_compare(a: rem.as_slice(), b: scale.as_slice())==0:
+display.lsrk	107	1	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	true	refused	62	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE
+display.lsrk	124	1	<	<=	refused	1	for i in 0..<36: trial[i]=scale[i]
+display.lsrk	125	1	not	(removed)	refused	59	if not gc_content_big_sub(edit a: trial.as_mut_slice(), b: rem.as_slice()): return GC_CONTENT_NONE
+display.lsrk	128	1	==	!=	refused	71	let down=left==0 or (left==1 and even)
+display.lsrk	134	1	and	or	refused	68	while n>0 and digits[n-1]==57: n=n-1
+display.lsrk	142	1	not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10)	true	refused	36	if not gc_content_big_mul(edit a: low.as_mut_slice(), factor: 10): return GC_CONTENT_NONE

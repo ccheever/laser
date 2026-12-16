@@ -1,0 +1,135 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "$LASER build geometry.lsrk --release --lean --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c abi/geometry.c -o group.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libgroup.a group.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=group_bridge abi/geometry.rs -L. -lstatic=group -o libgroup_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo build --offline --locked --release --message-format=json -p exact-game-physics-3d -p exact-game-math -p exact-game-physics-core",
+      "exit": 0
+    },
+    {
+      "command": "env CARGO_PKG_NAME=exact-game-physics-3d rustc --edition=2021 -O -Coverflow-checks=yes -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-2d/50add1efcc91e382/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/978d5d3554d74f14/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/f5fe603a48ae4b5c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/af9250810a56b0ad/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-fx/60a2026295fa40a0/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/c90c114e0b26175c/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-render-core/275dc48f988aec49/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-rigid-source/f569191566b0e72a/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-store/7bb1ca55dc853be3/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-game-tiles/838cbb946d558ec8/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/bad6b1cff2b85233/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/40b18166c45f65f2/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/be5a1f05895fdc6c/out -L dependency=$CARGO_TARGET_DIR/release/build/proc-macro2/ab798f2cc748203c/out -L dependency=$CARGO_TARGET_DIR/release/build/quote/589b08f875f96250/out -L dependency=$CARGO_TARGET_DIR/release/build/syn/ce92d23f57dcfec4/out -L dependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6affb9eeac3d63f9/out --extern exact_game_math=$CARGO_TARGET_DIR/release/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/release/libexact_game_physics_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/be4168bff084edc2/out/libexact_game_core-be4168bff084edc2.rlib --extern exact_game_collide=$CARGO_TARGET_DIR/release/build/exact-game-collide/a90d1ca565e218d5/out/libexact_game_collide-a90d1ca565e218d5.rlib --extern exact_game_data=$CARGO_TARGET_DIR/release/build/exact-game-data/f2db60bfece9a6d6/out/libexact_game_data-f2db60bfece9a6d6.rlib --extern exact_game_spatial=$CARGO_TARGET_DIR/release/build/exact-game-spatial/fd2a5e5e906f476e/out/libexact_game_spatial-fd2a5e5e906f476e.rlib --extern exact_game_physics_sources=$CARGO_TARGET_DIR/release/build/exact-game-physics-sources/c90c114e0b26175c/out/libexact_game_physics_sources-c90c114e0b26175c.rlib -Ldependency=. --extern group_bridge=libgroup_bridge.rlib $BUILD/bench/3d/src/lib.rs -o mass-bench",
+      "exit": 0
+    },
+    {
+      "command": "python3 -c 'import resource,subprocess; subprocess.run(['\"'\"'./mass-bench'\"'\"'],check=True); print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'",
+      "exit": 0
+    },
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    }
+  ],
+  "workload": "mixed primitive mass",
+  "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "bytes": {
+    "rust_input": 64,
+    "k_input": 68,
+    "rust_optional_output": 44,
+    "k_optional_output": 44
+  },
+  "process_maxrss_bytes": 12492800,
+  "columns": [
+    "calls",
+    "rust_ns",
+    "k_ns",
+    "rust_control_ns",
+    "digest"
+  ],
+  "samples": [
+    [
+      200000,
+      3545560,
+      5177680,
+      3634266,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3532805,
+      6022148,
+      3569686,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3439070,
+      5276535,
+      3629578,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3463505,
+      5173532,
+      3482221,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3491097,
+      5175376,
+      3618827,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3456652,
+      5134759,
+      3467493,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3486108,
+      5216172,
+      3465289,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3561580,
+      5142213,
+      3545700,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3459918,
+      5226712,
+      3505925,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3246026,
+      5147163,
+      3115070,
+      4507890536971976335
+    ],
+    [
+      200000,
+      3141449,
+      4458256,
+      3137031,
+      4507890536971976335
+    ]
+  ]
+}

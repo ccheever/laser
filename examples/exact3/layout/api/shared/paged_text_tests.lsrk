@@ -1,0 +1,73 @@
+pub fn test_la_wide_text_page() -> bool:
+	facets fuel
+	var text=la_wide_text_begin(tree: 9, storage: 0x300000004, version: 0x200000007, length: 16385)
+	var bytes: FixedArray[u8, 16384]=fixed_new()
+	var dst: FixedArray[u8, 16384]=fixed_new()
+	var end: FixedArray[u8, 1]=fixed_new()
+	var checkpoint: FixedArray[u64, 9]=fixed_new()
+	let node=LaNodeKey(index: 3, generation: 1)
+	for i in 0..<16384: bytes[i]=32
+	bytes[83]=10
+	let a=la_wide_text_page(text:, offset: 0)
+	let b=la_wide_text_page(text:, offset: 16384)
+	if text.written!=0 or text.refs!=1 or text.parts!=0 or a.count!=16384 or b.count!=1: return false
+	if la_wide_text_retain(edit text:, tree: 9, storage: 0x300000004, version: 0x200000007): return false
+	if la_wide_text_write(edit text:, page: b, bytes: b"x", edit dst: end.as_mut_slice()): return false
+	if la_wide_text_write(edit text:, page: a, bytes: bytes.as_slice(), edit dst: dst.as_mut_slice().take_mut(16383)): return false
+	if not la_wide_text_write(edit text:, page: a, bytes: bytes.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[83]!=10 or text.class!=2 or text.written!=16384 or text.parts!=1: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	var blank=text
+	if not la_wide_text_write(edit text: blank, page: b, bytes: b" ", edit dst: end.as_mut_slice()): return false
+	if blank.parts!=2 or blank.class!=2: return false
+	if la_wide_text_release(edit text: blank, tree: 8, storage: 0x300000004, version: 0x200000007)!=0: return false
+	if la_wide_text_release(edit text: blank, tree: 9, storage: 4, version: 0x200000007)!=0: return false
+	if la_wide_text_release(edit text: blank, tree: 9, storage: 0x300000004, version: 7)!=0 or blank.refs!=1: return false
+	if la_wide_text_release(edit text: blank, tree: 9, storage: 0x300000004, version: 0x200000007)!=2: return false
+	if not la_wide_text_write(edit text:, page: b, bytes: b"x", edit dst: end.as_mut_slice()): return false
+	if text.class!=3 or text.parts!=2 or text.written!=16385 or end[0]!=120: return false
+	var stale=a
+	stale.version=7
+	if la_wide_text_scan(text:, page: stale, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice().take_mut(8))!=3: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice().take(16383), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	var pair=la_wide_text_begin(tree: 9, storage: 4, version: 7, length: 32768)
+	pair.written=pair.length
+	let second=la_wide_text_page(text: pair, offset: 16384)
+	if la_wide_text_scan(text: pair, page: second, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	for i in 0..<9:
+		if checkpoint[i]!=0: return false
+	if not la_wide_text_retain(edit text:, tree: 9, storage: 0x300000004, version: 0x200000007): return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=2: return false
+	if checkpoint[0]!=16384 or checkpoint[4]!=text.storage or checkpoint[6]!=text.version: return false
+	if la_wide_text_scan(text:, page: a, bytes: dst.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=3: return false
+	if la_wide_text_release(edit text:, tree: 9, storage: 0x300000004, version: 0x200000007)!=1: return false
+	if la_wide_text_scan(text:, page: b, bytes: end.as_slice(), node:, rule: 0, edit checkpoint: checkpoint.as_mut_slice())!=1: return false
+	if la_wide_text_release(edit text:, tree: 9, storage: 0x300000004, version: 0x200000007)!=2: return false
+	if la_wide_text_release(edit text:, tree: 9, storage: 0x300000004, version: 0x200000007)!=0: return false
+	return la_wide_text_page(text:, offset: 0).count==0 and checkpoint[0]==0
+
+pub fn test_la_wide_text_high_offset() -> bool:
+	facets fuel
+	var text=la_wide_text_begin(tree: 3, storage: 4, version: 9, length: 0x100000005)
+	let page=la_wide_text_page(text:, offset: 0x100000000)
+	if page.count!=5 or page.offset!=0x100000000 or page.tree!=3 or page.storage!=4 or page.version!=9: return false
+	if la_wide_text_page(text:, offset: 1).count!=0 or la_wide_text_page(text:, offset: 0x100004000).count!=0: return false
+	// Resume a retained prefix at the 4 GiB boundary.
+	text.written=0x100000000
+	text.parts=1
+	text.class=3
+	var dst: FixedArray[u8, 5]=fixed_new()
+	for i in 0..<4:
+		var stale=page
+		if i==0: stale.tree=1
+		if i==1: stale.storage=5
+		if i==2: stale.version=0
+		if i==3: stale.count=4
+		if la_wide_text_write(edit text:, page: stale, bytes: b"hello", edit dst: dst.as_mut_slice()): return false
+	if not la_wide_text_write(edit text:, page:, bytes: b"hello", edit dst: dst.as_mut_slice()): return false
+	if text.written!=0x100000005 or text.parts!=1 or dst[4]!=111: return false
+	var checkpoint: FixedArray[u64, 9]=fixed_new()
+	let n=la_tree_scan_open(edit checkpoint: checkpoint.as_mut_slice(), length: text.length, identity: 3, index: 0, generation: 7, address: 4, version: 9, rule: 0, versioned: true)
+	checkpoint[0]=0x100000000
+	return n==16385 and la_wide_text_scan(text:, page:, bytes: dst.as_slice(), node: LaNodeKey(index: 0, generation: 7), rule: 0, edit checkpoint: checkpoint.as_mut_slice())==1

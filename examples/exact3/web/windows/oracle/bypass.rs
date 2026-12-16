@@ -3,6 +3,38 @@
 include!(env!("CHECKED_BINDINGS"));
 use ffi::*;
 fn main() {
+    let x=u32::MAX;
+    let shape=[1,x,x,0,0,1,0,0,1,0,x,0,1,1,0,1];
+    let columns=[0,4,0,6,1,0,7,6,6,1];
+    let mut live=[0;2];
+    assert_eq!(web_height_scan(&shape,&[],&[],&columns,&[14,0,0,0],&[],&[],7,&mut live).unwrap(),3);
+    let mut size=[0];
+    let name=WebWindowsWord{start:0,size:1};
+    assert_eq!(web_height_view(&shape,&[],&[],&columns,&[2,0,0,0,0,40,2,1,0,0,0,40],
+        &live,&[1,1],&[4,7],&[name,name],b"a",&mut [0;2],&mut [0;2],&mut [0;12],
+        &mut [0;4],&mut [0;2],&mut size).unwrap(),1);
+    assert_eq!(size[0],1);
+    let site=[4,x,x,0,0,1,0,1];
+    let binds=[0,37,0,6,1];
+    let event=[19,0,0,0];
+    let body=[2,3,0,0,0,40];
+    let mut owner=[0;10];
+    owner[2]=x;
+    let lazy=[6,x,0,0,0,0,0,1];
+    assert_eq!(web_window_view_lazy(&lazy,&owner,&[0],&[],&event,&[0],&[],&[],&[0],&[],&[0;4],
+        0,0,32768,true,&[10,0,0,40],&mut [0],&mut [0]).unwrap(),7);
+    let list=[0,225,0,6,1];
+    assert!(web_grouped_view_selected(&list).unwrap());
+    assert_eq!(web_grouped_view(&site,&[],&[],&list,&[0,7],&[2,0,0,0,0,40],b"grouped",&[1],&[1,2,3,225,4],&mut [Default::default()],&mut []).unwrap(),1);
+    assert_eq!(web_grouped_program(&site,&[],&[],&[],&[],&[],&[0,1,2],x,&mut [0;3]).unwrap(),3);
+    let mut links=[WebWindowsLink::default()];
+    assert_eq!(web_window_links(&site,&[],&[],&binds,&event,&[0;5],&mut links,&mut [],&mut [0]).unwrap(),1);
+    assert_eq!(web_window_view_index(&site,&[],&[],&[],&mut [0;2],&mut [],&mut [0;4]).unwrap(),4);
+    assert_eq!(web_window_view_events(&site,&event,&[0;5],&[],0,0,0,0,false).unwrap(),266240);
+    assert_eq!(web_window_view_node(&site,&binds,&[],&[],&[37;6],&body,&[],0,&mut [0;7]).unwrap(),1);
+    assert_eq!(web_window_view_summary(&site,&binds,&event,&[],&[]).unwrap(),6);
+    assert_eq!(web_window_view_margin(&site,&binds,&body,0,37).unwrap(),3);
+    assert_eq!(web_window_view_styles(&site,&binds,&[],&body,&[],0,&mut [0;3]).unwrap(),3);
     let word=WebWindowsWord{start:0,size:1};
     assert_eq!(web_height_words(b"x",&[word],&mut [0],&mut [0]).unwrap(),1);
     let mut table=[0;4];

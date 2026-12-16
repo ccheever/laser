@@ -1,0 +1,88 @@
+pub fn test_web_census_creation() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let a=web_census_issue(kind: 0,message: b"x",fix: b"",edit dst: dst.as_mut_slice())
+	if a<=0 or base_find(s: dst.as_slice().take(as_u32(a)),needle: b"Remove the named requirement or add its web lowering",start: 0)<0: return false
+	let b=web_census_issue(kind: 1,message: b"x",fix: b"",edit dst: dst.as_mut_slice())
+	if b<=0 or base_find(s: dst.as_slice().take(as_u32(b)),needle: b"Emit or settle every named item",start: 0)<0: return false
+	if web_census_issue(kind: 99,message: b"",fix: b"",edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_issue(kind: 0,message: b"\xff",fix: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_issue(kind: 0,message: b"x",fix: b"",edit dst: dst.as_mut_slice().tail_mut(1024))== -1
+
+pub fn test_web_census_changes() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<3:
+		if web_census_change(step: i,actual: b"unused",present: false,location: b"",hint: false,edit dst: dst.as_mut_slice())!=0: return false
+		if web_census_change(step: i,actual: b"x",present: true,location: b"{}",hint: true,edit dst: dst.as_mut_slice().tail_mut(512))!= -1: return false
+	if web_census_change(step: 0,actual: b"",present: true,location: b"{}",hint: true,edit dst: dst.as_mut_slice())!=128849018882 or not dst.as_slice().eq_at(0,b"{}"): return false
+	if web_census_change(step: 1,actual: b"",present: true,location: b"",hint: true,edit dst: dst.as_mut_slice())!=141733920770 or not dst.as_slice().eq_at(0,b"\"\""): return false
+	let a=web_census_change(step: 2,actual: b"",present: false,location: b"",hint: true,edit dst: dst.as_mut_slice())
+	if (as_u64(a)>>32)!=36 or base_find(s: dst.as_slice().take(as_u32(a)),needle: b"Move style values",start: 0)<0: return false
+	if web_census_change(step: 1,actual: b"\xff",present: true,location: b"",hint: false,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_change(step: 0,actual: b"",present: false,location: b"\xff",hint: false,edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_change(step: 99,actual: b"",present: false,location: b"",hint: false,edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_census_unknown_owner() -> bool:
+	var dst: FixedArray[u8,15]=fixed_new()
+	if web_census_unmapped(known: false,index: 1,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"node"): return false
+	if web_census_unmapped(known: true,index: 0xffffffff,edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"node:4294967295"): return false
+	return web_census_unmapped(known: true,index: 0xffffffff,edit dst: dst.as_mut_slice().tail_mut(1))== -1
+
+pub fn test_web_census_admission_catalog() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	for kind in 2..<8:
+		let n=web_census_issue(kind:,message: b"m",fix: b"repair",edit dst: dst.as_mut_slice())
+		if n<=0: return false
+		let json=dst.as_slice().take(as_u32(n))
+		if kind==3:
+			if base_find(s: json,needle: b"web.input-invalid",start: 0)<0 or base_find(s: json,needle: b"Rename the word",start: 0)<0: return false
+		else if kind==4:
+			if base_find(s: json,needle: b"web.repeated-active-site",start: 0)<0 or base_find(s: json,needle: b"Move the active site",start: 0)<0: return false
+		else:
+			if base_find(s: json,needle: b"web.static-required",start: 0)<0: return false
+			if kind==2 and base_find(s: json,needle: b"repair",start: 0)<0: return false
+			if kind==5 and base_find(s: json,needle: b"Remove the named requirement, or build",start: 0)<0: return false
+			if kind==6 and base_find(s: json,needle: b"A hatch needs its literal manifest word",start: 0)<0: return false
+			if kind==7 and base_find(s: json,needle: b"Remove web from this hatch",start: 0)<0: return false
+	let expected=web_census_change(step: 3,actual: b"",present: false,location: b"",hint: false,edit dst: dst.as_mut_slice())
+	return (as_u64(expected)>>32)==32 and dst.as_slice().eq_at(0,b"\"A route whose complete state settles at build time\"")
+
+pub fn test_web_census_auth_range() -> bool:
+	var name: FixedArray[u8,6]=fixed_new()
+	var row: FixedArray[u64,4]=fixed_new()
+	if web_census_account_location(app: b"/a",file: b"/a//file/.",text: b"x\n\xce\xb2y",read_ok: true,line: 2,col: 2,stop: 4,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=4: return false
+	if not name.as_slice().eq_at(0,b"file") or row[0]!=2 or row[1]!=5 or row[2]!=2 or row[3]!=1: return false
+	if web_census_account_location(app: b"a",file: b"f",text: b"abc",read_ok: true,line: 0,col: 2,stop: 1,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=1 or name[0]!=102: return false
+	if row[0]!=1 or row[1]!=1 or row[2]!=1 or row[3]!=2: return false
+	if web_census_account_location(app: b"a",file: b"x",text: b"",read_ok: false,line: 1,col: 1,stop: 1,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!= -4: return false
+	if web_census_account_location(app: b"",file: b"x",text: b"\xff",read_ok: true,line: 1,col: 1,stop: 1,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!= -4: return false
+	if web_census_account_location(app: b"a",file: b"x",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice().tail_mut(1),edit name: name.as_mut_slice())!= -1: return false
+	return web_census_account_location(app: b"/",file: b"/abcdeff",text: b"",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())== -1
+
+pub fn test_web_census_admission_text() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let active=b"Node 4294967295 is an active site inside a repeated region"
+	if web_census_active_message(site: 0xffffffff,edit dst: dst.as_mut_slice())!=as_i64(active.len) or not dst.as_slice().eq_at(0,active): return false
+	if web_census_active_message(site: 1,edit dst: dst.as_mut_slice().tail_mut(1024))!= -1: return false
+	let hatch=b"Hatch \"x\" declares adapters for a, b; the static web publisher has no web adapter"
+	if web_census_hatch_message(quoted: b"\"x\"",hosts: b"a, b",edit dst: dst.as_mut_slice())!=as_i64(hatch.len) or not dst.as_slice().eq_at(0,hatch): return false
+	if web_census_hatch_message(quoted: b"\xff",hosts: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_hatch_message(quoted: b"",hosts: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_hatch_message(quoted: b"",hosts: b"",edit dst: dst.as_mut_slice().tail_mut(1024))== -1
+
+pub fn test_web_census_compiler_issue() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var name: FixedArray[u8,32]=fixed_new()
+	let n=web_census_compiler(pass: b"app",id: b"config",msg: b"/name: fix",app: b"a",file: b"a/f",text: b"text",read_ok: true,line: 2,col: 2,stop: 4,edit name: name.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	let answer=dst.as_slice().take(as_u32(n))
+	return base_find(s: answer,needle: b"\"actual\":\"/name\"",start: 0)>=0 and base_find(s: answer,needle: b"\"end\":4",start: 0)>=0 and base_find(s: answer,needle: b"\"title\":\"fix\"",start: 0)>=0
+
+// Path::strip_prefix with an empty app still trims a trailing dot.
+// Unix paths retain backslashes both inside and outside the app.
+pub fn test_web_census_account_unix_paths() -> bool:
+	var name: FixedArray[u8,8]=fixed_new()
+	var row: FixedArray[u64,4]=fixed_new()
+	if web_census_account_location(app: b"",file: b"a/.",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=1 or name[0]!=97: return false
+	if web_census_account_location(app: b"a",file: b"b\\c",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=3 or not name.as_slice().eq_at(0,b"b\\c"): return false
+	if web_census_account_location(app: b"a",file: b"a/b\\c",text: b"x",read_ok: true,line: 1,col: 1,stop: 2,edit row: row.as_mut_slice(),edit name: name.as_mut_slice())!=3: return false
+	return name.as_slice().eq_at(0,b"b\\c")

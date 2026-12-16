@@ -408,12 +408,20 @@ pub(crate) fn used(cx: &mut LowerCx, name: &str) {
 }
 pub(crate) fn kept(cx: &LowerCx) -> Vec<Resolved> {
     let (s, e) = pack(cx.icons_used.iter());
-    cx.icons
+    let (names, labels) = pack(cx.icons.iter().map(|r| &r.name));
+    let mut selected = vec![0; labels.len()];
+    let n = k::cl_icons_kept(
+        s.as_bytes(),
+        &e,
+        cx.icons_computed,
+        names.as_bytes(),
+        &labels,
+        &mut selected,
+    )
+    .unwrap();
+    selected[..n as usize]
         .iter()
-        .filter(|r| {
-            k::cl_icons_kept(s.as_bytes(), &e, cx.icons_computed, r.name.as_bytes()).unwrap()
-        })
-        .cloned()
+        .map(|&i| cx.icons[i as usize].clone())
         .collect()
 }
 fn header(cx: &LowerCx) -> [u32; 4] {

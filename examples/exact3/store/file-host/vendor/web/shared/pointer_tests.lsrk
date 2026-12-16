@@ -1,0 +1,62 @@
+// Tests of the value pointer on native and Wasm.
+from "pointer.lsrk" import SwPointer, sw_pointer_new, sw_pointer_decode, sw_pointer_encode, sw_pointer_bit
+
+fn sw_pointer_same(p: SwPointer, file: u32, offset: u64, length, checksum: u32) -> bool:
+	return p.file==file and p.offset==offset and p.length==length and p.checksum==checksum
+
+@export_abi
+pub fn test_sw_shared_pointer_new() -> bool:
+	return sw_pointer_same(p: sw_pointer_new(), file: 0, offset: 0, length: 0, checksum: 0)
+
+@export_abi
+pub fn test_sw_shared_pointer_decode() -> bool:
+	let b=b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14"
+	var p=sw_pointer_new()
+	if not sw_pointer_decode(b:, edit p:): return false
+	return sw_pointer_same(p:, file: 67305985, offset: 867798387104613893, length: 269422093, checksum: 336794129)
+
+@export_abi
+pub fn test_sw_shared_pointer_lengths() -> bool:
+	let long=b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff"
+	var p=SwPointer(file: 1, offset: 2, length: 3, checksum: 4)
+	if sw_pointer_decode(b: long, edit p:): return false
+	if sw_pointer_decode(b: long.take(19), edit p:): return false
+	if sw_pointer_decode(b: long.take(0), edit p:): return false
+	if not sw_pointer_same(p:, file: 1, offset: 2, length: 3, checksum: 4): return false
+	if not sw_pointer_decode(b: long.take(20), edit p:): return false
+	return sw_pointer_same(p:, file: 4294967295, offset: 18446744073709551615, length: 4294967295, checksum: 4294967295)
+
+@export_abi
+pub fn test_sw_shared_pointer_encode() -> bool:
+	var b: FixedArray[u8, 20]=fixed_new()
+	let p=SwPointer(file: 67305985, offset: 867798387104613893, length: 269422093, checksum: 336794129)
+	if not sw_pointer_encode(p:, edit b: b.as_mut_slice()): return false
+	for i in 0..<20:
+		if b[i]!=as_u8(i+1): return false
+	var q=sw_pointer_new()
+	if not sw_pointer_decode(b: b.as_slice(), edit p: q): return false
+	return sw_pointer_same(p: q, file: 67305985, offset: 867798387104613893, length: 269422093, checksum: 336794129)
+
+@export_abi
+pub fn test_sw_shared_pointer_encode_lengths() -> bool:
+	var short: FixedArray[u8, 19]=fixed_new()
+	var long: FixedArray[u8, 21]=fixed_new()
+	let p=SwPointer(file: 4294967295, offset: 18446744073709551615, length: 4294967295, checksum: 4294967295)
+	if sw_pointer_encode(p:, edit b: short.as_mut_slice()) or sw_pointer_encode(p:, edit b: long.as_mut_slice()): return false
+	for i in 0..<19:
+		if short[i]!=0: return false
+	for i in 0..<21:
+		if long[i]!=0: return false
+	var b: FixedArray[u8, 20]=fixed_new()
+	if not sw_pointer_encode(p:, edit b: b.as_mut_slice()): return false
+	for i in 0..<20:
+		if b[i]!=255: return false
+	return true
+
+@export_abi
+pub fn test_sw_shared_pointer_bit() -> bool:
+	if sw_pointer_bit(p: SwPointer(file: 0, offset: 9, length: 9, checksum: 9))!=1: return false
+	if sw_pointer_bit(p: SwPointer(file: 1, offset: 0, length: 0, checksum: 0))!=2: return false
+	if sw_pointer_bit(p: SwPointer(file: 63, offset: 0, length: 0, checksum: 0))!=9223372036854775808: return false
+	if sw_pointer_bit(p: SwPointer(file: 64, offset: 0, length: 0, checksum: 0))!=1: return false
+	return sw_pointer_bit(p: SwPointer(file: 4294967295, offset: 0, length: 0, checksum: 0))==9223372036854775808

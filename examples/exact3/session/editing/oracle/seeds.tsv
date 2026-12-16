@@ -37,3 +37,129 @@ return ses_staged_size(path:,before:,after:)	return ses_staged_size(path:,before
 return image	return ses_staged_new()
 b"writer-"	b"reader-"
 b"edit:"	b"emit:"
+last[1]!=40	last[1]!=41
+or cursor[0]!=code.len	or cursor[0]>code.len
+tag==2 and child==1	tag==2
+if tag==0: continue	if tag==1: continue
+span: i+1,first: 0	span: i+2,first: 0
+origin[i*2+1]=site.count	origin[i*2+1]=site.count+1
+if end.line>=last_line	if end.line>last_line
+(c==58 or c==123)	(c==59 or c==123)
+(c==58 or c==123)	(c==58 or c==125)
+if captured and relative:	if captured or relative:
+if lo==hi and captured:	if lo==hi and not captured:
+if n==4294967295: continue	if n==0: continue
+at=as_u32(split)+2	at=as_u32(split)+1
+b"cannot read the design"	b"cannot read the file"
+b"is unreadable: "	b"is unreadable! "
+b"cannot read the font"	b"cannot read font"
+b"captured compiler input "	b"compiler input "
+b"..",at: n,edit dst:	b".",at: n,edit dst:
+if i==0: return 1	if i==0: return 2
+if tag==0: return 2	if tag==0: return 0
+not id.eq_at(0,text)	id.eq_at(0,text)
+not id.eq_at(id.len-size,text)	id.eq_at(id.len-size,text)
+i+=10+condition	i+=5
+if result== -1: kind=1	if result== -1: kind=0
+names[i]=cursor	names[i]=0
+b" is not literal"	b" is literal"
+b" is ambiguous at "	b" is ambiguous "
+if index==PLAN_NONE: return ses_edit_single	if index!=PLAN_NONE: return ses_edit_single
+nodes[n]=hits.at(cursor-1).node	nodes[n]=cursor
+if not ses_index_same(left: text	if ses_index_same(left: text
+if writes[i]==slot: return true	if writes[i]==slot: return false
+persist: slots[at+1]!=0	persist: false
+late: slots[at]!=0	late: false
+and op[1]==2	and op[1]==3
+if op==2: return base_compare	if op==3: return base_compare
+if op!=6 or rows.len%4!=0	if op!=7 or rows.len%4!=0
+if not candidate.eq_at(0,original.take(first))	if candidate.eq_at(0,original.take(first))
+not candidate.eq_at(candidate.len-suffix,original.tail(end))	candidate.eq_at(candidate.len-suffix,original.tail(end))
+if setting!=present: return 0	if setting==present: return 0
+if not present and not setting: return 0	if not present or not setting: return 0
+if op==4 and present: return 5	if op==4 and not present: return 5
+if as_u32(common>>32)!=len	if as_u32(common>>32)==len
+if ses_index_same(left: entry,right: path): return 0	if ses_index_same(left: entry,right: path): return 1
+fields[0]=name	fields[0]=name+1
+held[i*2+1]=i+2	held[i*2+1]=i+3
+if mapped:	if not mapped:
+if count==0: return 0	if count==0: return 1
+if not known or base_compare(a: value,b: id)==0	if known or base_compare(a: value,b: id)!=0
+if sites[2*i+1]==0:	if sites[2*i+1]!=0:
+if binding==CLI_USE_NONE: return false	if binding==CLI_USE_NONE: return true
+if ks_role(text)!=KS_ROLE_NONE: return true	if ks_role(text)!=KS_ROLE_NONE: return false
+if kind!=SC_NONE and ks_len_admits(kind:,id: bit):	if kind==SC_NONE and ks_len_admits(kind:,id: bit):
+if not before and (end==text.len	if before and (end==text.len
+if origins[at]!=line or origins[at+1]!=col: return false	if origins[at]!=line or origins[at+1]==col: return false
+if op[1]==0: return true	if op[1]==0: return false
+if p[at]!=1 or written[index]==0: continue	if p[at]==1 or written[index]==0: continue
+if styles[j]!=bit: continue	if styles[j]==bit: continue
+if found and (fields[2]==4	if not found and (fields[2]==4
+and instruction[1]==2: continue	and instruction[1]!=2: continue
+if known and base_compare(a: value,b: id)!=0: return 0	if known and base_compare(a: value,b: id)==0: return 0
+if known and data[start]==1: return site+1	if known and data[start]==1: return site+2
+if which==0: return 1	if which==0: return 0
+if heap.read_u32_le(start+1)!=n-5: return 0	if heap.read_u32_le(start+1)==n-5: return 0
+return cli_use_views_resolve(p:,node:,call:,edit dst: view)	return cli_use_views_resolve(p:,node:,call:,edit dst: view)-1
+if prior==18446744073709551615: return true	if prior==18446744073709551615: return false
+if args[i*4+1]==prop.len	if args[i*4+1]!=prop.len
+else if not ses_edit_numeric(tag:,child:): return -2	else if ses_edit_numeric(tag:,child:): return -2
+if attrs[a]!=line or attrs[a+1]!=col	if attrs[a]==line or attrs[a+1]!=col
+else if reason==3 or reason==4 or reason==5:	else if reason==3 or reason==5:
+return first<=end and end<=text.len and end-first==expected.len	return first<=end and end<=text.len and end-first!=expected.len
+if ordinal==CL_NONE: return 0	if ordinal!=CL_NONE: return 0
+if not number: numeric=false	if number: numeric=false
+if css==1: return base_quote(s: value,edit dst:)	if css==2: return base_quote(s: value,edit dst:)
+if not ses_edit_span_equal(row:,head:): continue	if ses_edit_span_equal(row:,head:): continue
+if n==property.len and names.eq_at(first,property): return as_i64(i)+1	if n!=property.len and names.eq_at(first,property): return as_i64(i)+1
+if not setting: return 6	if setting: return 6
+if code==6: n=ses_edit_copy(s: b"` does not author `",at: n,edit dst:)	if code==6: n=ses_edit_copy(s: b"` does author `",at: n,edit dst:)
+b"The present spelling is "	b"The present spelling was "
+if origin==0: return 4	if origin==0: return 5
+if not setting: return 5	if setting: return 5
+if count== -2: return 6	if count== -2: return 7
+if first>=end or not ses_edit_range	if first<=end or not ses_edit_range
+if proof!=1: return 7	if proof==1: return 7
+if not proved or job.len<7	if proved or job.len<7
+b"No node is selected"	b"No node was selected"
+if rule==2: return ses_edit_copy(s: b"session.no-target"	if rule==3: return ses_edit_copy(s: b"session.no-target"
+if tag==3 or tag==5: location=1	if tag==3 and tag==5: location=1
+b"Select a mounted node"	b"Select a node"
+body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false	body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return true
+if not ses_edit_place_match(row:,at: 3): return -1	if ses_edit_place_match(row:,at: 3): return -1
+if op<=3 and not ok: return -6	if op<=3 and ok: return -6
+or row[10]!=row[11] or row[12]!=row[13]	or row[10]==row[11] or row[12]!=row[13]
+if row[12]!=row[15]: return -4	if row[12]==row[15]: return -4
+if row[19]!=0:	if row[19]==0:
+if n== -4: return -5	if n== -4: return -4
+kinds: kinds.take(n),edit names: names	kinds: kinds,edit names: names
+as_u64(nodes[at+1])==column	as_u64(nodes[at+1])!=column
+as_u64(nodes[at])==line	as_u64(nodes[at])!=line
+if not ses_edit_at(text:,pos: first): return 0	if not ses_edit_at(text:,pos: first): return -1
+The recorded declaration moved before replay.	The recorded declaration moved after replay.
+the source does not parse:	the source cannot parse:
+if row[5]<=i or row[5]>nodes.len/8	if row[5]<=i or row[5]>=2
+if attrs[a]==0: continue	if attrs[a]!=0: continue
+names.eq_at(start,property): return (as_u64(i+1)<<32)	names.eq_at(start,property): return (as_u64(i+2)<<32)
+if not utf8: return -2	if not utf8: return -3
+if base_compare(a: selected,b: name)==0: return 2	if base_compare(a: selected,b: name)!=0: return 2
+bounds[1]!=bounds[3]	bounds[1]==bounds[3]
+return not caller or base_compare(a: revision,b: current)==0	return not caller or base_compare(a: revision,b: current)!=0
+if compiled: return 11	if compiled: return 10
+names.eq_at(start,property): return 10	names.eq_at(start,property): return 11
+if op==5 and not reply: return -5	if op==5 and reply: return -5
+if op==6 and not reply: return -6	if op==6 and reply: return -6
+if reply: return 12	if not reply: return 12
+if op<=2 and not held: return 3	if op<=2 and held: return 3
+The selected range	The held range
+if not setting: return 0	if not setting: return -1
+if ses_edit_color_role(text:): return 0	if ses_edit_color_role(text:): return 3
+if job[9]!=0 or rows.len==1: return 0	if job[9]!=0 or rows.len!=1: return 0
+if found==3: return 3	if found==3: return 0
+job[7]=job[3]	job[7]=job[4]
+if next>as_u64(capacity): return 4294967295	if next>=as_u64(capacity): return 4294967295
+if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:	if false:
+if index>=as_u64(size): return 0	if index>=as_u64(size): return 1
+if code==0 or code==18446744073709551615: return code	if code==0 or code==18446744073709551615: return 0
+if ses_index_same(left: file,right: path):	if false:
+position[3]=range.column	position[3]=range.line

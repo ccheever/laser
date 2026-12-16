@@ -1,0 +1,6 @@
+file	line	was	became	reason
+span.lsrk	9	>	>=	The first byte of a validated line is never a continuation. Empty lines return before this loop.
+span.lsrk	33	>	>=	For equal columns recomputing the same offset leaves end equal to start.
+replacements.lsrk	41	<	<=	Equality already returned true in the first short-circuit operand.
+css_tokens.lsrk	138	>=	>	In skip only, the final two bytes of a comment are consumed through EOF even if its terminator goes unrecognized. The returned offset is the same.
+css.lsrk	121	after<s.len and s[after]==44	false	For a resolved name the extra trivia and delimiter tokenize entirely inside the suppressed fallback. They contain no open block, read, or charge.

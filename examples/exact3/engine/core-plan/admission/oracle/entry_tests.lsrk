@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_cp_admission_entry() -> u32:
+  if cp_admission_presenter(entry:0,current:1,requested:3)!=1: return 1
+  if cp_admission_presenter(entry:1,current:1,requested:3)!=3: return 2
+  if cp_admission_presenter(entry:2,current:1,requested:3)!=2: return 3
+  if cp_admission_presenter(entry:3,current:1,requested:3)!=4294967295: return 4
+  if cp_admission_presenter(entry:1,current:1,requested:4)!=4294967295: return 5
+  if cp_admission_presenter(entry:0,current:4,requested:3)!=4294967295: return 6
+  if cp_admission_presenter(entry:0,current:3,requested:0)!=3: return 7
+  for i in 0..<8:
+    let gap=cp_links_check_code(opcode:(i&1)!=0,call:(i&2)!=0,supported:(i&4)!=0)
+    if (gap&1)!=(1-(i%2)): return 8
+    if (gap>>1)!=0 and i!=2 and i!=3: return 9
+    if (gap>>1)!=1 and (i==2 or i==3): return 10
+  return 0

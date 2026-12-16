@@ -16,9 +16,9 @@ scene/src/entry_index.rs,317,src,partial,2,entry_index.lsrk,Retained relations a
 scene/src/headers.rs,15,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/images.rs,86,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
 scene/src/lib.rs,164,src,untouched,0,,Rust catalogue inclusion and feature dispatch depend on generated source
-scene/src/pixel_grid.rs,131,src,partial,2,pixel_grid.lsrk,Stable sparse keys and invalidation on a validated forest with caller loans. Sparse ID fallback scans can take quadratic work
+scene/src/pixel_grid.rs,131,src,complete,2,pixel_grid.lsrk,Sorted sparse origin index and invalidation and frames over a validated forest. Caller lends storage. Every update reads the forest
 scene/src/pixel_grid_tests.rs,112,test,replayed,2,pixel_grid.lsrk pixel_grid_tests.lsrk,All three Rust fixtures including private removals and chain updates
-scene/src/presented_stack.rs,133,src,complete,2,presented_stack.lsrk,Optional indexed and linear selection with counted work and duplicate visits
+scene/src/presented_stack.rs,133,src,complete,2,presented_stack.lsrk,Bounded binary radix construction and binary search over visit orders. Rust callback counts and duplicate semantics. Lookup takes logarithmic work
 scene/src/producer.rs,411,src,partial,2,producer.lsrk,Offers and projected base loans on table identities. Rust retains table diff ownership walks and callbacks
 scene/src/read.rs,781,src,partial,2,read.lsrk tier.lsrk,Core and entry-aware resolve with inert ancestry. Rust owns traversal hit tests and platform behavior
 scene/src/record_layout.rs,18,src,complete,2,types.lsrk record_layout.lsrk,Checked record field and padding spans

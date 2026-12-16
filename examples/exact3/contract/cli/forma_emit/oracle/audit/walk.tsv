@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+walk.lsrk	11	1	<	<=	refused	1	for i in 0..<used: data[base+used-1-i]=data[used-1-i]
+walk.lsrk	27	1	kind==4 or kind==5	false	refused	25	if kind==4 or kind==5:
+walk.lsrk	52	1	or	and	refused	16	if a<prior or b<a or b>used: return -2
+walk.lsrk	55	1	prior!=used	true	refused	25	if prior!=used: return -2
+walk.lsrk	58	1	!=	==	refused	15	if base_validate(name)!=as_u64(name.len) or base_validate(text)!=as_u64(text.len): return -2
+walk.lsrk	68	1	not directory and data.len-end<20	true	refused	21	if not directory and data.len-end<20: return -1

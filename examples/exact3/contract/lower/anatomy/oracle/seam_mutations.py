@@ -32,6 +32,9 @@ for name in args.names:
         reads=replay('\n'.join(s for s in (here/'vectors.tsv').read_text().splitlines() if s.startswith('reads\t')))
         generated+=reads[reads.index('pub fn test_cl_anatomy_reads_0('):]
     files=['visits','component' if name=='visits' else name]
+    if name=='class_rows':
+        prefix='const CL_NONE: u32=4294967295\n'
+        files=['class_rows','parts']
     for item in files:
         shutil.copyfile(src/(item+'.lsrk'),dest/(item+'.lsrk'))
     (dest/'tail.lsrk').write_text(prefix+'\n'+helper+'\n'+generated)

@@ -1,10 +1,11 @@
 pub(crate) fn read(text: &str) -> Result<Svg, String> {
-    let mut n = text.len() + 256;
+    let mut n = 0usize;
     loop {
-        let mut view = vec![0; n];
-        let mut path = vec![0; n];
-        let mut why = vec![0; n];
-        let mut fix = vec![0; n];
+        let output = n.max(256);
+        let mut view = vec![0; output];
+        let mut path = vec![0; output];
+        let mut why = vec![0; output];
+        let mut fix = vec![0; output];
         let mut m = [0; 5];
         let rc = asset_ffi::cl_icon_svg_read(
             text.as_bytes(),
@@ -26,7 +27,7 @@ pub(crate) fn read(text: &str) -> Result<Svg, String> {
             String::from_utf8(v).unwrap()
         };
         match rc {
-            2 => n *= 2,
+            2 => n = m[0] as usize,
             1 => return Err(field(view, 0)),
             0 => {
                 return Ok(Svg {

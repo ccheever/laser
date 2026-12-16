@@ -42,10 +42,22 @@ def replace(text, signature, body, indent=4):
 """ + original
     return text[:begin]+'\n'+body+text[end:]
 
-# Export the type's actual row offset without duplicating over-alignment
-# rules or exposing the private table implementation to the adapter.
-with (copy/'game/store/src/page.rs').open('a') as f:
-    f.write("\nimpl Kind { pub fn schema_page_offset(&self) -> u64 { self.offset as u64 } }\n")
+# Retain the constructor's clone decision even for Clone without Drop.
+page = copy/'game/store/src/page.rs'
+body = page.read_text().replace('pub struct Kind {','pub struct Kind {\n    schema_owned: bool,')
+body = body.replace('drops: row.drops,','drops: row.drops, schema_owned: false,')
+assert body.count('clone_rows::<C>)') == 2
+body = body.replace('clone_rows::<C>)','clone_rows::<C>).schema_owned()')
+page.write_text(body + """
+impl Kind {
+    fn schema_owned(mut self) -> Self { self.schema_owned = true; self }
+    pub fn schema_layout(&self) -> (u64, u32, u32, u32, u32, u32, [u64; 3]) {
+        (self.size as u64, self.rows as u32, (self.class != Class::Saved) as u32,
+         self.schema_owned as u32, self.drops as u32, self.codec.is_some() as u32,
+         [self.layout.align() as u64, self.offset as u64, self.layout.size() as u64])
+    }
+}
+""")
 
 path = src/'registry.rs'
 r = path.read_text().replace('pub(crate) struct Schema {','pub(crate) struct Schema {\n    wire: WireLists,')
@@ -83,6 +95,10 @@ for file in (copy/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference/file.relative_to(copy)).read_bytes()
 
+for name, addition in [('column/marks.rs','column.rs'),('marks.rs','store.rs')]:
+    with (copy/'game/store/src'/name).open('a') as f:
+        f.write((here/addition).read_text())
+
 path = src/'engine.rs'
 e = path.read_text().replace('fn owned<C: Stored>(w: &World, key: &EngineKey)',
                              'fn owned<C: Stored>(w: &World, key: &EngineKey, op: u32)')
@@ -90,7 +106,7 @@ e = replace(e,'fn owned<C:', (here/'owned.rs').read_text(), 0)
 for op in range(3):
     e=e.replace('owned::<C>(w, key);',f'owned::<C>(w, key, {op});',1)
 e = replace(e,'pub fn changed<C:', '''        let store=&self.world.store;
-        store.marked_presence::<C>(since).filter_map(move |(index,present)| {
+        store.schema_windows(store.slot::<C>(),schema_probe,since.0).filter_map(move |(index,present)| {
             let entity=store.at(index);
             crate::gc::gc_engine_marks_changed(present,entity.is_some()).unwrap().then_some(entity).flatten()
         })''')
@@ -100,4 +116,59 @@ e = e.replace('crate::Cost::Bytes(0)','crate::Cost::Bytes(crate::gc::gc_engine_d
 for op in [1,3]:
     e=e.replace('        self.invalidate();',
         f'        if crate::gc::gc_engine_derived_capability_invalidate({op}).unwrap().invalidate!=0 {{ self.invalidate(); }}',1)
-path.write_text(e)
+e = replace(e,'pub fn marked<C:', '''        let store=&self.world.store;
+        store.schema_windows(store.slot::<C>(),schema_probe,since.0).map(|(index,_)| index)''')
+path.write_text(e+(here/'window.rs').read_text())
+
+# Dispatch the three compiled core columns inside the existing change
+# guard and scratch epoch. Open game callbacks retain the stock path.
+with (src/'hier.rs').open('a') as f:
+    f.write((here/'rebuild.rs').read_text())
+path = src/'sim.rs'
+s = path.read_text()
+needle = '                if let Some(rebuild) = entry.rebuild {'
+assert s.count(needle) == 1
+path.write_text(s.replace(needle, '''                if crate::hier::schema_rebuild(&mut sim.world, slot, entry.id) {
+                    continue;
+                }
+''' + needle))
+
+# Select scalar argument codecs by the registered Rust type. Keep the
+# original evolving reader for game-defined and aggregate arguments.
+s = path.read_text()
+needle = '            let mut r = Reader::evolving(bytes, wire);'
+assert s.count(needle) == 1
+s = s.replace('impl Calls {', (here/'scalar.rs').read_text() + '\nimpl Calls {', 1)
+s = s.replace(needle, '''            if let Some(tag) = schema_tag::<G::Args>() {
+                let bits = schema_decode_scalar(tag, bytes)?;
+                return Ok(schema_value!(Rc, tag, bits));
+            }
+''' + needle)
+needle = 'encode_args: |a, w| args::<G>(a).encode(w),'
+assert s.count(needle) == 1
+path.write_text(s.replace(needle, '''encode_args: |a, w| match schema_tag::<G::Args>() {
+                Some(tag) => schema_encode_scalar(tag, args::<G>(a), w),
+                None => args::<G>(a).encode(w),
+            },'''))
+
+# The cache lookup, typed encoding and work counter remain with Resources.
+# Reuse one state across windows. The length prefix belongs to the stream.
+path = src/'resources.rs'
+s = path.read_text().replace('use crate::data::{Hasher, Writer};','use crate::data::Writer;')
+before = '''        let mut hash = Hasher::new();
+        hash.bytes(scratch.as_bytes());'''
+assert s.count(before) == 1
+s = s.replace(before, '''        let input = scratch.as_bytes();
+        let mut state = [0; 6];
+        let mut at = 0;
+        let digest = loop {
+            let end = at + (input.len() - at).min(65536);
+            let last = end == input.len();
+            let part = crate::gc::gc_engine_resource_chunk(
+                &input[at..end], input.len() as u64, at == 0, last, &mut state,
+            ).unwrap();
+            if last { break part; }
+            at = end;
+        };''')
+assert s.count('hash.finish()') == 2
+path.write_text(s.replace('hash.finish()', 'digest'))

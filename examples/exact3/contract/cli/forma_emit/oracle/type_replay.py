@@ -39,7 +39,14 @@ def verify(work,laser,run):
     out.mkdir(exist_ok=True)
     root=Path.cwd()
     try:
-        os.chdir('vendor/emit')
+        # The sibling's join imports the lead's modules relative to emit.
+        stage=out/'cli'
+        shutil.copytree('vendor/emit',stage/'emit',dirs_exist_ok=True)
+        shutil.copyfile('../shared.lsrk',stage/'shared.lsrk')
+        (stage/'shared').mkdir(exist_ok=True)
+        for name in ['context','compile_call','diagnostics','source_graph','source_table','ts_nodes']:
+            shutil.copyfile('../shared/'+name+'.lsrk',stage/'shared'/(name+'.lsrk'))
+        os.chdir(stage/'emit')
         src=module('join').assemble(out,Path('order').read_text().split())
         tests=''.join(module('vectors').tests(cases))
     finally:

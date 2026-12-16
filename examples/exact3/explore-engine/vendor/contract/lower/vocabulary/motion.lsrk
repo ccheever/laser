@@ -1,0 +1,64 @@
+// The lead can supply the same parser replies from its motion generation.
+// These two projections are for a standalone consumer without that job.
+@export_abi
+pub fn cl_dataset_transition(text: Slice[u8], edit scratch: Slice[f64]) -> bool:
+  facets no_gc, fuel
+  var meta: FixedArray[u32,4]=fixed_new()
+  let code=motion_transitions_parse(s: text, edit dst: scratch, edit meta: meta.as_mut_slice())
+  if code!=0 or meta[2]==0 or meta[3]<11 or scratch.len<11: return false
+  return cl_dataset_motion(count: meta[2], box_shadow: scratch[0]==22.0, easing: scratch[3]<8.0)
+
+fn cl_dataset_gesture_detail(status: u32, edit dst: Slice[u8]) -> NumWrite:
+  facets no_gc, fuel
+  if status>=1 and status<=45: return motion_dsl_reason(code: status, edit dst:)
+  if status>=101 and status<=132: return motion_program_reason(code: status-100, edit dst:)
+  if status>=201 and status<=214: return motion_gesture_spec_reason(code: status-200, edit dst:)
+  return num_finish(cap: dst.len, at: 0, pos: 0)
+
+// Zero succeeds. A positive length names the provider message. CL_NONE
+// rejects the supplied row or output capacity and publishes no bytes.
+@export_abi
+pub fn cl_dataset_gesture(text: Slice[u8], edit clauses: Slice[f64], edit relations: Slice[f64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var meta: FixedArray[u32,2]=fixed_new()
+  let status=motion_gesture_dsl_parse_gesture_dsl(s: text, edit clauses:, edit relations:, edit meta: meta.as_mut_slice())
+  if status==0: return 0
+  if status>=400: return CL_NONE
+  var kind: u32=1
+  if status>=41 and status<=44: kind=5
+  if status==301: kind=6
+  if status==302: kind=7
+  if status==303: kind=3
+  if status==305: kind=4
+  var detail: FixedArray[u8,512]=fixed_new()
+  let n=cl_dataset_gesture_detail(status:, edit dst: detail.as_mut_slice())
+  if n.status!=0: return CL_NONE
+  let w=motion_gesture_error_fmt(kind:, node: 0, detail: detail.as_slice().take(n.end), edit dst:)
+  if w.status!=0: return CL_NONE
+  return w.end
+
+// BoxShadow::check requests at most one color per shadow. Replay the
+// bounded list with prior answers to keep the effect reader's cursor
+// and pending row private. 0 accepts, 1 refuses, 3 requests a color.
+@export_abi
+pub fn cl_dataset_shadow(text, answers: Slice[u8], edit request: Slice[u32]) -> u32:
+  facets fuel
+  if request.len<2: return CL_NONE
+  var state: FixedArray[u32,14]=fixed_new()
+  var event: u32=0
+  var used: u32=0
+  for i in 0..<18:
+    let status=ks_fx_paint(kind: 1, s: text, event:, edit v: state.as_mut_slice())
+    if status==0: return 0
+    if status==2:
+      event=3
+      continue
+    if status!=1: return 1
+    if used>=answers.len:
+      request[0]=state[11]
+      request[1]=state[12]
+      return 3
+    event=2
+    if answers[used]==1: event=1
+    used+=1
+  return CL_NONE

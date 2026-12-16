@@ -56,8 +56,12 @@ tool or audit leaves the product unpublished.
 The host performs file and process operations. The test adapter converts
 OS paths, preserves inherited Cargo output, lends file buffers, encodes
 the caller's already parsed JSON value, and materializes Rust collections
-for the original interfaces. The archive keeps the ordered paths, dependency pairs, verified
-bundles and file captures in K-managed framed storage. The host grows
+for the original interfaces. The stage and archive jobs share K-managed frames for world rows,
+ordered paths, dependency pairs, verified bundles and file captures.
+K supplies indexed reads and renders both the initial source and the
+verified source from the same rows. The target's Rust result map is
+created after publication. Export verification consumes the K frames
+directly. Only tests requesting a Rust export set materialize one. The host grows
 the backing window to the size K requests. Only the K capture operation
 writes a record or commits the used length. The test-only Rust wrapper
 turns K's ordered directory frames back into the map its caller expects.
@@ -84,7 +88,10 @@ and offline Cargo cache. The full run needs macOS, Xcode, the simulator SDK,
 Node, Python 3, and the game toolchain. Run commands from this directory.
 Build products stay under CARGO_TARGET_DIR. WORLD_WORK selects a private
 subdirectory, defaulting to world. The full check reserves a separate
-linked-world Cargo target. The stock controls use a different target
+linked-world Cargo target. The launcher looks for the game's exact Bun version in the
+versioned home directory and the Apple Silicon package cache before
+falling back to PATH. It installs nothing. Use a short temporary path
+for the macOS Unix socket test. The stock controls use a different target
 because Exact3 embeds the path to its tree in the carrier crate.
 
 | Command | Result |
@@ -94,8 +101,9 @@ because Exact3 embeds the path to its tree in the carrier crate.
 | `./check.sh replay` | Replay the committed vectors under laser test, including the private job cases. |
 | `./check.sh differential` | Run the full differential portion and save its result in scratch. |
 | `./check.sh sweep` | Sample up to four kmutate faults per K file at seed 17. Inspect the per-file TSVs and explain any survivor in mutation-survivors.tsv. |
-| `./check.sh pipeline` | Compare the original and linked driver using identical recording tools in scratch. |
+| `./check.sh pipeline` | Compare the original and linked driver using identical recording tools in scratch. Omit each of 40 K calls in turn and require rejection. Included in the full differential check. |
 | `./check.sh controls` | Run the seven failing Apple tests in a stock scratch copy and check the Bun pin. This returns the failing control status. |
+| `./check.sh simulator` | After the linked run, run the stock ignored fixture and compare both simulator builds. Pass stock root, linked root, stock log and linked log to compare two existing runs. |
 | `./check.sh bench` | Record nine alternating optimized pairs and separate peak RSS readings for asset admission. |
 
 For a split run, use the same work directory for the differential run,
@@ -103,9 +111,12 @@ For a split run, use the same work directory for the differential run,
 and `./check.sh collect`. Export RUST_TREE first and adjust the directory
 if WORLD_WORK is set. Collection checks source, harness, adapter, compiler
 and reference identities and preserves the test exit status. The sweep
-and stock controls are separate, reproducible audit records.
+and stock controls are separate, reproducible audit records. Sweep
+provenance records the compiler and hashes of the K file, sampled report,
+private cases and vectors. Rerun `oracle/sweep.sh NAME` on each edited
+implementation stem. Checkers reject unpublished or stale sample inputs.
 
 The group has 1,823 K implementation lines excluding vendors. Scaffolding
-has 1,050 Rust adapter lines, 1,108 Rust observation, fixture, generator and
-benchmark lines, 256 private K test lines and 458 Python, JavaScript and
+has 1,086 Rust adapter lines, 1,108 Rust observation, fixture, generator and
+benchmark lines, 256 private K test lines and 649 Python, JavaScript and
 shell lines under oracle. All counts exclude generated code and vectors.

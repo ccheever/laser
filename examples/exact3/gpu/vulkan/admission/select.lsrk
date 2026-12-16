@@ -1,0 +1,147 @@
+from "shared.lsrk" import GvMinimum
+
+// The wire ordinals are the device's format discriminants.
+fn gv_admission_label(edit q: Slice[u64], at: u32, kind: u64, vertex: bool) -> u32:
+	facets fuel
+	if vertex:
+		if kind==0: return gv_admission_text(edit q:, at:, text: b"Float32")
+		if kind==1: return gv_admission_text(edit q:, at:, text: b"Float32x2")
+		if kind==2: return gv_admission_text(edit q:, at:, text: b"Float32x3")
+		if kind==3: return gv_admission_text(edit q:, at:, text: b"Float32x4")
+		if kind==4: return gv_admission_text(edit q:, at:, text: b"Uint32")
+		if kind==5: return gv_admission_text(edit q:, at:, text: b"Unorm8x4")
+		return at
+	if kind==0: return gv_admission_text(edit q:, at:, text: b"Rgba8Unorm")
+	if kind==1: return gv_admission_text(edit q:, at:, text: b"Rgba8UnormSrgb")
+	if kind==2: return gv_admission_text(edit q:, at:, text: b"Bgra8Unorm")
+	if kind==3: return gv_admission_text(edit q:, at:, text: b"Bgra8UnormSrgb")
+	if kind==4: return gv_admission_text(edit q:, at:, text: b"Depth32Float")
+	if kind==5: return gv_admission_text(edit q:, at:, text: b"R8Unorm")
+	if kind==6: return gv_admission_text(edit q:, at:, text: b"Rgba16Float")
+	if kind==7: return gv_admission_text(edit q:, at:, text: b"Rg16Float")
+	if kind==8: return gv_admission_text(edit q:, at:, text: b"R32Uint")
+	if kind==9: return gv_admission_text(edit q:, at:, text: b"R32Float")
+	if kind==10: return gv_admission_text(edit q:, at:, text: b"Astc4x4Unorm")
+	if kind==11: return gv_admission_text(edit q:, at:, text: b"Astc4x4UnormSrgb")
+	if kind==12: return gv_admission_text(edit q:, at:, text: b"Astc8x8Unorm")
+	if kind==13: return gv_admission_text(edit q:, at:, text: b"Astc8x8UnormSrgb")
+	if kind==14: return gv_admission_text(edit q:, at:, text: b"Bc7RgbaUnorm")
+	if kind==15: return gv_admission_text(edit q:, at:, text: b"Bc7RgbaUnormSrgb")
+	return at
+
+fn gv_admission_reason(edit q: Slice[u64], code: u32, info: Slice[u64]) -> u32:
+	facets fuel
+	for i in 8..<40: q[i]=0
+	if code==61:
+		var at=gv_admission_text(edit q:, at: 0, text: b"Vulkan format ")
+		at=gv_admission_label(edit q:, at:, kind: info[0], vertex: false)
+		at=gv_admission_text(edit q:, at:, text: b" lacks ")
+		if info[1]==512: at=gv_admission_text(edit q:, at:, text: b"DEPTH_STENCIL_ATTACHMENT")
+		else:
+			at=gv_admission_text(edit q:, at:, text: b"COLOR_ATTACHMENT")
+			if info[1]==384: at=gv_admission_text(edit q:, at:, text: b" | COLOR_ATTACHMENT_BLEND")
+		return gv_admission_text(edit q:, at:, text: b"; fix: choose another target format or drop blending")
+	if code==62: return gv_admission_text(edit q:, at: 0, text: b"Vulkan framebuffer sample count unsupported for this pipeline; fix: use a sample count in the device's framebuffer limits")
+	if code==63:
+		var at=gv_admission_text(edit q:, at: 0, text: b"Vulkan vertex format ")
+		at=gv_admission_label(edit q:, at:, kind: info[0], vertex: true)
+		return gv_admission_text(edit q:, at:, text: b" unsupported; fix: choose another attribute format")
+	if code==64: return gv_admission_text(edit q:, at: 0, text: b"Vulkan vertex attribute address unaligned; fix: align offset and stride to 4 bytes")
+	if code==65: return gv_admission_text(edit q:, at: 0, text: b"unknown Vulkan shader module; fix: create it from a registered shader")
+	if code==66: return gv_admission_text(edit q:, at: 0, text: b"missing Vulkan vertex layout; fix: bake this shader with its vertex layout")
+	if code==67: return gv_admission_text(edit q:, at: 0, text: b"Vulkan pipeline attachment or vertex binding count exceeded")
+	if code==68: return gv_admission_text(edit q:, at: 0, text: b"Vulkan independent blending unavailable; fix: use the same blend and mask for every target")
+	if code==69: return gv_admission_text(edit q:, at: 0, text: b"Vulkan entry contains a null byte")
+	if code==70: return gv_admission_text(edit q:, at: 0, text: b"Vulkan shader entry mismatch; fix: name a baked entry of the correct stage")
+	if code==71: return gv_admission_text(edit q:, at: 0, text: b"Vulkan shader binding mismatch; fix: match the reflected slot, type and stage")
+	if code==73:
+		var at=gv_admission_text(edit q:, at: 0, text: b"Vulkan stage interface mismatch at location ")
+		at=gv_admission_number(edit q:, at:, value: info[0])
+		return gv_admission_text(edit q:, at:, text: b"; fix: write every fragment input from the vertex entry with its type")
+	if code==74: return gv_admission_text(edit q:, at: 0, text: b"Vulkan stage interface exceeds the device's limits or a target's type; fix: use fewer locations or float outputs")
+	if code==75: return gv_admission_text(edit q:, at: 0, text: b"Vulkan vertex stride limit; fix: reduce stride")
+	if code==76: return gv_admission_text(edit q:, at: 0, text: b"Vulkan vertex attribute limit or duplicate location; fix: use distinct supported locations and offsets")
+	if code==77: return gv_admission_text(edit q:, at: 0, text: b"missing Vulkan vertex attribute; fix: supply every reflected location")
+	if code==80: return gv_admission_text(edit q:, at: 0, text: b"Vulkan compute entry contains a null byte")
+	if code==81: return gv_admission_text(edit q:, at: 0, text: b"Vulkan compute shader entry mismatch; fix: name a baked compute entry")
+	if code==82: return gv_admission_text(edit q:, at: 0, text: b"Vulkan compute shader missing OpExecutionMode LocalSize; fix: rebake compute shader")
+	if code==83:
+		q[0]=2
+		for i in 0..<7: q[1+i]=info[i]
+		return gv_admission_explain(edit q:)
+	if code==84: return gv_admission_text(edit q:, at: 0, text: b"Vulkan compute shader binding mismatch; fix: match the reflected slot, kind and Compute stage")
+	if code==28: return gv_admission_text(edit q:, at: 0, text: b"validated compute pipeline")
+	if code==29: return gv_admission_text(edit q:, at: 0, text: b"Vulkan compute shader buffer binding too small; fix: bind the reflected minimum bytes")
+	return 0
+
+fn gv_admission_refusal(edit q: Slice[u64], code: u32, info: Slice[u64]) -> u32:
+	facets fuel
+	let n=gv_admission_reason(edit q:, code:, info:)
+	for i in 1..<8: q[i]=0
+	q[0]=as_u64(n)
+	return code
+
+// Checked descriptor offsets are built by the validation view bridge.
+// The selected entry loans expire before overwriting the input with a
+// sorted minimums prefix. Refusals instead publish a packed diagnostic.
+@export_abi
+pub fn gv_admission_select(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<40: return 255
+	var info: FixedArray[u64,7]=fixed_new()
+	let code=gv_admission_decide(a: q, edit info: info.as_mut_slice())
+	if code!=0: return gv_admission_refusal(edit q:, code:, info: info.as_slice())
+	var rows: Arena[GvMinimum]=arena_new(0)
+	for i in 0..<2:
+		if info[i]==0: continue
+		let start=as_u32(q[as_u32(info[i])+3])
+		let count=as_u32(q[start])
+		for j in 0..<count:
+			let p=start+1+4*j
+			let row=GvMinimum(group: as_u32(q[p]), binding: as_u32(q[p+1]), bytes: q[p+3])
+			if not rows.push(row): return 255
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		q[1+3*i]=as_u64(row.group)
+		q[2+3*i]=as_u64(row.binding)
+		q[3+3*i]=row.bytes
+	let used=gv_admission_minimums(edit q: q.tail_mut(1).take_mut(3*rows.len))
+	for i in 1+3*used..<q.len: q[i]=0
+	q[0]=as_u64(used)
+	return 0
+
+// Checked, pipeline present, minimum count. Sorted minimum triples
+// share one group loan. Only the first triple for a group is followed
+// by the counted (binding, is_buffer, size) list from the view.
+@export_abi
+pub fn gv_admission_dispatch(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<40: return 255
+	if q[0]!=0: return 0
+	var info: FixedArray[u64,7]=fixed_new()
+	if q[1]==0: return gv_admission_refusal(edit q:, code: 28, info: info.as_slice())
+	var at: u32=3
+	var first: u32=0
+	var n: u32=0
+	var group: u32=0
+	let count=as_u32(q[2])
+	for i in 0..<count:
+		if q.len-at<3: return 255
+		let minimum=GvMinimum(group: as_u32(q[at]), binding: as_u32(q[at+1]), bytes: q[at+2])
+		at+=3
+		if i==0 or group!=minimum.group:
+			if at==q.len: return 255
+			group=minimum.group
+			n=as_u32(q[at])
+			first=at+1
+			if n>(q.len-first)/3: return 255
+			at=first+3*n
+		var found=false
+		for j in 0..<n:
+			let pos=first+3*j
+			if q[pos]!=as_u64(minimum.binding) or q[pos+1]==0: continue
+			found=q[pos+2]>=minimum.bytes
+			break
+		if not found: return gv_admission_refusal(edit q:, code: 29, info: info.as_slice())
+	q[0]=1
+	return 0

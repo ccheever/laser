@@ -9,14 +9,15 @@ def install(tree, work, rust):
     src=tree/'web/src'
     def read(name):return (rust/'web/src'/(name+'.rs')).read_text()
     lib=read('lib').replace('#![forbid(unsafe_code)]','#![forbid(unsafe_code)]\nextern crate windows_k;')
-    (src/'lib.rs').write_text(lib)
+    shared=Path('../shared/adapter/plan_view.rs').resolve(strict=True)
+    (src/'lib.rs').write_text(lib+f'\n#[path = "{shared}"] mod shared_plan_view;\n')
     build=(rust/'web/build.rs').read_text()
     (tree/'web/build.rs').write_text(build.replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WINDOWS_LIB"));
     println!("cargo:rerun-if-changed={}/libwindows_k.rlib",env!("WINDOWS_LIB"));'''))
     shutil.copy(adapter/'reach.rs',src)
     s=read('list_window')
-    s=(s[:s.index('impl Window')]+s[s.index('fn binding('):s.index('    let constant =')]
+    s=(s[:s.index('impl Window')]+s[s.index('fn positive('):s.index('    let constant =')]
        +(adapter/'pitch.rs').read_text()
        +s[s.index('pub(crate) fn lazy_parent'):s.index('fn descendants(')]
        +(adapter/'index.rs').read_text()
@@ -44,22 +45,25 @@ def install(tree, work, rust):
     s=(s[:s.index('fn symbol(')]+s[s.index('pub(crate) fn symbol_mark'):s.index('pub(crate) fn row(')]
        +s[s.index('pub(crate) fn document_sheet'):s.index('fn stylesheet(')]
        +s[s.index('fn marked('):s.index('/// A bit per possible')]+(adapter/'grouped.rs').read_text())
-    for name in ('cards','leading_rows'):
-        i=s.index('fn '+name+'(')
-        j=s.index('\n}',i)
-        f=s[i:j].replace('BTreeSet<NodesId>', 'Vec<NodesId>').replace('    plan.nodes','    ordered_sites(plan,plan.nodes').replace('        .collect()', '    )')
-        s=s[:i]+f+s[j:]
+    s=s[:s.index('fn leading_rows(')]+s[s.index('fn fixed_length('):]
+    s=s[:s.index('fn marked(')]+(adapter/'card_view.rs').read_text()+s[s.index('#[derive(Default)]\npub(crate) struct PointerChecks'):]
+    s=s.replace('symbol(plan, site, source)','symbol(plan, &Cards::new(plan), site, source)')
+    s=s.replace('let cards = cards(plan);','let cards = Cards::new(plan);')
+    s=s.replace('filter(|(_, node)| marked(plan, node)', 'filter(|(i, node)| cards.sites[*i].marked!=0')
+    s=s.replace('for site in leading_rows(plan)', 'for site in leading_rows(plan,&cards)')
+    s=s.replace('for card in cards {','for card in cards.ids() {')
+    s=s.replace('runs(plan, Some(card), None, 0)','runs(plan, &cards, card)')
     s=s[:s.index('#[derive(Default)]\npub(crate) struct PointerChecks')]+(adapter/'pointer.rs').read_text()+s[s.index('fn visibility('):]
     s=s[:s.index('    let mut media = BTreeMap::new();')]+(adapter/'media.rs').read_text()+s[s.index('        refuse(census, map, app, site,'):]
     s=(s[:s.index('        if node.node_type == NodeType::Image')]+"""
         let flags=crate::windows_k::flags(&[true,false,node.node_type==NodeType::Image as u8,
-            crate::projection::props::literal(plan,site,PropId::ImageSource).is_some_and(|s|s.starts_with("symbol:")),
+            cards.source(plan,site).is_some_and(|s|s.starts_with("symbol:")),
             padding_bottom(plan,&node).is_some()]);
         let reason=crate::windows_k::web_grouped_admit(flags,false).unwrap();
         if reason==2 {
 """ +s[s.index('            refuse(',s.index('        if node.node_type == NodeType::Image')):])
     s=s.replace('else if padding_bottom(plan, &node).is_none()', 'else if reason==3')
-    start=s.index('        if !bottom(plan, &node)',s.index('    for site in leading_rows(plan)'))
+    start=s.index('        if !bottom(plan, &node)',s.index('    for site in leading_rows(plan,&cards)'))
     s=s[:start]+"""
         let flags=crate::windows_k::flags(&[false,bottom(plan,&node),false,false,false,true,
             says(plan,&node,&[StyleId::ColumnGap]),census.pointer.style(site.0,StyleId::ColumnGap),
@@ -80,7 +84,7 @@ def install(tree, work, rust):
 }
 """+s[s.index('fn css_property'):])
     s=(s[:s.index("fn validate(")]+(adapter/'transition.rs').read_text()
-       +s[s.index("fn parent("):s.index("fn css_property(")]+s[s.index("const MAX_SEGMENTS"):])
+       +s[s.index("pub(crate) fn selected"):s.index("fn css_property(")]+s[s.index("const MAX_SEGMENTS"):])
     s=s.replace("Transitions::parse(&word)", "parse_transition(&word)")
     s=s.replace('handles: BTreeMap<u32, u32>', 'table: Vec<u32>')
     s=(s[:s.index('        .and_then(|drags|')]+"""

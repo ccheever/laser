@@ -15,6 +15,9 @@ faults=[
     ('lost write','job[21]+=n','job[21]+=0'),
     ('cancel','job[4]=3','job[4]=1'),
     ('failure text','stream did not contain valid UTF-8','stream did not contain valid UTF-9'),
+    ('M1 overlap','i+=needle.len','i+=1'),
+    ('M6 final position','needle.len<=s.len-i','needle.len<s.len-i'),
+    ('M7 hex case','0123456789abcdef','0123456789ABCDEF'),
     ('M2 UTF-8 byte 3','&0x80808080','&0x00808080'),
     ('M3 exact refusal','n>as_u64(capacity)','n>=as_u64(capacity)'),
     ('M4 escape boundary','mid*4)<=x','mid*4)<x'),
@@ -39,10 +42,12 @@ def check(env):
                 raise ValueError(label+' '+run.stderr[:600])
             detail=json.loads(run.stdout)
             print(label,detail.get('passed'),detail.get('failed'),flush=True)
+            from results import complete
+            complete(detail,'fault.lsrk')
             if label=='control':
                 assert detail['ok'] and run.returncode==0
             else:
-                assert detail['failed'] and not detail['ok'], (label,detail)
+                assert run.returncode==1 and detail['failed'] and not detail['ok'], (label,detail)
                 regression={'M2':'test_utf8_high_byte','M3':'test_exact_unknown_size','M4':'test_debug_transitions'}
                 if label[:2] in regression:
                     assert not detail['fuel_exhausted']
