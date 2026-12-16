@@ -98,6 +98,21 @@ dependency hashes as well as the checked current snapshot. Supplemental
 tests run on the current compiler. The historical samples do not claim
 to have been resampled on it.
 
+## Verification from a fresh checkout
+
+I reran `./check.sh check` in a fresh local sparse checkout of
+1c46758e21, which contains the fix on the audited integration.
+It exited 0. [The clean run](oracle/clean-check.json) records the
+revision, source hash, compiler and stock comparisons. The joined unit
+replayed 4,533 Wasm vectors. The 17 assigned cases passed in the full
+suite. The web run recorded 409,022 returns and 409,022 first reads
+across the eleven required operations. Deleting reads individually
+failed the check for all eleven. The routes run recorded 8,449 of each.
+
+The two Cargo jobs exited 101. Stock reproduced the same 43 web and five
+routes failures, including each panic site and first diagnostic line.
+No comparison changed the integration result or raised a rung.
+
 ## Previous audit of 7ed7c602af
 
 The audit examined 7ed7c602af on compiler 91ed8193. The revision uses
