@@ -268,3 +268,37 @@ Use shared/diagnostics.lsrk if the errors do not already have IDs.
 
 Run bash shared/partial-check.sh for completion, recovery, short
 buffer and duplicate response probes.
+
+## equality.lsrk
+
+Vendor shared/equality.lsrk and shared/document.lsrk together. These
+operations borrow the same initialized pools as cs_ast_open. Use the
+matching live entries and pools, including committed replacements.
+
+* cs_file_cleared_equal(a, edit left, ac, ar, ae, at, b, edit right,
+  bc, br, be, bt) compares published File roots from two independent
+  leases. For each lease supply its entry arena, cells, ranges, edges
+  and text. This implements contract/cli/src/retained.rs cleared
+  equality. It skips File.design and File.package_designs, retaining
+  derived syntax, source coordinates, names and expression ranges.
+  Pass BTreeMap entries in key order. ExpressionRanges source order is
+  immaterial. Diagnostic rows outside File do not enter the comparison.
+* cs_expr_equal(lease, edit entries, cells, ranges, edges, text, left,
+  right) compares two Expr handles in that generation, including nested
+  operands and spans. Use this after matching the owner of a thunk.
+  Both operations compare strings by bytes, f64 by value, and spans by
+  four coordinates. They ignore storage IDs and private occurrence IDs.
+  Unpublished roots, expired leases, short loans and wrong kinds fail
+  closed. The traversal uses explicit K frames and makes no edits.
+* cs_ast_shape(row, field) in document.lsrk returns a field's schema
+  byte and flags in bits 8 and 9 for optional and list. Invalid fields
+  return 0xffffffff.
+
+## Compiled location loans for cli
+
+Vendor shared/document.lsrk. cs_ast_span(lease, edit entries, cells,
+node) returns CsAstSpan with line, col, end_col, source_id and private
+occurrence. Columns are 1-based byte positions. Use cs_ast_spelling with
+the matching source ID and source bytes. shared/locations.lsrk provides
+ordered span keys and replacement. SourceMap itself, including paths,
+app root, tools and translations, belongs to contract/cli/src/map.rs.
