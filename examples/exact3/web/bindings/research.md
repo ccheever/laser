@@ -219,7 +219,7 @@ The [focused provider build](frames.json) joins the unchanged
 expressions/frames.lsrk with bindings and imports the shared record
 declarations. Mode 3 resolves a shifted view of the supplied frame
 table. The resulting region ids fed 296 guard and visit-name pairs on
-Wasm. Both targets verified 3,933 sites with 2,185 runtime checks.
+Wasm. Both targets verified 4,123 sites with 2,297 runtime checks.
 Scope::at_arm still needs to construct the table and determine
 failure bindings for enclosing match arms. The version walk still needs scoped derive lowering and first-use
 publication. The invocation writer passed 22 calls into the K set. The list-site and lazy flags come from Rust until viewport
@@ -315,6 +315,7 @@ array and the large lowering fixture are confined to native replay.
 The production Wasm uses memory lent by its caller.
 
 
+
 ## Paired timing and memory
 
 These are optimized Rust and release K comparisons on 3214567e.
@@ -335,16 +336,14 @@ The control column uses the same range for two runs of Rust.
 
 | Workload | K / Rust ms | K/Rust median [range] | Rust/Rust range | K / Rust peak RSS bytes | K / Rust result capacity bytes |
 |---|---|---|---|---|---|
-| [Rollback](baseline.json) | 1.853 / 1.595 | 0.977 [0.542, 3.131] | 0.675–2.710 | 2,605,056 / 2,670,592 | 1,161,216 / 430,080 |
-| [DOM](dom-baseline.json) | 136.643 / 42.070 | 2.358 [1.783, 7.863] | 0.495–1.275 | 2,605,056 / 2,949,120 | 20,504,576 / 6,189,056 |
-| [Versions](versions-baseline.json) | 1.837 / 1.191 | 1.552 [1.222, 3.243] | 1.441–9.059 | 2,834,432 / 2,768,896 | 98,304 / 98,304 |
-| [Membership](member-baseline.json) | 2.003 / 2.408 | 0.846 [0.189, 1.913] | 0.390–5.037 | 2,670,592 / 2,850,816 | 2,097,152 / 638,976 |
-| [Constants](constant-baseline.json) | 5.499 / 2.360 | 2.061 [0.916, 2.485] | 0.617–1.623 | 10,469,376 / 10,452,992 | typed values |
+| [Rollback](baseline.json) | 1.624 / 2.086 | 0.779 [0.055, 11.707] | 0.259–2.257 | 2,605,056 / 2,686,976 | 1,161,216 / 430,080 |
+| [DOM](dom-baseline.json) | 106.862 / 82.315 | 1.531 [0.792, 2.365] | 0.377–2.101 | 2,588,672 / 2,949,120 | 20,504,576 / 6,189,056 |
+| [Versions](versions-baseline.json) | 1.591 / 1.213 | 1.162 [0.332, 1.473] | 0.429–1.350 | 2,801,664 / 2,768,896 | 98,304 / 98,304 |
+| [Membership](member-baseline.json) | 1.903 / 5.814 | 0.596 [0.196, 2.425] | 0.171–6.269 | 2,654,208 / 2,867,200 | 2,097,152 / 638,976 |
+| [Constants](constant-baseline.json) | 4.790 / 3.561 | 1.644 [0.258, 2.843] | 0.109–4.203 | 10,420,224 / 10,485,760 | typed values |
 
-All paired counts and checksums matched. DOM and version inputs
-favored Rust across the central range. Rollback, membership and
-constants crossed parity. No workload established parity.
-Rust control variation limits any estimate of the size of
+All paired counts and checksums matched. No workload established
+parity. Rust control variation limits any estimate of the size of
 the differences. A separate integrated profile should measure
 constant input packing, scratch creation, DOM reserve, membership
 frame copies and duplicate version storage. Include the work to
@@ -368,3 +367,69 @@ checking deliberate failures. Each invocation already selected one
 assembled test file. No additional file was silently skipped by the
 earlier runner. The [survivor ledger](AUDIT-RESPONSE.md) separates
 the original compiler pins from the current recheck.
+
+## Arithmetic and shared provider results
+
+The new byte comparison caught a negative quiet NaN in the second
+operand of an addition at [input 5,570](oracle/nan-failure.txt).
+The archived failure is bc74839707. The K float operation produced
+a canonical NaN. The pinned arm64 Rust binary propagated the supplied
+payload. The constant scope now uses the unchanged engine frame and
+stack with a local loop over the allowed instructions. For two numeric
+operands, K inspects the integer words before arithmetic and quiets
+a signaling operand first. Both operands and their cross product are
+tested, including the smallest subnormal, signed zeros, both infinities
+and multiple NaNs. The 405 extra pairs and 27 new constant vectors
+agree with Rust. The signed payload behavior is measured on this host.
+Recheck on other architectures before adopting the rule elsewhere.
+
+The earlier linked run and a constant benchmark stopped when the
+steering changed. Their partial outputs contribute no suite or timing
+counts. The current comparison uses the same production K hash for all
+five measured workloads. The large Rust control spread limits what one
+can conclude from a lower paired median.
+
+### Stop symbols
+
+The [typed reader](symbols.lsrk) consumes the existing base 007 reader
+and unquoter in source order. Reading a generic Value before the typed
+visitor could hide duplicate fields. A decoded string occupies no more
+bytes than its encoded token, so the text scratch uses a single input
+length. Locations use numeric offsets. The lookup keeps a K arena of
+definitions and one matching index, even if references occur first.
+The earlier Rust implementation built a persistent tree keyed by
+PathBuf, line and column. Each K lookup rescans the same overlaid
+session reply. That may regress on many writers to a single file.
+Measure many-writer cases before choosing an index or a shared
+generation handle.
+
+The Rust oracle uses the original Location, Reference and Symbols
+derives. The new 48 vectors include an actual overlay reply with its
+temporary directory replaced by a fixed prefix. Equal UTF-8 names from
+the compiler match by decoded bytes. The tests do not establish
+equivalence for arbitrary noncanonical host paths or ignored values
+deeper than the JSON pull reader's nesting limit. An out-of-range
+target is treated as unresolved. The ordinary Rust consumer assumes
+valid compiler indices. Overlaid symbol generation, parsing and source
+lookup still belong to Rust. Retain the partial row.
+
+### Membership reach and classification
+
+The shared plan converter projects offsets and lengths into packed
+words. The K consumer appends active resource inputs in order, keeps
+an end offset per resource and appends visible roots and handler code.
+Mode 1 collects stores, then mode 2 visits seeded slot initializers
+and drops the router after closure. The local-read query uses mode 1
+for LoadSlot on all roots, and only checks common roots separately
+when partitioning is possible. Rust retains visibility and drawing
+projections, the lexical scope, the lazy-window decision and recursion.
+
+The first synthetic fixture deliberately had an unmatched LoadResource
+for a different guard test. Rust's active walker panicked indexing the
+empty table. The comparison now uses compiled list and clock-tab plans
+with valid references. The 34 added rows compare policy and reached ids.
+Repacking every table and allocating the four working slices per call
+may outweigh the benefit of sharing the walk. The membership timing
+above isolates the frame printer. The new walker and symbol lookup
+still need a paired publication benchmark. The numeric arena loan
+proposal above remains the only new language request.

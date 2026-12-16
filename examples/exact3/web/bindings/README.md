@@ -26,8 +26,8 @@ successful deltas. No pointer or slice survives that generation.
 | rollback, cache_turn, cache_declarations, cache_runtime, dom | web_bindings_emit, dom | Ordered, counted hook substitutions and diagnostic bytes |
 | runtime, region_store, scope_runtime, scope_wire | web_bindings_emit, scope_runtime | JS selection and scope lifecycle patches |
 | constants evaluate | constant, pure | Cycle guard and private slot and derive values, core evaluator owns execution |
-| members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, name_guard, visit_name, visit_answer, arms, member_region, planned tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
-| stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | writers, stop_lookup, web_binding_stops_read, stop_next, stop_filter, stop_message, stop_request, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
+| members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, name_guard, visit_name, visit_answer, arms, member_region, member_policy, reached, planned tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
+| stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | writers, symbol, stop_lookup, web_binding_stops_read, stop_next, stop_filter, stop_message, stop_request, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
 | styles live_choice, numeric | style | Immutable style categories |
 | styles Parts {static_css, live_css, declared, tokens, link_ink, paint_parts} | style_parts, style_text | Per-node declarations, tokens, ink and paint offsets transfer to projection |
 | styles Site {scope, tuples, tag, ink, demand, node_site, shaped, declares_defaults, omitted_color, root_background, document_root}, binding | style_action, css, planned style_binding | Site borrows mode and node facts, appends to parts and emits census deltas |
@@ -72,10 +72,10 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 ### Line counts
 
-The 19 top-level K implementation files total 1,751 lines. The 69 lines
+The 21 top-level K implementation files total 1,970 lines. The 69 lines
 of linked/inline.lsrk come from the sanitize group. Vendor files are
-counted separately. Scaffolding comprises 4,950 lines of top-level
-oracle sources, 1,054 lines in oracle/adapter and 9 in check.sh.
+counted separately. Scaffolding comprises 5,254 lines of top-level
+oracle sources, 1,188 lines in oracle/adapter and 9 in check.sh.
 The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
 bindings and other evidence files.
@@ -154,8 +154,9 @@ available in the installed constant module.
 the declared depth. It returns absent, false or true as 0, 1 or 2.
 `web_bindings_stop_next` requests the initializer with -10 and the
 next writer with -11. It returns a positive distinct count or the
-negative refusal index. The original Rust source and symbol resolver
-remain in the partial stop module.
+negative refusal index. Rust still prepares the overlaid session, parses source files
+and maps assignment points to call sites. The caller retains only
+the raw symbol response for that session. K resolves its edges.
 
 `web_bindings_row_action` chooses scope normalization, leaf proof,
 list admission and callback requests. `web_bindings_passive` follows
@@ -210,6 +211,36 @@ input plus one when navigation is enabled. A short destination returns
   SVG attribute or the first mode disagreement. `style_parts` selects
   the static or live output, declaration, shadow and paint updates.
   Rust commits the indicated writes to its shared census.
+
+### Shared symbol and membership providers
+
+`web_bindings_symbol` reads the actual compiler document using the
+existing base pull reader and string decoder. The K visitor tracks
+field presence, rejects repeated known fields, checks integer widths,
+retains definition order and selects the last matching function
+reference. The caller lends UTF-8 bytes and three output words for
+path offset, line and column. The result is the decoded byte length,
+-1 for storage, -2 for malformed input or -3 for no matching edge.
+Only success publishes coordinates. The diagnostic for malformed
+input is internal. Rust maps an absent edge to the existing writer
+refusal. A lookup scans the response again for each requested writer.
+
+`web_bindings_reached` consumes the columns from the lead’s
+[plan adapter](../shared/adapter/plan_view.rs). Its inputs include
+the plan code, visible roots, actions, handler spans and seeded ids.
+K builds resource and handler ranges, finds writes and follows the
+initializer closure through [active](../active/walk.lsrk).
+The active group owns decoding and the worklist. A cold region lends
+its preselected ids. The ordinary tree borrows a single result through
+recursive visits. `web_bindings_member_policy` queries the same walk
+for common and guarded roots, then chooses whole-view and partition
+flags. No Rust active walk supplies either decision.
+
+The standalone assembly reads active/walk.lsrk in place, joins the
+private index helper from active/auth.lsrk and checks all five plan
+imports against active. The lead build resolves the same peer through
+the import in observe.lsrk. The original serde derives, active::walk and
+active::reached remain the comparison in the fixture harness.
 
 ### Evidence and limits
 

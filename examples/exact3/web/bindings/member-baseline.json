@@ -6,26 +6,26 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "medians": {
     "elapsed_ns": {
-      "k": 2003458,
-      "rust": 2407750
+      "k": 1902542,
+      "rust": 5813833
     },
     "peak_rss_bytes": {
-      "k": 2670592,
-      "rust": 2850816
+      "k": 2654208,
+      "rust": 2867200
     }
   },
   "samples": [
     {
       "k": {
-        "elapsed_ns": 1882041,
-        "peak_rss_bytes": 2654208,
+        "elapsed_ns": 1975166,
+        "peak_rss_bytes": 2686976,
         "checksum": 7334743417980228608,
         "calls": 4096,
         "max_result_capacity": 512,
         "batch_result_capacity": 2097152
       },
       "rust": {
-        "elapsed_ns": 2175292,
+        "elapsed_ns": 2571416,
         "peak_rss_bytes": 2850816,
         "checksum": 7334743417980228608,
         "calls": 4096,
@@ -35,115 +35,7 @@
     },
     {
       "rust": {
-        "elapsed_ns": 1706250,
-        "peak_rss_bytes": 2850816,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 268,
-        "batch_result_capacity": 638976
-      },
-      "k": {
-        "elapsed_ns": 3263250,
-        "peak_rss_bytes": 2654208,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 512,
-        "batch_result_capacity": 2097152
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 1906542,
-        "peak_rss_bytes": 2703360,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 512,
-        "batch_result_capacity": 2097152
-      },
-      "rust": {
-        "elapsed_ns": 2783625,
-        "peak_rss_bytes": 2883584,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 268,
-        "batch_result_capacity": 638976
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 1803958,
-        "peak_rss_bytes": 2850816,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 268,
-        "batch_result_capacity": 638976
-      },
-      "k": {
-        "elapsed_ns": 2003458,
-        "peak_rss_bytes": 2670592,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 512,
-        "batch_result_capacity": 2097152
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 1870625,
-        "peak_rss_bytes": 2654208,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 512,
-        "batch_result_capacity": 2097152
-      },
-      "rust": {
-        "elapsed_ns": 2407750,
-        "peak_rss_bytes": 2850816,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 268,
-        "batch_result_capacity": 638976
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 12393875,
-        "peak_rss_bytes": 2899968,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 268,
-        "batch_result_capacity": 638976
-      },
-      "k": {
-        "elapsed_ns": 2261542,
-        "peak_rss_bytes": 2654208,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 512,
-        "batch_result_capacity": 2097152
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 1825375,
-        "peak_rss_bytes": 2703360,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 512,
-        "batch_result_capacity": 2097152
-      },
-      "rust": {
-        "elapsed_ns": 2157833,
-        "peak_rss_bytes": 2883584,
-        "checksum": 7334743417980228608,
-        "calls": 4096,
-        "max_result_capacity": 268,
-        "batch_result_capacity": 638976
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 3965334,
+        "elapsed_ns": 6094209,
         "peak_rss_bytes": 2867200,
         "checksum": 7334743417980228608,
         "calls": 4096,
@@ -151,7 +43,7 @@
         "batch_result_capacity": 638976
       },
       "k": {
-        "elapsed_ns": 9489208,
+        "elapsed_ns": 1902542,
         "peak_rss_bytes": 2670592,
         "checksum": 7334743417980228608,
         "calls": 4096,
@@ -161,16 +53,124 @@
     },
     {
       "k": {
-        "elapsed_ns": 4398833,
-        "peak_rss_bytes": 2670592,
+        "elapsed_ns": 1876417,
+        "peak_rss_bytes": 2654208,
         "checksum": 7334743417980228608,
         "calls": 4096,
         "max_result_capacity": 512,
         "batch_result_capacity": 2097152
       },
       "rust": {
-        "elapsed_ns": 23296708,
+        "elapsed_ns": 16097333,
+        "peak_rss_bytes": 2867200,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 268,
+        "batch_result_capacity": 638976
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 8544666,
+        "peak_rss_bytes": 2883584,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 268,
+        "batch_result_capacity": 638976
+      },
+      "k": {
+        "elapsed_ns": 1864125,
+        "peak_rss_bytes": 2654208,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 512,
+        "batch_result_capacity": 2097152
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 2190833,
+        "peak_rss_bytes": 2637824,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 512,
+        "batch_result_capacity": 2097152
+      },
+      "rust": {
+        "elapsed_ns": 11158584,
         "peak_rss_bytes": 2850816,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 268,
+        "batch_result_capacity": 638976
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 5813833,
+        "peak_rss_bytes": 2883584,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 268,
+        "batch_result_capacity": 638976
+      },
+      "k": {
+        "elapsed_ns": 14096542,
+        "peak_rss_bytes": 2654208,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 512,
+        "batch_result_capacity": 2097152
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 1862250,
+        "peak_rss_bytes": 2637824,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 512,
+        "batch_result_capacity": 2097152
+      },
+      "rust": {
+        "elapsed_ns": 3122916,
+        "peak_rss_bytes": 2867200,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 268,
+        "batch_result_capacity": 638976
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 1785917,
+        "peak_rss_bytes": 2850816,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 268,
+        "batch_result_capacity": 638976
+      },
+      "k": {
+        "elapsed_ns": 5121042,
+        "peak_rss_bytes": 2670592,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 512,
+        "batch_result_capacity": 2097152
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 1855667,
+        "peak_rss_bytes": 2654208,
+        "checksum": 7334743417980228608,
+        "calls": 4096,
+        "max_result_capacity": 512,
+        "batch_result_capacity": 2097152
+      },
+      "rust": {
+        "elapsed_ns": 2316625,
+        "peak_rss_bytes": 2883584,
         "checksum": 7334743417980228608,
         "calls": 4096,
         "max_result_capacity": 268,
@@ -179,49 +179,49 @@
     }
   ],
   "paired_ratio": {
-    "min": 0.18247255196619297,
-    "low": 0.1888177934839549,
-    "median": 0.8459296896469746,
-    "high": 1.9125274725274726,
-    "max": 2.39304129236024
+    "min": 0.11656694932011408,
+    "low": 0.1963361121805419,
+    "median": 0.596317672329323,
+    "high": 2.4246554725600133,
+    "max": 2.8674580061671398
   },
   "rust_rust_elapsed_ns": [
     [
-      2357334,
-      6045792
+      10354458,
+      2150666
     ],
     [
-      2299083,
-      2170792
+      2240375,
+      13134083
     ],
     [
-      8784708,
-      1743958
+      2067208,
+      15119916
     ],
     [
-      2239833,
-      11823833
+      3919375,
+      1688708
     ],
     [
-      2199666,
-      1880625
+      8775084,
+      2201666
     ],
     [
-      11837125,
-      2320042
+      39249333,
+      2236416
     ],
     [
-      2156875,
-      2568125
+      9566667,
+      7983584
     ],
     [
-      4586208,
-      4803792
+      12455500,
+      1986959
     ],
     [
-      6732125,
-      2342209
+      2221792,
+      2143916
     ]
   ],
-  "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b"
+  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a"
 }

@@ -8,41 +8,13 @@
   "samples": [
     {
       "k": {
-        "elapsed_ns": 8466375,
+        "elapsed_ns": 4789667,
         "checksum": 6165181653759779183,
         "calls": 6144,
-        "peak_rss_bytes": 10485760
+        "peak_rss_bytes": 10387456
       },
       "rust": {
-        "elapsed_ns": 6420833,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10452992
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 2359542,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10436608
-      },
-      "k": {
-        "elapsed_ns": 5498833,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10518528
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 5200834,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10469376
-      },
-      "rust": {
-        "elapsed_ns": 6041042,
+        "elapsed_ns": 18565459,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10436608
@@ -50,13 +22,41 @@
     },
     {
       "rust": {
-        "elapsed_ns": 2281834,
+        "elapsed_ns": 1768125,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10485760
       },
       "k": {
-        "elapsed_ns": 5671250,
+        "elapsed_ns": 5027167,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10420224
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 7255792,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10420224
+      },
+      "rust": {
+        "elapsed_ns": 2169916,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 3561167,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10485760
+      },
+      "k": {
+        "elapsed_ns": 6072917,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10452992
@@ -64,69 +64,69 @@
     },
     {
       "k": {
-        "elapsed_ns": 5136541,
+        "elapsed_ns": 3693625,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10469376
       },
       "rust": {
-        "elapsed_ns": 2682084,
+        "elapsed_ns": 15987542,
         "checksum": 6165181653759779183,
         "calls": 6144,
-        "peak_rss_bytes": 10469376
+        "peak_rss_bytes": 10485760
       }
     },
     {
       "rust": {
-        "elapsed_ns": 2219333,
+        "elapsed_ns": 23530167,
         "checksum": 6165181653759779183,
         "calls": 6144,
-        "peak_rss_bytes": 10436608
+        "peak_rss_bytes": 10502144
       },
       "k": {
-        "elapsed_ns": 4963666,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10436608
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 6199209,
-        "checksum": 6165181653759779183,
-        "calls": 6144,
-        "peak_rss_bytes": 10452992
-      },
-      "rust": {
-        "elapsed_ns": 2236000,
+        "elapsed_ns": 22651458,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10403840
       }
     },
     {
-      "rust": {
-        "elapsed_ns": 2162833,
+      "k": {
+        "elapsed_ns": 4765250,
         "checksum": 6165181653759779183,
         "calls": 6144,
-        "peak_rss_bytes": 10452992
+        "peak_rss_bytes": 10436608
       },
-      "k": {
-        "elapsed_ns": 4458375,
+      "rust": {
+        "elapsed_ns": 14235083,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10502144
       }
     },
     {
-      "k": {
-        "elapsed_ns": 5997334,
+      "rust": {
+        "elapsed_ns": 2194875,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10485760
       },
+      "k": {
+        "elapsed_ns": 4737458,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10452992
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 3683750,
+        "checksum": 6165181653759779183,
+        "calls": 6144,
+        "peak_rss_bytes": 10403840
+      },
       "rust": {
-        "elapsed_ns": 6550792,
+        "elapsed_ns": 2240375,
         "checksum": 6165181653759779183,
         "calls": 6144,
         "peak_rss_bytes": 10452992
@@ -137,58 +137,58 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "sha256": "7450ae954152d05fa6897ec78eb5f2406346263301e85527cbb03e44c6604d5b",
+  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
   "paired_ratio": {
-    "low": 0.9155128112753389,
-    "median": 2.0613588751420013,
-    "high": 2.485391137129169
+    "low": 0.257988073443269,
+    "median": 1.6442559839312616,
+    "high": 2.8432192294096854
   },
   "medians": {
     "elapsed_ns": {
-      "rust": 2359542,
-      "k": 5498833
+      "rust": 3561167,
+      "k": 4789667
     },
     "peak_rss_bytes": {
-      "rust": 10452992,
-      "k": 10469376
+      "rust": 10485760,
+      "k": 10420224
     }
   },
   "rust_rust_elapsed_ns": [
     [
-      2522750,
-      2506209
+      4108459,
+      7598541
     ],
     [
-      2800917,
-      2883916
+      2201584,
+      20239750
     ],
     [
-      2267833,
-      3676208
+      2226583,
+      5231666
     ],
     [
-      2241250,
-      2240417
+      15096208,
+      2503375
     ],
     [
-      3732791,
-      2299625
+      29994375,
+      7136250
     ],
     [
-      2595250,
-      2585375
+      1874459,
+      2231333
     ],
     [
-      9344458,
-      2180708
+      12772000,
+      26755459
     ],
     [
-      3064416,
-      2881458
+      2267708,
+      6317208
     ],
     [
-      2203875,
-      6564709
+      1674125,
+      47016750
     ]
   ]
 }

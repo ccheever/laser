@@ -80,9 +80,17 @@ read-only access. The writer index hit a separate function cutpoint
 rejection when allocation, action scanning and output occupied one body.
 Separating those phases verified on both targets.
 
+K rejected the replay call when I supplied the named initializer
+and resource arguments in the opposite order. I moved resources
+before init to match the declaration. The swapped-argument diagnostic
+identified the exact slices. Retain this diagnostic. The standalone
+active module also relies on a private sibling function in auth.lsrk.
+An explicit package import would make this dependency visible without
+assembling its source in the harness.
+
 ## Remaining source dependencies
 
-Each row identifies a single missing operation at e8e8008207. These
+Each row identifies a single missing operation at 03cc742837. These
 consumer signatures specify what the provider must expose. The
 compiler can express the calls once an implementation exists.
 `python3 -B repro/check.py` first searches production provider files
@@ -93,10 +101,10 @@ upper bounds on the remaining Rust code in those units.
 
 | Source and minimal consumer | Affected ranges | Lines | Missing operation |
 |---|---|---:|---|
-| [bindings.rs](repro/bindings.lsrk) | 60–83, 120–153, 226–278, 316–540, 542–543, 567–962 | 734/1,494 | Publish the scoped first-use derive definition and its helper effects. The K invocation printer consumes a resolved definition. Dependency discovery and retained-view publication still rely on this traversal. |
+| [bindings.rs](repro/bindings.lsrk) | 60–83, 120–153, 226–278, 316–540, 542–543, 567–817, 823–826, 832–962 | 724/1,494 | Publish the scoped first-use derive definition and its helper effects. The K invocation printer consumes a resolved definition. Dependency discovery and retained-view publication still rely on this traversal. |
 | [binding_elide.rs](repro/elide.lsrk) | 82–99, 289–302, 348–371, 373–389, 395–400 | 79/537 | Enumerate visible scope values with individual byte spans. Mode 2 of web_expr_scope already joins them. Rust still obtains the lexical environment and supplies the census callbacks. K now builds the normalized row and stores its key and domination result. |
 | [binding-stops.rs](repro/stops.lsrk) | 86–90, 164–165, 199–204, 226–297, 300–308, 311–327, 333–343, 359–361 | 125/361 | Resolve function edges in a CompileSession with overlaid files. The session callback now queues operation 32. Its completion still calls Rust. Rust supplies source parsing and the overlaid session. K decodes Location, Reference and Symbols and performs call-site lookup. |
-| [binding-members.rs](repro/members.lsrk) | 13–31, 60–89, 167–205, 216–258, 261–278, 294–298, 327–329 | 157/329 | Build the enclosing scope at an arbitrary arm. web_expr_frames only resolves an already constructed frame table. Rust traverses the routed tree and lazy windows. K groups code runs and renders When, Match and Each. |
+| [binding-members.rs](repro/members.lsrk) | 13–31, 60–89, 167–205, 216–258, 261–278, 294–298, 327–329 | 157/329 | Build the enclosing scope at an arbitrary arm. web_expr_frames only resolves an already constructed frame table. Rust traverses the routed tree and supplies lazy windows. K closes slot and resource dependencies, groups code runs and renders When, Match and Each. |
 | [binding-styles.rs](repro/styles.lsrk) | 50–134, 141–146, 148–190, 195–279, 295–303 | 228/306 | Enumerate finite expression values under scope with ordered census effects. The finite helper emits JavaScript support. Rust still supplies mode leaves and applies the style deltas. K quotes the CSS and chooses declaration, shadow and paint writes. |
 
 The diagnostics from those five probes, in table order, follow.
