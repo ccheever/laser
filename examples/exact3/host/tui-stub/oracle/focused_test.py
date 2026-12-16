@@ -27,4 +27,7 @@ for key in MODULES:
     print(key, r["passed"], r["arms"])
     data["replay"].append(dict(command=f"laser test $TMPDIR/{key}.lsrk --json",
                                per_arm=r["passed"],arms=r["arms"]))
+if name == "reload":
+    import reload_units
+    data["units"] = reload_units.verify(tmp/"units")
 Path(name,"evidence.json").write_text(json.dumps(data,indent=2)+"\n")

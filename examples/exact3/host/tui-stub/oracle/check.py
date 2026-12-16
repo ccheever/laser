@@ -136,6 +136,8 @@ def integration(stock_answers):
     expected = set(re.findall(r"^pub fn (tui_\w+)\(", read(tmp/"tui.rs"), re.M))
     joined = audit.instrument(tmp, "joined.rs")
     assert expected and expected <= joined
+    import facade
+    interface = facade.install(tmp, crate / "src/lib.rs")
     install(crate, tmp, data["groups"]["checked"])
     adapted = test_names()
     assert adapted == stock
@@ -154,7 +156,7 @@ def integration(stock_answers):
     bypass = audit.bypass(tmp, expected, stock_answers)
     import ownership
     helpers=ownership.helpers(tmp,target,cargo,run)
-    return dict(claimed=False, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
+    return dict(claimed=False, facade=interface, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)
 
 

@@ -476,3 +476,25 @@ audit resolved an old scratch inventory generator as the seams module
 and raised `KeyError: 'helpers'`. Repeating it with Python's safe path
 option and only the repository oracle directory on PYTHONPATH loaded
 the intended checker. The committed check invokes that file directly.
+
+## Compiler update 7 and the crate facade
+
+The lead kept reload. All six remaining groups are ready and open.
+The 63 published interfaces already cover their required shared types.
+Base snapshot 007 supplies table.lsrk. The refreshed image and surface
+providers share TermKey. Join the defining file once, eliding only its
+imports in scratch. The update 7 test reader requires every expected
+entry to complete and verifies the counts against individual test
+statuses. Negative tests must also complete and report a failing test.
+
+The original lib.rs is declarative. K now produces a visibility and
+path manifest for a Unix, dev and builder feature vector. The scratch
+binding only renders declarations and cfg syntax. It gets no names or
+gate decisions from Rust. In the separate oracle, rustc evaluates the
+original gates with a synthetic Unix switch to reach both platforms.
+The eight projections agree, including private wake and public
+reexports. The standalone K replay and Wasm runner passed eight
+tests. Both skipping the K call and replacing its returned size
+produced empty manifests that failed comparison. All 20 available
+mutations were refused. There is no runtime cost in application code.
+Native K consumers still import from the defining module.
