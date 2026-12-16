@@ -106,6 +106,11 @@ pub fn test_xtc_transport_private() -> bool:
 		if job[0]!=6 or job[1]!=1: return false
 	if xtc_transport_route(action: 1,kind: 3,remote: true,exact: false,amount: 31,edit job: job.as_mut_slice(),reply: back.as_slice())!=0: return false
 	if not xtc_archive_pinned_request(): return false
+	var file: FixedArray[u64,2]=fixed_new()
+	file[0]=0xfffffffe
+	if not xtc_stream_acquire(edit words: file.as_mut_slice(),role: 2): return false
+	if not xtc_stream_check(edit words: file.as_mut_slice(),role: 2,ticket: 0xffffffff,retire: true): return false
+	if xtc_stream_acquire(edit words: file.as_mut_slice(),role: 2): return false
 	for i in 1..<7:
 		if not xtc_bundle_cancel(target: i): return false
 	for op in 1..<7:
@@ -325,14 +330,14 @@ fn xtc_deadline_private() -> bool:
 
 fn xtc_stage_trial(size: u64, directory: bool, tag: u64, error, text: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64, 6]=fixed_new()
-	var r: FixedArray[u64, 3]=fixed_new()
+	var j: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
 	var action: u32=0
 	var seen: u32=0
 	for i in 0..<6:
 		let op=xtc_release_stage(action:,directory:,size:,edit job: j.as_mut_slice(),reply: r.as_slice())
 		if op==0:
-			if j[2]!=tag: return false
+			if j[7]!=0 or j[2]!=tag: return false
 			if directory:
 				if seen!=6 or j[5]!=0: return false
 				if tag==0: return true
@@ -344,6 +349,7 @@ fn xtc_stage_trial(size: u64, directory: bool, tag: u64, error, text: Slice[u8])
 			return seen==1234 and j[4]==size and j[5]==1
 		if op>6 or j[5]!=0: return false
 		seen=10*seen+op
+		r[3]=j[6]
 		r[0]=j[1]
 		if tag!=0: r[1]=1
 		if op==2: r[2]=size
@@ -352,8 +358,8 @@ fn xtc_stage_trial(size: u64, directory: bool, tag: u64, error, text: Slice[u8])
 
 fn xtc_stage_private(fault: u32, cancel: bool) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64, 6]=fixed_new()
-	var r: FixedArray[u64, 3]=fixed_new()
+	var j: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
 	var action: u32=0
 	var writes: u32=0
 	var dropped=false
@@ -362,9 +368,10 @@ fn xtc_stage_private(fault: u32, cancel: bool) -> bool:
 	if fault==7: tag=7
 	for i in 0..<12:
 		let op=xtc_release_stage(action:,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())
-		if op==0: return j[2]==tag and j[5]==0 and dropped==(fault!=1)
+		if op==0: return j[7]==0 and j[2]==tag and j[5]==0 and dropped==(fault!=1)
 		if op>5 or j[5]!=0: return false
 		action=1
+		r[3]=j[6]
 		r[0]=j[1]
 		r[1]=0
 		r[2]=0
@@ -388,8 +395,8 @@ fn xtc_stage_private(fault: u32, cancel: bool) -> bool:
 
 fn xtc_stage_guards() -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64, 6]=fixed_new()
-	var r: FixedArray[u64, 3]=fixed_new()
+	var j: FixedArray[u64, 8]=fixed_new()
+	var r: FixedArray[u64, 4]=fixed_new()
 	if xtc_release_stage(action: 0,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=1: return false
 	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	r[0]=1
@@ -397,6 +404,9 @@ fn xtc_stage_guards() -> bool:
 	if xtc_release_stage(action: 1,directory: true,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=2: return false
 	r[0]=2
+	if j[7]!=3 or j[6]!=1: return false
+	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
+	r[3]=j[6]
 	r[2]=5
 	if xtc_release_stage(action: 1,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_release_stage(action: 2,directory: false,size: 4,edit job: j.as_mut_slice(),reply: r.as_slice())!=5: return false
@@ -424,7 +434,7 @@ fn xtc_pin_name(i: u64, edit dst: Slice[u8]) -> u64:
 
 fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u64, text: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var j: FixedArray[u64, 8]=fixed_new()
+	var j: FixedArray[u64, 14]=fixed_new()
 	var r: FixedArray[u64, 4]=fixed_new()
 	var name: FixedArray[u8, 64]=fixed_new()
 	var actual: FixedArray[u8, 4]=fixed_new()
@@ -438,6 +448,7 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 		let op=xtc_release_archives_step(action:,usage:,parts:,expected: name.as_slice().take(n),actual: actual.as_slice().take(m),edit job: j.as_mut_slice(),reply: r.as_slice())
 		let i=j[3]
 		if op==0:
+			if j[9]!=0 or j[11]!=0 or j[12]!=0: return false
 			if j[2]!=tag or p!=tape.len: return false
 			if tag==0 or tag==3: return true
 			var dst: FixedArray[u8, 128]=fixed_new()
@@ -449,7 +460,7 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 				n=64
 			let len=xtc_release_read_reason(tag: tag+7,limit: 0,kind: name.as_slice().take(n),error: b"failed",edit dst: dst.as_mut_slice())
 			return len==as_u64(text.len) and dst.as_slice().eq_at(0,text)
-		if op>6 or i>as_u64(parts): return false
+		if op>7 or i>as_u64(parts): return false
 		action=1
 		n=0
 		m=0
@@ -459,7 +470,12 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 		r[3]=0
 		var code: u64=0
 		if i==at: code=fault
-		if op==1:
+		if op==7:
+			for k in 0..<64:
+				name[k]=48
+			n=64
+			r[2]=100+i
+		else if op==1:
 			n=as_u32(xtc_pin_name(i:,edit dst: name.as_mut_slice()))
 		else if op==4 or op==5:
 			name[0]=97
@@ -482,6 +498,10 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 					if code==7: actual[0]=98
 					if code==8: r[1]=1
 		else:
+			if j[13]!=1 or j[8]!=100+i or j[10]!=i+1: return false
+			if op==2 and j[9]!=1: return false
+			if op==3 and (j[9]!=2 or j[11]!=i+1): return false
+			if op==6 and (j[9]!=4 or j[11]!=i+1 or j[12]!=i+1): return false
 			if op==6 and i==0 and checked!=as_u64(parts): return false
 			if p>=tape.len or as_u64(tape[p])!=as_u64(op)*16+i: return false
 			p+=1
@@ -588,9 +608,11 @@ fn xtc_bundle_cancel(target: u32) -> bool:
 	for i in 0..<8:
 		let op=xtc_bundle_step(action:,edit job: j.as_mut_slice(),reply: r.as_slice())
 		if op==target:
+			let before=j[1]
 			let close=xtc_bundle_step(action: 2,edit job: j.as_mut_slice(),reply: r.as_slice())
 			if op==1: return close==0 and j[2]==99 and j[5]==0
 			if close!=6 or j[2]!=99: return false
+			if op==6 and j[1]!=before: return false
 			r[3]=j[6]
 			r[0]=j[1]
 			r[1]=0
@@ -806,16 +828,17 @@ fn xtc_archive_guard_reply(usage,parts: u32,edit job: Slice[u64]) -> u32:
 
 fn xtc_archive_pinned_request() -> bool:
 	facets no_gc, fuel
-	var job: FixedArray[u64,8]=fixed_new()
+	var job: FixedArray[u64,14]=fixed_new()
 	var r: FixedArray[u64,4]=fixed_new()
 	if xtc_archive_guard_reply(usage: 0,parts: 0,edit job: job.as_mut_slice())!=255: return false
-	if xtc_release_archives_step(action: 0,usage: 7,parts: 2,expected: b"",actual: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=2: return false
+	if xtc_release_archives_step(action: 0,usage: 7,parts: 2,expected: b"",actual: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=7: return false
 	if xtc_archive_guard_reply(usage: 6,parts: 2,edit job: job.as_mut_slice())!=255: return false
 	if xtc_archive_guard_reply(usage: 7,parts: 1,edit job: job.as_mut_slice())!=255: return false
-	if job[0]!=2 or job[1]!=1: return false
-	job[0]=7
+	if job[0]!=7 or job[1]!=1: return false
+	job[0]=8
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
-	job[0]=2
+	job[0]=7
+	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=2: return false
 	return xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())==3
 
 fn xtc_parent_trial(source: u32, path, expected: Slice[u8], op: u32, limit: u64) -> bool:

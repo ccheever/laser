@@ -49,3 +49,14 @@ the generation echoed last. The TLS roots job needs seven words.
 XtcTlsConfig stores the root slot and provider. Certificate validation,
 wire framing and network connections need implementations beyond this
 record. XtcDeadline is shared through the monotonic clock adapter.
+
+For release.rs the temporary job takes eight words and the generation
+is the fourth reply word. The archive job takes fourteen words and
+requests the pin at op 7 before each selected fetch. Store hashes in
+immutable rank order for the duration of the job. The archive table
+needs a separately specified representation for unvalidated records
+admitted by public serde construction. A checked XtcArchive cannot
+represent an arbitrary digest length or an out-of-range size. The
+transfer can still refer to the caller's unchecked slot. Neither the
+transfer nor XtcVerifiedArchive supplies the actual unpacked file owner
+or an implementation of a client-provided callback.

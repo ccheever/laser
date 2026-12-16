@@ -496,14 +496,14 @@ pub(crate) fn staged_file(
     use std::io::Write;
     let mut stage = None;
     let mut permissions = Some(mode);
-    let mut job = [0; 6];
-    let mut reply = [0; 3];
+    let mut job = [0; 8];
+    let mut reply = [0; 4];
     let mut action = 0;
     let mut failure = None;
     loop {
         let op =
             xtc::xtc_release_stage(action, false, bytes.len() as u64, &mut job, &reply).unwrap();
-        reply = [job[1], 0, 0];
+        reply = [job[1], 0, 0, job[6]];
         action = 1;
         let result = match op {
             0 => break,
@@ -545,13 +545,13 @@ pub(crate) fn staged_file(
     }
 }
 pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Result<()> {
-    let mut job = [0; 6];
+    let mut job = [0; 8];
     assert_eq!(
         xtc::xtc_release_stage(0, true, 0, &mut job, &[]).unwrap(),
         6
     );
     let result = directory.sync_all();
-    let reply = [job[1], result.is_err() as u64, 0];
+    let reply = [job[1], result.is_err() as u64, 0, 0];
     assert_eq!(
         xtc::xtc_release_stage(1, true, 0, &mut job, &reply).unwrap(),
         0
@@ -577,7 +577,7 @@ pub(crate) fn archives<'a, F>(
 ) -> Result<()> {
     let mode = usage.map_or(7, |u| u as u32);
     let n = u32::try_from(parts).unwrap();
-    let mut j = [0; 8];
+    let mut j = [0; 14];
     let mut bytes = None;
     let mut held = None;
     let mut failure = None;
@@ -604,14 +604,18 @@ pub(crate) fn archives<'a, F>(
                 }
             }
             1 => expected = name.as_bytes(),
-            2 => match fetch(hash, count) {
+            7 => {
+                expected = hash.as_bytes();
+                reply[2] = count;
+            }
+            2 => match fetch(pin(j[10] as usize - 1).1, j[8]) {
                 Ok(v) => bytes = Some(v),
                 Err(e) => {
                     failure = Some(e);
                     reply[1] = 1;
                 }
             },
-            3 => match unpack(bytes.as_ref().unwrap(), hash) {
+            3 => match unpack(bytes.as_ref().unwrap(), pin(j[11] as usize - 1).1) {
                 Ok(pair) => held = Some(pair),
                 Err(e) => {
                     failure = Some(e);
@@ -638,6 +642,8 @@ pub(crate) fn archives<'a, F>(
                 }
             }
             6 => {
+                assert_eq!((j[11], j[12]), (j[10], j[10]));
+                let hash = pin(j[10] as usize - 1).1;
                 let (_, files) = held.take().unwrap();
                 if let Err(e) = accept(hash.to_owned(), bytes.take().unwrap(), files) {
                     reply[1] = 1;
