@@ -33,6 +33,9 @@ fn pressure() {
     for (i, slot) in slots.into_iter().enumerate() {
         v[1 + i] = slot as u64
     }
+    assert_eq!(format!("{left:?}"), format!("WideMark({} slots)", v[0]));
+    let retained = w::wide(2046).unwrap();
+    assert!(std::sync::Arc::ptr_eq(&retained, &w::wide(2046).unwrap()));
     let captured = w::Values::of([
         ColorValue::Wide(0),
         ColorValue::Wide(2046),
@@ -74,6 +77,11 @@ fn pressure() {
         captured.get(2046).unwrap().text.as_ref(),
         "color(srgb 2046.5 0 0)"
     );
+    assert!(std::sync::Arc::ptr_eq(
+        &retained,
+        &captured.get(2046).unwrap()
+    ));
+    assert_eq!(std::sync::Arc::strong_count(&retained), 2);
     assert!(captured.get(id).is_none());
     assert!(w::wide(2046).is_none());
     assert!(w::wide(2046).is_none());

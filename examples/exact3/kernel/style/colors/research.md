@@ -236,3 +236,24 @@ Gate exceeded its 60-second budget.
 The independent `python3 -B ref-check` run returned
 `ref-check: ok — 337 LLP docs, 2475 refs in 74422 files, 0 errors, 0 unchecked`.
 The aggregate time gate remains failed.
+
+## Update 7 and wide reclamation
+
+[observed] Before changing the overlay, pin 3214567e again produced
+1,199 approvals and 572 residual checks on both targets. All 90 tests
+ran on optimized native, sanitized native, Pilot and Node Wasm. The
+five million generated parser comparisons, 1,651 fixed rows, 153 style
+and 30 SVG tests on each build, 23 skipped bindings and 50 deliberate
+faults passed.
+
+[observed] A numeric KsWideSlot slice now carries the live strong
+reference handles. K tells the caller when to install and release them
+and computes backing requirements, count queries and diagnostic bytes.
+Reconstructing an Arc on each read would break pointer equality. The
+stock and integrated pressure example checks pointer equality across
+capture and retirement and counts exactly the remaining references.
+Two focused tests, 4,096 generated inputs per parser and all fixed rows
+passed. The host still has to keep one actual foreign reference per
+live handle and deliver thread death. This costs an additional typed
+index over the packed registry. Check that cost in the integrated run
+before drawing any conclusion about performance.

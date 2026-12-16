@@ -1,0 +1,67 @@
+@export_abi
+fn test_ks_lifetime() -> bool:
+	facets fuel
+	var s: FixedArray[u64,13]=fixed_new()
+	var v: FixedArray[u64,11]=fixed_new()
+	var slots: FixedArray[u64,32]=fixed_new()
+	var holds: FixedArray[u64,67]=fixed_new()
+	var heads: FixedArray[u32,1]=fixed_new()
+	var removed: FixedArray[u32,2]=fixed_new()
+	var pool: FixedArray[u8,12]=fixed_new()
+	var live: FixedArray[KsWideSlot,2]=fixed_new()
+	var short: FixedArray[KsWideSlot,1]=fixed_new()
+	let room=ks_wide_room(event: 8,len: 3,state: s.as_slice())
+	if room.rows!=1 or room.words!=16 or room.bytes!=5 or room.holds!=0: return false
+	if ks_wide_reference(id: 0,live: live.as_slice())!=0 or ks_wide_reference(id: 2,live: live.as_slice())!=0: return false
+	let bad=ks_wide_publish(css: b"one",v: v.as_slice(),thread: 7,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice(),edit live: short.as_mut_slice())
+	if bad.id!= -3 or s[0]!=0: return false
+	let invalid=ks_wide_publish(css: b"\xff",v: v.as_slice(),thread: 7,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice(),edit live: live.as_mut_slice())
+	if invalid.id!= -3 or invalid.install!=0 or invalid.release!=0: return false
+	if ks_wide_status(query: 2,state: s.as_slice())!=0: return false
+	for i in 0..<2:
+		let result=ks_wide_publish(css: b"one",v: v.as_slice(),thread: 7,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice(),edit live: live.as_mut_slice())
+		if result.id!=0 or result.install!=1-i or result.release!=0: return false
+		if live[0].minted!=as_u64(i+1) or ks_wide_reference(id: 0,live: live.as_slice())!=1: return false
+	if ks_wide_status(query: 2,state: s.as_slice())!=1: return false
+	if ks_wide_reference(id: 4096,live: live.as_slice())!=0: return false
+	// Force the sweep threshold on a small fixture. The actual full
+	// table and Arc lifetime are exercised by the stock pressure replay.
+	s[0]=1026
+	s[1]=3072
+	s[3]=1
+	s[10]=1
+	let recycled=ks_wide_publish(css: b"two",v: v.as_slice(),thread: 7,edit state: s.as_mut_slice(),edit slots: slots.as_mut_slice(),edit holds: holds.as_mut_slice(),edit heads: heads.as_mut_slice(),edit removed: removed.as_mut_slice(),edit pool: pool.as_mut_slice(),edit live: live.as_mut_slice())
+	if recycled.id!=4096 or recycled.install!=1 or recycled.release!=1: return false
+	if ks_wide_reference(id: 0,live: live.as_slice())!=0 or ks_wide_reference(id: 4096,live: live.as_slice())!=1: return false
+	if live[0].generation!=1 or live[0].minted!=1027: return false
+	s[1]=1
+	s[2]=17
+	s[11]=2
+	if ks_wide_status(query: 0,state: s.as_slice())!=1 or ks_wide_status(query: 1,state: s.as_slice())!=17: return false
+	s[7]=4095
+	let last=ks_wide_room(event: 8,len: 1,state: s.as_slice())
+	if last.rows!=4096 or last.words!=65536 or last.bytes!=8 or last.holds!=134: return false
+	s[7]=4096
+	let full=ks_wide_room(event: 8,len: 0,state: s.as_slice())
+	if full.rows!=4096 or full.words!=65536: return false
+	let batch=ks_wide_room(event: 3,len: 17,state: s.as_slice())
+	let publish=ks_wide_room(event: 4,len: 17,state: s.as_slice())
+	return batch.holds==201 and publish.holds==134 and batch.bytes==5 and publish.bytes==5
+
+@export_abi
+fn test_ks_journal() -> bool:
+	facets fuel
+	var m: FixedArray[u64,64]=fixed_new()
+	var buf: FixedArray[u8,160]=fixed_new()
+	if ks_wide_message(kind: 0,id: 0,mark: m.as_slice().take(63),text: b"",edit dst: buf.as_mut_slice())!=0: return false
+	if ks_wide_message(kind: 0,id: 0,mark: m.as_slice(),text: b"",edit dst: buf.as_mut_slice())!=17 or not buf.as_slice().eq_at(0,b"WideMark(0 slots)"): return false
+	for i in 0..<64:
+		m[i]=0xffffffffffffffff
+	if ks_wide_message(kind: 0,id: 0,mark: m.as_slice(),text: b"",edit dst: buf.as_mut_slice())!=20 or not buf.as_slice().eq_at(0,b"WideMark(4096 slots)"): return false
+	let log=b"exact: wide colour 0xa09f read after its slot was reclaimed: a holder its mark missed (LLP 1121 stage 4)"
+	let msg=b"wide colour 0x0001 read after its slot was reclaimed: a holder the mark missed"
+	let full=b"exact: the wide colour table is full (4096 colours held); lab() refused, and the row keeps its value (LLP 1121 stage 4)"
+	if ks_wide_message(kind: 2,id: 0xa09f,mark: m.as_slice(),text: b"",edit dst: buf.as_mut_slice())!=as_u64(log.len) or not buf.as_slice().eq_at(0,log): return false
+	if ks_wide_message(kind: 3,id: 1,mark: m.as_slice(),text: b"",edit dst: buf.as_mut_slice())!=as_u64(msg.len) or not buf.as_slice().eq_at(0,msg): return false
+	if ks_wide_message(kind: 1,id: 0,mark: m.as_slice(),text: b"lab()",edit dst: buf.as_mut_slice().take_mut(1))!=as_u64(full.len): return false
+	return ks_wide_message(kind: 1,id: 0,mark: m.as_slice(),text: b"lab()",edit dst: buf.as_mut_slice())==as_u64(full.len) and buf.as_slice().eq_at(0,full)

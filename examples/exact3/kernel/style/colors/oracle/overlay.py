@@ -18,7 +18,7 @@ def apply(dest):
         elif name=='profiled':
             result=original[:original.index('/// A declared profile')]+adapter
         elif name=='wide/reclaim':
-            mark=original[original.index('/// The slots one holder'):original.index('impl WideMark {')]
+            mark=original[original.index('/// The slots one holder'):original.index('impl std::fmt::Debug for WideMark')]
             result=(here/'table.rs').read_text()+mark+adapter
         else:
             result=remove(original.replace('StyleCodec, StyleId','StyleId'),'/// The rows whose values','pub fn coloured()')

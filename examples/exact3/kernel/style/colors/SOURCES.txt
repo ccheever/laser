@@ -7,3 +7,4 @@ table.lsrk
 profiles.lsrk
 holders.lsrk
 registry.lsrk
+lifetime.lsrk

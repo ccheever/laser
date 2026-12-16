@@ -1,0 +1,92 @@
+from "types.lsrk" import KsWideSlot
+
+// A host lends zeroed backing. Only K selects the high-water marks.
+pub record KsWideRoom:
+	rows: u32
+	words: u32
+	holds: u64
+	bytes: u64
+
+@export_abi
+fn ks_wide_room(event,len: u32,state: Slice[u64]) -> KsWideRoom:
+	requires state.len>=13
+	var rows=as_u32(state[7])
+	var holds=state[11]
+	var bytes=state[9]
+	if event==8:
+		if rows<KS_WIDE_CAP: rows+=1
+		bytes+=as_u64(len)+2
+	if event<=3: holds+=1
+	return KsWideRoom(rows:,words: rows*KS_WIDE_ROW,holds: holds*as_u64(KS_HOLD_WORDS),bytes:)
+
+// A nonzero value is a one-based foreign strong reference. The host
+// releases the retired prefix before installing the new value, even
+// when this very call recycled the handle.
+pub record KsWideChange:
+	id: i64
+	release: u32
+	install: u32
+
+@export_abi
+fn ks_wide_publish(css: Slice[u8],v: Slice[u64],thread: u64,edit state: Slice[u64],edit slots: Slice[u64],edit holds: Slice[u64],edit heads: Slice[u32],edit removed: Slice[u32],edit pool: Slice[u8],edit live: Slice[KsWideSlot]) -> KsWideChange:
+	facets fuel
+	let bad=KsWideChange(id: -3,release: 0,install: 0)
+	if live.len<slots.len/KS_WIDE_ROW: return bad
+	let id=ks_wide_intern(css:,v:,thread:,edit state:,edit slots:,edit holds:,edit heads:,edit removed:,edit pool:)
+	if id<0: return KsWideChange(id:,release: 0,install: 0)
+	let release=as_u32(state[12])
+	for i in 0..<release:
+		let j=removed[i]
+		live[j]=KsWideSlot(value: 0,generation: as_u32(slots[(j*KS_WIDE_ROW)+2]),minted: 0)
+	let key=as_u32(id)
+	let at=key&4095
+	var install: u32=0
+	if live[at].value==0: install=at+1
+	live[at]=KsWideSlot(value: at+1,generation: key>>12,minted: state[0])
+	return KsWideChange(id:,release:,install:)
+
+@export_abi
+fn ks_wide_reference(id: u32,live: Slice[KsWideSlot]) -> u32:
+	let at=id&4095
+	if at>=live.len or live[at].generation!=(id>>12): return 0
+	return live[at].value
+
+@export_abi
+fn ks_wide_status(query: u32,state: Slice[u64]) -> u64:
+	requires state.len>=3
+	if query==0: return state[1]
+	if query==1: return state[2]
+	if state[1]!=0: return 1
+	return 0
+
+// Message 0 is the debug representation, 1 the full-table journal,
+// 2 the stale journal and 3 the debug assertion. Report the exact size.
+@export_abi
+fn ks_wide_message(kind,id: u32,mark: Slice[u64],text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if kind==0:
+		var empty: FixedArray[u32,1]=fixed_new()
+		let n=ks_wide_slots(mark:,edit dst: empty.as_mut_slice())
+		if n==0xffffffff: return 0
+		var p=num_bytes(edit dst:,pos: 0,s: b"WideMark(")
+		var divisor: u32=1000
+		for i in 0..<4:
+			if n>=divisor or divisor==1:
+				p=num_byte(edit dst:,pos: p,c: 48+((n/divisor)%10))
+			divisor=divisor/10
+		return num_bytes(edit dst:,pos: p,s: b" slots)")
+	if kind==1:
+		let a=num_bytes(edit dst:,pos: 0,s: b"exact: the wide colour table is full (4096 colours held); ")
+		let b=num_bytes(edit dst:,pos: a,s: text)
+		return num_bytes(edit dst:,pos: b,s: b" refused, and the row keeps its value (LLP 1121 stage 4)")
+	var p: u64=0
+	if kind==2: p=num_bytes(edit dst:,pos: p,s: b"exact: ")
+	p=num_bytes(edit dst:,pos: p,s: b"wide colour 0x")
+	for i in 0..<4:
+		let digit=(id>>(12-(i*4)))&15
+		var c=48+digit
+		if digit>=10: c+=39
+		p=num_byte(edit dst:,pos: p,c:)
+	if kind==2:
+		return num_bytes(edit dst:,pos: p,s: b" read after its slot was reclaimed: a holder its mark missed (LLP 1121 stage 4)")
+	return num_bytes(edit dst:,pos: p,s: b" read after its slot was reclaimed: a holder the mark missed")
