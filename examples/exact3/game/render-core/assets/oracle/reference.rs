@@ -131,6 +131,18 @@ fn layer(
     row("layer", v);
 }
 fn main() {
+    for indices in [[6, 2, 3, 0, 1, 4], [65535, 0, 22, 31, 48, 1]] {
+        let g = Geometry::new("cached", &[VertexFormat::Float32], vec![0; 65536*4], Some(indices.to_vec()));
+        let ranges = [(3, 3), (0, 6), (1, 3), (0, 1), (1, 3), (6, 0), (3, 3), (3, 2), (0, 6), (0, 1), (3, 2), (6, 0)];
+        let mut data: Vec<_> = indices.chunks_exact(2).map(|v| v[0] | v[1]<<16).collect();
+        data.push(ranges.len() as u32);
+        for (first, count) in ranges {
+            let hit = g.reaches.borrow().get((first, count)).is_some();
+            let (lo, hi) = g.reach(first, count);
+            data.extend([first, count, hit as u32, hi, lo]);
+        }
+        row("cache", data);
+    }
     std::panic::set_hook(Box::new(|_| {}));
     for f in [
         Format::R8Unorm,

@@ -45,3 +45,22 @@ starting element and widening under the existing refusal vectors.
 Measure machine code, residual checks and frame time against the
 specialized Rust path. The lane excludes reviewers. The Astra 6.3,
 Fable and Neon seats remain open.
+
+## Cache and world tracking trial
+
+The primary section workload remains the 21 rotating packing triples
+in oracle/bench.rs. Compare median paired percent changes with a seeded
+95% bootstrap interval against both Rust arms. Equal output is required.
+The frame path must also clear the same rule before adoption. A noisy
+interval across zero leaves parity unresolved. Record bytes per live
+row and spare capacity separately. Recheck stock output with the
+unmodified tests, including device readbacks and work counters.
+
+[observed] On the cache slice 1,385 cases passed 20 native and Wasm
+tests, including the end-of-buffer empty reach. All 30 seeded changes
+were detected. The ordered cache holds a 16-byte pair per entry plus
+vector capacity, borrows no index bytes on a hit and retains capacity
+when the K cursor invalidates it. It can shift every entry on a miss.
+The packing control in paired-cache.csv measured −42.0% against stock
+and +1,820.7% against checked chunks. This control excludes cache
+lookups. It gives no speed claim for a renderer. Retain Rust.

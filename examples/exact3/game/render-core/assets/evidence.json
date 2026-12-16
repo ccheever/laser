@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "abc9ac38c85f6d8c19822b7a9f494b501f1f647c966c672fae1b0e75a8444910",
+  "source_sha256": "65f30615ff51d4b50dea8c2d36f0195d0f25411674f1803e5c367aa9e5469dd6",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -246,6 +246,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -253,20 +285,21 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 10,
-        "lean_total_sites": 137,
-        "lean_approved_sites": 56,
-        "residual_sites": 81
+        "verified_fns": 11,
+        "lean_total_sites": 154,
+        "lean_approved_sites": 64,
+        "residual_sites": 90
       },
       "wasm32": {
-        "verified_fns": 10,
-        "lean_total_sites": 137,
-        "lean_approved_sites": 56,
-        "residual_sites": 81
+        "verified_fns": 11,
+        "lean_total_sites": 154,
+        "lean_approved_sites": 64,
+        "residual_sites": 90
       }
     },
     "2": {
       "cases": {
+        "cache": 2,
         "pixels": 24,
         "sampler": 288,
         "layout": 60,
@@ -274,8 +307,8 @@
         "layer": 864
       },
       "native_arms": 3,
-      "tests": 18,
-      "wasm": 18,
+      "tests": 20,
+      "wasm": 20,
       "refused": [
         "attribute",
         "stride",
@@ -302,7 +335,11 @@
         "progress",
         "done",
         "copy",
-        "upload"
+        "upload",
+        "lookup",
+        "cache_move",
+        "invalidate",
+        "arrival"
       ],
       "generated": {
         "indices": 1000000,
@@ -310,54 +347,6 @@
         "plans": 1000000,
         "refused": 454637
       }
-    },
-    "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
-        },
-        "exact_game_2d": {
-          "passed": 236,
-          "ignored": 2
-        }
-      },
-      "exact_game_post_selected": 1,
-      "cases": {
-        "asset_geometry": [
-          "a_long_list_with_an_odd_start_and_base_vertex_stays_compact",
-          "a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
-          "capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
-          "list_indices_use_the_highest_reference_and_exclude_padding_from_draws",
-          "near_and_far_faces_share_one_upload",
-          "rewriting_short_indices_preserves_neighbors_and_can_widen_on_demand",
-          "seeded_far_faces_start_at_a_byte_offset",
-          "seeded_padding_is_not_an_extra_index",
-          "seeded_rewrite_invalidates_the_reach_of_a_packed_subrange",
-          "seeded_rewrite_past_the_vertices_is_refused_before_narrowing",
-          "seeded_strip_restart_is_invalid_in_a_triangle_list",
-          "seeded_write_to_the_padding_is_refused",
-          "the_last_vertex_survives_both_index_formats_on_the_device"
-        ],
-        "mips": [
-          "a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
-          "drift_atlas_still_uses_one_plain_texture_write",
-          "narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
-          "plain_textures_do_not_displace_a_mip_chain_or_streamed_layers",
-          "sampler_anisotropic_emits_and_replays_anisotropy_and_panics_on_invalid",
-          "seeded_bad_scenery_mips_fail_at_registration",
-          "yard_ground_samples_authored_levels_at_distance_and_after_rebuild"
-        ],
-        "mesh_transfers": [
-          "seeded_tint_claim_before_release_is_refused",
-          "refused_tint_targets_keep_the_previous_frame",
-          "swapping_and_transferring_tint_targets_uses_the_complete_present",
-          "seeded_tint_release_before_refusal_is_refused"
-        ]
-      },
-      "command": "./check.sh at render-core root"
     }
   }
 }

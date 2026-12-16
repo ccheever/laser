@@ -141,3 +141,41 @@ pub fn test_rc_asset_limits() -> bool:
 	if rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: plan.as_mut_slice()): return false
 	w.width=0xffffffff
 	return not rc_layer_plan(w:,fmt: 0,room: 16,whole: false,edit plan: plan.as_mut_slice())
+
+fn rc_case_cache(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcAssetsReach,8]=fixed_new()
+	var used: u32=0
+	var bytes: FixedArray[u8,12]=fixed_new()
+	for i in 0..<12: bytes[i]=v[i]
+	for i in 0..<v.read_u32_le(12):
+		let p=16+i*20
+		let first=v.read_u32_le(p)
+		let count=v.read_u32_le(p+4)
+		let hit=rc_assets_cache(edit rows: rows.as_mut_slice(),used:,elements: 6,first:,count:,value: 0,publish: false)
+		if (hit<used)!=(v.read_u32_le(p+8)!=0): return false
+		var pos=hit
+		if hit==used:
+			let value=rc_geometry_reach(data: bytes.as_slice().tail(first*2),first:,n: count,width: 2)
+			pos=rc_assets_cache(edit rows: rows.as_mut_slice(),used:,elements: 6,first:,count:,value:,publish: true)
+			used+=1
+		if pos>=used or rows[pos].value!=v.read_u64_le(p+12): return false
+	return true
+
+pub fn test_rc_cache_loan() -> bool:
+	var rows: FixedArray[RcAssetsReach,1]=fixed_new()
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 0,elements: 4,first: 3,count: 1,value: 8,publish: true)!=0: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 3,count: 1,value: 8,publish: true)!=0: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 3,count: 1,value: 9,publish: true)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 2,count: 1,value: 9,publish: true)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 2,elements: 4,first: 2,count: 1,value: 9,publish: false)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 4,count: 1,value: 9,publish: false)!=0xffffffff: return false
+	if rc_assets_cache(edit rows: rows.as_mut_slice(),used: 1,elements: 4,first: 5,count: 0,value: 9,publish: false)!=0xffffffff: return false
+	if rows[0].value!=8: return false
+	for status in 0..<6:
+		if (rc_assets_invalidate(used: 1,status:)==0)!=(status==2 or status==4): return false
+	if rc_assets_arrival(enabled: false,which: 3,first: 1,count: 1)!=0: return false
+	if rc_assets_arrival(enabled: true,which: 1,first: 0xffffffff,count: 1)!=0xffffffffffffffff: return false
+	if rc_assets_arrival(enabled: true,which: 2,first: 0,count: 0)!=0xffffffffffffffff: return false
+	if rc_assets_arrival(enabled: true,which: 0,first: 1,count: 3)!=4294967300: return false
+	return rc_assets_arrival(enabled: true,which: 1,first: 0xfffffffe,count: 1)==12884901887

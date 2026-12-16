@@ -28,11 +28,9 @@ def geometry(s):
             Mirror::of(width as usize,bytes)
         });
 ''')
-    s=s.replace('return (first, (first + count).saturating_sub(1));','''let pair=k::rc_geometry_reach(&[],first,count,0).unwrap();
-            return ((pair>>32) as u32,pair as u32);''')
-    s=splice(s,'        let mut reach = (u32::MAX','        reaches.set','''        let pair=k::rc_geometry_reach(bytes,first,count,indices.stride() as u32).unwrap();
-        let reach=((pair>>32) as u32,pair as u32);
-''')
+    s=s.replace('RefCell<KeyMap<(u32, u32), (u32, u32)>>','RefCell<Vec<k::RcAssetsReach>>')
+    s=s.replace('reaches: RefCell::new(KeyMap::new())','reaches: RefCell::new(Vec::new())')
+    s=splice(s,'    pub fn remember(', '    pub fn write_indices(', (Path(__file__).parent/'adapter/cache.rs').read_text())
     return s[:s.index('        let Some(m) = &mut self.indices')]+'''        let width=self.indices.as_ref().map_or(0,|i|i.stride() as u32);
         let plan=k::rc_index_plan(values,self.vertices.len(),width,first,self.elements).unwrap();
         let next=match plan as u32{
@@ -44,7 +42,8 @@ def geometry(s):
             _=>unreachable!(),
         };
         let m=self.indices.as_mut().unwrap();
-        self.reaches.get_mut().clear();
+        let rows=self.reaches.get_mut();
+        rows.truncate(k::rc_assets_invalidate(rows.len().try_into().unwrap(),next).unwrap() as usize);
         if width!=next{
             let size=k::rc_index_size(self.elements,next).unwrap();
             let mut bytes=vec![0;size as usize];
