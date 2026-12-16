@@ -38,11 +38,9 @@ impl Compiled<'_> {
         let mut heap = vec![0; 128];
         for request in dst.chunks_exact(6) {
             let call = ComponentUsesId(request[1]);
-            let Some((path, (head, end))) = self.map.component_use(call) else {
-                continue;
-            };
-            let args = calls
-                .get(path, head)
+            let site = self.map.component_use(call);
+            let args = site
+                .and_then(|(path, (head, _))| calls.get(path, head))
                 .map(|(_, args)| args)
                 .unwrap_or_default();
             let (keys, data) = edit_arguments(args);
@@ -59,6 +57,7 @@ impl Compiled<'_> {
                 id.as_bytes(),
                 value.unwrap_or_default(),
                 value.is_some(),
+                site.is_some(),
             )
             .unwrap();
             let bucket = match result as u32 {
@@ -67,6 +66,7 @@ impl Compiled<'_> {
                 2 => &mut targets.computed,
                 _ => unreachable!(),
             };
+            let (path, (head, end)) = site.unwrap();
             let at = match (result >> 32) as usize {
                 0 => head,
                 n => args[n - 1].value.span(),

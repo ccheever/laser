@@ -538,3 +538,17 @@ returned path and compiled sources on success, and the pass, ID,
 message and span on failure. K replay checks the operation sequence
 against the captured provider outcome. A separate location and entry
 probe identifies the failure stage independently of the refusal text.
+
+## Mounted source failures
+
+A mounted edit needs a resolved view, a mapped use and a matching
+local call. K checks those before containment in the graph root,
+then checks the public name and binding. Failure to locate a call
+takes precedence over an external root. Unmapped candidates skip
+publication. A refusal at a call may end on a different line from
+its start. The endpoint uses the final token's end column.
+
+The 24 failure probes use four component bindings with six missing or
+inconsistent source projections each. Three additional cases compare
+the complete call range. The 1,110-answer adapter matched stock Rust.
+All 1,187 tests passed on O3, ASan/UBSan, Pilot and wasm32.

@@ -127,6 +127,7 @@ def prepare_calls(tree):
     (examples/"literal.rs").write_text(literal)
     arg=Path("oracle/arg_cases.rs").read_text()
     arg+="fn argument_cases(){\n"+body
+    arg+='        unavailable_cases(&src);\n'
     arg+='        argument_case(&src,"opacity",Some("0.75"),Some("0.5"));\n'
     arg+='        argument_case(&src,"testId",Some("c"),None);\n'
     arg+='        argument_case(&src,"testId",Some("c"),Some("old"));\n'

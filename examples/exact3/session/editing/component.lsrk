@@ -63,9 +63,10 @@ pub fn ses_edit_candidates(p, nodes, authored: Slice[u32], bytes, expr, id: Slic
 // is a one-based argument index, zero when using the call head instead.
 // Low words are zero for no match, one for literal and two for computed.
 @export_abi
-pub fn ses_edit_component_target(p, derives, slots, request, args: Slice[u32], bytes, text, data, id, value: Slice[u8], known: bool) -> i64:
+pub fn ses_edit_component_target(p, derives, slots, request, args: Slice[u32], bytes, text, data, id, value: Slice[u8], known, mapped: bool) -> i64:
 	facets fuel
 	if request.len!=6 or args.len%4!=0 or cli_use_views_new(p:)==0: return -1
+	if not mapped: return 0
 	if known and base_compare(a: value,b: id)!=0: return 0
 	if request[2]!=4294967295:
 		let name=request[2]

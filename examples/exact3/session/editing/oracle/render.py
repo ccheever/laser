@@ -308,6 +308,26 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="mounted_site":
+            _,source,root,path,resolved,mapped,called,named,bound,message,diagnostic=row
+            assert diagnostic=="session.no-target"
+            s+=f"""
+pub fn test_ses_edit_mounted_site_{i}() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let reason=ses_edit_mounted_site(root: {lit(root)},path: {lit(path)},resolved: {b(resolved)},mapped: {b(mapped)},called: {b(called)},named: {b(named)},bound: {b(bound)})
+	let count=ses_edit_argument_error(reason:,property: b"opacity",prop: b"",edit dst: dst.as_mut_slice())
+	return count=={len(message.encode())} and dst.as_slice().eq_at(0,{lit(message)})
+"""
+            continue
+        if row[0]=="mounted_range":
+            _,source,line,col,last,stop,start,end,ln,column=row
+            s+=f"""
+pub fn test_ses_edit_mounted_range_{i}() -> bool:
+	var position: FixedArray[u64,4]=fixed_new()
+	if not ses_edit_argument_range(text: {lit(source)},line: {line},col: {col},last: {last},stop: {stop},edit position: position.as_mut_slice()): return false
+	return position[0]=={start} and position[1]=={end} and position[2]=={ln} and position[3]=={column}
+"""
+            continue
         if row[0]=="arg":
             (_,source,property,change,expect,p,raw,node,call,line,col,attrs,keys,which,fields,
              origins,names,written,args,labels,texts,theme,value,cuts,outcome)=row

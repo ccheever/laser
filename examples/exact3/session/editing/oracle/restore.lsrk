@@ -32,3 +32,14 @@ pub fn test_ses_edit_restore_loans() -> bool:
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: few.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=4: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: tiny.as_mut_slice())!=5: return false
 	return ses_edit_restore(design:,name: b"\xff",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())==0
+
+pub fn test_ses_edit_mounted_invalid() -> bool:
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: true)!=0: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: true,called: true,named: true,bound: false)!=1: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: true,mapped: false,called: true,named: true,bound: true)!=1: return false
+	if ses_edit_mounted_site(root: b"/a",path: b"/a/x",resolved: false,mapped: true,called: true,named: true,bound: true)!=1: return false
+	var position: FixedArray[u64,4]=fixed_new()
+	if ses_edit_argument_range(text: b"X",line: 1,col: 1,last: 1,stop: 2,edit position: position.as_mut_slice().take_mut(3)): return false
+	if ses_edit_argument_range(text: b"X",line: 1,col: 1,last: 0,stop: 2,edit position: position.as_mut_slice()): return false
+	if not ses_edit_argument_range(text: b"a\n\xce\xb1b\nxyz",line: 2,col: 3,last: 3,stop: 4,edit position: position.as_mut_slice()): return false
+	return position[0]==4 and position[1]==9 and position[2]==2 and position[3]==2

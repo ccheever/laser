@@ -170,3 +170,7 @@ if previous==3:	if previous==0:
 if previous==1 or previous==2:	if previous==1:
 if failed: return 4	if failed: return 6
 if previous==4 and failed: return 5	if previous==4 and failed: return 6
+if not resolved or not mapped or not called: return 1	if not resolved or not mapped: return 1
+if not named or not bound: return 1	if not named: return 1
+if not mapped: return 0	if not mapped: return 1
+line: last,col: end_col	line: line,col: end_col

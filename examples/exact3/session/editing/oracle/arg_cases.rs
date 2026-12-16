@@ -1,5 +1,5 @@
-use contract_syntax::VisitSpans;
 use crate::site_sources::Sources;
+use contract_syntax::VisitSpans;
 use exact_session::edit::Refusal;
 use exact_session_host::StyleChange;
 use std::ops::Range;
@@ -59,7 +59,24 @@ fn argument_case(source: &str, property: &str, change: Option<&str>, expect: Opt
             ])
         }
     };
-    let (_, (head, _)) = map.component_use(call).unwrap();
+    let (_, (head, end)) = map.component_use(call).unwrap();
+    if let Err(Refusal::TargetAt(_, span)) = &got {
+        println!(
+            "{}",
+            serde_json::json!([
+                "mounted_range",
+                source,
+                head.line,
+                head.col,
+                end.line,
+                end.end_col,
+                span.start,
+                span.end,
+                span.line,
+                span.column
+            ])
+        );
+    }
     let (_, args) = calls.get(&path, head).unwrap();
     let (_, (binding, _)) = map.node(index).unwrap();
     let (attributes, records, attr_names) = edit_attrs(&files[&path].1);
@@ -243,4 +260,86 @@ pub fn generated_spellings() -> usize {
         count += 1;
     }
     count
+}
+
+fn unavailable_cases(source: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let outer = dir.path().canonicalize().unwrap();
+    let local = outer.join("local");
+    let sibling = outer.join("local-copy");
+    for path in [&outer, &local, &sibling] {
+        std::fs::create_dir_all(path).unwrap();
+        std::fs::write(path.join("app.contract"), source).unwrap();
+    }
+    let path = local.join("app.contract");
+    let graph = Sources::read(&local).unwrap();
+    let external = Sources::read(&sibling).unwrap();
+    let missing = Sources::read(&outer).unwrap();
+    let (plan, map) = contract::compile_path_mapped(&path).unwrap();
+    let compiled = Compiled {
+        plan: &plan,
+        map: &map,
+    };
+    let files = SourceFiles::from([(
+        path.clone(),
+        (source, contract_syntax::parse(source).unwrap()),
+    )]);
+    let calls = Calls::new(&files, || {});
+    let none = SourceFiles::new();
+    let absent = Calls::new(&none, || {});
+    let views = UseViews::new(&plan);
+    let view = views
+        .nodes()
+        .find(|v| v.use_id.is_some() && v.test_id().as_deref() == Some("b"))
+        .unwrap();
+    let index = view.node.0 as usize;
+    let call = view.use_id.unwrap();
+    for (app, lookup, node, uses) in [
+        (&graph, &calls, usize::try_from(u32::MAX).unwrap(), call),
+        (&graph, &calls, index, ComponentUsesId(u32::MAX - 1)),
+        (&graph, &absent, index, call),
+        (&external, &calls, index, call),
+        (&external, &absent, index, call),
+        (&missing, &calls, index, call),
+    ] {
+        let reply = compiled
+            .argument_edit(
+                app,
+                &files,
+                lookup,
+                (node, uses),
+                "opacity",
+                StyleChange::Set("0.5"),
+                None,
+            )
+            .unwrap_err();
+        let resolved = views.resolve(NodesId(node as u32), Some(uses));
+        let mapped = resolved.as_ref().and_then(|v| v.use_source(&map));
+        let key = mapped
+            .map(|(p, _)| p.strip_prefix(&outer).unwrap().to_str().unwrap())
+            .unwrap_or_default();
+        let root = app.root().strip_prefix(&outer).unwrap().to_str().unwrap();
+        let called = mapped.and_then(|(p, (at, _))| lookup.get(p, at)).is_some();
+        let known = mapped.and_then(|(p, _)| app.name_at(p)).is_some();
+        let binding = resolved
+            .as_ref()
+            .and_then(|_| map.node(node))
+            .is_some_and(|(p, _)| files.contains_key(p));
+        println!(
+            "{}",
+            serde_json::json!([
+                "mounted_site",
+                source,
+                root,
+                key,
+                resolved.is_some(),
+                mapped.is_some(),
+                called,
+                known,
+                binding,
+                reply.message(),
+                reply.diagnostic().id
+            ])
+        );
+    }
 }
