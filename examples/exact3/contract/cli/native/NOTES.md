@@ -17,3 +17,8 @@ joined K callers, provide a borrowed declaration-name ID and a table of
 usage results on the same plan lease. The public Rust callback needs
 request and resume for callers that cannot share this table. The current
 closed operation feature cannot export the predicate.
+
+For packages.rs, include the interface package and extension IDs, explicit
+selection and ordered located declarations. Supply the boundary between
+direct and carried candidates. See repro/packages.lsrk for identical input
+documents with different selection outcomes.
