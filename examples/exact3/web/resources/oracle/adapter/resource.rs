@@ -40,8 +40,10 @@ pub(crate) fn key_expr(plan: &Plan, code: Code, scope: &Scope) -> Checked<String
     if guard {
         plan.facts.expr_finite.set(true);
     }
-    draft(value.len() + 16, |dst| {
-        web_resource_key_expr(value.as_bytes(), guard as u8, dst).unwrap()
+    fields(&[&value], &[], |v| {
+        draft(v[0].len() + 16, |dst| {
+            web_resource_key_expr(v[0].as_bytes(), guard as u8, dst).unwrap()
+        })
     })
 }
 
@@ -100,9 +102,8 @@ pub(crate) fn resource_failure(code: u32) -> String {
 }
 
 fn fragment(code: u32, args: &[&str]) -> Checked<String> {
-    let fields = pack(args);
-    draft(fields.len() + 64, |dst| {
-        web_resource_fragment(code, &fields, dst).unwrap()
+    packed(args, |data, dst| {
+        web_resource_fragment(code, data, dst).unwrap()
     })
 }
 

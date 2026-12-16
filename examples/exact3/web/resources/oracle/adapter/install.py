@@ -34,40 +34,50 @@ def prepare():
         body=body[:start]+body[body.index('\n}',start)+2:]
     body=patch(body,'    rows.sort_by_key(', '    let mut initializers', '''
     let root = parent.is_none() && arm.is_none();
-    let mut order=vec![];
-    let mut ends=vec![];
-    let mut data=String::new();
-    for (position, row) in rows {
-        order.push(u32::try_from(position).unwrap());
-        data.push_str(&row);
-        ends.push(u32::try_from(data.len()).unwrap());
+    let mut order=Vec::with_capacity(rows.len());
+    let mut texts=Vec::with_capacity(rows.len()+1);
+    for (position,row) in &rows {
+        order.push(u32::try_from(*position).unwrap());
+        texts.push(row.as_str());
     }
 ''')
     body=patch(body,'    if !initializers.is_empty() {','\n}\npub(crate) fn slots', '''
     let init=initializers.join(",");
-    draft(data.len()+init.len()+ends.len()+4,|dst|
-        web_resource_children(&order,&ends,data.as_bytes(),init.as_bytes(),lazy_window.is_some() as u8,dst).unwrap())''')
+    texts.push(&init);
+    fields(&texts,&[],|v|{
+        let (init,values)=v.split_last().unwrap();
+        let mut ends=Vec::with_capacity(values.len());
+        let mut data=String::new();
+        for row in values {
+            data.push_str(row);
+            ends.push(u32::try_from(data.len()).map_err(|e|e.to_string())?);
+        }
+        draft(data.len()+init.len()+ends.len()+4,|dst|
+            web_resource_children(&order,&ends,data.as_bytes(),init.as_bytes(),lazy_window.is_some() as u8,dst).unwrap())
+    })''')
     body=patch(body,'                let encoded = value.bytes()', '\n            }\n            format!(', '''
                 let name=plan.str(plan.fetch_parts[part.0 as usize].name);
                 url=draft(url.len()+value.len(),|dst|
                     web_resource_substitute(url.as_bytes(),name.as_bytes(),value.as_bytes(),dst).unwrap())?;''')
     body=patch(body,'            format!(\n                "({{method:', '\n        };\n        let gate', '''
             let method=plan.str(fetch.method);
-            let mut scratch=vec![0;6*url.len().max(method.len())+2];
-            draft(url.len()+64,|dst|web_resource_request(0,method.as_bytes(),url.as_bytes(),&mut scratch,dst).unwrap())?''')
+            fields(&[method,&url],&[0,1],|v|{ let (method,url)=(v[0],v[1]); let mut scratch=vec![0;6*url.len().max(method.len())+2];
+            draft(url.len()+64,|dst|web_resource_request(0,method.as_bytes(),url.as_bytes(),&mut scratch,dst).unwrap())})?''')
     body=body.replace('format!("({})([{args}])", sources::request(plan, fetch)?)','''{
                 let function=sources::request(plan,fetch)?;
-                draft(function.len()+args.len()+8,|dst|web_resource_request(1,function.as_bytes(),args.as_bytes(),&mut [],dst).unwrap())?
+                fields(&[&function,&args],&[],|v|draft(v[0].len()+v[1].len()+8,|dst|web_resource_request(1,v[0].as_bytes(),v[1].as_bytes(),&mut [],dst).unwrap()))?
             }''')
     body=patch(body,'        let source = if extended {','        let key = format!("resource ','''
         let source=plan.str(r.source);
         let gate=crate::mutation::resource_gate(&gate,&initial);
         let decoder=decode(plan,r.ty,&sources::selected(plan,fetch.pointer,"v"),extended.then(||plan.str(r.name)))?;
+        js.push_str(&fields(&[source,&initial,&gate,&decoder,&request],&[0],|v|{
+        let (source,initial,gate,decoder,request)=(v[0],v[1],v[2],v[3],v[4]);
         let mut scratch=vec![0;6*source.len()+2];
-        js.push_str(&draft(request.len()+decoder.len()+128,|dst|
-            web_resource_row(extended as u8,source.as_bytes(),initial.as_bytes(),gate.as_bytes(),decoder.as_bytes(),request.as_bytes(),&mut scratch,dst).unwrap())?);
+        draft(request.len()+decoder.len()+128,|dst|
+            web_resource_row(extended as u8,source.as_bytes(),initial.as_bytes(),gate.as_bytes(),decoder.as_bytes(),request.as_bytes(),&mut scratch,dst).unwrap())})?);
 ''')
-    body=body.replace('js.push_str(&format!("let s{id}={init};"));','''js.push_str(&draft(init.len()+20,|dst|web_resource_slot(id.try_into().unwrap(),init.as_bytes(),dst).unwrap())?);''')
+    body=body.replace('js.push_str(&format!("let s{id}={init};"));','''js.push_str(&fields(&[&init],&[],|v|draft(v[0].len()+20,|dst|web_resource_slot(id.try_into().unwrap(),v[0].as_bytes(),dst).unwrap()))?);''')
     body=patch(body,'    let template =\n        crate::routes::select_template(RUNTIME,','    let template = request_mount(','''
     let template=draft(RUNTIME.len(),|dst|web_resource_template(turned as u8,sources::can_reask(plan) as u8,dst).unwrap())?;
 ''')
@@ -85,7 +95,7 @@ def prepare():
     body=views.order(decisions.install(body,patch),patch)
     import fragments
     body=fragments.install(body,(original/'resource.rs').read_text())
-    (src/'resource.rs').write_text(body+'\n'+(here/'resource.rs').read_text()+'\n'+(here/'live.rs').read_text())
+    (src/'resource.rs').write_text(body+'\n'+(here/'resource.rs').read_text()+'\n'+(here/'live.rs').read_text()+'\n'+(here/'transport.rs').read_text())
     subprocess.run(['rustfmt','--edition','2021','--config','skip_children=true',src/'resource.rs'],check=True)
     # Observe successful returns at the FFI boundary. A Rust-only adapter
     # cannot earn a trace by returning a plausible string from draft().

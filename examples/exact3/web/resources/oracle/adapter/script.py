@@ -54,10 +54,9 @@ def install(body,patch):
     } else { runtime };
     census.handler_count(plan,census.emitted_handlers)?;
     let maximum=crate::list_maximum::runtime(plan,false,crate::list_maximum::Carrier::Resource);
-    let js=draft(runtime.len()+view_body.len()+rows.len()+512,|dst|
+    let js=fields(&[&maximum,&init,&helpers,&rows,&view_body,&view_fns,&js,&activation,&runtime],&[],|v|draft(v[8].len()+v[4].len()+v[3].len()+512,|dst|
         web_resource_emit(extended as u8,sources::has_record(plan) as u8,turned as u8,page.cold.actions() as u8,
-            maximum.as_bytes(),init.as_bytes(),helpers.as_bytes(),rows.as_bytes(),view_body.as_bytes(),
-            view_fns.as_bytes(),js.as_bytes(),activation.as_bytes(),runtime.as_bytes(),dst).unwrap())?;
+            v[0].as_bytes(),v[1].as_bytes(),v[2].as_bytes(),v[3].as_bytes(),v[4].as_bytes(),v[5].as_bytes(),v[6].as_bytes(),v[7].as_bytes(),v[8].as_bytes(),dst).unwrap()))?;
 ''')
     body=body.replace('    let runtime = crate::number_rows::wire(plan, runtime, false)?;', """
     let parsed=crate::expr::Helper::Parsed.needed(plan) as u8;
@@ -73,7 +72,7 @@ def install(body,patch):
     let head=crate::head::helper(plan,census);
     let helpers=plan.facts.expr_helpers.get().definitions(plan.facts.development,false)?;
     let encoder=crate::routes::encoder(plan,false);
-    page.activation=draft(js.len()+head.len()+helpers.len()+encoder.len(), |dst|
-        web_resource_finish(js.as_bytes(),head.as_bytes(),helpers.as_bytes(),encoder.as_bytes(),dst).unwrap())?;
+    page.activation=fields(&[&js,&head,&helpers,&encoder],&[],|v|draft(512,|dst|
+        web_resource_finish(v[0].as_bytes(),v[1].as_bytes(),v[2].as_bytes(),v[3].as_bytes(),dst).unwrap()))?;
 """)
     return body

@@ -19,6 +19,43 @@ fn compare(buf: &[u8], got: i64, want: &str) {
     assert_eq!(&buf[..want.len()], want.as_bytes());
 }
 fn main() {
+    // Force the borrowed-tail path, including a literal copy of the
+    // handle syntax in a field and a multibyte scalar across the header.
+    let large = format!(
+        "123456789012345🦀\u{e001}resource-field-reference:0000000000000000-->{}",
+        "q".repeat(PART)
+    );
+    let mut direct = vec![0; 2 * large.len() + 256];
+    let mut scratch = vec![0; 6 * large.len() + 2];
+    let n = web_resource_request(0, b"GET", large.as_bytes(), &mut scratch, &mut direct).unwrap();
+    let text = fields(&["GET", &large], &[0, 1], |v| {
+        draft(64, |dst| {
+            web_resource_request(0, v[0].as_bytes(), v[1].as_bytes(), &mut scratch, dst).unwrap()
+        })
+    })
+    .unwrap();
+    compare(&direct, n, &text);
+    let text = packed(&[&large, "v"], |args, dst| {
+        web_resource_fragment(34, args, dst).unwrap()
+    })
+    .unwrap();
+    assert_eq!(text, format!("[{large},v]"));
+    let script = format!("<script>(()=>{{{large}");
+    let text = fields(&[&script, &large, "", "x"], &[], |v| {
+        draft(1, |dst| {
+            web_resource_finish(
+                v[0].as_bytes(),
+                v[1].as_bytes(),
+                v[2].as_bytes(),
+                v[3].as_bytes(),
+                dst,
+            )
+            .unwrap()
+        })
+    })
+    .unwrap();
+    assert_eq!(text, format!("<script>(()=>{{{large}x{large}"));
+    assert!(draft(1, |_| -5).unwrap_err().contains("-5"));
     let mut seed = 0x5a7e;
     let tokens = [
         "",

@@ -10,7 +10,7 @@ def compare(work):
         (work/(dest+'.rs')).write_text(text[i:text.index('\n}',i)+2])
     (work/'hook_ref.rs').write_text(P('oracle/hooks.rs').read_text().split('fn hex(')[0])
     adapter=P('oracle/adapter/resource.rs').read_text()
-    (work/'parts.rs').write_text(adapter[adapter.index('fn draft('):adapter.index('pub(crate) fn quote(')]+adapter[adapter.index('const PART:'):])
+    (work/'parts.rs').write_text(adapter[adapter.index('fn draft('):adapter.index('pub(crate) fn quote(')]+adapter[adapter.index('const PART:'):]+adapter[adapter.index('fn pack('):adapter.index('pub(crate) fn resource_failure')]+P('oracle/adapter/transport.rs').read_text())
     shutil.copyfile('oracle/strings.rs',work/'strings.rs')
     command=['cargo','build','--locked','--offline','-p','serde_json','--message-format=json']
     data=subprocess.check_output(command,cwd=rust,text=True,env=dict(os.environ,CARGO_PROFILE_DEV_DEBUG='0'))
