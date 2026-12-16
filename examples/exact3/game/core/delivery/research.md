@@ -702,3 +702,45 @@ The open Data and derive boundaries remain in [NOTES.md](NOTES.md).
 The generated native session binding also guards each individual slice
 at i32::MAX. These checks and the u32 portable extents preclude a claim
 of unrestricted large-stream parity.
+
+### Joined native check of the Simulation and Saves clients
+
+The 310-source Core join at 9103dc16d5 compiled with 9,500 of 17,199
+sites approved. I used the lead's joined World and Schema overlays
+together with Delivery's overlay from 5d336ec974. The original tests
+passed 887 Core cases, including 74 doctests, with 19 ignored by
+default. All 16 Drift cases passed. The joined test of the 10,000
+header mutations passed as described above. The lead's bypass
+executable refused 98 omissions. Its separate Delivery audit matched
+185 public outcomes and rejected 109 omitted K calls, 21 substituted
+Data results and eight substituted detached results. The latter
+include both capture modes, four reads, initialization and release.
+The probe also checks distinct fork identities and retained identity
+through open and checkpoint restore.
+
+Run the following from Delivery in a shell with the lane environment,
+RUST_TREE, CARGO_TARGET_DIR and LASER_CACHE_DIR set. This is a
+targeted native integration run. The lead owns the complete per-group
+suite and aggregate coverage.
+
+```bash
+set -euo pipefail
+export GC_ROOT="$(cd .. && pwd -P)" PYTHONDONTWRITEBYTECODE=1
+source oracle/bun.sh
+j=$(mktemp -d "$CARGO_TARGET_DIR/joined.XXXXXXXX")
+export TMPDIR="$j" CARGO_TARGET_DIR="$j/cargo" CARGO_PROFILE_RELEASE_LTO=false
+cd "$j"
+python3 "$GC_ROOT/oracle/join.py" "$j"
+python3 "$GC_ROOT/oracle/adapter/owner.py" "$j"
+"$LASER" build joined.lsrk --lean --release --target=native64 \
+    --emit-abi combined --static-lib libjoined.a
+(cd "$GC_ROOT" && xargs cat < base/join && cat oracle/base/growth.lsrk) > gc.lsrk
+bash "$GC_ROOT/oracle/adapter/test.sh" "$j"
+```
+
+The joined source SHA-256 was
+`2a45622875c4599ca0c27053bcc93d7ae6a6713b2c8935334976db9ac3c11c85`.
+In the standalone run and the joined run the private pending owner,
+its field declarations and registered Data client matched byte for byte.
+The owner SHA-256 was
+`da393415bc3af46a794b257d92bd5e75f6cabe96d90752f6137a63e4f439adf7`.
