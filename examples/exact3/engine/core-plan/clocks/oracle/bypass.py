@@ -31,12 +31,12 @@ REPLIES = {
     "timers.reschedule_live": ("cp_reschedule_live", "slot[3]=17f64.to_bits();", "0,100,100.,320.,320.,&mut [1,0,0,0,0,1,0]"),
     "live_time.instant": ("cp_clocks_instant", "out_ret=false;", "0."),
     "live_time.english": ("cp_clocks_format_into", "out_ret=0;", '&mut [0;64],0.,0.,0.,b"timer",false'),
-    "live_time.eq": ("cp_clocks_equal", "out_ret=false;", '0.,0.,0.,0.,b"",b""'),
+    "live_time.eq": ("cp_clocks_fields", "out_ret=false;", '&[0,0,0,1],&[0,0,0,1],b"/",b"/"'),
     "live_time.default": ("cp_time_context", "if defaults {meta[0]=17f64.to_bits();}", 'true,0,0,b"",b"",&mut [0;4],&mut [0;9]'),
     "live_time.from_host_facts": ("cp_time_context", "if !defaults {meta[0]=17f64.to_bits();}", 'false,0,0,b"ab",b"c",&mut [0;4],&mut [0;9]'),
     "live_time.due": ("cp_live_times_due", None, "&[0],&mut [0]"),
     "live_time.has_text": ("cp_live_times_has_text", None, "&[0],0"),
-    "live_time.stage": ("cp_clocks_advance", "if out_ret==11 {out_ret=0;}", "&[0],&[0],&mut [0;5],false,false"),
+    "live_time.stage": ("cp_session_present", "if out_ret==11 {out_ret=0;}", "&[0],&[0],0,&mut [0;5],&mut [0;8]"),
 }
 
 
@@ -84,8 +84,12 @@ def publication_faults(root):
     # Only the second case actually enters K with the candidate first.
     path=root/"src/live_bridge.rs"
     body=path.read_text()
-    for marker, fault in [("let status = host.send(0, 0,", "skip"), ("Ok(Self(alloc::rc::Rc::new", "reply")]:
-        assert body.count(marker)==1
+    for marker, fault, count in [
+        ("let status = host.send(0, 0,", "skip", 1),
+        ("let split = ctx.locale.len() as u64;", "skip", 1),
+        ("Ok(Self(alloc::rc::Rc::new", "reply", 2),
+    ]:
+        assert body.count(marker)==count
         body=body.replace(marker, f'''if rows.len() > 1 && std::env::var("CP_PUBLISH_FAULT").as_deref() == Ok("{fault}") {{
             return Self::new([0; 4], &mut [], &mut [0], &mut []);
         }}
@@ -115,9 +119,10 @@ def trace_bindings(abi):
     (abi / "probe.rs").write_text(traced)
 
 
-LIVE = set("""cp_clocks_instant cp_clocks_equal cp_clocks_paged cp_clocks_format_into cp_time_context cp_clocks_context_chunk cp_clocks_stage_stream
+LIVE = set("""cp_clocks_instant cp_clocks_fields cp_clocks_field_page cp_clocks_paged cp_clocks_format_into cp_time_context cp_clocks_context_chunk cp_clocks_stage_stream
               cp_live_op_0 cp_live_op_1 cp_live_op_2 cp_live_op_3 cp_live_op_4 cp_clocks_layout cp_live_times_begin cp_live_times_observe
-              cp_clocks_prune cp_live_times_stage_context cp_clocks_advance""".split())
+              cp_clocks_prune cp_live_times_stage_context cp_session_present cp_clocks_present_open
+              cp_clocks_present_reply cp_session_live_count cp_session_live_width cp_live_op_5 cp_live_op_6 cp_live_op_7""".split())
 TIMERS = set("""cp_clocks_virtual_frame cp_clocks_interval cp_clocks_beat_after cp_clocks_batch
                 cp_clocks_requests cp_clocks_init cp_clocks_eval cp_gate_step cp_clocks_apply
                 cp_clocks_due cp_clocks_step cp_clocks_invoke cp_clocks_finish cp_reschedule_live

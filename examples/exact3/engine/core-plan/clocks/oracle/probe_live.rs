@@ -25,6 +25,13 @@ fn cp_clock_probe_live() {
     other = long.clone();
     other.locale.push('x');
     println!("PROBE long eq {} {}", long == long, long == other);
+    let mut slash = ctx.clone();
+    slash.locale = "x/y".into();
+    slash.time_zone = "z".into();
+    let mut split = slash.clone();
+    split.locale = "x".into();
+    split.time_zone = "y/z".into();
+    println!("PROBE split {} {}", slash == split, slash == slash);
     let request = TimeRequest {
         datetime: 0.,
         now: 0.,

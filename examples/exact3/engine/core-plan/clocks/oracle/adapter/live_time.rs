@@ -41,7 +41,7 @@ fn english(r: &TimeRequest<'_>) -> Option<String> {
     (n != 0).then(|| String::from_utf8(dst[..n as usize].to_vec()).unwrap())
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TimeContext {
     pub epoch_at_zero: f64,
     pub utc_offset: f64,
@@ -88,38 +88,6 @@ fn context(
     );
     bytes.truncate(meta[3] as usize);
     (meta, bytes)
-}
-
-impl PartialEq for TimeContext {
-    fn eq(&self, rhs: &Self) -> bool {
-        for (lhs, right) in [
-            (&self.locale, &rhs.locale),
-            (&self.time_zone, &rhs.time_zone),
-        ] {
-            let mut a = lhs.as_bytes().chunks(65536);
-            let mut b = right.as_bytes().chunks(65536);
-            loop {
-                let left = a.next().unwrap_or_default();
-                let right = b.next().unwrap_or_default();
-                if !k::cp_clocks_equal(
-                    self.epoch_at_zero,
-                    rhs.epoch_at_zero,
-                    self.utc_offset,
-                    rhs.utc_offset,
-                    left,
-                    right,
-                )
-                .unwrap()
-                {
-                    return false;
-                }
-                if left.is_empty() {
-                    break;
-                }
-            }
-        }
-        true
-    }
 }
 
 impl Default for TimeContext {

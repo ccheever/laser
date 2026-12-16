@@ -8,27 +8,27 @@ and date. All six base files including the libm license match snapshot
 
 ## For the lead
 
-The live integration uses the session's live_owner and install_snapshot.
-Please keep cp_clocks_context_chunk and cp_clocks_stage_stream in the
-exports alongside cp_live_times_stage_context and cp_clocks_format_status.
-Export cp_clocks_equal and cp_clocks_paged as well. The public context
-still needs the Rust Clone and Debug surface. K compares fields for
-PartialEq separately from the display key. A typed Turn loan must enumerate
-TimeWrite entries, return is_live for an id and apply ordered text and
-visibility and reservation changes with CoreFault replies. A Names loan must report role
-presence and apply show and hide effects in the same sequence.
-The current handles do not expose those operations to the K owner.
+The standalone clock build now imports CpTimeContext and the context
+and presentation functions from the lead. It uses install_snapshot
+with session_abi enabled, followed by install_session_pages. One
+CpLiveStore bank owns the compact head and all continuation pages.
+Ops 5 and 7 seal the pages and head, and op 6 lends a page. A page
+can end within a UTF-8 scalar. The older local pages installer is gone.
 
-CpLiveImage stores one contiguous key. Call clocks/oracle/pages.py
-install_pages(root) immediately after install_snapshot(root) to retain
-keys beyond a single loan in the combined overlay. It adds a vector of
-immutable K handles for strings totaling at least 65,536 bytes. Each
-page stores at most 65,536 bytes after its empty locale delimiter. This
-keeps the previous key distinct from the public context replaced by
-set_host_facts before settlement. K retains at most 704 bytes of old
-suffix for the slash-prefix test. A native paged key handle in CpLiveImage
-would remove the extra host handle list. The generated owner limits
-each individual loan to i32::MAX. The turn still controls acceptance.
+The compact comparison calls cp_context_open on both keys and
+cp_context_changed on their independent splits. For large fields we
+lend the locale and zone separately to cp_session_time_stage in
+65,536-byte pieces. The current session live_bridge.rs sends each
+whole string through a single u32 slice. Use this same chunking in
+the combined PartialEq path to support fields exceeding u32::MAX.
+
+CpTimeContext holds number bits and offsets. It lacks an owning public
+string representation and the Clone and Debug operations required by
+the exposed Rust carrier. The presentation cursor now checks both
+providers, slot generation, spans and failures. Actual Turn and Names
+loans still need core to enumerate typed writes, return liveness,
+apply text, reservation and presence changes, query roles and change
+visibility. The host also applies the crate's overflow policy.
 
 The timer overlay now uses CpTimerStore, CpTimerEdit and CpTimerWords.
 It calls site 4 of cp_run_resolve through cp_session_run and uses

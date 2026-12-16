@@ -15,6 +15,8 @@ from bypass import answers, controls
 from mutant import suite
 from pins import pins
 from replay import source
+sys.path.insert(0,str(Path.cwd()))
+from bindings.sample import check as binding_tests
 
 root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
@@ -143,6 +145,7 @@ def check():
     ev["targeted_mutations"]=verify_seeds(ev)
     shutil.copyfile("../types.lsrk", work/"types.lsrk")
     build_owners(work,run,laser)
+    ev["live_binding_mutations"]=binding_tests(work,run,laser,ev["compiler"])
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
     run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
     loans=Path("oracle/loans.lsrk").read_text()+Path("oracle/guards.lsrk").read_text()

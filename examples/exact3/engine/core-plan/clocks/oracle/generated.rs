@@ -114,6 +114,35 @@ fn cp_clock_generated_text() {
             k::cp_clocks_equal(dt, dt, off, off, bytes, right),
             Ok(bytes == right)
         );
+        assert_eq!(
+            k::cp_clocks_field_page(
+                dt.to_bits(),
+                dt.to_bits(),
+                off.to_bits(),
+                off.to_bits(),
+                bytes,
+                right
+            ),
+            Ok(bytes == right)
+        );
+        let a = [
+            dt.to_bits(),
+            off.to_bits(),
+            bytes.len() as u64,
+            bytes.len() as u64 + 1,
+        ];
+        let b = [
+            dt.to_bits(),
+            off.to_bits(),
+            right.len() as u64,
+            right.len() as u64 + 1,
+        ];
+        let left_key = [bytes, b"/"].concat();
+        let right_key = [right, b"/"].concat();
+        assert_eq!(
+            k::cp_clocks_fields(&a, &b, &left_key, &right_key),
+            Ok(bytes == right)
+        );
         let size = seed % 65538;
         assert_eq!(
             k::cp_clocks_paged(size, bytes.len() as u64),
