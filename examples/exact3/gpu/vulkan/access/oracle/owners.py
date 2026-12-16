@@ -60,6 +60,9 @@ def trials(S,run,commands,program,force=False):
         if name in ("retire.lsrk","pools.lsrk"):
             prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"
             suffix=""
+        if name=="barriers.lsrk":
+            prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"+Path("access.lsrk").read_text()+"\n"+Path("legacy.lsrk").read_text()
+            suffix=""
         if name=="staging.lsrk":
             tables=Path("transfer.lsrk").read_text().split("@export_abi")[0]
             prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"+tables

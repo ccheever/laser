@@ -77,6 +77,27 @@ mod batches {
                 }
             };
             compare!(gv_access_batches,input,after,code);
+            let mut command=[0;41];
+            command[..38].copy_from_slice(&input);
+            command[38]=u64::MAX-5;
+            command[39]=bs.len() as u64;
+            for i in 0..count as usize{command[6+i*6]=i as u64;}
+            let mut result=command;
+            if code==0 {
+                result[1]=after[1];
+                result[40]=command[38];
+                let calls=enc.cx.raw.0.borrow();
+                for (i,row) in calls.iter().enumerate(){
+                    let at=2+i*6;
+                    let image=(row[4]>bs.len() as u64) as u64;
+                    let slot=row[4]-1-image*bs.len() as u64;
+                    let end=(i+1..calls.len()).find(|&j|calls[j][5]!=0).unwrap_or(calls.len());
+                    result[at..at+4].copy_from_slice(&row[..4]);
+                    result[at+4]=slot;
+                    result[at+5]=2*end as u64+image;
+                }
+            }
+            compare!(gv_access_legacy,command,result,code);
         }
     }
 }

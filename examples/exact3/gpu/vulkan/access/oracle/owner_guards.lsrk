@@ -172,3 +172,26 @@ pub fn test_gv_access_four_pools() -> bool:
 		q[1+i*2]=as_u64(i)+1
 		q[2+i*2]=64
 	return gv_timestamp_loan(edit q:q.as_mut_slice())==4 and q[0]==4
+pub fn test_gv_access_legacy_header() -> bool:
+	facets fuel
+	var a:FixedArray[u64,4]=fixed_new()
+	if gv_access_legacy(edit q:a.as_mut_slice())!=3: return false
+	var q:FixedArray[u64,11]=fixed_new()
+	q[0]=2
+	if gv_access_legacy(edit q:q.as_mut_slice())!=3: return false
+	q[0]=1
+	q[9]=2
+	if gv_access_legacy(edit q:q.as_mut_slice())!=4: return false
+	q[9]=1
+	q[6]=1
+	if gv_access_legacy(edit q:q.as_mut_slice())!=4: return false
+	q[6]=0
+	q[8]=33
+	if gv_access_legacy(edit q:q.as_mut_slice())!=0: return false
+	return q[7]==2 and q[10]==33
+pub fn test_gv_access_legacy_empty() -> bool:
+	facets fuel
+	var q:FixedArray[u64,5]=fixed_new()
+	q[1]=7
+	q[2]=124
+	return gv_access_legacy(edit q:q.as_mut_slice())==0 and q[1]==0 and q[4]==124

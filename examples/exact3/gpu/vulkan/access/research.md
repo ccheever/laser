@@ -238,3 +238,16 @@ flight and Context operations are shared with transfer. The host supplies
 the native pool, query result bytes and its reference to the device.
 The count-four guard originally used four identical pool handles, which
 masked an omitted size check. Distinct handles now expose that fault.
+
+## Legacy encoder
+
+The adapter now lends native descriptors to gv_access_legacy and receives
+the encoder target, descriptor namespace, local index and exclusive batch
+end for each ordered barrier. It forwards the queue family, layout, range
+and native handle unchanged. The earlier guard did not distinguish an
+exact empty five-word command from a short loan. That boundary now checks
+the target and clears a dirty count. Two mutations also identified unused
+source-mask copies in the hazard index. The index now stores only descriptor
+identity and location. The existing lowering kernel reads the masks.
+Removing the two reads changed the group Lean result from 652/1155 to
+650/1150. The number of residual sites decreased by three.

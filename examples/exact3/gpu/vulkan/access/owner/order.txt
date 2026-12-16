@@ -3,3 +3,4 @@ dispatch.lsrk
 retire.lsrk
 staging.lsrk
 pools.lsrk
+barriers.lsrk
