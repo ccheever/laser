@@ -137,3 +137,24 @@ records membership only after validation. A failed registration cannot
 reserve an ID. The pass order for scaling and flags for step pipelines
 are K decisions. The remaining callback boundary is described in the
 lane blocker report.
+
+## Schedules and scaled scenes
+
+The observer varies count 0 through 4 and all 256 combinations of lit,
+reverse, skip, narrow, linear, depth, HUD and coverage. Each pass records
+its kind, target class, source, depth access, ordinal and transparent
+clear. Device object identity is outside this projection. The scale
+observer uses 8 widths through u32::MAX, the adjacent height, 6 settings
+including no scale, both skip and HUD bits and a repeated request. All
+1,472 vectors matched on the adapter, Pilot and both native builds.
+Changing zero effects to one failed the first post case. Moving the
+scaled pass from index 1 to index 2 failed scale case 5.
+
+The first launch on macOS Bash 3.2 stopped with "libs[@]: unbound
+variable". Both builds now use a populated library path. The first
+harvest then printed "cmp: oracle/plans.txt: No such file or directory".
+The two observed streams matched before the stock stream was committed.
+The fresh run reproduced that file. The expanded build took the timed
+repository gate to "5 check(s) failed in 61.24s" on Node 24.18.0.
+The separate checks still passed, including ref-check with 66,413 files.
+All 6 normally ignored cases passed in the separate stock binary run.

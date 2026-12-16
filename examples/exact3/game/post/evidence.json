@@ -11,12 +11,12 @@
       "bash oracle/store.sh",
       "bash oracle/stage.sh"
     ],
-    "functions": 194,
-    "approved": 519,
-    "residual": 184,
+    "functions": 289,
+    "approved": 882,
+    "residual": 444,
     "native_owner": {
-      "approved": 39,
-      "total": 74
+      "approved": 41,
+      "total": 76
     },
     "owner_residual": 35,
     "scale_checks": 800,
@@ -33,7 +33,8 @@
       "bash oracle/adapter/skip.sh",
       "laser test test.lsrk --json",
       "laser test bad.lsrk --json",
-      "bash oracle/direct.sh"
+      "bash oracle/direct.sh",
+      "bash oracle/plans.sh"
     ],
     "cases": {
       "declarations": 7,
@@ -46,7 +47,7 @@
     "wasm_rows": 711,
     "linked_rows": 711,
     "bypass_differences": 328,
-    "tests": 12,
+    "tests": 13,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -71,6 +72,12 @@
     "command_and_shader_bytes": 846878,
     "packets": 237,
     "example_bytes": 697392,
-    "example_frames": 16
+    "example_frames": 16,
+    "plans": {
+      "post": 1280,
+      "scale": 192
+    },
+    "plan_tests": 2,
+    "refused_plan_faults": 2
   }
 }

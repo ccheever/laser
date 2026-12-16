@@ -55,11 +55,21 @@ claim follows from the kernel tests.
 
 ## Scaffolding
 
-The oracle Rust programs total 352 lines. The adapter generator and its
-scripts and constants bridge total 517 lines plus a 245-line schema.
+The oracle Rust programs total 396 lines. The adapter generator and its
+scripts and constants bridge total 587 lines plus a 245-line schema.
 These counts exclude generated bindings and the copied Rust workspace.
 No scaffolding is ported source. The portable library joins the modules
 named by `modules` with the shared code in oracle/join.sh. Catalog literals supply static ABI names. The stage
 library imports vendored snapshot 007 number and fields. The native
 owner joins types, scale and owner after dropping the scale ABI markers.
-The device example is covered only for length framing.
+The device example compares every framed byte and leaves pointer export
+and device encoding to its caller.
+
+The stock planning observer adds a crate-root reader and a scale setter
+to a disposable source copy. No existing Rust function changes there.
+Its 1,280 pass lists and 192 scale and cache decisions are compared with
+the integrated adapter and replayed against the portable schedule and
+scale kernels. The standard Cargo run leaves trace output disabled.
+A separate run enables the generated bindings' per-thread return markers
+and includes the ignored cases. Test locations come from libtest JSON.
+A successful test without a marker is insufficient to claim K replay.

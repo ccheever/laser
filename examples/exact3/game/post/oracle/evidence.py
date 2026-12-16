@@ -83,13 +83,43 @@ while at < len(example):
     frames+=1
 assert frames==16
 evidence['rung2'].update(example_bytes=at,example_frames=frames)
+plans, faults = load("plans.json"), load("fault-plans.json")
+for item in (plans,faults,stage_test):
+    assert len(item['entries'])==1 and item['entries'][0]['status']=='complete'
+    assert item['arms']==tests['arms']
+assert plans['ok'] and plans['passed']==2 and faults['failed']==2
+assert {x['test'] for x in faults['failures']}=={'test_gp_plans','test_gp_sizes'}
+vectors=Path('oracle/plans.txt').read_bytes()
+assert vectors == (work/'stock.plans').read_bytes() == (work/'overlay.plans').read_bytes()
+evidence['rung2'].update(plans=dict(collections.Counter(r.split()[0] for r in vectors.decode().splitlines())),
+                         plan_tests=2,refused_plan_faults=2)
+evidence['rung2']['commands'].append('bash oracle/plans.sh')
+if Path('oracle/mutation-sample.json').exists():
+    count=int(version('python3','oracle/mutation_record.py'))
+    sample=json.loads(Path('oracle/mutation-sample.json').read_text())
+    evidence['rung2']['sample']=dict(command='bash oracle/mutations.sh',files=len(sample['runs']),
+                                    max_per_file=sample['maximum'],refused=count,seed=sample['seed'])
+def totals(path):
+    log=(work/path).read_text()
+    results=re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+    return dict(passed=sum(int(r[1]) for r in results),failed=sum(int(r[2]) for r in results),
+                ignored=sum(int(r[3]) for r in results),targets=len(results))
 if len(sys.argv)>1:
-    log=(work/'integration.log').read_text()
-    results = re.findall(r'test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;', log)
     status=int(sys.argv[1])
-    evidence['integration']=dict(command='cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast',
-                                 exit=status, results=results,
-                                 passed=sum(int(r[1]) for r in results), failed=sum(int(r[2]) for r in results))
+    command='cargo test --offline --locked -p exact-game-post -p exact-game-sky --no-fail-fast'
+    integration=dict(command=command,exit=status)
+    if (work/'integration.log').exists():
+        integration['standard']=totals('integration.log')
+    if (work/'all.log').exists():
+        integration['extra_command']='POST_CALLS=1 '+command+' -- --include-ignored --show-output --test-threads=1'
+        integration['including_ignored']=totals('all.log')
     if not status:
-        assert results and 'exact_game_sky' in log and 'exact_game_post' in log
-Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+        summary=load('trace.json')
+        integration['tests_by_source']=summary
+        for path in ['integration.log','all.log']:
+            log=(work/path).read_text()
+            assert 'exact_game_post' in log and 'exact_game_sky' in log and 'FAILED' not in log
+        assert integration['including_ignored']['ignored']==0
+        assert integration['including_ignored']['passed']==sum(r['cases'] for r in summary.values())
+    evidence['rung3' if not status else 'integration_attempt']=integration
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

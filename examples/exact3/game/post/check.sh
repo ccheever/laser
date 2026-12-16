@@ -38,6 +38,7 @@ node oracle/wasm.mjs "$W/post.wasm" | tee "$W/wasm.json"
 bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
 bash oracle/direct.sh
+bash oracle/plans.sh
 bash oracle/adapter/skip.sh
 bash oracle/trials.sh
 python3 oracle/evidence.py
