@@ -67,6 +67,8 @@ def extra():
     return stats
 
 faults={
+    'session':('count!=r.count','count==r.count'),
+    'plan':('info[i*2+1]=child.child_count','info[i*2+1]=0'),
     'attribution':('row[0]!=35 and base_compare', 'row[0]==35 and base_compare'),
     'compact':('if dst[i]==9: dst[i]=32', 'if dst[i]==9: dst[i]=9'),
     'stop':('if op==11: return 1','if op==11: return 0'),
@@ -76,7 +78,7 @@ faults={
     'declarations':('if cmp<0:', 'if cmp>0:'),
     'winner':('return counts[a]>counts[b]','return counts[a]<counts[b]'),
     'batch':('state[3]+=state[2]-at','state[3]+=state[2]'),
-    'witness':('if got[i]!=want[i]', 'if got[i]==want[i]'),
+    'witness':('if lc_reduce_kept(want:, got:):','if not lc_reduce_kept(want:, got:):'),
     'recover':('as_u32(frames[row.first])==count','as_u32(frames[row.first])!=count'),
     'promotion':('if op==2: span[1]=first+1','if op==1: span[1]=first+1'),
     'score':('score[0]=ids.len','score[0]=ids.len+1'),

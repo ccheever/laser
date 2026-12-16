@@ -17,3 +17,5 @@ selection.lsrk
 declarations.lsrk
 replay_set.lsrk
 report.lsrk
+tree_plan.lsrk
+session.lsrk

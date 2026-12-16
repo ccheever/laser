@@ -31,12 +31,7 @@ pub fn score_tree(doc: &document::Node) -> [u32; 4] {
     assess(&t, &vec![0; t.nodes.len() / 8], &[]).unwrap()
 }
 
-pub fn candidates(
-    doc: &document::Node,
-    ids: &[u32],
-    witness: &[u32],
-    edits: &[[u32; 4]],
-) -> Vec<document::Node> {
+pub fn candidates(doc: &document::Node, ids: &[u32], witness: &[u32]) -> Vec<document::Node> {
     let mut src = Tree::default();
     src.push(doc, 0);
     let initial = assess(&src, ids, &[]).unwrap();
@@ -50,7 +45,22 @@ pub fn candidates(
     let mut scores = vec![];
     let mut keys = vec![];
     let mut drafts = vec![];
-    for change in edits {
+    let mut info = vec![0; 2 * ids.len() + src.props.len() / 6];
+    let mut edits = vec![0; 8 + ids.len() * 8 + src.text.len() * 4 + src.props.len() * 4];
+    let mut tmp = vec![0; edits.len()];
+    let used = loop {
+        let n = k::lc_reduce_plan(
+            &src.nodes, &src.props, &src.extra, ids, &src.text, witness[0], &mut info, &mut tmp,
+            &mut edits,
+        )
+        .unwrap();
+        if n != -1 {
+            break usize::try_from(n).expect("plan");
+        }
+        edits.resize(grow(edits.len()), 0);
+        tmp.resize(edits.len(), 0);
+    };
+    for change in edits[..4 * used].chunks_exact(4) {
         t.nodes.resize(src.nodes.len(), 0);
         t.text.fill(0);
         let n = k::lc_reduce_candidate(

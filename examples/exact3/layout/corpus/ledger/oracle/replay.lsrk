@@ -374,12 +374,16 @@ pub fn test_lc_reduce_dev() -> bool:
 pub fn test_lc_reduce_batches() -> bool:
 	facets fuel
 	var state: FixedArray[u64, 4]=fixed_new()
-	var want: FixedArray[i64, 6]=fixed_new()
-	var got: FixedArray[i64, 6]=fixed_new()
+	var want: FixedArray[i64, 8]=fixed_new()
+	var got: FixedArray[i64, 8]=fixed_new()
 	for i in 0..<6:
-		got[4]=0
-		if i==2: got[4]=1
-		let op=lc_reduce_one(count: 3, batch: 2, want: want.as_slice(), got: got.as_slice(), edge: b"x", field: b"x", edit state: state.as_mut_slice())
+		want[4]=6
+		want[5]=3
+		got[4]=6
+		got[5]=3
+		got[7]=0
+		if i==2: got[7]=1
+		let op=lc_reduce_one(count: 3, batch: 2, want: want.as_slice(), got: got.as_slice(), edit state: state.as_mut_slice())
 		if i==0 and (op!=1 or state[2]!=2): return false
 		if i==1 and (op!=2 or state[3]!=2): return false
 		if i==2 and (op!=2 or state[1]!=1): return false
@@ -389,9 +393,9 @@ pub fn test_lc_reduce_batches() -> bool:
 pub fn test_lc_reduce_exhausted() -> bool:
 	facets fuel
 	var state: FixedArray[u64, 4]=fixed_new()
-	var w: FixedArray[i64, 6]=fixed_new()
+	var w: FixedArray[i64, 8]=fixed_new()
 	for i in 0..<6:
-		let op=lc_reduce_one(count: 3, batch: 2, want: w.as_slice(), got: w.as_slice(), edge: b"x", field: b"y", edit state: state.as_mut_slice())
+		let op=lc_reduce_one(count: 3, batch: 2, want: w.as_slice(), got: w.as_slice().take(0), edit state: state.as_mut_slice())
 		if i==3 and (op!=1 or state[1]!=2 or state[2]!=3): return false
 	return state[0]==4 and state[3]==3
 
@@ -407,7 +411,9 @@ pub fn test_lc_reduce_clusters() -> bool:
 		rows[6*i+4]=i
 		rows[6*i+5]=i+1
 	rows[0]=2
-	let n=lc_reduce_all(rows: rows.as_slice(), keys: b"cbabc", edit slots: slots.as_mut_slice(), edit best: best.as_mut_slice(), edit counts: counts.as_mut_slice(), edit order: order.as_mut_slice())
+	var seeds: FixedArray[u64,5]=fixed_new()
+	for i in 0..<5: seeds[i]=as_u64(i)
+	let n=lc_reduce_all(seeds: seeds.as_slice(), rows: rows.as_slice(), keys: b"cbabc", edit slots: slots.as_mut_slice(), edit best: best.as_mut_slice(), edit counts: counts.as_mut_slice(), edit order: order.as_mut_slice())
 	return n==3 and order[0]==1 and order[1]==0 and order[2]==2 and best[0]==4 and best[1]==1 and counts[1]==2 and counts[0]==2
 
 pub fn test_lc_ledger_bad_recovery() -> bool:
@@ -470,6 +476,9 @@ pub fn test_lc_ledger_finish() -> bool:
 	var dst: FixedArray[u8, 128]=fixed_new()
 	rows[0]=5
 	rows[16]=1
+	rows[0]=6
+	if lc_ledger_finish(corpus: 1, set_id: 1, rows: rows.as_slice(), summary: b"summary\n", detail: b"secret", edit matches: matches.as_mut_slice(), edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	rows[0]=5
 	let n=lc_ledger_finish(corpus: 1, set_id: 1, rows: rows.as_slice(), summary: b"summary\n", detail: b"secret", edit matches: matches.as_mut_slice(), edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let expected=b"summary\n# matched seeds (first and last of each run)\n6501\t6501\n6503\t6999\n"
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected) and count[0]==498 and matches[1]==6503
@@ -515,3 +524,53 @@ pub fn test_lc_reduce_single() -> bool:
 	let n=lc_reduce_row(count: 0, seed: 0, shape: b"", difference: b"d", rules: b"", html: b"html", expected: b"a\tb", actual: b"c", edit dst: dst.as_mut_slice())
 	let expected=b"d\n\nhtml\na b\nc"
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_lc_ledger_empty_capture_span() -> bool:
+	facets fuel
+	return lc_ledger_test_recovery(corpus: 1, count: 0, doc: b"", digest: b"", tape: b"", expected: -2)
+
+pub fn test_lc_recovery_bad_seed() -> bool:
+	facets fuel
+	var seeds: FixedArray[u64,1]=fixed_new()
+	seeds[0]=6500
+	var hits: FixedArray[u64,1]=fixed_new()
+	var f: FixedArray[i32,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	var buf: FixedArray[u8,64]=fixed_new()
+	var work: FixedArray[u8,64]=fixed_new()
+	return lc_ledger_recoverable(corpus: 1, seeds: seeds.as_slice(), frames: f.as_slice(), ends: ends.as_slice(), held: seeds.as_slice().take(0), spans: ends.as_slice().take(0), data: b"", edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice(), edit hits: hits.as_mut_slice())==-2
+
+pub fn test_lc_reduce_plan() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[1]=7
+	ids[2]=9
+	var nodes: FixedArray[i32,24]=fixed_new()
+	nodes[8]=1
+	nodes[16]=2
+	nodes[23]=1
+	let empty=nodes.as_slice().take(0)
+	var info: FixedArray[u32,8]=fixed_new()
+	var tmp: FixedArray[u32,24]=fixed_new()
+	var changes: FixedArray[u32,32]=fixed_new()
+	let n=lc_reduce_plan(nodes: nodes.as_slice(), p: empty, x: empty, ids: ids.as_slice(), text: b"X", target: 9, edit info: info.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit changes: changes.as_mut_slice())
+	return n==5 and changes[1]==1 and changes[5]==2 and changes[8]==1 and changes[12]==2 and changes[13]==6 and changes[17]==7
+
+pub fn test_lc_reduce_session() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	if lc_reduce_session(job: 7, sequence: 0, op: 0, status: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if lc_reduce_session(job: 7, sequence: 0, op: 1, status: 0, count: 0, edit state: s.as_mut_slice())!=2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 2, status: 0, count: 3, edit state: s.as_mut_slice())!=1: return false
+	if lc_reduce_session(job: 7, sequence: 1, op: 3, status: 0, count: 3, edit state: s.as_mut_slice())!=-2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 3, status: 0, count: 2, edit state: s.as_mut_slice())!=-2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 3, status: 1, count: 0, edit state: s.as_mut_slice())!=3: return false
+	if lc_reduce_session(job: 7, sequence: 3, op: 4, status: 0, count: 0, edit state: s.as_mut_slice())!=3: return false
+	return lc_reduce_session(job: 7, sequence: 3, op: 5, status: 0, count: 0, edit state: s.as_mut_slice())==8 and s[5]==3
+
+pub fn test_lc_reduce_clean_stop() -> bool:
+	var s: FixedArray[u64,6]=fixed_new()
+	if lc_reduce_session(job: 7, sequence: 0, op: 0, status: 0, count: 0, edit state: s.as_mut_slice())!=0: return false
+	if lc_reduce_session(job: 7, sequence: 0, op: 1, status: 0, count: 0, edit state: s.as_mut_slice())!=2: return false
+	if lc_reduce_session(job: 7, sequence: 2, op: 4, status: 0, count: 0, edit state: s.as_mut_slice())!=3: return false
+	return lc_reduce_session(job: 7, sequence: 2, op: 5, status: 0, count: 0, edit state: s.as_mut_slice())==8 and s[5]==4

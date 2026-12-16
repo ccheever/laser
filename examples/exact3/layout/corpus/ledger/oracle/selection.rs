@@ -1,33 +1,38 @@
-fn words(w: Witness) -> [i64; 6] {
-    let optional = |x: Option<i32>| x.map(i64::from).unwrap_or(1 << 32);
-    let [tag, a, b] = match w.change {
-        Change::Delta(d) => [0, d, 0],
-        Change::Presence(a, b) => [1, optional(a), optional(b)],
-    };
-    [w.id as i64, w.display as i64, w.parent as i64, tag, a, b]
+fn words(r: &Reduced) -> [i64; 8] {
+    let w = r.witness();
+    let d = r.difference;
+    [
+        w.id as i64,
+        w.display as i64,
+        w.parent as i64,
+        d.node as i64,
+        crate::lc_ledger::edge_id(d.edge),
+        d.expected.is_some() as i64 + 2 * d.actual.is_some() as i64,
+        d.expected.unwrap_or_default() as i64,
+        d.actual.unwrap_or_default() as i64,
+    ]
 }
 
 fn minimize(
-    browser: &mut Browser,
+    browser: &mut impl Batch,
     mut current: Reduced,
     captures: &mut usize,
     read: &impl Fn(&Node) -> Result<Reading, String>,
 ) -> Result<Reduced, String> {
     let witness = current.witness();
+    let want = words(&current);
     loop {
         let docs = collect_candidates(&current.document, witness);
         let mut state = [0, 0, 0, *captures as u64];
         let mut measured: Option<Reduced> = None;
         let mut replies = Vec::new().into_iter();
         loop {
-            let got = measured.as_ref().map(Reduced::witness);
+            let got = measured.as_ref().map(words);
             let op = crate::lc::lc_reduce_one(
                 docs.len().try_into().unwrap(),
                 BATCH as u32,
-                &words(witness),
-                got.map(words).as_ref().map_or(&[][..], |v| v.as_slice()),
-                witness.edge.as_bytes(),
-                got.map_or("", |v| v.edge).as_bytes(),
+                &want,
+                got.as_ref().map_or(&[][..], |v| v.as_slice()),
                 &mut state,
             )
             .unwrap();
@@ -36,7 +41,7 @@ fn minimize(
             match op {
                 1 => {
                     let batch: Vec<_> = docs[at..state[2] as usize].iter().collect();
-                    replies = browser.capture_candidates(&batch)?.into_iter();
+                    replies = browser.batch(&batch)?.into_iter();
                     assert_eq!(batch.len(), replies.len());
                 }
                 2 => {
@@ -80,6 +85,7 @@ fn groups(cases: &[(String, u64, Reduced)]) -> Vec<(usize, usize)> {
     let mut best = order.clone();
     let mut counts = order.clone();
     let n = crate::lc::lc_reduce_all(
+        &cases.iter().map(|r| r.1).collect::<Vec<_>>(),
         &rows,
         &keys,
         &mut vec![0; 4 * order.len()],

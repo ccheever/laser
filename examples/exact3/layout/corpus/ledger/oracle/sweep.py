@@ -20,7 +20,7 @@ for s in blocks:
     m=re.match(r'(?:pub )?fn (\w+)\(',s)
     if m: funcs[m[1]]=s
     else: header.append(s)
-deps={n:set(re.findall(r'\b(\w+)\(',body)) & funcs.keys() for n,body in funcs.items()}
+deps={n:set(re.findall(r'\b(\w+)\b',body)) & funcs.keys() for n,body in funcs.items()}
 affected=set(re.findall(r'(?m)^(?:pub )?fn (\w+)\(',(folder/file).read_text()))
 while True:
     more={n for n in deps if deps[n]&affected}-affected

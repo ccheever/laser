@@ -1,3 +1,6 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new
+from "visitors.lsrk" import lc_node_clear
 // Inputs are the same preorder rows as lc_shape_key. IDs stay stable
 // when a child disappears. Only rows of a promoted subtree lose a level.
 fn lc_reduce_end(nodes: Slice[i32], first: u32) -> u32:
@@ -27,7 +30,6 @@ fn lc_reduce_drop(nodes: Slice[i32], at, op, index: u32, edit span: Slice[u32]) 
 
 fn lc_reduce_properties(p, x: Slice[i32], op, index, choice: u32, edit dst: Slice[i32], edit payload: Slice[i32]) -> i64:
 	facets fuel
-	if op==3: return 0
 	if (op==4 or op==5) and index>=p.len/6: return -2
 	var used: u32=0
 	for i in 0..<p.len/6:
@@ -51,7 +53,6 @@ fn lc_reduce_properties(p, x: Slice[i32], op, index, choice: u32, edit dst: Slic
 
 fn lc_reduce_text(s: Slice[u8], op, index: u32, edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if op==6: return 0
 	if op==8: return lc_ranges_copy(s: b"X", edit dst:)
 	if op!=7: return lc_ranges_copy(s:, edit dst:)
 	if index>=s.len or (s[index]&192)==128: return -2
@@ -75,17 +76,30 @@ pub fn lc_reduce_candidate(nodes, p, x: Slice[i32], text: Slice[u8], ids, change
 	var n: u32=0
 	var words: u32=0
 	var size: u32=0
+	var draft: Arena[LcNode]=arena_new(44)
 	for i in 0..<ids.len:
 		if i>=span[0] and i<span[1]: continue
 		if n>=kept.len or n>=out_nodes.len/8: return -1
 		let row=nodes.tail(8*i)
 		let first=as_u32(row[4])
-		let count=as_u32(row[5])
+		var count=as_u32(row[5])
 		let start=as_u32(row[6])
-		let length=as_u32(row[7])
+		var length=as_u32(row[7])
 		if first>p.len or count>(p.len-first)/6 or start>text.len or length>text.len-start: return -2
 		var edit_op: u32=9
-		if i==target: edit_op=op
+		if i==target:
+			edit_op=op
+			if op==3 or op==6:
+				var item=lc_node_new(id: ids[i], element: as_u32(row[1]))
+				item.text_count=length
+				item.property_count=count
+				if not draft.push(item): return -1
+				var kind: u32=0
+				if op==3: kind=2
+				if not lc_node_clear(edit rows: draft, index: 0, kind:): return -2
+				let cleared=draft.at(0)
+				count=cleared.property_count
+				length=cleared.text_count
 		let w=lc_reduce_properties(p: p.tail(first).take(6*count), x:, op: edit_op, index: change[2], choice: change[3], edit dst: props.tail_mut(words), edit payload:)
 		if w<0: return w
 		let m=lc_reduce_text(s: text.tail(start).take(length), op: edit_op, index: change[2], edit dst: bytes.tail_mut(size))

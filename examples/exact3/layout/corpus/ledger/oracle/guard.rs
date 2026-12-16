@@ -160,7 +160,7 @@ fn main() {
         "candidates",
         "reduce_order",
         reduce::ref_single(&node),
-        || adapter::candidates(&node, &[0], &[0, 2, 2], &[[0, 6, 0, 0]]),
+        || adapter::candidates(&node, &[0], &[0, 2, 2]),
     );
     let seed = c.seeds(Set::HeldOut).start;
     let document = generate::generate(seed);

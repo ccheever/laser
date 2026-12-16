@@ -20,3 +20,11 @@ beside shared/keys.lsrk, or collect those paths from the import graph.
 The group check supplies those paths and aggregate.py already collects them.
 The shared capture tests also need their 63 and 64 byte boundaries changed
 to 31 and 32. The development side can use lc_capture_put today.
+
+For browser sessions the public Browser::start_for combines spawn and
+ready, capture_candidates combines write and read, and Drop closes then
+waits without reporting wait errors. The shared session cannot discover
+which half of such an operation failed. Expose separate completion
+statuses from the capture transport for operations 0 through 4, including
+wait. The reduction caller can then preserve the failing phase and
+stop advancing the combined operations on their first failure.

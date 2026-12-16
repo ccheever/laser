@@ -1,3 +1,31 @@
+from "shared.lsrk" import LcDifference, LcWitness, LcReduced, LcSpan
+from "witnesses.lsrk" import lc_reduced_add, lc_witness, lc_witness_kept
+from "clusters.lsrk" import LcCluster, lc_cluster_new, lc_cluster_bind
+
+fn lc_reduce_retain(r: Slice[i64], i: u32, edit differences: Arena[LcDifference], edit reduced: Arena[LcReduced]) -> bool:
+	let d=LcDifference(node: as_u32(r[3]), edge: as_u32(r[4]), mask: as_u32(r[5]), expected: as_i32(r[6]), actual: as_i32(r[7]))
+	if not differences.push(d): return false
+	var actual=i*2+1
+	if d.edge==3: actual=0xffffffff
+	let value=LcReduced(root: i, expected: i*2, actual:, difference: i)
+	return lc_reduced_add(edit rows: reduced, value:, nodes: 2, lists: 4, edit differences:)
+
+// Two live reductions. Each refers to its own root and two frame slots.
+// The difference node can move when siblings disappear. Compare the
+// persistent reduction IDs and the raw edge changes instead.
+fn lc_reduce_kept(want, got: Slice[i64]) -> bool:
+	facets fuel
+	if want.len!=8 or got.len!=8: return false
+	var differences: Arena[LcDifference]=arena_new(40)
+	var reduced: Arena[LcReduced]=arena_new(32)
+	if not lc_reduce_retain(r: want, i: 0, edit differences:, edit reduced:): return false
+	if not lc_reduce_retain(r: got, i: 1, edit differences:, edit reduced:): return false
+	let before=reduced.at(0)
+	let after=reduced.at(1)
+	let a=lc_witness(edit differences:, id: as_u32(want[0]), display: as_u32(want[1]), parent: as_u32(want[2]), diff: before.difference)
+	let b=lc_witness(edit differences:, id: as_u32(got[0]), display: as_u32(got[1]), parent: as_u32(got[2]), diff: after.difference)
+	return lc_witness_kept(edit differences:, a:, b:)
+
 // Development gate before loading captures. Pack corpus and offset.
 @export_abi
 pub fn lc_reduce_inspect(seed: u64) -> i64:
@@ -9,13 +37,12 @@ pub fn lc_reduce_inspect(seed: u64) -> i64:
 // state = operation, candidate index, end of batch, total captured.
 // A null capture or an unmeasurable candidate has an empty witness.
 // An error from the session or engine discards the entire state.
-// Witness = original ID, display, context, change tag, delta or expected,
-// actual. Missing values use 2^32, outside the i32 range.
+// Witness = persistent ID, display, parent and the five raw difference fields.
 @export_abi
-pub fn lc_reduce_one(count, batch: u32, want, got: Slice[i64], edge, field: Slice[u8], edit state: Slice[u64]) -> i32:
+pub fn lc_reduce_one(count, batch: u32, want, got: Slice[i64], edit state: Slice[u64]) -> i32:
 	facets fuel
 	if state.len<4: return -1
-	if want.len!=6 or (got.len!=0 and got.len!=6) or batch==0: return -2
+	if want.len!=8 or (got.len!=0 and got.len!=8) or batch==0: return -2
 	let op=state[0]
 	var at=state[1]
 	if op>2 or at>state[2] or state[2]>as_u64(count): return -2
@@ -26,10 +53,7 @@ pub fn lc_reduce_one(count, batch: u32, want, got: Slice[i64], edge, field: Slic
 		return 2
 	if op==2:
 		if at==state[2]: return -2
-		var keep=got.len==6 and base_compare(a: edge, b: field)==0
-		for i in 0..<got.len:
-			if got[i]!=want[i]: keep=false
-		if keep:
+		if lc_reduce_kept(want:, got:):
 			state[0]=3
 			return 3
 		at+=1
@@ -54,28 +78,27 @@ fn lc_reduce_before(a, b: u32, rows, counts: Slice[u32], keys: Slice[u8]) -> boo
 // Index by full shape bytes. The table points to the first occurrence,
 // whose winner may be replaced by a strictly smaller reduction.
 @export_abi
-pub fn lc_reduce_all(rows: Slice[u32], keys: Slice[u8], edit slots: Slice[u64], edit best: Slice[u32], edit counts: Slice[u32], edit order: Slice[u32]) -> i64:
+pub fn lc_reduce_all(seeds: Slice[u64], rows: Slice[u32], keys: Slice[u8], edit slots: Slice[u64], edit best: Slice[u32], edit counts: Slice[u32], edit order: Slice[u32]) -> i64:
 	facets fuel
-	if rows.len%6!=0 or base_validate(keys)!=as_u64(keys.len): return -2
+	if rows.len%6!=0 or seeds.len!=rows.len/6 or base_validate(keys)!=as_u64(keys.len): return -2
 	if best.len<rows.len/6 or counts.len<rows.len/6: return -1
 	for i in 0..<slots.len: slots[i]=0
-	var n: u32=0
-	for i in 0..<rows.len/6:
+	var clusters: Arena[LcCluster]=arena_new(0)
+	for i in 0..<seeds.len:
 		let r=rows.tail(i*6)
-		if r[4]>r[5] or r[5]>keys.len: return -2
+		if r[4]>r[5] or r[5]>keys.len or lc_ranges_containing(seed: seeds[i], set_id: 0)==0xffffffff: return -2
 		let key=LcSpan(first: r[4], count: r[5]-r[4])
-		let found=lc_key_get(edit slots:, data: keys, key:)
-		if found==0:
-			if order.len==n or lc_key_see(edit slots:, data: keys, key:, id: i)!=2: return -1
-			counts[i]=1
-			best[i]=i
-			order[n]=i
-			n+=1
-		else:
-			let id=as_u32(found)
-			if (found>>32)!=1 or id>=i: return -2
-			counts[id]+=1
-			if lc_reduce_larger(a: rows.tail(6*best[id]), b: r): best[id]=i
+		let value=lc_cluster_new(seed: seeds[i], candidate: i, score: r.take(4))
+		let before=clusters.len
+		if not lc_cluster_bind(edit rows: clusters, edit slots:, data: keys, shape: key, value:): return -1
+		if clusters.len!=before:
+			if before==order.len: return -1
+			order[before]=i
+	let n=clusters.len
+	for i in 0..<n:
+		let c=clusters.at(i)
+		best[order[i]]=c.candidate
+		counts[order[i]]=as_u32(c.count)
 	for i in 0..<n:
 		let a=order[i]
 		var j=i

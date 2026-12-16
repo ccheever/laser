@@ -125,3 +125,5 @@ def install(src,original):
 '''+s[s.index('\n}',i):]
     s=s[:s.index('const COLUMNS:')]+s[s.index('pub fn all('):]
     p.write_text(s)
+    s=s.replace('Browser::start_for(', 'Session::start_for(').replace('browser: &mut Browser,','browser: &mut Session,')
+    p.write_text(s+'\n'+read('session'))

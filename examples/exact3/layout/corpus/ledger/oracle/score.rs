@@ -116,3 +116,7 @@ pub fn score(
         _ => panic!("invalid K result {code}"),
     })
 }
+
+pub(crate) fn edge_id(edge: &str) -> i64 {
+    EDGES.iter().position(|&s| s == edge).unwrap() as i64
+}
