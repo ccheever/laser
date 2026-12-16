@@ -49,6 +49,28 @@ fn json(id: u32, v: RowValue<'_>) {
 fn main() {
     large_and_unvalidated();
     shared_fields();
+    for (lanes, alpha) in [
+        ([0, 0, 0], 255),
+        ([-1, 32767, -32768], 123),
+        ([512, 133, -92], 0),
+    ] {
+        let mut out = String::new();
+        row_json::row_json(
+            StyleId::Width,
+            RowValue::ColorValue(ColorValue::Moving(lanes, alpha)),
+            &mut out,
+        );
+        let [x, y, z] = lanes.map(|n| n as u16 as u64);
+        emit(
+            18,
+            30,
+            5,
+            0,
+            [x, y, z, alpha as u64, 0, 0, 0],
+            &[],
+            out.as_bytes(),
+        );
+    }
     motion();
     for i in 0..=255 {
         let mut out = String::new();

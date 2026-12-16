@@ -37,6 +37,9 @@ fn ks_wire_case(op,id,flags,code: u32,w,s,outbuf: Slice[u8]) -> bool:
 	facets fuel
 	var dst: FixedArray[u64,7]=fixed_new()
 	var buf: FixedArray[u8,1024]=fixed_new()
+	if op==18:
+		let n=ks_row_json_row_json(id: 0,row: id,sub: flags,kind: as_u32(w.read_u64_le(24)),a: w.read_u64_le(0),b: w.read_u64_le(8),c: w.read_u64_le(16),found: true,text: s,edit dst: buf.as_mut_slice())
+		return n==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)
 	if op==16:
 		let n=ks_row_json_row_json(id: 0,row: id,sub: flags,kind: 0,a: w.read_u64_le(0),b: 0,c: 0,found: false,text: s,edit dst: buf.as_mut_slice())
 		return n==as_u64(outbuf.len) and buf.as_slice().eq_at(0,outbuf)

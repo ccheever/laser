@@ -81,7 +81,6 @@ pub fn row_json(row: StyleId, v: RowValue<'_>, out: &mut String) {
                     4
                 }
                 ColorValue::Moving(c, a) => {
-                    crate::gradient::color_css(&mut text, color);
                     for i in 0..3 {
                         lanes[i] = c[i] as u16 as u64;
                     }
@@ -89,7 +88,11 @@ pub fn row_json(row: StyleId, v: RowValue<'_>, out: &mut String) {
                     5
                 }
                 ColorValue::Profiled(i) => {
-                    crate::gradient::color_css(&mut text, color);
+                    if let Some(p) = crate::style::profiled::profiled(i) {
+                        text.push_str(&p.text)
+                    } else {
+                        found = false
+                    }
                     lanes[0] = i as u64;
                     6
                 }
