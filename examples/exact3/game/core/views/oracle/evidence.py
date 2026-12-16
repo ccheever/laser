@@ -89,7 +89,7 @@ rustc = subprocess.check_output(["rustc", "--version"], text=True).strip()
 assert rustc.startswith("rustc 1.100.1 ")
 count, *operations = Path("generated.log").read_text().split()
 assert int(count) >= 1_000_000
-assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "ordered_ordinal", "look_name",
+assert operations == ["anchor_store", "anchor_find", "same_save", "ordered_instance", "ordered_ordinal", "proof_row", "look_name",
                       "page_store", "page_find", "extent", "pixels", "lens", "live_project"]
 contract = [row.split() for row in (root/"oracle/adapter/sites.tsv").read_text().splitlines()]
 entries = Path("entry-names").read_text().splitlines()

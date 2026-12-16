@@ -55,6 +55,91 @@ fn ordinal(i: u32, raw: &[u8]) {
     );
 }
 
+// Feed arbitrary canonical key bytes, even non-text, through the same
+// request loop as the proof. Construct Rust owners independently.
+fn proof(i: u32, name: &[u8]) {
+    use exact_game_core::Owner;
+    let mut other = name.to_vec();
+    if i % 7 == 1 {
+        other.push(0);
+    }
+    if i % 7 == 2 && !other.is_empty() {
+        other[0] ^= 1;
+    }
+    let mut keys = name.to_vec();
+    keys.extend(&other);
+    let alpha = (0, u32::MAX);
+    let beta = (u32::from(i % 17 == 0), u32::MAX);
+    let left = Owner::Instance {
+        scope: alpha,
+        key: name.into(),
+    };
+    let right = Owner::Instance {
+        scope: beta,
+        key: other.as_slice().into(),
+    };
+    let changed = u64::from(i % 11);
+    let serial = changed + u64::from(i % 3 == 0);
+    let second = changed + u64::from(i % 5 == 0);
+    let other_changed = changed + u64::from(i % 19 == 0);
+    let now = u64::from(i).wrapping_mul(0x9e3779b97f4a7c15);
+    let newer = now ^ u64::from(i % 13 == 0);
+    let before = (i % 4 != 0).then_some(!now);
+    let prior = (i % 6 != 0).then_some(!now ^ u64::from(i % 2 == 0));
+    let expected = left != right
+        || changed != other_changed
+        || now != newer
+        || before.filter(|_| changed == serial) != prior.filter(|_| other_changed == second);
+    let n = name.len() as u64;
+    let mut a = [
+        1,
+        u64::from(alpha.1),
+        n,
+        77,
+        1,
+        changed,
+        0,
+        0,
+        0,
+        u64::from(before.is_some()),
+    ];
+    let mut b = [
+        1,
+        (u64::from(beta.0) << 32) | u64::from(beta.1),
+        (n << 32) | other.len() as u64,
+        77,
+        2,
+        other_changed,
+        0,
+        0,
+        0,
+        u64::from(prior.is_some()),
+    ];
+    let mut phase = 0;
+    let different = loop {
+        match k::gc_views_difference(phase, serial, second, &a, &b, &keys, &[]).unwrap() {
+            1 => break false,
+            2 => break true,
+            4 if phase == 0 => {
+                a[7] = now;
+                b[7] = newer;
+                phase = 1;
+            }
+            5 if phase == 1 => {
+                assert!(
+                    changed == serial && other_changed == second,
+                    "hidden value {i}"
+                );
+                a[8] = before.unwrap();
+                b[8] = prior.unwrap();
+                phase = 2;
+            }
+            code => panic!("proof request {i} {code} {a:?} {b:?} {keys:?}"),
+        }
+    };
+    assert_eq!(different, expected, "proof {i} {a:?} {b:?} {keys:?}");
+}
+
 fn check(i: u32, seed: &mut u32) {
     // All byte values, complete and truncated scalars, empty parts,
     // combining forms, interior NUL and mixed control characters.
@@ -102,6 +187,7 @@ fn check(i: u32, seed: &mut u32) {
     }
     let input = &name[..n];
     ordinal(i, input);
+    proof(i, input);
     let valid = std::str::from_utf8(input).is_ok();
     let mut table = [0u32; 12];
     let mut stored = [0u8; 66];
@@ -282,5 +368,5 @@ fn main() {
         check(i, &mut seed);
         checked += 1;
     }
-    println!("{checked} anchor_store anchor_find same_save ordered_instance ordered_ordinal look_name page_store page_find extent pixels lens live_project");
+    println!("{checked} anchor_store anchor_find same_save ordered_instance ordered_ordinal proof_row look_name page_store page_find extent pixels lens live_project");
 }

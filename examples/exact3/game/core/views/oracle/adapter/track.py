@@ -21,11 +21,11 @@ def locate(sources, required=expected):
     found = {name: [] for name in expected}
     for path, text in sources.items():
         for kind in ("layer","snapshot","scene"):
-            for m in re.finditer(rf"\b{kind}\.(\w+)\(", text):
+            for m in re.finditer(rf"\b{kind}\s*\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
                     assert expected[name][0] == path
-                    found[name].append(text.count("\n", 0, m.start()) + 1)
+                    found[name].append(text.count("\n", 0, m.start(1)) + 1)
         pattern = (r"\bk::(gc_tree_(?:tick|report))\(" if path == "hier.rs"
                    else r"crate::kv::(gc_\w+)\(")
         for match in re.finditer(pattern, text):
@@ -101,7 +101,9 @@ substitutions = {
     "gc_sim_presented": "out_ret = 0;",
     "layer_put": "arg_result[0] ^= 1;",
     "layer_finish": "arg_report[3] ^= 1;",
-    "snapshot_acquire": "arg_projected[0] ^= 1;",
+    "snapshot_acquire": "arg_projected[2] ^= 1;",
+    "snapshot_capture": "return Ok(2);",
+    "snapshot_resume": "arg_header[0] ^= 1;",
     "snapshot_retire": "return Ok(2);",
     "layer_instance": "if !arg_canonical.is_empty() { arg_canonical[0] ^= 1; }",
     "layer_read": "arg_words[0] ^= 1;",
