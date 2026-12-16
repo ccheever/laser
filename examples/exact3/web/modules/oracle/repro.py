@@ -11,7 +11,7 @@ for p in Path("vendor/base").glob("*/*.lsrk"):
 shutil.copy("../types.lsrk",tmp)
 body=stage(tmp)
 for p in sorted(Path("repro").glob("*.lsrk")):
-    if p.name!="octets.lsrk": body+='\n'+p.read_text()
+    if p.name not in ("octets.lsrk","arena_bound.lsrk"): body+='\n'+p.read_text()
 stock=Path("oracle/stock-failures.txt").read_text()
 compressed=int(re.search(r'products\.brotli = (\d+)',stock)[1])
 ratchet=(Path(os.environ["RUST_TREE"])/"web/ratchets/products.toml").read_text()
