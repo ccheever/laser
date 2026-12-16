@@ -30,7 +30,11 @@ def generate(cli,work):
     results='\n'.join(line for line in results.splitlines() if not line.startswith(('from "edits.', 'from "text.')))
 
     tests=[results]
-    plans=[(work/'round_test.lsrk').read_text()]
+    # The plan codec needs five words per derive plus slot and argument rows.
+    # This group includes two 3,000-derive fixtures in reverse source orders.
+    verifier=(work/'round_test.lsrk').read_text()
+    assert verifier.count('FixedArray[u32,4096]')==1
+    plans=[verifier.replace('FixedArray[u32,4096]','FixedArray[u32,32768]')]
     def add(key,expr):
         tests.append(f'pub fn test_cli_{key}_{len(tests)}() -> bool:\n\treturn {expr}\n')
     serial=0
