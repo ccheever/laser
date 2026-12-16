@@ -4,9 +4,7 @@ let mut input=Input::new(&[router as u32,(router>>32) as u32,allow_shrinking as 
 input.code(plan,code);
 (input.bytes(ffi::web_stores_live,"stores_live")==[1]).then_some(())
 // @route_instances code_replace
-// The part-wise scanner seeks the needle's first byte. An empty needle
-// stays on the whole-buffer path, so it answers up to u32::MAX bytes.
-if source.len()+from.len()+to.len()>1<<23 && !from.is_empty() {
+if source.len()+from.len()+to.len()>1<<23 {
     return Input::replace_parts(source,from,to,true,1<<23);
 }
 let mut input=Input::default();

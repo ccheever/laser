@@ -34,8 +34,7 @@ fn main() {
                 seen.insert("forward_parts".to_owned());
             }
         }
-        // The adapter never streams an empty needle (bodies.rs).
-        if name=="route_instances" && input.m[3]!=0 && skip.as_ref().map_or(true,|s|s=="forward_ranges") {
+        if name=="route_instances" && skip.as_ref().map_or(true,|s|s=="forward_ranges") {
             let text=|i:usize|std::str::from_utf8(&input.data[input.m[2*i] as usize..][..input.m[2*i+1] as usize]).unwrap();
             if Input::replace_parts(text(0),text(1),text(2),true,32).into_bytes()!=want {eprintln!("different answer for forward_ranges");std::process::exit(42)}
             seen.insert("forward_ranges".to_owned());

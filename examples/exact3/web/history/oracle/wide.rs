@@ -37,6 +37,17 @@ fn main(){
     assert!(got==expected,"code_replace mismatch at {} bytes",source.len());
     let token=got.len();
     drop((got,expected,source));
+    // An empty needle: Rust copies a source quoted throughout.
+    let mut source=String::with_capacity(limit+2);
+    source.push('`');
+    source.extend(std::iter::repeat(' ').take(limit));
+    source.push('`');
+    let expected=code_replace(&source,"","x");
+    assert!(expected==source);
+    let got=Input::replace_parts(&source,"","x",true,1<<23);
+    assert!(got==expected,"empty-needle code_replace mismatch at {} bytes",source.len());
+    let quoted=got.len();
+    drop((got,expected,source));
     let hook="patch(r,prepared);";
     let tail=spaces(limit,"patch(r,prepared);settled()");
     let expected=kept::wire(tail.clone(),hook,true).unwrap();
@@ -47,5 +58,5 @@ fn main(){
     let tail=spaces(limit,"patch(r,prepared);patch(r,prepared);");
     let expected=kept::wire(tail.clone(),hook,false).unwrap_err();
     assert_eq!(Input::hook_parts(tail,hook,false,1<<23).unwrap_err(),expected);
-    println!("{{\"bytes\":{n},\"output\":{commit},\"code_replace\":{token},\"kept_wire\":{wire},\"kept_wire_refused\":{}}}",expected.len());
+    println!("{{\"bytes\":{n},\"output\":{commit},\"code_replace\":{token},\"kept_wire\":{wire},\"kept_wire_refused\":{},\"empty_needle_quoted\":{quoted}}}",expected.len());
 }

@@ -122,12 +122,17 @@ impl Input {
         let mut pair=Vec::new();
         while at<s.len(){
             let end=Self::edge(s,at,part);
-            let args=[0,code as u32,state,skip,key.as_bytes()[0] as u32];
+            // 256 asks K for any unquoted byte when the key is empty.
+            let first=key.as_bytes().first().map_or(256,|&b|b as u32);
+            let args=[0,code as u32,state,skip,first];
             assert_eq!(crate::history_ffi::ffi::web_script_part(&args,&s.as_bytes()[at..end],&mut response),Ok(8));
             at+=u32::from_le_bytes(response[..4].try_into().unwrap()) as usize;
             state=u32::from_le_bytes(response[4..].try_into().unwrap());
             skip=0;
             if state!=1024 {continue}
+            // Rust never returns from an empty key at an unquoted byte. The
+            // whole-buffer writer refuses with -3 there, and so does this.
+            assert!(!key.is_empty(),"code_replace: -3");
             let mut pos=0;
             loop {
                 let stop=Self::edge(key,pos,part);
