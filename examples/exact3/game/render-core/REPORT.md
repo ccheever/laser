@@ -1044,3 +1044,16 @@ including both shared drivers. The fresh receipt records 453 refused
 mutations in 460 and the ten files total 2,403 physical lines.
 The combined source, native archive and Wasm binary are byte-for-byte
 identical to those used in the paired measurements.
+
+After the repair the repository check passed the budget, 22 cap tests
+and issue format before timing out.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The same four commands passed individually. The reference check
+read 337 LLP documents and 2,476 references in 74,736 files, with
+zero errors and zero unchecked references.

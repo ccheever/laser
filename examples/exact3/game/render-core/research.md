@@ -1558,3 +1558,102 @@ the same model seeds. Keep the negative tests and report the
 additional temporary bytes. Preserve shipping Rust until the
 integrated and isolated gaps close. The lane excludes outside
 review. Astra 6.3, Fable and Neon remain open.
+
+## Values and keys in the device build on 3214567e
+
+The keys and values handoffs keep their own evidence archives.
+The aggregate uses the same pinned join and group drivers that
+the keys sweep hashed. The aggregate first checks a disposable
+copy of the four-column inventory against all ledgers and the
+Rust files. Only line units change in this copy. The production
+build reads the original K. Device-only test dependencies stay
+in the separate [device driver](oracle/device_group.py). The
+shared import check compares all three base units with snapshot
+007, including the two formatters that the values lane vendors.
+
+K now chooses the producer for a hint request and the order of
+the two passes. Reading a pending cell leaves it available to
+another hint or to the next draw. K decides which overrides
+survive device loss. A new registration uses the target default.
+Both upper and lower GPU debug words use the same fault lookup as
+the renderer. The Rust bridge still lends storage for typed device
+handles, resolves callbacks, materializes descriptors and submits
+the commands.
+
+### Isolated measurements
+
+The [hint walk](oracle/integrated/handoffs/hint_section.csv)
+uses four producers with 65 cells each. Cell 32 has already
+been drawn. Each arm makes 4,096 requests including 1,024 misses
+and alternates the preferred entry. The original method and the
+equivalent Rust control share the K arm's ordered output format.
+All runs checked counts and an order-sensitive digest. Descriptor
+generation and submission are outside this measurement.
+
+The pinned optional tuple and both tagged cells each take 24 bytes.
+A single table uses 6,240 bytes of row storage. A full result
+uses another 1,024 bytes of occupied output cells before capacity
+rounding. The host benchmark constructs both representations before
+the timer. These byte counts are per representation.
+
+After three warmups the runner rotated three optimized arms for
+21 rounds. Percentages are medians of paired ratios. Intervals
+are 95% paired bootstrap estimates. The controls retain overflow
+checks. The K times include its generated entry checks.
+
+| Work | Shipping ns | Equivalent ns | K ns | K vs shipping | K vs equivalent |
+|---|---:|---:|---:|---:|---:|
+| Hint walk | 1,732,375 | 1,745,709 | 2,065,167 | +18.20% [+9.33, +19.35] | +17.96% [+6.83, +19.42] |
+| Repeated lazy lookup | 140,083 | 145,083 | 538,750 | +284.47% [+270.60, +284.90] | +271.88% [+270.53, +272.96] |
+| Level walk | 936,167 | 933,167 | 1,154,042 | +23.15% [+22.97, +23.38] | +23.67% [+23.53, +23.75] |
+
+### Integrated measurements
+
+The [first run](oracle/integrated/handoffs) and
+[repeat](oracle/integrated/handoffs/repeat) used the same binaries.
+Each has 21 measured rounds after three warmups. The third arm
+runs shipping Rust again to measure noise. Integrated hint timing
+includes 1,024 real requests and 256 misses. The test encodes
+the first and last eight results and checks the pending hints
+again after timing. All three arms must agree on counts, hashes
+and packet lengths. Median process peak RSS is in bytes from the
+first run. It includes unrelated renderer state.
+
+| Scene | K vs shipping | Repeat | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +50.33% [+25.26, +88.89] | +45.75% [+27.81, +62.56] | 3,522,560 | 3,653,632 |
+| device | +39.41% [+25.45, +54.59] | +44.31% [+30.57, +82.93] | 2,686,976 | 2,768,896 |
+| lazy | +32.72% [+24.25, +63.63] | +36.72% [+11.31, +53.89] | 3,751,936 | 3,850,240 |
+| allocation | +29.65% [-6.87, +62.82] | -1.29% [-46.13, +58.30] | 3,915,776 | 4,079,616 |
+| hints | +42.69% [+19.55, +58.42] | +27.53% [-15.20, +53.65] | 3,932,160 | 4,046,848 |
+
+The [instrumented profile](oracle/integrated/handoffs/profile.csv)
+recorded 262,056 calls to 96 of 410 instrumented entries in setup
+and 1,011 frames. Fault selection accounted for 65,762 calls.
+A separate [release experiment](oracle/integrated/handoffs/delivery.csv)
+checked 33,280 tag, mask and mode combinations before measuring
+25 rounds. Gating the renderer call changed the integrated time
+by −11.66% [−15.41, +16.36]. The gated arm still took 41.36%
+longer than shipping Rust [+26.76, +68.89]. Replacing the fault
+lookup alone with equivalent Rust in the same integration gave
+a difference below 0.01% [−9.42, +16.98]. None of these controls
+isolates the entire renderer boundary. A full equivalent Rust
+port of all the joined representations is still missing.
+
+### RFC candidate for a checked batch of immutable loans
+
+A hint currently rechecks the same pending entries once per pass.
+Allow a generated entry to take a readonly byte buffer, validated
+ranges for the entry names and one scratch output for ordered indices.
+Reject an overlapping output or a stale allocation before writing.
+Preserve both the original ordering of ties and the empty result
+for a producer miss. Compare one call per row against the existing
+two passes and against equivalent Rust over identical row and range
+layouts. Charge name packing, scratch growth, empty rows and misses
+to each arm. A batch that needs new persistent name copies could
+increase both latency and memory.
+
+Keep shipping Rust. The isolated comparisons and the full frame
+regressions preclude adoption. The intervals for allocation and the
+repeat hint run also leave parity unresolved. The lane excludes
+outside review. Astra 6.3, Fable and Neon remain unfilled.

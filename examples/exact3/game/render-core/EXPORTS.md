@@ -727,3 +727,13 @@ one RcDepthPair for a retained size. Resolve arrays through
 rc_present_array. Reserve bytes before initializing RcImageLevel.
 Call rc_present_level once for each of rc_present_levels levels.
 A failed level does not advance the cursor.
+
+### Device reset and hint order
+
+In device/lifecycle.lsrk rc_device_policy returns bit zero for
+eager pipelines and bit one for zero-base emulation. A rebuild
+preserves the previous choices. A fresh device uses the simulator
+default. The producer and requested names are immutable UTF-8
+loans to rc_hint_order. Consume low nibbles first. Zero ends the
+walk. One asks rc_lazy_hint for preferred entries and two for the
+rest. Neither call consumes a pending layout or shader.
