@@ -882,3 +882,35 @@ bounds, optional fields, source anchors, tab reads and exclusion order.
 The phase joins borrow forms' existing JSON writer, product formatter and
 replacement helper. The test ABI loans 16 KiB per call for comparison.
 No claims about the compositor or a shipping performance win follow.
+
+## Navigation controllers and modal probes
+
+The controller recorder reproduced the original product and installation
+order, 44 launches, two modal seed families and one shard invocation.
+The selection provider read the actual navigation bindings, handlers and
+native rows. The core-plan bytecode query read the held-press command
+bodies. All 11 predicates, including scroll appearance, matched.
+The app compiler and the measurement-dependent header height remain
+outside K. The modal recorder retains hashes of all 22 distinct Swift
+input sets before later seeds overwrite the same filenames. K supplies
+the SDK, compiler and signing requests and the two possible launch
+schedules. Xcode refused SDK discovery before any Swift build. The
+shorter launch schedule is a control derived by removing four probes
+when the inspector needs iOS 26, without a live runtime observation.
+
+Both the fresh Rust run and the isolated build with no Rust source
+path passed 1,742 checks per arm. The eight bounded sweeps rejected
+308 of 312 edits. Four equivalences are recorded. The combined release
+graph now has 535 sources across 17 groups, 17,552 approved and 9,683
+residual checks per target. See joined-navigation.json.
+
+The Swift extraction benchmark produced an owned result for each of
+300 calls per sample. The 21 samples in navigation/oracle/pairs.csv
+gave median totals of 408,875 ns for Rust and 30,992,375 ns for K.
+The paired median increase was 7,246 percent. The repeat Rust control
+was 4.9 percent faster. The allocator counted 900 requests for
+1,590,100 bytes in Rust and 300 requests for 522,500 bytes through the
+K adapter. These are cumulative requested bytes, not peak residency.
+K had exact output sizes in advance. The reference used ordinary String
+growth. The ABI, byte search and UTF-8 checks are included. The
+comparison does not isolate any of their costs. Keep shipping Rust.

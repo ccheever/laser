@@ -1,0 +1,213 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "invocation": "./check.sh build",
+  "commands": [
+    {
+      "command": "python3 -B oracle/helper_check.py build",
+      "exit": 0,
+      "seconds": 2.657
+    },
+    {
+      "command": "python3 -B oracle/scroll_check.py build",
+      "exit": 0,
+      "seconds": 2.045
+    },
+    {
+      "command": "python3 -B oracle/phase_check.py build",
+      "exit": 0,
+      "seconds": 9.243
+    },
+    {
+      "command": "python3 -B oracle/plan_check.py build",
+      "exit": 0,
+      "seconds": 0.995
+    },
+    {
+      "command": "python3 -B oracle/sheet_check.py build",
+      "exit": 0,
+      "seconds": 2.156
+    },
+    {
+      "command": "python3 -B oracle/controller_check.py build",
+      "exit": 0,
+      "seconds": 2.488
+    },
+    {
+      "command": "python3 -B oracle/sweep.py",
+      "exit": 0,
+      "seconds": 0.116
+    },
+    {
+      "command": "python3 -B oracle/scroll_sweep.py",
+      "exit": 0,
+      "seconds": 0.047
+    },
+    {
+      "command": "python3 -B oracle/probe_sweep.py",
+      "exit": 0,
+      "seconds": 0.053
+    },
+    {
+      "command": "python3 -B oracle/sheet_sweep.py",
+      "exit": 0,
+      "seconds": 0.046
+    },
+    {
+      "command": "python3 -B oracle/controller_sweep.py",
+      "exit": 0,
+      "seconds": 0.051
+    }
+  ],
+  "fresh_oracle": false,
+  "stock": null,
+  "suites": {
+    "helper": {
+      "cases": 92,
+      "controls": 26,
+      "source": "456ddc75559320f9ca2496d22b7ce0231406d5aa933f911352bbb4a22dc49fd5",
+      "vectors": "ddf26f1a76eb8754a2c37ca13cede0d04a3ad6f712d18aa6f28f82680bb9d1b4",
+      "per_arm": 118,
+      "wasm": {
+        "approved": 1070,
+        "residual": 51
+      },
+      "library": {
+        "approved": 349,
+        "residual": 51
+      }
+    },
+    "scroll": {
+      "cases": 53,
+      "controls": 21,
+      "source": "456ddc75559320f9ca2496d22b7ce0231406d5aa933f911352bbb4a22dc49fd5",
+      "vectors": "96352bbe8b30d73556f9e27d8e3c8f90517dd05045bad1d4ce848d4d07534f73",
+      "per_arm": 74,
+      "wasm": {
+        "approved": 762,
+        "residual": 51
+      },
+      "library": {
+        "approved": 349,
+        "residual": 51
+      }
+    },
+    "phase": {
+      "cases": 1309,
+      "requests": 1642,
+      "controls": 49,
+      "source": "2296593cdc817222753cc215c0c7537e0bd39e59c1345a215c27b2b83e2c1d89",
+      "vectors": "ff2aedcb774cc0afaa62e2883a6dd15749168036df6234aa2992b087d6f09ac5",
+      "per_arm": 1358,
+      "wasm": {
+        "approved": 9726,
+        "residual": 62
+      },
+      "library": {
+        "approved": 390,
+        "residual": 62
+      }
+    },
+    "plan": {
+      "cases": 3,
+      "controls": 0,
+      "predicates": 11,
+      "bindings": 51,
+      "source": "fbfdac249a210776e43fb5cb0936d1ad95379c6f7d04ded86bd524da165e1445",
+      "vectors": "ae922f80dd19ca1bf901245cd0b3e50b98b3a75118d48454d74cbf71acaf9340",
+      "per_arm": 3,
+      "wasm": {
+        "approved": 135,
+        "residual": 110
+      }
+    },
+    "sheet": {
+      "cases": 74,
+      "controls": 19,
+      "source": "456ddc75559320f9ca2496d22b7ce0231406d5aa933f911352bbb4a22dc49fd5",
+      "vectors": "02a884f6f4db45907b7890f07fdf751682028e2bb5a02f319eead0a046a93d16",
+      "inputs": "d1b649b2cfc752f5e668a85f181a47543bc1129e454ff357bbf5333ea0d200ee",
+      "swift_compiled": false,
+      "per_arm": 93,
+      "wasm": {
+        "approved": 925,
+        "residual": 51
+      },
+      "library": {
+        "approved": 349,
+        "residual": 51
+      }
+    },
+    "controller": {
+      "cases": 77,
+      "controls": 19,
+      "source": "2296593cdc817222753cc215c0c7537e0bd39e59c1345a215c27b2b83e2c1d89",
+      "vectors": "24f00f351adcfa9e9abb0d2041a39579f237fbe7ad5623619248839dbf70f492",
+      "per_arm": 96,
+      "wasm": {
+        "approved": 987,
+        "residual": 62
+      },
+      "library": {
+        "approved": 390,
+        "residual": 62
+      }
+    }
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot",
+    "wasm32"
+  ],
+  "passed_per_arm": 1742,
+  "mutations": {
+    "extract.lsrk": {
+      "seeded": 32,
+      "refused": 30,
+      "equivalent": 2
+    },
+    "wakes.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "tab.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "phase.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "scroll.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "probe.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "sheet.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "controller.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    }
+  },
+  "rung": 2,
+  "rung3": false,
+  "simulator": "unobserved"
+}

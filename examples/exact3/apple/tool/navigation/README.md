@@ -20,3 +20,15 @@ fixture data and owns the device and file descriptors.
 | tab_observation.rs | at_navigation_tab | K sequences resident wire messages and retains a borrowed reply capability |
 
 The table describes planned work. Refer to coverage.csv for actual results.
+
+## Swift extraction benchmark
+
+Run `./check.sh bench` with RUST_TREE set. Compare all three pinned
+Swift spans in sequence, 100 sequences per timed sample. Both paths
+produce an owned byte vector and release it during the timed call.
+The K caller lends fresh output sized from the exact preflight result
+and removes its trailing separator. This gives K a size advantage.
+Both paths check the same bytes before measurement. Record 21 alternating
+pairs, an additional Rust control, elapsed nanoseconds, allocation requests
+and requested bytes. Use median paired change as a descriptive baseline
+only. This omits the compiler and UI and establishes no shipping parity.

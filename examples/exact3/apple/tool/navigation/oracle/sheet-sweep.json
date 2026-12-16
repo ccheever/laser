@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 93,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "bcdb6e1510de5454b130e6e2460d98157317793af077edc59e08b3cbef6ca9e5",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "sheet.lsrk": "f58783d35997ac5a50ee6e9ef041942942542f390d6dd85d3347c25f5e05bee0",
+      "tests": "fd1b5751d066380703057b02562f23243d1612130c9e47c183ba0e90998e6f1d",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/sheet_check.py": "1e72b160924a68f2e40d698509b5b922fa157afce07dea529da96c504c70d37c",
+      "navigation/oracle/sheet.tsv": "02a884f6f4db45907b7890f07fdf751682028e2bb5a02f319eead0a046a93d16",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "sheet.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"flat-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "slot==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"flat-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "slot==6",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==6: return at_devices_put(edit d:, p:, s: b\"layout-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==7: return at_devices_put(edit d:, p:, s: b\"push-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==8: return at_devices_put(edit d:, p:, s: b\"pop-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "slot==10",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==10: return at_devices_put(edit d:, p:, s: b\"interactive-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "slot==11",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==11: return at_devices_put(edit d:, p:, s: b\"modal-anim-seed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "slot==14",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==14: return at_devices_put(edit d:, p:, s: b\"commits-declined\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==14: return at_devices_put(edit d:, p:, s: b\"commits-declined\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "slot==15",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==15: return at_devices_put(edit d:, p:, s: b\"never-retries\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "slot==17",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==17: return at_devices_put(edit d:, p:, s: b\"chain-loses-fullscreen-window\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==17: return at_devices_put(edit d:, p:, s: b\"chain-loses-fullscreen-window\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==18: return at_devices_put(edit d:, p:, s: b\"chain-records-declined\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==19: return at_devices_put(edit d:, p:, s: b\"chain-no-reconcile\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "slot==19",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==19: return at_devices_put(edit d:, p:, s: b\"chain-no-reconcile\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==8: return at_devices_put(edit d:, p:, s: b\"PopSeed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if i==0: p=at_devices_put(edit d:, p:, s: b\"AnimHelpers\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "i==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if i==1: p=at_devices_put(edit d:, p:, s: b\"DepartingMethods\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if i==1: p=at_devices_put(edit d:, p:, s: b\"DepartingMethods\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "i==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if i==2: p=at_navigation_nav_file(slot:, edit d:, p:)"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "i==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "else if i==3:"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "slot==11",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==11: p=at_devices_put(edit d:, p:, s: b\"ModalAnimSeed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "i==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if i==4:"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==6: p=at_devices_put(edit d:, p:, s: b\"SceneContentSeed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if slot>=1 and slot<=4: p=at_devices_put(edit d:, p:, s: b\"CollapseSeed\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "i==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if i==0: p=at_devices_put(edit d:, p:, s: b\"/AnimHelpers-\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "slot>=22 or dir.len==0 or root.len==0 or sdk.len==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=22 or dir.len==0 or root.len==0 or sdk.len==0: return at_devices_bad"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "71",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=22 or dir.len==0 or root.len==0 or sdk.len==0: return at_devices_bad"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not at_devices_arg(dir) or not at_devices_arg(root) or not at_devices_arg(sdk): return at_devices_bad"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "i==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if i==0:"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "i==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if i==0:"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<13: p=at_devices_put(edit d:, p:, s: b\"/ModalBoundsProbe\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "slot<13",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot<13: p=at_devices_put(edit d:, p:, s: b\"/ModalBoundsProbe\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "104",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not collapse and index>0: n+=4"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "106",
+      "class": "1",
+      "was": "n>=19",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n>=19:"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "114",
+      "class": "1",
+      "was": "n<5",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n<5: return at_devices_put(edit d:, p:, s: b\"--only=collapse\\x00\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "115",
+      "class": "1",
+      "was": "n<7",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n<7: return at_devices_put(edit d:, p:, s: b\"--only=push\\x00\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "116",
+      "class": "1",
+      "was": "n==7",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n==7: return at_devices_put(edit d:, p:, s: b\"--only=sheet_drag\\x00\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "120",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n==16: return at_devices_put(edit d:, p:, s: b\"--only=present\\x00\")"
+    },
+    {
+      "file": "sheet.lsrk",
+      "line": "121",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if n==17: return at_devices_put(edit d:, p:, s: b\"--only=detent_layout\\x00\")"
+    }
+  ],
+  "refused": 40
+}
