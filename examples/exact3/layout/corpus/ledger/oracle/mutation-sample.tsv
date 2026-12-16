@@ -1,13 +1,43 @@
 file	line	class	was	became	result	seconds	source
-ledger/floor.lsrk	42	1	<	<=	refused	0	if length==0 or set_id>1 or span.len<2 or as_u64(flags.len)<length: return -1
-ledger/floor.lsrk	66	1	last<first or first<next	false	refused	12	if last<first or first<next: return lcl_bad(tag: 4, start: i, end:, edit span:)
-ledger/ledger.lsrk	8	1	==	!=	refused	13	if end>offset and s[end-1]==13: end-=1
-ledger/ledger.lsrk	32	1	!=	==	refused	12	if pos[1]!=0: return -1
-ledger/main.lsrk	28	1	!=	==	refused	11	if base_validate(verb)!=as_u64(verb.len) or base_validate(arg)!=as_u64(arg.len): return -2
-ledger/main.lsrk	43	1	n<0	false	refused	11	if n<0: return -1
-ledger/reduce.lsrk	13	1	!=	==	refused	14	if children.len%2!=0 or base_validate(text)!=as_u64(text.len): return -2
-ledger/reduce.lsrk	13	1	or	and	refused	24	if children.len%2!=0 or base_validate(text)!=as_u64(text.len): return -2
-ledger/representatives.lsrk	6	1	base_validate(line)!=as_u64(line.len)	false	refused	12	if base_validate(line)!=as_u64(line.len): return -2
-ledger/representatives.lsrk	46	1	pos[1]!=0	false	refused	13	if pos[1]!=0: return -1
-ledger/shape.lsrk	21	1	mode==1	false	refused	17	if mode==1:
-ledger/shape.lsrk	85	1	mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0])	false	refused	14	if mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0]):
+binding.lsrk	69	1	<	<=	refused	8	while i<body.len:
+binding.lsrk	115	1	not	(removed)	refused	11	if not lc_reduce_hash(s: body, edit dst: work, edit pos: pos.as_mut_slice()): return -1
+browser_session.lsrk	32	1	not	(removed)	refused	4	if count==0 or not lc_browser_send(edit req: r, first: 0, count:, limit: count): return -2
+browser_session.lsrk	33	1	op==4	false	refused	4	if op==4:
+candidates.lsrk	88	1	first>p.len or count>(p.len-first)/6 or start>text.len or length>text.len-start	false	refused	21	if first>p.len or count>(p.len-first)/6 or start>text.len or length>text.len-start: return -2
+candidates.lsrk	126	1	==	!=	refused	14	if nodes.len%8!=0 or ids.len!=nodes.len/8 or ids.len==0: return -2
+command.lsrk	20	1	==	!=	refused	2	if action==1 or action==7:
+command.lsrk	41	1	not	(removed)	refused	2	if action==2 and not failed:
+declaration_index.lsrk	18	1	cmp<0	false	refused	10	if cmp<0:
+declaration_index.lsrk	90	1	start!=props.len/6	true	refused	10	if start!=props.len/6: return -2
+floor.lsrk	42	1	<	<=	refused	4	if length==0 or set_id>1 or span.len<2 or as_u64(flags.len)<length: return -1
+floor.lsrk	49	1	<	<=	SURVIVED	4	if begin<0: return 1
+ledger.lsrk	5	1	<	<=	refused	15	while i<s.len and s[i]!=10: i+=1
+ledger.lsrk	50	1	i<seeds.len	false	refused	14	while i<seeds.len:
+main.lsrk	28	1	!=	==	refused	4	if base_validate(verb)!=as_u64(verb.len) or base_validate(arg)!=as_u64(arg.len): return -2
+main.lsrk	37	1	!=	==	refused	4	if base_integer(s: arg, is_signed: false, edit dst: result)!=0:
+outcome.lsrk	85	1	==	!=	refused	9	if tag==3:
+outcome.lsrk	159	1	not lc_digest_project(edit row:, mask:, words: projected, zero: frames.len)	false	refused	11	if not lc_digest_project(edit row:, mask:, words: projected, zero: frames.len): return -2
+publication.lsrk	35	1	<	<=	refused	0	for i in 0..<6: state[i]=0
+publication.lsrk	100	1	op==3	false	refused	2	else if op==3:
+recovery.lsrk	28	1	or	and	refused	7	if first>=end or end>frames.len or lc_ranges_containing(seed: seeds[i], set_id: 0)!=corpus: return -2
+recovery.lsrk	35	1	!=	==	refused	6	if first>r[1] or r[1]>r[2] or r[2]>data.len or lc_ranges_containing(seed: held[i], set_id: 1)!=corpus: return -2
+reduce.lsrk	32	1	at==0xffffffff	false	SURVIVED	5	if at==0xffffffff: return -1
+reduce.lsrk	34	1	!=	==	refused	6	if text.len!=1 or text[0]!=88: at=lcl_emit(edit edits:, start: at, op: 8, index: 0, choice: 0)
+replay_set.lsrk	59	1	rows[8*i]>5	false	refused	3	if rows[8*i]>5: return -2
+replay_set.lsrk	83	1	state.len<2	true	refused	6	if state.len<2: return -1
+report.lsrk	12	1	and	or	refused	4	if tab<row.len and row[0]!=35 and base_compare(a: row.take(tab), b: shape)==0:
+report.lsrk	25	1	true	false	refused	4	return true
+representative_html.lsrk	171	1	tag==3	false	refused	9	if tag==3:
+representative_html.lsrk	180	1	<	<=	SURVIVED	14	if used<0: return used
+representatives.lsrk	16	1	==	!=	refused	2	if field==7:
+representatives.lsrk	27	1	pos[1]!=0	false	refused	3	if pos[1]!=0: return -1
+selection.lsrk	84	1	<	<=	refused	7	if best.len<rows.len/6 or counts.len<rows.len/6: return -1
+selection.lsrk	105	1	and	or	refused	7	while j>0 and lc_reduce_before(a:, b: order[j-1], rows:, counts:, keys:):
+shape.lsrk	79	1	<=	<	refused	19	if mode==2 and i>0 and row[0]<=nodes[(i-1)*8]:
+shape.lsrk	84	1	and	or	refused	23	if mode!=0 and not lcl_node(row:, p: p.tail(first).take(6*n), x:, mode:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+strata.lsrk	53	1	<	<=	refused	1	for j in 0..<count:
+strata.lsrk	76	1	visible.len==1	false	refused	15	if visible.len==1: bits=bits|1
+summary.lsrk	23	1	>	>=	refused	11	if cols>4:
+summary.lsrk	184	1	corpus!=0	false	refused	9	if corpus!=0:
+tree_plan.lsrk	9	1	nodes.len%8!=0 or nodes.len/8!=ids.len or ids.len==0 or nodes[0]!=0	true	refused	4	if nodes.len%8!=0 or nodes.len/8!=ids.len or ids.len==0 or nodes[0]!=0: return false
+tree_plan.lsrk	9	1	!=	==	refused	5	if nodes.len%8!=0 or nodes.len/8!=ids.len or ids.len==0 or nodes[0]!=0: return false

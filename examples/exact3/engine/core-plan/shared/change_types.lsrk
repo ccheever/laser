@@ -1,0 +1,10 @@
+from "types.lsrk" import CpRegionChange
+from "image_types.lsrk" import CpImageReads
+
+// The outer change is optional for window-only turns. The window
+// handle refers to a forest change owned by the window provider.
+pub record CpRegionDraft:
+	outer: CpRegionChange
+	windows: u32
+	reads: CpImageReads
+	phase: u32

@@ -33,6 +33,9 @@ fn main() {
     })) {
         values.extend([(i as u64) << 8 | 1, (i as u64) << 8 | 2]);
     }
+    for i in [1u64 << 31, 1 << 32, (1 << 32) + 1, (1 << 56) - 1] {
+        values.extend([i << 8 | 1, i << 8 | 2]);
+    }
     let mut cases = Vec::new();
     for &a in &values {
         for &b in &values {
@@ -42,7 +45,7 @@ fn main() {
                 println!(
                     "{a}\t{b}\t{}\t{}",
                     pack(answer),
-                    answer.input().unwrap_or_default()
+                    answer.input().unwrap_or_else(|| "-".into())
                 );
             }
         }

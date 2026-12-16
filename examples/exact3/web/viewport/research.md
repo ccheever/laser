@@ -388,3 +388,240 @@ repeated after integration moved from snapshot 006 to 007. The five
 archives and Wasm bytes matched. AUDIT-RESPONSE.md gives the input
 pins and the limits of this comparison. The current evidence supports
 rung 2 and further experiments only.
+
+## Shared plan and walk on 3214567e
+
+[observed] The order for this pass was rows (794 Rust lines), pointer
+(515), then lists (346). The three production commits are 6e47d9d3ff,
+739abae536 and dabe319ae0. The published types are flat slices. Imports
+in peers.lsrk resolve to the lead's View and Code conventions, the
+active group's plan decoder and walker, windows selection predicates,
+and the bindings version sorter. oracle/stage.py stages them beside the
+joined viewport. The shared Rust adapter supplies the same word layout
+to the linked publisher. The root hash excludes the imports. The compare
+command separately checks the staged sources against the checkout.
+
+[observed] The older refresh test encoded Pop as Refresh. On the pinned
+plan wire those are 36 and 42 respectively. Both new action tests failed
+before the correction (oracle/failures/seam-refresh-before.json). The
+new gate check follows the ordered handler, timer and mutation targets.
+It decodes the direct action's valid prefix. The Rust predicate does
+not follow a resource or derive reached by that action. A gate uses
+web_active_resource_inputs with only its own argument interval, including
+when its row is detached from the current resource table.
+
+[observed] Visibility takes the shared node, region, binding and arm
+slices. The first-child query alone loses siblings. K visits all the rows
+and applies the baked-arm filter before queuing children. A component
+region is absent from the child index. An owner on either arm still
+precludes a passive branch. A LoadDerive is literal only if the body
+is unsettled and every reached instruction passes the same predicate.
+Malformed bytecode and a short work buffer have different outcomes.
+The linked host still owns the style patch, theme tracking and mutable
+plan application. See NOTES.md for the missing columns and operations.
+
+[observed] The list query climbs through arm owners and parent nodes
+and stops at the nearest List or ScrollView as the window policy requires.
+It checks the Virtualized property in the binding table. The bindings
+provider supplies ordered child spans and a pane bit. K keeps duplicate
+roots, traverses the active graph at pop time, and treats validated
+derives as leaves. It selects the version inputs including owned slots,
+live reader, router, resource page and mutation reads. Only derive calls
+and scope replies use the live providers for version terms. The bindings
+sorter preserves the distinct navigation entry even for equal bytes.
+The adapter still asks for validation, pitch, leaf and pagination facts,
+shape environment and a name interned in the live census.
+
+[observed] The nine new comparisons in oracle/seams.rs each run one
+million seeded cases. The opcode stream and literal checks call the
+pinned plan decoder and literal predicate. The smaller structural models
+cover a two-arm visibility decision and a list reached through an arm,
+including a duplicate span, a derive and a gate. They cover a constrained
+grammar. They do not sample arbitrary complete publications. The capture
+build checks the real Rust decisions where the tests reach them. For
+each of the nine generated workloads a separate process skips the K
+answer and must fail at the named assertion. oracle/seam_tests.lsrk adds
+private state, failure, capacity and ordering checks. The K-only replay
+with an absent Rust tree passed 1,095 tests plus 12 fixture tests on
+native O3, ASan/UBSan and Pilot. Both Wasm replays passed.
+
+[observed] The field workload still has 21 alternating pairs of 498,000
+lookups each on 166 inputs occupying 2,094 bytes. Median optimized Rust
+was 4.51 ns per lookup and K via the ABI was 23.62 ns. The paired median
+difference was +19.21 ns (95% bootstrap interval +18.16 to +43.31).
+The Rust control difference was -0.011 ns (-0.075 to +0.108). Neither
+lookup allocates. These numbers measure only field lookup. The native
+viewport archive was 386,808 bytes. The list and pointer experiments
+each materialize a View and sometimes a Code, even when a single query
+needs few columns. The list stack starts at roots plus 32 u64 words,
+with 384 instruction words. Visibility starts at 32 stack words and
+192 instruction words. Both double on short storage. The version sort
+also allocates a heap. Neither peak resident memory nor integrated
+latency has been measured. Retain Rust. A separate performance pass
+should measure lending each table once per plan generation and batching
+visibility reads against optimized Rust at the publication boundary.
+
+[observed] The 42-group source join at 03cc742837 with dabe319ae0
+verified on native64. The lead held motion out of that join. Lean
+approved 43,699 of 62,795 sites. This is a joined verification only.
+The viewport library has separate native64 and wasm32 results in
+evidence.json. See oracle/audit/seams/join.json.
+
+[observed] The seed-1 sample covered the four changed implementations
+only. The first 160 trials rejected 145 changes, missed 14 and timed
+out on a reversed iterator comparison. A valid Refresh now comes before
+the malformed-input probes so a reversed loop fails on its first input.
+All 40 action trials then failed as intended. The first trials remain
+in oracle/audit/seams and the repeat is in its repeat subdirectory.
+Boundary cases exercise every changed arm of the length checks. In
+particular an extra owner word on an empty plan must be rejected before
+clearing it. That case distinguishes the second Boolean operator on
+line 90 of viewport_visibility.lsrk from a later independent rejection.
+
+[observed] After replaying every ambiguous position in surviving
+changes, 159 of 160 mutations were refused. The rows.lsrk line 127
+comparison is equivalent because a successful comparison has already
+emitted nonempty bytes. See mutation-survivors.tsv. The separate
+seed-1879 run rejected all 12 changes. All 38 explicit error-tag
+changes failed runtime assertions. The private suite passed 52 cases
+on optimized native, sanitizer, Pilot and Wasm builds. The evidence for
+the other eight implementations remains on 335a4d45. peers.lsrk holds
+imports only. No additional sweep was run on unchanged files.
+
+### Measured publication results on 3214567e
+
+[observed] The independent build used base snapshot 007, rustc 1.100.1
+and the original Exact3 pin fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+Lean approved 946 sites and kept 403 residual checks on both targets.
+The unchanged replay corpus contains 1,065 calls, including 107 refusals.
+The Wasm build was 305,205 bytes and matched those calls and 198 field
+names. All 22 writer omissions and nine additional omissions failed
+their comparators. The selected 910 vectors from 12,964 capture calls
+were byte-identical. Capture passed 28, failed one and ignored one.
+
+[observed] The linked suites made 54,182 writer calls across all 14
+required operations, up 44 calls from the previous run. Call counts
+describe observed execution and are not a performance measure. Web
+passed 1,041, failed 43 and ignored 250. Routes passed 86, failed five
+and ignored 21. All 48 failures reproduced on stock with matching test
+names, panic locations and first diagnostic lines. The size case
+pointer_style measured 1,132 raw and 287 Brotli bytes with limits
+1,191 and 278. Both the source and linked failures remain in the logs.
+The explicit control passed and the two repeated pages (18,481 and
+286 bytes) and five engine frames agreed. Browser playback still lacks
+playwright-core. The main check returned 1 and the comparison returned 0.
+The repository's combined gate exceeded 60 seconds at ref-check. All
+four parts passed independently, including 22 budget tests and 2,305
+references across 337 LLP documents.
+
+[decision] No promotion. Topology remains complete at rung 2.
+The other three source files stay partial at rung 2, and all three
+test files stay replayed there. The active walk and the shared plan
+view cover the queries described above. They cannot own the outstanding
+live callbacks, mutable style and plan changes, or census interning.
+No reviewer or external service was used under the lane's fences.
+
+## Round 2 audit on 3214567e
+
+[observed] The reviewer's three accepted changes were in the branch that
+computes how Coarse and None differ from the default Fine sample. A test
+of an unconditional pointer read does not exercise either side of this
+operation. The stock apps now exercise both comparison operators and each
+of the four constants. The masks occupy every point of the three-bit
+domain. The rebuilt A3 produces two different answers, B1 four and B2
+two. A successful compiler invocation alone never counts as a rejection.
+
+[observed] The shared plan code iterator supplies one instruction at a
+time. Repeated spans are references from distinct sites. They must not
+be deduplicated. The K pass keeps u64 counts, scans bodies in reverse
+order and releases their outgoing references only after the corresponding
+derive becomes unreferenced. A million generated plan fragments agreed
+with the pinned Rust instruction iterator, including malformed suffixes,
+duplicate ranges, self references and empty bodies. K selected 546,337
+rows across these inputs. The counters and release mask both matched.
+See oracle/release.json. A skipped call and a replaced result each failed
+on the first case. Rust retains the mutable Plan, enumerates each_code
+and installs literals in K's chosen order. Each plan span costs 8 bytes,
+each derive 18 more plus allocator and storage capacity overhead.
+
+[observed] The earlier single-slice writer could ask the binding to
+represent a length of 2^32. The segmented protocol separates a small
+K-authored draft from borrowed field data. K carries the sanitizer state
+between pieces and accumulates pointer differences across row blocks.
+Only data returned by the draft calls is interpreted. A string containing
+the placeholder bytes therefore cannot supply a second operation. The
+two work buffers together take at most 786,436 bytes of payload at the
+normal 64 KiB chunk size. The final String, input, descriptors, candidate
+draft and ranges are additional. Group expansion scans up to eight times
+over the records and can make an ABI call per record and requested group.
+A batched renderer is worth measuring before using this on a large
+publication. No 4 GiB allocation or allocator failure was induced.
+
+[observed] The new 21 alternating pairs measure 498,000 field lookups
+each over 2,094 borrowed bytes. The median K minus Rust cost was
++18.85 ns per call with a paired bootstrap interval of +18.05 to
++28.80 ns. The Rust control interval was −0.123 to −0.008 ns. Neither
+lookup allocates per call. This is a regression. The microbenchmark
+does not measure plan packing, the wide renderer, integrated memory or
+the cost of ownership transfers in the live publisher.
+
+[observed] The first detached run at 144e2ca9f8 finished every Cargo
+stage. Stock failed 44 web tests and linked failed 43. The extra stock
+failure was every_mechanism_and_pair_publishes at mechanism_matrix.rs:208.
+The navigation-listener+design-mode pair reported Style(BadColor) for
+TextColor. The same test file had identical SHA-256 in the pin and both
+workspaces. A different answer on stock alone does not establish a K
+fix. The check returned 1. The original evidence and failure logs remain
+in oracle/audit/round2/initial. All other failure names, panic locations
+and first diagnostics agreed. Both routes runs had five failures.
+
+[observed] The next integration revision aa4e82d684 updated the sibling
+shapes and timer producers. The viewport harness now assembles them
+directly from their owners. This removes 19 private copies and consumes
+the current plan-view and JSON imports. It also reads the owners' Rust
+bridges. The other 45 manifest entries passed the content check.
+No base file differed from snapshot 007.
+
+[observed] The complete web assembly at aa4e82d684 stopped before Lean
+on ten conflicting declarations. Nine involved the routing copy of
+the route code and the evaluator vendored by bindings. The other was
+web_split_stack from split and history. The initial smaller assembly
+needed facts, then events and hooks, then controls for transitive calls.
+With those included, the twelve-group assembly verified on native64
+with 17,435 approved and 7,874 residual sites. See the exact inventories
+in oracle/audit/round2/conflicts.json and subset.json. No group outside
+viewport was edited.
+
+[decision] Keep the shipping Rust. K can decide the release set from
+immutable views without accepting a mutable Plan. The live style service,
+specialization callback, expression printers and interning services are
+still missing. NOTES.md lists the exact provider operations. No benchmark
+here supports adoption and this lane convened no reviewers.
+
+### Clean rerun at 1cdc9bec90
+
+[observed] The detached checkout took about 40 minutes with warm Cargo
+targets. The Rust-free check passed 1,110 plus 12 tests in three modes.
+Native64 and wasm32 each report 1,010 approved sites and 415 residual.
+The 1,073 vectors include 107 error results. The check regenerated the
+14 paint guards and 29 comparison records from Rust, and compared 198
+name cases. The six million generated writer and field cases, two million
+comparison and scalar cases, nine million shared-view cases and one
+million derive graphs used seed 1879. These counts refer to exercises
+per operation. Several operations share the same generated input.
+
+[observed] The full comparison and the standalone comparison each exited
+0. All 12,964 capture calls retained the same selected 910 records.
+The 54,182 linked writer calls covered all 14 required operation numbers.
+Stock and linked web passed 1,041 tests, failed 43 and ignored 250.
+Routes passed 86, failed five and ignored 21. Both viewport selections
+passed 28, failed one and ignored one. No failure name, panic location
+or first diagnostic differed. The initial mechanism matrix discrepancy
+did not recur. The explicit control passed, and the two repeated pages
+matched stock at 18,481 and 286 bytes. The engine ran all five frames.
+The nine-byte Brotli excess and missing browser package remain.
+
+[observed] npm run check reached its deadline during ref-check at
+60.01 seconds. The four commands passed separately, including 22 budget
+tests and 2,371 references across 337 documents. The earlier combined
+attempt also exceeded its deadline. See oracle/failures/round2-*.

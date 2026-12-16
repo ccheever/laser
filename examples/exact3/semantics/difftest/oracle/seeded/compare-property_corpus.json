@@ -1,0 +1,109 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
+      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
+      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/property_corpus.hex": "13c9856a36bbe25f58d296a3e31af3f9d0c4499aea461587aef3bcb38b27526d",
+      "compare/oracle/property_corpus_replay.lsrk": "5636d036bd9f803bdf6d11deb3ae3fab8305233f6ce6de76b4f0a22ec5161524",
+      "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
+      "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
+      "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
+      "compare/property_corpus.lsrk": "c34cf3aa520ce643a0d9466e1a6bd15ed69bcb81ec0b00bb398b7466195b8332",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "replay.lsrk": "dea6b8fc2c1fe61dc8940ab92f511e72c1b51c32eb0d58c084aad70c5ac9c665",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    },
+    "faults": [
+      [
+        "end-start==6",
+        "end-start==7"
+      ],
+      [
+        "file[start]==46",
+        "file[start]==45"
+      ],
+      [
+        "if file[i]==46",
+        "if file[i]==45"
+      ],
+      [
+        "stem==1 or file[stem-2]==47",
+        "stem==1"
+      ],
+      [
+        "if exists: return 2",
+        "if exists: return 0"
+      ],
+      [
+        "return 4\n\treturn 3",
+        "return 3\n\treturn 3"
+      ],
+      [
+        "line[line.len-1]!=34",
+        "line[line.len-1]==34"
+      ],
+      [
+        "source[end-1]==13",
+        "source[end-1]==12"
+      ],
+      [
+        "start: 0)>=0: return i",
+        "start: 0)>0: return i"
+      ],
+      [
+        "completed<count",
+        "completed<=count"
+      ],
+      [
+        "if announce: detail",
+        "if not announce: detail"
+      ],
+      [
+        "if hit==0xffffffff",
+        "if hit!=0xffffffff"
+      ],
+      [
+        "n<=as_u64(path.len)",
+        "n<as_u64(path.len)"
+      ],
+      [
+        "if count<values.len",
+        "if count<=values.len"
+      ],
+      [
+        "if count<values.len",
+        "if true"
+      ],
+      [
+        "next<0: break",
+        "next<=0: break"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_sidecar_14 status=0 result=2",
+    "laser_test_dt_sidecar_1 status=0 result=1",
+    "laser_test_dt_sidecar_10 status=0 result=1",
+    "laser_test_dt_sidecar_18 status=0 result=1",
+    "laser_test_dt_sidecar_load status=0 result=3",
+    "laser_test_dt_sidecar_load status=0 result=4",
+    "laser_test_dt_sidecar_short_values status=0 result=1",
+    "laser_test_dt_sidecar_28 status=0 result=1",
+    "laser_test_dt_sidecar_33 status=0 result=4",
+    "laser_test_dt_sidecar_load status=0 result=9",
+    "laser_test_dt_sidecar_27 status=0 result=6",
+    "laser_test_dt_sidecar_27 status=0 result=6",
+    "laser_test_dt_sidecar_exact_fit status=0 result=2",
+    "laser_test_dt_sidecar_short_values status=1 result=4294967295",
+    "laser_test_dt_sidecar_short_values status=1 result=4294967295",
+    "laser_test_dt_sidecar_short_values status=0 result=1"
+  ],
+  "sha256": "fa1bce5fdf1152103c28915ca4c476251c878024456b4ca19f3526e125be798c"
+}

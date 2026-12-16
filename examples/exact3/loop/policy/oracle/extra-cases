@@ -1,0 +1,2 @@
+hourly::regressions_tests::hourly_timeout_reaps_the_sleeper_and_runs_the_next_row
+hourly::tier_tests::a_daily_run_publishes_the_hourly_cache_its_reader_reads_before_the_reader

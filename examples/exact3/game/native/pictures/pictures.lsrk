@@ -1,0 +1,73 @@
+// Coordinates are inclusive. Keep the first two little-endian RGBA
+// words even after later pixels extend the box or raise the maximum.
+record GnpDiff:
+	valid: bool
+	overflow: bool
+	count: u32
+	largest: u32
+	left: u32
+	top: u32
+	right: u32
+	bottom: u32
+	first: u32
+	ours: u32
+	theirs: u32
+
+@export_abi
+pub fn gnp_diff(a,b: Slice[u8], w,h: u32) -> GnpDiff:
+	facets fuel
+	return gnp_compare(a:,b:,w:,h:,checked: true)
+
+@export_abi
+pub fn gnp_compare(a,b: Slice[u8], w,h: u32, checked: bool) -> GnpDiff:
+	facets fuel
+	var d=GnpDiff(valid: false,overflow: false,count: 0,largest: 0,left: 0,top: 0,right: 0,bottom: 0,first: 0,ours: 0,theirs: 0)
+	let total=as_u64(w)*as_u64(h)
+	if checked and total>1073741823:
+		d.overflow=true
+		return d
+	let pixels=total&1073741823
+	if a.len!=b.len or as_u64(a.len)!=pixels*4: return d
+	d.valid=true
+	let first=gn_display_same(target: a, window: b, bgra: false)
+	if first==0: return d
+	d.first=first-1
+	d.left=d.first%w
+	d.right=d.left
+	d.top=d.first/w
+	d.bottom=d.top
+	d.ours=a.read_u32_le(d.first*4)
+	d.theirs=b.read_u32_le(d.first*4)
+	for i in d.first..<as_u32(pixels):
+		let off=i*4
+		if a.read_u32_le(off)==b.read_u32_le(off): continue
+		let x=i%w
+		let y=i/w
+		d.count+=1
+		if x<d.left: d.left=x
+		if x>d.right: d.right=x
+		d.bottom=y
+		for j in 0..<4:
+			let u=as_u32(a[off+j])
+			let v=as_u32(b[off+j])
+			var delta: u32=0
+			if u>=v: delta=u-v
+			else: delta=v-u
+			if delta>d.largest: d.largest=delta
+	return d
+
+// Site ordinals follow the Linux schedule generator. The host performs
+// the selected fault and both resize operations for site seven.
+@export_abi
+pub fn gnp_fault(site, during, limit, losses: u32, attach, shown, interleaved: bool) -> u32:
+	if attach and during==1 and losses==1 and not interleaved: return 6
+	if limit!=0 and losses>=limit: return 0
+	if attach:
+		if site==0: return 1
+		if site==1: return 2
+		if site==2: return 3
+	else:
+		if site==7: return 2
+		if (site==3 and not shown) or (site==5 and shown): return 4
+		if (site==4 and not shown) or (site==6 and shown): return 5
+	return 0

@@ -1,0 +1,41 @@
+from "shared.lsrk" import LcSpan
+from "readers.lsrk" import lc_read_columns, lc_read_style
+
+// Length-prefixed fields arrive in provider order, box then text.
+// Keep both column banks local to the call. A row id of u32::MAX
+// requests the whole vector. A single callback renders only its column.
+@export_abi
+pub fn lc_computed_project(row: u32, data: Slice[u32], debug: Slice[u8], edit stack: Slice[u32], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var boxes: FixedArray[u32,57]=fixed_new()
+	var text: FixedArray[u32,15]=fixed_new()
+	var at: u32=0
+	for i in 0..<72:
+		if at>=data.len or data[at]>=data.len-at: return -6
+		if i<57:
+			boxes[i]=at
+		else:
+			text[i-57]=at
+		at+=data[at]+1
+	if at!=data.len: return -6
+	if row==0xffffffff:
+		return lc_computed_engine(boxes: boxes.as_slice(), text: text.as_slice(), data:, debug:, edit stack:, edit ends:, edit dst:)
+	return lc_computed_row(row:, boxes: boxes.as_slice(), text: text.as_slice(), data:, debug:, edit stack:, edit dst:)
+
+// The host ABI needs static string references. Resolve the name directory
+// in K against the immutable backing literal generated from the K constants.
+@export_abi
+pub fn lc_computed_labels(data: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if ends.len<lc_computed_count(): return -1
+	var buf: FixedArray[u8,32]=fixed_new()
+	var at: u32=0
+	for i in 0..<lc_computed_count():
+		let n=lc_computed_names(index: i, edit dst: buf.as_mut_slice())
+		if n<0: return n
+		let span=LcSpan(first: at, count: as_u32(n))
+		if span.count>data.len-at or not data.eq_at(span.first,buf.as_slice().take(span.count)): return -6
+		at+=span.count
+		ends[i]=at
+	if at!=data.len: return -6
+	return as_i64(lc_computed_count())

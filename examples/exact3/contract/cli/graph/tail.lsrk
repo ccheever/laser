@@ -1,0 +1,140 @@
+from "shared.lsrk" import CliSourceGraph, CliGraphBase, CliSource, CliPackage, CliRange, CliCompileError
+from "source_graph.lsrk" import CliGraphStart, cli_graph_begin, cli_graph_icon, cli_graph_owner, cli_graph_manifests, cli_graph_seal
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic_push
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_unit
+
+// rank is the directory entry's OS path order before canonicalization.
+// A package need not have an icon origin if the link left its home.
+pub record CliGraphAsset:
+	path: u32
+	origin: u32
+	owner: u32
+	exists: u32
+
+pub record CliGraphTable:
+	rank: u32
+	path: u32
+	canonical: u32
+
+pub fn cli_graph_base_from_compiled(units: Arena[CliSourceUnit], table: CliSourceTable, fallback, store, base, images, params, identities, errors, app: u32) -> CliGraphBase:
+	var root=fallback
+	if table.count!=0: root=cli_source_unit(units:,table:,id: 0).path
+	return CliGraphBase(root_key: root,sources: store,base:,images:,params:,loaded_identities: identities,identities:,errors:,app_root: app)
+
+@export_abi
+pub fn cli_graph_string_file(name: Slice[u8]) -> bool:
+	return name.len>5 and name.eq_at(name.len-5,b".json")
+
+// Stable insertion into just the new table suffix. Distinct entries
+// canonicalizing to the same path remain distinct in the output.
+fn cli_graph_tables(tables: Slice[CliGraphTable], app: u32, edit sources: Arena[CliSource]) -> bool:
+	facets no_gc, fuel
+	var order: Arena[u32]=arena_new(0)
+	for i in 0..<tables.len:
+		if not order.push(i): return false
+		var j=i
+		while j>0:
+			let prior=order.at(j-1)
+			if tables[prior].rank<=tables[i].rank: break
+			order[j]=prior
+			j-=1
+		order[j]=i
+	for i in 0..<order.len:
+		let row=tables[order.at(i)]
+		var path=row.canonical
+		if path==4294967295: path=row.path
+		if not sources.push(CliSource(path:,origin: app)): return false
+	return true
+
+fn cli_graph_head(units: Arena[CliSourceUnit], table: CliSourceTable, app: u32, linked: Slice[CliPackage], linked_len: u32, inputs: Slice[u32], issues: Slice[CliCompileError], issues_len: u32, images: Slice[CliGraphAsset], images_len: u32, edit sources: Arena[CliSource], edit packages: Arena[CliPackage], edit consulted: Arena[u32], edit errors: Arena[CliCompileError]) -> bool:
+	facets no_gc, fuel
+	let batch=cli_diagnostics(rows: errors,limit: issues_len)
+	for i in 0..<issues_len:
+		if not cli_diagnostic_push(edit rows: errors,batch:,row: issues[i]): return false
+	for i in 0..<table.count:
+		let unit=cli_source_unit(units:,table:,id: i)
+		if not sources.push(CliSource(path: unit.path,origin: unit.origin)): return false
+	for i in 0..<linked_len:
+		if not packages.push(linked[i]): return false
+	for i in 0..<inputs.len:
+		if not consulted.push(inputs[i]): return false
+	for i in 0..<images_len:
+		if images[i].exists!=0:
+			if not sources.push(CliSource(path: images[i].path,origin: app)): return false
+	return true
+
+fn cli_graph_assets(start: CliGraphStart, app, design: u32, tables: Slice[CliGraphTable], designs: Slice[CliSource], designs_len: u32, icons: Slice[CliGraphAsset], icons_len: u32, homes: Slice[CliPackage], edit sources: Arena[CliSource], edit consulted: Arena[u32], edit owners: Arena[CliPackage]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<icons_len:
+		let owner=icons[i].owner
+		if owner==4294967295: continue
+		if owner>=homes.len: return false
+		if not cli_graph_owner(edit owners:,start:,package: homes[owner]): return false
+	if design!=4294967295:
+		if not sources.push(CliSource(path: design,origin: app)): return false
+	if not cli_graph_tables(tables:,app:,edit sources:): return false
+	for i in 0..<designs_len:
+		if not sources.push(designs[i]): return false
+	for i in 0..<icons_len:
+		let icon=icons[i]
+		if not cli_graph_icon(edit sources:,edit consulted:,path: icon.path,origin: icon.origin,exists: icon.exists!=0): return false
+	return true
+
+fn cli_graph_missing(images: Slice[CliGraphAsset], images_len: u32, unmade, library: Slice[u32], edit consulted: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<unmade.len:
+		if not consulted.push(unmade[i]): return false
+	for i in 0..<images_len:
+		if images[i].exists==0:
+			if not consulted.push(images[i].path): return false
+	for i in 0..<library.len:
+		if not consulted.push(library[i]): return false
+	return true
+
+// The provider lease contains lexical icon paths even for rejected
+// links. Complete the owner pass before testing the metadata response.
+// Failure leaves graph unchanged. Discard the staging arena suffixes.
+pub fn cli_graph_base_tail_with_design(units: Arena[CliSourceUnit], table: CliSourceTable, app, design: u32, linked: Slice[CliPackage], linked_len: u32, inputs: Slice[u32], issues: Slice[CliCompileError], issues_len: u32, images: Slice[CliGraphAsset], images_len: u32, tables: Slice[CliGraphTable], designs: Slice[CliSource], designs_len: u32, icons: Slice[CliGraphAsset], icons_len: u32, homes: Slice[CliPackage], unmade, library: Slice[u32], edit sources: Arena[CliSource], edit packages: Arena[CliPackage], edit consulted: Arena[u32], edit errors: Arena[CliCompileError], edit owners: Arena[CliPackage], edit lists: Arena[CliRange], edit graph: CliSourceGraph) -> bool:
+	facets no_gc, fuel
+	if linked_len>linked.len: return false
+	if issues_len>issues.len: return false
+	if images_len>images.len: return false
+	if designs_len>designs.len: return false
+	if icons_len>icons.len: return false
+	let start=cli_graph_begin(sources:,packages:,consulted:,errors:,owners:)
+	if not cli_graph_head(units:,table:,app:,linked:,linked_len:,inputs:,issues:,issues_len:,images:,images_len:,edit sources:,edit packages:,edit consulted:,edit errors:): return false
+	if not cli_graph_assets(start:,app:,design:,tables:,designs:,designs_len:,icons:,icons_len:,homes:,edit sources:,edit consulted:,edit owners:): return false
+	if not cli_graph_missing(images:,images_len:,unmade:,library:,edit consulted:): return false
+	if not cli_graph_manifests(owners:,start:,edit consulted:): return false
+	return cli_graph_seal(start:,sources:,packages:,consulted:,errors:,owners:,edit lists:,edit graph:)
+
+// The design provider supplies Debug text for lower's opaque token,
+// refusal, motion and package-error types. The graph determines which
+// facts are relevant and preserves the line endings in the cache key.
+fn cli_graph_fact(edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	return true
+
+pub fn cli_graph_base_design_facts(design, read, parses: bool, tokens, refused, motion, unread: Slice[u8], edit bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if not design:
+		if not cli_graph_fact(edit bytes:,text: b"no design\n"): return false
+	else:
+		if not read:
+			if not cli_graph_fact(edit bytes:,text: b"design unreadable\n"): return false
+		else:
+			if parses:
+				if not cli_graph_fact(edit bytes:,text: b"parses true\n"): return false
+			else:
+				if not cli_graph_fact(edit bytes:,text: b"parses false\n"): return false
+			if not cli_graph_fact(edit bytes:,text: b"tokens "): return false
+			if not cli_graph_fact(edit bytes:,text: tokens): return false
+			if not cli_graph_fact(edit bytes:,text: b"\nrefused "): return false
+			if not cli_graph_fact(edit bytes:,text: refused): return false
+			if not cli_graph_fact(edit bytes:,text: b"\nmotion "): return false
+			if not cli_graph_fact(edit bytes:,text: motion): return false
+			if not bytes.push(10): return false
+	if not cli_graph_fact(edit bytes:,text: b"packages unread "): return false
+	if not cli_graph_fact(edit bytes:,text: unread): return false
+	return bytes.push(10)

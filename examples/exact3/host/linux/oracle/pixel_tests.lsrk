@@ -75,8 +75,8 @@ fn lx_test_guard(id: u32) -> bool:
   var d: FixedArray[i32,4]=fixed_new()
   let hi: i32=2147483647
   if id<2: return lx_pixel(pixels: p.as_slice().take(0),w: 1,h: 1,x: as_i32(id),y: 0)==8589934592
-  if id<4: return lx_scaled_count(n: 0,scale: 65538-id)>0xffffffff
-  if id<6: return lx_scaled_size(n: 0xffffffff,scale: 6-id)>0xffffffff
+  if id<4: return lx_scaled_count(n: 0,scale: 65538-id)==4294967296
+  if id<6: return lx_scaled_size(n: 0xffffffff,scale: 6-id)==4294967296
   if id==6: return lx_contains_status(l: hi,t: hi,w: 1,h: 1,x: hi,y: 0)==2
   if id==7: return lx_contains_status(l: hi,t: hi,w: 1,h: 1,x: 0,y: 0)==2
   if id<10: return lx_contains_status(l: 0,t: hi,w: 1,h: 1,x: as_i32(id-8),y: hi)==2
@@ -206,6 +206,146 @@ fn lx_test_review(id: u32) -> u64:
     s[5]=1519
   if id==28: s[14]= -2147483645
   if id==29: s[0]=100
+  if (id>=30 and id<=33) or (id>=52 and id<=55):
+    s[0]=0
+    s[1]=0
+    s[2]=16
+    s[3]=12
+    s[20]=1
+    s[21]=0
+    s[22]=1
+    s[23]=1518500250
+    s[24]=1
+    s[25]=1518500250
+    if id==31: s[25]=1518500249
+    if id==32:
+      s[22]= -1241
+      s[23]=2000000
+      s[24]=3000
+      s[25]=1222625
+      s[26]=1242
+    if id==33:
+      s[23]=10
+      s[25]=3
+    if id==52 or id==53:
+      s[22]=1518500251
+      if id==53: s[22]=1518500250
+      s[23]=10
+      s[25]=1
+    if id==54 or id==55:
+      s[22]=433821123
+      if id==55: s[22]=433821122
+      s[23]=10
+      s[24]=1000000000
+      s[25]=1
+      s[26]=1000000000
+  if id>=34 and id<=41:
+    s[0]=0
+    s[1]=0
+    s[2]=10
+    s[3]=10
+    for j in 12..<16:
+      s[j]=0
+    var edge: u32=12
+    if id==34 or id==35: edge=14
+    if id==36 or id==37: edge=15
+    if id==40 or id==41: edge=13
+    s[edge]= -2147483647
+    if id%2==1: s[edge]= -2147483637
+    if id>=38 and id<=39: s[14]=100
+    if id>=40: s[15]=100
+    var result: FixedArray[i32,12]=fixed_new()
+    if not lx_inner(s: s.as_slice(),edit dst: result.as_mut_slice()): return bad
+    return 0
+  if id>=42 and id<=51:
+    var big: i32=hi
+    if id%2==1: big=hi-1
+    var side: u32=0
+    if id<50: side=(id-42)/2
+    if side==0:
+      s[4]=big
+      s[6]=1
+    if side==1:
+      s[7]=big
+      s[9]=1
+    if side==2:
+      s[8]=1
+      s[10]=big
+    if side==3:
+      s[5]=big
+      s[11]=1
+    if id>=50:
+      s[0]=0
+      s[1]=0
+      s[2]=10
+      s[3]=10
+      for j in 12..<16:
+        s[j]=0
+      var result: FixedArray[i32,12]=fixed_new()
+      if not lx_inner(s: s.as_slice(),edit dst: result.as_mut_slice()): return bad
+      return 0
+  if id==56:
+    if not lx_draw_text(edit pixels: p.as_mut_slice(),w: 16,h: 12,s: s.as_slice(),text: b"A",scale: -1,colour: 255): return bad
+    var drawn: u64=0
+    for j in 0..<192:
+      if p[j]!=0xff102030: drawn+=1
+    return drawn
+  if (id>=57 and id<=59) or (id>=63 and id<=65):
+    var k: i32=5
+    if id>=63: k=4
+    s[0]=0
+    s[1]=0
+    s[2]=10
+    s[3]=10
+    for j in 4..<16:
+      s[j]=0
+    if id==57 or id==63:
+      s[4]=k
+      s[5]=k
+    if id==58 or id==64:
+      s[10]=k
+      s[11]=k
+    if id==57 or id==58 or id==63 or id==64:
+      s[13]=hi
+      s[15]= -2147483643
+    if id==59 or id==65:
+      s[8]=k
+      s[9]=k
+      s[12]=hi
+      s[14]= -2147483643
+    var result: FixedArray[i32,12]=fixed_new()
+    if not lx_inner(s: s.as_slice(),edit dst: result.as_mut_slice()): return bad
+    return 0
+  if (id>=60 and id<=62) or id>=66:
+    s[0]=0
+    s[1]=0
+    s[2]=16
+    s[3]=12
+    s[20]=1
+    s[21]=0
+    s[22]=lo
+    s[23]=10
+    s[24]=1
+    if id==60: s[24]=100
+    if id==61:
+      s[22]= -2147483643
+      s[24]= -5
+    if id==62:
+      s[22]=0
+      s[24]= -2147483647
+    if id==66: s[22]= -2147483647
+    if id==67:
+      s[22]= -2147483642
+      s[24]= -5
+    if id==68:
+      s[22]=0
+      s[24]= -2147483646
+    if id>=66:
+      s[19]=1
+      if id==68: s[19]=2
+    if id!=60 and id!=66:
+      s[26]=1
+      s[28]=1
   var op: u32=0
   if id==1 or id==3 or id==5 or id==15: op=2
   if id==6 or id==16 or id==23 or id==28: op=1

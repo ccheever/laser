@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+whitespace.lsrk	11	1	and	or	refused	3	return mode!=1 and mode!=2
+whitespace.lsrk	11	1	!=	==	refused	3	return mode!=1 and mode!=2
+whitespace.lsrk	14	1	mode==3	true	refused	6	if mode==3: return TeTrailing(tag: 1)
+whitespace.lsrk	15	1	==	!=	refused	4	if mode==2 or mode==5: return TeTrailing(tag: 2)
+whitespace.lsrk	15	1	==	!=	refused	3	if mode==2 or mode==5: return TeTrailing(tag: 2)
+whitespace.lsrk	24	1	or	and	refused	4	return cp==32 or cp==9 or cp==10 or cp==13
+whitespace.lsrk	24	1	==	!=	refused	5	return cp==32 or cp==9 or cp==10 or cp==13
+whitespace.lsrk	24	1	or	and	refused	3	return cp==32 or cp==9 or cp==10 or cp==13
+whitespace.lsrk	24	1	==	!=	refused	3	return cp==32 or cp==9 or cp==10 or cp==13
+whitespace.lsrk	27	1	cp>=0x202a and cp<=0x202e	false	refused	3	if cp>=0x202a and cp<=0x202e: return true
+whitespace.lsrk	28	1	cp>=0x2066 and cp<=0x2069	true	refused	6	if cp>=0x2066 and cp<=0x2069: return true
+whitespace.lsrk	28	1	and	or	refused	3	if cp>=0x2066 and cp<=0x2069: return true
+whitespace.lsrk	29	1	==	!=	refused	3	return cp==0x200e or cp==0x200f or cp==0x61c
+whitespace.lsrk	29	1	or	and	refused	5	return cp==0x200e or cp==0x200f or cp==0x61c
+whitespace.lsrk	29	1	==	!=	refused	5	return cp==0x200e or cp==0x200f or cp==0x61c
+whitespace.lsrk	35	1	false	true	refused	3	var seen=false
+whitespace.lsrk	44	1	not te_flow_control(cp)	true	refused	4	if not te_flow_control(cp):
+whitespace.lsrk	45	1	==	!=	refused	6	if cp==32:
+whitespace.lsrk	46	1	not	(removed)	refused	4	if not seen or space: dirty=true
+whitespace.lsrk	46	1	not seen or space	true	refused	3	if not seen or space: dirty=true
+whitespace.lsrk	49	1	cp==9 or cp==10 or cp==13	true	refused	4	if cp==9 or cp==10 or cp==13: dirty=true
+whitespace.lsrk	49	1	true	false	refused	6	if cp==9 or cp==10 or cp==13: dirty=true
+whitespace.lsrk	49	1	==	!=	refused	4	if cp==9 or cp==10 or cp==13: dirty=true
+whitespace.lsrk	52	1	space or dirty	true	refused	4	if space or dirty: return 1
+whitespace.lsrk	61	1	<	<=	refused	6	if needs<0: return -1
+whitespace.lsrk	61	1	needs<0	false	refused	201	if needs<0: return -1
+whitespace.lsrk	62	1	needs==0	false	refused	3	if needs==0: return -3
+whitespace.lsrk	63	1	dst.len<text.len	false	refused	6	if dst.len<text.len: return -2
+whitespace.lsrk	67	1	pos<text.len	false	refused	4	while pos<text.len:
+whitespace.lsrk	67	1	<	<=	refused	36	while pos<text.len:
+whitespace.lsrk	71	1	not te_flow_control(cp)	true	refused	3	if not te_flow_control(cp): prev=cp
+whitespace.lsrk	73	1	<	<=	refused	25	while pos<end:
+whitespace.lsrk	84	1	not	(removed)	refused	23	if not te_flow_space(ch) and not te_flow_control(ch):
+whitespace.lsrk	87	1	==	!=	refused	3	if ch==10 or ch==13: segment=true
+whitespace.lsrk	87	1	ch==10 or ch==13	true	refused	6	if ch==10 or ch==13: segment=true
+whitespace.lsrk	89	1	and	or	refused	3	let drop=segment and (prev==0x200b or next==0x200b)
+whitespace.lsrk	89	1	==	!=	refused	6	let drop=segment and (prev==0x200b or next==0x200b)
+whitespace.lsrk	95	1	<	<=	refused	0	for i in start..<stop:
+whitespace.lsrk	96	1	text[i]>=128	false	refused	3	if text[i]>=128:
+whitespace.lsrk	96	1	text[i]>=128	true	refused	5	if text[i]>=128:

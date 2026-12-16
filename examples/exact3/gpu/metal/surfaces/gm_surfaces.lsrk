@@ -1,3 +1,6 @@
+from "shared.lsrk" import GmSurfaceConfig, GmSnapshotSink, GmCapturedFrame, GmRequest, GmCompletion
+from "gm_callbacks.lsrk" import gm_restore_layer, gm_on_main
+
 @export_abi
 pub fn gm_surfaces_extent(width, height, maximum: u32, hosted: bool) -> bool:
 	if not hosted and (width==0 or height==0): return false
@@ -44,3 +47,176 @@ pub fn gm_surfaces_claim(edit state: Slice[u64], host, main, release: bool) -> u
 	state[0]=state[0]+1
 	if host: state[1]=1
 	return 0
+
+@export_abi
+pub fn gm_surfaces_release(main: bool) -> bool:
+	return main
+
+// Validate before borrowing the view. A game window also uses attach_view
+// on a non-exclusive device, without the session check.
+@export_abi
+pub fn gm_surfaces_host(session, exclusive: bool, backend, vendor, device, other_backend, other_vendor, other_device: u32) -> u32:
+	if session and not exclusive: return 1
+	if backend!=other_backend or vendor!=other_vendor or device!=other_device: return 2
+	return 0
+
+@export_abi
+pub fn gm_surfaces_format() -> u32:
+	return 2
+
+@export_abi
+pub fn gm_surfaces_same(layer, other: u64) -> bool:
+	return layer==other
+
+@export_abi
+pub fn gm_surfaces_size(width, height: u32, main: bool) -> u32:
+	if width==0 or height==0: return 0
+	return gm_on_main(main_thread: main)
+
+@export_abi
+pub fn gm_surfaces_holds(source: u32, supplied: bool) -> bool:
+	return source==2 or (source==1 and supplied)
+
+@export_abi
+pub fn gm_surfaces_supply(pacing: u32) -> bool:
+	return pacing==0
+
+// Reject in Rust order, before obtaining an Objective-C claim.
+@export_abi
+pub fn gm_surface_attach(exists, hosted: bool, config: GmSurfaceConfig, maximum: u32) -> u32:
+	if exists: return 1
+	if not gm_surfaces_extent(width: config.width,height: config.height,maximum:,hosted:): return 2
+	let tag=config.format
+	if tag!=2 and tag!=3 and tag!=6: return 3
+	return 0
+
+// Stop at the first invalid property. The next selector may throw.
+@export_abi
+pub fn gm_surface_acquire(property: u32, observed, expected: u64) -> u32:
+	if observed!=expected: return 0
+	return property+1
+
+@export_abi
+pub fn gm_surface_submitted(pacing: u32) -> u32:
+	if pacing==1: return 1
+	return 0
+
+// Off releases now. Stopping transfers to the pacer, which may report
+// synchronous detachment. Never clear a failed link's claim.
+@export_abi
+pub fn gm_surface_detach(pacing: u32, orphaned, detached: bool) -> u32:
+	if pacing==0: return 1
+	if pacing!=2: return 0
+	if not orphaned: return 2
+	if detached: return 1
+	return 0
+
+@export_abi
+pub fn gm_surfaces_settle(stopping: bool, result: u32) -> u32:
+	if not stopping: return 0
+	if result==0: return 1
+	if result==1: return 2
+	return 3
+
+@export_abi
+pub fn gm_surfaces_presenting(first, ticket, log: bool) -> u32:
+	var mask: u32=0
+	if not first: mask=1
+	if ticket or log: mask=mask+2
+	return mask
+
+@export_abi
+pub fn gm_surfaces_evict(count: u64) -> bool:
+	return count==600
+
+// The sink's slots are lent under the host mutex. A Vec moves with
+// its slot, including a zero-byte frame. No frame bytes are inspected.
+@export_abi
+pub fn gm_surfaces_probe(enabled, probe: bool) -> bool:
+	return enabled and probe
+
+@export_abi
+pub fn gm_surfaces_capture(edit sink: GmSnapshotSink, edit frame: GmCapturedFrame, width, height, bytes: u32) -> u64:
+	var generation: u64=1
+	if sink.latest!=0xffffffff:
+		generation=frame.generation
+		if generation!=0xffffffffffffffff: generation=generation+1
+	frame=GmCapturedFrame(width:,height:,generation:,bgra8: bytes)
+	sink.latest=0
+	return generation
+
+// Request numbers are local to the surfaces group (6 * 256).
+// One synchronous caller holds the operation's captures. No request can
+// escape that call. The ticket advances before every effect, even cleanup.
+const GM_SURFACES_BASE: u32=1536
+
+@export_abi
+pub fn gm_surfaces_begin(edit request: GmRequest, generation, start: u32, first, second: u64) -> u32:
+	request=GmRequest(generation:,ticket: 1,operation: GM_SURFACES_BASE+start,target: 0,first:,second:,start:,count: 0)
+	return request.operation
+
+// 0 done, 2 original error, 3 double failure, 4 stale. The host retains
+// the exact first diagnostic through any compensating operation.
+fn gm_surfaces_next(op: u32, first, second: u64, ok: bool, value: u64) -> u32:
+	// Device, retain, configure. Window creation, host, pin, remove.
+	if op==11 and not ok and first!=0: return 13
+	if op==13 or op==26 or op==42: return 2
+	// Pacing may have installed a working nextDrawable fallback.
+	if op==23 and not ok: return 26
+	if op==24 and not ok: return 25
+	if op==25:
+		if value==1: return 0
+		return 26
+	if op==41 and not ok: return 42
+	if op==70:
+		if gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1: return 71
+		return 0
+	if op==71: return gm_restore_layer(applied: false,restored: true,restore_ok: ok)
+	if not ok: return 2
+	if op==5 or op==6 or op==11: return op+1
+	if op==20 or op==21 or op==22 or op==23: return op+1
+	// Check window size before visibility. Public Pacing tags here.
+	if op==30:
+		if value==0: return 0
+		if first==0: return 31
+		if first!=1: return 0
+		if second!=0: return 32
+		return 33
+	if op==32 or op==33: return op+1
+	if op==40:
+		if first==0: return 41
+		return 43
+	if op==41: return 43
+	// Match a paced loan, check raw size, write, retire, post and commit.
+	if op==50 and first==0: return 51
+	if op==51: return 52
+	if op==50 or op==52:
+		if (second&1)!=0: return 53
+	if op==50 or op==52 or op==53:
+		if (second&2)!=0: return 54
+		return 55
+	if op==54: return 55
+	// Stop an active pacer before starting its bounded wait.
+	if op==60: return 61
+	if op==61 or op==62:
+		if second!=0: return 63
+		return 0
+	if op==63: return 64
+	return 0
+
+@export_abi
+pub fn gm_surfaces_step(edit request: GmRequest, reply: GmCompletion) -> u32:
+	if request.operation<GM_SURFACES_BASE or request.generation!=reply.generation or request.ticket!=reply.ticket: return 4
+	let op=request.operation-GM_SURFACES_BASE
+	let next=gm_surfaces_next(op:,first: request.first,second: request.second,ok: reply.status==0,value: reply.value)
+	request.count=request.count+1
+	if next<=4:
+		request.operation=0
+		return next
+	request.ticket=request.ticket+1
+	request.operation=GM_SURFACES_BASE+next
+	return request.operation
+
+@export_abi
+pub fn gm_surfaces_keep(hosted: bool, source: u32, matches, seeded: bool) -> bool:
+	return seeded or (hosted and source==2 and matches)

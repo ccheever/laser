@@ -243,3 +243,66 @@ reference packets were already present and the adapter made 102 calls.
 All 96 diagnostic markers appeared among 1,265 changed replies. The
 joined anatomy fixture passed all three arms. See
 [evidence.json](evidence.json) for the hashes and measurements.
+
+## Independent audit follow-up on Update 7
+
+The review reproduced the prior controls run after bypassing one stale
+vendor assertion. The actual checkout failed with
+`AssertionError: .../controls/vendor/color/common.lsrk`. Copying only
+the five stale files caused `LSR0102 unknown K function base_exp` and
+the corresponding missing expm1, sin, cos, log and sqrt functions.
+I adopted the five parent files and their published libm dependencies.
+All 29 color and motion files match the parent. The six base imports,
+shared remainder and nine local libm sources match snapshot 007.
+The unrestricted parent assembly now joins all 553 sources. Running
+`laser check combined.lsrk` in scratch on the two modules produced
+zero diagnostics, clearing the earlier shared-assembly blocker.
+
+The review found no wrong result on the original code. Its four
+counterexamples were missing observations. The first augmented harvest
+kept all prior packets and added 579, including a positive and negative
+example at each site. The initial focused audit replay was rejected
+with LSR0202 for an unused ClProfile import. Removing just that import
+from the isolated eight-case program let the baseline and four separate
+mutants compile. Their expected failure masks are 1, 4, 16 and 64.
+The general sweep then ran on all files under 3214567e. Its result has
+the same two equivalent guards as before. The new fingerprints identify
+the joined dependencies as well as each module, the compiler and tests.
+See [the finding-by-finding response](AUDIT-RESPONSE.md).
+
+The new picker path admits lists over multiple ABI windows. Its state
+contains two u64 byte counts for the pending bytes and the significant
+prefix. A comma or end-of-list signals publication. The 1 MiB boundary
+case splits a multibyte scalar across the proposed boundary and spans
+two buffers with padding. The K-only boundary test advances from
+4,294,967,295 to 4,294,967,296 without allocating a multi-gigabyte array.
+The private syntax representation still requires a u32-addressable
+packet. The adapter checks narrowing and caps the final buffer growth.
+
+The seven paired benchmark samples under Update 7 measured
+18.666–29.358 ms for Rust with median 21.098 ms, and 7.827–11.252 ms
+for K including FFI with median 9.497 ms. The combined high-water
+reading was 50,688 KiB. Both implementations accepted 300,000 calls
+per sample. Differences between runs include host contention.
+
+The Linux archive replay used `git archive 7d396d9d15`. The two
+committed vector files matched a fresh reference run. Their combined
+50,341 cases ran in 6,312 K tests, checked by comparing the complete
+test name set and three arms with the compiler's version 2 JSON.
+All 99 Wasm exports passed. The seeded generator matched 10,001,034
+direct calls, 1,000,000 segmented lists and 1,000,000 segmented media
+tokens. Every Unicode scalar's whitespace classification matched.
+The separate motion calls agreed with libm on 98,424 cases. Of those,
+1,681 differed from platform math by one ULP on this machine.
+The committed sweep has one complete set of 18 Update 7 results. A
+full check on the same target can reuse them after fingerprint validation.
+The four isolated audit faults and selector checks run every time.
+
+The adapted suites passed 205 lower tests, 25 dependent tests and
+12 extra probes. All 41 incorrect replies and 41 exact Rust substitutions
+were detected. The three normally ignored operand-limit cases passed
+on both binaries. The observer saw 100 distinct existing inputs and
+the adapter made 102 calls. All 96 marked diagnostic sites appeared
+in the 1,493 changed replies. The anatomy fixture passed all three arms.
+The final archive check compared 63,265 tracked files to their Git
+blob IDs and found zero changes.

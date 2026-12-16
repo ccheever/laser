@@ -36,3 +36,49 @@ pub fn t262_log_value(tag: u32) -> bool:
 	if tag>7: return false
 	let v=PlanValue(payload:0,meta:as_u64(tag)<<56)
 	return plan_value_is_str(v)
+
+// Closed set of calls accepted by the Test262 realm. Unknown names
+// keep their original UTF-8 bytes, including whitespace and NULs.
+@export_abi
+pub fn t262_export(name: Slice[u8]) -> u32:
+	if t262_eq(a:name,b:b"run"): return 1
+	if t262_eq(a:name,b:b"printed"): return 2
+	return 0
+
+@export_abi
+pub fn t262_refusal(event: u32,name: Slice[u8],edit code: Slice[u8],edit message: Slice[u8]) -> u64:
+	var n: u32=0
+	var m: u32=0
+	if event==0:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.export")
+		m=t262_put(edit dst:message,pos:0,s:b"no export ")
+		m=t262_put(edit dst:message,pos:m,s:name)
+	if event==1:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.run")
+		m=t262_put(edit dst:message,pos:0,s:b"no program loaded")
+	if event==2:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.load")
+		m=t262_put(edit dst:message,pos:0,s:b"the realm runs the unit it was made with")
+	if event==3:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.deliver")
+		m=t262_put(edit dst:message,pos:0,s:b"no host operation is posted")
+	if event==4:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.buffer")
+		m=t262_put(edit dst:message,pos:0,s:b"the test realm shares no buffer")
+	if event==5:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.snapshot")
+		m=t262_put(edit dst:message,pos:0,s:b"the test realm takes no image")
+	if event==6:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.retired")
+		m=t262_put(edit dst:message,pos:0,s:b"the realm ended at a limit")
+	if event==7:
+		n=t262_put(edit dst:code,pos:0,s:b"ibex3.pending")
+		m=t262_put(edit dst:message,pos:0,s:b"the module's evaluation did not settle once its jobs drained")
+	if n==0 or n==0xffffffff or m==0xffffffff: return 0xffffffffffffffff
+	return (as_u64(n)<<32)|as_u64(m)
+
+// Arc allocation and destruction stay with the runtime. Equality depends
+// only on live allocation identities, never the saved serial number.
+@export_abi
+pub fn t262_handle_equal(a,b: u64) -> bool:
+	return a==b

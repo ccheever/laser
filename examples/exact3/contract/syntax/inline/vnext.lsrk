@@ -1,0 +1,63 @@
+// Child lists in source order. Consumers choose stack or queue order.
+fn cs_in_children(edit a: Slice[u64], node, dst: u32) -> unit:
+  let t=cs_norm_tag(a:, x: node)
+  if t==0 or t==11: cs_norm_extend(edit a:, x: dst, y: cs_norm_get(a:, x: node, i: 3))
+  if t==1 or t==9: cs_norm_extend(edit a:, x: dst, y: cs_norm_get(a:, x: node, i: 2))
+  if t==10: cs_norm_extend(edit a:, x: dst, y: cs_in_second(a:, x: node))
+  if t==3 or t==5:
+    var yes=cs_norm_get(a:, x: node, i: 2)
+    if t==5: yes=cs_in_second(a:, x: yes)
+    cs_norm_extend(edit a:, x: dst, y: yes)
+    cs_norm_extend(edit a:, x: dst, y: cs_norm_get(a:, x: node, i: 3))
+  if t==4: cs_norm_extend(edit a:, x: dst, y: cs_norm_get(a:, x: node, i: 5))
+  if t==6:
+    let arms=cs_norm_get(a:, x: node, i: 3)
+    for i in 0..<cs_norm_len(a:, x: arms): cs_norm_extend(edit a:, x: dst, y: cs_in_second(a:, x: cs_norm_get(a:, x: arms, i:)))
+  return
+
+fn cs_mounts(edit a: Slice[u64], nodes: u32) -> bool:
+  facets fuel
+  let todo=cs_norm_copy(edit a:, x: nodes)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let node=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: node)
+    if t==1 or t==2 or t==12: return true
+    cs_in_children(edit a:, node:, dst: todo)
+  return false
+
+fn cs_in_literal(a: Slice[u64], expr: u32) -> u32:
+  facets fuel
+  var e=expr
+  while cs_norm_tag(a:, x: e)==23: e=cs_in_first(a:, x: e)
+  return e
+
+fn cs_in_panel(a: Slice[u64], tabs: bool, attrs, kids: u32) -> bool:
+  if not tabs or cs_norm_len(a:, x: kids)==0: return false
+  var panel=false
+  for i in 0..<cs_norm_len(a:, x: attrs):
+    let item=cs_norm_get(a:, x: attrs, i:)
+    let key=cs_in_first(a:, x: item)
+    let val=cs_in_literal(a:, expr: cs_in_second(a:, x: item))
+    if cs_norm_word(a:, x: key, s: b"role") and cs_norm_tag(a:, x: val)==1 and cs_norm_word(a:, x: cs_in_first(a:, x: val), s: b"tabpanel"): panel=true
+    if cs_norm_word(a:, x: key, s: b"virtualized") and (cs_norm_tag(a:, x: val)!=3 or cs_in_first(a:, x: val)!=0): return false
+  return panel
+
+// Every branch of the gate retains its own span. Pattern bindings must
+// not escape into this expression evaluated by the enclosing owner.
+fn cs_in_arm_gate(edit a: Slice[u64], subject, outcome, arms, shown, span: u32) -> u32:
+  let tests=cs_norm_ls0(edit a:)
+  let wildcard=cs_norm_text(edit a:, s: b"_")
+  for i in 0..<cs_norm_len(a:, x: arms):
+    let arm=cs_norm_get(a:, x: arms, i:)
+    let at=cs_norm_get(a:, x: arm, i: 2)
+    var pattern=cs_in_first(a:, x: arm)
+    if cs_norm_tag(a:, x: pattern)==0:
+      pattern=cs_norm_copy(edit a:, x: pattern)
+      let vars=cs_norm_copy(edit a:, x: cs_norm_pattern(a:, x: pattern))
+      for j in 0..<cs_norm_len(a:, x: vars): cs_norm_set(edit a:, x: vars, i: j, v: wildcard)
+      cs_norm_set(edit a:, x: pattern, i: 2, v: vars)
+    var flag: u32=0
+    if i==shown: flag=1
+    let body=cs_norm_row2(edit a:, k: 58, t: 3, f0: flag, f1: at)
+    cs_norm_push(edit a:, x: tests, value: cs_norm_row3(edit a:, k: 81, t: 0, f0: pattern, f1: body, f2: at))
+  return cs_norm_row4(edit a:, k: 58, t: 18, f0: subject, f1: outcome, f2: tests, f3: span)

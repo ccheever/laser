@@ -17,6 +17,39 @@ def counts(stdout,filtered=False):
     report["failed_names"]=sorted(re.findall(r"^test (.+?) \.\.\. FAILED$",stdout,re.M))
     return report
 
+def complete_events(events):
+    inputs = Path("oracle/public.rs").read_text()
+    def values(name):
+        return re.search(r"for "+name+r" in \[(.*?)\]", inputs)[1].split(",")
+    expected = ["owner"] + ["wake"] * len(values("op")) + ["failed", "pending"] * len(values("ticket"))
+    return [row.split()[0] for row in events] == expected
+
+
+def compare_suites(evidence):
+    """Require complete, matching parent and child results on both sides."""
+    stock, linked = evidence["stock"], evidence["rung3"]
+    same = bool(stock) and stock.keys() == linked.keys()
+    for name, run in linked.items():
+        control = stock[name]
+        if name == "public":
+            run["matches"] = complete_events(run["events"]) and run["events"] == control["events"]
+            same &= run["matches"] and run["exit"] == control["exit"] == 0
+            continue
+        if name == "cli":
+            same &= run["exit"] == control["exit"] == 0
+            continue
+        a, b = control["failed_names"], run["failed_names"]
+        run.update(only_in_stock=sorted(set(a)-set(b)), only_with_k=sorted(set(b)-set(a)))
+        for result in (control, run):
+            same &= ("count_error" not in result and result.get("failed") == len(result["failed_names"])
+                     and result.get("passed", 0) + result.get("failed", 0) > 0
+                     and result["exit"] == (101 if result.get("failed") else 0))
+        for key in ("passed", "failed", "ignored", "failed_names", "nested"):
+            same &= control.get(key) == run.get(key)
+    evidence["matches_stock"] = same
+    return same
+
+
 def integrated(original,build,evidence):
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
     workspace=target/"carrier_oracle"
@@ -86,7 +119,7 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
         events=[row for row in (build/(phase+"_public.log")).read_text().splitlines()
                 if row.startswith(("owner ","wake ","failed ","pending "))]
         public.update(events=events)
-        success &= public["exit"]==0 and len(events)==19
+        success &= public["exit"]==0 and complete_events(events)
         if phase=="rung3":
             public["matches"]=events==evidence["stock"]["public"]["events"]
             success &= public["matches"]
@@ -95,14 +128,11 @@ exec /usr/bin/sandbox-exec -f "$CARRIER_PROFILE" "$@"
         for package in ("exact-session","exact-session-host-engine","exact-engine-js-carrier"):
             result=execute(phase,package,"test","--no-fail-fast","-p",package,"--","--test-threads=1")
             success &= result["exit"]==0 and result.get("passed",0)>0
-            if phase=="rung3":
-                original_cases=set(evidence["stock"][package]["failed_names"])
-                cases=set(result["failed_names"])
-                result.update(only_in_stock=sorted(original_cases-cases),only_with_k=sorted(cases-original_cases))
-        for group,args in [("caltrain",["--lib","--test","calls_cli","--","--ignored","caltrain_"]),
+        for group,args in [("caltrain",["--no-fail-fast","--lib","--test","calls_cli","--","--ignored","caltrain_"]),
                            ("hourly",["--test","calls_cli","--","--ignored","hourly_the_built_carrier_reaches_home"])]:
             result=execute(phase,group,"test","-p","exact-session",*args)
             success &= result["exit"]==0 and result.get("passed",0)>0
-    evidence["integrated"]=success
+    same=compare_suites(evidence)
+    evidence["integrated"]=success and same
     save()
-    return success
+    return same

@@ -2,22 +2,31 @@
 pub fn ce_issued_deadline(data: bool, selection: u32) -> bool:
 	return data or (selection&262145)!=0
 
+// Equal nonzero numbers have identical bits. On targets that order
+// signed zero, max clears the differing sign bit and min keeps it.
+fn ce_data_max(a, b: f64, ordered: bool) -> f64:
+	if a>b or b!=b: return a
+	if ordered and a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	return b
+
+fn ce_data_min(a, b: f64, ordered: bool) -> f64:
+	if a<b or b!=b: return a
+	if ordered and a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	return b
+
 // Negative one means no seek. Clock domain is nonnegative, inclusive.
 @export_abi
-pub fn ce_clock_due(at_ms, now, delta: f64, by, live: bool) -> f64:
+pub fn ce_clock_due(at_ms, now, delta: f64, by, live, ordered: bool) -> f64:
 	if not by and live: return -1.0
-	var end=now
+	var end=ce_data_max(a: at_ms,b: now,ordered:)
 	if by: end=now+delta
-	else:
-		if at_ms>now or now!=now: end=at_ms
 	if (f64_to_bits(end)&0x7fffffffffffffff)>=0x7ff0000000000000: return -1.0
 	if end<now or end>CE_STATE_MAX_CLOCK: return -1.0
 	return end
 
 @export_abi
-pub fn ce_data_seek(at_ms, end, sample: f64) -> f64:
-	var through=end
-	if sample>=end or end!=end: through=sample
+pub fn ce_data_seek(at_ms, end, sample: f64, ordered: bool) -> f64:
+	let through=ce_data_max(a: end,b: sample,ordered:)
 	if at_ms>through: return -1.0
 	return through
 
@@ -27,14 +36,13 @@ pub fn ce_data_accept_live(uncaptured, selected: bool, due: u32, at_ms, arrival:
 	return arrival>=at_ms and arrival<=CE_STATE_MAX_CLOCK
 
 @export_abi
-pub fn ce_live_due(arrival, sample, now: f64) -> f64:
+pub fn ce_live_due(arrival, sample, now: f64, ordered: bool) -> f64:
 	let sampled=ce_clamp_clock(sample:, floor: now)
-	if sampled<=arrival or arrival!=arrival: return sampled
-	return arrival
+	return ce_data_min(a: arrival,b: sampled,ordered:)
 
 @export_abi
-pub fn ce_clock_due_armed(end, sample: f64, live: bool) -> f64:
-	if live and (sample<=end or end!=end): return sample
+pub fn ce_clock_due_armed(end, sample: f64, live, ordered: bool) -> f64:
+	if live: return ce_data_min(a: end,b: sample,ordered:)
 	return end
 
 @export_abi
@@ -72,9 +80,23 @@ pub fn ce_data_due_finish(batch: Slice[u32], completed: bool) -> u32:
 	if not completed or batch[1]!=0: result=result|256
 	return result
 
+// Reject a truncated live recording before geometry sync. The API lends
+// both endpoints as bits so the middle of a long recording stays in place.
 @export_abi
-pub fn ce_data_replay_clock(live: bool, samples: u32, due, scheduled: bool, at_ms, cutoff, expected: f64) -> u32:
-	if live and samples<2: return EA_STALE_GENERATION
+pub fn ce_data_replay_times(edit times: Slice[u64], live: bool, samples, now, cutoff, first, last: u64) -> u32:
+	if times.len<3 or (live and samples<2): return EA_STALE_GENERATION
+	if live:
+		times[0]=cutoff
+		times[1]=first
+		times[2]=last
+	else:
+		times[0]=now
+		times[1]=now
+		times[2]=now
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ce_data_replay_clock(due, scheduled: bool, at_ms, cutoff, expected: f64) -> u32:
 	let present=due and at_ms<=cutoff
 	if present!=scheduled or (present and expected!=at_ms): return EA_STALE_GENERATION
 	return EA_ACCEPTED

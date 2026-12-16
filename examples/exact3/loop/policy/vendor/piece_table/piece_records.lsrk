@@ -1,0 +1,23 @@
+record PtState:
+	i: u32
+	used: u32
+	free: u32
+	err: u32
+	at: u32
+	width: u32
+	owner: u32
+
+record PtWriter:
+	pos: u32
+	full: bool
+	framed: bool
+
+record PtRevision:
+	old: u32
+	new: u32
+	reason: bool
+
+record PtLex:
+	depth: u32
+	mode: u32
+	hashes: u32

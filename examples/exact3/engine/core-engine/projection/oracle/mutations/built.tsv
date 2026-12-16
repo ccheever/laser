@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+built.lsrk	12	1	<	<=	refused	26	while lo<hi:
+built.lsrk	12	1	lo<hi	false	refused	16	while lo<hi:
+built.lsrk	14	1	rows.at(m).major<key	false	refused	18	if rows.at(m).major<key: lo=m+1
+built.lsrk	14	1	rows.at(m).major<key	true	refused	9	if rows.at(m).major<key: lo=m+1
+built.lsrk	26	1	changes[m*5]<node	false	refused	11	if changes[m*5]<node: lo=m+1
+built.lsrk	28	1	<	<=	refused	12	return lo<changes.len/5 and changes[lo*5]==node
+built.lsrk	28	1	and	or	refused	9	return lo<changes.len/5 and changes[lo*5]==node
+built.lsrk	36	1	!=	==	refused	26	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+built.lsrk	36	1	or	and	refused	26	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+built.lsrk	36	1	!=	==	refused	14	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+built.lsrk	36	1	!=	==	refused	12	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+built.lsrk	36	1	or	and	refused	12	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+built.lsrk	36	1	held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0	true	refused	9	if held.len%4!=0 or fresh.len%3!=0 or rows.len%5!=0: return 18446744073709551615
+built.lsrk	37	1	changed>rows.len/5 or visits.len>bindings.len/2	true	refused	16	if changed>rows.len/5 or visits.len>bindings.len/2: return 18446744073709551615
+built.lsrk	37	1	>	>=	refused	13	if changed>rows.len/5 or visits.len>bindings.len/2: return 18446744073709551615
+built.lsrk	37	1	changed>rows.len/5 or visits.len>bindings.len/2	false	refused	14	if changed>rows.len/5 or visits.len>bindings.len/2: return 18446744073709551615
+built.lsrk	50	1	>=	>	refused	9	if fresh[i*3+1]>=runs.count: return 18446744073709551615
+built.lsrk	50	1	fresh[i*3+1]>=runs.count	false	refused	11	if fresh[i*3+1]>=runs.count: return 18446744073709551615
+built.lsrk	51	1	not created.push(CeProjectionRank(major:as_u64(fresh[i*3]),minor:0,ordinal:i))	false	refused	13	if not created.push(CeProjectionRank(major:as_u64(fresh[i*3]),minor:0,ordinal:i)): return 18446744073709551615
+built.lsrk	53	1	<	<=	refused	3	for i in 0..<rows.len/5:
+built.lsrk	56	1	>=	>	refused	9	if i>=edits.count and ce_projection_overridden(changes:rows.take(5*edits.count),node:rows[j]): continue
+built.lsrk	56	1	i>=edits.count and ce_projection_overridden(changes:rows.take(5*edits.count),node:rows[j])	false	refused	11	if i>=edits.count and ce_projection_overridden(changes:rows.take(5*edits.count),node:rows[j]): continue
+built.lsrk	59	1	<	<=	refused	9	if i<edits.count: group=1
+built.lsrk	59	1	i<edits.count	true	refused	8	if i<edits.count: group=1
+built.lsrk	60	1	not	(removed)	refused	20	if not choices.push(CeProjectionRank(major:rows[j+1],minor:group,ordinal:i)): return 18446744073709551615
+built.lsrk	60	1	not choices.push(CeProjectionRank(major:rows[j+1],minor:group,ordinal:i))	true	refused	12	if not choices.push(CeProjectionRank(major:rows[j+1],minor:group,ordinal:i)): return 18446744073709551615
+built.lsrk	60	1	not choices.push(CeProjectionRank(major:rows[j+1],minor:group,ordinal:i))	false	refused	12	if not choices.push(CeProjectionRank(major:rows[j+1],minor:group,ordinal:i)): return 18446744073709551615
+built.lsrk	65	1	(key>>63)!=0	true	refused	9	if (key>>63)!=0: key=9223372036854775808
+built.lsrk	70	1	<	<=	refused	15	while cursor<choices.len:
+built.lsrk	72	1	found.major!=key	true	refused	11	if found.major!=key: break
+built.lsrk	72	1	!=	==	refused	15	if found.major!=key: break
+built.lsrk	77	1	<	<=	refused	27	if f<created.len and created.at(f).major==node:
+built.lsrk	77	1	==	!=	refused	14	if f<created.len and created.at(f).major==node:
+built.lsrk	77	1	f<created.len and created.at(f).major==node	true	refused	13	if f<created.len and created.at(f).major==node:
+built.lsrk	77	1	f<created.len and created.at(f).major==node	false	refused	13	if f<created.len and created.at(f).major==node:
+built.lsrk	84	1	>	>=	refused	9	if rows[j+4]>4294967295: return 18446744073709551615
+built.lsrk	90	1	r>=runs.count	false	refused	12	if r>=runs.count: return 18446744073709551615
+built.lsrk	90	1	>=	>	refused	12	if r>=runs.count: return 18446744073709551615
+built.lsrk	90	1	r>=runs.count	true	refused	17	if r>=runs.count: return 18446744073709551615
+built.lsrk	94	1	ce_projection_before(a:place,b:best)	true	refused	16	if ce_projection_before(a:place,b:best):

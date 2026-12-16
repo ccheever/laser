@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+packet.lsrk	31	1	tag>2	true	refused	29	if tag>2: return 7
+packet.lsrk	41	1	data.len-pos<4	true	refused	17	if data.len-pos<4: return 7
+packet.lsrk	45	1	mode==2	false	refused	14	if mode==2:
+packet.lsrk	55	1	checked.status!=0	true	refused	15	if checked.status!=0:
+packet.lsrk	62	1	>	>=	refused	17	if value>data.len-pos: return 7
+packet.lsrk	64	1	charge.status!=0	true	refused	21	if charge.status!=0: return charge.status

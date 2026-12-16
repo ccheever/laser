@@ -1,0 +1,3 @@
+// The idle test advances a bare registered game without a replay recorder.
+pub fn gr_need_step(handle: u32) -> u32:
+	return gc_sim_step(handle)

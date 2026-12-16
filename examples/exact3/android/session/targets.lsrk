@@ -1,5 +1,13 @@
-// Six words per target. Keep labels in their source buffer until the sorted
-// rows have been transferred. Order signed zeros as f32::total_cmp does.
+// The ABI and the merge share this row. Label bytes stay in the input.
+pub record AndroidTarget:
+	x:u32
+	y:u32
+	series:u32
+	point:u32
+	start:u32
+	length:u32
+
+// Order signed zeros as f32::total_cmp does.
 fn and_key(bits:u32) -> u32:
 	if (bits&0x80000000)!=0: return ~bits
 	return bits|0x80000000
@@ -29,7 +37,8 @@ fn and_line(s:Slice[u8], start,end:u32, edit row:Slice[u32]) -> bool:
 	return false
 
 // Stable bottom-up merge, left wins ties. Copy only complete rows.
-fn and_merge(src:Slice[u32],edit dst:Slice[u32],n,width:u32) -> unit:
+fn and_merge(edit src:Slice[AndroidTarget],edit dst:Arena[AndroidTarget],n,width:u32) -> unit:
+	requires n<=src.len and n<=dst.len and width<=n
 	facets no_gc, fuel
 	var first:u32=0
 	var mid:u32=0
@@ -47,20 +56,32 @@ fn and_merge(src:Slice[u32],edit dst:Slice[u32],n,width:u32) -> unit:
 			b=mid
 		var left=b==last
 		if not left and a<mid:
-			let x=and_key(src[a*6])
-			let y=and_key(src[b*6])
-			left=x<y or (x==y and src[a*6+3]<=src[b*6+3])
+			let x=and_key(src[a].x)
+			let y=and_key(src[b].x)
+			left=x<y or (x==y and src[a].point<=src[b].point)
 		var idx=b
 		if left:
 			idx=a
 			a+=1
 		else: b+=1
-		for k in 0..<6:
-			dst[j*6+k]=src[idx*6+k]
+		dst[j]=src[idx]
 	return
 
+// A valid line is at least eight bytes, even with an empty label.
+// Count candidate lines before requesting host projection space.
 @export_abi
-pub fn and_targets(s:Slice[u8],edit rows:Slice[u32],edit scratch:Slice[u32]) -> u32:
+pub fn and_target_slots(s:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start:u32=0
+	var count:u32=0
+	for i in 0..<s.len:
+		if s[i]==10:
+			if i-start>=8: count+=1
+			start=i+1
+	if s.len-start>=8: count+=1
+	return count
+
+fn and_collect(s:Slice[u8],edit rows:Slice[AndroidTarget],edit scratch:Arena[AndroidTarget]) -> u32:
 	facets no_gc, fuel
 	if base_validate(s)!=as_u64(s.len): return 4294967294
 	var n:u32=0
@@ -73,18 +94,27 @@ pub fn and_targets(s:Slice[u8],edit rows:Slice[u32],edit scratch:Slice[u32]) -> 
 			end=i
 			if end>start and s[end-1]==13: end=end-1
 		if and_line(s:,start:,end:,edit row:row.as_mut_slice()):
-			if n>=rows.len/6 or n>=scratch.len/6: return 4294967295
-			for j in 0..<6: rows[n*6+j]=row[j]
+			if n>=rows.len: return 4294967295
+			let item=AndroidTarget(x:row[0],y:row[1],series:row[2],point:row[3],start:row[4],length:row[5])
+			if not scratch.push(item): return 4294967295
+			rows[n]=item
 			n+=1
 		start=i+1
+	// Each accepted line consumes at least eight bytes. Doubling the last
+	// width and computing the two run ends stay inside u32 even at capacity.
 	var width:u32=1
-	for j in 0..<16:
+	for pass in 0..<32:
 		if width>=n: break
-		let _=and_merge(src:rows,edit dst:scratch,n:,width:)
-		width=width*2
-		let _=and_merge(src:scratch,edit dst:rows,n:,width:)
+		let _=and_merge(edit src:rows,edit dst:scratch,n:,width:)
+		for i in 0..<n: rows[i]=scratch.at(i)
 		width=width*2
 	return n
+
+@export_abi
+pub fn and_targets(s:Slice[u8],edit rows:Slice[AndroidTarget]) -> u32:
+	facets no_gc, fuel
+	var scratch:Arena[AndroidTarget]=arena_new(0)
+	return and_collect(s:,edit rows:,edit scratch:)
 
 @export_abi
 pub fn and_paint(tag,light,night:u32,dark:bool) -> u64:

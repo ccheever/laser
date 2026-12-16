@@ -1,0 +1,129 @@
+// Operation 1 borrows an invocation root. The current tree and deadline
+// stay with its Work owner. Rows link in byte order, independently of
+// the order Git returned. Zero terminates the list.
+fn lo_inventory_follow(b: Slice[u8], pos: u64) -> u64:
+	return as_u64(b.read_u32_le(as_u32(pos)))
+
+fn lo_inventory_index(edit b: Slice[u8], edit s: Slice[u64], node, name, size: u64) -> u32:
+	facets no_gc, fuel
+	var prev: u64=0
+	var next=s[20]
+	// ls-tree usually arrives in order. Start at the tail if possible.
+	if s[21]!=0:
+		let tail=s[21]
+		let x=as_u32(lo_inventory_follow(b:,pos:tail+4))
+		let n=as_u32(lo_inventory_follow(b:,pos:tail+8))
+		if base_compare(a:b.tail(x).take(n),b:b.tail(as_u32(name)).take(as_u32(size)))<0:
+			prev=tail
+			next=0
+	while next!=0:
+		let x=as_u32(lo_inventory_follow(b:,pos:next+4))
+		let n=as_u32(lo_inventory_follow(b:,pos:next+8))
+		let cmp=base_compare(a:b.tail(x).take(n),b:b.tail(as_u32(name)).take(as_u32(size)))
+		if cmp==0:
+			next=lo_inventory_follow(b:,pos:next)
+			break
+		if cmp>0: break
+		prev=next
+		next=lo_inventory_follow(b:,pos:next)
+	let _=lo_inventory_word(edit b:,pos:node,x:next)
+	if prev==0: s[20]=node
+	else:
+		let _=lo_inventory_word(edit b:,pos:prev,x:node)
+	if next==0: s[21]=node
+	return 0
+
+fn lo_inventory_check_links(edit s: Slice[u64], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row=s[20]
+	while row!=0:
+		if lo_inventory_follow(b:,pos:row+24)!=0:
+			let start=lo_inventory_follow(b:,pos:row+36)
+			let size=lo_inventory_follow(b:,pos:row+40)
+			var other=s[20]
+			while other!=0:
+				let name=lo_inventory_follow(b:,pos:other+4)
+				let len=lo_inventory_follow(b:,pos:other+8)
+				if lo_inventory_tracked(path:b.tail(as_u32(name)).take(as_u32(len)),relative:b.tail(as_u32(start)).take(as_u32(size))): break
+				other=lo_inventory_follow(b:,pos:other)
+			if other==0: return lo_inventory_finish(edit s:,code:14,start:lo_inventory_follow(b:,pos:row+4),size:lo_inventory_follow(b:,pos:row+8))
+		row=lo_inventory_follow(b:,pos:row)
+	return lo_inventory_finish(edit s:,code:0,start:s[20],size:s[19]-s[20])
+
+fn lo_inventory_scan(edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var fields: FixedArray[u32,5]=fixed_new()
+	let stop=as_u32(s[17])
+	while s[16]<s[17]:
+		let at=as_u32(s[16])
+		if b[at]==0:
+			s[16]+=1
+			continue
+		var end=at
+		while end<stop and b[end]!=0:
+			end+=1
+		let code=lo_inventory_tree_entry(entry:b.tail(at).take(end-at),edit result:fields.as_mut_slice())
+		if code==1 or code==3: return lo_inventory_finish(edit s:,code:10,start:0,size:0)
+		let tab=fields[0]
+		let name=as_u64(at+tab+1)
+		let size=as_u64(end)-name
+		if code!=0: return lo_inventory_finish(edit s:,code:11,start:name,size:)
+		let row=s[19]
+		s[6]=row+108+as_u64(end-at)+16
+		if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:13,start:0,size:0)
+		let _=lo_inventory_word(edit b:,pos:row+4,x:name)
+		let _=lo_inventory_word(edit b:,pos:row+8,x:size)
+		let _=lo_inventory_word(edit b:,pos:row+12,x:as_u64(at+fields[1]))
+		let _=lo_inventory_word(edit b:,pos:row+16,x:as_u64(fields[2]))
+		let _=lo_inventory_word(edit b:,pos:row+20,x:as_u64(fields[3]))
+		let _=lo_inventory_word(edit b:,pos:row+24,x:as_u64(fields[4]))
+		let _=lo_inventory_index(edit b:,edit s:,node:row,name:,size:)
+		let start=row+108
+		let _=lo_inventory_word(edit b:,pos:start,x:size)
+		let _=lo_inventory_word(edit b:,pos:start+4,x:0)
+		let mid=lo_inventory_copy(edit b:,pos:start+8,start:name,size:)
+		let _=lo_inventory_word(edit b:,pos:mid,x:as_u64(tab))
+		let _=lo_inventory_word(edit b:,pos:mid+4,x:0)
+		let last=lo_inventory_copy(edit b:,pos:mid+8,start:as_u64(at),size:as_u64(tab))
+		var hash: FixedArray[u8,64]=fixed_new()
+		let _=lo_inventory_hex(s:b.tail(as_u32(start)).take(as_u32(last-start)),edit dst:hash.as_mut_slice())
+		s[19]=lo_inventory_put(edit dst:b,pos:row+44,s:hash.as_slice())
+		s[16]=as_u64(end)
+		if fields[4]!=0:
+			s[22]=row
+			s[23]=name
+			s[24]=size
+			return lo_inventory_request(edit s:,op:19,stage:11,start:name,size:)
+	return lo_inventory_check_links(edit s:,b:)
+
+fn lo_inventory_walk(root: Slice[u8], edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let at=s[9]
+	let len=r[5]
+	if r[2]!=0:
+		var code: u64=1
+		if s[4]==12: code=15
+		return lo_inventory_finish(edit s:,code:,start:at,size:len)
+	if s[4]==13:
+		if s[6]>as_u64(b.len): return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+		return lo_inventory_scan(edit s:,edit b:)
+	s[19]=at+len
+	if s[4]==10:
+		s[16]=at
+		s[17]=at+len
+		return lo_inventory_scan(edit s:,edit b:)
+	let row=s[22]
+	if s[4]==11:
+		let _=lo_inventory_word(edit b:,pos:row+28,x:at)
+		let _=lo_inventory_word(edit b:,pos:row+32,x:len)
+		return lo_inventory_request(edit s:,op:32,stage:12,start:s[23],size:s[24])
+	var cut=as_u64(root.len)
+	if cut>len or not b.eq_at(as_u32(at),root): return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
+	if cut<len and cut>0 and root[root.len-1]!=47:
+		if b[as_u32(at+cut)]!=47: return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
+		cut+=1
+	if base_validate(b.tail(as_u32(at+cut)).take(as_u32(len-cut)))!=len-cut: return lo_inventory_finish(edit s:,code:13,start:s[23],size:s[24])
+	let _=lo_inventory_word(edit b:,pos:row+36,x:at+cut)
+	let _=lo_inventory_word(edit b:,pos:row+40,x:len-cut)
+	return lo_inventory_scan(edit s:,edit b:)

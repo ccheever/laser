@@ -1,0 +1,97 @@
+{
+  "workload": "One million seeded hot row stamps on a private 512-row page",
+  "order": "K first on even rounds, two warmups, Rust repeat last",
+  "columns": [
+    "rust_ns",
+    "k_ns",
+    "control_ns",
+    "checksum"
+  ],
+  "samples": [
+    [
+      1142459,
+      24322792,
+      1143417,
+      15641615278389840501
+    ],
+    [
+      1175708,
+      1693584,
+      42284667,
+      15641615278389840501
+    ],
+    [
+      1669250,
+      19364416,
+      1657292,
+      15641615278389840501
+    ],
+    [
+      1653375,
+      14506792,
+      1310208,
+      15641615278389840501
+    ],
+    [
+      1666666,
+      21557167,
+      1655250,
+      15641615278389840501
+    ],
+    [
+      1653916,
+      2308125,
+      1654167,
+      15641615278389840501
+    ],
+    [
+      1950333,
+      23762875,
+      1658458,
+      15641615278389840501
+    ],
+    [
+      1655125,
+      2200000,
+      1652250,
+      15641615278389840501
+    ],
+    [
+      1162000,
+      10371208,
+      1158541,
+      15641615278389840501
+    ],
+    [
+      1162833,
+      1731250,
+      1160375,
+      15641615278389840501
+    ],
+    [
+      10334000,
+      17977167,
+      13300042,
+      15641615278389840501
+    ]
+  ],
+  "paired_percent": 777.4,
+  "control_percent": -0.21,
+  "peak_rss_bytes": {
+    "rust": 2015232,
+    "k": 2015232
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "$LASER build $WORK/hot.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libhot.a --json",
+    "rustc --edition=2021 -O -Coverflow-checks=yes -Ccodegen-units=1 ./oracle/bench.rs -L $WORK -lstatic=hot -o $WORK/sample",
+    "$WORK/sample",
+    "/usr/bin/time -l $WORK/sample rust",
+    "/usr/bin/time -l $WORK/sample k",
+    "rustc --version"
+  ],
+  "k_sha256": "dbc566842e0f0c9ebfa9f1fe489389336d80a8fdb39349521be0f99246761cd9"
+}

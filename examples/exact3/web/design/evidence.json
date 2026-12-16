@@ -1,16 +1,122 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
+    "binding_git": "3214567e49a7",
     "command": "laser verify design.lsrk --lean",
-    "approved": 414,
-    "residual": 306,
+    "approved": 504,
+    "residual": 366,
     "release": "laser build design.lsrk --release --lean --emit-abi abi --static-lib libdesign.a",
     "owner": "laser build log.lsrk --owner WebDesignLog --release --lean --emit-abi logabi --static-lib libdesign_storage.a",
     "import_owner": "laser build imports.lsrk --owner WebDesignImports --release --lean --emit-abi mapabi --static-lib libdesign_imports.a",
     "style_owner": "laser build styles.lsrk --owner WebDesignStyles --release --lean --emit-abi styleabi --static-lib libdesign_styles.a"
+  },
+  "capacity": {
+    "ok": true,
+    "passed": 2,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 9602.774,
+    "test_report_version": 2,
+    "entry_errors": 0
+  },
+  "json_values": {
+    "serde_json": "1.0.157",
+    "comparisons": {
+      "documents": 1000519,
+      "tables": 1000000
+    }
+  },
+  "substitutions": {
+    "entries": 38,
+    "refused": 38,
+    "substitutions": [
+      "imports.count",
+      "imports.find",
+      "imports.put",
+      "imports.row",
+      "storage.agrees",
+      "storage.compare",
+      "storage.copy_row",
+      "storage.count",
+      "storage.mark",
+      "storage.store",
+      "storage.work",
+      "styles.add",
+      "styles.assess",
+      "styles.document",
+      "styles.dump",
+      "styles.fork",
+      "styles.size",
+      "web_design_agrees",
+      "web_design_check_imports",
+      "web_design_error",
+      "web_design_event",
+      "web_design_graph_import",
+      "web_design_lookup",
+      "web_design_overlays",
+      "web_design_pair_color",
+      "web_design_payload",
+      "web_design_prepare_source",
+      "web_design_prepare_token_edit",
+      "web_design_range_mode",
+      "web_design_retained",
+      "web_design_scripts",
+      "web_design_selection",
+      "web_design_sheet_change",
+      "web_design_shift",
+      "web_design_source_at",
+      "web_design_table",
+      "web_design_transition",
+      "web_design_verdict"
+    ]
+  },
+  "audit_faults": {
+    "M3": [
+      "test_web_design_line_zero",
+      "test_web_design_position_limits",
+      "test_web_design_exact_end"
+    ],
+    "M11": [
+      "test_web_design_utf8_boundary"
+    ],
+    "M8": [
+      "test_web_design_lookup_last_part"
+    ],
+    "M10b": [
+      "test_web_design_negative_unitless"
+    ]
+  },
+  "positions": {
+    "-C overflow-checks=no -C debug-assertions=no": {
+      "answers": 26625,
+      "refusals": 973447,
+      "panics": 0
+    },
+    "-C overflow-checks=no -C debug-assertions=yes": {
+      "answers": 26625,
+      "refusals": 973447,
+      "panics": 0
+    },
+    "-C overflow-checks=yes -C debug-assertions=no": {
+      "answers": 22456,
+      "refusals": 967751,
+      "panics": 9865
+    },
+    "-C overflow-checks=yes -C debug-assertions=yes": {
+      "answers": 22456,
+      "refusals": 967751,
+      "panics": 9865
+    }
   },
   "imports": {
     "command": "./probe sweep",
@@ -46,7 +152,7 @@
   "replay": {
     "command": "laser test tests.lsrk --json",
     "ok": true,
-    "passed": 252,
+    "passed": 278,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -56,12 +162,19 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 14466.931
+    "elapsed_ms": 9788.658,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entry": {
+      "path": "tests.lsrk",
+      "status": "complete",
+      "tests": 278
+    }
   },
   "wasm": {
     "command": "laser build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
-    "passed": 252,
-    "bytes": 322071
+    "passed": 278,
+    "bytes": 405479
   },
   "vectors": {
     "shape": 159,
@@ -77,81 +190,116 @@
     "passed": 1000000
   },
   "mutations": {
-    "command": "kmutate FILE --root . --max 10 --run './check.sh replay' --out FILE.tsv",
+    "command": "kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
     "files": {
       "errors.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/errors.tsv"
       },
       "imports.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/imports.tsv"
       },
       "lookup.lsrk": {
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "equivalent": 0,
+        "fast": false,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "output": "oracle/mutations/lookup.tsv"
       },
+      "payload.lsrk": {
+        "equivalent": 1,
+        "fast": true,
+        "tried": 40,
+        "refused": 39,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "output": "oracle/mutations/payload.tsv"
+      },
       "policy.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/policy.tsv"
       },
       "range.lsrk": {
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "equivalent": 0,
+        "fast": false,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "output": "oracle/mutations/range.tsv"
       },
       "retained.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/retained.tsv"
       },
       "scripts.lsrk": {
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "equivalent": 0,
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "output": "oracle/mutations/scripts.tsv"
       },
       "session.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/session.tsv"
       },
       "sources.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/sources.tsv"
       },
       "storage.lsrk": {
-        "tried": 10,
-        "refused": 10,
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "equivalent": 0,
+        "fast": true,
+        "tried": 40,
+        "refused": 40,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "output": "oracle/mutations/storage.tsv"
       },
       "styles.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/styles.tsv"
       },
       "verdict.lsrk": {
+        "equivalent": 0,
+        "fast": false,
         "tried": 10,
         "refused": 10,
         "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "output": "oracle/mutations/verdict.tsv"
       }
-    }
+    },
+    "equivalence": "mutation-survivors.tsv",
+    "storage_guard": "python3 -B oracle/capacity.py",
+    "driver": "oracle/mutate.py"
   },
   "integration": {
     "reference": {
@@ -260,7 +408,9 @@
       ],
       "output": "oracle/failures/linked-web.txt",
       "only_linked": [],
-      "only_stock": [],
+      "only_stock": [
+        "every_mechanism_and_pair_publishes"
+      ],
       "matching_diagnostics": 45,
       "changed_diagnostics": [
         "seeded_text_geometry"
@@ -399,13 +549,13 @@
       ],
       "output": "oracle/failures/bypass.txt"
     },
-    "control-web": {
-      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test browser_fixture --test cold-entries --test delivery --test delivery-cold-scroll --test dimensions --test draft --test duo_lab_publication --test events --test feed --test form --test list_decl --test llp1184_regressions --test mode_pins --test omitted --test paint_edits --test products --test refusals --test root-static --test route_requests --test scope_publications --test token_edits --test turn-correctness --test viewport -- --exact a_literal_popover_fits_its_byte_ceiling accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation changing_modes_refuse_incompatible_binding_shapes_by_name cold_and_prunes_only_route_invariant_guards cold_entries_match_full_publications_in_chromium cold_entry_browser_subset cold_scroll_publications control_publication_matches_main_bytes counter_closure_ratchet covered_members_fixture_publishes draft_is_emitted_before_publication events_unchanged_pages_keep_all_main_artifacts feed_closure_and_handwritten_bytes inherited_rows_awaiting_live_pin_projection_are_named long_list_fixture_writes_both_declarations_and_zero_extra_script_logic mode_delivery_is_selected_by_computed_pins_across_region_arms opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite plain_lengths_match_the_complete_prior_publications products_documents_are_snapshots_without_script publish_route_requests r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors refused_reply_and_failure_settle_their_work refused_turns_hostless_product regressions::unwritten_child_lengths_keep_their_publications release_publications_keep_every_byte release_recorder_changes_only_selected_rows release_refuses_navigation_with_a_windowed_row_without_a_site repairs::total_pin_publications resident_publications_select_optional_paint_helpers scalar_cold_counter_selects_its_fixed_helper seeded_active_browser_steps seeded_carrier_without_the_startup_script_refuses_the_routed_case seeded_client_hangup_keeps_the_next_request_alive seeded_feed_hostless_forced_refresh seeded_idle_client_does_not_block_server_shutdown seeded_products_zero_ceiling seeded_short_resource_recovery_leaves_the_reply_pending seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check seeded_text_geometry snapshot_constant_data_preserves_delivery standalone_form_and_static_items_keep_their_script_bounds static_long_list_emits_declarations_and_zero_script static_mode_pins_fold_to_the_engines_css_without_release_script viewport_bytes_and_seeded_growth window::window_mode_script_bytes words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
+    "stock-web": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "exit": 101,
-      "passed": 0,
-      "failed": 46,
-      "ignored": 0,
-      "binaries": 24,
+      "passed": 1037,
+      "failed": 47,
+      "ignored": 250,
+      "binaries": 88,
       "failures": [
         "a_literal_popover_fits_its_byte_ceiling",
         "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
@@ -419,6 +569,7 @@
         "covered_members_fixture_publishes",
         "draft_is_emitted_before_publication",
         "events_unchanged_pages_keep_all_main_artifacts",
+        "every_mechanism_and_pair_publishes",
         "feed_closure_and_handwritten_bytes",
         "inherited_rows_awaiting_live_pin_projection_are_named",
         "long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
@@ -454,21 +605,148 @@
         "window::window_mode_script_bytes",
         "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes"
       ],
-      "output": "oracle/failures/control-web.txt"
+      "output": "oracle/failures/stock-web.txt"
+    },
+    "probe-stock": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": []
+    },
+    "probe-broad": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": []
+    },
+    "probe-scoped": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": []
+    },
+    "probe-owners": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib tokens::audit_",
+      "exit": 0,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "binaries": 1,
+      "failures": []
     },
     "public_calls": {
       "rows": 169,
       "vectors": "oracle/calls.tsv",
       "exact": true
     },
+    "mismatched_fields": {
+      "linked-web": [
+        "passed",
+        "failed",
+        "failures"
+      ]
+    },
+    "linked_sites": {
+      "broad": {
+        "bridge.rs:154:web_design_agrees": 22,
+        "bridge.rs:179:web_design_transition": 32,
+        "bridge.rs:199:web_design_sheet_change": 26,
+        "bridge.rs:40:web_design_range_mode": 4,
+        "bridge.rs:6:web_design_retained": 69,
+        "bridge.rs:88:web_design_scripts": 27,
+        "payload.rs:12:web_design_payload": 29,
+        "payload.rs:41:web_design_event": 29,
+        "table.rs:61:web_design_table": 29,
+        "tokens.rs:29:web_design_pair_color": 1,
+        "tokens.rs:31:web_design_prepare_token_edit": 1,
+        "tokens.rs:431:web_design_prepare_source": 19,
+        "tokens.rs:565:web_design_shift": 7,
+        "tokens.rs:752:web_design_prepare_token_edit": 12
+      },
+      "scoped": {
+        "bridge.rs:127:web_design_lookup": 15,
+        "bridge.rs:152:web_design_agrees": 15,
+        "bridge.rs:177:web_design_transition": 17,
+        "bridge.rs:197:web_design_sheet_change": 14,
+        "bridge.rs:40:web_design_range_mode": 4,
+        "bridge.rs:6:web_design_retained": 2,
+        "bridge.rs:88:web_design_scripts": 15,
+        "overlay.rs:29:web_design_overlays": 21,
+        "payload.rs:12:web_design_payload": 13,
+        "payload.rs:41:web_design_event": 13,
+        "table.rs:61:web_design_table": 13,
+        "tokens.rs:115:web_design_graph_import": 20,
+        "tokens.rs:29:web_design_pair_color": 1,
+        "tokens.rs:31:web_design_prepare_token_edit": 1,
+        "tokens.rs:334:web_design_source_at": 1,
+        "tokens.rs:345:web_design_check_imports": 2,
+        "tokens.rs:398:web_design_check_imports": 3,
+        "tokens.rs:436:web_design_prepare_source": 10,
+        "tokens.rs:558:web_design_shift": 2,
+        "tokens.rs:623:web_design_selection": 9,
+        "tokens.rs:627:web_design_selection": 9,
+        "tokens.rs:635:web_design_selection": 9,
+        "tokens.rs:747:web_design_prepare_token_edit": 7,
+        "verdict.rs:14:web_design_verdict": 15
+      },
+      "owners": {
+        "bridge.rs:40:web_design_range_mode": 4,
+        "bridge.rs:6:web_design_retained": 2,
+        "bridge.rs:81:web_design_transition": 17,
+        "design_styles.rs:15:styles.add": 19,
+        "design_styles.rs:20:styles.size": 15,
+        "design_styles.rs:23:styles.dump": 15,
+        "design_styles.rs:32:styles.assess": 14,
+        "design_styles.rs:44:styles.fork": 1,
+        "design_styles.rs:57:styles.document": 3,
+        "design_styles.rs:60:styles.document": 3,
+        "errors.rs:3:web_design_error": 9,
+        "imports.rs:30:imports.put": 3,
+        "imports.rs:45:imports.row": 2,
+        "imports.rs:57:imports.find": 3,
+        "imports.rs:72:imports.count": 21,
+        "payload.rs:12:web_design_payload": 13,
+        "payload.rs:41:web_design_event": 13,
+        "storage.rs:101:storage.mark": 15,
+        "storage.rs:122:storage.agrees": 15,
+        "storage.rs:134:storage.work": 2,
+        "storage.rs:18:storage.count": 15,
+        "storage.rs:24:storage.copy_row": 3,
+        "storage.rs:27:storage.copy_row": 3,
+        "storage.rs:34:storage.compare": 15,
+        "storage.rs:42:storage.work": 1,
+        "storage.rs:49:storage.mark": 1,
+        "storage.rs:51:storage.store": 1,
+        "storage.rs:98:storage.store": 18,
+        "table.rs:61:web_design_table": 13,
+        "tokens.rs:104:web_design_graph_import": 20,
+        "tokens.rs:330:web_design_check_imports": 2,
+        "tokens.rs:376:web_design_check_imports": 3,
+        "tokens.rs:412:web_design_prepare_source": 10,
+        "tokens.rs:534:web_design_shift": 2,
+        "tokens.rs:611:web_design_selection": 9,
+        "tokens.rs:613:web_design_selection": 9,
+        "tokens.rs:621:web_design_selection": 9,
+        "tokens.rs:733:web_design_prepare_token_edit": 7
+      }
+    },
     "build": "python3 -B oracle/join_edits.py",
     "web": {
-      "approved": 2368,
-      "residual": 1426
+      "approved": 2700,
+      "residual": 1638
     },
     "web_forma": {
-      "approved": 3513,
-      "residual": 2722
+      "approved": 3845,
+      "residual": 2934
     }
   },
   "group_build": {
@@ -482,25 +760,27 @@
     "exports": {
       "embed": 10,
       "edits": 46,
-      "publication": 39,
-      "design": 26
+      "publication": 44,
+      "design": 29
     },
     "embed": {
       "calls": 189,
-      "bytes": 758838
+      "bytes": 1055971
     },
     "native64": {
-      "approved": 6579,
-      "residual": 3804
+      "approved": 7975,
+      "residual": 4481
     },
     "wasm32": {
-      "approved": 6579,
-      "residual": 3804
+      "approved": 7975,
+      "residual": 4481
     },
     "sha256": {
+      "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "68bce5f29c068427f3c1b1953278df7d6ec9d89451bcdb0b116745f97b463e03"
+      "webjoined.lsrk": "420d29e0d667e78160756f0e077a3a5d7533e217251275ef3822741d93c54a18"
     }
   }
 }

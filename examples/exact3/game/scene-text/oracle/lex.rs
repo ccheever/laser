@@ -47,6 +47,7 @@ fn compare(s: &str, mode: u8, record: bool) {
         2 => Some(Seed::WordsUnbounded),
         _ => None,
     });
+    crate::lex_limits::adapted::compare_pages(s, seed, 1 + s.len() % 13);
     let rust = encode(s, seed);
     let mut got = vec![0; rust.len()];
     let n = k::st_lex(s.as_bytes(), mode == 1, mode == 2, &mut got).unwrap();

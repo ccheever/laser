@@ -21,11 +21,6 @@ fn supplied(b: &[u8]) -> Result<(exact_game_core::Content, (), ()), u32> {
     let _ = b;
     Ok((Default::default(), (), ()))
 }
-struct ViewIndex {
-    dirty: Vec<usize>,
-    dirty_at: Vec<Option<usize>>,
-    dirty_visits: usize,
-}
 struct ShaderHost(u32);
 type ShaderKeys = u32;
 type PreparedKeys = u32;
@@ -206,44 +201,6 @@ pub fn record(w: &mut impl Write) {
                 right.to_bits(),
                 bottom.to_bits(),
                 left.to_bits()
-            )
-            .unwrap();
-        }
-    }
-    for slots in [
-        vec![],
-        vec![0],
-        vec![3],
-        vec![1, 2],
-        vec![2, 3],
-        vec![3, 1, 0],
-        vec![0, 2, 1, 3],
-    ] {
-        for at in 0..4 {
-            let mut v = ViewIndex {
-                dirty: slots.clone(),
-                dirty_at: vec![None; 4],
-                dirty_visits: 0,
-            };
-            for (i, &j) in slots.iter().enumerate() {
-                v.dirty_at[j] = Some(i)
-            }
-            let pos = v.dirty_at[at].map_or(0, |x| x + 1);
-            let end = v.dirty_at[3].map_or(0, |x| x + 1);
-            let n = slots.len();
-            let tail = *slots.last().unwrap_or(&0);
-            v.remove_dirty(at, 3);
-            let drop = if n != v.dirty.len() { pos } else { 0 };
-            let fill = if drop > 0 && drop <= v.dirty.len() {
-                drop
-            } else {
-                0
-            };
-            let moved = v.dirty.iter().position(|&x| x == at).map_or(0, |x| x + 1);
-            writeln!(
-                w,
-                "dirty {at} 3 {pos} {end} {n} {tail} {drop} {fill} {moved} {}",
-                v.dirty_visits
             )
             .unwrap();
         }

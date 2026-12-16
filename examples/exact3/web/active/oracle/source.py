@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, re
+import os, re,hashlib
 
 def source():
     # Join only the sibling entry points used here, unchanged. The lead
@@ -22,6 +22,10 @@ def source():
         start=body.index(first)
         end=body.index('\n\n',body.index('pub fn ',start))
         parts.append(body[start:end])
+    # Marker-based slicing must not silently select different implementations.
+    shared='\n'.join(parts[2:])+'\n'+(siblings/'types.lsrk').read_text()
+    digest=hashlib.sha256(shared.encode()).hexdigest()
+    assert digest==Path('oracle/providers.sha256').read_text().strip(),digest
     for name in Path('order').read_text().splitlines():
         if name.startswith('state/'): continue
         if name.startswith('vendor/plan/') or not name.startswith('vendor/') and name!='live_reader.lsrk':

@@ -1,9 +1,10 @@
 # Color audit response
 
 The [ledger](coverage.csv) records 1,718 complete source lines and 949
-replayed test lines at rung 3. The [full run](evidence.json) is from
-macOS arm64. See the [interface](README.md) for the build and caller
-contracts.
+replayed test lines at rung 3. The [full run](evidence.json) was
+refreshed for compiler Update 7 on macOS arm64. [Research](research.md)
+records the current checks and the change in Lean approvals. See the
+[interface](README.md) for the build and caller contracts.
 
 ## Round 2
 
@@ -11,7 +12,7 @@ contracts.
 
 The runner now reads K_PIN or LASER_PIN, checks agreement with the
 [manifest](oracle/pins.json) and records the SHA-256 of both tools.
-This run used K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+The Round 2 run used K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
 and `rustc 1.100.1 (20ddd0171 2026-11-25)`.
 [identity.py](oracle/identity.py) validates all 89 Rust inputs,
 including rust-toolchain.toml, checks HEAD where available and rejects

@@ -9,20 +9,28 @@ pub fn encode(parts:&[impl AsRef<str>])->(Vec<u8>,Vec<u32>){
     }).collect();
     (data,ends)
 }
-pub fn write(mut call:impl FnMut(&mut [u8])->Result<i64,LaserError>)->String{
+pub fn write(call:impl FnMut(&mut [u8])->Result<i64,LaserError>)->String{
+    String::from_utf8(bytes(call)).unwrap()
+}
+pub fn bytes(mut call:impl FnMut(&mut [u8])->Result<i64,LaserError>)->Vec<u8>{
     let mut bytes=vec![0;512];
     let mut n=call(&mut bytes).unwrap();
     if n<0 {
-        bytes.resize(usize::try_from(-n).unwrap(),0);
+        bytes.resize(u32::try_from(-n).expect("invalid writer size") as usize,0);
         n=call(&mut bytes).unwrap();
         assert_eq!(n as usize,bytes.len());
     }
     bytes.truncate(usize::try_from(n).unwrap());
-    String::from_utf8(bytes).unwrap()
+    bytes
 }
-pub fn argv(s:String)->Vec<String>{
-    if s.is_empty(){return vec![]}
-    s.split('\0').map(str::to_owned).collect()
+pub fn frames(mut row:&[u8])->impl Iterator<Item=(u8,&[u8])>{
+    std::iter::from_fn(move||{
+        let tag=*row.first()?;
+        let n=u32::from_le_bytes(row[1..5].try_into().unwrap()) as usize;
+        let (part,tail)=row[5..].split_at(n);
+        row=tail;
+        Some((tag,part))
+    })
 }
 pub fn reason(code:u32)->Option<&'static str>{
     if code==0{return None}

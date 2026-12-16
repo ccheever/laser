@@ -4,9 +4,13 @@ at_bound	native view staging with a byte bound; reached by no Rust test, includi
 at_class_name	Activity compilation (javac and d8), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)
 at_class_step	Activity compilation (javac and d8), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)
 at_class_text	Activity compilation (javac and d8), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)
+at_entry_local	payload ends at 2^32 or beyond only (no Rust caller passes one); harness edge entry/at_entry_local and wide_indices in oracle/parts.rs
+at_entry_offset	payload ends at 2^32 or beyond only (no Rust caller passes one); harness edge entry/at_entry_offset and wide_indices in oracle/parts.rs
 at_footer	APKs of 4 GiB or more only; harness edge directory_in_range/at_footer and the 4 GiB cases in oracle/parts.rs
 at_java_file	copying a module's own Java sources into Activity compilation; no Rust test supplies one, including the check.sh sdk selection; compared with Rust directly (java_file family, oracle/activity.rs) but no harness edge
 at_measure_parts	APKs of 4 GiB or more only; harness edge measure/at_measure_parts and the 4 GiB cases in oracle/parts.rs
 at_scheme	apksigner inspection, ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json); harness edge signed_scheme/at_scheme
+at_signature_footer	signing blocks ending at 2^32 or beyond only (no Rust caller passes such a directory); harness edge signature/at_signature_footer and wide_indices in oracle/parts.rs
+at_signature_head	signing blocks ending at 2^32 or beyond only (no Rust caller passes such a directory); harness edge signature/at_signature_head and wide_indices in oracle/parts.rs
 at_strings_xml	Activity compilation (aapt2), ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)
 at_verify_text	zipalign, apksigner and aapt2 inspection, ignored without the SDK; reached by check.sh sdk and refused when skipped (oracle/sdk.json)

@@ -3,6 +3,10 @@ struct Tape {
     cells: Vec<u32>,
     texts: Vec<u8>,
     raw: Vec<u8>,
+    // Address of cells[80] minus 80: rows of a request that vl_resume
+    // places after an arena that is already in the workspace. Zero for
+    // vl_run, which loads the whole tape.
+    origin: u32,
 }
 impl Tape {
     fn new(op: u32) -> Self {
@@ -12,17 +16,21 @@ impl Tape {
             cells,
             texts: vec![],
             raw: vec![],
+            origin: 0,
         }
     }
+    fn at(&mut self, a: u32) -> &mut u32 {
+        &mut self.cells[(a - self.origin) as usize]
+    }
     fn row(&mut self, data: &[u32]) -> u32 {
-        let p = u32::try_from(self.cells.len()).unwrap();
+        let p = self.origin + u32::try_from(self.cells.len()).unwrap();
         self.cells.extend_from_slice(data);
         p
     }
     fn list(&mut self, it: impl IntoIterator<Item = u32>) -> u32 {
         let a = self.row(&[0]);
         self.cells.extend(it);
-        self.cells[a as usize] = self.cells.len() as u32 - a - 1;
+        *self.at(a) = self.origin + self.cells.len() as u32 - a - 1;
         a
     }
     fn text(&mut self, s: &str) -> u32 {
@@ -263,7 +271,7 @@ impl Tape {
     }
     fn refs(&mut self, ids: &[dag::NodeId]) -> u32 {
         let a = self.list(ids.iter().flat_map(|x| Self::id(*x)));
-        self.cells[a as usize] = u32::try_from(ids.len()).unwrap();
+        *self.at(a) = u32::try_from(ids.len()).unwrap();
         a
     }
     fn dag_node(&mut self, v: &dag::DagNode) -> u32 {

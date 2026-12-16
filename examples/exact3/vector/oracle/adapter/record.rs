@@ -160,11 +160,11 @@ pub fn check_dash_budget(g: &Geometry, dashes: &[f32]) -> Result<(), &'static st
     status(ffi::vector_check_dash_budget(estimate_path_length(g), dashes).unwrap())
 }
 pub fn validate_runtime_wire(bytes: &[u8]) -> Result<(), &'static str> {
-    status(ffi::vector_validate_runtime_wire(bytes).unwrap())
+    status(ffi::vector_validate_runtime_wire(wire_prefix(bytes)).unwrap())
 }
 pub fn decode_runtime(bytes: &[u8]) -> Result<Record, &'static str> {
     let mut buf = vec![0; bytes.len().min(65536) * 2 + 8192];
-    let n = ffi::vector_decode_runtime(bytes, &mut buf).unwrap();
+    let n = ffi::vector_decode_runtime(wire_prefix(bytes), &mut buf).unwrap();
     status(n as u32)?;
     Ok(Tape(buf[..(n >> 32) as usize].iter()).record())
 }
@@ -212,4 +212,10 @@ pub(crate) fn record(r: &Record) -> Vec<u32> {
     assert_ne!(n, 0);
     tape.truncate(n as usize);
     tape
+}
+
+// The first byte beyond the format budget decides the result in K.
+// No later data can change that decision, even for a field over 4 GiB.
+fn wire_prefix(bytes: &[u8]) -> &[u8] {
+    &bytes[..bytes.len().min(65537)]
 }

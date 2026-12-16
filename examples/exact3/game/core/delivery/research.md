@@ -515,3 +515,92 @@ The example compared 159 public outcomes and rejected 80 bypasses,
 including construction and all owner methods. The separate packed
 append probes compare canonical bytes and digest with the persistent
 session. These probes do not turn generic dispatch into a K operation.
+
+## Shared Data codecs at aa4e82d684
+
+[Core's Data handoff](../NEEDS.md) points to the published values,
+shapes and records modules. [The K entry](registered.lsrk) imports
+them directly. [The builder](oracle/registered.py) hard-links the
+published modules as siblings in the output directory. A symlink to
+the provider failed the unique sibling check. No generated or local
+declaration of a Gds record is needed. The native and Wasm builds
+each certified 628 of 1,480 sites, leaving 852 checks at runtime.
+
+### Which code runs
+
+The original Message, CueKey and Cue shape bytes occupy 29, 56 and
+79 bytes. The check compares them with the declarations produced by
+unmodified Rust. The longest shape requires 644 words by the provider's
+bound of 12 + 8 times its byte length. K uses a 768-word local graph
+buffer and a 16-word traversal stack for at most four open containers
+(Cue, CueKey, Option and Entity). These bounds apply only to these
+fixed shapes. There is no corresponding bound on an arbitrary
+decoder's nesting or the number of items in a payload.
+
+A short output returns its required size without writing. The writer
+opens each container, validates fields, emits scalars and text and
+closes the containers. On decode the event cursor consumes one value,
+keeping the absolute position, including on failure. The adapter
+converts the scalar words and admitted spans to the public Rust types.
+The new scratch derive opts only the three outbox records into this
+path. Their original metadata and schema evolution handlers survive.
+For a standalone typed scalar or String, K also rejects trailing bytes
+through gds_read_fail. Raw float results are compared by bits.
+
+The provider does not specify caller-defined Data bodies. The existing
+custom probe deliberately has no usable shape and continues after a
+rejected child field. It cannot use a sticky graph refusal. These
+callers still use K field reads through the scratch Reader, and Rust
+chooses the order and constructs the result. See [the request to the
+lead](NOTES.md). This keeps outbox.rs at partial rung 2.
+
+### Differential and negative controls
+
+[The native differential](oracle/registered.rs) links the unchanged
+Rust library. Its one million generated records each exercise a
+short write with unchanged bytes and a full write. Reads begin at a
+varied offset in original, truncated, corrupted and suffixed streams.
+They match 695,336 successes and 304,664 failures, including error
+arguments and cursor positions. Another million leaf reads match
+546,323 successes and 453,677 failures. Explicit bit patterns cover
+both zeros, both infinities, two NaNs and a subnormal at each width.
+The three K cases repeat the exact wire examples, all short prefixes,
+size arithmetic and cursor refusal on native, sanitizer, Pilot and Wasm.
+
+The first sweep rejected 34 of 40 faults. Missing checks included a
+short destination for an invalid tag, the unused range of a key
+without payload, the 32-bit size limit and the final writer close.
+The [new sweep](oracle/registered-sweep.json) rejected 38 of 40.
+[Both remaining edits](mutation-survivors.tsv) are equivalent for
+these registered shapes. Prior receipts and pins remain separate.
+Reproduce with the two subset commands in README.md using only
+delivery/registered.lsrk.
+
+The additional omission probe covers all 15 read tags and the three
+write tags on both sizing and writing. A second control perturbs the
+successful ABI result for each of those 21 paths. The example must
+fail on the changed answer even when the K call executes.
+
+### Cost of a public record round trip
+
+Use a fresh output from `./check.sh build` and run
+`bash oracle/record_bench.sh "$out"` with RUST_TREE set. Both
+executables link optimized Core with overflow checks enabled. Only
+the second uses the integrated adapter. The [workload](oracle/record_bench.rs)
+constructs 8,192 message and cue pairs, encodes and decodes both,
+reads a u32 payload, compares every result and hashes both streams.
+Each process warms up once, times one more run including allocation
+and drop, and reports digest and peak RSS. Each pair alternates order
+and repeats Rust for a noise control.
+
+All [seven pairs](oracle/record-bench.csv) agreed on the digest.
+Median time was 4.91 ms for Rust and 71.24 ms for K. The median of
+paired K/Rust ratios was 13.62, ranging from 1.51 to 28.74. Repeating
+Rust gave ratios from 0.16 to 1.09. Median peak RSS was 2,192 KiB
+for Rust and 2,320 KiB for K. Concurrent checks on the shared machine
+add uncertainty. K lost every pair. K constructs the graph on each
+read and write and visits every byte of a growing byte sequence.
+The bridge requests size first and copies the written bytes into the
+Rust Writer. This experiment does not separate those costs. A retained
+graph and a provider bulk-byte operation are candidates for later
+measurement. There is no evidence for replacing the shipping path.

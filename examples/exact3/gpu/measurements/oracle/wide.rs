@@ -11,6 +11,7 @@ fn main() {
         (u128::MAX, u128::MAX),
         (u128::MAX / 100, u128::MAX / 85),
         (1 << 127, 1),
+        ((1 << 65) - 1, 1 << 65),
         ((1 << 119) + (1 << 66) + 1, 1 << 73),
     ];
     let mut seed = 17_u128;
@@ -33,6 +34,12 @@ fn main() {
         };
         println!("pub fn test_wide_{i}() -> bool:");
         println!("\tvar d: FixedArray[u8, 256]=fixed_new()");
+        for (v, expected) in [x, y].into_iter().zip(w.medians().unwrap()) {
+            let (lo, hi) = (v as u64, v >> 64);
+            let n = expected.len();
+            println!("\tif gm_wide_half(lo: {lo}, hi: {hi}, edit d: d.as_mut_slice().take_mut({}))!=GM_SHORT: return false", n - 1);
+            println!("\tif gm_wide_half(lo: {lo}, hi: {hi}, edit d: d.as_mut_slice().take_mut({n}))!={n} or not d.as_slice().eq_at(0,b{expected:?}): return false");
+        }
         let args = format!("a: {a}, b: {b}, c: {c}, e: {e}");
         println!("\tif gm_wide_met({args}, checked: true)!={checked}: return false");
         println!("\tif gm_wide_met({args}, checked: false)!={m}: return false");

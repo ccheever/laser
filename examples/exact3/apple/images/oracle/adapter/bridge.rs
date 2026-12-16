@@ -21,8 +21,7 @@ impl ImageProducer {
 
 pub struct CoreImageScene {
     pub producer: ImageProducer,
-    state: [u64; 10],
-    sizes: RefCell<store::bindings::host::Session>,
+    store: RefCell<store::bindings::host::Session>,
 }
 fn verdict(code: u32) -> Verdict {
     Verdict::ALL[code as usize]
@@ -30,17 +29,16 @@ fn verdict(code: u32) -> Verdict {
 
 impl CoreImageScene {
     pub fn new(id: u64) -> Result<Self, String> {
-        let mut state = [0; 10];
-        assert!(k::aim_scene(&mut state, id).unwrap());
+        let mut store = store::owner();
+        assert!(store.get_mut().scene(0, id).unwrap());
         Ok(Self {
             producer: ImageProducer::new(id)?,
-            state,
-            sizes: store::owner(),
+            store,
         })
     }
     #[cfg(test)]
     pub fn applied_size(&self, node: u32) -> Option<(f32, f32)> {
-        let mut sizes = self.sizes.borrow_mut();
+        let mut sizes = self.store.borrow_mut();
         sizes.has(0, node).unwrap().then(|| {
             let d = sizes.get(0, node).unwrap();
             (f32::from_bits(d as u32), f32::from_bits((d >> 32) as u32))
@@ -84,21 +82,24 @@ impl CoreImageScene {
         let mut parents = Vec::<u32>::new();
         loop {
             let h = inner.unwrap_or(Acknowledgement::new(0, 0, 0));
-            let op = k::aim_take_step(
-                &mut self.state,
-                phase,
-                self.producer.snapshot().header.revision,
-                inner.is_some(),
-                h.session,
-                h.revision,
-                h.generation,
-                publication.is_some(),
-                paired,
-                publication.as_ref().is_some_and(|r| r.header.whole != 0),
-                publication.as_ref().is_some_and(|r| !r.removals.is_empty()),
-                !parents.is_empty(),
-            )
-            .unwrap();
+            let op = self
+                .store
+                .get_mut()
+                .take_step(
+                    0,
+                    phase,
+                    self.producer.snapshot().header.revision,
+                    inner.is_some(),
+                    h.session,
+                    h.revision,
+                    h.generation,
+                    publication.is_some(),
+                    paired,
+                    publication.as_ref().is_some_and(|r| r.header.whole != 0),
+                    publication.as_ref().is_some_and(|r| !r.removals.is_empty()),
+                    !parents.is_empty(),
+                )
+                .unwrap();
             match op {
                 0 => return Ok(None),
                 1 => {
@@ -138,7 +139,8 @@ impl CoreImageScene {
                     let r = publication.as_mut().unwrap();
                     let held = self.producer.inner.acknowledged_tables();
                     if k::aim_pair_source(held.is_some()).unwrap() {
-                        r.replaces = super::pairs::collect(held.unwrap(), r, &parents);
+                        r.replaces =
+                            super::pairs::collect(self.store.get_mut(), held.unwrap(), r, &parents);
                     }
                     return Ok(publication);
                 }
@@ -158,20 +160,25 @@ impl CoreImageScene {
         let mut phase = 0;
         let mut v = Verdict::Accepted;
         loop {
-            let op = k::aim_flight_step(
-                &mut self.state,
-                phase,
-                h.revision,
-                h.generation,
-                a.session,
-                a.revision,
-                a.generation,
-                refuse,
-                dialogs,
-                v as u32,
-            )
-            .unwrap();
-            let inner = Acknowledgement::new(self.state[3], self.state[4], self.state[5] as u32);
+            let mut ack = [0; 3];
+            let op = self
+                .store
+                .get_mut()
+                .flight_step(
+                    0,
+                    phase,
+                    h.revision,
+                    h.generation,
+                    a.session,
+                    a.revision,
+                    a.generation,
+                    refuse,
+                    dialogs,
+                    v as u32,
+                    &mut ack,
+                )
+                .unwrap();
+            let inner = Acknowledgement::new(ack[0], ack[1], ack[2] as u32);
             match op {
                 32 => {
                     let ack = scene::Acknowledgement::new(a.session, a.revision, a.generation);
@@ -183,11 +190,11 @@ impl CoreImageScene {
                     phase = 1;
                 }
                 33 => {
-                    v = if refuse {
-                        e.refuse(inner)
-                    } else {
-                        e.acknowledge(inner)
-                    };
+                    v = e.acknowledge(inner);
+                    phase = 2;
+                }
+                36 => {
+                    v = e.refuse(inner);
                     phase = 2;
                 }
                 34 => {
@@ -262,7 +269,7 @@ impl CoreImageScene {
             for row in sizes {
                 let dims = (u64::from(row.height.to_bits()) << 32) | u64::from(row.width.to_bits());
                 assert!(self
-                    .sizes
+                    .store
                     .get_mut()
                     .put(0, row.node, dims, row.source.is_empty())
                     .unwrap());
@@ -282,7 +289,11 @@ impl CoreImageScene {
         let target = scene::Target::new(t.revision, t.node, t.generation);
         let live = held.resolve(&target).is_ok()
             && super::admission::live(e.node_generation(t.node), t.generation);
-        let inner = k::aim_inner(&self.state, held.header.revision, t.revision).unwrap();
+        let inner = self
+            .store
+            .borrow_mut()
+            .inner(0, held.header.revision, t.revision)
+            .unwrap();
         #[cfg(exact_native)]
         let (native, submit) = (
             matches!(event, Event::Native { .. }),

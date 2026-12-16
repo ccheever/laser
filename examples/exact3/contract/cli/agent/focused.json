@@ -1,0 +1,421 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [],
+    "2": [
+      {
+        "name": "prepare",
+        "cwd": "$WORK",
+        "command": "python3 $AGENT/oracle/prepare.py",
+        "exit": 0
+      },
+      {
+        "name": "compile_projections",
+        "cwd": "$WORK",
+        "command": "rustc @projections.args",
+        "exit": 0
+      },
+      {
+        "name": "binding_boundaries",
+        "cwd": "$WORK",
+        "command": "./projections boundaries",
+        "exit": 0,
+        "capacity": 10,
+        "finite_bits": 5,
+        "nonfinite_null": 3
+      },
+      {
+        "name": "projection_answers",
+        "cwd": "$WORK",
+        "command": "./projections",
+        "exit": 0,
+        "cases": 154,
+        "public_tuples": 21
+      },
+      {
+        "name": "control_projects",
+        "cwd": "$WORK",
+        "command": "./projections control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_project_webmcp",
+        "cwd": "$WORK",
+        "command": "./projections project_webmcp",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_project_android_appfunctions",
+        "cwd": "$WORK",
+        "command": "./projections project_android_appfunctions",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_project_apple_intents",
+        "cwd": "$WORK",
+        "command": "./projections project_apple_intents",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_public_web_manifest",
+        "cwd": "$WORK",
+        "command": "./projections public_web_manifest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_mcp_progressive_tools",
+        "cwd": "$WORK",
+        "command": "./projections mcp_progressive_tools",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_project_mcp_progressive",
+        "cwd": "$WORK",
+        "command": "./projections project_mcp_progressive",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_json_result",
+        "cwd": "$WORK",
+        "command": "./projections json_result",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_compute_manifest_digest",
+        "cwd": "$WORK",
+        "command": "./projections compute_manifest_digest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_skip_web_call",
+        "cwd": "$WORK",
+        "command": "./projections skip_web_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_replace_web_result",
+        "cwd": "$WORK",
+        "command": "./projections replace_web_result",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_json_AgentManifest",
+        "cwd": "$WORK",
+        "command": "./projections json_AgentManifest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_json_RouteEntry",
+        "cwd": "$WORK",
+        "command": "./projections json_RouteEntry",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_json_ShapeEntry",
+        "cwd": "$WORK",
+        "command": "./projections json_ShapeEntry",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_json_ToolAnnotations",
+        "cwd": "$WORK",
+        "command": "./projections json_ToolAnnotations",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_json_ToolEntry",
+        "cwd": "$WORK",
+        "command": "./projections json_ToolEntry",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "compile_sweep",
+        "cwd": "$WORK",
+        "command": "rustc @sweep.args",
+        "exit": 0
+      },
+      {
+        "name": "control_faces",
+        "cwd": "$WORK",
+        "command": "./sweep control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_type_text",
+        "cwd": "$WORK",
+        "command": "./sweep type_text",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_tool_signature",
+        "cwd": "$WORK",
+        "command": "./sweep tool_signature",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_face_digest",
+        "cwd": "$WORK",
+        "command": "./sweep face_digest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "reduced_faces",
+        "cwd": "$WORK",
+        "command": "./sweep",
+        "exit": 0,
+        "cases": 1000
+      },
+      {
+        "name": "compile_manifest_cases",
+        "cwd": "$WORK",
+        "command": "rustc @manifest_cases.args",
+        "exit": 0
+      },
+      {
+        "name": "manifest_answers",
+        "cwd": "$WORK",
+        "command": "./manifest_cases",
+        "exit": 0,
+        "cases": 30
+      },
+      {
+        "name": "control_manifest",
+        "cwd": "$WORK",
+        "command": "./manifest_cases control",
+        "exit": 0
+      },
+      {
+        "name": "bypass_agent_manifest",
+        "cwd": "$WORK",
+        "command": "./manifest_cases agent_manifest",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_skip_commit",
+        "cwd": "$WORK",
+        "command": "./manifest_cases skip_commit",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_replace_commit",
+        "cwd": "$WORK",
+        "command": "./manifest_cases replace_commit",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_replace_tool",
+        "cwd": "$WORK",
+        "command": "./manifest_cases replace_tool",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "reduced_manifests",
+        "cwd": "$WORK",
+        "command": "./manifest_cases sweep",
+        "exit": 0,
+        "cases": 1000
+      },
+      {
+        "name": "mark_faces",
+        "cwd": "$WORK/marked",
+        "command": "$LASER build faces.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libfaces.a",
+        "exit": 0,
+        "approved": 1011,
+        "residual": 746
+      },
+      {
+        "name": "mark_routes",
+        "cwd": "$WORK/marked",
+        "command": "$LASER build routes.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libroutes.a",
+        "exit": 0,
+        "approved": 1206,
+        "residual": 1004
+      },
+      {
+        "name": "mark_web",
+        "cwd": "$WORK/marked",
+        "command": "$LASER build web.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libweb.a",
+        "exit": 0,
+        "approved": 1163,
+        "residual": 839
+      },
+      {
+        "name": "mark_mcp",
+        "cwd": "$WORK/marked",
+        "command": "$LASER build mcp.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libmcp.a",
+        "exit": 0,
+        "approved": 1064,
+        "residual": 730
+      },
+      {
+        "name": "mark_agent_manifest",
+        "cwd": "$WORK/marked",
+        "command": "$LASER build agent_manifest.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libagent_manifest.a",
+        "exit": 0,
+        "approved": 1420,
+        "residual": 1206
+      },
+      {
+        "name": "compile_propagate",
+        "cwd": "$WORK",
+        "command": "rustc @propagate.args",
+        "exit": 0
+      },
+      {
+        "name": "changed_results",
+        "cwd": "$WORK",
+        "command": "./propagate",
+        "exit": 0
+      },
+      {
+        "name": "substitute_type_text",
+        "cwd": "$WORK",
+        "command": "./propagate type_text",
+        "exit": 7
+      },
+      {
+        "name": "substitute_tool_signature",
+        "cwd": "$WORK",
+        "command": "./propagate tool_signature",
+        "exit": 7
+      },
+      {
+        "name": "substitute_face_digest",
+        "cwd": "$WORK",
+        "command": "./propagate face_digest",
+        "exit": 7
+      },
+      {
+        "name": "substitute_mcp_progressive_tools",
+        "cwd": "$WORK",
+        "command": "./propagate mcp_progressive_tools",
+        "exit": 7
+      },
+      {
+        "name": "substitute_project_mcp_progressive",
+        "cwd": "$WORK",
+        "command": "./propagate project_mcp_progressive",
+        "exit": 7
+      },
+      {
+        "name": "substitute_project_webmcp",
+        "cwd": "$WORK",
+        "command": "./propagate project_webmcp",
+        "exit": 7
+      },
+      {
+        "name": "substitute_project_apple_intents",
+        "cwd": "$WORK",
+        "command": "./propagate project_apple_intents",
+        "exit": 7
+      },
+      {
+        "name": "substitute_project_android_appfunctions",
+        "cwd": "$WORK",
+        "command": "./propagate project_android_appfunctions",
+        "exit": 7
+      },
+      {
+        "name": "substitute_public_web_manifest",
+        "cwd": "$WORK",
+        "command": "./propagate public_web_manifest",
+        "exit": 7
+      },
+      {
+        "name": "substitute_agent_manifest",
+        "cwd": "$WORK",
+        "command": "./propagate agent_manifest",
+        "exit": 7
+      },
+      {
+        "name": "substitute_json_AgentManifest",
+        "cwd": "$WORK",
+        "command": "./propagate json_AgentManifest",
+        "exit": 7
+      },
+      {
+        "name": "substitute_json_RouteEntry",
+        "cwd": "$WORK",
+        "command": "./propagate json_RouteEntry",
+        "exit": 7
+      },
+      {
+        "name": "substitute_json_ShapeEntry",
+        "cwd": "$WORK",
+        "command": "./propagate json_ShapeEntry",
+        "exit": 7
+      },
+      {
+        "name": "substitute_json_ToolAnnotations",
+        "cwd": "$WORK",
+        "command": "./propagate json_ToolAnnotations",
+        "exit": 7
+      },
+      {
+        "name": "substitute_json_ToolEntry",
+        "cwd": "$WORK",
+        "command": "./propagate json_ToolEntry",
+        "exit": 7
+      }
+    ],
+    "3": []
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "returned_stock": {
+    "entries": [
+      "type_text",
+      "tool_signature",
+      "face_digest",
+      "mcp_progressive_tools",
+      "project_mcp_progressive",
+      "project_webmcp",
+      "project_apple_intents",
+      "project_android_appfunctions",
+      "public_web_manifest",
+      "agent_manifest",
+      "json_AgentManifest",
+      "json_RouteEntry",
+      "json_ShapeEntry",
+      "json_ToolAnnotations",
+      "json_ToolEntry"
+    ],
+    "refused": 15
+  },
+  "scope": "Post-edit adapter checks against the pre-edit K libraries. Generated counts were reduced to 1000 in scratch copies.",
+  "source_sha256": {
+    "oracle/adapter/build.rs": "153069de99e82bd5e77de15e43b9732b5164574439c0594c5ce9270b284b1ab0",
+    "oracle/adapter/faces.rs": "a84e050f2fcaf1f7271e48ba70dae82df3a915ae18832f5c921c897ff9bd5fba",
+    "oracle/adapter/install.py": "5f20b0f1d824c49ea46f25c864167b976638ab6be2b40c68bb848a182e466790",
+    "oracle/adapter/json.rs": "01dfc80a266abb2da0a8e6a04721c3130c7742f3df6361b435e9c814ed57435c",
+    "oracle/adapter/link.rs": "d0d26805d95b5385a470a53847d0c90c19067fc9f6f94b43a9f30eccffbf71fb",
+    "oracle/adapter/project.rs": "59deb2b6979ac9e211dc780679b830297d44d98c4ecdc46b8fd8f7dc2a31d948",
+    "oracle/adapter/transport.rs": "1767e247bfd5bf0212070fc2051c796383a50b8c9914531a26d2ff034987abdc"
+  }
+}

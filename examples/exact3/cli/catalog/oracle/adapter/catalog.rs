@@ -74,6 +74,9 @@ pub fn row(op: &crate::spec::OpSpec) -> serde_json::Value {
         if n >= 0 {
             return serde_json::from_slice(&dst[..n as usize]).unwrap();
         }
+        if (-4..=-2).contains(&n) {
+            crate::schema::failure(&loan.0, rows[0], &mut tape, &mut result, &mut dst);
+        }
         assert_eq!(n, -1);
         tape.resize(tape.len() * 2, 0);
         result.resize(result.len() * 2, 0);
