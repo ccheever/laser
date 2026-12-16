@@ -1,0 +1,67 @@
+// Only the low six bits of the wrapping hash contribute to the
+// filter bit. Reduce at every step to avoid wide overflow.
+@export_abi
+fn ks_len_bit(s: Slice[u8]) -> u64:
+	var hash: u32=37
+	for i in 0..<s.len: hash=((hash^as_u32(s[i]))*51)&63
+	return as_u64(1)<<hash
+
+@export_abi
+fn ks_len_kind(code: u32) -> u32:
+	if code>6: return SC_NONE
+	return code
+
+// 0 names, 1 declared, 2 resolved, 3 measure. All but names
+// take the trimmed query. Only roles can match case insensitively.
+@export_abi
+fn ks_len_match(mode,kind: u32,role,inside: bool,name,text: Slice[u8]) -> bool:
+	let exact=sc_eq(a: name,b: text)
+	if mode==0: return exact or (role and sc_ci(a: name,b: text))
+	if mode==1: return exact
+	var synthetic=false
+	var space=false
+	for i in 0..<text.len:
+		if text[i]==40: synthetic=true
+		if text[i]==32 or text[i]==35: space=true
+	if text.len==0: return false
+	if mode==3: return not space and not synthetic and exact and kind!=0
+	if inside or kind!=0 or (not synthetic and space): return false
+	return exact or (not synthetic and role and sc_ci(a: name,b: text))
+
+// Decisions for a bound non-color token. Self aliases use the base
+// without reentering the table. Math and shadow rewrites are separate.
+@export_abi
+fn ks_len_action(kind,depth: u32,name,alias: Slice[u8]) -> u32:
+	if depth>=8: return 0
+	if kind==1 and ks_len_row(alias)!=SC_NONE:
+		if sc_eq(a: name,b: alias): return 1
+		return 2
+	var slot: FixedArray[u32,2]=fixed_new()
+	if kind==1 and sc_delim(s: alias,pos: 0,c: 40)<alias.len:
+		if ks_len_find(s: alias,math: false,seen: 0,edit dst: slot.as_mut_slice())!=SC_NONE: return 3
+	if kind==3 or kind==4:
+		if ks_len_find(s: alias,math: false,seen: 0,edit dst: slot.as_mut_slice())!=SC_NONE: return 4
+	return 0
+
+fn ks_len_color(id: u32) -> bool:
+	let p=sc_field(p: sc_row(key: b"styles",i: id),key: b"codec")
+	if p==0: return false
+	let word=SC_ROM.tail(p+5).take(sc_len(p))
+	return sc_word_index(list: b"color auto-color current-color symbol-palette paint background-image mask-image box-shadow text-shadow filter backdrop-filter",s: word)!=SC_NONE
+
+@export_abi
+fn ks_len_admits(kind,id: u32) -> bool:
+	let number=id==48 or id==69 or id==20 or id==65 or id==144 or id==212 or id==215
+	if kind==0: return ks_len_color(id)
+	if kind==1: return not ks_len_color(id) and (id==69 or not number)
+	if kind==2: return number
+	if kind==3: return id==57
+	if kind==4: return id==151
+	if kind==5: return (id>=64 and id<=67) or id==69
+	return kind==6 and id==67
+
+// An exact declaration masks a base even when the requested kind
+// does not match. Only ask the callback after this test.
+@export_abi
+fn ks_len_fallback(defined: bool,text: Slice[u8]) -> bool:
+	return not defined and ks_len_row(text)!=SC_NONE

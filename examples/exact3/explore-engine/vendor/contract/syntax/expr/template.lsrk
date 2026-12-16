@@ -116,6 +116,16 @@ fn cs_p_template(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: 
   facets no_gc, fuel
   if f.state==CS_EX_PART:
     if cs_p_peek_kind(p:, tokens:)!=CS_T_NEWLINE and cs_p_peek_kind(p:, tokens:)!=CS_T_EOF:
+      // sub.expr succeeded. Rust publishes deferred calls and edits
+      // before checking the terminator, but not ranges or names. Move
+      // just those effects into this fragment's restore checkpoint.
+      let begin=f.logs
+      let limit=x.logs
+      for i in begin..<limit:
+        let kind=side[i*4]
+        if kind>=2 and kind<=4:
+          for k in 0..<4: side[f.logs*4+k]=side[i*4+k]
+          f.logs=f.logs+1
       return cs_ex_error(edit x:, edit msg:, code: 118, at: cs_ex_token_span(tokens:, i: p.pos), why: b"unexpected token in `${\xe2\x80\xa6}`")
     f.below=cs_ex_max(a: f.below, b: p.last)
     let _=cs_ex_end_fragment(edit p:, edit f:)

@@ -1,0 +1,44 @@
+// The first word points to the oldest live record. Each record stores
+// a byte length followed by the same tick/name representation as facts.
+// Reclaim a discarded prefix only when it is at least half the data.
+pub record PtEvent:
+	tick: u64
+	start: u32
+	end: u32
+
+@export_abi
+pub fn pt_enqueue(tick: u64, name: Slice[u8], used: u32, edit state: Slice[u64], edit storage: Slice[u8]) -> i64:
+	requires state.len>=4
+	var n=used
+	if n==0: n=4
+	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
+	var head: u32=4
+	if used!=0: head=storage.read_u32_le(0)
+	if state[2]==as_u64(PT_MAX_EVENTS_RETAINED):
+		head=head+12+storage.read_u32_le(head)
+		if head-4>=n-head:
+			storage.copy(4,head,n-head)
+			n=4+(n-head)
+			head=4
+	let _=pt_put(edit dst: storage,p: 0,x: head)
+	let _=pt_put(edit dst: storage,p: n,x: name.len)
+	let _=pt_retain(tick:,data: name,edit dst: storage.tail_mut(n+4))
+	let _=pt_session(edit state:,op: 2,saved: 0)
+	return as_i64(n+12+name.len)
+
+// On a short output loan the clock and the queue remain unchanged.
+// A successful drain includes the final empty pop to reset the loss count.
+@export_abi
+pub fn pt_drain(s: Slice[u8], edit state: Slice[u64], edit rows: Slice[PtEvent]) -> i64:
+	requires state.len>=4
+	if state[2]>as_u64(rows.len): return -1
+	let n=as_u32(state[2])
+	var p: u32=0
+	if n!=0: p=s.read_u32_le(0)
+	for i in 0..<n:
+		let next=p+12+s.read_u32_le(p)
+		rows[i]=PtEvent(tick: s.read_u64_le(p+4),start: p+12,end: next)
+		let _=pt_session(edit state:,op: 3,saved: 0)
+		p=next
+	let _=pt_session(edit state:,op: 3,saved: 0)
+	return as_i64(n)

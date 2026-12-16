@@ -11,42 +11,57 @@ not yet lower a whole application independently.
 | 2 | 1 | 1,352 | expr, with partial typed expression coverage |
 | Total | 7 | 2,942 | The lead counts an additional final empty segment per path |
 
-## Audit
+## Shared expression services
 
-1. Compiler `335a4d45`, rustc 1.100.1 and Exact3 `fa6a2bcc` passed 104 tests on native O3, ASan/UBSan and Pilot and 104 on Wasm.
-2. A clean Git archive of `fc81f398b` passed `./check.sh` on macOS arm64. The before and after manifests matched across 51,345 files and links. The independent Linux audit used the preceding compiler and stopped during mutation testing.
-3. The archive also passed `./check.sh k-only` without RUST_TREE or LANE_ROOT. The release library had 1,981 Lean-certified sites and 966 residual checks.
-4. The crate-only executable matched 281 public records, including Plan reference fragments, and rejected 60 individual bypasses. The separate mixed example matched 298 records and rejected 61 bypasses. Cargo passed 205 ordinary contract-lower tests, 3 ignored operand tests run explicitly and 25 exact-core-eval tests.
-5. The seven assigned rows match the ownership table and physical counts. The test row is replayed. The open typed visitor stays partial. The evidence records the run's pins, hashes, commands and call sets.
-6. The static decoder matched 399,236 accepted and 600,764 refused inputs. New tests reject duplicate matching keys and a missing cached derive ID and check precedence over a short buffer.
-7. All 12 targeted changes failed K tests. Across 11 private files, kmutate rejected 477 of 484 trials. The 7 equivalent survivors are documented in mutation-survivors.tsv. Sampling does not exhaust the possible edits.
+No row was raised. In expr.rs K now controls the exact-name function
+index and declaration/body choice, scoped inference results and cleanup,
+checked reference fragments and closed-body admission. The live Rust
+visitor supplies syntax, lexical lookup, function expansion, branch
+inference and the active Plan builder. See NOTES.md for the missing
+interfaces and BLOCKERS.md for the affected line ranges.
 
-The new K callback entry builds the instructions around a typed arrow,
-selects the opcode and controls local reservations, including partial
-reservations on failure. The live plans now include nested maps and a
-filter inside sortBy. See research.md for the separate local-count check.
+## Verification
 
-The repository check passed 22 regressions, issue formatting and LLP
-validation. The separate combined K build had 15,691 of 25,134 sites certified.
-At integration b6a8643bd the shared inventory check failed with
-`AssertionError: contract/lower/src/termination.rs`. The term ledger and
-its done flag disagreed. The seven expression rows passed a separate
-check using the lead's projection. See AUDIT-RESPONSE.md for the seeded
-Rust fallback and research.md for other failures.
+* A clean Git archive of `7b2a568f86` passed `./check.sh` on macOS arm64
+  with compiler `3214567e`, rustc 1.100.1 and Exact3
+  `fa6a2bcc`. The before and after manifests matched across
+  60,633 files and links. All seven shared base modules match snapshot
+  007. The earlier independent Linux run covered a preceding revision.
+* All 111 tests passed on native O3, ASan/UBSan and Pilot, and
+  all 111 passed on Wasm. The Rust-free run passed too.
+  The seven-module release build had 2,050 Lean-certified sites and
+  1,045 residual checks. The separate two-entry JSON batch reported
+  104 and 7 passing cases with both entries complete.
+* The public executable matched 284 records including Plan
+  reference fragments. All 64 individual bypasses changed
+  results or failed. The mixed executable matched 309 records and
+  rejected 65 bypasses. The latter includes the direct read control.
+* Cargo passed 205 ordinary contract-lower tests, 3 ignored operand
+  tests run explicitly and 25 exact-core-eval tests. The static
+  decoder matched 399,236 accepted and 600,764 refused inputs.
+* The run rejected all 12 targeted faults and 43 of 44 sampled
+  edits to visits.lsrk. The 477 of 484 results for eleven unchanged
+  files are retained from `e879b9dfc` on compiler
+  `335a4d45` after checking their source and vector hashes.
+  See mutation-survivors.tsv for equivalent edits and AUDIT-RESPONSE.md
+  for the earlier independent findings.
 
-Seven alternating optimized pairs of 100,000 playSound calls gave median
-times of 3.92 ms for Rust and 49.43 ms for K including packing and ABI
-overhead. Median peak RSS was 2,228,224 and 2,506,752 bytes respectively.
-Raw samples are in oracle/bench-current.csv.
+The first two repository checks reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` The final `npm run check` passed
+in 28.77 seconds, including 22 regression cases, issue formatting and
+2,288 references across 337 LLP documents with no unchecked references.
 
-## Remaining dependency
+The shared inventory passed for all 186 paths. A flat join of this
+group, its foundation and the three shared modules built with 2,086
+of 3,121 sites certified. At integration `e8e8008207` the all-group
+join stopped at `ValueError: unreviewed vendor difference` between
+`controls/vendor/color/common.lsrk` and `vendor/color/common.lsrk`.
+Both are outside this group. The 24 private vendored files matched
+their upstream copies.
 
-The K entry job needs to resolve an expression occurrence in its live
-checked generation and lexical scope, including nested inferred carriers.
-The Rust visitor still handles the general walk, shared reads, lexical
-lookup, function expansion and typed service calls outside the projected
-cases. The direct ternary memo block covers 15 of 1,352 lines (1.11%).
-The wider affected visitor spans 1,052 lines (77.81%), overlapping code
-already served by K. No fraction of this file counts as complete.
-See BLOCKERS.md, repro/checked_scope.lsrk and NOTES.md for the reduced
-case and required interface.
+Seven alternating optimized pairs of 100,000 playSound calls gave
+median times of 6.28 ms for Rust and 128.90 ms for K including packing
+and ABI overhead. Median peak RSS was 2,228,224 and 2,457,600 bytes
+respectively. Other jobs were active. Raw samples are in
+oracle/bench-current.csv.

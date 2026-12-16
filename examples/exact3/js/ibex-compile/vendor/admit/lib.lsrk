@@ -1,0 +1,121 @@
+fn ja_invalid(origin, grants, n, capacity: u32) -> bool:
+  facets no_gc
+  return origin>1 or grants>7 or n==JA_BAD or capacity==JA_BAD
+
+// @ref LLP 0041#parallel-handoff — a status below 28 publishes nothing.
+// A private adapter loan, initially zero. Keep source and arguments fixed.
+// On 3 or 4 preserve all prefixes including this state, grow the requested
+// loan, and retry. Discard the session on trap, success or other status.
+// Word 0 is the phase, 1..7 lexer (reused for rewrite), 8..12 report,
+// 13 token index, 14..23 context after stepping that token.
+@export_abi
+pub fn ja_resume(s: Slice[u8], origin, grants: u32, rewrite: bool, edit t: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  if state.len!=24 or state[0]>4: return 1
+  if state[0]==0:
+    if ja_invalid(origin:,grants:,n:s.len,capacity:dst.len): return 1
+    if not ja_utf8(s): return 2
+    state[0]=1
+    state[2]=1
+    state[12]=28
+    state[18]=JA_BAD
+  if dst.len==JA_BAD: return 1
+  if buf.len<s.len or t.len/JA_STRIDE<ja_initial_rows(s.len): return 3
+  if dst.len<28: return 4
+  var report=JaReport(refused:state[8],traps:state[9],bridges:state[10],probes:state[11],used:state[12])
+  if state[0]==1:
+    var cur=JaCursor(pos:state[1],line:state[2],used:state[3],count:state[4],templates:state[5],parens:state[6],chunk:state[7]!=0)
+    let err=ja_tokenize(s:,edit cur:,edit buf:,edit t:)
+    state[4]=cur.count
+    if err==JA_BAD:
+      state[1]=cur.pos
+      state[2]=cur.line
+      state[3]=cur.used
+      state[5]=cur.templates
+      state[6]=cur.parens
+      state[7]=ja_bit(cur.chunk)
+      return 3
+    state[5]=0
+    if err!=0:
+      state[0]=4
+      state[1]=err
+  if state[0]==4:
+    let tok=ja_at(t:,i:0)
+    var site=ja_site(tok:,inside:false,next:0)
+    site.code=state[1]
+    if not ja_emit(edit dst:,buf:s,site:,edit report:): return 4
+  else if state[0]!=3:
+    var ctx=JaContext(braces:state[14],classes:state[15],parens:state[16],functions:state[17],pending:state[18],pending_expr:state[19]!=0,pending_async:state[20]!=0,last_expr:state[21]!=0,frame:state[22],lhs:state[23]!=0)
+    var i=state[13]
+    var stepped=state[0]==2
+    while i<state[4]:
+      if not stepped:
+        let step=ja_step(edit t:,i:,edit ctx:)
+      stepped=false
+      let site=ja_policy(t:,buf:,i:,origin:,grants:,ctx:)
+      if site.code!=0:
+        if not ja_emit(edit dst:,buf:,site:,edit report:):
+          state[0]=2
+          state[8]=report.refused
+          state[9]=report.traps
+          state[10]=report.bridges
+          state[11]=report.probes
+          state[12]=report.used
+          state[13]=i
+          state[14]=ctx.braces
+          state[15]=ctx.classes
+          state[16]=ctx.parens
+          state[17]=ctx.functions
+          state[18]=ctx.pending
+          state[19]=ja_bit(ctx.pending_expr)
+          state[20]=ja_bit(ctx.pending_async)
+          state[21]=ja_bit(ctx.last_expr)
+          state[22]=ctx.frame
+          state[23]=ja_bit(ctx.lhs)
+          return 4
+      i=site.next
+  let passed=ja_passed(refused:report.refused,traps:report.traps)
+  let after=ja_passed_after_trap_rewrite(report.refused)
+  var length=report.used
+  if rewrite and after:
+    if state[0]!=3:
+      state[0]=3
+      state[1]=report.used
+      state[2]=28
+      state[3]=0
+      state[8]=report.refused
+      state[9]=report.traps
+      state[10]=report.bridges
+      state[11]=report.probes
+      state[12]=report.used
+    length=ja_rewrite(s:,edit dst:,end:report.used,edit state:)
+    if length==JA_BAD: return 4
+  let a=ja_store(edit dst:,pos:0,x:report.refused)
+  let b=ja_store(edit dst:,pos:4,x:report.traps)
+  let c=ja_store(edit dst:,pos:8,x:report.bridges)
+  let d=ja_store(edit dst:,pos:12,x:report.probes)
+  let e=ja_store(edit dst:,pos:16,x:ja_bit(passed))
+  let f=ja_store(edit dst:,pos:20,x:ja_bit(after))
+  let g=ja_store(edit dst:,pos:24,x:report.used)
+  state[0]=5
+  return length
+
+// One-shot public calls never trust or reuse scratch from a prior call.
+fn ja_run(s: Slice[u8], origin, grants: u32, rewrite: bool, edit t: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  var state: FixedArray[u32, 24]=fixed_new()
+  return ja_resume(s:,origin:,grants:,rewrite:,edit t:,edit buf:,edit dst:,edit state:state.as_mut_slice())
+
+@export_abi
+pub fn ja_admit_source(s: Slice[u8], origin, grants: u32, edit t: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  return ja_run(s:,origin:,grants:,rewrite:false,edit t:,edit buf:,edit dst:)
+
+@export_abi
+pub fn ja_admit_and_rewrite_traps(s: Slice[u8], origin, grants: u32, edit t: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  certify no_alloc
+  return ja_run(s:,origin:,grants:,rewrite:true,edit t:,edit buf:,edit dst:)

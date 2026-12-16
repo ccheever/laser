@@ -1,4 +1,5 @@
 include!("fault.rs");
+include!("payload.rs");
 include!("attempt.rs");
 include!("pause.rs");
 include!("example.rs");
@@ -135,6 +136,7 @@ fn main() {
         }
     }
     audit_rows();
+    payload_vectors();
 }
 // Benchmark excludes vector generation.
 #[cfg(bench)]

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+retained/registry.lsrk	10	1	not	(removed)	refused	5	if not q.push(0): return false
+retained/registry.lsrk	10	1	not q.push(0)	false	refused	12	if not q.push(0): return false
+retained/registry.lsrk	10	1	not q.push(0)	true	refused	3	if not q.push(0): return false
+retained/registry.lsrk	10	1	false	true	refused	3	if not q.push(0): return false
+retained/registry.lsrk	11	1	true	false	refused	3	return true
+retained/registry.lsrk	15	1	<	<=	refused	4	if q.len<CE_DRAW_HEAD: return 0
+retained/registry.lsrk	15	1	q.len<CE_DRAW_HEAD	false	refused	3	if q.len<CE_DRAW_HEAD: return 0
+retained/registry.lsrk	17	1	!=	==	refused	5	if slot!=0: return slot
+retained/registry.lsrk	17	1	slot!=0	false	refused	3	if slot!=0: return slot
+retained/registry.lsrk	17	1	slot!=0	true	refused	3	if slot!=0: return slot
+retained/registry.lsrk	20	1	not	(removed)	refused	3	if not q.push(0):
+retained/registry.lsrk	20	1	not q.push(0)	true	refused	3	if not q.push(0):
+retained/registry.lsrk	20	1	not q.push(0)	false	refused	3	if not q.push(0):
+retained/registry.lsrk	21	1	q.len>before	false	refused	3	while q.len>before: q.pop()
+retained/registry.lsrk	27	1	q.len<CE_DRAW_HEAD	false	refused	3	if q.len<CE_DRAW_HEAD: return 2
+retained/registry.lsrk	29	1	q[15]==as_u64(retired.len) and not retired.push(0)	true	refused	5	if q[15]==as_u64(retired.len) and not retired.push(0): return 2
+retained/registry.lsrk	29	1	and	or	refused	6	if q[15]==as_u64(retired.len) and not retired.push(0): return 2
+retained/registry.lsrk	34	1	<	<=	SURVIVED	3	if q.len<CE_DRAW_HEAD: return 0
+retained/registry.lsrk	36	1	>	>=	refused	3	if count>dst.len: return count
+retained/registry.lsrk	36	1	count>dst.len	true	refused	3	if count>dst.len: return count
+retained/registry.lsrk	36	1	count>dst.len	false	refused	3	if count>dst.len: return count
+retained/registry.lsrk	37	1	<	<=	refused	1	for i in 0..<count: dst[i]=retired[i]
+retained/registry.lsrk	43	1	p==0 or dst.len<CE_DRAW_STEP	true	refused	5	if p==0 or dst.len<CE_DRAW_STEP: return false
+retained/registry.lsrk	43	1	==	!=	refused	4	if p==0 or dst.len<CE_DRAW_STEP: return false
+retained/registry.lsrk	43	1	<	<=	refused	4	if p==0 or dst.len<CE_DRAW_STEP: return false
+retained/registry.lsrk	43	1	false	true	refused	3	if p==0 or dst.len<CE_DRAW_STEP: return false
+retained/registry.lsrk	43	1	or	and	refused	3	if p==0 or dst.len<CE_DRAW_STEP: return false
+retained/registry.lsrk	44	1	<	<=	refused	0	for i in 0..<CE_DRAW_STEP: dst[i]=q[p+i]
+retained/registry.lsrk	45	1	true	false	refused	3	return true
+retained/registry.lsrk	49	1	<	<=	refused	5	if q.len<CE_DRAW_HEAD or dst.len<11: return false
+retained/registry.lsrk	49	1	q.len<CE_DRAW_HEAD or dst.len<11	true	refused	5	if q.len<CE_DRAW_HEAD or dst.len<11: return false
+retained/registry.lsrk	49	1	or	and	refused	3	if q.len<CE_DRAW_HEAD or dst.len<11: return false
+retained/registry.lsrk	49	1	q.len<CE_DRAW_HEAD or dst.len<11	false	refused	3	if q.len<CE_DRAW_HEAD or dst.len<11: return false
+retained/registry.lsrk	50	1	<	<=	refused	1	for i in 0..<11: dst[i]=q[4+i]
+retained/registry.lsrk	54	1	q.len<CE_DRAW_HEAD	true	refused	3	if q.len<CE_DRAW_HEAD: return false
+retained/registry.lsrk	54	1	<	<=	refused	3	if q.len<CE_DRAW_HEAD: return false
+retained/registry.lsrk	54	1	false	true	refused	3	if q.len<CE_DRAW_HEAD: return false
+retained/registry.lsrk	70	1	true	false	refused	4	return true
+retained/registry.lsrk	98	1	true	false	refused	3	return true
+retained/registry.lsrk	109	1	true	false	refused	5	return ce_core_drawing_waiting_on_canvas_mount(q:,images:true)

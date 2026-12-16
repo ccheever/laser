@@ -1,24 +1,9 @@
 fn stylesheet(plan: &Plan) -> String {
     use crate::windows_k as k;
     let included = |n: &exact_plan::NodesRow| crate::regions::included(plan, n.parent, n.arm);
-    let mut styles = 0;
-    for n in plan.nodes.iter().filter(included) {
-        for binding in n
-            .bindings
-            .iter()
-            .map(|i| plan.binding(i))
-            .filter(|b| is_prop(b, PropId::ListStyle))
-        {
-            styles |= match crate::routes::split::literal_value(plan, binding.expr).unwrap() {
-                "grouped" => 1,
-                "inset-grouped" => 2,
-                "plain" => 4,
-                style => panic!("unexpected compiler style {style}"),
-            };
-        }
-    }
-    let cards = cards(plan);
-    let symbols = leading_rows(plan);
+    let cards=Cards::new(plan);
+    let styles=cards.styles;
+    let symbols=leading_rows(plan,&cards);
     let mut words = Vec::new();
     let mut data = Vec::new();
     let mut has_top = false;
@@ -29,9 +14,9 @@ fn stylesheet(plan: &Plan) -> String {
     };
     for (site, n) in plan.nodes.iter().enumerate().filter(|(_, n)| included(n)) {
         has_top |=
-            parent(plan, n.parent, n.arm).is_some_and(|p| cards.contains(&p)) && top(plan, &n);
+            cards.card(site).is_some() && top(plan, &n);
         direction |= crate::mode::style(plan, &n, StyleId::Direction).is_some();
-        if marked(plan, &n) {
+        if cards.sites[site].marked!=0 {
             if let Some(pad) = padding_bottom(plan, &n).filter(|p| !p.is_empty()) {
                 add(site, 0, pad);
             }
@@ -45,15 +30,16 @@ fn stylesheet(plan: &Plan) -> String {
             }
         }
     }
-    let flags = k::flags(&[!cards.is_empty(), has_top, direction, !symbols.is_empty()]);
+    let flags = k::flags(&[cards.ids().next().is_some(), has_top, direction, !symbols.is_empty()]);
     k::bytes("sheet", |dst| {
         k::web_grouped_emit(styles, flags, &words, &data, dst).unwrap()
     })
 }
 
-fn symbol(plan: &Plan, site: usize, source: &str) -> Option<(NodesId, &'static str)> {
+fn symbol(plan: &Plan, cards: &Cards, site: usize, source: &str) -> Option<(NodesId, &'static str)> {
     let n = plan.node(NodesId(site as u32));
-    let owner = parent(plan, n.parent, n.arm)?;
+    let owner=NodesId(cards.sites[site].owner);
+    let parent=cards.sites.get(owner.0 as usize)?;
     let sized = says(
         plan,
         &n,
@@ -61,7 +47,7 @@ fn symbol(plan: &Plan, site: usize, source: &str) -> Option<(NodesId, &'static s
     );
     match crate::windows_k::web_grouped_symbol_mark(
         source.as_bytes(),
-        marked(plan, &plan.node(owner)),
+        parent.marked!=0,
         sized,
     )
     .unwrap()
@@ -87,83 +73,33 @@ pub(crate) fn row(plan: &Plan, site: usize) -> String {
 }
 
 pub(crate) fn selected(plan: &exact_plan::Plan) -> bool {
-    let rows: Vec<_> = plan
-        .bindings
-        .iter()
-        .map(|b| ((b.kind as u32) << 16) | b.id as u32)
-        .collect();
-    crate::windows_k::web_grouped_selected(&rows).unwrap()
+    kg::web_grouped_view_selected(&shared::view(plan).bindings).unwrap()
 }
 
-fn runs(plan: &Plan, card: Option<NodesId>, arm: Option<ArmsId>, initial: u8) -> Result<u8, usize> {
-    assert_eq!(initial, 0);
-    let mut words = Vec::new();
-    encode_children(plan, card, arm, &mut words);
-    let answer = crate::windows_k::web_grouped_runs(&words).unwrap();
-    crate::windows_k::observed("runs");
-    match answer {
-        -1 => Ok(0),
-        site => Err(site.try_into().unwrap()),
+fn runs(plan:&Plan,cards:&Cards,card:NodesId)->Result<(),usize>{
+    let v=&cards.view;
+    let baked=shared::baked(plan.regions.len(),plan.baked_arms().iter().map(|(id,&arm)|(id.0 as usize,arm as usize)));
+    let components:Vec<_>=(0..plan.regions.len()).map(|i|plan.is_component_region(exact_plan::RegionsId(i as u32)) as u8).collect();
+    let facts=plan.regions.iter().flat_map(|r|match crate::expr::constant(plan,r.subject,&Default::default()){
+        Some(Value::Bool(on))=>[1,on as u32],
+        Some(Value::Option(v))=>[2,v.is_some() as u32],
+        Some(Value::List(items))=>[3,items.len() as u32],
+        _=>[0,0],
+    }).collect::<Vec<_>>();
+    let kinds=[RegionKind::When as u32,RegionKind::Match as u32,RegionKind::Each as u32];
+    let mut words=vec![0;3*(plan.nodes.len()+2*plan.regions.len()+plan.arms.len())];
+    let count=kg::web_grouped_program(&v.nodes,&v.regions,&v.arms,&baked,&components,&facts,&kinds,card.0,&mut words).unwrap();
+    words.truncate(count.try_into().unwrap());
+    kg::observed("program");
+    for row in words.chunks_exact_mut(3).filter(|r|r[0]==0) {
+        let n=plan.node(NodesId(row[1]));
+        let site=cards.sites[row[1] as usize];
+        let (show,hide)=visibility(plan,&n);
+        let aria=site.hidden!=shared::NONE && crate::expr::constant(plan,
+            plan.binding(BindingsId(site.hidden)).expr,&Default::default())==Some(Value::Bool(true));
+        row[2]=kg::flags(&[show,hide,top(plan,&n),site.marked!=0,bottom(plan,&n),aria]);
     }
-}
-
-fn encode_children(plan: &Plan, card: Option<NodesId>, arm: Option<ArmsId>, dst: &mut Vec<u32>) {
-    let nodes = plan
-        .nodes_at(card, arm)
-        .map(|(site, n)| (n.order, site, true));
-    let regions = plan
-        .regions_at(card, arm)
-        .map(|(site, r)| (r.order, site, false));
-    let mut rows = nodes.chain(regions).collect::<Vec<_>>();
-    rows.sort_unstable();
-    for (_, site, node) in rows {
-        if node {
-            let n = plan.node(NodesId(site as u32));
-            let (show, hide) = visibility(plan, &n);
-            let aria =
-                crate::projection::props::binding(plan, site, PropId::AccessibilityElementsHidden)
-                    .and_then(|b| crate::expr::constant(plan, b.expr, &Default::default()))
-                    == Some(Value::Bool(true));
-            dst.extend([
-                0,
-                site as u32,
-                crate::windows_k::flags(&[
-                    show,
-                    hide,
-                    top(plan, &n),
-                    marked(plan, &n),
-                    bottom(plan, &n),
-                    aria,
-                ]),
-            ]);
-        } else {
-            let region = &plan.regions[site];
-            let value = crate::expr::constant(plan, region.subject, &Default::default());
-            let (kind, repeat, which) = match (region.kind, value) {
-                (RegionKind::When, Some(Value::Bool(on))) => (1, 1, Some(usize::from(!on))),
-                (RegionKind::Match, Some(Value::Option(v))) => {
-                    (1, 1, Some(usize::from(v.is_none())))
-                }
-                (RegionKind::Each, Some(Value::List(v))) => (1, v.len() as u32, None),
-                (RegionKind::Each, _) => (2, 0, None),
-                _ => (1, 1, None),
-            };
-            let at = dst.len();
-            dst.extend([kind, 0, repeat]);
-            for (j, (_, id)) in region
-                .arms
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| which.is_none_or(|a| a == *i))
-                .enumerate()
-            {
-                if j > 0 {
-                    dst.extend([3, 0, 0]);
-                }
-                encode_children(plan, None, Some(id), dst);
-            }
-            dst.extend([4, 0, 0]);
-            dst[at + 1] = dst.len() as u32;
-        }
-    }
+    let answer=kg::web_grouped_runs(&words).unwrap();
+    kg::observed("runs");
+    match answer { -1=>Ok(()), site=>Err(site.try_into().unwrap()) }
 }

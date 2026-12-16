@@ -1,0 +1,54 @@
+pub record AhEnvLease:
+	op: u32
+
+sum AhEnvAction:
+	Missing
+	Query
+	Attach
+	Borrow
+	Own
+
+fn ah_env_action(s: AhEnvLease) -> AhEnvAction:
+	if s.op==1: return AhEnvAction.Query
+	if s.op==2: return AhEnvAction.Attach
+	if s.op==3: return AhEnvAction.Borrow
+	if s.op==4: return AhEnvAction.Own
+	return AhEnvAction.Missing
+
+pub fn ah_env_create(vm: bool) -> AhEnvLease:
+	if vm: return AhEnvLease(op:1)
+	return AhEnvLease(op:0)
+
+pub fn ah_env_find(s: AhEnvLease) -> u32:
+	return s.op
+
+fn ah_env_resolve(s: AhEnvLease,ok: bool) -> u32:
+	match ah_env_action(s:):
+		AhEnvAction.Query:
+			if ok: return 3
+			return 2
+		AhEnvAction.Attach:
+			if ok: return 4
+			return 0
+		AhEnvAction.Missing: return 0
+		AhEnvAction.Borrow: return 0
+		AhEnvAction.Own: return 0
+
+pub fn ah_env_reply(edit s: AhEnvLease,success,present: bool) -> unit:
+	s.op=ah_env_resolve(s:,ok:success and present)
+
+fn ah_env_detach(op: u32) -> bool:
+	match ah_env_action(s:AhEnvLease(op:)):
+		AhEnvAction.Own: return true
+		AhEnvAction.Borrow: return false
+		AhEnvAction.Missing: return false
+		AhEnvAction.Query: return false
+		AhEnvAction.Attach: return false
+
+fn ah_env_drop(edit s: AhEnvLease,release: fn(u32) -> bool) -> bool:
+	let detach=release(s.op)
+	s.op=0
+	return detach
+
+pub fn ah_env_release(edit s: AhEnvLease) -> bool:
+	return ah_env_drop(edit s:,release:ah_env_detach)

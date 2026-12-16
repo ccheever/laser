@@ -1,0 +1,55 @@
+fn ct_ev_page_op(a: Slice[u8]) -> u32:
+	if ct_ag_eq(a:, b: b"hasMore"): return 1
+	if ct_ag_eq(a:, b: b"capped"): return 2
+	if ct_ag_eq(a:, b: b"pendingMore"): return 3
+	if ct_ag_eq(a:, b: b"failedMore"): return 4
+	if ct_ag_eq(a:, b: b"failureMore"): return 5
+	return 0
+
+fn ct_ev_paginated(p: Slice[u32], key: u32) -> bool:
+	var lo: u32=0
+	var hi=p.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if p[mid]==key: return true
+		if p[mid]<key: lo=mid+1
+		else: hi=mid
+	return false
+
+// Render the resource index and branch bindings. A binding contains
+// source name (cursor, page, previous), parameter slot and optional bit.
+@export_abi
+pub fn ct_ev_pages(p: Slice[u32], a,b,c,d: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if p.len==0: return 0xfffffffe00000000
+	let mode=p[0]
+	if mode==0:
+		var pos: u32=0
+		for i in 1..<p.len:
+			if p[i]==0: continue
+			if dst.len-pos<4: return 0xffffffffffffffff
+			for j in 0..<4:
+				dst[pos+j]=as_u8(((i-1)>>(j*8))&255)
+			pos+=4
+		return as_u64(pos)
+	if mode==6: return as_u64(ct_ev_page_op(a))<<32
+	if p.len<2: return 0xfffffffe00000000
+	if mode==1: return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos: 0, s: b"\x00\x00\x01"))
+	if mode==2:
+		if p[1]==0: return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos: 0, s: b"\x01\x00\x00"))
+		return ct_ag_result(code: 0, n: ct_ag_put(edit dst:, pos: 0, s: b"\x01\x00\x00\x02\x01\x01"))
+	if mode==3:
+		if p.len<3 or p[1]!=2: return 0
+		return as_u64(as_u32(ct_ev_paginated(p: p.tail(3), key: p[2])))<<32
+	if mode==4:
+		let tag=p[1]
+		if tag==4 or tag==5 or tag==3 or tag==0 or tag==1 or tag==10: return 0
+		return ct_ag_msg(code: 1, fmt: b"declare a non-optional scalar or record after `pages $a:`. The request receives an optional token.", a:, b:, c:, d:, edit dst:)
+	if mode==5:
+		if p[1]!=0: return 0
+		return ct_ag_msg(code: 2, fmt: b"`next` returns `$a`. Return `$b` using `some(token)` or `none` at the end.", a:, b:, c:, d:, edit dst:)
+	if mode==7 and p.len==4:
+		if p[2]!=1 or p[3]==0:
+			return ct_ag_msg(code: 3+as_u32(p[2]==1), fmt: b"pass one resource declared with `pages` to `$a`", a:, b:, c:, d:, edit dst:)
+		if p[1]==5: return 0x600000000
+		return 0x500000000
+	return 0xfffffffe00000000

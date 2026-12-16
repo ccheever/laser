@@ -1,0 +1,53 @@
+// Typed callers lend initialized rows. Check failure before publication
+// and the exact same-key boundary on a full live loan.
+fn model_try_read(edit live: Slice[u64], edit m: Slice[u64], mode, app, item: u32, payload: u64) -> u32:
+	facets no_gc, fuel
+	requires live.len>=64 and m.len>=64
+	return model_ledger(edit live:, edit m:, mode:, app:, item:, owner: 7, sequence: 2, payload:)
+
+pub fn test_model_ledger_bounds() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 67]=fixed_new()
+	var b: FixedArray[u64, 128]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let m: MutSlice[u64]=b.as_mut_slice()
+	let short: MutSlice[u64]=c.as_mut_slice()
+	for bad in 0..<3:
+		live[0]=63
+		if bad==1: live[0]=68
+		if bad==2: live[0]=4294967360
+		if model_try_read(edit live:, edit m:, mode: 0, app: 0, item: 0, payload: 0)!=48: return false
+	live[0]=64
+	if model_try_read(edit live:, edit m:, mode: 4, app: 0, item: 0, payload: 0)!=48: return false
+	if model_try_read(edit live:, edit m:, mode: 3, app: 0, item: 0, payload: 65536)!=48: return false
+	if model_try_read(edit live:, edit m:, mode: 0, app: 0, item: 65536, payload: 0)!=48: return false
+	if model_try_read(edit live:, edit m:, mode: 1, app: 10, item: 0, payload: 0)!=45: return false
+	if model_try_read(edit live:, edit m: short, mode: 0, app: 0, item: 65535, payload: 0)!=1: return false
+	if model_try_read(edit live:, edit m:, mode: 2, app: 4, item: 0, payload: 1)!=1: return false
+	if live[0]!=64 or live[46]!=0: return false
+	if model_try_read(edit live:, edit m:, mode: 0, app: 0, item: 65535, payload: 0)!=0: return false
+	if live[0]!=67 or live[46]!=64 or live[65]!=65535 or live[66]!=0: return false
+	if model_try_read(edit live:, edit m: short, mode: 0, app: 0, item: 0, payload: 0)!=1: return false
+	if model_try_read(edit live:, edit m:, mode: 0, app: 0, item: 65535, payload: 0)!=0: return false
+	if model_try_read(edit live:, edit m:, mode: 3, app: 9, item: 65535, payload: 65535)!=1: return false
+	return live[46]==64 and live[0]==67 and live[1]==0
+
+pub fn test_model_ledger_proposal() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 128]=fixed_new()
+	var b: FixedArray[u64, 128]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let m: MutSlice[u64]=b.as_mut_slice()
+	live[0]=64
+	let row=model_set(edit m: live, head: MODEL_STATE, key: 0, value: 4, duplicate: 0)
+	if model_try_read(edit live:, edit m:, mode: 1, app: 9, item: 1, payload: 0)!=0: return false
+	if m[45]!=0 or m[48]==0 or live[46]!=0: return false
+	if model_try_read(edit live:, edit m:, mode: 2, app: 4, item: 0, payload: 65536)!=0: return false
+	let w=as_u32(m[47])
+	if w==0 or m[w+2]!=65540 or m[as_u32(m[w])+2]!=3: return false
+	if model_count(m: live, head: 46)!=2 or model_value(m: live, head: 46, key: 0)!=4: return false
+	if model_try_read(edit live:, edit m:, mode: 3, app: 9, item: 65535, payload: 65535)!=0: return false
+	if model_count(m: live, head: 46)!=3 or model_find(m: live, head: 46, key: 2)==0: return false
+	if model_try_read(edit live:, edit m:, mode: 0, app: 0, item: 0, payload: 0)!=0: return false
+	return m[44]==4 and live[row+2]==4 and model_count(m: live, head: 46)==3

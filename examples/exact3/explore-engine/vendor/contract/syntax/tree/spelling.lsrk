@@ -27,6 +27,24 @@ pub fn cs_one_spelling_edit(a, b: Slice[u8]) -> bool:
   if skip+1==a.len: return false
   return a[skip]==b[skip+1] and a[skip+1]==b[skip] and a.eq_at(skip+2, b.tail(skip+2))
 
+// The Rust iterator loan supplies one word at a time. K controls when to
+// stop and whether to request another pass. A duplicate replaces the
+// previous reference, preserving the identity of the last equal word.
+// 0 skip, 1 remember, 2 ambiguous/absent, 3 request edit pass, 4 return.
+@export_abi
+pub fn cs_suggestion_step(name, word, previous: Slice[u8], second, have, done: bool) -> u32:
+  if done:
+    if have: return 4
+    if second: return 2
+    return 3
+  if base_compare(a: word, b: name)==0: return 0
+  if second:
+    if not cs_one_spelling_edit(a: name, b: word): return 0
+  else:
+    if not cs_tree_case_eq(a: word, b: name): return 0
+  if have and base_compare(a: word, b: previous)!=0: return 2
+  return 1
+
 // Candidates are concatenated UTF-8 words and exclusive ends. Preserve
 // the last equal candidate's identity. Distinct best matches are ambiguous.
 @export_abi
@@ -43,13 +61,16 @@ pub fn cs_suggestion(name, text: Slice[u8], ends: Slice[u32]) -> u32:
       let tail=text.tail(start)
       let word=tail.take(end-start)
       if pass==0 and cs_invalid_utf8(word)!=CS_NONE: return CS_NONE
-      if base_compare(a: word, b: name)!=0:
-        var fits=cs_tree_case_eq(a: word, b: name)
-        if pass==1: fits=cs_one_spelling_edit(a: name, b: word)
-        if fits:
-          if found!=CS_NONE and (ends[found]-prev!=word.len or not text.eq_at(prev,word)): return CS_NONE
-          found=i
-          prev=start
+      var size: u32=0
+      if found!=CS_NONE: size=ends[found]-prev
+      let last=text.tail(prev)
+      let step=cs_suggestion_step(name:, word:, previous: last.take(size), second: pass==1, have: found!=CS_NONE, done: false)
+      if step==2: return CS_NONE
+      if step==1:
+        found=i
+        prev=start
       start=end
-    if found!=CS_NONE: return found
+    let finish=cs_suggestion_step(name:, word: b"", previous: b"", second: pass==1, have: found!=CS_NONE, done: true)
+    if finish==4: return found
+    if finish==2: return CS_NONE
   return CS_NONE

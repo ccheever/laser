@@ -1,0 +1,86 @@
+from "plan_view.lsrk" import web_view_none, web_view_str_is
+
+// The plan view owns the string layout. The route supplement carries
+// name id, pattern id, notfound and the raw RenderPolicy tag per row.
+fn web_routing_view_string(strs: Slice[u32], text: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if id>=strs.len/2: return false
+	let start=strs[id*2]
+	let size=strs[id*2+1]
+	if start>text.len or size>text.len-start: return false
+	return web_routing_valid(text.tail(start).take(size))
+
+// Ask exact-route for param_names in declaration order. Parentage,
+// presentation and parameter domains do not enter that query.
+fn web_routing_route_names(text: Slice[u8], strs, rows: Slice[u32], edit packet: Slice[u8], edit heap: Slice[u32], edit answer: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=web_routing_put(edit dst: packet, p: 0, s: b"{\"op\":\"names\",\"table\":{\"routes\":[")
+	for i in 0..<rows.len/4:
+		if i!=0: p=web_routing_put(edit dst: packet, p:, s: b",")
+		let n=rows[i*4]*2
+		let r=rows[i*4+1]*2
+		p=web_routing_put(edit dst: packet, p:, s: b"{\"name\":")
+		p=web_routing_json_string(p:, s: text.tail(strs[n]).take(strs[n+1]), edit dst: packet)
+		p=web_routing_put(edit dst: packet, p:, s: b",\"pattern\":")
+		p=web_routing_json_string(p:, s: text.tail(strs[r]).take(strs[r+1]), edit dst: packet)
+		p=web_routing_put(edit dst: packet, p:, s: b",\"parent\":null,\"tab\":false,\"notfound\":")
+		p=web_routing_boolean(v: rows[i*4+2]!=0, p:, edit dst: packet)
+		p=web_routing_put(edit dst: packet, p:, s: b"}")
+	p=web_routing_put(edit dst: packet, p:, s: b"]}}")
+	if p<0: return p
+	let count=route_run(src: packet.take(as_u32(p)), edit dst: answer, edit h: heap)
+	if count==0: return -1
+	return as_i64(count)
+
+// Both lists come from the same writer. Compare complete quoted tokens
+// and let base handle escaped delimiters. Rust stores each place as u16.
+fn web_routing_places(all, own: Slice[u8], edit scratch: Slice[u8], edit places: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	var i: u32=1
+	var count: u32=0
+	while i<own.len-1:
+		let decoded=base_unquote(s: own, start: i, edit next: next.as_mut_slice(), edit dst: scratch)
+		if decoded<0: return decoded
+		let end=next[0]
+		let token=own.tail(i).take(end-i)
+		var j: u32=1
+		var index: u32=0
+		while j<all.len-1:
+			if all.len-j>=token.len and all.eq_at(j,token):
+				if count>=places.len: return -1
+				places[count]=index&65535
+				count+=1
+				break
+			let skip=base_unquote(s: all, start: j, edit next: next.as_mut_slice(), edit dst: scratch)
+			if skip<0: return skip
+			j=next[0]+1
+			index+=1
+		i=end+1
+	return as_i64(count)
+
+// Zero denotes no eligible route. Otherwise return route ordinal plus
+// one followed by the selected route's parameter places in the loan.
+@export_abi
+pub fn web_routing_resolve(initial: u8, name, text: Slice[u8], strs, rows, policies: Slice[u32], edit packet: Slice[u8], edit heap: Slice[u32], edit all: Slice[u8], edit own: Slice[u8], edit result: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0: return -3
+	if not web_routing_valid(name): return -2
+	var found=web_view_none()
+	for i in 0..<rows.len/4:
+		let j=i*4
+		if rows[j+2]>1: return -3
+		if not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1]): return -2
+		if found!=web_view_none() or rows[j+2]!=0: continue
+		if initial==0 and rows[j+3]!=policies[0] and rows[j+3]!=policies[1]: continue
+		if web_view_str_is(strs:, text:, id: rows[j], want: name): found=i
+	if found==web_view_none(): return 0
+	if result.len==0: return -1
+	let a=web_routing_route_names(text:, strs:, rows:, edit packet:, edit heap:, edit answer: all)
+	if a<0: return a
+	let b=web_routing_route_names(text:, strs:, rows: rows.tail(found*4).take(4), edit packet:, edit heap:, edit answer: own)
+	if b<0: return b
+	let n=web_routing_places(all: all.take(as_u32(a)), own: own.take(as_u32(b)), edit scratch: packet, edit places: result.tail_mut(1))
+	if n<0: return n
+	result[0]=found
+	return n+1

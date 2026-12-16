@@ -16,7 +16,8 @@ def install(oracle,target):
         'let signer = k::xcli_sign_choice(unsigned, cfg!(target_os = "macos")).unwrap();\n    if signer == 2 {')
     text=text.replace('(!unsigned).then_some(&sign as &SignBundle)', '(signer == 1).then_some(&sign as &SignBundle)')
     assert 'if signer == 2' in text and '(signer == 1)' in text
-    target.write_text(text+'\n'+(oracle/'adapter/sign.rs').read_text())
+    at=text.index('fn profile_refusal(')
+    target.write_text(text[:at]+(oracle/'adapter/sign.rs').read_text()+'\n'+text[at:])
 
 def compare(run,oracle,w):
     text=(run.tree/'cli/src/ops/release.rs').read_text()

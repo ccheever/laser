@@ -2,26 +2,55 @@
 
 ## For the lead
 
-No shared type change requested. WebViewport can retain the field mask and
+The shared Code tables and active decoder now drive the row gate
+sequence and the handler, timer and mutation refresh checks. Direct
+action reads use plan_code_iter. The recursive walk would also follow
+LoadDerive and resource bodies, which viewport_refresh_action never
+does. The plan view lacks timer action IDs, mutation then IDs, explicit
+refresh IDs and platform source flags. We lend those columns separately.
+For viewport_rows.rs the missing interfaces are the expression owner's
+printer for a packed gate span in the live Plan, the baked resource
+value printer and a specialization operation on that same mutable Plan
+returning the caller's generic result. A code walk supplies none of
+those operations.
+
+For viewport_pointer.rs the shared node, binding and baked-arm queries
+now feed K visibility. web_view_first_region yields only one child.
+We need every child, so K walks all rows, omitting component regions
+and children of excluded baked arms. Supply node surface presence,
+component-region bits, slot and derive arm owners and derive.unsettled
+alongside View. The remaining mutable Plan operation must install
+literal expressions, split visible else arms and reassign the owning
+arm and derive spans. Style Parts still needs theme-name tracking and
+patch application with root-value and paired-shadow checks.
+
+ WebViewport can retain the field mask and
 indices into the publication owner's row and sheet tables. The group's
 order file is authoritative. Import WebSpan from types.lsrk, keep one copy
 of the base 007 modules, and resolve web_escape_inline_script from sanitize.
 The analysis and evaluation orders in vendor are separate libraries for
 the Cargo experiment. Do not append them to the web module.
 
-The adapter links web_window_contains with region policy 2 and
-web_window_summary from the windows group's selection.lsrk. Supply
-one contains_region bit per original region and one containment bit
-for the plan. Use the former as bit 1 of each
-byte passed to web_viewport_enabled, with bit 0 set for Each. Set bit
-2 of operation 3 for containment. List selection must precede this call.
-A windowed Each never enters the retained viewport journal.
-web_viewport_ancestry walks nodes and enclosing arms nearest first.
-Borrow (parent + 1, arm + 1) pairs for nodes and regions, zero for None,
-and zero-based region owners for arms. The result indexes the node table.
-A traversal past the number of nodes or arms refuses a cycle. Rust
-supplies admitted pitch and Virtualized prop flags. Connect these to the
-same frozen plan used for window selection in the shared build.
+For viewport_list.rs we import web_view_containing_node and web_view_up,
+web_view_binding, web_active_resource_inputs and web_active_walk. We
+use the windows predicates in selection.lsrk (region policy 2) and
+bindings/versions.lsrk for byte ordering, deduplication and navigation.
+The shared tables need per-site pitch admission, per-slot owner and
+leaf bits, active slot order, derive validation, resource pagination
+and live markdown facts for the current root spans. The adapter lends
+them separately. For each arm we still need bindings::codes in the live
+scope returning ordered child spans and the navigation bit. Also need
+derive::call with that scope, scope.values, shapes environment and a
+census.view_functions.compute API interning the result on that same
+publication. The active walker covers none of these provider calls.
+
+Stage peers with oracle/stage.py in a build directory. Keep the shared
+view and walk separate from the viewport join and import through
+peers.lsrk. The active reader needs its local base UTF-8 functions and
+the version sort needs a local base_compare to pass as a function.
+The staging step removes private base exports and exposes the existing
+active index function for slot lookup. The frozen windows predicates
+are private imports in the viewport library.
 
 The integrated publisher still needs the bindings owner's ordered child
 codes and pane bit per arm, the shapes input renderer, census interning,

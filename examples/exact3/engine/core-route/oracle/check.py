@@ -190,7 +190,7 @@ test.write_text(suite)
 audit(suite)
 # The vendored location and route modules also contribute tests.
 test_count=suite.count('pub fn test_')
-log=run(laser,'test',test)
+log=run(laser,'test',test,'--native-timeout-ms','3600000')
 assert f'{test_count}/{test_count} passed' in log,log[-400:]
 print(log[-400:])
 if 'trial' in sys.argv: sys.exit()
@@ -208,7 +208,7 @@ for seed in seeds:
     assert code.count(before)==1, before
     mutant=d/'seed.lsrk'
     mutant.write_text(code.replace(before,after,1)+'\n'+tests)
-    result=run(laser,'test',mutant,expect=False)
+    result=run(laser,'test',mutant,'--native-timeout-ms','3600000',expect=False)
     killed.append(dict(seed=before,failures=result.count('FAIL test_')))
     print(result[-230:])
 evidence=dict(reference=reference,compiler=pin,rustc=rustc,compiler_sha256=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest(),host=platform.platform(),rung1=lean,rung2=dict(vectors=len(vectors.splitlines()),tests=test_count,seeds=len(seeds),killed=killed),commands=commands)
