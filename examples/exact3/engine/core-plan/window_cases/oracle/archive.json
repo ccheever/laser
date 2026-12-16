@@ -1,0 +1,9 @@
+{
+  "archive_commit": "45e7b2b4f6ed1bd10bd6cfdb56f5dc1e0faecca6",
+  "regular_files": 63250,
+  "before_sha256": "a0df617f6171f62abbb38833512fc0f85a7ec3d8239f7c24fda34e4b47ceaddf",
+  "after_sha256": "a0df617f6171f62abbb38833512fc0f85a7ec3d8239f7c24fda34e4b47ceaddf",
+  "command": "examples/exact3/engine/core-plan/window_cases/check.sh",
+  "exit": 1,
+  "diagnostic": "Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases."
+}

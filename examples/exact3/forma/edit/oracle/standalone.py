@@ -11,23 +11,29 @@ from production import through
 
 
 def vendor():
-    # The lead's group mirror includes forma only. Retain the verified
-    # hashes there and check against the publication in a full checkout.
+    # R13: every vendored base file must equal the newest published
+    # snapshot byte for byte; labels are never compared. Without the
+    # snapshots (the lead's group mirror) the recorded hashes stand in.
     manifest = json.loads(Path("edit/oracle/vendor.json").read_text())
     root = Path("vendor/base")
-    snapshots = Path("../base/snapshot")
-    files = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
-    assert files == set(manifest["files"])
-    if snapshots.exists():
-        latest = max(snapshots.glob("[0-9][0-9][0-9]"))
-        assert latest.name == manifest["snapshot"], latest
-    for name, expected in manifest["files"].items():
+    snapshots = sorted(Path("../base/snapshot").glob("[0-9][0-9][0-9]"))
+    files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+    assert files, "no vendored base files"
+    if not snapshots:
+        assert files == sorted(manifest["files"]), "vendored file set changed"
+        for name in files:
+            data = (root / name).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == manifest["files"][name], name
+            print(name, "matches the recorded hash (no snapshots in this checkout)", flush=True)
+        return dict(snapshot="recorded hashes", checked=len(files))
+    latest = snapshots[-1]
+    for name in files:
         data = (root / name).read_bytes()
-        assert hashlib.sha256(data).hexdigest() == expected, name
-        if snapshots.exists():
-            assert (latest / name).read_bytes() == data, name
-        print(name, "matches base", manifest["snapshot"], flush=True)
-    return dict(snapshot=manifest["snapshot"], checked=len(files))
+        equal = [s.name for s in snapshots if (s / name).is_file() and (s / name).read_bytes() == data]
+        assert equal, name + " equals no published base snapshot"
+        assert latest.name in equal, f"{name} equals snapshot {equal[-1]}, not the newest {latest.name}: re-vendor"
+        print(name, "equals base snapshot", latest.name, flush=True)
+    return dict(snapshot=latest.name, checked=len(files))
 
 
 def main():

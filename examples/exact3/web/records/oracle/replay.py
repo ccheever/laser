@@ -13,7 +13,8 @@ def literal(data):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
 
 def tests(rows):
-    parts = [limited_reader(),typed_receipt(rows),invalid_fields(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
+    parts = [table_cases(rows),limited_reader(),typed_receipt(rows),invalid_fields(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
+    parts.extend(src.read_text() for src in sorted(Path('repro').glob('*.lsrk')))
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -26,7 +27,18 @@ def tests(rows):
         if tag!='lines':
             lines.append('\tvar buf: FixedArray[u8,4096]=fixed_new()')
         q=literal
-        if tag=='key':
+        if tag=='filename':
+            name,expected=args
+            compare(f'web_records_filename(key: {q(name)},'+dst,expected)
+        elif tag=='inline':
+            html,expected=args
+            call=f'web_records_inline(html: {q(html)},'+dst
+            if expected is None: check(call+'!=-3')
+            else: compare(call,expected)
+        elif tag=='ceiling':
+            file,brotli,found,value,limit,expected=args
+            compare(f'web_records_ceiling(file: {q(file)},brotli: {bool_literal(brotli)},found: {bool_literal(found)},value: {value},limit: {limit},'+dst,expected)
+        elif tag=='key':
             raw,expected=args
             compare(f'web_records_key(path: {q(raw)}, windows: false, '+dst,expected)
         elif tag=='lines':
@@ -80,6 +92,17 @@ def tests(rows):
             op,name,error,expected=args
             lines.append('\tvar m: FixedArray[u8,256]=fixed_new()')
             compare(f'web_records_input_error(op: {op},name: {q(name)},error: {q(error)},edit msg: m.as_mut_slice(),'+dst,expected)
+        elif tag=='plan':
+            nodes,regions,arms,bindings,baked,style,registry,expected=args
+            assert style==1
+            for key,words in zip(['nodes','regions','arms','bindings','baked'],[nodes,regions,arms,bindings,baked]):
+                lines.append(f'\tvar {key}: FixedArray[u32,{len(words)}]=fixed_new()')
+                for k,v in enumerate(words):
+                    if v:lines.append(f'\t{key}[{k}]={v}')
+            for j,css in enumerate(expected):
+                call='web_records_plan(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),bindings: bindings.as_slice(),baked: baked.as_slice(),site: '+str(j)+','+dst
+                if css is None:check(call+'!=0')
+                else:compare(call,css)
         elif tag=='css':
             bit,expected=args
             check(f'web_records_site_css(bit: {bit})!={bool_literal(expected)}')
@@ -104,7 +127,7 @@ def tests(rows):
             if s==-2**63: s='as_i64(as_u64(1)<<63)'
             if n==-2**63: n='as_i64(as_u64(1)<<63)'
             compare(f'web_records_sidecar(dev: {dev},ino: {ino},seconds: {s},nanos: {n},'+dst,expected)
-        elif tag in ('why','receipt'):
+        elif tag in ('why','receipt','receipt_raw'):
             lines.append('\tvar st: FixedArray[u32,1]=fixed_new()')
             if tag=='why':
                 data,element,expected=args
@@ -114,7 +137,7 @@ def tests(rows):
                     expected={k:expected[k] for k in ['file','start','end','line','column']}
             else:
                 data,expected=args
-                raw='{' if data is None else compact(data)
+                raw='{' if data is None else data if tag=='receipt_raw' else compact(data)
                 call=f'web_build_record_why(s: {q(raw)},toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 2,'
             success=isinstance(expected,dict)
             compare(call+'edit status: st.as_mut_slice(),'+dst,compact(expected) if success else expected)
@@ -132,7 +155,7 @@ def tests(rows):
                 for k,v in sorted(prior['inputs'].items()):
                     key,value=next(iter(v.items()))
                     previous+=entry(k,1 if key=='text' else 2,value.encode())
-            data=b''.join(entry(k,0,bytes(v)) for k,v in sorted(raw.items()))
+            data=b''.join(span(k.encode())+span(bytes(v)) for k,v in sorted(raw.items()))
             urls=b''.join(span(u.encode()) for u in expected.get('enumerated_urls',[]))
             lines+=['\tvar changes: FixedArray[u8,4096]=fixed_new()','\tvar size: FixedArray[u32,1]=fixed_new()']
             has=bool_literal(bool(prior))
@@ -198,7 +221,11 @@ def record_bounds():
     for i,changes in enumerate([{},dict(enumerated_urls={}),dict(directory=[-1,1,-1,2]),dict(directory=[0,-1,-1,2]),dict(directory=[0,1,-1,2**63])]):
         data=compact(dict(valid,**changes))
         expect=compact(build) if i==0 else 'The build record is truncated or invalid'
-        lines.append('\tif web_build_record_why(s: '+literal(data)+',toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 9223372036854775807,edit status: st.as_mut_slice(),edit dst: buf.as_mut_slice())!='+str(len(expect))+': return false')
+        call='\tif web_build_record_why(s: '+literal(data)+',toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 9223372036854775807,edit status: st.as_mut_slice(),edit dst: '
+        if i==0:
+            lines.append(call+f'buf.as_mut_slice().take_mut({len(expect)-1}))!=-1 or st[0]!=5: return false')
+            lines.append(call+f'buf.as_mut_slice().take_mut({len(expect)}))!={len(expect)} or st[0]!=0: return false')
+        lines.append(call+f'buf.as_mut_slice())!={len(expect)}: return false')
         lines.append('\tif not buf.as_slice().eq_at(0,'+literal(expect)+'): return false')
     lines.append('\treturn web_records_io(op: 1,detail: b"\\xff",edit dst: buf.as_mut_slice())==-2')
     return '\n'.join(lines)
@@ -209,7 +236,10 @@ def typed_receipt(rows):
     parts=[]
     for i,(tag,*args) in enumerate(rows):
         if tag!='receipt' or not isinstance(args[1],dict): continue
-        data,b=args
+        raw,b=args
+        data=raw
+        if isinstance(raw,list):
+            data=dict(zip(('toolchain','app','directory','build','inputs','app_data_wasm_sha256','enumerated_urls'),raw))
         st=b['steps'][0]
         values=[b['target'],b['key'],b['previous_key'],st['name'],st['status'],st.get('reason'),st.get('elapsed_ms'),len(st['inputs'])]
         for change in st['inputs']:
@@ -240,7 +270,7 @@ def typed_receipt(rows):
             else: cells.extend([9,int(v)])
         lines=['@export_abi',f'pub fn test_web_records_fields_{i}() -> bool:', '\tfacets no_gc, fuel',
                f'\tvar c: FixedArray[u64,{len(cells)}]=fixed_new()',
-               f'\tvar b: FixedArray[u8,{len(pool)}]=fixed_new()',f'\tlet data={literal(compact(data))}']
+               f'\tvar b: FixedArray[u8,{len(pool)}]=fixed_new()',f'\tlet data={literal(compact(raw))}']
         lines.append(f'\tif web_records_build_fields(s: data,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!={len(cells)}: return false')
         for j,n in enumerate(cells):
             lines.append(f'\tif c[{j}]!=((as_u64({n>>32})<<32)|{n&0xffffffff}): return false')
@@ -294,3 +324,25 @@ pub fn test_web_records_fields_invalid_{i}() -> bool:
 	var pool: FixedArray[u8,512]=fixed_new()
 	return web_records_build_fields(s: {literal(compact(doc))},edit cells: cells.as_mut_slice(),edit pool: pool.as_mut_slice()){guard}''')
     return '\n'.join(parts)
+
+def table_cases(rows):
+    # The why corpus includes the bytes written by the original derive.
+    data=next(v[1] for v in rows if v[0]=='why' and isinstance(v[3],dict))
+    doc=json.loads(data)
+    text=b''
+    words=[]
+    for key,r in doc['elements'].items():
+        text+=key.encode()
+        words.append(len(text))
+        text+=r['file'].encode()
+        words.extend([len(text),r['start'],r['end'],r['line'],r['column']])
+    sizes='\n'.join(f'\trows[{i}]={word}' for i,word in enumerate(words))
+    return f'''@export_abi
+pub fn test_web_records_table_derive() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,{len(words)}]=fixed_new()
+{sizes}
+	var buf: FixedArray[u8,{len(data.encode())}]=fixed_new()
+	let n=web_records_table(version: {doc['version']},hash: {literal(doc['inputs_sha256'])},text: {literal(text)},rows: rows.as_slice(),edit dst: buf.as_mut_slice())
+	return n=={len(data.encode())} and buf.as_slice().eq_at(0,{literal(data)})
+'''

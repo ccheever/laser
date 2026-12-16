@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
@@ -9,12 +9,12 @@
     ],
     "sha256": "1c957034f4282d60a7297b7846c18258fbbd59a61ce45d1ebe8b7f3ef4689cad",
     "native": {
-      "approved": 635,
-      "residual": 406
+      "approved": 636,
+      "residual": 405
     },
     "wasm32": {
-      "approved": 635,
-      "residual": 406
+      "approved": 636,
+      "residual": 405
     }
   },
   "rung2": {
@@ -27,8 +27,17 @@
       "$TMPDIR/calls",
       "rustc --edition=2021 -O --cfg writers $TMPDIR/writers.rs -L $TMPDIR -lstatic=webderives -o $TMPDIR/writers",
       "$TMPDIR/writers generated",
+      "rustc --edition=2021 -O $TMPDIR/audit.rs -o $TMPDIR/audit",
+      "$TMPDIR/audit",
       "rustc --edition=2021 -O oracle/structures.rs -L $TMPDIR -lstatic=webderives -o $TMPDIR/structures",
       "$TMPDIR/structures",
+      "$LASER build $TMPDIR/refusal.lsrk --dev --lean --target=wasm32 -o $TMPDIR/refusal.wasm",
+      "node oracle/wasm.mjs $TMPDIR/refusal.wasm refusal",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
@@ -45,7 +54,7 @@
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
       "node oracle/wasm.mjs $TMPDIR/webderives.wasm",
       "node oracle/wasm.mjs $TMPDIR/webderives.wasm skip",
-      "python3 -B oracle/mutate.py 3"
+      "python3 -B oracle/mutate.py 25"
     ],
     "generated": {
       "per_entry": 1000000,
@@ -59,7 +68,9 @@
         "leaf_updates_emit"
       ]
     },
-    "passed": 651,
+    "refusal_calls": 56,
+    "test_report_version": 2,
+    "passed": 692,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -78,18 +89,26 @@
       "if mode==2 and not boot:",
       "b\"routeTop()\"",
       "b\"=routeLocal(\"",
+      "while j>lo:",
+      "if op==43 or op==44:",
+      "if not address: value=frame",
+      "if not address: value=frame",
+      "if prop>=2:",
       "if src==clean:"
     ],
-    "wasm_calls": 1020,
+    "wasm_calls": 13163,
     "vectors": {
       "runtime": 4,
       "leaf": 131,
       "field": 66,
-      "graph": 348,
+      "graph": 354,
       "validation": 36,
       "project": 16,
       "call": 22,
-      "definition": 21
+      "definition": 21,
+      "order": 4,
+      "sensitive": 6,
+      "resource": 24
     },
     "wasm_bypasses_refused": [
       "web_derive_emit",
@@ -128,8 +147,10 @@
       "web_visit_writes"
     ],
     "kmutate": {
-      "refused": 27,
-      "report": "mutation-results.tsv"
+      "refused": 250,
+      "equivalent": 2,
+      "report": "mutation-results.tsv",
+      "equivalences": "mutation-survivors.tsv"
     },
     "stock_crate": {
       "command": "cargo test --offline --locked -p exact-static-web --lib -- --exact derives_oracle::stock_vector_answers",
@@ -144,21 +165,92 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "joined": {
     "commands": [
-      "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --static-lib $TMPDIR/combined/webjoined.a",
+      "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --emit-abi $TMPDIR/combined --static-lib $TMPDIR/combined/libwebjoined.a",
       "$LASER build $TMPDIR/combined/webjoined.lsrk --release --lean --target=wasm32 -o $TMPDIR/combined/webjoined.wasm",
-      "node oracle/wasm.mjs $TMPDIR/combined/webjoined.wasm"
+      "node oracle/wasm.mjs $TMPDIR/combined/webjoined.wasm",
+      "node oracle/linked.mjs $TMPDIR/combined/webjoined.wasm",
+      "rustc --edition=2021 -O oracle/shared.rs -L $TMPDIR/combined -lstatic=webjoined -o $TMPDIR/shared-test",
+      "$TMPDIR/shared-test"
     ],
     "native": {
-      "approved": 2120,
-      "residual": 1078
+      "approved": 2409,
+      "residual": 1287
     },
     "wasm32": {
-      "approved": 2120,
-      "residual": 1078
+      "approved": 2409,
+      "residual": 1287
     },
-    "wasm_calls": 1020
+    "wasm_calls": 13188,
+    "shared_calls": {
+      "normal": 55,
+      "omitted": [
+        "resources",
+        "property",
+        "handler",
+        "frames",
+        "failure",
+        "children"
+      ],
+      "replaced": [
+        "resources",
+        "property",
+        "handler",
+        "frames",
+        "failure",
+        "children"
+      ]
+    },
+    "shared_generated": {
+      "missing": 249466,
+      "literal": 306574,
+      "dynamic": 443960,
+      "short_frames": 142884,
+      "per_entry": 1000000,
+      "entries": [
+        "property",
+        "handler",
+        "frames",
+        "resources",
+        "children"
+      ]
+    }
   },
   "native_bypasses": {
+    "web_active_depends": {
+      "case": "modal_and_root_numeric_derive_publish",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
+    "web_active_numeric": {
+      "case": "derive::tests::derives_pull_once_and_equal_values_cut_off_their_readers",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
+    "web_active_walk": {
+      "case": "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
+    "web_address_attach": {
+      "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
+    "web_address_control": {
+      "case": "visit_writes::tests::credential_classification_bounds_eighteen_choices",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
+    "web_address_credential_events": {
+      "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
+    "web_address_seeds": {
+      "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
     "web_derive_emit": {
       "case": "derives_reference::cache_template",
       "exit": 101,
@@ -174,6 +266,11 @@
       "exit": 0,
       "rejected_by": "missing call"
     },
+    "web_derives_children": {
+      "case": "derives_reference::passive_lists",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
     "web_derives_definition": {
       "case": "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap",
       "exit": 101,
@@ -184,15 +281,35 @@
       "exit": 101,
       "rejected_by": "libtest"
     },
+    "web_derives_failure": {
+      "case": "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
     "web_derives_field": {
       "case": "visit_writes::tests::credential_classification_bounds_eighteen_choices",
       "exit": 0,
       "rejected_by": "missing call"
     },
+    "web_derives_first_sensitive": {
+      "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
+      "exit": 101,
+      "rejected_by": "libtest"
+    },
     "web_derives_flat": {
       "case": "derives_reference::passive_lists",
       "exit": 0,
       "rejected_by": "missing call"
+    },
+    "web_derives_frames": {
+      "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
+    "web_derives_handler": {
+      "case": "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses",
+      "exit": 101,
+      "rejected_by": "libtest"
     },
     "web_derives_hook_error": {
       "case": "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook",
@@ -234,6 +351,11 @@
       "exit": 101,
       "rejected_by": "libtest"
     },
+    "web_derives_property": {
+      "case": "visit_writes::tests::credential_classification_bounds_eighteen_choices",
+      "exit": 0,
+      "rejected_by": "missing call"
+    },
     "web_derives_range": {
       "case": "derive::tests::unread_root_refusals_keep_the_copied_runners_turn_boundary",
       "exit": 0,
@@ -243,6 +365,11 @@
       "case": "derive::tests::page_dependencies_and_lengths_leave_the_prefix_lazy",
       "exit": 101,
       "rejected_by": "libtest"
+    },
+    "web_derives_resources": {
+      "case": "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap",
+      "exit": 0,
+      "rejected_by": "missing call"
     },
     "web_derives_seeds": {
       "case": "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations",
@@ -350,7 +477,7 @@
       ],
       "trace": "oracle/dependent-calls.json",
       "observed": 75,
-      "invocations": 102071
+      "invocations": 146746
     },
     "fixtures": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test modal_derive --test state_inputs -- --include-ignored --nocapture",
@@ -363,7 +490,7 @@
         "runner_refuses_the_derive_before_releasing_a_command"
       ],
       "observed": 3,
-      "invocations": 874
+      "invocations": 1286
     },
     "focused": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- --include-ignored --nocapture derive::tests:: leaf_updates::tests:: visit_writes::tests:: derives_reference::",
@@ -377,7 +504,7 @@
         "leaf_updates::tests::only_passive_resource_items_elide_scopes_in_release"
       ],
       "observed": 14,
-      "invocations": 2042
+      "invocations": 5329
     },
     "library": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
@@ -468,8 +595,8 @@
     "web36": {
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins --test multi_window_1212 --test native_control_repairs --test native_controls --test no_evaluation --test nodes",
       "exit": 101,
-      "passed": 80,
-      "failed": 7,
+      "passed": 79,
+      "failed": 8,
       "ignored": 32,
       "failure": "oracle/web36-failure.txt",
       "failures": [
@@ -479,6 +606,7 @@
         "repairs::total_pin_publications",
         "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
         "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "window::window_mode_names_tokens_with_incompatible_shapes",
         "window::window_mode_script_bytes"
       ]
     },
@@ -601,14 +729,16 @@
   },
   "comparison": {
     "integration_tests": {
-      "passed": 585,
-      "failed": 43,
+      "passed": 584,
+      "failed": 44,
       "ignored": 133,
       "targets": 86
     },
     "lead_log": "../oracle/failures/stock-exact-static-web.txt",
     "also_in_lead_stock": 43,
-    "absent_from_lead_stock": [],
+    "absent_from_lead_stock": [
+      "window::window_mode_names_tokens_with_incompatible_shapes"
+    ],
     "same_routes_failures": true,
     "same_routes_panic_sites_and_first_lines": true
   }

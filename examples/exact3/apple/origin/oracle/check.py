@@ -46,19 +46,27 @@ def source():
         section('base/text','pub fn base_scalar','// Case data'),
         providers.presentation(),
         Path('location.lsrk').read_text(),
-        Path('types.lsrk').read_text(),
         Path('queue.lsrk').read_text(),
         Path('presentation.lsrk').read_text(),
         Path('begin.lsrk').read_text(),
         Path('attempt.lsrk').read_text(),
         Path('directory.lsrk').read_text(),
+        providers.take('store/collection-api/messages','CA_UNICODE ca_escape_debug'),
         Path('diagnostic.lsrk').read_text(),
         Path('clock.lsrk').read_text()
     ])
 
+def graph(src):
+    imports=re.findall(r'^from .*\n',src,re.M)
+    return ''.join(imports)+re.sub(r'^from .*\n','',src,flags=re.M)
+
 def build(src):
     file=work/'queue.lsrk'
-    file.write_text('\n'.join(Path(f+'.lsrk').read_text() for f in ('types','queue','owner')))
+    # Owner code must be in the entry. Keep the shared record as an import.
+    queue=Path('queue.lsrk').read_text()
+    owner=Path('owner.lsrk').read_text()
+    assert queue.splitlines()[0]==owner.splitlines()[0]
+    file.write_text(queue+'\n'+owner.split('\n',1)[1])
     report['joined']={'owner':audit.joined(file.read_text()),'lib':audit.joined(src)}
     if (work/'qabi').exists(): shutil.rmtree(work/'qabi')
     q=json.loads(run([laser,'build',file,'--owner','AoQueue','--release','--lean','--emit-abi',work/'qabi',
@@ -68,7 +76,7 @@ def build(src):
     report['queue_lean']=dict(approved=a,residual=q['lean_ir']['total']-a)
     if mode=='owner': return
     file=work/'ao.lsrk'
-    file.write_text(src)
+    file.write_text(graph(src))
     abi=work/'abi'
     if abi.exists(): shutil.rmtree(abi)
     b=json.loads(run([laser,'build',file,'--release','--lean','--emit-abi',abi,
@@ -92,15 +100,24 @@ def replay(rows,private=True):
 
 def test(src,negative=False):
     file=work/'ao_tests.lsrk'
-    file.write_text(src)
+    file.write_text(graph(src))
     env=os.environ.copy()
     if sys.platform=='darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
     res=json.loads(run([laser,'test',file,'--json'],rung=2,negative=negative,env=env))
+    assert res['test_report_version']==2 and res['entry_errors']==0
+    entry,=res['entries']
+    assert entry['status']=='complete' and Path(entry['path'])==file
+    expected=re.findall(r'^(?:pub )?fn (test_\w+)\(',src,re.M)
+    assert sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert sum(t['status']=='failed' for t in entry['tests'])==res['failed']
+    assert res['passed']+res['failed']==len(expected)>0
     if negative:
-        assert res['failed']>0
+        assert not res['ok'] and res['failed']>0
         return res['failures']
     assert res['ok'] and res['passed']==src.count('pub fn test_ao_')
     assert set(res['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    report['test_report_version']=res['test_report_version']
     report['tests']=res['passed']
     report['arms']=res['arms']
 
@@ -177,14 +194,22 @@ def generated(tree):
           '--extern','exact_store_file_host='+str(libs['exact_store_file_host']),
           '--extern','exact_apple_session='+str(libs['exact_apple_session'])]
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
-    shutil.copyfile('oracle/generated.rs',work/'generated.rs')
+    for name in ('exact_engine_api','exact_scene','exact_location'):
+        args+=['--extern',name+'='+str(libs[name])]
+    clock=(tree/'apple/origin/src/clock.rs').read_text()
+    limit=(tree/'engine/origin-state/src/time.rs').read_text()
+    originals=[re.search('pub const MAX_CLOCK_MS:.*',limit).group()]
+    originals+=[re.search('fn '+n+r'\(.*?\n}',clock,re.S).group()
+                for n in ('boot_clock','bracket_wall')]
+    (work/'generated.rs').write_text('\n'.join(originals+[Path('oracle/floats.rs').read_text(),
+                                                       Path('oracle/generated.rs').read_text()]))
     run(args)
-    n,converted,invalid=map(int,run([work/'generated'],rung=2).split())
+    n,converted,invalid,floats,scalars,registry=map(int,run([work/'generated'],rung=2).split())
     assert n>=1000000
-    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid)
+    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid,float_triples=floats,debug_scalars=scalars,registry_updates=registry)
 
 def wasm(suite):
-    (work/'wt.lsrk').write_text(suite.replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
+    (work/'wt.lsrk').write_text(graph(suite).replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
     run([laser,'build','wt.lsrk','--release','--lean','--target=wasm32','-o','test.wasm'],rung=2)
     report['wasm']=int(run(['node',root/'oracle/wasm.js','test.wasm'],rung=2))
     assert report['wasm']==report['tests']
@@ -201,21 +226,20 @@ def vendor():
 def sample(src):
     # Compile each isolated mutant with the focused input generator.
     file=work/'sample.lsrk'
-    file.write_text(src.replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
+    file.write_text(graph(src).replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
     run([laser,'build',file,'--lean','--target=wasm32','-o','sample.wasm'],rung=2)
     count=int(run(['node',root/'oracle/wasm.js','sample.wasm'],rung=2))
     assert count==src.count('pub fn test_ao_') and count>0
 
 def mutate():
-    table=work/'sweep.tsv'
-    if table.exists(): table.unlink()
-    run([root/'oracle/mutate.sh',table],root,rung=2)
-    report['kmutate']=seeds.sweep(table)
-    shutil.copyfile(table,'mutation-sweep.tsv')
+    import mutations
+    report['kmutate']=mutations.refresh(source,replay,work,root,run)
     print(report['kmutate'],flush=True)
 
 def main():
     if mode=='mutate': return mutate()
+    shutil.copyfile('types.lsrk',work/'types.lsrk')
+    shutil.copyfile('vendor/apple/types.lsrk',work/'apple_types.lsrk')
     src=source()
     if mode=='sample':
         import focus

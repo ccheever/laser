@@ -284,9 +284,11 @@ The expression assembler and binding codec use the same Plan records
 as the active builder. For sibling builds run stage_admission after
 the two source joins in oracle/shared.py. Check every shared layout
 against the imported Plan module. For the aggregate, select the
-builder operations named by shared/admission.lsrk and check all
+builder operations named by shared/admission.lsrk and shared/cli_result.lsrk.
+Check all
 common declarations against the original Plan modules before including
-only the missing ones. The full Plan modules remain byte-for-byte
+only the missing ones. The duplicate helpers may carry a leading
+@export_abi only in the enclosing join. The full Plan modules remain byte-for-byte
 copies under vendor/plan/shared.
 
 The admitted code offset is the code ID stored per checked body.

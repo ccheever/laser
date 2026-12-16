@@ -245,8 +245,12 @@ record GcHistoryClock:
 
 @export_abi
 pub fn gc_history_publish(tick, confirmed: u64, holding: bool) -> GcHistoryClock:
-	if tick==GC_HISTORY_NONE: return GcHistoryClock(next: tick, confirmed:, full: true)
-	let next=tick+1
+	return gc_history_publish_mode(tick:, confirmed:, holding:, checked: true)
+
+@export_abi
+pub fn gc_history_publish_mode(tick, confirmed: u64, holding, checked: bool) -> GcHistoryClock:
+	if checked and tick==GC_HISTORY_NONE: return GcHistoryClock(next: tick, confirmed:, full: true)
+	let next=tick+%1
 	return GcHistoryClock(next:, confirmed: gc_history_after_tick(holding:, confirmed:, next:), full: false)
 
 // Only a debug fault accumulates a pause backlog. A normal suspended
@@ -258,10 +262,18 @@ record GcHistorySteps:
 
 @export_abi
 pub fn gc_history_steps(n: u64, paused, accumulate: bool, backlog: u64) -> GcHistorySteps:
+	return gc_history_steps_mode(n:, paused:, accumulate:, backlog:, checked: true)
+
+@export_abi
+pub fn gc_history_steps_mode(n: u64, paused, accumulate: bool, backlog: u64, checked: bool) -> GcHistorySteps:
 	var total=n
 	if accumulate:
-		if backlog>GC_HISTORY_NONE-n: return GcHistorySteps(steps: 0, deferred: backlog, full: true)
-		total+=backlog
+		if checked and backlog>GC_HISTORY_NONE-n:
+			// Paused uses +=. Unpaused takes the backlog before adding.
+			var left: u64=0
+			if paused: left=backlog
+			return GcHistorySteps(steps: 0, deferred: left, full: true)
+		total=n+%backlog
 	if not paused: return GcHistorySteps(steps: total, deferred: 0, full: false)
 	if not accumulate: total=0
 	return GcHistorySteps(steps: 0, deferred: total, full: false)

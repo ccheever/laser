@@ -13,3 +13,17 @@ pub fn test_ibx_meter_events() -> bool:
 	m=ibx_meter(prior: m,event: 7,a: 33,b: 2)
 	if m.fuel!=321 or m.charged!=123 or m.pumps!=44: return false
 	return m.reused==0 and m.captures==3 and m.resets==4 and m.fallbacks==6
+
+@export_abi
+pub fn test_ibx_meter_wrap() -> bool:
+	var m=IbxMeter(captures: 18446744073709551615,resets: 18446744073709551615,fallbacks: 18446744073709551615,reused: 0,pumps: 8,fuel: 12,charged: 23)
+	m=ibx_meter(prior: m,event: 1,a: 0,b: 0)
+	if m.captures!=0 or m.resets!=18446744073709551615 or m.reused!=0: return false
+	m=ibx_meter(prior: m,event: 2,a: 0,b: 0)
+	if m.resets!=0 or m.fallbacks!=18446744073709551615 or m.reused!=1: return false
+	m=ibx_meter(prior: m,event: 3,a: 0,b: 0)
+	return m.captures==0 and m.resets==0 and m.fallbacks==0 and m.reused==0 and m.pumps==8 and m.fuel==12 and m.charged==23
+
+@export_abi
+pub fn test_ibx_meter_before_wrap() -> bool:
+	return ibx_meter_increment(18446744073709551614)==18446744073709551615 and ibx_meter_increment(0)==1

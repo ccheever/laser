@@ -10,3 +10,12 @@ from "rebuild.lsrk" import GcRebuildColumn, gc_rebuild_new, gc_rebuild_run, GcRe
 from "calls.lsrk" import GcGameCalls, gc_calls_new, gc_calls_setup, gc_calls_tick
 from "registration.lsrk" import GcGameRegistration, GcRegisteredList, gc_game_register_new, gc_game_register_bind, gc_game_register_list, gc_game_register_shape
 from "presentation.lsrk" import GcFieldFrame, GcFieldSeen, gc_field_empty, gc_calls_present, GcResizeView, gc_resize_empty, gc_calls_view
+from "capability.lsrk" import GcCapability, GcCapabilityState, gc_capability_make, gc_capability_write, gc_capability_checkpoint, gc_capability_restore, gc_capability_cost, gc_capability_find
+from "capwire.lsrk" import GcCapabilityLoad, gc_capability_save, gc_capability_load
+from "boundary.lsrk" import GcProbeState, gc_probe_new, gc_boundary_call, gc_boundary_retire
+from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_proof_retire
+from "versions.lsrk" import GsColumnPage, GsColumnValue, GsCaptureState, gs_capture_empty, gs_column_allocate, gs_column_write, gs_capture_pin, gs_capture_release, gs_capture_restore
+from "kind.lsrk" import GsRegistration, gs_kind_empty, gs_kind_install
+from "detached.lsrk" import GsDetached, GsStagedRow, gs_stage_begin, gs_stage_put, gs_stage_install, gs_stage_rollback, gs_stage_scalar
+from "records.lsrk" import GdsNotes, GdsFragment
+from "diagnostics.lsrk" import gds_notes, gds_fragment_empty, gds_fragment_new, gds_fragment_decode, gds_fragment_scope, gds_fragment_write

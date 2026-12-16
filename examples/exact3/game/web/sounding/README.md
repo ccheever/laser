@@ -1,17 +1,33 @@
-# web/sounding
+# Sounding
 
-Interface plan. See coverage.csv for verified subsets. The host owns the lifetime of borrowed storage and commits successful requests.
+The library and page generator build separately. The audio library lends
+buffers to K, which writes the fixture bank and returns a script mask each
+tick. The host applies the mask in order and commits the component changes.
 
-| Rust | K | State and publication |
+| Rust surface | K counterpart | Remaining owner |
 |---|---|---|
-| Args (bodies, rest, panic_at, paused), Default | sounding_setup | immutable arguments |
-| Ears, Hum.pitch, Orbit, list | sounding_setup, sounding_tick | World stores transforms and pitch |
-| FLASH, PERIOD, IDENTITY | sounding_identity, sounding_tick | immutable IDs and period |
-| sounds | sounding_source, sounding_sample | bank receives oscillator, noise and PCM specifications |
-| Sounding, Game.registration, setup, tick, present, view | sounding_setup, sounding_tick, sounding_voice | Drift and World host requests, K owns script and orbit |
-| WebGame.producers, identity | sounding_identity, sounding_producer | host keeps renderer |
-| web and sound exports, kept, rollback | sounding_exports | host ABI and store |
-| schema, sounds examples | sounding_schema, sounding_names | host supplies page schema and stdout |
-| Data derives | host type bridge | core owns codecs |
+| Args, Default | sounding_setup, sounding_panic and argument schema | Rust stores bodies, rest, panic_at and paused, and supplies defaults |
+| Ears, Hum.pitch, Orbit, list | sounding_origin, sounding_tick, sounding_voice | World stores components and handles |
+| FLASH, PERIOD, IDENTITY | sounding_tick, sounding_period, sounding_identity | Rust binds the named cue and identity type |
+| sounds, banked | sounding_bank, sounding_source, sounding_sample, sounding_banked | K writes bytes. Audio decodes them into its own storage |
+| Sounding, Game.registration, setup | sounding_setup, sounding_origin | Drift sets up the base world. Rust registers and spawns typed objects |
+| Game.tick, present, view | sounding_panic, sounding_tick, sounding_voice | K computes orbit, play flags, gains and Hum actions. Rust invokes Drift, routes cues and presents looks |
+| WebGame.producers, identity | sounding_identity | Host creates sprites and meshes |
+| web and sound exports, kept and rollback examples | sounding_exports, sounding_resume, vendored gws_resume | Rust macros declare session, sound and store symbols |
+| schema example | sounding_schema, sounding_labels, vendored gw_export | Fixed fixture metadata, K formats and publishes the page. Caller prints it |
+| sounds example | sounding_names | K writes ordered JSON. Caller prints it |
+| Data derives | No K registry | Rust owns the trait implementations |
 
-Run ./check.sh with the pinned environment and RUST_TREE pointing to the Exact3 checkout. Use ./check.sh bench for paired samples.
+## Reproduction
+
+Source the lane environment and export RUST_TREE pointing to the pinned
+Exact3 checkout. Run ./check.sh to rebuild and write evidence.json.
+./check.sh test replays the library suite without Rust. ./check.sh bench
+prints seven paired samples. The build uses the environment's pinned
+compiler and offline locked Cargo. Intermediates stay in the target tree.
+
+Scaffolding counts are physical lines. The oracle and benchmark use 132
+Rust lines and 276 Python and JavaScript lines. The adapter uses 165
+Python lines including the staged Rust replacements, and 6 Rust lines
+in the bypass probe. The original tests, staged copies, generated bindings
+and vendored code are excluded. None of the scaffolding counts as K.

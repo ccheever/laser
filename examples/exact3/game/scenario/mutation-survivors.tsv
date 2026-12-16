@@ -7,7 +7,6 @@ run/replay.lsrk	26	phase==0	false	For phase zero the final phase<8 branch return
 start.lsrk	8	<	<=	Only signed zero changes branch. Both +0.5 and -0.5 truncate to integer zero.
 start.lsrk	67	origin.tag==0	true	Each other admitted tag overwrites the initial request in a later independent if before publication.
 start.lsrk	86	not gd_utf8(name)	false	Every stored name is validated by sc_end. Malformed UTF-8 cannot equal a validated byte sequence and the search returns false.
-run/types.lsrk	48	>=	>	At the only differing position, adding one yields SC_NONE. Further text or slot writes also return SC_NONE. No bytes of a refused caption are published.
 report.lsrk	15	>=	>	At equality pos + src.len is exactly the refusal sentinel. Both return SC_NONE and no refused buffer is published.
 report.lsrk	66	<	<=	With exactly nine bytes only the tag and position fit. The two length words are missing so sc_end fails and the row is refused either way.
 report.lsrk	237	>=	>	At equality the following bound for text.len is zero and text.len >= 0 always rejects before a write.

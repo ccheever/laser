@@ -3,8 +3,8 @@ Units catalog: Vec<Unit> rows, packages and dependency closures	storage	loop/src
 Named timing controls: BTreeMap<String, Vec<bool>> passed to select and pricing	map	loop/src/units.rs,loop/src/receipt.rs	1728	published
 Unit table load: directory listing and file reads driven by Rust load_with	callback	loop/src/units.rs,loop/src/units/reader_tests.rs	1396	published
 Units::owner_by_directory owner map	map	loop/src/units.rs,loop/src/units/game_scope.rs	1315	published
-Process Output and LoOutput table (shared result rows still pending)	payload	loop/src/process.rs,loop/src/process_tests.rs	1165	open
-Artifact keys: sha2 digest over unit inputs	payload	loop/src/units.rs	1122	open
+Process Output and LoOutput table (shared result rows still pending)	payload	loop/src/process.rs,loop/src/process_tests.rs	1165	published
+Artifact keys: sha2 digest over unit inputs	payload	loop/src/units.rs	1122	published
 Child group guards and BlockingEnvironment tool setup held by the host	object	loop/src/process.rs,loop/tests/support/mod.rs	972	open
 Interrupts: signal registrations, tokens and cleanup held by Rust	object	loop/src/process.rs	850	open
 Processor query failure from dispatch hourly.rs	callback	loop/src/hourly/schedule_tests.rs	453	open

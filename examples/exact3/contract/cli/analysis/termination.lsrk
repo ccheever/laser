@@ -1,0 +1,30 @@
+from "shared.lsrk" import CliTermination
+
+// Parallel columns from Check::bounds. Flags are step unknown, instance
+// unknown, render region and Each. Unknown bounds still charge a site.
+@export_abi
+pub fn cli_termination_summary(flags: Slice[u8], steps, instances: Slice[u64], maxima: Slice[u32], loops, coverage, warnings: u32, edit cells: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if cells.len<8 or flags.len!=steps.len or flags.len!=instances.len: return false
+	var report=CliTermination(coverage:, list_sites: 0, list_loops: loops, render_loops: 0, max_list_steps: 0, max_render_rows: 0, declared_maxima: 0, warnings:)
+	for i in 0..<flags.len:
+		let bits=as_u32(flags[i])
+		if bits>15: return false
+		let n=steps[i]
+		if (bits&1)!=0 or n!=0: report.list_sites+=1
+		if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n
+		if (bits&12)==12:
+			report.render_loops+=1
+			if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]
+	for i in 0..<maxima.len:
+		if maxima[i]>0: report.declared_maxima+=1
+	cells[0]=as_u64(report.coverage)
+	cells[1]=as_u64(report.list_sites)
+	cells[2]=as_u64(report.list_loops)
+	cells[3]=as_u64(report.render_loops)
+	cells[4]=report.max_list_steps
+	cells[5]=report.max_render_rows
+	cells[6]=as_u64(report.declared_maxima)
+	cells[7]=as_u64(report.warnings)
+	return true

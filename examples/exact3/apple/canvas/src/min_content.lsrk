@@ -1,0 +1,166 @@
+from "types.lsrk" import AppleMeasure, AppleSpan, AppleMetrics, AppleRequest, AppleCompletion
+from "labels.lsrk" import apple_shared_measure_append
+from "hooks.lsrk" import apple_shared_hook_begin, apple_shared_hook_finish, apple_shared_hook_styled_measure
+// Width
+
+// A shape references slices of the original styled runs. Kind 2 requests
+// the hyphen first. Kind 1 adds it to this segment, even with no parts.
+pub record AppleCanvasShape:
+	first: u32
+	count: u32
+	kind: u32
+
+pub record AppleCanvasPart:
+	style: u32
+	offset: u32
+	count: u32
+
+fn apple_canvas_parts(spans: Arena[AppleSpan], runs: Slice[AppleSpan], lo, hi: u32, edit parts: Slice[AppleCanvasPart], edit used: u32) -> bool:
+	facets fuel
+	var first=0
+	var last=spans.len
+	while first<last:
+		let mid=first+(last-first)/2
+		let span=spans.at(mid)
+		if span.start+span.len<=lo: first=mid+1
+		else: last=mid
+	for j in first..<spans.len:
+		let span=spans.at(j)
+		if span.start>=hi: break
+		if span.len==0: continue
+		if used>=parts.len: return false
+		var begin=span.start
+		if begin<lo: begin=lo
+		var end=span.start+span.len
+		if end>hi: end=hi
+		parts[used]=AppleCanvasPart(style: j, offset: runs[j].start+(begin-span.start), count: end-begin)
+		used+=1
+	return true
+
+fn apple_canvas_plan(text: Slice[u8], spans: Arena[AppleSpan], runs: Slice[AppleSpan], size, mode: u32, anywhere: bool, edit bounds: Slice[u32], edit jobs: Slice[AppleCanvasShape], edit parts: Slice[AppleCanvasPart]) -> i64:
+	facets fuel
+	var n: i64=0
+	if anywhere: n=te_grapheme_boundaries(text:, edit dst: bounds)
+	else: n=te_linebreak_boundaries(text:, edit dst: bounds)
+	if n<0: return n
+	var used=0
+	var count=0
+	for i in 0..<text.len:
+		if text[i]==194 and i+1<text.len and text[i+1]==173:
+			if jobs.len==0 or parts.len==0: return -2
+			jobs[0]=AppleCanvasShape(first: 0, count: 1, kind: 2)
+			parts[0]=AppleCanvasPart(style: 0, offset: size, count: 1)
+			count=1
+			used=1
+			break
+	let preserve=mode==4
+	let forced=preserve or mode==3
+	var start=0
+	let limit=as_u32(n)
+	for i in 0..<limit:
+		let end=bounds[i]
+		if end<=start: continue
+		let segment=text.tail(start).take(end-start)
+		var lo=start
+		var hi=end
+		var kind=0
+		if anywhere:
+			var white=true
+			for j in 0..<segment.len:
+				if not apple_canvas_space(segment[j]): white=false
+			if white: lo=end
+		else:
+			lo=start+apple_canvas_segment(s: segment, preserve:, forced:, more: end<text.len, field: 0)
+			hi=start+apple_canvas_segment(s: segment, preserve:, forced:, more: end<text.len, field: 1)
+			kind=apple_canvas_segment(s: segment, preserve:, forced:, more: end<text.len, field: 2)
+		start=end
+		if lo==hi and kind==0: continue
+		let first=used
+		if lo<hi and not apple_canvas_parts(spans:, runs:, lo:, hi:, edit parts:, edit used:): return -2
+		if count>=jobs.len: return -2
+		jobs[count]=AppleCanvasShape(first:, count: used-first, kind:)
+		count+=1
+	return as_i64(count)
+
+// Return -3 for infinity, -2 for space and -1 for a bad input loan.
+// Only a nonnegative job count publishes the plan.
+@export_abi
+pub fn apple_canvas_width(bytes: Slice[u8], runs: Slice[AppleSpan], mode: u32, anywhere: bool, edit bounds: Slice[u32], edit jobs: Slice[AppleCanvasShape], edit parts: Slice[AppleCanvasPart]) -> i64:
+	facets fuel
+	if not apple_canvas_wrap(mode): return -3
+	var text: Arena[u8]=arena_new(0)
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var request=AppleMeasure(callback: 0, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 0)
+	for i in 0..<runs.len:
+		let run=runs[i]
+		if run.start>bytes.len or run.len>bytes.len-run.start: return -1
+		let piece=bytes.tail(run.start).take(run.len)
+		if base_validate(piece)!=as_u64(piece.len): return -1
+		if not apple_shared_measure_append(edit request:, edit spans:, edit bytes: text, text: piece): return -2
+	if text.len==0: return 0
+	return apple_canvas_plan(text: text.as_slice(), spans:, runs:, size: bytes.len, mode:, anywhere:, edit bounds:, edit jobs:, edit parts:)
+
+@export_abi
+pub fn apple_canvas_advance() -> AppleMetrics:
+	return AppleMetrics(width: 0x7fc00000, height: 0x7fc00000, baseline: 0x7fc00000)
+
+@export_abi
+pub fn apple_canvas_offer() -> u32:
+	return 0x7f800000
+
+// The host delivers one width for each nonempty job in order. Invalid
+// answers poison the result after all planned callbacks have run.
+@export_abi
+pub fn apple_canvas_finish(jobs: Slice[AppleCanvasShape], limit: u32, answers: Slice[u32]) -> u32:
+	facets fuel
+	if limit>jobs.len: return 0x7fc00000
+	var maximum: f32=0.0
+	var hyphen: f32=0.0
+	var at=0
+	for i in 0..<limit:
+		let job=jobs[i]
+		var width: f32=0.0
+		if job.count!=0:
+			if at>=answers.len: return 0x7fc00000
+			let bits=answers[at]
+			at+=1
+			width=f32_from_bits(bits)
+			if (bits&0x7f800000)==0x7f800000 or width<0.0: return 0x7fc00000
+		if job.kind==2:
+			hyphen=width
+			continue
+		if job.kind==1: width=width+hyphen
+		if width>maximum and (f32_to_bits(width)&0x7f800000)!=0x7f800000: maximum=width
+	if at!=answers.len: return 0x7fc00000
+	return f32_to_bits(maximum)
+
+fn apple_canvas_shape_begin(edit pending: AppleRequest, session, generation, ticket: u64, job: AppleCanvasShape, capacity: u32) -> bool:
+	if job.count==0: return false
+	let request=AppleRequest(operation: apple_shared_hook_styled_measure(), session:, generation:, ticket:, handle: 0, start: job.first, len: job.count, flags: job.kind)
+	return apple_shared_hook_begin(edit pending:, request:, capacity:)
+
+@export_abi
+pub fn apple_canvas_shape_end(edit pending: AppleRequest, reply: AppleCompletion) -> bool:
+	return apple_shared_hook_finish(edit pending:, reply:) and reply.status==0
+
+@export_abi
+pub fn apple_canvas_hyphen(bytes: Slice[u8], edit extended: Slice[u8]) -> bool:
+	facets fuel
+	if extended.len<=bytes.len: return false
+	for i in 0..<bytes.len: extended[i]=bytes[i]
+	extended[bytes.len]=45
+	return true
+
+// Ticket zero starts a measurement. A successful completion leaves the
+// last ticket in the shared request. Silent hyphen-only jobs still take
+// part in the final fold, but never borrow an empty styled run.
+@export_abi
+pub fn apple_canvas_next(edit pending: AppleRequest, jobs: Slice[AppleCanvasShape], capacity: u32) -> i32:
+	facets fuel
+	if pending.operation!=0 or pending.ticket>as_u64(jobs.len): return -1
+	for i in as_u32(pending.ticket)..<jobs.len:
+		let job=jobs[i]
+		if job.count==0: continue
+		if not apple_canvas_shape_begin(edit pending:, session: 1, generation: 1, ticket: as_u64(i)+1, job:, capacity:): return -1
+		return 1
+	return 0

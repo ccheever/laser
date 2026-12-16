@@ -1,0 +1,319 @@
+from "shared.lsrk" import GmPipeline, GmArchiveEntry
+from "rows.lsrk" import GmPipelineWork, GmPrepared, GmTargetKey
+from "gm_resources.lsrk" import gm_resources_batch, gm_resources_flush
+from "gm_resource_tables.lsrk" import gm_resources_work, gm_resources_publish, gm_resources_library, gm_resources_key
+
+// These rows live across native calls. Only the eight corresponding
+// descriptors, driver replies and error strings require host lifetimes.
+pub record GmResourceBatch:
+	count: u32
+	slot: u32
+
+@export_abi
+pub fn gm_resources_enqueue(edit batch: GmResourceBatch, edit jobs: Slice[GmPipelineWork], edit ready: Slice[GmPrepared], index, id: u32, failed, depth: bool) -> bool:
+	requires jobs.len==8 and ready.len==8 and batch.count<8
+	facets fuel
+	let at=batch.count
+	var job=GmPipelineWork(command_index: index,id:,prepared: at,error: 0)
+	if failed: job.error=1
+	jobs[at]=job
+	var row=GmPrepared(seal: 0,key: 0,descriptor: 0,depth: 0,desc: id,stages: id,minimums: id)
+	if depth: row.depth=1
+	ready[at]=row
+	batch.slot=at
+	batch.count=at+1
+	return gm_resources_flush(count: batch.count,failed:)
+
+@export_abi
+pub fn gm_resources_begin(edit batch: GmResourceBatch, edit jobs: Slice[GmPipelineWork], edit ready: Slice[GmPrepared], kind: u32, edit state: Slice[u64]) -> u32:
+	requires jobs.len==batch.count and ready.len==batch.count and state.len==6
+	facets fuel
+	let count=gm_resources_work(edit jobs:,kind:,edit prepared: ready)
+	batch.count=0
+	return gm_resources_batch(edit s: state,event: 0,index: 0,ok: true,loaded: kind==2,count: as_u64(count))
+
+@export_abi
+pub fn gm_resources_reply(edit state: Slice[u64], index: u32, ok: bool, item: GmPrepared, edit result: GmPipeline, edit entry: GmArchiveEntry) -> u32:
+	requires state.len==6
+	facets fuel
+	let next=gm_resources_batch(edit s: state,event: 2,index:,ok:,loaded: false,count: 0)
+	if ok and not gm_resources_publish(item:,edit result:,edit entry:): return 0
+	return next
+
+// Keep the first shader-only fallback across sorted windows. A later
+// exact match always supersedes it. Zero means no registered library.
+pub record GmResourceChoice:
+	base: u64
+	token: u64
+
+@export_abi
+pub fn gm_resources_choose(edit choice: GmResourceChoice, edit keys: Slice[u8], shader, layout: Slice[u8], compute: bool) -> bool:
+	requires keys.len>=64 and shader.len==32 and layout.len==32
+	facets fuel
+	if keys.len%64!=0: return false
+	let count=keys.len/64-1
+	let slot=gm_resources_library(edit keys:,shader:,layout:,compute:)
+	if slot<count:
+		var exact=true
+		for j in 0..<32:
+			if keys[slot*64+32+j]!=layout[j]: exact=false
+		if exact or choice.token==0: choice.token=choice.base+as_u64(slot)+1
+		if exact: return true
+	choice.base+=as_u64(count)
+	return false
+
+// Compare two potentially segmented names or archive keys. Stage lookup
+// needs both the first matching slot and a reflection entry. Archive
+// collection stops at the first greater key, suppressing duplicates.
+pub record GmResourceProbe:
+	phase: u32
+	index: u64
+	offset: u64
+	token: u64
+
+@export_abi
+pub fn gm_resources_probe(edit cursor: GmResourceProbe, archive, exhausted: bool, want, actual: u32, n, m: u64, left, right: Slice[u8]) -> bool:
+	requires left.len==right.len
+	facets fuel
+	if exhausted:
+		cursor.token=0
+		if archive: cursor.token=cursor.index+1
+		return true
+	var order: u32=0
+	if want!=actual: order=1
+	else:
+		for i in 0..<left.len:
+			if left[i]<right[i]:
+				order=1
+				break
+			if left[i]>right[i]:
+				order=2
+				break
+		if order==0:
+			cursor.offset+=as_u64(left.len)
+			if cursor.offset<n and cursor.offset<m: return false
+			if n<m: order=1
+			if n>m: order=2
+	cursor.offset=0
+	if archive:
+		if order==0: return true
+		if order==2:
+			cursor.token=cursor.index+1
+			return true
+	else if order==0:
+		if cursor.phase==1: return true
+		cursor.token=cursor.index+1
+		cursor.index=0
+		cursor.phase=1
+		return false
+	cursor.index+=1
+	return false
+
+// The compression and final padding below come from the lead's vendored
+// manifest/hash.lsrk. Its private functions are inside a textual module.
+// Keep the original word order and wrapping operations.
+// Little-endian round constants from hash.rs
+const GM_SHA: Slice[u8]=b"\x98\x2f\x8a\x42\x91\x44\x37\x71\xcf\xfb\xc0\xb5\xa5\xdb\xb5\xe9\x5b\xc2\x56\x39\xf1\x11\xf1\x59\xa4\x82\x3f\x92\xd5\x5e\x1c\xab\x98\xaa\x07\xd8\x01\x5b\x83\x12\xbe\x85\x31\x24\xc3\x7d\x0c\x55\x74\x5d\xbe\x72\xfe\xb1\xde\x80\xa7\x06\xdc\x9b\x74\xf1\x9b\xc1\xc1\x69\x9b\xe4\x86\x47\xbe\xef\xc6\x9d\xc1\x0f\xcc\xa1\x0c\x24\x6f\x2c\xe9\x2d\xaa\x84\x74\x4a\xdc\xa9\xb0\x5c\xda\x88\xf9\x76\x52\x51\x3e\x98\x6d\xc6\x31\xa8\xc8\x27\x03\xb0\xc7\x7f\x59\xbf\xf3\x0b\xe0\xc6\x47\x91\xa7\xd5\x51\x63\xca\x06\x67\x29\x29\x14\x85\x0a\xb7\x27\x38\x21\x1b\x2e\xfc\x6d\x2c\x4d\x13\x0d\x38\x53\x54\x73\x0a\x65\xbb\x0a\x6a\x76\x2e\xc9\xc2\x81\x85\x2c\x72\x92\xa1\xe8\xbf\xa2\x4b\x66\x1a\xa8\x70\x8b\x4b\xc2\xa3\x51\x6c\xc7\x19\xe8\x92\xd1\x24\x06\x99\xd6\x85\x35\x0e\xf4\x70\xa0\x6a\x10\x16\xc1\xa4\x19\x08\x6c\x37\x1e\x4c\x77\x48\x27\xb5\xbc\xb0\x34\xb3\x0c\x1c\x39\x4a\xaa\xd8\x4e\x4f\xca\x9c\x5b\xf3\x6f\x2e\x68\xee\x82\x8f\x74\x6f\x63\xa5\x78\x14\x78\xc8\x84\x08\x02\xc7\x8c\xfa\xff\xbe\x90\xeb\x6c\x50\xa4\xf7\xa3\xf9\xbe\xf2\x78\x71\xc6"
+const GM_LAYOUT_TAG: Slice[u8]=b"exact-gpu-vertex-layouts-v1\x00"
+
+fn gm_ror(x, n: u32) -> u32:
+	facets no_gc
+	return (x>>n)|(x<<(32-n))
+
+// Eight chaining words followed by sixteen pending big-endian words.
+fn gm_init(edit h: FixedArray[u32, 24]) -> unit:
+	facets no_gc
+	h[0]=0x6a09e667
+	h[1]=0xbb67ae85
+	h[2]=0x3c6ef372
+	h[3]=0xa54ff53a
+	h[4]=0x510e527f
+	h[5]=0x9b05688c
+	h[6]=0x1f83d9ab
+	h[7]=0x5be0cd19
+
+fn gm_compress(edit h: FixedArray[u32, 24]) -> unit:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 64]=fixed_new()
+	for i in 0..<16:
+		w[i]=h.at(i+8)
+	for j in 0..<48:
+		let x=w.at(j+1)
+		let y=w.at(j+14)
+		let s0=gm_ror(x:, n: 7)^gm_ror(x:, n: 18)^(x>>3)
+		let s1=gm_ror(x: y, n: 17)^gm_ror(x: y, n: 19)^(y>>10)
+		w[j+16]=w.at(j)+%s0+%w.at(j+9)+%s1
+	var a=h.at(0)
+	var b=h.at(1)
+	var c=h.at(2)
+	var d=h.at(3)
+	var e=h.at(4)
+	var f=h.at(5)
+	var g=h.at(6)
+	var z=h.at(7)
+	for i in 0..<64:
+		let se=gm_ror(x: e, n: 6)^gm_ror(x: e, n: 11)^gm_ror(x: e, n: 25)
+		let ch=(e&f)^((~e)&g)
+		let t=z+%se+%ch+%GM_SHA.read_u32_le(4*i)+%w.at(i)
+		let sa=gm_ror(x: a, n: 2)^gm_ror(x: a, n: 13)^gm_ror(x: a, n: 22)
+		let maj=(a&b)^(a&c)^(b&c)
+		z=g
+		g=f
+		f=e
+		e=d+%t
+		d=c
+		c=b
+		b=a
+		a=t+%sa+%maj
+	h[0]=h.at(0)+%a
+	h[1]=h.at(1)+%b
+	h[2]=h.at(2)+%c
+	h[3]=h.at(3)+%d
+	h[4]=h.at(4)+%e
+	h[5]=h.at(5)+%f
+	h[6]=h.at(6)+%g
+	h[7]=h.at(7)+%z
+
+fn gm_push(edit h: FixedArray[u32, 24], at: u64, byte: u8) -> unit:
+	facets no_gc, fuel
+	let k=as_u32(at)&63
+	let i=8+(k>>2)
+	h[i]=(h.at(i)<<8)|as_u32(byte)
+	if k==63: let _=gm_compress(edit h:)
+
+fn gm_feed(edit h: FixedArray[u32, 24], at: u64, s: Slice[u8], p, n: u32) -> u64:
+	facets no_gc, fuel
+	for i in 0..<n:
+		let _=gm_push(edit h:, at: at+as_u64(i), byte: s.at(p+i))
+	return at+as_u64(n)
+
+fn gm_tag(edit h: FixedArray[u32, 24], at: u64, tag: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return gm_feed(edit h:, at:, s: tag, p: 0, n: tag.len)
+
+fn gm_finish(edit h: FixedArray[u32, 24], at: u64, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let _=gm_push(edit h:, at:, byte: 128)
+	let zeros=(55-%as_u32(at))&63
+	for i in 0..<zeros:
+		let _=gm_push(edit h:, at: at+1+as_u64(i), byte: 0)
+	let bits=at*%8
+	for i in 0..<8:
+		let _=gm_push(edit h:, at: at+1+as_u64(zeros+i), byte: as_u8(bits>>as_u64(56-8*i)))
+	for i in 0..<32:
+		dst[i]=as_u8(h.at(i/4)>>(24-8*(i%4)))
+
+fn gm_resource_word(edit h: FixedArray[u32,24], at, value: u64, width: u32) -> u64:
+	facets fuel
+	for i in 0..<width:
+		let _=gm_push(edit h:,at: at+as_u64(i),byte: as_u8(value>>as_u64(i*8)))
+	return at+as_u64(width)
+
+// One count, each layout followed by its attributes, then a final seal.
+// The state is a fixed 104-byte continuation even for very large layouts.
+@export_abi
+pub fn gm_resources_digest(edit state: Slice[u8], tag: u32, value: u64, code: u32, extra: u64) -> u32:
+	requires state.len==104 and tag<=3
+	facets fuel
+	var h: FixedArray[u32,24]=fixed_new()
+	var at: u64=0
+	if tag==0:
+		let _=gm_init(edit h:)
+		at=gm_tag(edit h:,at:,tag: GM_LAYOUT_TAG)
+		at=gm_resource_word(edit h:,at:,value:,width: 8)
+	else:
+		for i in 0..<24: h[i]=state.read_u32_le(i*4)
+		at=state.read_u64_le(96)
+		if tag==3:
+			let _=gm_finish(edit h:,at:,edit dst: state)
+			return 32
+		if tag==1:
+			at=gm_resource_word(edit h:,at:,value:,width: 8)
+			at=gm_resource_word(edit h:,at:,value: as_u64(code),width: 1)
+			at=gm_resource_word(edit h:,at:,value: extra,width: 8)
+		else:
+			at=gm_resource_word(edit h:,at:,value: as_u64(code),width: 1)
+			at=gm_resource_word(edit h:,at:,value:,width: 8)
+			at=gm_resource_word(edit h:,at:,value: extra,width: 4)
+	for i in 0..<24:
+		for j in 0..<4: state[4*i+j]=as_u8(h.at(i)>>(8*j))
+	for i in 0..<8: state[96+i]=as_u8(at>>as_u64(8*i))
+	return 104
+fn gm_resource_append(edit dst: Slice[u8], start: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<text.len: dst[start+i]=text[i]
+	return start+text.len
+
+fn gm_resource_array(edit dst: Slice[u8], start: u32, data: Slice[u8]) -> u32:
+	facets fuel
+	var at=gm_resource_append(edit dst:,start:,text: b"[")
+	for i in 0..<data.len:
+		if i!=0: at=gm_resource_append(edit dst:,start: at,text: b", ")
+		let b=as_u32(data[i])
+		if b>=100:
+			dst[at]=as_u8(48+b/100)
+			at+=1
+		if b>=10:
+			dst[at]=as_u8(48+(b/10)%10)
+			at+=1
+		dst[at]=as_u8(48+b%10)
+		at+=1
+	return gm_resource_append(edit dst:,start: at,text: b"]")
+
+// Both 32-byte debug arrays need at most 320 bytes including separators.
+@export_abi
+pub fn gm_resources_reason(tag: u32, shader, layout: Slice[u8], edit dst: Slice[u8]) -> u32:
+	requires dst.len>=416 and shader.len==32 and layout.len==32 and tag<=12
+	facets fuel
+	if tag==0: return gm_resource_append(edit dst:,start: 0,text: b"injected allocation failure")
+	if tag==1: return gm_resource_append(edit dst:,start: 0,text: b"Metal buffer allocation failed; fix: reduce size")
+	if tag==2: return gm_resource_append(edit dst:,start: 0,text: b"Metal texture allocation failed; fix: reduce dimensions")
+	if tag==3: return gm_resource_append(edit dst:,start: 0,text: b"Metal mip texture view allocation failed; fix: check mip range")
+	if tag==4: return gm_resource_append(edit dst:,start: 0,text: b"Metal sampler allocation failed")
+	if tag==5: return gm_resource_append(edit dst:,start: 0,text: b"Metal pipeline completion abandoned")
+	if tag==6: return gm_resource_append(edit dst:,start: 0,text: b"missing Metal stage map")
+	if tag==7: return gm_resource_append(edit dst:,start: 0,text: b"Metal vertex slot map differs from the baked layout; fix: rebake the variant")
+	if tag==8: return gm_resource_append(edit dst:,start: 0,text: b"missing function in Metal library")
+	if tag==9: return gm_resource_append(edit dst:,start: 0,text: b"Metal depth state allocation failed")
+	if tag==10:
+		var pos=gm_resource_append(edit dst:,start: 0,text: b"missing Metal variant (ShaderKey(")
+		pos=gm_resource_array(edit dst:,start: pos,data: shader)
+		pos=gm_resource_append(edit dst:,start: pos,text: b"), ")
+		pos=gm_resource_array(edit dst:,start: pos,data: layout)
+		return gm_resource_append(edit dst:,start: pos,text: b"); fix: bake this vertex layout")
+	if tag==11:
+		var pos=gm_resource_append(edit dst:,start: 0,text: b"missing Metal compute variant ShaderKey(")
+		pos=gm_resource_array(edit dst:,start: pos,data: shader)
+		return gm_resource_append(edit dst:,start: pos,text: b"); fix: bake this compute shader")
+	return gm_resource_append(edit dst:,start: 0,text: b"prepared vertex function")
+
+// Serialize a seal followed by ordered name loans and target windows.
+// Names can be split inside any UTF-8 code point. The target tail comes
+// from the shared encoder with empty names, omitting its 34-byte prefix.
+@export_abi
+pub fn gm_resources_key_part(phase: u32, first, last, fragment: bool, seal, name: Slice[u8], samples: u64, has_depth: bool, depth: u64, input: Slice[GmTargetKey], edit dst: Slice[u8]) -> u32:
+	requires phase<=2 and seal.len==32 and name.len<=1024 and input.len<=16 and dst.len>=2082
+	facets fuel
+	if phase==2:
+		var packed: FixedArray[u8,1092]=fixed_new()
+		let n=gm_resources_key(seal:,vertex: b"",fragment: b"",has_fragment: false,samples:,has_depth:,depth:,input:,edit dst: packed.as_mut_slice())
+		var start: u32=34
+		if not first:
+			start=43
+			if has_depth: start=51
+		for i in 0..<n-start: dst[i]=packed[start+i]
+		return n-start
+	var at: u32=0
+	if phase==0 and first: at=gm_resource_append(edit dst:,start: 0,text: seal)
+	for i in 0..<name.len:
+		dst[at]=1
+		dst[at+1]=name[i]
+		at+=2
+	if last:
+		dst[at]=0
+		at+=1
+		if phase==0:
+			dst[at]=0
+			if fragment: dst[at]=1
+			at+=1
+	return at

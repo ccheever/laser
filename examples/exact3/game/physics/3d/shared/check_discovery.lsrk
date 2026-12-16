@@ -1,0 +1,57 @@
+from "discovery.lsrk" import P3Candidate, p3_discover, p3_candidate_find, p3_rediscover, p3_discovery_clear
+
+pub fn test_discovery_order() -> bool:
+	facets fuel
+	var rows: Arena[P3Candidate]=arena_new(0)
+	if p3_discover(edit rows:, low: 1, high: 1) or p3_discover(edit rows:, low: 2, high: 1): return false
+	if not p3_discover(edit rows:, low: 0x100000001, high: 0x200000002): return false
+	if not p3_discover(edit rows:, low: 0x100000000, high: 0x200000002): return false
+	if not p3_discover(edit rows:, low: 0x100000001, high: 0x200000003): return false
+	if not p3_discover(edit rows:, low: 0x100000001, high: 0x200000002): return false
+	if rows.len!=4 or rows.at(0).low!=0x100000001 or rows.at(0).high!=0x200000002: return false
+	if p3_candidate_find(rows:, start: 1, pair: rows.at(0))!=3: return false
+	if p3_candidate_find(rows:, start: 0, pair: rows.at(3))!=0: return false
+	if p3_candidate_find(rows:, start: 4, pair: rows.at(3))!=4: return false
+	return p3_discovery_clear(edit rows:)==4 and rows.len==0
+
+pub fn test_discovery_local() -> bool:
+	facets fuel
+	var extra: Arena[P3Candidate]=arena_new(0)
+	let p=P3Candidate(low: 0, high: 1)
+	if p3_rediscover(edit extra:, pair: p, local: 1, tested: false, culled: true)!=0: return false
+	if p3_rediscover(edit extra:, pair: p, local: 2, tested: true, culled: false)!=3: return false
+	if p3_rediscover(edit extra:, pair: p, local: 2, tested: false, culled: false)!=2: return false
+	if p3_rediscover(edit extra:, pair: p, local: 0, tested: false, culled: true)!=0: return false
+	return extra.len==1 and extra.at(0).low==0 and extra.at(0).high==1
+
+pub fn test_discovery_fallback() -> bool:
+	facets fuel
+	var extra: Arena[P3Candidate]=arena_new(0)
+	var tiny: Arena[P3Candidate]=arena_new(1)
+	let p=P3Candidate(low: 6, high: 9)
+	if p3_rediscover(edit extra:, pair: p, local: 0, tested: true, culled: false)!=0: return false
+	if p3_rediscover(edit extra:, pair: p, local: 0, tested: true, culled: true)!=1: return false
+	let q=P3Candidate(low: 6, high: 10)
+	if p3_rediscover(edit extra:, pair: q, local: 0, tested: false, culled: false)!=1: return false
+	if p3_rediscover(edit extra: tiny, pair: q, local: 2, tested: false, culled: false)!=4: return false
+	return tiny.len==0 and extra.len==2 and extra.at(1).high==10
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_discovery_order(): return 1
+	if not test_discovery_local(): return 2
+	if not test_discovery_fallback(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_discovery_start(n: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3Candidate]=arena_new(0)
+	return p3_candidate_find(rows:, start: n, pair: P3Candidate(low: 1, high: 2))
+
+@export_abi
+pub fn p3_guard_discovery_local(n: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3Candidate]=arena_new(0)
+	return p3_rediscover(edit extra: rows, pair: P3Candidate(low: 1, high: 2), local: n, tested: false, culled: false)

@@ -1,0 +1,29 @@
+// One immutable module at a time. Grant mask, total words, absolute
+// cursor (zero initially), then a window of words. Reserve its last
+// word for lookahead unless this is the end of the module. Return 2
+// and the absolute start of the next instruction to resume.
+@export_abi
+pub fn gv_admission_scan(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<3 or q[2]>q[1]: return 3
+	let left=q[1]-q[2]
+	var n=q.len-3
+	if as_u64(n)>left: return 3
+	if (q[0]&16)!=0: return 0
+	var next: u64=0
+	if q[2]==0: next=5
+	if as_u64(n)<left:
+		if as_u64(n)<=next+1: return 3
+		n-=1
+	for i in 0..<n:
+		if as_u64(i)!=next: continue
+		let word=q[3+i]
+		let count=word>>16
+		if count==0 or count>left-next: return 0
+		if (word&65535)==17 and next+1<left:
+			let cap=q[4+i]
+			if cap==9 or cap==4433 or cap==4434: return 1
+		next+=count
+	if next>=left: return 0
+	q[2]+=next
+	return 2

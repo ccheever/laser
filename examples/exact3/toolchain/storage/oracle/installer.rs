@@ -23,12 +23,20 @@ pub(crate) fn install(
     let mut reply = [0; 3];
     let mut previous = Vec::new();
     let mut action = 0;
-    let mut errors = BTreeMap::new();
+    let mut pending = None;
+    let mut retained = None;
     loop {
         let op = xtc::xtc_cache_install(
             action, kind, held, durable, executable, bytes, &previous, &mut job, &reply,
         )
         .unwrap();
+        // K retains the rename error while probing a competing publication,
+        // or the selected failure while draining files and locks.
+        if let Some((ticket, e)) = pending.take() {
+            if ticket == job[11] || ticket == job[16] {
+                retained = Some((ticket, e));
+            }
+        }
         if op == 0 {
             break;
         }
@@ -46,7 +54,7 @@ pub(crate) fn install(
             ) {
                 Ok(loan) => lock = loan.unwrap().file,
                 Err(e) => {
-                    errors.insert(job[1], e);
+                    pending = Some((job[1], e));
                     reply[1] = 1;
                 }
             }
@@ -110,9 +118,7 @@ pub(crate) fn install(
         })();
         if let Err(e) = result {
             reply[1] = e.raw_os_error().unwrap_or(-1) as u64;
-            if op != 3 || reply[1] != 17 {
-                errors.insert(job[1], Refusal::new("toolchain.io", e.to_string()));
-            }
+            pending = Some((job[1], Refusal::new("toolchain.io", e.to_string())));
         }
     }
     observe();
@@ -124,7 +130,9 @@ pub(crate) fn install(
         ));
     }
     if job[10] != 0 {
-        return Err(errors.remove(&job[11]).unwrap());
+        let (ticket, error) = retained.unwrap();
+        assert_eq!(ticket, job[11]);
+        return Err(error);
     }
     Ok((job[15] != 0, stage))
 }

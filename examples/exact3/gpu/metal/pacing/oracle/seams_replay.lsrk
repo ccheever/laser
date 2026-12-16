@@ -1,0 +1,74 @@
+from "rows.lsrk" import GmPacingShared, GmPaced, GmPacedSource, GmExecutorSlot, GmPresentationLog, GmLinkControl, GmLinkThread
+from "arena_ops.lsrk" import gm_pacing_shared_append, gm_pacing_shared_get, gm_pacing_shared_exchange, gm_pacing_slot_append, gm_pacing_slot_get, gm_pacing_slot_exchange
+from "arena_ops.lsrk" import gm_paced_append, gm_paced_get, gm_paced_exchange, gm_executor_slot_append, gm_executor_slot_get, gm_executor_slot_exchange, gm_paced_source_append, gm_paced_source_get, gm_paced_source_exchange
+from "arena_ops.lsrk" import gm_presentations_append, gm_presentations_get, gm_presentations_exchange, gm_control_append, gm_control_get, gm_control_exchange, gm_link_thread_append, gm_link_thread_get, gm_link_thread_exchange
+from "arena_ops.lsrk" import gm_link_config_append, gm_link_config_get, gm_link_config_exchange, gm_job_append, gm_job_get, gm_job_exchange
+
+// Check the owner's published row operations together within one loan.
+// None of these arenas can be retained by an SDK delegate after return.
+pub fn test_gm_pacing_executor_loan() -> bool:
+	facets fuel
+	var slots: Arena[GmPacingSlot]=arena_new(0)
+	var runs: Arena[GmPacingShared]=arena_new(0)
+	var sources: Arena[GmPacedSource]=arena_new(0)
+	var handoffs: Arena[GmExecutorSlot]=arena_new(0)
+	var modes: Arena[GmPaced]=arena_new(0)
+	if not gm_pacing_slot_append(edit rows: slots,value: gm_test_empty()): return false
+	if not gm_pacing_shared_append(edit rows: runs,value: GmPacingShared(slot: 0,lock: 1,arrival: 2,link_thread: 3)): return false
+	if not gm_paced_source_append(edit rows: sources,value: GmPacedSource(shared: 0,control: 0,executor_pending: 0)): return false
+	if not gm_executor_slot_append(edit rows: handoffs,value: GmExecutorSlot(pending: 0,lock: 4)): return false
+	if not gm_paced_append(edit rows: modes,value: GmPaced(kind: 1,pacer: 0,reason: 0xffffffff)): return false
+	let source=gm_paced_source_get(rows: sources,at: 0)
+	let run=gm_pacing_shared_get(rows: runs,at: source.shared)
+	var slot=gm_pacing_slot_get(rows: slots,at: run.slot)
+	let epoch=gm_link_slot(edit slot:,op: 0,arg: 0,now: 0,flag: false)
+	if gm_link_slot(edit slot:,op: 1,arg: epoch,now: 37,flag: true)!=2: return false
+	if gm_pacing_slot_exchange(edit rows: slots,at: run.slot,value: slot).pending!=0: return false
+	let token=slot.pending
+	if gm_link_take(edit slot:,begin: true,expired: false,now: 40)!=2: return false
+	if gm_pacing_slot_exchange(edit rows: slots,at: run.slot,value: slot).pending!=token: return false
+	let where=source.executor_pending
+	let held=GmExecutorSlot(pending: token,lock: 4)
+	let vacant=gm_executor_slot_exchange(edit rows: handoffs,at: where,value: held)
+	if vacant.pending!=0 or gm_executor_slot_get(rows: handoffs,at: where).pending!=1: return false
+	if gm_executor_slot_exchange(edit rows: handoffs,at: where,value: vacant).pending!=token: return false
+	if gm_pacing_slot_get(rows: slots,at: run.slot).pending!=0: return false
+	let end=GmPaced(kind: 2,pacer: 0,reason: 5)
+	if gm_paced_exchange(edit rows: modes,at: 0,value: end).kind!=1: return false
+	if gm_pacing_state(kind: gm_paced_get(rows: modes,at: 0).kind,report: 1)!=1: return false
+	let dead=GmPacedSource(shared: 0xffffffff,control: 0xffffffff,executor_pending: 0xffffffff)
+	if gm_paced_source_exchange(edit rows: sources,at: 0,value: dead).control!=0: return false
+	return gm_pacing_shared_exchange(edit rows: runs,at: 0,value: GmPacingShared(slot: 0xffffffff,lock: 0,arrival: 0,link_thread: 0)).link_thread==3
+
+pub fn test_gm_pacing_mail_loan() -> bool:
+	facets fuel
+	var configs: Arena[GmLinkConfig]=arena_new(0)
+	var threads: Arena[GmLinkThread]=arena_new(0)
+	var controls: Arena[GmLinkControl]=arena_new(0)
+	var jobs: Arena[GmLinkJob]=arena_new(0)
+	var logs: Arena[GmPresentationLog]=arena_new(0)
+	let cfg=GmLinkConfig(rate_bits: 0,has_rate: 0,latency_bits: 0,has_latency: 0,ca_link: 0,paused: 0)
+	if not gm_link_config_append(edit rows: configs,value: cfg): return false
+	var scheduled=cfg
+	if gm_link_plan(edit row: scheduled,has_rate: true,rate: 0x80000000,has_latency: false,latency: 0,ca: false,paused: true)!=0: return false
+	if gm_link_config_exchange(edit rows: configs,at: 0,value: scheduled).paused!=0: return false
+	let current=gm_link_config_get(rows: configs,at: 0)
+	let empty=GmLinkJob(kind: 5,value_bits: 0,present: 0,reply: 0)
+	var rate=empty
+	if gm_link_post(edit row: rate,kind: 2,present: current.has_rate!=0,bits: current.rate_bits,reply: true)!=0: return false
+	if not gm_job_append(edit rows: jobs,value: rate): return false
+	if not gm_control_append(edit rows: controls,value: GmLinkControl(run_loop: 6,jobs: 0,lock: 7)): return false
+	if not gm_link_thread_append(edit rows: threads,value: GmLinkThread(control: 0,thread: 8,weak_link: 9)): return false
+	let thread=gm_link_thread_get(rows: threads,at: 0)
+	let control=gm_control_get(rows: controls,at: thread.control)
+	let job=gm_job_get(rows: jobs,at: control.jobs)
+	var req=gm_test_request()
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=1: return false
+	if req.first!=0x80000000 or req.operation!=1282: return false
+	if gm_job_exchange(edit rows: jobs,at: control.jobs,value: empty).reply!=1: return false
+	if gm_control_exchange(edit rows: controls,at: thread.control,value: GmLinkControl(run_loop: 0,jobs: 0xffffffff,lock: 0)).run_loop!=6: return false
+	if gm_link_thread_exchange(edit rows: threads,at: 0,value: GmLinkThread(control: 0xffffffff,thread: 0,weak_link: 0)).weak_link!=9: return false
+	let log=GmPresentationLog(lock: 10,entries: 0,head: 2,count: gm_pacing_capacity())
+	if not gm_presentations_append(edit rows: logs,value: log): return false
+	if gm_presentations_get(rows: logs,at: 0).count!=600: return false
+	return gm_presentations_exchange(edit rows: logs,at: 0,value: GmPresentationLog(lock: 0,entries: 0xffffffff,head: 0,count: 0)).head==2

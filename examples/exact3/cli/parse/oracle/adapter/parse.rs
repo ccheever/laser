@@ -34,6 +34,7 @@ impl<'a> Reader<'a> {
         let level = match self.num() {
             0 => Applicability::MachineApplicable,
             1 => Applicability::PossiblyWrong,
+            2 => Applicability::None,
             _ => unreachable!(),
         };
         let title = self.text();
@@ -50,6 +51,7 @@ impl<'a> Reader<'a> {
             6 => ids::CLI_UNKNOWN_FLAG,
             7 => ids::CLI_ARGUMENT_MALFORMED,
             8 => ids::EXPLAIN_UNKNOWN_ID,
+            9 => ids::CLI_ARGUMENT_ENCODING,
             _ => unreachable!(),
         };
         let range = Range {

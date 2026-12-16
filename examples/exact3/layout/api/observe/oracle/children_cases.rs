@@ -174,3 +174,88 @@ fn page_reuse_vectors() {
     assert!(jobs.is_empty());
     assert_eq!(j.arena().release_queue().drain(200),65+32+1);
 }
+
+#[test]
+fn ancestry_epoch_vectors() {
+    use super::obs_wire::trace;
+    let mut tree=SimpleTree::default();
+    let parent=tree.insert(None,BoxStyle::default());
+    let child=tree.insert(Some(parent),BoxStyle::default());
+    let mut j=LayoutJob::new(1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+    let space=j.arena().intern_space(&ConstraintSpace::default(),&SubtreeDeps::default());
+    let epoch=j.tree().epoch(parent);
+    let accepted=j.arena().insert(Fragment{node:parent,key:(space,epoch),..Default::default()});
+    for root in [false,true] {
+        if root {j.state.accepted_roots.insert(parent,(space,Solver::Block,accepted));}
+        for run in [0,1] {
+            j.state.caches.cache_for(&j.state.arena,parent).observed=Some(Box::new(
+                ObservedNode{accepted:Some(accepted),run_serial:run,..Default::default()}));
+            for prior in [epoch.0^1,epoch.0] {
+                let obs=ObservedNode{parent:Some(parent),parent_epoch:Epoch(prior),parent_run:run,..Default::default()};
+                let step=observed_step(&j,child,&obs);
+                let answer=j.asked_by_accepted_layout(child,&obs,false);
+                trace(7,&[prior,run,epoch.0,(1<<32)|accepted.0 as u64,root as u64,step,answer as u64]);
+                assert_eq!(answer,root && (run!=0 || prior==epoch.0));
+            }
+        }
+    }
+}
+
+// Sparse overlays spend five units per new chunk. Retain the exact
+// suspension indices, including the final call that consumes the tail.
+#[test]
+fn sparse_budget_vectors() {
+    use super::obs_wire::trace;
+    let mut tree=SimpleTree::default();
+    let parent=tree.insert(None,BoxStyle::default());
+    let keys:Vec<_>=(0..7000).map(|_|tree.insert(Some(parent),BoxStyle::default())).collect();
+    let mut j=LayoutJob::new(1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+    let space=j.arena().intern_space(&ConstraintSpace::default(),&SubtreeDeps::default());
+    let mut children=ChildList::default();
+    for &node in &keys {
+        let fragment=j.arena().insert(Fragment{node,key:(space,Epoch(1)),..Default::default()});
+        children.push_retained(j.arena(),PlacedChild{fragment,offset:LayoutPoint::default()});
+    }
+    let id=j.arena().insert(Fragment{node:parent,key:(space,Epoch(1)),children,..Default::default()});
+    j.state.caches.cache_for(&j.state.arena,parent).observed=Some(Box::new(
+        ObservedNode{accepted:Some(id),run_serial:4,..Default::default()}));
+    j.state.bookmarks.keep(&j.state.arena,parent,id,4);
+    j.state.bookmarks.get_mut(&parent).unwrap().changed(6400,6400);
+    let mut count=0;
+    for n in [51,52,53,103,104,105,200] {
+        for k in count..n {j.state.bookmarks.overlay(&parent,k*32);}
+        count=n;
+        let read=Default::default();
+        let mark=j.state.bookmarks.get(&parent).unwrap();
+        let request=SavedChildren{tree:j.tree(),state:&j.state,mark,node:parent,space,read:&read};
+        let mut yields=Vec::new();
+        while request.placements().is_none() {
+            let saved=read.take().expect("missing suspension");
+            yields.push(observed_next(saved.downcast_ref::<Saved>().unwrap()));
+            assert!(yields.len()<5);
+            read.set(Some(saved));
+        }
+        let mut record=vec![keys.len() as u64,6400,n as u64,32,yields.len() as u64];
+        record.extend(&yields);
+        trace(8,&record);
+        if n==200 {assert_eq!(yields,[1664,3328,4992]);}
+    }
+}
+
+#[test]
+fn previous_child_vectors() {
+    let mut tree=SimpleTree::default();
+    let parent=tree.insert(None,BoxStyle::default());
+    let child=tree.insert(Some(parent),BoxStyle::default());
+    let mut j=LayoutJob::new(1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+    let space=j.arena().intern_space(&ConstraintSpace::default(),&SubtreeDeps::default());
+    let id=j.arena().insert(Fragment{node:child,key:(space,j.tree().epoch(child)),..Default::default()});
+    j.state.caches.cache_for(&j.state.arena,child).observed=Some(Box::new(
+        ObservedNode{parent:Some(parent),parent_run:13,accepted:Some(id),..Default::default()}));
+    for serial in [12,13] {
+        let ctx=StepContext{prior:Some(ChildAnswers{serial,caches:&j.state.caches}),tree:j.tree(),
+            arena:j.arena(),node:parent,key:None,child:None,child_proof:None,provisional:None,
+            shaping:&[],inline_cache:None};
+        assert_eq!(ctx.previous_child(child),(serial==13).then_some(id));
+    }
+}

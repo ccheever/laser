@@ -1,0 +1,25 @@
+pub fn test_dev_issued() -> bool:
+  facets no_gc, fuel
+  var h: TicketHistory=TicketHistory()
+  var a: FixedArray[u64,6]=fixed_new()
+  if h.issue(info: a.as_slice()) or h.issue(info: a.as_slice().take(4)): return false
+  a[0]=17
+  a[1]=18
+  a[2]=19
+  a[3]=20
+  a[4]=2
+  if h.locate(wanted: a.as_slice().take(5))!=0: return false
+  if not h.issue(info: a.as_slice().take(5)): return false
+  if h.locate(wanted: a.as_slice())!=0 or h.locate(wanted: a.as_slice().take(4))!=0: return false
+  a[3]=0
+  if h.locate(wanted: a.as_slice().take(5))!=4294967297: return false
+  if not h.issue(info: a.as_slice().take(5)): return false
+  if h.locate(wanted: a.as_slice().take(5))!=8589934594: return false
+  a[3]=20
+  if h.locate(wanted: a.as_slice().take(5))!=4294967298: return false
+  for i in 0..<5:
+    let old=a[i]
+    a[i]=99
+    if h.locate(wanted: a.as_slice().take(5))!=8589934592: return false
+    a[i]=old
+  return true

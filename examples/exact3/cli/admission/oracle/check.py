@@ -1,17 +1,39 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=[str(Path('oracle').resolve()),str(Path('admission/oracle').resolve()),str(Path('fix/oracle').resolve())]
+import collect,seams
 import run,join,guidance,site_map,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report,locations,vectors_path,contexts,vectors_context
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-assert mode in ('all','k','bench','sample')
+if mode=='integration':
+    from integrated import suites
+    suites(run,join,Path('admission/oracle').resolve())
+    shutil.rmtree(run.work)
+    sys.exit(0)
+assert mode in ('all','k','bench','sample','seams')
 w,report=run.work,run.report
 oracle=Path('admission/oracle').resolve()
 print(w,flush=True)
 join.stitch(w,[r for r in join.groups() if r['group'] in ('manual','parse','admission','catalog','fix')])
 body=(w/'joined.lsrk').read_text()
+if mode in ('all','bench','seams'):
+    assert collect.harvest(run.tree,w)==collect.table.read_bytes()
+    report['collector_events']=len(collect.table.read_text().splitlines())
 if mode!='sample':
     run.build(body)
+    if mode in ('all','seams','bench'):
+        os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
+        report['rustc']=run.run('rustc','--version').strip()
+        report['generated_seams']=seams.exercise(run.run,run.tree,oracle,w)
+        print('Generated admission cases',report['generated_seams'],flush=True)
+        if mode=='seams' or sys.argv[1:]==['bench','sites']:
+            seams.projected_maps(run,oracle,w)
+            if mode=='bench':
+                from timing import measure
+                measure(w,oracle,report,tasks=('small',),output='projected-timing.json')
+            (oracle.parent/'seams-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
+            shutil.rmtree(w)
+            sys.exit(0)
     tests=vectors_fmt.replay(oracle)+guidance.replay(oracle)+(oracle/'site_map_vectors.lsrk').read_text()
     stream_tests=vectors_stream.replay(oracle)
     site_tests=vectors_site.replay(oracle)
@@ -19,8 +41,8 @@ if mode!='sample':
     report_tests=vectors_report.replay(oracle)
     path_tests=vectors_path.replay(oracle)
     context_tests=vectors_context.replay(oracle)
-    report['tests']=run.replay(body,(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
-    print(report['lean'],report['tests'],flush=True)
+    report['tests']=run.replay(body,collect.replay()+'\n'+(oracle/'session_vectors.lsrk').read_text()+'\n'+context_tests+vectors_context.edges(oracle)+tests+stream_tests+site_tests+module_tests+report_tests+path_tests)
+    print(report['lean'],report['tests']['passed'],flush=True)
 if mode!='bench':
     (w/'guidance.json').write_text(json.dumps(guidance.source(oracle)))
     vectors_fmt.wasm(oracle,w)

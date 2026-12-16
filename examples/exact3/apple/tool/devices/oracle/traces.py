@@ -4,10 +4,21 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import shutil
 import tempfile
 import probe
 
 CASES="discover leases dispose shutdown named fresh automation retry exhaust cleanup no-create borrowed restart recover checkpoint invalid commands events reinstall pure cli created start paths cli-rows".split()
+
+def expected_traces():
+    expected=json.loads(Path("oracle/traces.json").read_text())
+    if sys.platform!="darwin":
+        # Stock installed_on returns an empty set without querying simctl.
+        discover=expected["discover"]
+        assert discover["calls"].pop(1)[1]=="get_app_container"
+        discover["answer"]=discover["answer"].replace(r'{\"human\"}', '{}')
+    return expected
+
 
 def traces(work,tree,env,record=False):
     linked="DEVICE_ABI" in env
@@ -38,7 +49,12 @@ def traces(work,tree,env,record=False):
         # No system executable is on PATH. The launch response is invalid
         # for Simulator::start, so there is no positive owned PID.
         def run(case,skip=None):
-            temp=root/(skip or case)
+            temp=root/case
+            tape=root/(case+"-tape")
+            if skip:
+                shutil.rmtree(temp)
+            else:
+                tape.mkdir()
             temp.mkdir()
             (temp/"Documents").mkdir()
             if case=="cli-rows":
@@ -50,7 +66,7 @@ def traces(work,tree,env,record=False):
             (pool/"held.json").write_text('{"id":"held"}')
             log=temp/"calls"
             log.touch()
-            child=dict(PATH=scratch,HOME=str(temp),TMPDIR=str(temp),DEVICE_CASE=case,
+            child=dict(DEVICE_TAPE=str(tape),PATH=scratch,HOME=str(temp),TMPDIR=str(temp),DEVICE_CASE=case,
                        EXACT_SHOW_SIMULATOR="0",INVENTORY=str(inventory),RUNTIME_ID=pin[0][2],DEVICE_TYPE=pin[1][2])
             if case=="borrowed": child["EXACT_TEST_BOOTED_SIMULATOR"]="held"
             if skip: child["DEVICE_SKIP"]=skip
@@ -61,21 +77,22 @@ def traces(work,tree,env,record=False):
         for case in CASES:
             answer,results[case]=run(case)
             assert answer.returncode==0,(case,answer.stderr[-500:])
-            if linked: witnesses[case]=sorted(probe.calls(answer))
+            if linked:
+                assert not probe.missing(answer), (case,probe.missing(answer))
+                witnesses[case]=sorted(probe.calls(answer))
         if linked:
             expected=Path("oracle/witnesses.json")
             seen=set().union(*witnesses.values())
-            missing=probe.entries(tree)-seen
-            assert not missing,sorted(missing)
+            assert probe.entries(tree)==seen, sorted(probe.entries(tree)^seen)
+            assert results==expected_traces(), "trace differs from stock"
             if record: expected.write_text(json.dumps(witnesses,indent=2)+"\n")
             needed=json.loads(expected.read_text())
             assert witnesses==needed,"adapter call set changed"
             for name in sorted(seen):
                 case=min((c for c in CASES if name in needed[c]),key=lambda c:len(results[c]["calls"]))
                 fault,actual=run(case,name)
-                assert f"bypass {name}" in fault.stderr and fault.returncode in [0,78],(case,name,fault.stderr)
-                if name=="at_parse_launch_pid": assert actual==results[case]
-                assert name not in probe.calls(fault) and set(needed[case])!=probe.calls(fault)
+                assert fault.returncode==0 and actual==results[case],(case,name,fault.stderr[-650:],actual)
+                assert probe.missing(fault)=={name:1}, (case,name,probe.missing(fault))
                 refused.append(name)
             print("adapter bypasses refused",len(refused),flush=True)
     return results,refused

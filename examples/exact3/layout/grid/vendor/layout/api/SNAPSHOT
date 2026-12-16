@@ -1,2 +1,9 @@
 layout/api snapshot e1c90be6094dc85ccd981abd5e15452454bd286b
 Shared types, core, lengths and scroll files copied unchanged.
+
+Tree cursor and scan from cc030652dc. The job loan inputs from
+aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653 add shared/grid_*.lsrk,
+shared/{frames,solvers}.lsrk, core/pages.lsrk, projection.lsrk, graph/{drain,lifetime,payload,values},
+lists/{child_list,lanes,space,store} and tree/{admission,fields,job_tree,
+storage,tree}. All are unchanged copies. The exact inputs and hashes are
+in oracle/job-loans.json at the grid root. Keep the original shared.lsrk.

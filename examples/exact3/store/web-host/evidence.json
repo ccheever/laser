@@ -4,14 +4,105 @@
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rung1": {
-    "approved": 1,
-    "residual": 1,
-    "wasm_bytes": 840
+    "approved": 308,
+    "residual": 355,
+    "wasm_bytes": 41263,
+    "named": {
+      "approved": 339,
+      "residual": 229,
+      "wasm_bytes": 55418
+    },
+    "build": {
+      "approved": 2,
+      "residual": 1,
+      "wasm_bytes": 1098
+    }
   },
   "rung2": {
-    "tests": 1,
+    "tests": 46,
     "rate_vectors": 39,
-    "mutants_refused": 1
+    "trace": {
+      "D": 360,
+      "P": 135,
+      "F": 17
+    },
+    "mutant_witnesses": [
+      "wh_rate",
+      "wh_debt",
+      "wh_packet",
+      "wh_file_trace",
+      "wh_worker_codes",
+      "wh_wire"
+    ],
+    "packets": {
+      "inputs": [
+        1000000,
+        1000000,
+        1000004
+      ],
+      "accepted": [
+        211910,
+        81483,
+        275626
+      ]
+    },
+    "wasm": {
+      "calls": 46,
+      "effects": 87
+    },
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "named_cases": 36,
+    "units": {
+      "errors": 31967,
+      "free": 648352,
+      "held": 319681
+    }
+  },
+  "rung3": {
+    "web_tests": {
+      "passed": 106,
+      "ignored": 41
+    },
+    "reader_tests": {
+      "passed": 42,
+      "ignored": 2
+    },
+    "web_tests_hourly": {
+      "passed": 41,
+      "ignored": 0
+    },
+    "reader_tests_hourly": {
+      "passed": 2,
+      "ignored": 0
+    },
+    "bypass_refused": [
+      "wh_rate",
+      "wh_share",
+      "wh_debt",
+      "wh_query",
+      "wh_entry",
+      "wh_config",
+      "wh_scan",
+      "wh_inventory",
+      "wh_serve",
+      "wh_io",
+      "wh_failed",
+      "wh_directory",
+      "wh_packet",
+      "wh_status",
+      "wh_file",
+      "wh_session",
+      "wh_prepared",
+      "wh_report",
+      "wh_input",
+      "wh_answer",
+      "wh_answer_bytes",
+      "wh_live"
+    ]
   },
   "commands": [
     {
@@ -19,11 +110,27 @@
       "exit": 0
     },
     {
-      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release rate.rs -o rate",
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release rate.rs -o rate",
       "exit": 0
     },
     {
       "cmd": "./rate",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build host.lsrk --release --lean --static-lib libwh.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build host.lsrk --release --lean --target=wasm32 -o host.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --test trace.rs -o trace",
+      "exit": 0
+    },
+    {
+      "cmd": "./trace --exact record",
       "exit": 0
     },
     {
@@ -35,16 +142,226 @@
       "exit": 1
     },
     {
-      "cmd": "$LASER build host.lsrk --release --lean --static-lib libwh.a --emit-abi abi",
+      "cmd": "cargo build --offline --locked --release --message-format=json -p exact-store-api -p exact-store-web -p exact-store-files -p exact-store-faults -p exact-store-memory --target wasm32-unknown-unknown",
       "exit": 0
     },
     {
-      "cmd": "$LASER build host.lsrk --release --lean --target=wasm32 -o host.wasm",
+      "cmd": "rustc --edition=2021 -O -Awarnings --target wasm32-unknown-unknown --extern exact_store_api=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_files=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_faults=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_web=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_memory=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release -Cpanic=abort --crate-type=cdylib -Clink-arg=--strip-debug -Clink-arg=--compress-relocations store/web-host/src/lib.rs -o original.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "clang --target=wasm32 -ffreestanding -DLASER_FREESTANDING -ffp-contract=off -O3 -c abi/host.c -o host.o",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Cpanic=abort --target wasm32-unknown-unknown --crate-type=rlib --crate-name=kbridge abi/host.rs -o libwasmbridge.rlib",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --target wasm32-unknown-unknown --extern exact_store_api=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_files=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_faults=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_web=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_memory=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release -Cpanic=abort --crate-type=cdylib -Clink-arg=--strip-debug -Clink-arg=--compress-relocations store/web-host/src/lib.rs --extern kbridge=libwasmbridge.rlib -Clink-arg=host.o -o adapted.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node $ROOT/oracle/worker.mjs",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 --crate-type=rlib --crate-name=kbridge -O abi/host.rs",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --test store/web-host/src/lib.rs --extern kbridge=libkbridge.rlib -L. -lstatic=wh -o web_tests",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --test store/reader/src/lib.rs --extern kbridge=libkbridge.rlib -L. -lstatic=wh -o reader_tests",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --test trace.rs --extern kbridge=libkbridge.rlib -L. -lstatic=wh -o trace",
+      "exit": 0
+    },
+    {
+      "cmd": "./trace --exact record",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release generate.rs --extern kbridge=libkbridge.rlib -L. -lstatic=wh -o generate",
+      "exit": 0
+    },
+    {
+      "cmd": "./generate",
+      "exit": 0
+    },
+    {
+      "cmd": "./web_tests --test-threads=2",
+      "exit": 0
+    },
+    {
+      "cmd": "./reader_tests --test-threads=2",
       "exit": 0
     },
     {
       "cmd": "rustc --version",
       "exit": 0
+    },
+    {
+      "cmd": "./web_tests --test-threads=2 --ignored",
+      "exit": 0
+    },
+    {
+      "cmd": "./reader_tests --test-threads=2 --ignored",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build named.lsrk --release --lean --static-lib libnamed.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build named.lsrk --release --lean --target=wasm32 -o named.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build directives.lsrk --release --lean --static-lib libdirectives.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER build directives.lsrk --release --lean --target=wasm32 -o directives.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 $RUST_TREE/store/web-host/build.rs -o directives",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=wasm32-unknown-unknown ./directives",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=aarch64-apple-darwin ./directives",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=wasm32-unknown-unknowx ./directives",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O example.rs -L. -lstatic=named -o example",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo run --offline --locked --release -p exact-store-web-host --example named",
+      "exit": 0
+    },
+    {
+      "cmd": "./example",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test final_test.lsrk named_test.lsrk directives_test.lsrk --json --pilot-fuel 200000000",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release --message-format=json -p exact-store-api -p exact-store-web -p exact-store-files -p exact-store-faults -p exact-store-memory",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release --message-format=json -p exact-store-api -p exact-store-web -p exact-store-files -p exact-store-faults -p exact-store-memory --target wasm32-unknown-unknown",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 --crate-type=rlib --crate-name=kbridge -O -Cpanic=abort --target wasm32-unknown-unknown control.rs -o libcontrol.rlib",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --target wasm32-unknown-unknown --extern exact_store_api=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_files=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_faults=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_web=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release --extern exact_store_memory=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/release -Cpanic=abort --crate-type=cdylib -Clink-arg=--strip-debug -Clink-arg=--compress-relocations store/web-host/src/lib.rs --extern kbridge=libcontrol.rlib -Clink-arg=host.o -o control.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 --crate-type=rlib --crate-name=kbridge -O control.rs -o libnative.rlib",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release probe.rs --extern kbridge=libnative.rlib -L. -lstatic=wh -o probe",
+      "exit": 0
+    },
+    {
+      "cmd": "./probe",
+      "exit": 0
+    },
+    {
+      "cmd": "env OMIT=1 ./probe",
+      "exit": 0
+    },
+    {
+      "cmd": "env OMIT=2 ./probe",
+      "exit": 0
+    },
+    {
+      "cmd": "env OMIT=5 ./probe",
+      "exit": 0
+    },
+    {
+      "cmd": "node $ROOT/oracle/worker.mjs {\"wh_debt\": 3, \"wh_query\": 4, \"wh_config\": 6, \"wh_scan\": 7, \"wh_inventory\": 8, \"wh_serve\": 9, \"wh_io\": 10, \"wh_failed\": 11, \"wh_directory\": 12, \"wh_packet\": 13, \"wh_status\": 14, \"wh_file\": 15, \"wh_session\": 16, \"wh_prepared\": 17, \"wh_report\": 18, \"wh_input\": 19, \"wh_answer\": 20, \"wh_answer_bytes\": 21, \"wh_live\": 22}",
+      "exit": 0
+    },
+    {
+      "cmd": "node $ROOT/oracle/worker.mjs",
+      "exit": 0
+    },
+    {
+      "cmd": "cargo build --offline --locked --release --message-format=json -p exact-store-api -p exact-store-web -p exact-store-files -p exact-store-faults -p exact-store-memory",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -O -Awarnings --extern exact_store_files=$CARGO_TARGET_DIR/release/libexact_store_files.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_api=$CARGO_TARGET_DIR/release/libexact_store_api.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_web=$CARGO_TARGET_DIR/release/libexact_store_web.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_memory=$CARGO_TARGET_DIR/release/libexact_store_memory.rlib -L dependency=$CARGO_TARGET_DIR/release --extern exact_store_faults=$CARGO_TARGET_DIR/release/libexact_store_faults.rlib -L dependency=$CARGO_TARGET_DIR/release units.rs --extern kbridge=libkbridge.rlib -L. -lstatic=wh -o units",
+      "exit": 0
+    },
+    {
+      "cmd": "./units",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 directives.rs -L. -lstatic=directives -o flags",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=wasm32-unknown-unknown ./flags",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=wasm32-unknown-unknown ./directives",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=aarch64-apple-darwin ./flags",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=aarch64-apple-darwin ./directives",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=wasm32-unknown-unknowx ./flags",
+      "exit": 0
+    },
+    {
+      "cmd": "env TARGET=wasm32-unknown-unknowx ./directives",
+      "exit": 0
     }
-  ]
+  ],
+  "recorded_sweeps": {
+    "seed": 31,
+    "maximum_per_file": 6,
+    "refused": {
+      "build.lsrk": 6,
+      "debt.lsrk": 6,
+      "files.lsrk": 6,
+      "named.lsrk": 6,
+      "packet.lsrk": 6,
+      "pool.lsrk": 6,
+      "rate.lsrk": 5,
+      "session.lsrk": 6
+    }
+  }
 }

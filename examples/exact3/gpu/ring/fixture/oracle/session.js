@@ -1,0 +1,21 @@
+const fs = require("node:fs")
+const assert = require("node:assert/strict")
+const w = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports
+const s = w.session_new(7)
+function submit(kind, accepted, commit) {
+  w.fixture(s,7,kind,4)
+  const b = new Uint8Array(w.memory.buffer,w.output(s),w.output_len(s)).slice()
+  assert.equal(w.output_staged(s),kind===2?1:0)
+  const p = w.input(s,b.length)
+  new Uint8Array(w.memory.buffer,p,b.length).set(b)
+  assert.equal(w.prepare(s,17n),accepted)
+  if (!accepted) assert.equal(new DataView(w.memory.buffer).getBigUint64(w.output(s)+16,true),17n)
+  w.finish(s,commit)
+}
+submit(3,0,1)
+submit(2,1,0)
+submit(3,0,0)
+submit(2,1,1)
+submit(3,1,1)
+w.session_free(s)
+console.log("5 submissions")

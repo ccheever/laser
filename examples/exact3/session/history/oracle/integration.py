@@ -55,6 +55,22 @@ def compare(report):
     for p in ["exact-session","exact-session-host-engine"]:
         b[p]["matches_stock"]=all(b[p].get(k)==a[p].get(k) for k in
             ["passed","failed","ignored","cases_failed","assigned"])
+    for step in ("dialogs","constructor_control"):
+        def diagnostic(arm):
+            r=arm.get(step,{})
+            # Do not compare scratch paths, timing, or the thread id.
+            errors=re.findall(r"^error\[.*|^expected .*publication$|dialog_replay_tests.rs:\d+:\d+",
+                              r.get("output",""),re.M)
+            return (r.get("exit"),r.get("cases"),errors)
+        assert diagnostic(a)==diagnostic(b),(step,diagnostic(a),diagnostic(b))
+    from audit import record_text
+    left,right=record_text(a),record_text(b)
+    assert left==right,"first notes record diverged from stock"
+    if left is not None:
+        fixture=Path(os.environ["RUST_TREE"])/"session/tests/record/notes.txt"
+        b["notes_record"]=dict(characters=len(right),first_difference=next(
+            (i for i,(x,y) in enumerate(zip(fixture.read_text().splitlines(),left.splitlines()),1) if x!=y),
+            None))
     b["ok"]=b["ok"] and a["ok"] and all(b[p]["matches_stock"] and b[p]["bindings"]
         for p in ["exact-session","exact-session-host-engine"])
 
@@ -76,7 +92,8 @@ def probes(work,ws,run,section):
     exe=Path(re.search(r"Running unittests src/lib.rs \(([^)]+)\)",log)[1])
     if not exe.is_absolute(): exe=ws/exe
     passed=set(re.findall(r"^test ([\w:]+) \.\.\. ok$",log,re.M))
-    required=set(re.findall(r"k::(ses_\w+)\(", "".join(p.read_text() for p in Path("oracle/adapter").glob("*.rs"))))
+    import gates
+    required=gates.required()
     rejected={}
     for name in sorted(required):
         cases={p.name for p in (hits/name).glob("*")} & passed

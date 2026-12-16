@@ -1,0 +1,66 @@
+fn plan_semantics_query_buffer(edit dst: Arena[u8], page: PlanResourcePagesRow, i: u32, code: Slice[u8], derives, owners, resources, args: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	let status=plan_bytecode_page_query_key(pool: code, rows: derives, slots: owners, resources:, args:, resource: page.resource, next: page.next_expr, edit dst:)
+	if status==PLAN_INVALID: return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
+	if status==PLAN_CAPACITY: return plan_semantics_full()
+	if status==1: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 5)
+	if status==2: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 6)
+	if status!=0: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 3)
+	if not plan_asm_simple(state: plan_asm_new(), edit dst:, op: 40): return plan_semantics_full()
+	let span=page.query_key_expr
+	if not plan_code_fit(span:, limit: code.len): return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
+	if span.len!=dst.len: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 2)
+	for j in 0..<dst.len:
+		if dst.at(j)!=code[span.offset+j]: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 2)
+	return plan_semantics_ok()
+
+fn plan_semantics_query(page: PlanResourcePagesRow, i: u32, code: Slice[u8], derives, owners, resources, args: Slice[u32]) -> PlanError:
+	var dst: Arena[u8]=arena_new(0)
+	return plan_semantics_query_buffer(edit dst:, page:, i:, code:, derives:, owners:, resources:, args:)
+
+// The code group consumes the same projected slices as plan_code_key.
+// Each query gets fresh scratch. finish appends Return after List.
+fn plan_semantics_pages(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, code: Slice[u8], derives, owners, resources, args: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	var previous: u32=0
+	let pages=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
+	for i in 0..<pages:
+		let page=plan_resource_pages_read(t: tables.at(PLAN_TABLE_RESOURCE_PAGES), cells:, data:, id: i)
+		let r=plan_resources_read(t: tables.at(PLAN_TABLE_RESOURCES), cells:, data:, id: page.resource)
+		let name=spans.at(r.source.index)
+		if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
+			return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 0)
+		previous=page.resource
+		let cursor=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data:, id: page.cursor_ty)
+		if cursor.kind.wire>2 and cursor.kind.wire!=6: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 1)
+		let error=plan_semantics_query(page:, i:, code:, derives:, owners:, resources:, args:)
+		if error.tag!=0: return error
+		let maximum=plan_list_maximum(tables:, cells:, data:, ty: r.ty)
+		if maximum==0 or maximum!=page.max_pages: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 4)
+	return plan_semantics_ok()
+
+fn plan_validate_semantics(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], header: PlanHeader, spans: Arena[PlanText], text, bytes, code: Slice[u8], derives, owners, resources, args: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	var e=plan_validate_unsettled(rows: derives, pool: code)
+	if e.tag!=0: return e
+	e=plan_semantics_maxima(tables:, cells:, data:)
+	if e.tag!=0: return e
+	e=plan_semantics_routes(tables:, cells:, data:, header:, spans:, text:, bytes:)
+	if e.tag!=0: return e
+	e=plan_semantics_resources(tables:, cells:, data:, bytes:)
+	if e.tag!=0: return e
+	e=plan_semantics_surfaces(tables:, cells:, data:, spans:, text:)
+	if e.tag!=0: return e
+	e=plan_semantics_regions(tables:, cells:, data:)
+	if e.tag!=0: return e
+	e=plan_semantics_fonts(tables:, cells:, data:, spans:, text:)
+	if e.tag!=0: return e
+	e=plan_semantics_looks(tables:, cells:, data:, header:, spans:, text:)
+	if e.tag!=0: return e
+	e=plan_semantics_depth(tables:, cells:, data:)
+	if e.tag!=0: return e
+	e=plan_semantics_acyclic(tables:, cells:, data:)
+	if e.tag!=0: return e
+	e=plan_semantics_pages(tables:, cells:, data:, spans:, text:, code:, derives:, owners:, resources:, args:)
+	if e.tag!=0: return e
+	return plan_validate_components(tables:, cells:, data:)

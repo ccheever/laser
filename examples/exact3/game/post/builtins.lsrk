@@ -1,0 +1,9 @@
+// None, Reinhard and Filmic. Round after each binary32 operation.
+@export_abi
+pub fn gp_tone(curve: u32, x: f32) -> f32:
+	if curve==0: return x
+	if curve==1: return x/(1.0+x)
+	let y=(x*((2.51*x)+0.03))/((x*((2.43*x)+0.59))+0.14)
+	if y<0.0: return 0.0
+	if y>1.0: return 1.0
+	return y

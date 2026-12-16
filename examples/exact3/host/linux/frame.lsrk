@@ -181,8 +181,10 @@ fn lx_cut(c: LxCorner, row: i32) -> i32:
   let x=as_i64(c.x)
   let y=as_i64(c.y)
   // Column zero has the largest dx. Check both squared terms and
-  // their sum there before finding the first inside column.
-  if x*y>1518500249: return -1
+  // their sum there before finding the first inside column. Rust
+  // multiplies 4*rx*rx before either ry, so with ry = 0 rx alone
+  // overflows past 1,518,500,249; otherwise 4*(rx*ry)^2 decides.
+  if x>1518500249 or x*y>1518500249: return -1
   let height=2*(y-as_i64(row))-1
   if height>3037000499/x: return -1
   let dy=height*x
@@ -208,7 +210,9 @@ fn lx_span(shape: LxShape, y: i32) -> LxSpan:
   let above=as_i64(y)-as_i64(r.y)
   let last=as_i64(r.y)+as_i64(r.h)-1
   let below=last-as_i64(y)
-  if not lx_fits_edge(above) or not lx_fits_edge(last) or not lx_fits_edge(below): return lx_bad_span()
+  // Rows passed here are at least 0, so a last row below i32 makes
+  // below overflow too; Rust panics at either subtraction.
+  if not lx_fits_edge(above) or not lx_fits_edge(below): return lx_bad_span()
   let tl=lx_cut(c: shape.tl,row: as_i32(above))
   let bl=lx_cut(c: shape.bl,row: as_i32(below))
   let tr=lx_cut(c: shape.tr,row: as_i32(above))

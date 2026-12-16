@@ -4,9 +4,47 @@ root=Path(__file__).resolve().parents[2]
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(root/'oracle'))
 
-def tests():
+def tests(only=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
-    text=(here/'replay.lsrk').read_text()
+    typed=(here/'typed.lsrk').read_text()
+    converted=[v for v in vectors if v[0]==1]
+    for i in range(0,len(converted),80):
+        word=''.join('\\x%02x'%c for c in b''.join(converted[i:i+80]))
+        typed+=f'\n@export_abi\nfn test_ks_typed_{i}() -> bool:\n\tfacets fuel\n\treturn ks_typed_replay(b"{word}")\n'
+    if only=='typed': return typed
+    resolution=[v for v in vectors if 21<=v[0]<=22]
+    resolved=(here/'resolve.lsrk').read_text()
+    for i in range(0,len(resolution),32):
+        word=''.join('\\x%02x'%c for c in b''.join(resolution[i:i+32]))
+        resolved+=f'\n@export_abi\nfn test_ks_resolve_{i}() -> bool:\n\tfacets fuel\n\treturn ks_env_resolve_replay(b"{word}")\n'
+    if only=='resolve':
+        return (here/'snapshot.lsrk').read_text().split('fn ks_snap_finite')[0]+resolved
+    scans=[v for v in vectors if v[0]==20]
+    assert len(scans)+len(resolution)==len([v for v in vectors if v[0]>=20])
+    readers=(here/'readers.lsrk').read_text()
+    for i in range(0,len(scans),8):
+        word=''.join('\\x%02x'%c for c in b''.join(scans[i:i+8]))
+        readers+=f'\n@export_abi\nfn test_ks_readers_{i}() -> bool:\n\tfacets fuel\n\treturn ks_env_rows_replay(b"{word}")\n'
+    if only=='readers': return readers
+    css=[v for v in vectors if v[0]==19]
+    browser=(here/'browser.lsrk').read_text()
+    for i in range(0,len(css),20):
+        word=''.join('\\x%02x'%c for c in b''.join(css[i:i+20]))
+        browser+=f'\n@export_abi\nfn test_ks_browser_{i}() -> bool:\n\tfacets fuel\n\treturn ks_env_browser_replay(b"{word}")==0\n'
+    if only=='browser': return browser
+    labels=[v for v in vectors if 17<=v[0]<=18]
+    names=(here/'names.lsrk').read_text()
+    word=''.join('\\x%02x'%c for c in b''.join(labels))
+    names+=f'\n@export_abi\nfn test_ks_labels() -> bool:\n\tfacets fuel\n\treturn ks_env_label_replay(b"{word}")\n'
+    if only in ('names','session'): return names
+    snap=[v for v in vectors if 13<=v[0]<=16]
+    vectors=[v for v in vectors if v[0]<=12]
+    text=(here/'snapshot.lsrk').read_text()
+    for i in range(0,len(snap),60):
+        word=''.join('\\x%02x'%c for c in b''.join(snap[i:i+60]))
+        text+=f'\n@export_abi\nfn test_ks_snap_{i}() -> bool:\n\tfacets fuel\n\treturn ks_snapshot_replay(b"{word}")\n'
+    if only=='snapshot': return text
+    text+='\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)
@@ -18,22 +56,30 @@ def code():
     from focus import focus
     base=root/'vendor/base/snapshot/007'
     files=[base/'text.lsrk',base/'libm/integral.lsrk']+[root/('vendor/num/'+name+'.lsrk') for name in ('records','decimal','writer','lib','digits','text','utf8')]
-    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec'))
+    files.extend(root/(name+'.lsrk') for name in ('types','words','position_try','style_viewport','shared/records','shared/comparison','calc/value','calc/codec','calc/syntax','grid/names','shared/props','shared/environment','shared/linked/value','shared/linked/dimension'))
     import re
     body='\n'.join(re.sub('^from .* import .*$', '', p.read_text(), flags=re.M) for p in files)
-    main=(here.parent/'env.lsrk').read_text()+'\n'+(here.parent/'cells.lsrk').read_text()
-    main+='\n'+(here.parent/'comparison.lsrk').read_text()+'\n'+(here.parent/'units.lsrk').read_text()
+    main='\n'.join(re.sub('^from .* import .*$', '', (here.parent/name).read_text(),flags=re.M)
+                   for name in (here.parent/'SOURCES.txt').read_text().splitlines())
     return focus(body+'\n'+main,main,tests())
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
     import check as c, writers, json
     c.work.mkdir(parents=True,exist_ok=True)
-    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    from faults import mutation_pass
+    result=mutation_pass(c,sys.modules[__name__],code(),tests())
     result['commands']=c.stage['commands']
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'environment_replay.lsrk'
-    path.write_text(code()+'\n'+tests())
+    if sys.argv[1:]:
+        from focus import focus
+        unit=(here.parent/(sys.argv[1]+'.lsrk')).read_text()
+        while unit.startswith('from '): unit=unit.split('\n',1)[1]
+        cases=tests(sys.argv[1])
+        path.write_text(focus(code(),unit,cases)+'\n'+cases)
+    else:
+        path.write_text(code()+'\n'+tests())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])

@@ -1,0 +1,65 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsAbout
+from "shapes.lsrk" import gds_shape_declare, gds_about
+
+// Same body keys as gc_resource_decode. Data's names and types streams
+// have one length-prefixed UTF-8 entry per node. The field is tag 0.
+const GC_TABLE_TYPES: Slice[u8]=b"\x05\x00\x00\x00Table\x00\x00\x00\x00\x00\x00\x00\x00"
+const GC_BLOB_TYPES: Slice[u8]=b"\x16\x00\x00\x00content-lifecycle.Blob\x00\x00\x00\x00\x00\x00\x00\x00"
+const GC_SEEN_TYPES: Slice[u8]=b"\x04\x00\x00\x00Seen\x00\x00\x00\x00"
+const GC_TABLE_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x04\x00\x00\x00rows\x00\x00\x00\x00"
+const GC_BLOB_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x01\x00\x00\x000\x00\x00\x00\x00"
+const GC_SEEN_NAMES: Slice[u8]=b"\x00\x00\x00\x00\x01\x00\x00\x000"
+
+fn gc_resource_bad_info() -> GdsStatus:
+	return GdsStatus(code: 9, at: 0, why: 1, tag: 0, ty: 0, read: 0, written: 0, shape: 4294967295, words: 0, bytes: 0, steps: 0)
+
+fn gc_resource_record(edit graph: GdsGraph, edit words: Slice[u64], edit bytes: Slice[u8], id: u64, names, types: Slice[u8], many: bool, leaf: u8) -> GdsStatus:
+	var hash: u64=14695981039346656037
+	for i in 0..<types.read_u32_le(0):
+		hash=(hash^as_u64(types[4+i]))*%1099511628211
+	if id!=hash: return gc_resource_bad_info()
+	var header: FixedArray[u8, 19]=fixed_new()
+	header[0]=15
+	header[9]=1
+	for i in 0..<8:
+		header[1+i]=as_u8(id>>(8*i))
+	var at: u32=17
+	if many:
+		header[at]=12
+		at+=1
+	header[at]=leaf
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire: header.as_slice().take(at+1), names:, types:, defaults: b"", retired: empty.as_slice().take(0), marks: empty.as_slice().take(0))
+
+// A successful call adds one independent Shape to the caller's graph.
+// On a short buffer the caller can grow it and repeat the same request.
+pub fn gc_resource_shape(edit graph: GdsGraph, edit words: Slice[u64], edit bytes: Slice[u8], body: u32, id: u64) -> GdsStatus:
+	if body==1: return gc_resource_record(edit graph:, edit words:, edit bytes:, id:, names: GC_TABLE_NAMES, types: GC_TABLE_TYPES, many: true, leaf: 9)
+	if body==2: return gc_resource_record(edit graph:, edit words:, edit bytes:, id:, names: GC_BLOB_NAMES, types: GC_BLOB_TYPES, many: true, leaf: 1)
+	if body==3: return gc_resource_record(edit graph:, edit words:, edit bytes:, id:, names: GC_SEEN_NAMES, types: GC_SEEN_TYPES, many: false, leaf: 1)
+	return gc_resource_bad_info()
+
+// Tool-side About. Root.name is relative to the shape's types stream.
+// Child indices 1 and 2 mean field and plain item. There are no units
+// or defaults on these three declarations. Form 0 is named, 1 tuple.
+pub record GcResourceAbout:
+	root: GdsAbout
+	field: GdsAbout
+	item: GdsAbout
+	short_len: u32
+	form: u32
+	unit_len: u32
+	defaulted: bool
+
+pub fn gc_resource_about(body: u32) -> GcResourceAbout:
+	let plain=gds_about(kind: 0, name: 0, cap: 0, child: 0, count: 0, hint: 0)
+	var info=GcResourceAbout(root: plain, field: plain, item: plain, short_len: 0, form: 0, unit_len: 0, defaulted: false)
+	if body==0 or body>3: return info
+	var name: u32=4
+	if body==2: name=22
+	info.root=gds_about(kind: 4, name:, cap: 0, child: 1, count: 1, hint: 0)
+	info.short_len=4
+	if body==1: info.short_len=5
+	else: info.form=1
+	if body!=3: info.field=gds_about(kind: 3, name: 0, cap: 0, child: 2, count: 0, hint: 0)
+	return info

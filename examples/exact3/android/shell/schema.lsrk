@@ -5,3 +5,39 @@ pub record AshFrame:
 	loss_waits: bool
 	save_suffix: u32
 	overflow: u64
+
+pub record AshAnchor:
+	x: f64
+	y: f64
+
+// A settled event carries either pixel words, a key, a pad value or focus.
+pub record AshEvent:
+	tag: u32
+	id: i32
+	at_ns: u64
+	wall_ns: u64
+	phase: u32
+	a: u32
+	b: u32
+	c: u32
+	flag: u32
+
+pub record AshTransfer:
+	start: u64
+	end: u64
+
+pub record AshRelease:
+	owner: u32
+	receipt: u32
+
+pub record AshSurface:
+	width: u32
+	height: u32
+	observed: bool
+
+pub record AshInbox:
+	refused_losses: u64
+	closed: bool
+	thermal_revision: u64
+	has_reading: bool
+	reading: u64

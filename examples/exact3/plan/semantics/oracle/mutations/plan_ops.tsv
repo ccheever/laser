@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+plan_ops.lsrk	7	1	split>data.len	true	refused	3	if split>data.len: return false
+plan_ops.lsrk	8	1	false	true	refused	3	if not plan_semantics_load(edit tables:, edit cells:, data: data.take(split), owned: false): return false
+plan_ops.lsrk	8	1	false	true	refused	3	if not plan_semantics_load(edit tables:, edit cells:, data: data.take(split), owned: false): return false
+plan_ops.lsrk	8	1	not plan_semantics_load(edit tables:, edit cells:, data: data.take(split), owned: false)	false	refused	2	if not plan_semantics_load(edit tables:, edit cells:, data: data.take(split), owned: false): return false
+plan_ops.lsrk	8	1	not	(removed)	refused	2	if not plan_semantics_load(edit tables:, edit cells:, data: data.take(split), owned: false): return false
+plan_ops.lsrk	11	1	<	<=	refused	2	while r.pos<data.len:
+plan_ops.lsrk	13	1	plan_sticky_failed(r) or not spans.push(s)	false	refused	2	if plan_sticky_failed(r) or not spans.push(s): return false
+plan_ops.lsrk	13	1	not	(removed)	refused	3	if plan_sticky_failed(r) or not spans.push(s): return false
+plan_ops.lsrk	13	1	false	true	refused	1	if plan_sticky_failed(r) or not spans.push(s): return false
+plan_ops.lsrk	13	1	plan_sticky_failed(r) or not spans.push(s)	true	refused	2	if plan_sticky_failed(r) or not spans.push(s): return false
+plan_ops.lsrk	23	1	not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:)	false	refused	2	if not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:): return PLAN_NONE
+plan_ops.lsrk	23	1	not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:)	true	refused	3	if not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:): return PLAN_NONE
+plan_ops.lsrk	23	1	not	(removed)	refused	3	if not plan_semantics_projected(data:, split:, edit tables:, edit cells:, edit spans:): return PLAN_NONE
+plan_ops.lsrk	26	1	not plan_packages_by_extension(tables:, cells:, spans:, owned:, data:, edit dst: pairs)	false	refused	1	if not plan_packages_by_extension(tables:, cells:, spans:, owned:, data:, edit dst: pairs): return PLAN_NONE
+plan_ops.lsrk	26	1	not plan_packages_by_extension(tables:, cells:, spans:, owned:, data:, edit dst: pairs)	true	refused	0	if not plan_packages_by_extension(tables:, cells:, spans:, owned:, data:, edit dst: pairs): return PLAN_NONE
+plan_ops.lsrk	27	1	pairs.len>result.len	false	refused	2	if pairs.len>result.len: return PLAN_NONE
+plan_ops.lsrk	46	1	pool.count!=n	true	refused	2	if pool.count!=n: return PLAN_NONE
+plan_ops.lsrk	46	1	!=	==	refused	2	if pool.count!=n: return PLAN_NONE
+plan_ops.lsrk	48	1	op==1	false	refused	2	if op==1:
+plan_ops.lsrk	49	1	>	>=	refused	3	if i>65535: return PLAN_NONE
+plan_ops.lsrk	51	1	not plan_edit_add_hatch(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word: name, platforms: as_u32(i))	false	refused	0	if not plan_edit_add_hatch(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word: name, platforms: as_u32(i)): return PLAN_NONE
+plan_ops.lsrk	51	1	not plan_edit_add_hatch(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word: name, platforms: as_u32(i))	true	refused	0	if not plan_edit_add_hatch(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word: name, platforms: as_u32(i)): return PLAN_NONE
+plan_ops.lsrk	53	1	!=	==	refused	2	if t.rows!=at+1: return PLAN_NONE
+plan_ops.lsrk	53	1	t.rows!=at+1	true	refused	2	if t.rows!=at+1: return PLAN_NONE
+plan_ops.lsrk	60	1	not	(removed)	refused	2	if not plan_edit_add_view(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, tag: name, extension:, package:, displayed: i!=0, binds:, ends:, agent:, edit scratch:): return PLAN_NONE
+plan_ops.lsrk	72	1	op==3	true	refused	2	else if op==3:
+plan_ops.lsrk	75	1	not ok	true	refused	2	if not ok:
+plan_ops.lsrk	76	1	i<as_u64(t.rows)	true	refused	2	if i<as_u64(t.rows): return PLAN_NONE
+plan_ops.lsrk	79	1	i>=as_u64(t.rows)	true	refused	2	if i>=as_u64(t.rows): return PLAN_NONE
+plan_ops.lsrk	86	1	not ok	true	refused	3	if not ok:
+plan_ops.lsrk	87	1	i<as_u64(t.rows)	false	refused	3	if i<as_u64(t.rows): return PLAN_NONE
+plan_ops.lsrk	90	1	>=	>	SURVIVED	2	if i>=as_u64(t.rows): return PLAN_NONE
+plan_ops.lsrk	96	1	>	>=	refused	3	if count>5 or output.len<owned.len: return PLAN_NONE
+plan_ops.lsrk	96	1	count>5 or output.len<owned.len	false	refused	2	if count>5 or output.len<owned.len: return PLAN_NONE
+plan_ops.lsrk	96	1	count>5 or output.len<owned.len	true	refused	2	if count>5 or output.len<owned.len: return PLAN_NONE
+plan_ops.lsrk	98	1	<	<=	refused	0	for j in 0..<count:
+plan_ops.lsrk	100	1	s.lent	false	SURVIVED	3	if s.lent: return PLAN_NONE
+plan_ops.lsrk	102	1	not plan_writer_into_vec(edit dst: owned, edit result: output)	false	refused	2	if not plan_writer_into_vec(edit dst: owned, edit result: output): return PLAN_NONE
+plan_ops.lsrk	102	1	not	(removed)	refused	1	if not plan_writer_into_vec(edit dst: owned, edit result: output): return PLAN_NONE
+plan_ops.lsrk	102	1	not plan_writer_into_vec(edit dst: owned, edit result: output)	true	refused	2	if not plan_writer_into_vec(edit dst: owned, edit result: output): return PLAN_NONE

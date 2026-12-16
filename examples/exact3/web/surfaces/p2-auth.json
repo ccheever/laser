@@ -1,0 +1,14 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "command": "./check.sh p2-auth",
+  "provider": "web_active_account_script(0, 0)",
+  "bytes": 13155,
+  "passed": [
+    "p2_auth_js_expires_stale_leave_fence_and_caps_commit_refused_retries"
+  ],
+  "absent_script_exit": 101,
+  "approved": 11362,
+  "residual": 5626
+}

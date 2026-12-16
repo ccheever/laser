@@ -1,0 +1,21 @@
+from "types.lsrk" import AtSpan
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_find
+
+// Dependencies are an ordered list of framed install names. The table
+// owns path bytes, text and the dependency list through embedding.
+pub record AtSdkFramework:
+	path: u32
+	name: u32
+	version: u32
+	arch: u32
+	fat: bool
+	id: u32
+	dependencies: u32
+
+pub fn at_sdk_framework_add(edit rows: Arena[AtSdkFramework], job: AtDiscoveryBytes, generation: u64, spans: Slice[AtSpan], bytes: Slice[u8], handles: Slice[u32], fat: bool) -> bool:
+	facets fuel
+	if handles.len!=6: return false
+	for i in 0..<6:
+		if i==2 and handles[i]==4294967295: continue
+		if at_discovery_bytes_find(job:, generation:, rows: spans, bytes:, slot: handles[i])==4294967295: return false
+	return rows.push(AtSdkFramework(path: handles[0], name: handles[1], version: handles[2], arch: handles[3], fat:, id: handles[4], dependencies: handles[5]))

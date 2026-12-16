@@ -1,0 +1,88 @@
+// Each target occupies one bit in bytewise lexical order.
+fn xf_host(s: Slice[u8]) -> u32:
+	if s.len==7 and s.eq_at(0,b"android"): return 1
+	if s.len==3 and s.eq_at(0,b"ios"): return 2
+	if s.len==5 and s.eq_at(0,b"linux"): return 4
+	if s.len==5 and s.eq_at(0,b"macos"): return 8
+	if s.len==4 and s.eq_at(0,b"tvos"): return 16
+	if s.len==7 and s.eq_at(0,b"watchos"): return 32
+	if s.len==3 and s.eq_at(0,b"web"): return 64
+	if s.len==7 and s.eq_at(0,b"windows"): return 128
+	return 0
+
+fn xf_hosts(s: Slice[u8]) -> u32:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var word: FixedArray[u8,7]=fixed_new()
+	var pending=false
+	var active=false
+	var mask: u32=0
+	while true:
+		let depth=st[1]
+		let tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==0:
+			if mask==0: return 64
+			return mask
+		if tag>=13: return 64
+		if depth==0 and tag!=3: return 64
+		if depth==1:
+			active=false
+			if tag==5:
+				let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: word.as_mut_slice())
+				pending=n==5 and word.as_slice().eq_at(0,b"hosts")
+				if pending: mask=0
+			else:
+				active=pending and tag==1
+				pending=false
+		else if depth==2 and active and tag==6:
+			let n=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: word.as_mut_slice())
+			if n>0: mask=mask|xf_host(s: word.as_slice().take(as_u32(n)))
+	return 64
+
+@export_abi
+pub fn xcli_surface_text(id: u32,edit dst: Slice[u8]) -> i64:
+	var p: u32=0
+	var ok=false
+	if id==0: ok=xf_put(edit d: dst,edit p:,s: b"android")
+	if id==1: ok=xf_put(edit d: dst,edit p:,s: b"ios")
+	if id==2: ok=xf_put(edit d: dst,edit p:,s: b"linux")
+	if id==3: ok=xf_put(edit d: dst,edit p:,s: b"macos")
+	if id==4: ok=xf_put(edit d: dst,edit p:,s: b"tvos")
+	if id==5: ok=xf_put(edit d: dst,edit p:,s: b"watchos")
+	if id==6: ok=xf_put(edit d: dst,edit p:,s: b"web")
+	if id==7: ok=xf_put(edit d: dst,edit p:,s: b"windows")
+	if id==8: ok=xf_put(edit d: dst,edit p:,s: b"exact3-structural-v1")
+	if id==9: ok=xf_put(edit d: dst,edit p:,s: b"CONTRACT-SYNTAX")
+	if id==10: ok=xf_put(edit d: dst,edit p:,s: b"no app.contract found for --surface")
+	if id==11: ok=xf_put(edit d: dst,edit p:,s: b"read app.contract: ")
+	if id==12: ok=xf_put(edit d: dst,edit p:,s: b"app.contract")
+	if id==13: ok=xf_put(edit d: dst,edit p:,s: b"app.json")
+	if not ok: return -1
+	return as_i64(p)
+
+// Pending request, screen count, state count, action count, host mask,
+// syntax finding. Each parsed component lends its four cardinalities.
+@export_abi
+pub fn xcli_surface(op: u32,ok: bool,rows: Slice[u32],app: Slice[u8],edit st: Slice[u32]) -> u32:
+	facets fuel
+	if st.len<6 or st[0]!=op or op>4: return 0
+	st[0]=op+1
+	if op==0:
+		for i in 1..<6: st[i]=0
+	else if op==1:
+		if not ok: st[0]=10
+	else if op==2:
+		if not ok: st[0]=11
+	else if op==3:
+		if not ok: st[5]=1
+		else:
+			if rows.len%4!=0: return 0
+			st[1]=rows.len/4
+			for j in 0..<rows.len:
+				if j%4==0: st[2]+=rows[j]
+				else: st[3]+=rows[j]
+	else:
+		st[4]=64
+		if ok: st[4]=xf_hosts(s: app)
+	return st[0]
