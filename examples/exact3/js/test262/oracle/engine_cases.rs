@@ -65,3 +65,63 @@ fn compare_engine(s: &str, i: usize) {
     };
     assert_eq!(actual, want, "{value:?}");
 }
+
+fn door_cases(limit: usize) {
+    use exact_js_test262::{ibex3::Realm, vm_api::*, JsRealm};
+    struct NoHost;
+    impl Host for NoHost {
+        fn post(&mut self, _: RequestId, _: u32, _: Vec<HostArg>) {
+            panic!()
+        }
+        fn call_sync(&mut self, _: u32, _: Vec<HostArg>) -> Result<HostValue, String> {
+            panic!()
+        }
+    }
+    fn check(tag: u32, name: &str, want: Refusal) {
+        let mut code = [0u8; 32];
+        let mut detail = [0u8; 128];
+        let r = ffi::t262_refusal(tag, name.as_bytes(), &mut code, &mut detail).unwrap();
+        assert_eq!(
+            &code[..(r >> 32) as usize],
+            want.code.as_bytes(),
+            "{tag}: {name:?}"
+        );
+        assert_eq!(
+            &detail[..r as u32 as usize],
+            want.message.as_bytes(),
+            "{tag}: {name:?}"
+        );
+    }
+    let mut realm = Realm::new(Limits::default(), SessionInputs::default());
+    check(5, "", realm.snapshot().unwrap_err());
+    if let Err(Failure::Refused(r)) = realm.load(Vec::new()) {
+        check(2, "", r)
+    } else {
+        panic!()
+    }
+    if let Err(Failure::Refused(r)) = realm.detach(BufferHandle(0)) {
+        check(4, "", r)
+    } else {
+        panic!()
+    }
+    let mut seed = 0x262u64;
+    let pieces = [
+        "run", "printed", "\0", "\n", "é", "💡", "Run", "\x01", "\t", "print", " ", "", "ed",
+    ];
+    for i in 0..limit {
+        let mut name = String::new();
+        for _ in 0..i % 9 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            name.push_str(pieces[(seed >> 32) as usize % pieces.len()]);
+        }
+        let tag = ffi::t262_export(name.as_bytes()).unwrap();
+        match realm.start_call(&name, &[], &[], &Shape::Unit, &mut NoHost) {
+            CallOutcome::Settled(Err(Failure::Refused(r))) => {
+                assert!(tag == 0 || tag == 1, "{name:?}");
+                check(tag, &name, r)
+            }
+            CallOutcome::Settled(Ok(Value::InlineStr(_))) => assert_eq!(tag, 2, "{name:?}"),
+            x => panic!("{name:?} {x:?}"),
+        }
+    }
+}

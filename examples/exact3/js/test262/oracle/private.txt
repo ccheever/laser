@@ -417,3 +417,14 @@ pub fn test_sample_queue() -> bool:
 	if state.key.lo!=2 or state.key.hi!=3 or not data.as_slice().eq_at(0,b"abc"): return false
 	if t262_pop(edit state:,stack:stack.as_slice())!=1 or t262_pop(edit state:,stack:stack.as_slice())!=0: return false
 	return t262_pop(edit state:,stack:stack.as_slice())==0xffffffff and ends[0]==1 and ends[1]==3
+
+pub fn test_limits_door() -> bool:
+	var code: FixedArray[u8,24]=fixed_new()
+	var detail: FixedArray[u8,64]=fixed_new()
+	if t262_export(b"run")!=1 or t262_export(b"printed")!=2 or t262_export(b"run ")!=0: return false
+	if not t262_handle_equal(a:0xffffffffffffffff,b:0xffffffffffffffff) or t262_handle_equal(a:1,b:4294967297): return false
+	for i in 0..<8:
+		if t262_refusal(event:i,name:b"q",edit code:code.as_mut_slice(),edit message:detail.as_mut_slice())==0xffffffffffffffff: return false
+		if t262_refusal(event:i,name:b"q",edit code:code.as_mut_slice().take_mut(5),edit message:detail.as_mut_slice())!=0xffffffffffffffff: return false
+		if t262_refusal(event:i,name:b"q",edit code:code.as_mut_slice(),edit message:detail.as_mut_slice().take_mut(4))!=0xffffffffffffffff: return false
+	return t262_refusal(event:8,name:b"",edit code:code.as_mut_slice(),edit message:detail.as_mut_slice())==0xffffffffffffffff

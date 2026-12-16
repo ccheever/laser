@@ -191,3 +191,19 @@ pub(crate) fn defaults(runner:bool,images:bool)->Limits {
     replace('cli','value("--records")',' {\n        std::fs::write','option(1)')
     replace('cli','args.iter().any(|a| a == "--write-ledger")',' {\n        return std::fs::write','option(2).is_some()')
     replace('ibex3','compile_source(TEST_HOST',', &script_options("host.js")','compile_source(&test_host()')
+    with (src/'vm_api.rs').open('a') as f:
+        f.write(adapter('door'))
+    replace('vm_api','Arc::ptr_eq(&self.0, &other.0)','\n    }',
+            'crate::ffi::t262_handle_equal(Arc::as_ptr(&self.0) as u64,Arc::as_ptr(&other.0) as u64).unwrap()')
+    path=src/'ibex3.rs'
+    s=path.read_text()
+    s=s.replace('match export {','match crate::ffi::t262_export(export.as_bytes()).unwrap() {')
+    s=s.replace('"run" => match self.unit.take()', '1 => match self.unit.take()')
+    s=s.replace('"printed" => {','2 => {')
+    s=s.replace('other => Err(Refusal::new("ibex3.export", format!("no export {other}")).into()),',
+                '_ => Err(crate::vm_api::door(0,export).into()),')
+    for event,tag in enumerate(['run','load','deliver','buffer','snapshot','retired','pending'],1):
+        pattern=r'Refusal::new\(\s*"ibex3\.'+tag+r'",\s*"[^"]*",?\s*\)'
+        s,n=re.subn(pattern,f'crate::vm_api::door({event},"")',s)
+        assert n>0,tag
+    path.write_text(s)

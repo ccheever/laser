@@ -23,6 +23,7 @@ fn check_text(s: &str) {
 }
 
 fn differential(root: &Path, paths: &[String], limit: usize) {
+    door_cases(limit);
     for p in paths {
         if let Ok(s) = std::fs::read_to_string(root.join(p)) {
             check_text(&s);

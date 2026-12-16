@@ -259,3 +259,14 @@ The K tests cover exhaustion and both row and byte capacity refusals.
 The focus run passed 80 K tests, both pin tests, 14 rules tests and
 4,096 generated cases per operation. The Rust filesystem driver still
 walks OsString paths and executes the Git fallback reads.
+
+## Realm interface
+
+[Observed] K now decodes the two exports, renders the refusal code and
+message, and compares live allocation identities. The adapter borrows
+host addresses without dereferencing them in K. A differential calls the
+original Realm::start_call with generated names, checking both known
+exports, repetitions, unknowns, controls and Unicode, plus closed load,
+detach and snapshot refusals. The focused run passed six K tests, 4,096
+generated cases per operation and all 14 realm tests. The foreign value
+and Arc lifetime, user-defined Host and JsRealm bodies are still Rust.
