@@ -169,3 +169,14 @@ from Node::walk. Supply class-expanded Rows::of in declaration order
 and icons::shipped descriptions in target order. cl_view_next
 has no class or host payload. The empty-tag branch rows concatenate
 child lists since each inherits the same SVG scope.
+
+### Part color style service
+
+cl_part_colors_style opens ClStyleCheck with the caller's ClTyping
+and replays at most two replies. Action 11 and the string task mask
+request a checked literal. The adapter lends the original scope and
+shape collection under local slot zero. It forwards that task to
+values::check_style_value, including token diagnostics, and gives
+K the outcome. The shared service still requires the values provider
+to perform theme.measure_row, style_value and theme.token_error.
+A combined K job should supply those replies from the same generation.

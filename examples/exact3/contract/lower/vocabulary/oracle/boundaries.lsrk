@@ -283,6 +283,31 @@ pub fn test_cl_vocabulary_hosts_forest() -> bool:
   var scopes: FixedArray[u8,5]=fixed_new()
   var empty: FixedArray[u32,1]=fixed_new()
   var cols: FixedArray[u32,6]=fixed_new()
-  let blank=empty.as_slice().take(0)
+  let blank=widths.as_slice().take(0)
   let count=cl_style_hosts_tree(text: b"svg", nodes: nodes.as_slice(), attrs: blank, exprs: blank, spans: blank, columns: cols.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: empty.as_mut_slice())
   return count==0 and scopes.as_slice().eq_at(0,b"\x00\x01\x01\x00\x00")
+
+pub fn test_cl_vocabulary_colors_replies() -> bool:
+  facets fuel
+  var spans: FixedArray[u32,4]=fixed_new()
+  spans[1]=3
+  spans[2]=4
+  spans[3]=8
+  var request: FixedArray[u32,4]=fixed_new()
+  let replies=b"\x01\x01\x00\x00\x02"
+  for i in 0..<7:
+    var k: u32=0
+    var n=i
+    if i>2:
+      k=i-2
+      n=2
+    if i>=5: n=1
+    let result=cl_part_colors_style(value: b"red blue", spans: spans.as_slice(), bit: 75, scope: 42, shapes: 3, attr: 7, span: 9, replies: replies.tail(k).take(n), edit request: request.as_mut_slice())
+    if i<2:
+      if result!=3 or request[0]!=spans[i*2] or request[1]!=spans[i*2+1] or request[2]!=42 or request[3]!=3: return false
+    else if i==2:
+      if result!=0: return false
+    else if i==3 or i==5:
+      if result!=1 or request[0]!=(5-i)/2: return false
+    else if result!=5: return false
+  return true
