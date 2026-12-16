@@ -9,7 +9,7 @@ def swap(s, name, change):
 def observe(s):
     s=swap(s,"from_bytes",lambda b: """
         let result=(||{""" + b + """})();
-        emit(20,&[result.is_ok() as u8],if result.is_ok(){&[1,2,3]}else{&[1,0]});
+        if std::thread::current().name()!=Some("ah_window_images"){emit(20,&[result.is_ok() as u8],if result.is_ok(){&[1,2,3]}else{&[1,0]});}
         result""")
     s=s.replace("fn url_named(","fn original_url_named(")
     s=swap(s,"resize_window",lambda b:b.replace("let bottom =","let x=loan::resize(window,bars,keyboard,policy,safe);let bottom =")
@@ -36,7 +36,7 @@ def adapt(s):
         assert_eq!(k::ah_window_from_bytes(0,true).unwrap(),1);
         let plan = exact_plan::Plan::decode(plan_bytes);
         match k::ah_window_from_bytes(1,plan.is_ok()).unwrap() {
-            0 => Err(plan.err().unwrap().to_string()),
+            0 => Err(plan_diagnostic::message(plan.err().unwrap())),
             2 => {
                 let app = exact_core_engine::ExactApp::new(plan.unwrap());
                 assert_eq!(k::ah_window_from_bytes(2,true).unwrap(),3);
@@ -90,6 +90,13 @@ def adapt(s):
         flags&1!=0""")
 
 def extra(pkg,oracle):
+    from pathlib import Path
+    import os,runpy
+    if Path(os.environ["TMPDIR"]).name=="window" and "use crate::ah_k as k;" in (pkg/"src/window.rs").read_text():
+        runpy.run_path(str(oracle/"controls.py"))["instrument"](pkg,oracle,{**ENTRIES,**OP_BYPASSES})
+    import sys
+    if Path(os.environ["TMPDIR"]).name=="window" and Path(sys.argv[0]).name=="group.py" and sys.argv[2:] in ([],["check"]):
+        images(pkg,oracle)
     with (pkg/"tests/defect_spurious_history_entries.rs").open("a") as out:
         out.write("\n#[test] fn ah_history_hostless(){verify_hostless_history_entries();}\n")
     with (pkg/"src/window.rs").open("a") as out:
@@ -98,11 +105,21 @@ def extra(pkg,oracle):
         out.write("\n#[cfg(test)]\n"+history[history.index("const HISTORY_PROBE_APP"):history.index("fn repo_root")])
         out.write((oracle/"history.rs").read_text())
 
+def images(pkg,oracle):
+    files=pkg/"tests"
+    source=(files/"defect_spurious_history_entries.rs").read_text()
+    app=source.split('const HISTORY_PROBE_APP: &str = r##"',1)[1].split('"##;',1)[0]
+    (files/"window-history.contract").write_text(app)
+    (files/"window_images.rs").write_bytes((oracle/"images.rs").read_bytes())
+
 def patch(pkg,oracle,capture):
     p=pkg/"src/window.rs"
     s=(observe if capture else adapt)(p.read_text())
     s=hooks(s,oracle,capture)
-    s+="\nmod loan {\n"+(oracle/"loan.rs").read_text()+"\n}\n"
+    loan=(oracle/"loan.rs").read_text()
+    if not capture:
+        loan=loan[:loan.index("pub fn slots(")]
+    s+="\nmod loan {\n"+loan+"\n}\n"
     p.write_text(s+(oracle/("trace.rs" if capture else "adapter/window.rs")).read_text())
 
 def prepare(pkg,oracle):
@@ -115,6 +132,19 @@ def prepare(pkg,oracle):
     else:
         patch(pkg,oracle,True)
         extra(pkg,oracle)
+    if "bench" in sys.argv:
+        trace=(oracle/"trace.rs").read_text()
+        with path.open("a") as f:
+            f.write("\nmod loan {"+(oracle/"loan.rs").read_text()+"}\n")
+            f.write(trace[trace.index("pub(crate) fn fold_words"):trace.index("fn trace_error")])
+    parts=[]
+    for name in ("resize_window","set_viewport_fold"):
+        start=stock.rindex("    pub",0,stock.index("fn "+name+"("))
+        end=stock.index("\n    }",start)+6
+        parts.append(stock[start:end])
+    probe=(oracle/"float.rs").read_text().replace("// STOCK_METHODS","\n".join(parts))
+    with path.open("a") as f:
+        f.write("\n#[cfg(test)] pub(crate) mod float_probe {\nmod k {include!(concat!(env!(\"AH_ABI\"),\"/hybrid.rs\"));}\n"+probe+"\n}\n")
     timed=hooks(stock,oracle,False)
     start=timed.index("    fn new_in_app_with_hook<")
     body=timed[start:timed.index("\n    }",start)+6].replace("fn new_in_app_with_hook","fn ah_bench_window")
@@ -137,13 +167,39 @@ def trace_counts(work):
     assert len(local)==2 and local<=set(rows)
     unique=sorted(set(rows)|{v for a,v in pairs})
     p.write_text("\n".join(unique)+"\n")
-    return dict(observed=len(rows),unique=len(set(rows)),other_arch=len(unique)-len(set(rows)))
+    import subprocess,os
+    source=Path(__file__).with_name("zeros.rs")
+    cmd=["rustc","--edition=2021","-O",source,"-L",work,"-l","static=fields","-o",work/"zeros"]
+    subprocess.run(cmd,env=dict(os.environ,AH_ABI=str(work/"abi")),check=True)
+    zeros=subprocess.check_output([work/"zeros"],text=True).splitlines()
+    assert len(zeros)==4
+    return dict(zero_command="rustc --edition=2021 -O window/oracle/zeros.rs -L $WORK -l static=fields",pairs=zeros,observed=len(rows),unique=len(set(rows)),other_arch=len(unique)-len(set(rows)))
 
 def install(pkg,oracle):
     import runpy
     runpy.run_path(str(oracle/"adapter/providers.py"))["install"](pkg,oracle)
     patch(pkg,oracle,False)
-    return {
+    labels=oracle.parent/"vendor/plan/semantics/oracle/adapter/labels.rs"
+    with (pkg/"src/window.rs").open("a") as out:
+        out.write((oracle/"adapter/display.rs").read_text().replace("// PLAN_LABELS",labels.read_text()))
+    import os
+    from pathlib import Path
+    if Path(os.environ["TMPDIR"]).name=="window":
+        return {**ENTRIES,**SHARED}
+    return ENTRIES
+
+SHARED={
+    **{entry:("0","exact_android","ah_window_boundary") for entry in
+       ["ah_measure_start","ah_measure_continue","ah_measure_continue@1",
+        "ah_measure_continue@2","ah_measure_continue@3"]},
+    **{entry:("0","exact_android","ah_window_vm") for entry in
+       ["ah_vm_query","ah_vm_complete","ah_waker_use"]},
+    "ah_vm_release":("false","exact_android","ah_window_vm"),
+}
+
+ENTRIES={
+        "ah_window_borrow":("0","exact_android","ah_window_boundary"),
+        "ah_window_retire":("0","exact_android","a_refused_url_is_named"),
         "ah_window_new_in_app":("0","exact_android","a_refused_url_is_named"),
         "ah_window_resume":("0","exact_android","a_refused_url_is_named"),
         "ah_window_error":("0","exact_android","a_refused_url_is_named"),
@@ -232,7 +288,16 @@ def provider_evidence(work):
     import runpy
     from pathlib import Path
     provider=Path(__file__).parent/"adapter/providers.py"
-    return runpy.run_path(str(provider))["evidence"](work)
+    report=runpy.run_path(str(provider))["evidence"](work)
+    import re
+    binary,=re.findall(r"Running unittests src/lib.rs \((.+)\)",(work/"integrated.log").read_text())
+    for log in ("capture.log","integrated.log"):
+        assert "test ah_window_images ... ok" in (work/log).read_text()
+    total,success,refused=map(int,(work/"images.txt").read_text().split())
+    assert total==success+refused==1_000_000 and min(success,refused)>0
+    report["images"]=dict(total=total,accepted=success,refused=refused,seed="69f4cca7")
+    report["substitutions"]=runpy.run_path(str(Path(__file__).parent/"controls.py"))["check_stock"](work,binary)
+    return report
 
 
 CHANGES += [
@@ -245,4 +310,10 @@ CHANGES += [
     ("if op==AH_WN_RELEASE: return AH_WN_FAILED", "if op==AH_WN_RELEASE: return AH_WN_READY"),
     ('src:b"the window refused to open "', 'src:b"the window refused to reopen "'),
     ("if n>as_u64(dst.len): return n\n\treturn ah_wn_format", "if n>=as_u64(dst.len): return n\n\treturn ah_wn_format"),
+]
+
+CHANGES += [
+    ("bars[i]&0x7fffffff","bars[i]&0xffffffff"),
+    ("if carrier: first=7","if carrier: first=8"),
+    ("dst[n]=r.slot","dst[n]=r.first"),
 ]

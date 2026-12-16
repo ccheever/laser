@@ -24,7 +24,8 @@ fn ah_generated() {
     let mut counts = [0usize; 3];
     let alphabet = b"ABCDEFHZabxyz0129+.-";
     let mut s = String::new();
-    for i in 0..1000000 {
+    let trials=1000000;
+    for i in 0..trials {
         s.clear();
         for _ in 0..random() % 8 {
             s.push((random() % 33) as u8 as char);
@@ -77,7 +78,7 @@ fn ah_generated() {
     assert!(counts.iter().all(|n| *n > 0));
     std::fs::write(
         path,
-        format!("scheme 1000000 {} {} {}\n", counts[0], counts[1], counts[2]),
+        format!("scheme {} {} {} {}\n{}", counts.iter().sum::<usize>(), counts[0], counts[1], counts[2], crate::window::float_probe::generated(trials)),
     )
     .unwrap();
 }

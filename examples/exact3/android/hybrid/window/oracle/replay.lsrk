@@ -299,3 +299,65 @@ pub fn test_ah_window_zero_keyboard() -> bool:
 			if policy==1 and y[7]!=0: return false
 			if policy>=2 and y[7]!=0x80000000: return false
 	return true
+
+// Window resource tests
+@export_abi
+pub fn test_ah_window_borrow() -> bool:
+	facets fuel
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	a[0]=13
+	a[4]=91
+	if ah_window_borrow(edit inputs:a.as_mut_slice(),bars:b.as_slice().take(3),native:true,url:0,kept:0,saved:0)!=0xffffffff: return false
+	var tiny: FixedArray[u64,4]=fixed_new()
+	if ah_window_borrow(edit inputs:tiny.as_mut_slice(),bars:b.as_slice(),native:true,url:0,kept:0,saved:0)!=0xffffffff: return false
+	if a[0]!=13 or a[4]!=91: return false
+	for i in 0..<4: b[i]=0x80000000
+	if ah_window_borrow(edit inputs:a.as_mut_slice(),bars:b.as_slice(),native:true,url:0,kept:7,saved:8)!=1: return false
+	if a[0]!=0 or a[1]!=0 or a[2]!=7 or a[3]!=8 or a[4]!=47: return false
+	for i in 0..<4:
+		b[i]=1
+		a[4]=0
+		if ah_window_borrow(edit inputs:a.as_mut_slice(),bars:b.as_slice(),native:true,url:0x100000000,kept:0,saved:0)!=0: return false
+		if a[0]!=0x100000000 or a[1]!=1 or a[4]!=47: return false
+		b[i]=0
+	b[2]=0x7fc00000
+	if ah_window_borrow(edit inputs:a.as_mut_slice(),bars:b.as_slice(),native:false,url:1,kept:0,saved:0)!=0 or a[1]!=0: return false
+	return ah_window_borrow(edit inputs:a.as_mut_slice(),bars:b.as_slice(),native:true,url:1,kept:0,saved:0)==0 and a[1]==0x7fc00000
+
+@export_abi
+pub fn test_ah_window_retire() -> bool:
+	facets fuel
+	var a: FixedArray[u64,8]=fixed_new()
+	var d: FixedArray[u32,5]=fixed_new()
+	var short: FixedArray[u32,4]=fixed_new()
+	a[3]=13
+	a[6]=0x100000005
+	if ah_window_retire(job:a.as_slice(),carrier:true,edit dst:d.as_mut_slice())!=0: return false
+	a[6]=5
+	if ah_window_retire(job:a.as_slice().take(7),carrier:false,edit dst:d.as_mut_slice())!=0: return false
+	if ah_window_retire(job:a.as_slice(),carrier:false,edit dst:short.as_mut_slice())!=0: return false
+	for i in 3..<14:
+		a[6]=as_u64(i)
+		a[3]=13
+		if i==4: a[3]=15
+		for k in 0..<2:
+			d[0]=99
+			d[1]=98
+			d[2]=97
+			let n=ah_window_retire(job:a.as_slice(),carrier:k==1,edit dst:d.as_mut_slice())
+			if d[2]!=97: return false
+			if i==3 or i==13:
+				if n!=0 or d[0]!=99: return false
+			else if i==4:
+				if n!=2 or d[0]!=4 or d[1]!=5: return false
+			else if i==5:
+				if n!=2 or d[0]!=2 or d[1]!=5: return false
+			else if i==12:
+				if n!=1 or d[0]!=3 or d[1]!=98: return false
+			else if i==6 or k==0:
+				if n!=1 or d[0]!=2 or d[1]!=98: return false
+			else if n!=2 or d[0]!=1 or d[1]!=2: return false
+		a[3]=14
+		if ah_window_retire(job:a.as_slice(),carrier:true,edit dst:d.as_mut_slice())!=0: return false
+	return true
