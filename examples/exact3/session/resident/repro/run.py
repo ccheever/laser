@@ -15,7 +15,7 @@ from combined import assemble
 name, = sys.argv[1:]
 assert name in {"factory", "history", "selection", "fixture", "notes"}
 case = name + ".lsrk"
-cmd = "test" if name in ("fixture", "notes") else "check"
+cmd = "test" if name != "factory" else "check"
 os.chdir(group.parent)
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
     dest = Path(tmp)

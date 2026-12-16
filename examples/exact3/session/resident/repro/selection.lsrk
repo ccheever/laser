@@ -1,3 +1,18 @@
-// After acknowledging a revision, the old PresentedNode must be stale.
-pub fn ses_resident_held_node(query: u32, turn: u64) -> u32:
-	return ses_select_history(query:, turn:)
+// Exercise the selection boundary at equal movement counts. The resident
+// search first offers the cursor after reset and then the earlier one.
+pub fn test_ses_resident_selection_prefix() -> bool:
+	var edits: FixedArray[SesSelectEdit,1]=fixed_new()
+	var calls: FixedArray[SesResidentCall,1]=fixed_new()
+	var points: FixedArray[SesCheckpoint,1]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	edits[0]=ses_select_history(prior: 0, turn: 0, serial: 1, identity: 7, mount: b"x", graph: b"", has_graph: false)
+	points[0]=SesCheckpoint(turns: 0, digest: 41)
+	let reset=ses_between_new(turn: 0, tag: 2, op: 0, arrival: 0, change: 0, source: 0)
+	calls[0]=SesResidentCall(entry: reset, op: 0, start: 0, size: 0, serial: 0)
+	let p=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"", wanted: 1, extra: 1, resume: false, from_n: 0, from_cursor: 0)
+	if p.found!=1 or p.selected!=1 or p.cursor!=1: return false
+	if not ses_select_includes(rows: edits.as_slice(), turn: as_u64(p.n), serial: as_u64(p.cursor), count: p.selected): return false
+	if not ses_select_checkpoint(rows: edits.as_slice(), turns: 0, digest: 41, count: p.selected, edit dst: pair.as_mut_slice()): return false
+	let q=ses_resident_locate(points: points.as_slice(), calls: calls.as_slice(), data: b"", wanted: pair[0], extra: 1, resume: true, from_n: p.n, from_cursor: p.cursor)
+	if q.found!=1 or q.cursor!=0 or pair[1]==41: return false
+	return not ses_select_includes(rows: edits.as_slice(), turn: as_u64(q.n), serial: as_u64(q.cursor), count: q.selected)

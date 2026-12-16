@@ -14,9 +14,12 @@ sys.path.insert(0, str(session / "oracle"))
 from combined import assemble, joined
 
 groups = json.loads((session/"joined.json").read_text())["groups"]
-if "resident" not in groups:
-    groups.append("resident")
+for name in ("history","selection","resident"):
+    if name not in groups:
+        groups.append(name)
 tests = replay()
+for name in ("history", "selection", "notes"):
+    tests += "\n"+Path(f"repro/{name}.lsrk").read_text()
 laser = os.environ["LASER"]
 with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as tmp:
     for name in groups + ["types.lsrk", "shared", "oracle"]:

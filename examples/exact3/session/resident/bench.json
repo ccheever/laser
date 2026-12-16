@@ -3,6 +3,14 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sweeps": {
+    "results": {
+      "refused": 391,
+      "SURVIVED": 8
+    },
+    "files": 10,
+    "manifest": "e8d77d869fd069a9c47d188928bea28be031c64d0a502405bfd7ff0c87feac1f"
+  },
   "rung1": {
     "commands": [
       "$LASER build tickets.lsrk --owner SesResidentIndex --lean --release --emit-abi . --static-lib libtickets.a",
@@ -12,18 +20,34 @@
       "$LASER build resident.lsrk --lean --release --target=wasm32 -o resident.wasm"
     ],
     "native64": {
-      "approved": 136,
-      "residual": 151
+      "approved": 158,
+      "residual": 167
     },
     "wasm32": {
-      "approved": 136,
-      "residual": 151
+      "approved": 158,
+      "residual": 167
     }
   },
   "bench": {
     "commands": [
       "rustc --edition=2021 -Copt-level=3 bench.rs -Lnative=. -lstatic=resident",
-      "./bench"
+      "./bench",
+      "rustc --edition=2021 -Awarnings -O index_bench.rs -Lnative=. -lstatic=tickets",
+      "./index_bench"
+    ],
+    "descending_then_erase": [
+      {
+        "tickets": 20000,
+        "remaining": 10000,
+        "k_ns": 1363125,
+        "rust_ns": 420834
+      },
+      {
+        "tickets": 80000,
+        "remaining": 40000,
+        "k_ns": 6062917,
+        "rust_ns": 1732750
+      }
     ],
     "name": "continued FNV-1a over 4096 journal bytes",
     "input_bytes": 4096,
@@ -31,38 +55,38 @@
     "heap_bytes_per_digest": 0,
     "samples_ns": [
       {
-        "rust": 154293666,
-        "k": 59728000,
+        "rust": 42081042,
+        "k": 41925833,
         "digest": 6498737743360762661
       },
       {
-        "rust": 56397291,
-        "k": 41974583,
+        "rust": 41846042,
+        "k": 41818042,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41434417,
-        "k": 41350583,
+        "rust": 41795750,
+        "k": 41805666,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41194042,
-        "k": 41453916,
+        "rust": 41793792,
+        "k": 41803917,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41516958,
-        "k": 41761542,
+        "rust": 41796791,
+        "k": 41822209,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41093042,
-        "k": 40935208,
+        "rust": 41793791,
+        "k": 41823958,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41060750,
-        "k": 40872542,
+        "rust": 41841958,
+        "k": 41802250,
         "digest": 6498737743360762661
       }
     ]

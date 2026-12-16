@@ -11,6 +11,10 @@ def measure(run, dest):
     run("rustc", "--edition=2021", "-Copt-level=3", "bench.rs", "-Lnative=.", "-lstatic=resident")
     p = run("./bench")
     print(p.stdout)
-    return dict(name="continued FNV-1a over 4096 journal bytes", input_bytes=4096,
+    (dest/"index_bench.rs").write_bytes(Path("oracle/index_bench.rs").read_bytes())
+    run("rustc","--edition=2021","-Awarnings","-O","index_bench.rs","-Lnative=.","-lstatic=tickets")
+    index = run("./index_bench")
+    print(index.stdout)
+    return dict(descending_then_erase=[json.loads(line) for line in index.stdout.splitlines()],name="continued FNV-1a over 4096 journal bytes", input_bytes=4096,
                 iterations=10000, heap_bytes_per_digest=0,
                 samples_ns=[json.loads(line) for line in p.stdout.splitlines()])

@@ -32,7 +32,7 @@
   "tickets.clear": 1,
   "tickets.drain": 1,
   "tickets.erase": 2,
-  "tickets.key": 1,
+  "tickets.key": 2,
   "tickets.keys": 1,
   "tickets.lookup": 1,
   "tickets.put": 2,

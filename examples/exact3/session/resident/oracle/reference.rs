@@ -75,7 +75,12 @@ fn more(rows: &mut Vec<serde_json::Value>) {
         for claimed in [c.clone(), prior.clone(), CapabilityInfo{ticket: c.ticket+count as u64,..c.clone()},
                          CapabilityInfo{session: 8,..c.clone()}, CapabilityInfo{owner: 0,..c.clone()},
                          CapabilityInfo{kind: Kind::Subscription,..c.clone()}, CapabilityInfo{generation: u64::MAX,..c.clone()},
-                         CapabilityInfo{owner: 0, ..prior.clone()}, CapabilityInfo{session: 8,..prior.clone()}] {
+                         CapabilityInfo{owner: 0, ..prior.clone()}, CapabilityInfo{session: 8,..prior.clone()},
+                         CapabilityInfo{session: 8, owner: 0,..c.clone()},
+                         CapabilityInfo{session: 8, kind: Kind::Subscription,..c.clone()},
+                         CapabilityInfo{session: 8, owner: 0, kind: Kind::Subscription,..prior.clone()},
+                         CapabilityInfo{owner: 0, kind: Kind::Subscription,..prior.clone()},
+                         CapabilityInfo{kind: Kind::Subscription,..prior.clone()}] {
             state.authorization_counts.set([0;4]);
             let verdict = state.authorize(&claimed).err().unwrap_or(Verdict::Accepted);
             let held = state.books.held.get(&claimed.ticket).map(|(_, w)| encode(&w.capability));

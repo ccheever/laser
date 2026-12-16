@@ -36,7 +36,7 @@ and LASER_CACHE_DIR set. The bench argument selects paired timings.
 
 ## What runs
 
-The 1,006 lines listed in sources.order implement projected resident behavior.
+The 1,117 lines listed in sources.order implement projected resident behavior.
 K owns the sorted release rows, cancellation and drain decisions,
 checkpoint arithmetic and prefix enumeration, mount packing and sorted
 differences, presentation bookkeeping, ticket wait messages, viewport
@@ -48,9 +48,11 @@ an optional value. A ticket of zero remains valid.
 
 The integrated scratch adapter uses 29 generated functions and 12
 operations on a persistent K owner. Each ticket set and map has its
-own owner. K sorts the live prefix, allocates and reuses stable payload
-slots, intersects retained tickets and drains the ask and cancellation
-queues. During a rebuild the old and candidate indices are separate.
+own owner. K stores a compressed binary trie with subtree sizes.
+Each lookup, update or selection by rank follows at most 64 branches
+per traversal. K recycles payload slots, intersects retained tickets
+and drains the ask and cancellation queues. The old and candidate
+indices stay separate until publication.
 The Rust host retains the values of E::Capability, Seen and Reply in
 slot vectors and drops the slots returned by K. It keeps no second
 ticket index. A test-only fault still merges calls in a Rust map.
@@ -71,7 +73,7 @@ owner. See BLOCKERS.md and NOTES.md.
 
 ## Reproduce
 
-Source the lane environment or set RUST_TREE, LASER, LASER_LEAN_CHECK,
+Set RUST_TREE (or EXACT3_BASE), LASER, LASER_LEAN_CHECK,
 LASER_CACHE_DIR, CARGO_TARGET_DIR, EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN.
 Give one workspace exclusive use of its Cargo target. The reference
 workspace is copied under that target. Only the scratch copy gets the
@@ -80,27 +82,43 @@ restores the test source before either full run.
 
 | Command | Work |
 |---|---|
-| `./check.sh` | Reharvest the pinned answers, verify and build both targets, replay all cases, reject the seeded mutations and bypasses, then compare stock and linked Cargo runs. Writes evidence.json and exits nonzero on an integration failure. |
+| `./check.sh` | Reharvest the pinned answers, verify and build both targets, replay all cases, reject the seeded mutations and bypasses, then compare stock and linked Cargo runs. Writes evidence.json. New failing test names, broken controls or missing tests fail the check. Stock failures remain visible. |
 | `./check.sh sample` | Run the K tests, owner bypass probes and reduced differential with 2,048 generated iterations. |
 | `./check.sh proof` | Run the same proof through the binding probes, writing resident/proof.json under the target. |
 | `./check.sh k-only` | Verify, build and replay frozen data without the Rust checkout. |
 | `./check.sh replay` | Run optimized, sanitizer and Pilot tests against frozen data. |
-| `./check.sh joined` | Link the published groups plus resident, verify both targets and replay the resident suite in the joined library. Write joined.json. |
-| `./oracle/sweep.sh` | Run kmutate on each implementation and write the individual results in mutations/. Equivalent survivors are listed in mutation-survivors.tsv. |
-| `./check.sh bench` | Print seven alternating pairs and save bench.json. |
+| `./check.sh joined` | Link the published groups plus history, selection and resident, verify both targets and replay the resident suite in the joined library. Write joined.json. |
+| `./oracle/sweep.sh tickets.lsrk` | Pass only changed modules. Run kmutate with a focused wasm stage first and record individual results in mutations/. Equivalent survivors are listed in mutation-survivors.tsv. |
+| `./check.sh bench` | Time the paired digest loops and the descending ticket workload and save bench.json. |
 
-The harness has 1,586 lines including 740 K test lines, plus 711
-lines of adapter and probe code, 43 lines of binding inventory and a
-15-line check.sh. These counts exclude frozen vectors, vendor files,
-the separate 28-line reproducer runner, its reductions and generated bindings. No harness lines count
-toward the port.
+The harness has 1,828 lines including 773 K test lines, plus 975
+lines of adapter and control code and a nine-line check.sh. The binding
+inventory, frozen vectors, vendors, reproducers and generated code are
+separate. No harness lines count toward the port.
 
 The full check compares one million generated inputs per listed entry.
-The generator prints the failing iteration and input on a mismatch.
-The fixed seed and loop bound in evidence.json reproduce the trace.
-The wrapper tests return a default early from each entry in turn.
-sites.json freezes the call sites so removing one cannot shrink the
-set of probes. Cargo runs additionally mark each reached binding once
-per process. Only the scratch package is instrumented. baseline.json
-records the full check before the ownership change. sweeps.tsv records
-the source hashes, compiler pins and results of the separate sweeps.
+The fixed seed, iteration number and loop bound reproduce each case.
+The viewport takes raw float bits and returns a boolean. It produces no
+NaN result. The generator exercises both infinities, a NaN, signed
+zeros and subnormals on every axis.
+
+The unfiltered Cargo runs use the original Rust tests. The harness
+then reruns each of the 38 cases in replayed files individually.
+Each must reach a resident advance, checkpoint, holder or file check.
+It also skips and changes drain and lookup answers in two original
+unit tests. A temporary module supplies the remaining controls.
+The integration runs and live State controls must reach every
+binding before the direct binding probes run. Each binding is
+skipped and then perturbed after execution. For the two bypasses in
+the review, the assertion observes the State transition or membership
+result. The call inventory and source digest also detect substitutions.
+See AUDIT-RESPONSE.md for the distinction between these controls and
+the original suite.
+
+The fault batch compiles the edited definition and affected callers
+under unique names for each selected input. Both wasm and the linked
+Cargo tests require a successful original and a rejected mutant.
+The sweep manifest checks the pinned compiler, shared and vendored
+modules, test sources, rendered vectors, tools and result files.
+Iteration modes sample and replay run candidates directly so the
+changed K reaches the tests. Neither publishes a sweep result.

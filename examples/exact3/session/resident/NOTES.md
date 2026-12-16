@@ -9,8 +9,12 @@ checksum, number and text. The standalone Rust bridge also includes the
 unchanged api/checkpoint.lsrk to parse raw ids. The combined actor
 accepts already parsed counts from the API.
 
-The actor is partial. At 03cc742837 there is no history or selection
-directory. I need the following joins to replace the shared Rust fields.
+The actor is partial. At aa4e82d684 the history and selection providers
+join successfully. repro/history.lsrk selects a real journal rank with
+ses_record after a reset and checks the arrival. repro/selection.lsrk
+uses ses_select_history and ses_select_includes on successive resident
+candidates. The standalone adapter still needs the following joins to
+replace the private Rust fields.
 
 - Have history read only the committed prefix of SesResidentTurn and
   SesResidentCall, and the corresponding release and mount loans. Keep

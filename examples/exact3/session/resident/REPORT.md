@@ -1,98 +1,108 @@
-# Resident session port
+# Resident session audit
 
-The five assigned files cover 3,698 Rust lines. No row was raised.
-The source acquired more K-owned storage. Its tests still exercise
-Rust behavior beyond the input tape. The plan classifies the audit
-regressions as tests.
+The five assigned files cover 3,698 Rust lines. Three test files now
+have per-case evidence of replay through K. The 1,492-line source
+remains partial. No production file is complete.
 
 | Highest rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 4 | 2,206 | Rust tests without full input replay |
+| 0 | 1 | 446 | fixtures.rs has one failure and one ignored case |
 | 1 | 1 | 1,492 | Partial state.rs |
-| 2 | 0 | 0 | Only projected behavior has differential evidence |
-| 3 | 0 | 0 | The full integration gate failed |
+| 2 | 3 | 1,760 | 38 original tests replayed through the linked actor |
+| 3 | 0 | 0 | Stock failures and Rust actor work remain |
 | 4 | 0 | 0 | Coordinator review only |
 
-## What moved
+## What changed after the audit
 
-State now holds five K ticket sets and K indices for its held work
-and saved replies. A persistent owner keeps a sorted prefix and
-reuses freed payload slots. It also performs retention on rebuild
-and owns the two pending ticket queues, including rollback of a
-partially appended batch. Rust keeps the E::Capability, Seen and
-Reply values in the slots K assigns. The test-only duplicate call
-injection still uses a Rust map.
+The holder tape now protects the precedence of WrongSession over
+owner, kind and generation checks. An independent copy with the
+first two guards swapped failed four named tests. The persistent
+ticket index now uses a compressed binary trie with at most 64
+branches per traversal. It replaces the shifting sorted prefix in
+five sets and two map indices. K also owns slot reuse, retention,
+ask and cancel queues and mount sorting. The iterator compares the
+borrowed ticket with the K key at every rank.
 
-The scene bridge now passes UTF-8 components and spans. K sorts by
-address and vector of strings, merges equal keys and computes the
-ordered set differences. The Rust key ranking map is gone. Prefixes
-use the published SesCheckpoint row directly. K checks the file
-bytes read by std::fs during restore. See NOTES.md for the requested
-engine, history and selection interfaces.
+The joined graph now exercises history and selection directly. A
+posted arrival survives record selection across a presentation reset.
+Selection inclusion and checkpoint identity are checked on successive
+resident prefix candidates. The Post boundary also checks exclusion
+of another request before an engine reply. See AUDIT-RESPONSE.md for
+the checks by finding and NOTES.md for the interfaces still needed.
 
 ## Checks on compiler 3214567e
 
-The installed compiler reported the same full pin as the prior
-evidence. The full pre-edit check in baseline.json matched all 131
-vectors, passed 161 K cases and rejected 40 targeted faults and 28
-binding bypasses. Both pre-edit session runs had 427 passes, 16
-failures and 76 ignored cases. Both dependent runs passed 14 tests.
+- The Rust harvest matched all 141 committed vectors. All 180 tests
+  passed on native O3, ASan and UBSan, Pilot and wasm32. A copy with
+  the Rust source environment unset also passed all 180. Lean approved
+  158 sites and retained 167 checks on each target.
+- The 11-group build passed 183 tests on the same four modes and
+  49 record round trips. Lean approved 4,227 sites with 2,857 residual
+  checks on each target. The four vendored base files matched 007.
+- The native differential ran one million iterations per listed
+  entry, including the ticket trace and mount comparison, plus three
+  million viewport checks. Each axis saw signed zeros, both infinities,
+  a NaN and subnormals. The harness also checked a 1 MiB loan.
+  research.md distinguishes the extracted Rust functions from the
+  projected predicates.
+- The 55 targeted mutations and the additional holder reorder were
+  refused on wasm and in the Cargo-built controls. The refreshed
+  auth and ticket sweeps refused 77 of 80 changes. The eight unchanged
+  files retained 314 refusals in 319 changes. All eight equivalent
+  mutations are explained in mutation-survivors.tsv.
+- Seven paired loops of 10,000 digests of 4 KiB agreed. Median times
+  were 41.797 ms in Rust and 41.818 ms in K, with no per-digest heap
+  allocation. Descending insertion of 80,000 tickets and erasure of
+  the lowest half took 6.063 ms in K and 1.733 ms in Rust. Each K
+  arena row takes 40 bytes and the high-water capacity persists after
+  erase. The measurements exclude the engine and Rust payload pools.
+- The repository check passed 22 cap tests, issue formatting and LLP
+  validation with 2,371 references and no unchecked references.
 
-- The post-edit check reharvested 131 identical vectors. All 168
-  cases passed on native O3, ASan and UBSan, Pilot and wasm32 in
-  the standalone and eight-group builds. The join also passed 49
-  shared record round trips. Lean approved 136 sites with 151
-  residual checks on each target. The join had 3,519 and 2,409.
-- The seeded native differential ran one million iterations per
-  listed entry, including a ticket trace and mount comparison, plus
-  three million viewport checks across the three axes. Every axis
-  saw both signed zeros, infinities, a NaN and subnormals. It also
-  checked a 1 MiB input. The predicates used as partial oracles are
-  distinguished from the pinned Rust definitions in research.md.
-- All 55 targeted mutations and all 41 binding bypasses were rejected.
-  The two new automatic sweeps refused 78 of 80 changes. The eight
-  unchanged sweeps retain 316 refusals in 319 changes. See sweeps.tsv
-  for pins and mutation-survivors.tsv for the five equivalent cases.
-- Seven paired runs of 10,000 4 KiB journal continuations agreed.
-  Median times were 41.434 ms in Rust and 41.454 ms in K. Neither
-  digest loop allocates heap storage. This excludes actor memory,
-  temporary adapter buffers and engine work.
-- The repository passed 22 cap tests, issue formatting and reference
-  validation.
+## Comparison with the pinned Rust source
 
-## Unfiltered comparison
+Both unfiltered exact-session runs reported 427 passed, 16 failed
+and 76 ignored with exit 101. Failure names matched. Both runs of
+exact-session-host-engine passed 14 tests. The default check exited
+zero. It compares failure names and detects a new failure even at
+the same total. A separate test substituted one name and confirmed
+that the command refused the regression.
 
-Both stock and linked exact-session reported 427 passed, 16 failed,
-76 ignored and exit 101, with identical failure names. Both runs of
-exact-session-host-engine passed all 14 tests. All 47 assigned
-outcomes matched. Cargo exercised 40 of the 41 probed bindings,
-including all 12 owner operations. The viewport validator ran in
-the differential and bypass driver only. The whole check exited 1.
+| Assigned file | Passed | Failed | Ignored | Distinct K bindings per isolated case |
+|---|---:|---:|---:|---:|
+| src/state_tests.rs | 31 | 0 | 0 | 3–23 |
+| src/state_tests/audit_regressions.rs | 5 | 0 | 0 | 6–16 |
+| tests/fixtures.rs | 7 | 1 | 1 | No replay claimed |
+| tests/notes_slice.rs | 2 | 0 | 0 | 16 |
 
-| Assigned Rust file | Passed | Failed | Ignored |
-|---|---:|---:|---:|
-| src/state_tests.rs | 31 | 0 | 0 |
-| src/state_tests/audit_regressions.rs | 5 | 0 | 0 |
-| tests/fixtures.rs | 7 | 1 | 1 |
-| tests/notes_slice.rs | 2 | 0 | 0 |
+All 47 assigned outcomes matched. Each of the 38 passing cases in
+the three replayed files ran again alone. Each reached at least
+one of the advance, checkpoint, holder or file checks in K. The gate
+also refused a simulated trace containing only the initial digest.
 
-The check used a single scratch Cargo workspace and ran the controls
-in sequence. Both commands used the unmodified tests. Evidence includes
-the exact failure names and output, filtered child totals separately,
-the binding inventory and the calls observed during Cargo tests.
-The failing integration gate remains enabled.
+The original suites reached 40 of 41 bindings. A supplementary
+resize and style read exercised the viewport check. The Cargo unit
+test executable refused 41 skipped calls, 41 altered answers and
+a mismatched payload key. Two original tests also failed as expected
+with both skip and result-change faults on drain and lookup. These
+controls are separate from the unfiltered totals. See evidence.json for individual traces, commands
+and the stock and linked failure output.
 
-## What prevents completion
+## Remaining limits
 
-| File | Rust lines withheld | Missing capability or stock issue |
-|---|---:|---|
-| state.rs | 1,492 | Repeatable captured engine factory and live candidate lifetime |
-| state_tests.rs | 1,436 | History projection of the posted arrival through ses_record |
-| fixtures.rs | 446 | A matching verify.incomplete diagnostic in the pinned CLI and record |
-| state_tests/audit_regressions.rs | 250 | Held selection lookup through ses_select_history |
-| notes_slice.rs | 74 | CoreEngine completion carrying the typed Post verdict and effects |
+- state.rs still needs a reusable captured engine factory and an
+  independently owned candidate. Rust retains the typed capabilities,
+  Seen, Reply, Entry and Between values, Debug bytes, the full Op
+  dispatcher, history and selection replay, engine and file effects.
+  The factory reduction exits 2 on a stored function field.
+- The state tests, audit regressions and notes walks exercise the
+  linked decisions. They still depend on the Rust engine, typed edits,
+  boards, test hooks and socket transport. Their replay does not prove
+  full production ownership.
+- fixtures.rs stops at a verify.incomplete diagnostic that differs
+  from the stock expected text. The reduction fails on all three
+  arms. The ignored web test needs the unavailable playwright-core
+  carrier. Earlier explicit runs on both sides failed at launch.
 
-The ignored web fixture also lacks playwright-core in this workspace.
-Earlier explicit stock and linked executions failed at launch.
-See BLOCKERS.md for the reductions and output. The lane changed
-neither the pinned Rust source nor the compiler.
+BLOCKERS.md records the reductions, original failures and compiler
+friction. The historical baseline.json predates the storage changes.

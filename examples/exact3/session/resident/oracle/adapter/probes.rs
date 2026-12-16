@@ -1,4 +1,9 @@
 let held = SesCapability {session:7, generation:1, owner:1, kind:0, ticket:1};
+for claim in [
+    SesCapability {session:8, owner:0, ..held},
+    SesCapability {session:8, kind:1, ..held},
+    SesCapability {session:8, owner:0, generation:2, kind:1, ..held},
+] { assert_eq!(ses_resident_holder(&claim,true,&held).unwrap(),5); }
 let legacy = SesCapability {owner:0, ..held};
 assert_eq!(ses_resident_holder(&legacy,true,&held).unwrap(),8);
 assert_eq!(ses_resident_refusal(8,&legacy,true,&legacy,false).unwrap(),6);
