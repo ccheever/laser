@@ -63,10 +63,22 @@ def install(src, test=False):
     orig=path.read_text()
     if not test:
         lower=layout.parents[2]
+        # Keep build.rs and both vocabulary inputs identical to the reference
+        # stage. Cargo can reuse a build-script binary across the two roots.
+        # Only the explicit module below is compiled as the tags adapter.
+        build=src.parent/'build.rs'
+        original=build.read_bytes()
         runpy.run_path(str(lower/'tags/oracle/adapter/install.py'))['install'](src)
+        build.write_bytes(original)
         for file in [src/'tags.rs',src/'roles.rs',src/'spelling.rs',*(src/'tags').glob('*.rs')]:
             text=file.read_text()
             if 'cl_ffi::' in text:file.write_text(text.replace('cl_ffi::','cd_ffi::'))
+        (src/'tags.rs').rename(src/'tags/mod.rs')
+        shutil.copyfile(src/'patterns.txt',src/'tags.rs')
+        lib=src/'lib.rs'
+        text=lib.read_text()
+        assert text.count('pub mod tags;')==1
+        lib.write_text(text.replace('pub mod tags;', '#[path="tags/mod.rs"]\npub mod tags;'))
         front=orig[:orig.index('/// What V11')]
         cap=re.search(r'const CL_MAX_WARNINGS: u32=(\d+)',(here.parents[1]/'clock.lsrk').read_text())[1]
         front=re.sub(r'pub const MAX_WARNINGS: usize = \d+;',f'pub const MAX_WARNINGS: usize = {cap};',front)
