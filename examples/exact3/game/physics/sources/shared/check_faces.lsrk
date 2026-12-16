@@ -119,3 +119,22 @@ pub fn test_ghost_offsets() -> bool:
 	if not ps_faces_append(edit group: next, edit triangles: tris, row: second, features: names.as_slice(), ghosts: pts.as_slice()): return false
 	let h=ps_faces_facet(group: next, triangles: tris, ghosts: pts.as_slice(), index: 1)
 	return h.triangle==0 and h.corner==1 and h.role==1 and h.c.z==96.0
+
+pub fn test_bad_ghost_span() -> bool:
+	facets fuel
+	var rows: Arena[PsTriangle]=arena_new(0)
+	var names: FixedArray[PsPartFeature, 8]=fixed_new()
+	var points: FixedArray[PsSourcePoint, 7]=fixed_new()
+	var g=group()
+	var t=triangle()
+	g.ghost=8
+	t.ghost=8
+	if ps_faces_append(edit group: g, edit triangles: rows, row: t, features: names.as_slice(), ghosts: points.as_slice()): return false
+	g.ghost=1
+	g.ghosts=7
+	if ps_faces_append(edit group: g, edit triangles: rows, row: t, features: names.as_slice(), ghosts: points.as_slice()): return false
+	return rows.len==0 and g.visible==0
+
+@export_abi
+pub fn ps_corner_guard(corner: u32) -> u32:
+	return ps_faces_ghost(group: group(), row: triangle(), corner:)

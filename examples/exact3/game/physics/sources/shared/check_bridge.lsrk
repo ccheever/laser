@@ -1,0 +1,67 @@
+// This test's P3 modules are copied unchanged from the consumer into scratch.
+from "proxy.lsrk" import P3ProxyRow, p3_proxy_store, p3_proxy_find
+from "changed_paths.lsrk" import P3ChangedPath, p3_path_append
+from "patch.lsrk" import P3PatchPoint, P3PatchRow, p3_patch_create, p3_patch_append, p3_patch_point
+from "ground.lsrk" import PsGround, PsGroundKey, PsGroundSelection, PsTerrain, PsGroundPart, ps_ground_create, ps_terrain_store, ps_ground_region, ps_ground_discover, ps_ground_resolve, ps_ground_merge, ps_ground_select
+from "paths.lsrk" import PsGroundPath, PsGroundBounds, ps_ground_path, ps_ground_retry
+from "faces.lsrk" import PsFaces, PsTriangle, PsPartFeature, PsSourcePoint, ps_faces_create, ps_faces_append, ps_faces_name
+from "saved.lsrk" import PsGroundContact, ps_ground_map, ps_ground_map_rows
+
+pub fn test_solver_loan() -> bool:
+	facets fuel
+	var proxies: Arena[P3ProxyRow]=arena_new(0)
+	var sources: Arena[PsTerrain]=arena_new(0)
+	var parts: Arena[PsGroundPart]=arena_new(0)
+	let proxy=P3ProxyRow(key: 4294967298, root: 4294967297, present: 1, on: 1, touches: 2, friction: 0.5, restitution: 0.0, rolling: 0.0, core_reach: 1.0, lo_x: -1.0, lo_y: -1.0, lo_z: -1.0, hi_x: 1.0, hi_y: 1.0, hi_z: 1.0)
+	if not p3_proxy_store(edit rows: proxies, loan: proxy): return false
+	let id=p3_proxy_find(rows: proxies, key: proxy.key)
+	let t=PsTerrain(key: proxy.key, root: proxy.root, proxy: id, motion: 1)
+	if not ps_terrain_store(edit rows: sources, row: t): return false
+	let a=t.key
+	let b: u64=4294967301
+	let face=ps_ground_region(a:, b:, side: 0, slot: 6, patch_slot: 6, other: 3, left: id, right: 4, platform: false, kind: 12, plane: 43)
+	if not ps_ground_discover(edit parts:, row: face): return false
+	let selected=ps_ground_select(rows: sources, parts:, a:, b:)
+	if selected.selected!=1 or selected.end!=1: return false
+	let local=ps_ground_resolve(parts:, key: parts.at(selected.first).key, left: 17, right: 18)
+	if proxies.at(local.left).root!=t.root or local.local_i!=0 or local.local_j!=3 or not ps_ground_merge(local): return false
+	var triangles: Arena[PsTriangle]=arena_new(0)
+	var features: FixedArray[PsPartFeature, 7]=fixed_new()
+	features[2]=PsPartFeature(ordinal: 0x80000008, exposed: 1)
+	var ghosts: FixedArray[PsSourcePoint, 1]=fixed_new()
+	var group=ps_faces_create(owner: a, kind: local.kind, plane: local.plane, slot: local.patch_slot, platform: local.platform, first: 0, ghost: 0)
+	let p=PsSourcePoint(x: 0.0, y: 0.0, z: 0.0)
+	let u=PsSourcePoint(x: 1.0, y: 0.0, z: 0.0)
+	let v=PsSourcePoint(x: 0.0, y: 0.0, z: 1.0)
+	let tri=PsTriangle(a: p, b: v, c: u, neighbors: 0, fan0: 0, fan1: 0, fan2: 0, ghost: 0, feature: 0)
+	if not ps_faces_append(edit group:, edit triangles:, row: tri, features: features.as_slice(), ghosts: ghosts.as_slice()): return false
+	var patch=p3_patch_create(a:, b:, ai: local.key.i, bi: local.key.j, nx: 0.0, ny: 1.0, nz: 0.0)
+	let raw=ps_faces_name(group:, triangles:, features: features.as_slice(), raw: 2)
+	if raw>0xffffffff: return false
+	let witness=P3PatchPoint(ax: 1.0, ay: 0.0, az: 0.0, bx: 1.0, by: 0.0, bz: 0.0, i: as_u32(raw), j: 7)
+	if not p3_patch_append(edit row: patch, point: witness): return false
+	let item=p3_patch_point(row: patch, slot: 0)
+	var meta: FixedArray[u32, 2]=fixed_new()
+	meta[0]=item.i
+	meta[1]=item.j
+	var saved: Arena[PsGroundContact]=arena_new(0)
+	var state=ps_ground_create()
+	if ps_ground_map(edit state:, edit rows: saved, part: local, fresh: true, saved: false, incoming: meta.as_slice(), retained: meta.as_slice().take(0))!=1: return false
+	var answer: FixedArray[u64, 1]=fixed_new()
+	if ps_ground_map_rows(rows: saved, manifolds: 1, edit total: answer.as_mut_slice())!=0 or answer[0]!=4: return false
+	let kept=saved.at(0)
+	return kept.owner==group.owner and kept.kind==group.kind and kept.plane==group.plane and kept.f0==0x80000008 and kept.key.i==group.slot
+
+pub fn test_changed_path_loan() -> bool:
+	facets fuel
+	var paths: Arena[P3ChangedPath]=arena_new(0)
+	let change=P3ChangedPath(id: 23, lo_x: -2.0, lo_y: -1.0, lo_z: 0.0, hi_x: 1.0, hi_y: 1.0, hi_z: 1.0)
+	if not p3_path_append(edit rows: paths, path: change): return false
+	let p=paths.at(0)
+	let path=PsGroundBounds(lo_x: p.lo_x, lo_y: p.lo_y, lo_z: p.lo_z, hi_x: p.hi_x, hi_y: p.hi_y, hi_z: p.hi_z)
+	var base=path
+	base.lo_x=0.0
+	var s=ps_ground_create()
+	var extra: Arena[PsGroundPath]=arena_new(0)
+	if ps_ground_path(edit state: s, edit paths: extra, id: p.id, base:, path:, meets: true, right: false)!=1: return false
+	return extra.at(0).id==p.id and ps_ground_retry(edit state: s) and not ps_ground_retry(edit state: s)

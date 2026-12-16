@@ -34,6 +34,7 @@ def comparison(output):
     return tests,failures
 
 def integrated(run,evidence):
+    evidence['shared']=json.loads(run('python3','-B','shared/check.py',cwd=overlay.root.parent))
     from probe import probe
     evidence['ordered_index']=probe(run)
     original=Path(os.environ['RUST_TREE']).resolve()/'game'

@@ -65,3 +65,9 @@ pub fn test_refusal() -> bool:
 	if ps_ground_map(edit state: s, edit rows:, part: region(1), fresh: false, saved: true, incoming: a.as_slice(), retained: a.as_slice().take(3))!=3: return false
 	if ps_ground_map(edit state: s, edit rows:, part: region(1), fresh: true, saved: false, incoming: a.as_slice().take(2), retained: a.as_slice())!=4: return false
 	return s.dirty==0 and rows.len==0
+
+@export_abi
+pub fn ps_saved_guard(edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var rows: Arena[PsGroundContact]=arena_new(0)
+	return ps_ground_map_rows(rows:, manifolds: 5, edit total: dst)

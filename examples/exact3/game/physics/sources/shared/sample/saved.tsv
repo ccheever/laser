@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+saved.lsrk	18	1	==	!=	refused	4	if r.owner==owner and r.key.a==key.a and r.key.b==key.b and r.key.i==key.i and r.key.j==key.j: return i
+saved.lsrk	18	1	and	or	refused	4	if r.owner==owner and r.key.a==key.a and r.key.b==key.b and r.key.i==key.i and r.key.j==key.j: return i
+saved.lsrk	24	1	false	true	refused	5	if i==rows.len: return false
+saved.lsrk	31	1	==	!=	refused	5	return id==r.f0 or id==r.f1 or id==r.f2 or id==r.f3
+saved.lsrk	31	1	==	!=	refused	5	return id==r.f0 or id==r.f1 or id==r.f2 or id==r.f3
+saved.lsrk	31	1	==	!=	refused	4	return id==r.f0 or id==r.f1 or id==r.f2 or id==r.f3
+saved.lsrk	31	1	==	!=	refused	5	return id==r.f0 or id==r.f1 or id==r.f2 or id==r.f3
+saved.lsrk	37	1	part.prescribed!=0 or part.surface>=2	true	refused	4	if part.prescribed!=0 or part.surface>=2: return 0
+saved.lsrk	38	1	not	(removed)	refused	5	if not fresh and not saved: return 2
+saved.lsrk	38	1	not fresh and not saved	true	refused	5	if not fresh and not saved: return 2
+saved.lsrk	41	1	n>8 or (n&1)!=0	true	refused	4	if n>8 or (n&1)!=0: return 3
+saved.lsrk	43	1	==	!=	refused	5	if part.surface==1: owner=part.key.b
+saved.lsrk	48	1	fresh	true	refused	5	if fresh: id=incoming[j]
+saved.lsrk	50	1	id<=0x80000000 or has(r:, id:)	true	refused	4	if id<=0x80000000 or has(r:, id:): continue
+saved.lsrk	51	1	r.f0==0	false	refused	5	if r.f0==0: r.f0=id
+saved.lsrk	56	1	==	!=	refused	3	if at==rows.len:
+saved.lsrk	56	1	at==rows.len	false	refused	5	if at==rows.len:
+saved.lsrk	57	1	not rows.push(r)	false	refused	3	if not rows.push(r): return 4
+saved.lsrk	60	1	and	or	refused	3	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	60	1	==	!=	refused	5	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	60	1	and	or	refused	4	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	60	1	==	!=	refused	4	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	60	1	==	!=	refused	4	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	60	1	==	!=	refused	4	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	60	1	and	or	refused	5	if old.kind==r.kind and old.plane==r.plane and old.f0==r.f0 and old.f1==r.f1 and old.f2==r.f2 and old.f3==r.f3: return 0
+saved.lsrk	73	1	x.owner!=y.owner	false	refused	5	if x.owner!=y.owner: return x.owner<y.owner
+saved.lsrk	73	1	x.owner!=y.owner	true	refused	5	if x.owner!=y.owner: return x.owner<y.owner
+saved.lsrk	75	1	<	<=	refused	5	return x.value<y.value
+saved.lsrk	81	1	k<n/2	false	refused	5	while k<n/2:
+saved.lsrk	84	1	not less(x: r, y: names.at(j))	false	refused	4	if not less(x: r, y: names.at(j)): break
+saved.lsrk	91	1	id==0	true	refused	6	if id==0: return true
+saved.lsrk	91	1	==	!=	refused	5	if id==0: return true
+saved.lsrk	98	1	>	>=	refused	8	requires total.len>0
+saved.lsrk	103	1	not	(removed)	refused	5	if not add_far(edit names:, owner: r.owner, id: r.f0): return 2
+saved.lsrk	104	1	not add_far(edit names:, owner: r.owner, id: r.f1)	false	refused	4	if not add_far(edit names:, owner: r.owner, id: r.f1): return 2
+saved.lsrk	106	1	not add_far(edit names:, owner: r.owner, id: r.f3)	true	refused	5	if not add_far(edit names:, owner: r.owner, id: r.f3): return 2
+saved.lsrk	112	1	>	>=	SURVIVED	17	while n>1:
+saved.lsrk	120	1	i==0 or less(x: names.at(i-1), y: names.at(i))	false	refused	6	if i==0 or less(x: names.at(i-1), y: names.at(i)): count=count+1
+saved.lsrk	120	1	==	!=	refused	4	if i==0 or less(x: names.at(i-1), y: names.at(i)): count=count+1
+saved.lsrk	121	1	manifolds>0xffffffffffffffff-count	true	refused	5	if manifolds>0xffffffffffffffff-count: return 1
