@@ -179,6 +179,10 @@ def main():
     audits=audit(work,run,[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")])
     if not passed or any(r["timeout"] or r["unexplained"] for r in audits.values()): raise SystemExit(1)
 if __name__=="__main__":
+    # The parent tool join invokes this Python entry point directly.
+    if "build" not in sys.argv and "bench" not in sys.argv:
+        sp.run([sys.executable,"-B","oracle/storage.py"],check=True)
+        if "storage" in sys.argv: raise SystemExit(0)
     try: main()
     finally:
         if "bench" not in sys.argv: (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

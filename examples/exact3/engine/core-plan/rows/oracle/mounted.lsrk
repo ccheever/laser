@@ -1,0 +1,14 @@
+
+pub fn test_cp_rows_mounted() -> u32:
+	for mode in 0..<2:
+		var region=cp_mounted_empty()
+		if not cp_mounted_register(edit region:, links: 5, live: 3, position: 2, reads: 4, rows: 7, forest: true, positions: mode!=0): return 1
+		if cp_mounted_member(region:, member: 7, windows: false)!=mode: return 2
+		let patch=CpRegionChange(tag: 1, candidate: 8, reads: 1, live: 9)
+		if not cp_mounted_install(edit region:, change: patch): return 3
+		if cp_mounted_member(region:, member: 2, windows: false)!=7 or cp_mounted_member(region:, member: 3, windows: false)!=3: return 4
+		let whole=CpRegionChange(tag: 0, candidate: 8, reads: 1, live: 9)
+		if not cp_mounted_install(edit region:, change: whole): return 5
+		if cp_mounted_member(region:, member: 2, windows: false)!=8 or cp_mounted_member(region:, member: 3, windows: false)!=9: return 6
+		if cp_mounted_member(region:, member: 5, windows: false)!=5: return 7
+	return 0

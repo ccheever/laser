@@ -1,0 +1,165 @@
+from "ledger_row.lsrk" import CeDrawResource, CeDrawEdge, CeDrawTicket
+
+// Plan strings and host names are UTF-8. Lexical byte order gives the
+// BTreeSet order used for both blocking selection and ready iteration.
+fn ce_drawing_rank(rows:Arena[CeDrawResource], text:Arena[u8], word:Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var lo:u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		var i:u32=0
+		while i<row.size and i<word.len and text.at(row.start+i)==word[i]: i+=1
+		if i==row.size and i==word.len: return as_u64(mid)+1
+		if i==row.size or (i<word.len and text.at(row.start+i)<word[i]):
+			lo=mid+1
+		else:
+			hi=mid
+	return 4294967296+as_u64(lo)
+
+owner CeDrawLedger:
+	rows: Arena[CeDrawResource]=arena_new(0)
+	text: Arena[u8]=arena_new(0)
+	edges: Arena[CeDrawEdge]=arena_new(0)
+	tickets: Arena[CeDrawTicket]=arena_new(0)
+	frozen: bool=false
+	sequence: u64=0
+	reads: u64=0
+
+	fn register(word:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if frozen: return false
+		let rank=ce_drawing_rank(rows:,text:,word:)
+		if rank<4294967296: return true
+		let start=text.len
+		let at=as_u32(rank)
+		for i in 0..<word.len:
+			if not text.push(word[i]): return false
+		let row=CeDrawResource(start:,size:word.len,seen:0,ready:0,pending:0,stamp:0)
+		var j=rows.len
+		if not rows.push(row): return false
+		while j>at:
+			rows[j]=rows.at(j-1)
+			j-=1
+		rows[at]=row
+		return true
+
+	fn lookup(word:Slice[u8]) -> u32:
+		facets no_gc, fuel
+		frozen=true
+		let rank=ce_drawing_rank(rows:,text:,word:)
+		if rank>=4294967296: return 0
+		return as_u32(rank)
+
+	// A repeated drawer intersects its existing set even if it is empty.
+	fn bind(drawer:u32, names:Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if drawer==0 or drawer>rows.len: return false
+		for i in 0..<names.len:
+			if names[i]==0 or names[i]>rows.len: return false
+		frozen=true
+		var r=rows.at(drawer-1)
+		if r.seen==0:
+			let before=edges.len
+			for i in 0..<names.len:
+				var found=false
+				for j in 0..<i:
+					if names[j]==names[i]: found=true
+				if not found and not edges.push(CeDrawEdge(drawer:,target:names[i])):
+					while edges.len>before: edges.pop()
+					return false
+			r.seen=1
+			rows[drawer-1]=r
+			return true
+		var used:u32=0
+		let count=edges.len
+		for i in 0..<count:
+			let edge=edges.at(i)
+			var keep=edge.drawer!=drawer
+			for j in 0..<names.len:
+				if names[j]==edge.target: keep=true
+			if keep:
+				edges[used]=edge
+				used+=1
+		while edges.len>used: edges.pop()
+		return true
+
+	// Duplicate ticket numbers replace the ticket map entry. The old
+	// target's pending count is not decremented on replacement.
+	fn issue(ticket:u64, target:Slice[u8]) -> u32:
+		facets no_gc, fuel
+		let rank=ce_drawing_rank(rows:,text:,word:target)
+		var active=false
+		for i in 0..<edges.len:
+			if as_u64(edges.at(i).target)==rank: active=true
+		if not active: return 0
+		if sequence==0xffffffffffffffff: return 5
+		let name=as_u32(rank)
+		let entry=CeDrawTicket(ticket:,target:name)
+		var at=tickets.len
+		for i in 0..<tickets.len:
+			if tickets.at(i).ticket==ticket: at=i
+		if at==tickets.len:
+			if not tickets.push(entry): return 1
+		else:
+			tickets[at]=entry
+		sequence+=1
+		var r=rows.at(name-1)
+		r.pending+=1
+		r.stamp=sequence
+		rows[name-1]=r
+		return 0
+
+	fn settle(ticket:u64) -> bool:
+		facets no_gc, fuel
+		let n=tickets.len
+		for i in 0..<n:
+			let entry=tickets.at(i)
+			if entry.ticket!=ticket: continue
+			tickets[i]=tickets.at(n-1)
+			tickets.pop()
+			let at=entry.target-1
+			var r=rows.at(at)
+			r.pending-=1
+			if r.pending==0: r.ready=1
+			rows[at]=r
+			return true
+		return false
+
+	fn inspect(drawer:Slice[u8], again,bypass:bool, edit result:Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if result.len<3: return false
+		let rank=ce_drawing_rank(rows:,text:,word:drawer)
+		var stamp:u64=0
+		var block:u32=0
+		for i in 0..<edges.len:
+			let edge=edges.at(i)
+			if as_u64(edge.drawer)!=rank: continue
+			let r=rows.at(edge.target-1)
+			reads+=1
+			if again: reads+=1
+			if stamp<r.stamp: stamp=r.stamp
+			if r.pending!=0 and (block==0 or edge.target<block): block=edge.target
+		if bypass: block=0
+		result[0]=stamp
+		result[1]=as_u64(block)
+		result[2]=reads
+		return true
+
+	// A short destination reports the required size without draining.
+	fn drain(edit dst:Slice[u32]) -> u32:
+		facets no_gc, fuel
+		var n:u32=0
+		for i in 0..<rows.len:
+			n+=rows.at(i).ready
+		if n>dst.len: return n
+		var at:u32=0
+		for i in 0..<rows.len:
+			var r=rows.at(i)
+			if r.ready==0: continue
+			dst[at]=i+1
+			at+=1
+			r.ready=0
+			rows[i]=r
+		return n

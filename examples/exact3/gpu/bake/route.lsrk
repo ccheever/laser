@@ -1,0 +1,54 @@
+// A routing request asks the driver to resolve an opaque OS value.
+// The environment provider for production builds reads only on simulator.
+@export_abi
+pub fn gb_env(simulator: bool) -> bool:
+	facets no_gc
+	return simulator
+
+fn gb_sdk_key(sdk: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=gm_add(edit dst:, at:, text: b"EXACT_METAL_SDK_")
+	for i in 0..<sdk.len:
+		if n>=dst.len: return GM_NONE
+		let c=sdk[i]
+		if c<97 or c>122: return GM_NONE
+		dst[n]=c-32
+		n+=1
+	return n
+
+@export_abi
+pub fn gb_route(previous: u32, found: bool, sdk: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u32=0
+	var op: u64=0
+	if previous==0:
+		op=1
+		n=gm_add(edit dst:, at: 0, text: b"EXACT_METAL_TOOLCHAIN")
+	else if previous==1:
+		if found:
+			op=2
+			n=gb_sdk_key(sdk:, edit dst:, at: 0)
+		else:
+			op=3
+			n=gm_add(edit dst:, at: 0, text: b"xcrun\x00--sdk")
+	else if previous==2:
+		if found:
+			op=4
+			n=gm_add(edit dst:, at: 0, text: b"SDKROOT")
+		else:
+			op=5
+			n=gm_add(edit dst:, at: 0, text: b"EXACT_METAL_TOOLCHAIN is set and ")
+			n=gb_sdk_key(sdk:, edit dst:, at: n)
+			n=gm_add(edit dst:, at: n, text: b" is not; fix: set it to `xcrun --sdk ")
+			n=gm_add(edit dst:, at: n, text: sdk)
+			n=gm_add(edit dst:, at: n, text: b" --show-sdk-path`")
+	if n==GM_NONE: return 0
+	return (op<<32)|as_u64(n)
+
+// Version and fixed ABI fields are the same for all seven platforms.
+@export_abi
+pub fn gb_metal_abi(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let p=gm_put(edit dst:, at: 0, v: as_u64(GM_MANIFEST_VERSION), n: 4)
+	let q=gm_add(edit dst:, at: p, text: b"\x02\x04\x01restrict\x00")
+	return gm_add(edit dst:, at: q, text: GM_SHADER_TRANSLATOR)

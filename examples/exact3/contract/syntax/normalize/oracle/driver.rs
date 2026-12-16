@@ -9,11 +9,19 @@ fn pair(f: &File) -> (Input, Input, u32, u32) {
     let mut stock = f.clone();
     let err = normalize_merged(&mut stock).err();
     let mut expected = Input::default();
-    let root = stock.write(&mut expected) as u32;
-    let diagnostic = err.write(&mut expected) as u32;
+    let root = u32::try_from(stock.write(&mut expected)).unwrap();
+    let diagnostic = u32::try_from(err.write(&mut expected)).unwrap();
     (w, expected, root, diagnostic)
 }
+include!("generated.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("generate") {
+        return generated();
+    }
+    let max = u32::MAX as usize / 10;
+    assert_eq!(work_words(max), Some(10 * max));
+    assert_eq!(work_words(max + 1), None);
+    assert_eq!(work_words(usize::MAX), None);
     let data = std::fs::read("inputs.bin").unwrap();
     let mut b = data.as_slice();
     let mut cases = 0;

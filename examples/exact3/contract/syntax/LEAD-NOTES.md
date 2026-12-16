@@ -558,3 +558,14 @@ as for the other grammar groups. The 128-source candidate includes
 six more parser files and 2,187 inventory lines. The top-level
 driver still has to dispatch step requests and publish the replies
 on the document lease. Compiler 3214567e supersedes the earlier pin.
+
+## Shared reader and expansion interface
+
+The 152-source aggregate through 03cc742837 joins scope and normalize.
+Both release targets, the graph and flat checks, and the standalone
+document, equality and expanded handle checks passed. The ledger has
+61 complete rows (58 at rung 3), six partial and 26 untouched. No
+promotion for downstream usage. The separate source-vendor.py closure
+includes the joined declaration and block drivers. Use the fresh
+entry points and selection rules in EXPORTS.md. Keep the published
+record shapes stable when adding productions or expanding calls.

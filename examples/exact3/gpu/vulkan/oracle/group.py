@@ -22,6 +22,9 @@ def run(args,name,allowed=(0,),env=None):
     if p.returncode not in allowed:
         print((p.stdout+"\n"+p.stderr)[-2200:],file=sys.stderr)
         raise SystemExit(p.returncode or 1)
+    if args[:2]==[laser,"test"]:
+        import laser_report
+        laser_report.check(json.loads(p.stdout),args[2])
     return p.stdout
 
 def build():

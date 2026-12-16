@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/patch.lsrk",
+  "sha256": "4ece07bd176de1bca7aaf44b0bf6b564c44c3a9d07c31ce22baecae141717815",
+  "command": [
+    "kmutate",
+    "shared/patch.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit patch",
+    "--max",
+    "150"
+  ],
+  "tried": 85,
+  "refused": 85,
+  "timed_out": 0,
+  "survivors": []
+}

@@ -1,0 +1,70 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_solver_bodies.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_solver_bodies.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_solver_bodies.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_solver_bodies.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs solver_bodies",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "solver_bodies": {
+      "files": {
+        "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+        "shared/check_solver_bodies.lsrk": "5a43f07295e47e3a6150fea75fce911d48be77bddd7142c8665d9eec1bbd1cc4",
+        "shared/solver_bodies.lsrk": "877c504b76dcb8dad85770a136fe6ce5a7d3bc79226f67e1580135e2423a92f8"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 12,
+        "residual": 1
+      },
+      "wasm32": {
+        "approved": 12,
+        "residual": 1
+      },
+      "refused_preconditions": [
+        "motion",
+        "start",
+        "rewrite",
+        "row",
+        "dynamic"
+      ]
+    }
+  }
+}

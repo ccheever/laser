@@ -279,27 +279,6 @@ pub fn ct_stack(plan: u32, members: Slice[u32], previous, result: u64) -> u64:
 	let generic=la_font_instance_generic(family: as_u8(family), italic: (plan&0x20000)!=0)
 	return 0x300000000|as_u64(generic.index)
 
-// A row packs the exact custom plan above its resolved face index.
-// Remove all style variants of the re-registered stack, preserving the
-// other rows in insertion order. A family change invalidates all stacks.
-@export_abi
-pub fn ct_invalidate(edit rows: Slice[u64], stack: u32) -> u32:
-	facets fuel
-	if stack>65535: return 0
-	var n: u32=0
-	for i in 0..<rows.len:
-		if (as_u32(rows[i]>>32)&65535)!=stack:
-			rows[n]=rows[i]
-			n=n+1
-	return n
-
-@export_abi
-pub fn ct_resolved(rows: Slice[u64], plan: u32) -> u64:
-	facets fuel
-	for i in 0..<rows.len:
-		if as_u32(rows[i]>>32)==plan: return as_u64(as_u32(rows[i]))
-	return 0x100000000
-
 // Clear size, attribute, metric, face metric, generic and stack slots.
 // A refresh request carries the actual face slot in its high word.
 @export_abi

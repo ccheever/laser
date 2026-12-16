@@ -1,5 +1,5 @@
 group	paths	needs	ready	state
-index	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	-	yes	lead
+index	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	-	yes	open
 catalogue	engine/core-plan/build.rs,engine/core-plan/src/catalog.rs,engine/core-plan/src/vocab.rs,engine/core-plan/src/support.rs,engine/core-plan/src/terminal.rs,engine/core-plan/src/rows.rs	-	yes	open
 bytecode	engine/core-plan/src/code.rs,engine/core-plan/src/queries.rs	-	yes	open
 clocks	engine/core-plan/src/live_time.rs,engine/core-plan/src/state/timers.rs	-	yes	open

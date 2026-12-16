@@ -21,6 +21,10 @@ fn main() {
     let state = stock::NotificationsReducer.initial_state();
     let mut old = stock::NotificationCenterCore::default();
     let mut new = port::NotificationCenterCore::default();
+    let mut before =
+        stock::native::NativeNotificationsHost::new(10, 1, schemes.clone(), hosts.clone());
+    let mut after =
+        port::native::NativeNotificationsHost::new(10, 1, schemes.clone(), hosts.clone());
     let mut scalars = 0;
     for ch in (0..=0x10ffff).filter_map(char::from_u32) {
         let raw = format!("{ch}https://notes.example/x{ch}");
@@ -140,7 +144,7 @@ fn main() {
                     .receive_remote_push($m::RemotePushPayload {
                         id: format!("{i}"),
                         content_available: true,
-                        title: Some(seg.clone()),
+                        title: (i % 3 != 0).then(|| seg.clone()),
                         navigate: (i % 2 == 0).then(|| raw.clone()),
                         data: data.clone(),
                     })
@@ -149,11 +153,42 @@ fn main() {
             }};
         }
         assert_eq!(wake!(stock, old), wake!(port, new), "i={i} {raw:?} {data}");
+        let key = format!("提醒-{}\\{}", (seed >> 23) % 9, (seed >> 42) % 2);
+        macro_rules! change {
+            ($m:ident, $host:ident) => {{
+                if seed & 8 == 0 {
+                    $host
+                        .schedule_reminder($m::native::LocalReminder {
+                            id: key.clone(),
+                            channel_id: "default".into(),
+                            title: seg.clone(),
+                            body: String::new(),
+                            trigger: $m::LocalTrigger::Immediate,
+                            tap_url: (seed & 4 == 0).then(|| "https://notes.example/a".into()),
+                            data: data.clone(),
+                        })
+                        .unwrap();
+                    None
+                } else {
+                    Some($host.cancel_reminder(&key).unwrap())
+                }
+            }};
+        }
+        assert_eq!(
+            change!(stock, before),
+            change!(port, after),
+            "i={i} id={key:?}"
+        );
+        assert_eq!(
+            before.scheduled_ids(),
+            after.scheduled_ids(),
+            "i={i} id={key:?}"
+        );
         n += 1;
     }
     assert!(good > 0 && good < n);
     println!(
         "{}",
-        json!({"validate_tap_url":n,"unicode_trim":scalars,"action_stream_item":n,"action_stimulus":n,"silent_wake":n})
+        json!({"validate_tap_url":n,"unicode_trim":scalars,"action_stream_item":n,"action_stimulus":n,"silent_wake":n,"reminder_index":n})
     );
 }

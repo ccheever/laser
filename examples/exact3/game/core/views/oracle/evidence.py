@@ -68,7 +68,7 @@ graph_result = re.search(r"(\d+)/(\d+) passed", graph)
 assert graph_result and graph_result[1] == graph_result[2]
 assert Path("graph/wasm.log").read_text().strip() == "anchor imports passed on wasm32"
 owners = {}
-for name in ("layer","snapshot"):
+for name in ("layer","snapshot","scene"):
     run = Path("layers",name+".tests").read_text()
     match = re.search(r"(\d+)/(\d+) passed", run)
     assert match and match[1] == match[2] and int(match[1]) > 0
@@ -93,7 +93,8 @@ assert [row.split()[1] for row in observed] == [name for path, name, n in contra
 assert entries and len(entries) == len(set(entries))
 multiple = {name for path, name, n in contract if int(n) > 1}
 singles = [row for row in observed if row.split()[1] in multiple]
-replaced = ["layer_put","layer_finish","snapshot_acquire","snapshot_retire"]
+replaced = ["layer_put","layer_finish","snapshot_acquire","snapshot_retire",
+            "layer_instance","layer_read","gc_owner_ordered_ordinal","scene_resize","scene_present"]
 assert Path("bypass.log").read_text().splitlines() == (
     ["refused " + e for e in entries + singles] + ["refused replacement "+e for e in replaced])
 combined = re.search(r"(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual",
