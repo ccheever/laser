@@ -19,3 +19,17 @@ base_validate import and carriers/wake as carriers.lsrk. The lead
 assembler supplies both implementations from their groups and drops
 the two group imports. oracle/join.py checks the combined result using
 only a temporary build directory under CARGO_TARGET_DIR.
+
+For full replacement, please expose the host_edits style and undo
+operations with staged splice, selection and replay handles. The current
+adapter calls the Rust argument_splice and retains AcceptedEdit. No
+host_edits directory is present at the integration pin. The host crate
+still owns the Rust wire types for Record, Answered and Identity. The
+identity Debug spelling excludes enclosing callers, so the adapter uses
+the complete serialized identity for equality. Do not key that comparison
+by Debug bytes.
+
+The production order now includes names.lsrk. The joined native64 and
+wasm32 Lean checks in joined.json use the same source order as the lead.
+The group-local replay function reads committed TSV data relative to
+hosting. It does not require access to Rust or to a browser.

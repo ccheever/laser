@@ -3,6 +3,9 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import hashlib
+import runpy
+import shutil
 import sys
 import tempfile
 
@@ -27,5 +30,29 @@ with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as td:
         n=v["lean_approved_sites"]
         report[target]=dict(approved=n,residual=v["lean_total_sites"]-n)
         print(target,report[target],flush=True)
+    if "--replay" in sys.argv:
+        os.chdir("hosting")
+        tests=runpy.run_path("oracle/render.py")["replay"]()
+        source=(root/"session.lsrk").read_text()
+        (root/"suite.lsrk").write_text(source+"\n"+tests)
+        report["vectors"]=hashlib.sha256(tests.encode()).hexdigest()
+        laser=os.environ["LASER"]
+        def run(*cmd):
+            report.setdefault("commands",[]).append(" ".join(cmd).replace(laser,"$LASER"))
+            print(report["commands"][-1],flush=True)
+            return subprocess.check_output(cmd,cwd=root,text=True)
+        run(laser,"build","session.lsrk","--lean","--release","--emit-abi",".","--static-lib","libsession.a")
+        run(laser,"build","session.lsrk","--lean","--release","--target=wasm32","-o","session.wasm")
+        result=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","300000000","--json"))
+        assert result["ok"] and result["entries"][0]["status"]=="complete"
+        assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+        assert result["passed"]==tests.count("pub fn test_")
+        report.update(passed=result["passed"],arms=result["arms"])
+        run(laser,"build","suite.lsrk","--lean","--release","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+        shutil.copyfile("oracle/wasm.js",root/"wasm.js")
+        report["wasm"]=int(run("node","wasm.js","suite.wasm"))
+        assert report["wasm"]==result["passed"]
+        print("Joined hosting replay",report["passed"],flush=True)
+        os.chdir("..")
 report.pop("modules")
 Path("hosting/joined.json").write_text(json.dumps(report,indent=2)+"\n")

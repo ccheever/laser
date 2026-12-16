@@ -32,4 +32,40 @@ registered carrier calls. The adapter holds physical handles across suspension.
 See NOTES.md for joining with the session library.
 
 Run `./check.sh` with the lane environment or the variables in PORTING.md.
-Use `./check.sh bench` for paired timing. Initial scaffold counts are zero.
+The default check copies the reference tree into scratch, captures stock
+journal answers, builds both K targets and runs the differential tests.
+It builds the CLI and runs exact-session and exact-session-host-engine
+twice, first with stock Rust and then with the hosting overlay. It writes
+evidence.json and exits nonzero on any unfiltered failure. Keep the
+reference and the output directory separate.
+
+| Command | Purpose |
+|---|---|
+| `./check.sh library` | Build native and Wasm without reading Rust sources |
+| `./check.sh portable` | Verify, replay committed cases, run generated input checks and reject seeded changes |
+| `./check.sh bench` | Time alternating digest calls and a control, save bench.json |
+| `./check.sh sweep releases.lsrk` | Sample mutations of an implementation file in scratch |
+| `python3 -B oracle/join.py` | Verify both targets with the lead assembler and the landed groups |
+
+## Implementation boundaries
+
+K stores the ordered name index as a byte buffer and cumulative ends.
+It chooses the payload position for lookup, insertion, displacement and
+removal. Rust moves the parallel typed carrier slots. The numeric transfer
+operations in hosts.lsrk are separately tested with session descriptors.
+The adapter uses the name index for actual host transfers.
+
+K also owns the scoped release chains, checkpoint digest updates, event
+projection into the point table, secure cut and redaction, replay routing,
+candidate cleanup and the commit or rollback sequence for a staged offer.
+The Rust projection retains the typed journal and observations, emits Debug
+for structured fields, supplies wire JSON, performs source edits and keeps
+the alias and callback objects. Its storage loans grow in Rust. The typed
+payload graph, worker lifetime, I/O and diagnostic construction still
+prevent replacing the entire module. See research.md for the limits of
+the test evidence.
+
+There are 390 Rust lines of oracle and benchmark scaffolding and 450
+Rust lines in oracle/adapter. The 271-line Python installer also contains
+Rust fragments. These counts exclude the generated bindings, upstream
+Rust tests and copied dependency files. None counts toward coverage.

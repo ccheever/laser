@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/hosts.rs,1468,src,partial,1,hosts.lsrk releases.lsrk operations.lsrk names.lsrk,K points releases dispatch name and wait decisions. Rust still owns payload objects and carrier callbacks
-session/src/hosts/journal.rs,219,src,partial,1,journal.lsrk,K verdict and admission decisions. Rust retains typed values and Debug
+session/src/hosts.rs,1468,src,partial,2,hosts.lsrk releases.lsrk operations.lsrk names.lsrk,K points releases dispatch name and wait decisions. Rust still owns payload objects and carrier callbacks
+session/src/hosts/journal.rs,219,src,partial,2,journal.lsrk,K verdict and admission decisions. Rust retains typed values and Debug
 session/src/hosts/replay.rs,51,src,partial,2,replay.lsrk,K launch and cleanup order. Physical paths and carrier handles stay with the driver
 session/src/hosts_tests.rs,918,test,untouched,0,,Interface only
 session/src/hosts_tests/reader_sequences_tests.rs,342,test,untouched,0,,Interface only

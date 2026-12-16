@@ -142,6 +142,7 @@ if mode=="publish":
                             journal_vectors=evidence["rung2"]["journal_vectors"])
     evidence["stock"]=json.loads((build/"stock.json").read_text())
     evidence["rung3"]=json.loads((build/"linked.json").read_text())
+    evidence["bypass"]=json.loads((build/"bypass.json").read_text())
     finish()
     sys.exit()
 verify(source)
@@ -174,4 +175,7 @@ else:
     evidence["stock"]=packages(work,build,{},False)
     record()
     evidence["rung3"]=packages(work,build,{},True)
+    record()
+    from bypass import check
+    evidence["bypass"]=check(work,build)
     finish()
