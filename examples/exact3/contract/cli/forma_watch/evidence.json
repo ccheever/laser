@@ -254,9 +254,9 @@
   "integration": {
     "stock": {
       "contract": {
-        "ok": 2274,
+        "ok": 2273,
         "ignored": 2,
-        "FAILED": 118
+        "FAILED": 119
       },
       "exact-agent-mcp": {
         "ok": 19
@@ -275,7 +275,9 @@
     "stock_exit": 101,
     "adapted_exit": 101,
     "added_failures": [],
-    "missing_failures": [],
+    "missing_failures": [
+      "resource_clock_advice_grows_with_derives"
+    ],
     "focus": 56,
     "cases": {
       "forma_limits": 8,
@@ -300,7 +302,7 @@
     ]
   },
   "errors": [],
-  "mode": "collect",
+  "mode": "check",
   "rung3": false,
   "earlier_runs": "oracle/initial-evidence.json"
 }

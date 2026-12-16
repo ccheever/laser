@@ -1,13 +1,4 @@
 {
- "forma_limits::a_long_param_name_is_refused_before_it_is_resolved": [
-  "cli_app_params",
-  "cli_digest_of",
-  "cli_fw_moved",
-  "cli_params_design",
-  "cli_sources_key",
-  "cli_walk",
-  "cli_walk_facts"
- ],
  "forma_limits::a_design_past_a_bound_on_disk_is_folded_in_moments": [
   "cli_app_params",
   "cli_checker_step",
@@ -24,6 +15,15 @@
   "cli_fw_visit",
   "cli_params_design",
   "cli_retention_key",
+  "cli_sources_key",
+  "cli_walk",
+  "cli_walk_facts"
+ ],
+ "forma_limits::a_long_param_name_is_refused_before_it_is_resolved": [
+  "cli_app_params",
+  "cli_digest_of",
+  "cli_fw_moved",
+  "cli_params_design",
   "cli_sources_key",
   "cli_walk",
   "cli_walk_facts"
@@ -47,7 +47,6 @@
   "cli_walk",
   "cli_walk_facts"
  ],
- "forma_limits::many_profile_colours_are_taken_in_moments": [],
  "forma_limits::a_write_past_a_lengths_terms_is_refused_in_the_builds_words": [
   "cli_app_params",
   "cli_checker_step",
@@ -66,6 +65,7 @@
   "cli_walk",
   "cli_walk_facts"
  ],
+ "forma_limits::many_profile_colours_are_taken_in_moments": [],
  "forma_limits::the_build_refuses_past_the_axes_and_when_caps": [],
  "forma_resolve_batch::a_batch_answers_each_name_as_its_own_resolve_would_a_refused_one_in_place": [
   "cli_app_params",
@@ -143,26 +143,6 @@
   "cli_walk",
   "cli_walk_facts"
  ],
- "forma_retention_reuse::a_build_stopping_before_the_design_caches_nothing": [
-  "cli_app_params",
-  "cli_checker_step",
-  "cli_digest_of",
-  "cli_fw_file",
-  "cli_fw_fresh",
-  "cli_fw_index",
-  "cli_fw_moved",
-  "cli_fw_pins",
-  "cli_fw_rows",
-  "cli_fw_touched",
-  "cli_fw_varies",
-  "cli_params_design",
-  "cli_retention_key",
-  "cli_slot_chains",
-  "cli_sources_key",
-  "cli_walk",
-  "cli_walk_facts",
-  "cli_write_checks"
- ],
  "forma_retention_reuse::a_build_failing_after_the_design_is_rebuild_once_the_check_reports": [
   "cli_app_params",
   "cli_checker_step",
@@ -205,6 +185,26 @@
   "cli_fw_touched",
   "cli_fw_varies",
   "cli_fw_visit",
+  "cli_params_design",
+  "cli_retention_key",
+  "cli_slot_chains",
+  "cli_sources_key",
+  "cli_walk",
+  "cli_walk_facts",
+  "cli_write_checks"
+ ],
+ "forma_retention_reuse::a_build_stopping_before_the_design_caches_nothing": [
+  "cli_app_params",
+  "cli_checker_step",
+  "cli_digest_of",
+  "cli_fw_file",
+  "cli_fw_fresh",
+  "cli_fw_index",
+  "cli_fw_moved",
+  "cli_fw_pins",
+  "cli_fw_rows",
+  "cli_fw_touched",
+  "cli_fw_varies",
   "cli_params_design",
   "cli_retention_key",
   "cli_slot_chains",
@@ -525,32 +525,6 @@
   "cli_walk_facts",
   "cli_write_checks"
  ],
- "forma_retention_reuse::a_param_set_to_a_token_reuses_the_program_and_answers_as_fresh": [
-  "cli_app_params",
-  "cli_checker_step",
-  "cli_digest_of",
-  "cli_fingerprint",
-  "cli_fingerprint_read",
-  "cli_fw_build",
-  "cli_fw_entry",
-  "cli_fw_external",
-  "cli_fw_file",
-  "cli_fw_fresh",
-  "cli_fw_index",
-  "cli_fw_moved",
-  "cli_fw_pins",
-  "cli_fw_rows",
-  "cli_fw_touched",
-  "cli_fw_varies",
-  "cli_fw_visit",
-  "cli_params_design",
-  "cli_retention_key",
-  "cli_slot_chains",
-  "cli_sources_key",
-  "cli_walk",
-  "cli_walk_facts",
-  "cli_write_checks"
- ],
  "forma_retention_reuse::a_role_alias_moved_by_case_reuses_the_program_and_answers_as_fresh": [
   "cli_app_params",
   "cli_checker_step",
@@ -577,7 +551,7 @@
   "cli_walk_facts",
   "cli_write_checks"
  ],
- "forma_retention_reuse::a_value_edit_while_broken_is_rebuild_and_a_fixing_one_returns_to_live": [
+ "forma_retention_reuse::a_param_set_to_a_token_reuses_the_program_and_answers_as_fresh": [
   "cli_app_params",
   "cli_checker_step",
   "cli_digest_of",
@@ -636,6 +610,32 @@
   "cli_walk_facts",
   "cli_write_checks"
  ],
+ "forma_retention_reuse::a_value_edit_while_broken_is_rebuild_and_a_fixing_one_returns_to_live": [
+  "cli_app_params",
+  "cli_checker_step",
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_build",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_file",
+  "cli_fw_fresh",
+  "cli_fw_index",
+  "cli_fw_moved",
+  "cli_fw_pins",
+  "cli_fw_rows",
+  "cli_fw_touched",
+  "cli_fw_varies",
+  "cli_fw_visit",
+  "cli_params_design",
+  "cli_retention_key",
+  "cli_slot_chains",
+  "cli_sources_key",
+  "cli_walk",
+  "cli_walk_facts",
+  "cli_write_checks"
+ ],
  "forma_retention_reuse::an_edit_failing_after_the_design_is_classed_rebuild_while_retention_is_kept": [
   "cli_app_params",
   "cli_checker_step",
@@ -664,32 +664,6 @@
   "cli_write_checks"
  ],
  "forma_retention_reuse::an_alias_moved_reuses_the_program_and_answers_as_fresh": [
-  "cli_app_params",
-  "cli_checker_step",
-  "cli_digest_of",
-  "cli_fingerprint",
-  "cli_fingerprint_read",
-  "cli_fw_build",
-  "cli_fw_entry",
-  "cli_fw_external",
-  "cli_fw_file",
-  "cli_fw_fresh",
-  "cli_fw_index",
-  "cli_fw_moved",
-  "cli_fw_pins",
-  "cli_fw_rows",
-  "cli_fw_touched",
-  "cli_fw_varies",
-  "cli_fw_visit",
-  "cli_params_design",
-  "cli_retention_key",
-  "cli_slot_chains",
-  "cli_sources_key",
-  "cli_walk",
-  "cli_walk_facts",
-  "cli_write_checks"
- ],
- "forma_retention_reuse::an_icon_moved_to_a_token_answers_as_fresh": [
   "cli_app_params",
   "cli_checker_step",
   "cli_digest_of",
@@ -771,6 +745,32 @@
   "cli_walk_facts",
   "cli_write_checks"
  ],
+ "forma_retention_reuse::an_icon_moved_to_a_token_answers_as_fresh": [
+  "cli_app_params",
+  "cli_checker_step",
+  "cli_digest_of",
+  "cli_fingerprint",
+  "cli_fingerprint_read",
+  "cli_fw_build",
+  "cli_fw_entry",
+  "cli_fw_external",
+  "cli_fw_file",
+  "cli_fw_fresh",
+  "cli_fw_index",
+  "cli_fw_moved",
+  "cli_fw_pins",
+  "cli_fw_rows",
+  "cli_fw_touched",
+  "cli_fw_varies",
+  "cli_fw_visit",
+  "cli_params_design",
+  "cli_retention_key",
+  "cli_slot_chains",
+  "cli_sources_key",
+  "cli_walk",
+  "cli_walk_facts",
+  "cli_write_checks"
+ ],
  "forma_retention_reuse::strings_edited_with_an_alias_move_check_the_program_again": [
   "cli_app_params",
   "cli_checker_step",
@@ -831,6 +831,17 @@
   "cli_walk_facts",
   "cli_write_checks"
  ],
+ "forma_walk_cache::a_colour_edit_folds_the_designs_and_keeps_the_params": [
+  "cli_app_params",
+  "cli_digest_of",
+  "cli_fw_file",
+  "cli_fw_fresh",
+  "cli_fw_moved",
+  "cli_params_design",
+  "cli_sources_key",
+  "cli_walk",
+  "cli_walk_facts"
+ ],
  "forma_scrub_fold::a_frame_patched_from_its_fold_is_its_full_compile": [
   "cli_app_params",
   "cli_checker_step",
@@ -864,7 +875,7 @@
   "cli_walk_facts",
   "cli_write_checks"
  ],
- "forma_walk_cache::a_colour_edit_folds_the_designs_and_keeps_the_params": [
+ "forma_walk_cache::a_design_edit_that_moves_the_graph_is_a_cold_walks": [
   "cli_app_params",
   "cli_digest_of",
   "cli_fw_file",
@@ -886,17 +897,6 @@
   "cli_walk",
   "cli_walk_facts"
  ],
- "forma_walk_cache::a_design_edit_that_moves_the_graph_is_a_cold_walks": [
-  "cli_app_params",
-  "cli_digest_of",
-  "cli_fw_file",
-  "cli_fw_fresh",
-  "cli_fw_moved",
-  "cli_params_design",
-  "cli_sources_key",
-  "cli_walk",
-  "cli_walk_facts"
- ],
  "forma_walk_cache::an_app_design_that_is_a_packages_design_keys_the_params_by_its_text": [
   "cli_app_params",
   "cli_digest_of",
@@ -908,7 +908,7 @@
   "cli_walk",
   "cli_walk_facts"
  ],
- "forma_walk_cache::each_input_the_params_read_loads_them_again": [
+ "forma_walk_cache::the_default_design_made_again_and_a_private_packages_design_are_cold_walks": [
   "cli_app_params",
   "cli_digest_of",
   "cli_fw_file",
@@ -919,7 +919,7 @@
   "cli_walk",
   "cli_walk_facts"
  ],
- "forma_walk_cache::the_default_design_made_again_and_a_private_packages_design_are_cold_walks": [
+ "forma_walk_cache::each_input_the_params_read_loads_them_again": [
   "cli_app_params",
   "cli_digest_of",
   "cli_fw_file",
