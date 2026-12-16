@@ -2,5 +2,9 @@
 // package resolution and bytecode. Request 1 stops at that boundary.
 pub fn test_repro_calls() -> bool:
 	facets fuel
+	var args: FixedArray[u8,96]=fixed_new()
+	let expected=b"--define:process.env.NODE_ENV=\"production\""
+	if ts_define(data:b"",dev:false,edit dst:args.as_mut_slice())!=as_i64(expected.len): return false
+	if not args.as_slice().eq_at(0,expected): return false
 	var mask: FixedArray[u8,1]=fixed_new()
 	return mac_providers(origin:false,swift:false,typescript:true,store:false,file:false,sources:b"\x01\x00\x00\x00x",native:b"",edit retained:mask.as_mut_slice())==1

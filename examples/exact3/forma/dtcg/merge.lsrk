@@ -1,0 +1,146 @@
+// An expanded object is another exchange JSON tape in the same loan.
+// Only completed object offsets are shared with the next merge.
+fn forma_dt_size(s: Slice[u8],at: u32,members: bool) -> u64:
+	facets no_gc, fuel
+	var pos=at
+	if members: pos+=8
+	let end=s.read_u32_le(at+4)
+	var cost: u64=0
+	while pos<end:
+		let tag=s.read_u32_le(pos)
+		let next=s.read_u32_le(pos+4)
+		if tag!=5: cost+=8
+		if tag==5 or tag==6: cost+=as_u64(next-pos-8)
+		if tag==1 or tag==3: pos+=8
+		else: pos=next
+	return cost
+
+fn forma_dt_copy(edit tree: Slice[u8],at,pos: u32) -> u32:
+	facets no_gc, fuel
+	let end=tree.read_u32_le(at+4)
+	if end>pos or pos>tree.len or end-at>tree.len-pos: return FORMA_SHORT
+	var i=at
+	var p=pos
+	while i<end:
+		let tag=tree.read_u32_le(i)
+		let next=tree.read_u32_le(i+4)
+		p=forma_write(edit dst: tree,pos: p,v: tag)
+		p=forma_write(edit dst: tree,pos: p,v: pos+(next-at))
+		i+=8
+		if tag!=1 and tag!=3:
+			while i<next:
+				tree[p]=tree[i]
+				i+=1
+				p+=1
+	return p
+
+// Return 0 for the lower key, 1 for the upper, 2 for a match.
+fn forma_dt_choose(s: Slice[u8],left,right: u32) -> u32:
+	facets no_gc, fuel
+	if left==0: return 1
+	if right==0: return 0
+	let a=s.read_u32_le(left+4)-left-8
+	let b=s.read_u32_le(right+4)-right-8
+	var i: u32=0
+	while i<a and i<b:
+		if s[left+8+i]<s[right+8+i]: return 0
+		if s[left+8+i]>s[right+8+i]: return 1
+		i+=1
+	if a<b: return 0
+	if b<a: return 1
+	return 2
+
+fn forma_dt_ignore(s: Slice[u8],key: u32) -> bool:
+	let word=s.tail(key+8).take(s.read_u32_le(key+4)-key-8)
+	return forma_equal(a: word,b: b"$extends") or forma_equal(a: word,b: b"$ref")
+
+fn forma_dt_first(s: Slice[u8],group: u32) -> u32:
+	if group==0 or s.read_u32_le(group+4)==group+8: return 0
+	return group+8
+
+fn forma_dt_advance(s: Slice[u8],group,entry: u32) -> u32:
+	let end=s.read_u32_le(entry+4)
+	if end==s.read_u32_le(group+4): return 0
+	return end
+
+fn forma_dt_open(edit tree: Slice[u8],pos,left,right: u32,edit stack: Slice[u32],base: u32) -> u32:
+	if stack.len-base<5: return FORMA_SHORT
+	let n=forma_write(edit dst: tree,pos:,v: 3)
+	let p=forma_write(edit dst: tree,pos: n,v: 0)
+	stack[base]=pos
+	stack[base+1]=left
+	stack[base+2]=right
+	stack[base+3]=forma_dt_first(s: tree,group: left)
+	stack[base+4]=forma_dt_first(s: tree,group: right)
+	return p
+
+fn forma_dt_groups(s: Slice[u8],root,left,right: u32,edit tmp: Slice[u8]) -> u32:
+	if left==0 or s.read_u32_le(left)!=3 or s.read_u32_le(right)!=3: return 0
+	let a=forma_dt_token_like(s:,root:,node: left,edit tmp:)
+	if a==FORMA_SHORT: return a
+	if a==1: return 0
+	let b=forma_dt_token_like(s:,root:,node: right,edit tmp:)
+	if b==FORMA_SHORT: return b
+	return 1-b
+
+// Charge exactly the right-hand copies and the left members of a
+// nested merge. Re-emitting an existing left member costs no new work.
+// Zero signals exhausted import work. A short loan retries from the
+// original job state. Each frame is the two objects and their cursors.
+fn forma_dt_deep(edit tree: Slice[u8],root,left,right,pos: u32,own: bool,edit stack: Slice[u32],edit tmp: Slice[u8],edit budget: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var b: u32=0
+	var p=forma_dt_open(edit tree:,pos:,left:,right:,edit stack:,base: b)
+	while true:
+		if p==FORMA_SHORT: return p
+		let l=stack[b+3]
+		let r=stack[b+4]
+		if l==0 and r==0:
+			let wrote=forma_write(edit dst: tree,pos: stack[b]+4,v: p)
+			if b==0: return p
+			b-=5
+			continue
+		if own and b==0 and r!=0 and forma_dt_ignore(s: tree,key: r):
+			stack[b+4]=forma_dt_advance(s: tree,group: stack[b+2],entry: tree.read_u32_le(r+4))
+			continue
+		let choice=forma_dt_choose(s: tree,left: l,right: r)
+		var a: u32=0
+		if choice!=1:
+			a=tree.read_u32_le(l+4)
+			stack[b+3]=forma_dt_advance(s: tree,group: stack[b+1],entry: a)
+		if choice==0:
+			p=forma_dt_copy(edit tree:,at: l,pos: p)
+			p=forma_dt_copy(edit tree:,at: a,pos: p)
+			continue
+		let v=tree.read_u32_le(r+4)
+		stack[b+4]=forma_dt_advance(s: tree,group: stack[b+2],entry: v)
+		if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: v,members: false))!=0: return 0
+		p=forma_dt_copy(edit tree:,at: r,pos: p)
+		let nested=forma_dt_groups(s: tree,root:,left: a,right: v,edit tmp:)
+		if nested==FORMA_SHORT: return nested
+		if nested==0:
+			p=forma_dt_copy(edit tree:,at: v,pos: p)
+			continue
+		if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: a,members: true))!=0: return 0
+		b+=5
+		p=forma_dt_open(edit tree:,pos: p,left: a,right: v,edit stack:,base: b)
+	return p
+
+// Relocate one subtree into the caller's output packet. Children and
+// sorted object keys retain their end links in the new address space.
+fn forma_dt_dump(s: Slice[u8],at,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let end=s.read_u32_le(at+4)
+	if pos>dst.len or end-at>dst.len-pos: return FORMA_SHORT
+	var i=at
+	var p=pos
+	while i<end:
+		let tag=s.read_u32_le(i)
+		let next=s.read_u32_le(i+4)
+		p=forma_write(edit dst:,pos: p,v: tag)
+		p=forma_write(edit dst:,pos: p,v: pos+(next-at))
+		i+=8
+		if tag!=1 and tag!=3:
+			p=forma_add(edit dst:,pos: p,s: s.tail(i).take(next-i))
+			i=next
+	return p

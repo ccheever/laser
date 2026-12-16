@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+delivered.lsrk	11	1	<	<=	refused	1	for i in 0..<parents.len:
+delivered.lsrk	21	1	root>=n or rows[root*8+2]==0 or rows[root*8+4]!=0	true	refused	11	if root>=n or rows[root*8+2]==0 or rows[root*8+4]!=0: return false
+delivered.lsrk	25	1	current!=root and not cp_data_sole(rows:, parents:, id: current)	true	refused	14	if current!=root and not cp_data_sole(rows:, parents:, id: current): return false
+delivered.lsrk	39	1	rows[at]!=CP_DATA_NONE and rows[at]>=n	true	refused	11	if rows[at]!=CP_DATA_NONE and rows[at]>=n: return CP_DATA_NONE
+delivered.lsrk	41	1	>	>=	refused	14	if rows[at+j]>1: return CP_DATA_NONE
+delivered.lsrk	49	1	==	!=	refused	9	let list=window and rows[at+2]==1 and rows[at+1]!=CP_DATA_NONE and rows[at+5]==1
+delivered.lsrk	54	1	resources[r]!=0 or resources[r+1]!=0	false	refused	15	if resources[r]!=0 or resources[r+1]!=0: continue
+delivered.lsrk	102	1	and	or	refused	12	return data and (select&CP_DATA_DELIVERED)!=0 and record_value

@@ -1,5 +1,15 @@
 # JavaScript API audit response
 
+## Darwin follow-up at 03cc742837
+
+**G2 and R9.** We enumerate the public adapter bodies including Default and Display. Across six traces every one of the 13 entries has its own early return, its own changed K answer and a separate run that masks the changed answer by returning the stock Rust result. The driver requires the binding call to remain visible in both changed runs. For stateful operations the injection uses the corresponding stock effect on the trace, including the original factory configuration and successful record publication. The 24 result edits per trace include malformed tape, action and record metadata. These checks cover the sampled paths, including a refused list. An input-specific bypass elsewhere can still escape.
+
+**G3 and R12.** Long diagnostics now get their punctuation and field positions from ja_render, with each field validated through K in pieces of at most 65,536 bytes. The entry program splits a four-byte character at the nominal cut and puts both placeholder bytes in the original text. It compares length and digest of Display and CallFailure against the stock implementation. This relieves the output length limit on composed messages. Contiguous slices for decoding and the owner arena still have u32 limits. Infallible methods cannot convey a binding error. Host exhaustion was not exercised.
+
+**Coverage.** The execution mode method still lacks const qualification. Both public tables are projected from K. The pinned Rust compiler rejects a direct const call to linked K with E0015 and const_eval_select with E0658. N1 concerned only the packer parser.
+
+**Time and G5.** The audit stopped all three checks after 43 minutes. The runner now reads Lean totals from each target build, stages the writable Rust packages, shares Cargo dependencies between stages and caches only stock Rust outputs. A single mutation build per group keeps an independent changed call path and named witness for each edit. The driver checks every unmodified test and the exact set of failed witnesses. Full-asset changes run with distinct exports in fresh Wasm instances. All vendored base files matched 007 before testing. The full check verifies the bytes against the newest snapshot. See research.md for the rerun and timing limits.
+
 ## Round 3
 
 **G2. Adapter controls.** Six independent examples vary the rule, numeric argument and retirement fault. Every trace now exercises both a successful list and a refused one. Each bypass must reduce the associated K call count and change the public trace. Each altered answer must change the trace after the binding ran. This includes the message for a refused list. An input-specific substitution outside the tested paths could still escape these controls.

@@ -19,7 +19,11 @@ pub fn and_haptic(kind:u32) -> i32:
 	return 3
 
 @export_abi
-pub fn and_observe(t,now:f64) -> f64:
+pub fn and_observe(t,now:f64,zeros:u32) -> f64:
+	if now!=now: return t
+	if t==0.0 and now==0.0 and f64_to_bits(t)!=f64_to_bits(now):
+		let side=as_u32(f64_to_bits(t)>>63)
+		return f64_from_bits(as_u64((zeros>>side)&1)<<63)
 	if t>now: return t
 	return now
 

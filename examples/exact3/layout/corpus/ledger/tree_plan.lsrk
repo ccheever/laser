@@ -1,0 +1,67 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new, lc_node_text, lc_node_append, lc_node_link, lc_node_find
+from "visitors.lsrk" import lc_node_clear
+
+// Reconstruct adjacency once per reduction round. Stable IDs are distinct
+// from the preorder position in the reduced tree.
+fn lc_reduce_tree(nodes, p: Slice[i32], ids: Slice[u32], text: Slice[u8], edit rows: Arena[LcNode], edit edges: Arena[u32]) -> bool:
+	facets fuel
+	if nodes.len%8!=0 or nodes.len/8!=ids.len or ids.len==0 or nodes[0]!=0: return false
+	for i in 0..<ids.len:
+		let r=nodes.tail(8*i)
+		if i!=0 and (r[0]<=0 or as_u32(r[0])>as_u32(nodes[8*(i-1)])+1): return false
+		var node=lc_node_new(id: ids[i], element: as_u32(r[1]))
+		node.property_first=as_u32(r[4])
+		node.property_count=as_u32(r[5])
+		if node.property_first>p.len or node.property_count>(p.len-node.property_first)/6: return false
+		if as_u32(r[6])>text.len: return false
+		if not lc_node_text(edit node:, first: as_u32(r[6]), n: as_u32(r[7]), available: text.len): return false
+		var j=i+1
+		var children: u32=0
+		while j<ids.len and nodes[8*j]>r[0]:
+			children+=1
+			j=lc_reduce_end(nodes:, first: j)
+		if lc_node_append(edit rows:, edit edges:, value: node, children:)!=i: return false
+	for i in 0..<rows.len:
+		let item=rows.at(i)
+		var j=i+1
+		for k in 0..<item.child_count:
+			if not lc_node_link(edit rows:, edit edges:, parent: i, slot: k, child: j): return false
+			j=lc_reduce_end(nodes:, first: j)
+	return true
+
+fn lc_reduce_choices(row: LcNode, edit rows: Arena[LcNode], edit edges: Arena[u32], p, x: Slice[i32], edit info: Slice[u32]) -> bool:
+	facets fuel
+	if row.child_count>info.len/2 or row.property_count>info.len-row.child_count*2: return false
+	for i in 0..<row.child_count:
+		let child=rows.at(edges.at(row.child_first+i))
+		info[i*2]=child.reduction_id
+		info[i*2+1]=child.child_count
+	var opts: FixedArray[i32, 24]=fixed_new()
+	var track: FixedArray[i32, 5]=fixed_new()
+	for i in 0..<row.property_count:
+		let n=lc_property_simpler(p: p.tail(row.property_first+6*i).take(6), x:, edit dst: opts.as_mut_slice(), edit track: track.as_mut_slice())
+		if n<0: return false
+		info[row.child_count*2+i]=as_u32(n)
+	return true
+
+@export_abi
+pub fn lc_reduce_plan(nodes, p, x: Slice[i32], ids: Slice[u32], text: Slice[u8], target: u32, edit info: Slice[u32], edit tmp: Slice[u32], edit changes: Slice[u32]) -> i64:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return -2
+	var rows: Arena[LcNode]=arena_new(0)
+	var edges: Arena[u32]=arena_new(0)
+	if not lc_reduce_tree(nodes:, p:, ids:, text:, edit rows:, edit edges:): return -2
+	if lc_node_find(edit rows:, id: target)==rows.len: return 0
+	var used: u32=0
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if not lc_reduce_choices(row: r, edit rows:, edit edges:, p:, x:, edit info:): return -1
+		let n=lc_reduce_edits(children: info.take(2*r.child_count), simpler: info.tail(2*r.child_count).take(r.property_count), target:, text: text.tail(r.text_first).take(r.text_count), edit edits: tmp)
+		if n<0: return n
+		for j in 0..<as_u32(n)/3:
+			if used>=changes.len/4: return -1
+			changes[used*4]=i
+			for k in 0..<3: changes[used*4+k+1]=tmp[3*j+k]
+			used+=1
+	return as_i64(used)

@@ -1,0 +1,47 @@
+from "sources.lsrk" import CliGraphLoad, cli_load_in, cli_graph_base_in, cli_read_all_in, cli_load_partial_with_sources, cli_graph_resume, cli_graph_check_source_types, cli_graph_move
+
+fn cli_graph_trace(initial: CliGraphLoad, stages: Slice[u8], at: u32, syntax, designs: bool) -> bool:
+	var state=initial
+	for i in 0..<stages.len:
+		var failure: u32=0
+		let stage=as_u32(stages[i])
+		if stage==at: failure=81
+		if not cli_graph_resume(edit load: state,sequence: i,stage:,error: failure,syntax:,designs:): return false
+	if at!=0 and state.error!=81: return false
+	if at==0 and state.error!=0: return false
+	if syntax and state.refused!=1: return false
+	if not syntax and state.refused!=0: return false
+	return state.stage==0 and state.sequence==stages.len
+
+pub fn test_cli_graph_stages() -> bool:
+	if not cli_graph_trace(initial: cli_load_in(),stages: b"\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e",at: 0,syntax: false,designs: true): return false
+	if not cli_graph_trace(initial: cli_load_partial_with_sources(),stages: b"\x01\x02\x03\x04\x05\x06\x08\x09\x0d",at: 9,syntax: true,designs: false): return false
+	if not cli_graph_trace(initial: cli_load_in(),stages: b"\x01\x0d\x0e",at: 1,syntax: false,designs: false): return false
+	if not cli_graph_trace(initial: cli_read_all_in(),stages: b"\x01",at: 1,syntax: false,designs: false): return false
+	if not cli_graph_trace(initial: cli_graph_base_in(),stages: b"\x01\x02\x03\x0f\x10\x11",at: 0,syntax: false,designs: false): return false
+	if not cli_graph_trace(initial: cli_graph_base_in(),stages: b"\x01\x02\x03\x0f\x10",at: 16,syntax: false,designs: false): return false
+	if not cli_graph_trace(initial: cli_graph_base_in(),stages: b"\x01\x02\x03\x0f",at: 0,syntax: true,designs: false): return false
+	if not cli_graph_trace(initial: cli_graph_base_in(),stages: b"\x01\x02\x0f",at: 2,syntax: false,designs: false): return false
+	var op=cli_load_in()
+	if cli_graph_resume(edit load: op,sequence: 1,stage: 1,error: 0,syntax: false,designs: false): return false
+	if cli_graph_resume(edit load: op,sequence: 0,stage: 2,error: 0,syntax: false,designs: false): return false
+	op.stage=0
+	if cli_graph_resume(edit load: op,sequence: 0,stage: 0,error: 0,syntax: false,designs: false): return false
+	op.stage=1
+	op.sequence=4294967295
+	return not cli_graph_resume(edit load: op,sequence: 4294967295,stage: 1,error: 0,syntax: false,designs: false)
+
+pub fn test_cli_graph_prefix() -> bool:
+	var paths: FixedArray[u32,3]=fixed_new()
+	paths[0]=4294967295
+	paths[1]=11
+	paths[2]=12
+	if cli_graph_move(original: 2,absolute: true,fixed: false,candidates: paths.as_slice())!=11: return false
+	if cli_graph_move(original: 2,absolute: true,fixed: true,candidates: paths.as_slice())!=2: return false
+	if cli_graph_move(original: 2,absolute: false,fixed: false,candidates: paths.as_slice())!=2: return false
+	if cli_graph_move(original: 2,absolute: true,fixed: false,candidates: paths.as_slice().take(1))!=4294967295: return false
+	var report: u32=0
+	if cli_graph_check_source_types(components: 0,errors: 8,limit: 2,edit report:)!=0 or report!=8: return false
+	if cli_graph_check_source_types(components: 1,errors: 8,limit: 2,edit report:)!=1 or report!=2: return false
+	if cli_graph_check_source_types(components: 1,errors: 1,limit: 2,edit report:)!=1: return false
+	return report==1

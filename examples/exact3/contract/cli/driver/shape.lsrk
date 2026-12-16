@@ -1,0 +1,73 @@
+// Fields are separated by pipes except for the NUL-terminated page table.
+fn cli_driver_fact_field(fields, field: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<fields.len:
+		if fields[i]==124 or fields[i]==0:
+			if pa_eq(a: fields.take(i).tail(start), b: field): return true
+			start=i+1
+	return start<fields.len and pa_eq(a: fields.tail(start), b: field)
+
+fn cli_driver_fields(fields: Slice[u8], edit dst: Slice[u8], pos: u64) -> i64:
+	var p=pos
+	var start: u32=0
+	for i in 0..<fields.len:
+		if fields[i]==124 or fields[i]==0:
+			p=cli_bake_add(edit d: dst, p:, text: fields.take(i).tail(start))
+			start=i+1
+			if start<fields.len: p=cli_bake_add(edit d: dst, p:, text: b", ")
+	p=cli_bake_add(edit d: dst, p:, text: fields.tail(start))
+	return cli_bake_finish(p:, size: dst.len)
+
+fn cli_driver_fact(s, source, fields, id: Slice[u8], edit d: Slice[u8]) -> i64:
+	let count=pa_count(s:, t: 4)
+	for i in 0..<count:
+		let r=pa_row(s:, t: 4, i:)
+		if not cli_bake_is(s:, id: s.read_u32_le(r), key: source): continue
+		let name=s.read_u32_le(s.read_u32_le(88)+i*4)
+		let ty=pa_row(s:, t: 2, i: s.read_u32_le(r+4))
+		if s.read_u32_le(ty)!=6:
+			var p=cli_bake_add(edit d:, p: 0, text: id)
+			p=cli_bake_add(edit d:, p:, text: b"\x00`resource ")
+			p=cli_bake_name(s:, id: name, edit d:, p:)
+			p=cli_bake_add(edit d:, p:, text: b" = ")
+			p=cli_bake_add(edit d:, p:, text: source)
+			p=cli_bake_add(edit d:, p:, text: b"()` must be `as shape` a record of ")
+			return cli_driver_fields(fields:, edit dst: d, pos: p)
+		let n=s.read_u32_le(ty+12)
+		for j in 0..<n:
+			let f=pa_row(s:, t: 3, i: s.read_u32_le(ty+8)+j)
+			let key=s.read_u32_le(f)
+			let field=pa_str(s:, i: key)
+			if cli_driver_fact_field(fields:, field: s.tail(field.offset).take(field.len)): continue
+			var p=cli_bake_add(edit d:, p: 0, text: id)
+			p=cli_bake_add(edit d:, p:, text: b"\x00`")
+			p=cli_bake_name(s:, id: name, edit d:, p:)
+			p=cli_bake_add(edit d:, p:, text: b"` declares `")
+			p=cli_bake_name(s:, id: key, edit d:, p:)
+			p=cli_bake_add(edit d:, p:, text: b"`, which ")
+			p=cli_bake_add(edit d:, p:, text: source)
+			p=cli_bake_add(edit d:, p:, text: b" does not answer; it answers ")
+			return cli_driver_fields(fields:, edit dst: d, pos: p)
+	return 0
+
+// Check sources in driver order, independent of plan row order. A nested
+// shape must pass before moving to the next source family.
+@export_abi
+pub fn cli_driver_shapes(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_bake_valid(s): return -2
+	var n=cli_driver_fact(s:, source: PA_MIDI_SOURCE, fields: PA_MIDI_FIELDS, id: b"bake-midi-field", edit d:)
+	if n!=0: return n
+	n=cli_midi_shape(s:, edit d:)
+	if n!=0: return n
+	n=cli_driver_fact(s:, source: b"exactActivities", fields: b"activities|frequentPushesEnabled|linked", id: b"bake-activities-field", edit d:)
+	if n!=0: return n
+	n=cli_activities_shape(s:, edit d:)
+	if n!=0: return n
+	n=cli_driver_fact(s:, source: PA_DELIVERY_SOURCE, fields: PA_DELIVERY_FIELDS, id: b"bake-delivery-field", edit d:)
+	if n!=0: return n
+	n=cli_driver_fact(s:, source: PA_VIEWPORT_SOURCE, fields: PA_VIEWPORT_FIELDS, id: b"bake-viewport-field", edit d:)
+	if n!=0: return n
+	n=cli_driver_fact(s:, source: PLAN_PAGE_SOURCE, fields: PLAN_PAGE_FIELDS, id: b"bake-page-field", edit d:)
+	if n!=0: return n
+	return cli_driver_fact(s:, source: PA_TRANSPORT_SOURCE, fields: PA_TRANSPORT_FIELDS, id: b"bake-transport-field", edit d:)

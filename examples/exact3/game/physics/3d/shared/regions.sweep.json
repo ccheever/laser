@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/regions.lsrk",
+  "sha256": "eafdcc87b973833bc7d7220343326fd5ca20b55f31513b00f77f1686aaa61b5d",
+  "command": [
+    "kmutate",
+    "shared/regions.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit regions",
+    "--max",
+    "150"
+  ],
+  "tried": 61,
+  "refused": 61,
+  "timed_out": 0,
+  "survivors": []
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+frame.lsrk	7	1	meta.len!=4 or split>data.len	true	refused	8	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	7	1	>	>=	refused	6	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	7	1	meta.len!=4 or split>data.len	false	refused	8	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	7	1	or	and	refused	6	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	7	1	!=	==	refused	5	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	7	3	4	5	refused	4	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	7	3	4	3	refused	4	if meta.len!=4 or split>data.len: return 4
+frame.lsrk	8	3	4	3	refused	6	var fields: FixedArray[u64,4]=fixed_new()
+frame.lsrk	8	3	4	5	SURVIVED	5	var fields: FixedArray[u64,4]=fixed_new()
+frame.lsrk	11	1	kind==1	true	refused	5	if kind==1:
+frame.lsrk	11	1	==	!=	refused	3	if kind==1:
+frame.lsrk	11	1	kind==1	false	refused	10	if kind==1:
+frame.lsrk	11	3	1	0	refused	6	if kind==1:
+frame.lsrk	12	3	1	0	refused	5	fields[1]=key
+frame.lsrk	15	1	kind==3	false	refused	4	if kind==3: fields[1]=1
+frame.lsrk	15	1	==	!=	refused	5	if kind==3: fields[1]=1
+frame.lsrk	15	1	kind==3	true	refused	10	if kind==3: fields[1]=1
+frame.lsrk	15	3	3	2	refused	4	if kind==3: fields[1]=1
+frame.lsrk	16	3	2	1	refused	4	fields[2]=as_u64(split)
+frame.lsrk	17	2	|	&	refused	5	fields[3]=(as_u64(split)<<32)|as_u64(data.len-split)
+frame.lsrk	17	2	-	+	refused	4	fields[3]=(as_u64(split)<<32)|as_u64(data.len-split)
+frame.lsrk	17	2	<<	>>	refused	4	fields[3]=(as_u64(split)<<32)|as_u64(data.len-split)
+frame.lsrk	17	3	3	4	refused	4	fields[3]=(as_u64(split)<<32)|as_u64(data.len-split)
+frame.lsrk	19	1	e.code!=0	false	refused	8	if e.code!=0:
+frame.lsrk	19	1	e.code!=0	true	refused	7	if e.code!=0:
+frame.lsrk	19	1	!=	==	refused	4	if e.code!=0:
+frame.lsrk	19	3	0	1	refused	5	if e.code!=0:
+frame.lsrk	21	3	1	2	refused	5	meta[1]=e.value
+frame.lsrk	21	3	1	0	refused	5	meta[1]=e.value
+frame.lsrk	23	3	1	0	refused	4	return 1
+frame.lsrk	25	1	true	false	refused	4	let d=wire_decode(message: true, src: frame, b: wire_limits(0), edit fields: meta, edit data: outbuf)
+frame.lsrk	25	3	0	1	refused	6	let d=wire_decode(message: true, src: frame, b: wire_limits(0), edit fields: meta, edit data: outbuf)
+frame.lsrk	26	1	d.code!=0	true	refused	5	if d.code!=0:
+frame.lsrk	26	1	d.code!=0	false	refused	5	if d.code!=0:
+frame.lsrk	26	1	!=	==	refused	5	if d.code!=0:
+frame.lsrk	31	1	d.value!=as_u64(id)	false	SURVIVED	4	if d.value!=as_u64(id): return 3
+frame.lsrk	31	1	d.value!=as_u64(id)	true	refused	4	if d.value!=as_u64(id): return 3
+frame.lsrk	31	1	!=	==	refused	8	if d.value!=as_u64(id): return 3
+frame.lsrk	31	3	3	4	SURVIVED	5	if d.value!=as_u64(id): return 3
+frame.lsrk	31	3	3	2	SURVIVED	4	if d.value!=as_u64(id): return 3

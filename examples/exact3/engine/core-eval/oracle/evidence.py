@@ -38,7 +38,9 @@ faults = [line for line in read('fault.log').splitlines() if line.startswith('re
 assert len(faults)==int(read('expected-faults')) and 'miss ' not in read('fault.log')
 integrated = passed('adapter.log')
 live = int(read('compare.log').split()[0])
-assert live == sum(vectors.values())
+shared_rows, shared_tests = map(int, re.match(r'shared (\d+) rows in (\d+) tests', read('shared-cases.log')).groups())
+assert parity('shared-replay.log') == shared_tests > 0 and 'shared' not in vectors
+assert live == sum(vectors.values()) + shared_rows
 reference = [n for n in passed('rust-tests.log') if n]
 assert reference and integrated[2:] == reference + [n for n in integrated[2+len(reference):] if n == 0]
 assert all(integrated[:2])
@@ -48,7 +50,10 @@ for test in re.findall(r'^fn (audit_\w+)\(\) \{', Path('oracle/adapter/abi.rs').
     for log in ('rust-tests.log', 'adapter.log'):
         assert f'test {test} ... ok' in read(log), (test, log)
 assert parity('core.log') == len(read('wasm-tests.log').splitlines())
-assert parity('shared-eval.log') == 5 and parity('shared-redirect.log') == 2
+def declared(path):
+    return len(re.findall(r'^(?:pub )?fn test_\w+\(\) -> bool:', Path(path).read_text(), re.M))
+for log, path in (('shared-eval.log', 'shared/eval_example_test.lsrk'), ('shared-redirect.log', 'shared/redirect_example_test.lsrk')):
+    assert parity(log) == declared(path) > 0, (log, path)
 assert parity('redirect-parity.log') == len(read('redirect-tests.log').splitlines())
 report = dict(
     compiler_pin=pin, rustc=read("rust-version").strip(), rust_pin='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
@@ -63,13 +68,13 @@ report = dict(
             wasm=read('wasm.log').splitlines()[0],
             wasm_tests=len(read('wasm-tests.log').splitlines())),
         '2': dict(commands=[
-            'laser test redirect.lsrk --target=native64', 'python3 oracle/share.py --check', 'laser test shared/eval_example_test.lsrk --target=native64', 'laser test shared/redirect_example_test.lsrk --target=native64', 'rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges', 'source oracle/collect.sh', 'python3 oracle/corpus.py', 'cargo test --offline --locked --tests',
+            'laser test redirect.lsrk --target=native64', 'python3 oracle/share.py --check', 'laser test shared/eval_example_test.lsrk --target=native64', 'laser test shared/redirect_example_test.lsrk --target=native64', 'rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges', 'source oracle/collect.sh', 'python3 oracle/corpus.py', 'python3 oracle/shared_cases.py', 'laser test shared-cases/cases_test.lsrk --target=native64', 'cargo test --offline --locked --tests',
             'source oracle/run.sh', 'laser test ce.lsrk --target=native64',
-            'python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps link "fmt-*"',
+            'python3 oracle/replay.py text number quadratic rem lists record bounds wire calls routes traps marks debug link "fmt-*"',
             'laser test replay.lsrk --target=native64', 'python3 -u oracle/mutate.py', 'python3 oracle/guards.py'],
             rust_tests=sum(passed('rust-tests.log')), direct=read('direct.log').splitlines(),
             vectors=vectors, total_vectors=sum(vectors.values()),
-            three_arm_redirect=parity('redirect-parity.log'), three_arm_shared=dict(eval=parity('shared-eval.log'), redirect=parity('shared-redirect.log')), three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
+            three_arm_redirect=parity('redirect-parity.log'), three_arm_shared=dict(eval=parity('shared-eval.log'), redirect=parity('shared-redirect.log'), replay_tests=parity('shared-replay.log'), replay_rows=shared_rows), three_arm_core=parity('core.log'), three_arm_tests=parity('replay.log'),
             mutations=len(faults), refused=faults, audit_guards=guards, generated=sweeps),
         '3': dict(negative_control=skip, commands=['source oracle/adapter/control.sh', 'source oracle/adapter/run.sh',
                             'cargo test --workspace --offline --locked -- --test-threads=1'],

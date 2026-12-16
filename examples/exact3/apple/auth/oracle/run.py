@@ -62,6 +62,16 @@ def build():
     os.environ['AA_BINDING']=str(binding)
     os.environ['AA_LIB']=str(work)
 
+def test_file(path,negative=False):
+    result=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000',negative=negative))
+    assert result['test_report_version']==2 and result['entry_errors']==0, result
+    entry,=result['entries']
+    assert entry['path']==str(path) and entry['status']=='complete', entry
+    expected='failed' if negative else 'passed'
+    assert entry['tests'] and all(t['status']==expected for t in entry['tests']), entry
+    assert len(entry['tests'])==result[expected], result
+    return result
+
 def replay():
     global commands
     info=report['rung2']
@@ -79,7 +89,7 @@ def replay():
     data=source()+'\n'+cases()
     tests.write_text(data)
     info["replay_sha256"]=hashlib.sha256(tests.read_bytes()).hexdigest()
-    result=json.loads(run(laser,'test',tests,'--json'))
+    result=test_file(tests)
     assert result['ok'] and result['passed']==data.count('pub fn test_aa_')>0,result
     assert set(result['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     info.update(arms=result['arms'],tests=result['passed'])
@@ -91,7 +101,7 @@ def replay():
     mutants,keys=faults.program()
     path=work/'mutants.lsrk'
     path.write_text(mutants)
-    result=json.loads(run(laser,'test',path,'--json',negative=True))
+    result=test_file(path,negative=True)
     assert not result['ok'] and result['passed']==0 and result['failed']==len(keys),result
     info['rejected']=keys
     print('Rejected',len(keys),'named faults',flush=True)

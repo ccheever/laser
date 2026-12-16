@@ -1,0 +1,16 @@
+false	syntax-unknown-style	true	1		2	"use { Card as Banner } from \"./styles.contract\"\n\ncomponent App:\n  view:\n    h1 (true ? \"Ready\" : \"Hidden\") style=[Banner]\n"
+false	syntax-unknown-style	true	1	contract-use-unknown	0	null
+false	syntax-unknown-style	true	1	contract-use-missing	0	null
+false	syntax-unknown-style	true	1	contract-use-unreadable	0	null
+false	syntax-unknown-style	true	0	syntax-unknown-style	0	null
+false		true	0		1	"component App:\n  view:\n    text \"hi\"\n"
+false	syntax-unknown-section	false	0	syntax-unknown-section	0	null
+false		true	0		1	""
+true	syntax-unknown-style	true	1		0	"use { Card as Banner } from \"./styles.contract\"\n\ncomponent App:\n  view:\n    h1 (true ? \"Ready\" : \"Hidden\") style=[Banner]\n"
+true	syntax-unknown-style	true	1	contract-use-unknown	0	null
+true	syntax-unknown-style	true	1	contract-use-missing	0	null
+true	syntax-unknown-style	true	1	contract-use-unreadable	0	null
+true	syntax-unknown-style	true	0	syntax-unknown-style	0	null
+true		true	0		0	"component App:\n  view:\n    text \"hi\"\n"
+true	syntax-unknown-section	false	0	syntax-unknown-section	0	null
+true		true	0		0	""

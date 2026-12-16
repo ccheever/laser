@@ -1,0 +1,135 @@
+const PLAN_STATIC_PAGES: Slice[u8]=b"@static"
+const PLAN_SERVING_ORIGIN: Slice[u8]=b"serving"
+const PLAN_MISSING_SERVING_ORIGIN: Slice[u8]=b"This source needs a serving HTTP(S) origin. Serve the publication over HTTP(S) or declare an absolute source URL for this host."
+const PLAN_ICON_DEBUG: Slice[u8]=b"IconPathId(..)"
+const PLAN_ACTIVITY_PLACEMENTS: Slice[u8]=b"lockScreen compactLeading compactTrailing minimal expanded.leading expanded.trailing expanded.center expanded.bottom"
+const PLAN_HAPTIC_KINDS: Slice[u8]=b"selection impact impact-light impact-medium impact-heavy impact-soft impact-rigid success warning error"
+const PLAN_RUNNER_OWNED_SOURCES: Slice[u8]=b"exactDelivery exactViewport exactPage exactSurface exactCanvasPerformance exactTime exactTransport exactMIDI exactActivities startActivity updateActivity endActivity"
+
+fn plan_raw_for_icon(path: PlanIconPathId) -> PlanStrId:
+	return PlanStrId(index: path.index)
+
+fn plan_semantics_words(s, words: Slice[u8], fold: bool) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var k: u32=0
+	var same=true
+	for pos in 0..<words.len:
+		if words[pos]==32:
+			if same and k==s.len: return i
+			i+=1
+			k=0
+			same=true
+			continue
+		if k>=s.len:
+			same=false
+			continue
+		var b=s[k]
+		if fold and b>=65 and b<=90: b+=32
+		if b!=words[pos]: same=false
+		k+=1
+	if same and k==s.len: return i
+	return PLAN_NONE
+
+@export_abi
+pub fn plan_is_account_source(name: Slice[u8]) -> bool:
+	return plan_semantics_words(s: name, words: b"exactAccount exactSignIn exactSignOut", fold: false)!=PLAN_NONE
+
+@export_abi
+pub fn plan_runner_owned_source(name: Slice[u8]) -> bool:
+	return plan_semantics_words(s: name, words: PLAN_RUNNER_OWNED_SOURCES, fold: false)!=PLAN_NONE
+
+@export_abi
+pub fn plan_host_owned_source(name: Slice[u8]) -> bool:
+	return plan_runner_owned_source(name) or plan_is_account_source(name)
+
+@export_abi
+pub fn plan_account_field(name: Slice[u8]) -> u32:
+	if plan_semantics_words(s: name, words: b"state subject error", fold: false)!=PLAN_NONE: return 2
+	return PLAN_NONE
+
+fn plan_unscoped(name: Slice[u8]) -> PlanResourceSource:
+	if plan_runner_owned_source(name): return PlanResourceSource(kind: 1, host_owned: true)
+	return PlanResourceSource(kind: 0, host_owned: false)
+
+fn plan_host_owned(source: PlanResourceSource) -> bool:
+	return source.kind==1 or source.kind==2 or (source.kind==4 and source.host_owned)
+
+fn plan_account_scoped(source: PlanResourceSource) -> bool:
+	return source.kind>=2 and source.kind<=4
+
+@export_abi
+pub fn plan_hatch_platform_bit(platform: Slice[u8]) -> u32:
+	let i=plan_semantics_words(s: platform, words: b"ios tvos macos web linux windows android", fold: false)
+	if i==PLAN_NONE: return 0
+	return 1<<i
+
+fn plan_semantics_space(b: u8) -> bool:
+	return b==32 or b==9 or b==10 or b==12 or b==13
+
+fn plan_semantics_letter(b: u8) -> bool:
+	return b==95 or b>=128 or (b>=65 and b<=90) or (b>=97 and b<=122)
+
+fn plan_semantics_escape(s: Slice[u8], i: u32) -> bool:
+	if i>=s.len or s[i]!=92: return false
+	if i+1==s.len: return true
+	let b=s[i+1]
+	return b!=10 and b!=13 and b!=12
+
+fn plan_semantics_after_escape(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start+1
+	if i==s.len: return i
+	let first=i
+	for j in 0..<6:
+		if i>=s.len: break
+		let b=s[i]
+		if not ((b>=48 and b<=57) or (b>=65 and b<=70) or (b>=97 and b<=102)): break
+		i+=1
+	if i==first: return as_u32(base_scalar(s:, at: i)>>32)
+	if i<s.len and plan_semantics_space(s[i]): i+=1
+	return i
+
+// Preserve the raw spelling for keyword comparisons, even after escapes.
+fn plan_semantics_css(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return false
+	var i: u32=0
+	var first: u32=0
+	var end: u32=0
+	var count: u32=0
+	while i<s.len:
+		if plan_semantics_space(s[i]):
+			i+=1
+			continue
+		let start=i
+		if s[i]==45:
+			i+=1
+			if i==s.len: return false
+			if s[i]!=45 and not plan_semantics_letter(s[i]) and not plan_semantics_escape(s:, i:): return false
+		else if not plan_semantics_letter(s[i]) and not plan_semantics_escape(s:, i:): return false
+		while i<s.len:
+			let b=s[i]
+			if plan_semantics_escape(s:, i:):
+				i=plan_semantics_after_escape(s:, start: i)
+			else if plan_semantics_letter(b) or (b>=48 and b<=57) or b==45: i+=1
+			else if plan_semantics_space(b): break
+			else: return false
+		if count==0:
+			first=start
+			end=i
+		count+=1
+	if count==0: return false
+	let word=s.tail(first).take(end-first)
+	if count==1: return plan_semantics_words(s: word, words: b"inherit initial unset revert revert-layer default", fold: true)==PLAN_NONE
+	return plan_semantics_words(s: word, words: b"serif sans-serif cursive fantasy monospace system-ui math", fold: true)==PLAN_NONE
+
+@export_abi
+pub fn plan_is_css_family_name(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var end=s.len
+	while end>0:
+		let pos=end-1
+		if not plan_semantics_space(s[pos]): break
+		end=pos
+	return plan_semantics_css(s.take(end))

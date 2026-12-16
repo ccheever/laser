@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/symbols.rs,1323,src,untouched,0,,symbols
-contract/cli/src/symbols/elements.rs,79,src,untouched,0,,symbols
+contract/cli/src/symbols/elements.rs,79,src,complete,1,elements.lsrk writer.lsrk,Raw authored attributes to ordered JSON. Mutation gate pending.
 contract/cli/src/symbols/hints.rs,377,src,untouched,0,,symbols
 contract/cli/src/symbols/partial.rs,224,src,untouched,0,,symbols
 contract/cli/src/symbols/types.rs,244,src,untouched,0,,symbols

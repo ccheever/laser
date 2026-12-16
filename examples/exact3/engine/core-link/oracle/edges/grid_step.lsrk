@@ -1,0 +1,20 @@
+@export_abi
+pub fn test_cl_grid_step_loans() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,1]=fixed_new()
+	var st: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var words: FixedArray[u32,20480]=fixed_new()
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"1fr",edit state: st.as_mut_slice().take_mut(3),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=4294967295: return false
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"1fr",edit state: st.as_mut_slice(),edit order: order.as_mut_slice().take_mut(0),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=4294967295: return false
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"1fr",edit state: st.as_mut_slice(),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice().take_mut(1),edit words: words.as_mut_slice())!=4294967295: return false
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"1fr",edit state: st.as_mut_slice(),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=1: return false
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"1fr",edit state: st.as_mut_slice(),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice().take_mut(4))!=6: return false
+	if st[3]!=20480 or ends[1]!=0 or st[0]!=0: return false
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"1fr",edit state: st.as_mut_slice(),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=2: return false
+	if ends[1]!=5 or words[2]!=1065353216: return false
+	st[2]=1
+	if cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"none",edit state: st.as_mut_slice(),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=CE_BAD: return false
+	st[0]=0
+	return cl_grid_step(ids: ids.as_slice(),terminal: false,parsed: true,css: b"bad",edit state: st.as_mut_slice(),edit order: order.as_mut_slice(),edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())==4

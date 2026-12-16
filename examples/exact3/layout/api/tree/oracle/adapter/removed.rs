@@ -7,9 +7,11 @@
         row[22..27].copy_from_slice(&[n.ordinal.at.into(),n.ordinal.length.into(),n.ordinal.offset.into(),
             n.keyword_children.items.into(),n.keyword_children.unread.into()]);
         tree_proof(&mut row[30..41],n.deps,n.hints);
-        assert!(tree_k::la_tree_remove_save(&mut self.directory,&mut ticket.0,k.index,k.generation,
+        let mut image=slot_image(&self.directory,k.index);
+        assert!(tree_k::la_tree_remove_save(&mut image,&mut ticket.0,k.index,k.generation,
             parent.map_or(0,|p|p.index+1),index.map_or(u32::MAX,tree_count),
             parent_epoch.map_or(0,|p|p.0),count,member).unwrap());
+        return_slot(&mut self.directory,k.index,&image);
         let slot=&mut self.slots[k.index as usize];
         let TreeNode{children,style,text_style,text,refusing_children,anonymous,..}=*slot.1.take().unwrap();
         let views=RemovedViews{children,style,text_style,text,refusing_children,anonymous};
@@ -28,7 +30,9 @@
         let mut view=[(u64::from(c.generation)<<32)|u64::from(c.index),
             n.parent.map_or(0,|p|u64::from(p.index)+1),n.epoch.0,
             n.ordinal.at.into(),n.ordinal.length.into(),n.ordinal.offset.into()];
-        assert!(tree_k::la_tree_remove_child(&mut self.directory,&mut ticket.0,&mut view,restore).unwrap());
+        let mut image=slot_image(&self.directory,c.index);
+        assert!(tree_k::la_tree_remove_child(&mut image,&mut ticket.0,&mut view,restore).unwrap());
+        return_slot(&mut self.directory,c.index,&image);
         let n=self.node_mut(c);
         n.parent=(view[1]!=0).then_some(parent);
         n.epoch=Epoch(view[2]);
@@ -60,8 +64,10 @@
         let epoch=Epoch(removed.ticket.0[5]);
         if let Some(p)=removed.parent {self.node_mut(p).children.reserve(1);}
         let tree=self.directory[4];
-        assert!(tree_k::la_tree_remove_finish(&mut self.directory,&mut removed.ticket.0,
+        let mut image=slot_image(&self.directory,k.index);
+        assert!(tree_k::la_tree_remove_finish(&mut image,&mut removed.ticket.0,
             &mut self.heap.borrow_mut().words,tree,true).unwrap());
+        return_slot(&mut self.directory,k.index,&image);
         let row=&self.directory[24+56*k.index as usize..];
         let member=row[12]!=0;
         let RemovedViews{children,style,text_style,text,refusing_children,anonymous}=removed.views;

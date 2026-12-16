@@ -39,7 +39,7 @@ def stage():
         f = Path(filename)
         if filename.startswith("vendor/"):
             if mode not in ("replay","sweep"):
-                origin = Path("../../base/snapshot/007" if f.parent.name=="base" else "../../model")
+                origin = (max(Path("../../base/snapshot").glob("[0-9][0-9][0-9]")) if f.parent.name=="base" else Path("../../model"))
                 assert (origin/f.name).read_bytes()==f.read_bytes(),filename
                 print(filename,"matches",origin/f.name,flush=True)
             shutil.copyfile(f,build/f.name)
@@ -83,7 +83,7 @@ def harvest():
     original = src.read_text()
     env["HISTORY_ROWS"] = str(work/"rows.jsonl")
     try:
-        source = "\n".join((Path("oracle")/file).read_text() for file in ("harvest.rs","observe.rs","queries.rs"))
+        source = "\n".join((Path("oracle")/file).read_text() for file in ("harvest.rs","observe.rs","queries.rs","messages.rs"))
         src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+source+"\n}\n")
         result = run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                      "state::record::harvest::history_oracle","--","--exact",cwd=ws,log="harvest.log")
@@ -146,6 +146,15 @@ def main():
         finally:
             shutil.rmtree(build)
         return
+    import gates
+    gates.generated_table(work,run,report.setdefault(phase,{}))
+    if mode=="focus":
+        src=build/"session.lsrk"
+        src.write_text(code)
+        run(laser,"build",src,"--lean","--release","--emit-abi",work/"abi","--static-lib",work/"abi/libsession.a")
+        workspace()
+        gates.focused(work,ws,run,report[phase],sys.argv[2])
+        return
     verify(code)
     phase = "rung2"
     if mode!="k-only":
@@ -156,6 +165,9 @@ def main():
             baseline(work,ws,run,report)
             return
         harvest()
+        if mode=="all":
+            import generated
+            generated.compare(work,ws,run,report[phase],1_000_000,"all")
     tests(code)
     (work/"portable.json").write_text(json.dumps(report,indent=2))
     if mode=="k-only": return
@@ -172,7 +184,13 @@ def main():
         integration.individual(work,ws,run,report["rung3"])
         integration.compare(report)
         integration.probes(work,ws,run,report["rung3"])
+        import substitute
+        substitute.exercise(work,ws,run,report["rung3"],ws/"session/src/record.rs")
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all":
+        import audit
+        audit.audit()
+        print("Stock parity passed",flush=True)
     if mode=="all" and not report["rung3"]["ok"]:
         raise SystemExit(1)
 

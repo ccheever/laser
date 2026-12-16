@@ -1,0 +1,192 @@
+from "types.lsrk" import KsEnv, KsRect
+from "environment.lsrk" import ks_environment_new, ks_environment_required, ks_environment_grid, ks_environment_single, ks_environment_index
+
+// The first 43 words hold regions, screen, title bar, two local inset
+// arrays, scale, seven font sizes and a button presence mask. Segment
+// rectangles follow. Optional offsets preserve every possible float word.
+const KS_ENV_HEAD: u32=43
+
+@export_abi
+fn ks_rect_new(x,y,w,h: u32) -> KsRect:
+	return KsRect(xBits: x,yBits: y,widthBits: w,heightBits: h)
+
+@export_abi
+fn ks_env_new(top,right,bottom,left: u32) -> KsEnv:
+	var e=ks_environment_new(top:,right:,bottom:,left:)
+	// A packed snapshot has its own empty tail after the header.
+	e.segments=KS_ENV_HEAD
+	return e
+
+fn ks_env_empty_grid(edit e: KsEnv,count: u32) -> bool:
+	if e.cols!=1 or e.rows!=1 or count!=0: return false
+	return ks_environment_single(edit env: e)
+
+fn ks_env_detach(edit e: KsEnv,count: u32) -> u32:
+	if ks_env_empty_grid(edit e:,count:): return 1
+	e.segments=KS_ENV_MISSING
+	return 2
+
+// Status 0 rejects a bad buffer, 1 publishes into a fresh arena,
+// 2 keeps inconsistent input detached for the Rust validity query.
+@export_abi
+fn ks_env_publish(edit e: KsEnv,source: Slice[KsRect],edit arena: Slice[KsRect]) -> u32:
+	if arena.len<source.len: return 0
+	let n=ks_environment_required(cols: e.cols,rows: e.rows,available: source.len)
+	if n==0:
+		for i in 0..<source.len:
+			arena[i]=source[i]
+		return ks_env_detach(edit e:,count: source.len)
+	let cols=e.cols
+	let rows=e.rows
+	if not ks_environment_grid(edit env: e,edit arena:,first: 0,cols:,rows:,source:): return 0
+	return 1
+
+@export_abi
+fn ks_env_grid_slot(e: KsEnv,arena: Slice[KsRect],x,y: u32) -> u32:
+	if e.segments==KS_ENV_MISSING: return ks_env_segment(cols: e.cols,rows: e.rows,count: arena.len,x:,y:)
+	return ks_environment_index(env: e,arena:,x:,y:)
+
+fn ks_env_with_segments(edit e: KsEnv,cols,rows: u32) -> unit:
+	e.cols=cols
+	e.rows=rows
+	e.segments=KS_ENV_HEAD
+
+fn ks_env_with_cell_borders(edit e: KsEnv,on: u32) -> unit:
+	e.cellBorders=on
+
+fn ks_env_with_cell_spaces(edit e: KsEnv,on: u32) -> unit:
+	e.cellSpaces=on
+
+fn ks_env_with_screen(edit e: KsEnv,on: bool) -> unit:
+	e.screen=KS_ENV_MISSING
+	if on: e.screen=20
+
+fn ks_env_with_regions(edit e: KsEnv,on: bool) -> unit:
+	e.regions=KS_ENV_MISSING
+	if on: e.regions=0
+
+fn ks_env_with_titlebar_area(edit e: KsEnv,on: bool) -> unit:
+	e.titlebarArea=KS_ENV_MISSING
+	if on: e.titlebarArea=22
+
+fn ks_env_with_insets(edit e: KsEnv,v: Slice[u32]) -> unit:
+	e.topBits=v[0]
+	e.rightBits=v[1]
+	e.bottomBits=v[2]
+	e.leftBits=v[3]
+
+fn ks_env_with_viewport(edit e: KsEnv,axes: u32,v: Slice[u32]) -> unit:
+	if axes!=3: return
+	if f32_from_bits(v[0])>=0.0 and f32_from_bits(v[1])>=0.0:
+		e.viewportWidthBits=v[0]
+		e.viewportHeightBits=v[1]
+
+// Operations 0..7 replace grid, borders, spaces, screen, regions,
+// title bar, insets and viewport. 8 copies without changes. Validate
+// the whole transaction before publishing either the header or data.
+@export_abi
+fn ks_env_replace(edit e: KsEnv,old: Slice[u32],op,a,b: u32,v: Slice[u32],edit dst: Slice[u32]) -> u64:
+	if old.len<KS_ENV_HEAD or (old.len-KS_ENV_HEAD)%4!=0 or op>8: return 0
+	var n=as_u64(old.len)
+	var first: u32=0
+	if op==0:
+		if a>255 or b>255 or v.len%4!=0: return 0
+		n=as_u64(KS_ENV_HEAD)+as_u64(v.len)
+		first=KS_ENV_HEAD
+	if (op==1 or op==2) and a>1: return 0
+	if op==3:
+		if v.len!=0 and v.len!=2: return 0
+		first=20
+	if op==4 and v.len!=0 and v.len!=20: return 0
+	if op==5:
+		if v.len!=0 and v.len!=4: return 0
+		first=22
+	if op==6 and v.len!=4: return 0
+	if op==7 and (a>3 or v.len!=2): return 0
+	if n>as_u64(dst.len): return n
+	var size=old.len
+	if op==0: size=KS_ENV_HEAD
+	for i in 0..<size:
+		dst[i]=old[i]
+	if op==0 or (op>=3 and op<=5):
+		for i in 0..<v.len:
+			dst[first+i]=v[i]
+	if op==0: ks_env_with_segments(edit e:,cols: a,rows: b)
+	if op==1: ks_env_with_cell_borders(edit e:,on: a)
+	if op==2: ks_env_with_cell_spaces(edit e:,on: a)
+	if op==3: ks_env_with_screen(edit e:,on: v.len!=0)
+	if op==4: ks_env_with_regions(edit e:,on: v.len!=0)
+	if op==5: ks_env_with_titlebar_area(edit e:,on: v.len!=0)
+	if op==6: ks_env_with_insets(edit e:,v:)
+	if op==7: ks_env_with_viewport(edit e:,axes: a,v:)
+	return n
+
+fn ks_env_inset(e: KsEnv,edge: u32) -> u32:
+	if edge==0: return e.topBits
+	if edge==1: return e.rightBits
+	if edge==2: return e.bottomBits
+	return e.leftBits
+
+fn ks_env_quad(e: KsEnv,words: Slice[u32],at,edge: u32) -> u64:
+	if at==KS_ENV_MISSING: return as_u64(ks_env_inset(e:,edge:))
+	if at>words.len or words.len-at<=edge: return 0xffffffffffffffff
+	return as_u64(words[at+edge])
+
+fn ks_env_root_inset(e: KsEnv,words: Slice[u32],edge: u32) -> u64:
+	return ks_env_quad(e:,words:,at: e.rootLocal,edge:)
+
+fn ks_env_region_inset(e: KsEnv,words: Slice[u32],region,edge: u32) -> u64:
+	if region>=5: return 0xffffffffffffffff
+	if e.regions==KS_ENV_MISSING: return as_u64(ks_env_inset(e:,edge:))
+	return ks_env_quad(e:,words:,at: e.regions,edge: region*4+edge)
+
+// A missing local requests diagnostics while preserving the fallback.
+fn ks_env_local_inset(e: KsEnv,words: Slice[u32],edge: u32) -> u64:
+	if e.local==KS_ENV_MISSING: return 4294967296|ks_env_root_inset(e:,words:,edge:)
+	return ks_env_quad(e:,words:,at: e.local,edge:)
+
+@export_abi
+fn ks_env_read(e: KsEnv,words: Slice[u32],kind,edge: u32) -> u64:
+	if edge>=4: return 0xffffffffffffffff
+	if kind==0: return as_u64(ks_env_inset(e:,edge:))
+	if kind==1: return ks_env_root_inset(e:,words:,edge:)
+	if kind==2: return ks_env_local_inset(e:,words:,edge:)
+	return ks_env_region_inset(e:,words:,region: kind-3,edge:)
+
+@export_abi
+fn ks_env_titlebar(e: KsEnv,words: Slice[u32],v: u32) -> u64:
+	let i=e.titlebarArea
+	if i>words.len or words.len-i<4 or v>=4: return 4294967296
+	return as_u64(words[i+v])
+
+fn ks_env_finite_range(words: Slice[u32],first,n: u32) -> bool:
+	if first==KS_ENV_MISSING: return true
+	if first>words.len or n>words.len-first: return false
+	for i in 0..<n:
+		if (words[first+i]&0x7fffffff)>=0x7f800000: return false
+	return true
+
+fn ks_env_fonts(words: Slice[u32],first,n,mask: u32) -> bool:
+	if first==KS_ENV_MISSING: return true
+	if first>words.len or n>words.len-first: return false
+	for i in 0..<n:
+		if (mask&(1<<i))==0: continue
+		let bits=words[first+i]
+		if bits==0 or bits>=0x7f800000: return false
+	return true
+
+@export_abi
+fn ks_env_is_finite(e: KsEnv,words: Slice[u32]) -> bool:
+	if words.len<KS_ENV_HEAD or e.segments!=KS_ENV_HEAD: return false
+	if not ks_env_fonts(words:,first: e.buttonFonts,n: 4,mask: words[42]): return false
+	for i in 0..<4:
+		if (ks_env_inset(e:,edge: i)&0x7fffffff)>=0x7f800000: return false
+	if not ks_env_finite_range(words:,first: e.local,n: 4): return false
+	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
+	if not ks_env_finite_range(words:,first: e.regions,n: 20): return false
+	if not ks_env_finite_range(words:,first: e.segments,n: words.len-e.segments): return false
+	if not ks_env_finite_range(words:,first: e.titlebarArea,n: 4): return false
+	if e.screen!=KS_ENV_MISSING:
+		if not ks_env_finite_range(words:,first: e.screen,n: 2): return false
+		if f32_from_bits(words[e.screen])<0.0 or f32_from_bits(words[e.screen+1])<0.0: return false
+	return ks_env_fonts(words:,first: e.controlTextStyles,n: 3,mask: 7)

@@ -13,8 +13,8 @@ fn path(mut buf: Vec<u8>, n: i64) -> PathBuf {
     OsString::from_vec(buf).into()
 }
 
-fn done<T>(q: &mut k::SesRequest, result: &io::Result<T>, absolute: &Path) -> u32 {
-    let c = k::SesCompletion {
+fn completion<T>(q: &k::SesRequest, result: &io::Result<T>) -> k::SesCompletion {
+    k::SesCompletion {
         session: q.session,
         epoch: q.epoch,
         serial: q.serial,
@@ -27,7 +27,11 @@ fn done<T>(q: &mut k::SesRequest, result: &io::Result<T>, absolute: &Path) -> u3
         },
         count: if result.is_ok() { q.capacity } else { 0 },
         payload: 0,
-    };
+    }
+}
+
+fn done<T>(q: &mut k::SesRequest, result: &io::Result<T>, absolute: &Path) -> u32 {
+    let c = completion(q, result);
     // A zero prefix requests the entire OS path when its size exceeds
     // the ABI. Unix rejects that lookup before any parent can resolve.
     let loan = bytes(absolute);
@@ -109,17 +113,22 @@ fn page(input: &Path, at: u64) -> (&[u8], bool) {
 }
 
 pub(super) fn under_session_root(app: &Path, dir: &Path) -> bool {
-    let mut root = Ok(render(app, 3, |part, out| k::ses_root(part, out).unwrap()));
+    let mut root: io::Result<_> = Ok(render(app, 3, |part, out| k::ses_root(part, out).unwrap()));
+    let mut choice = k::SesRootCheck::default();
+    let mut done = k::SesCompletion::default();
     let mut scan = k::SesTransportRoot::default();
     loop {
         let p = root.as_deref().unwrap_or(Path::new(""));
         let (a, end_a) = page(p, scan.left.at);
         let (b, end_b) = page(dir, scan.right.at);
-        match k::ses_under_root(&mut scan, a, b, end_a, end_b, root.is_ok()).unwrap() {
-            0 => return false,
-            1 => return true,
+        match k::ses_transport_root_step(&mut scan, &mut choice, &done, a, b, end_a, end_b).unwrap()
+        {
+            0 | 1 => return choice.contained,
             2 => continue,
-            3 => root = canonical(p, 3),
+            3 if choice.request.op == 3 => {
+                root = p.canonicalize();
+                done = completion(&choice.request, &root);
+            }
             _ => unreachable!(),
         }
     }

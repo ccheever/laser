@@ -1,0 +1,62 @@
+from "types.lsrk" import ClRequest, ClCompletion
+from "asset_read.lsrk" import ClAssetPage, ClAssetRead, cl_asset_read_begin, cl_asset_read_reply, cl_asset_publish
+
+@export_abi
+pub fn cl_asset_read_guard(op, value: u32) -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  let s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 1, path: value, root: 0)
+  return s.status==3
+
+// A synthetic retained prefix lets the next read end exactly at u64 max.
+// The full prefix would not fit in either target's address space.
+fn cl_asset_end_check() -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 1, path: 3, root: 4294967295)
+  let opened=ClCompletion(generation: 1, serial: 1, error: 0, handle: 1, count: 0, data: 4294967295)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: opened, first: 0, second: 0, real: b"", base: b"", cancel: false)!=3: return false
+  let end: u64=0xffffffffffffffff
+  var q=s.request
+  q.offset=end-1
+  s.request=q
+  job[6]=end-1
+  let read=ClCompletion(generation: 1, serial: 2, error: 0, handle: 1, count: 1, data: 3)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: read, first: 0, second: 0, real: b"", base: b"", cancel: false)!=3: return false
+  if job[6]!=end or s.request.op!=3 or pages.len!=1: return false
+  let extra=ClCompletion(generation: 1, serial: 3, error: 0, handle: 1, count: 1, data: 4)
+  if cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: extra, first: 0, second: 0, real: b"", base: b"", cancel: false)!=3: return false
+  return s.request.op==6 and pages.len==1 and job[7]==3
+
+fn cl_asset_canonical_id() -> bool:
+  facets fuel
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 2, path: 3, root: 5)
+  for i in 1..<5:
+    var handle: u32=1
+    if i==1: handle=0
+    let r=ClCompletion(generation: 2, serial: as_u64(i), error: 0, handle:, count: 0, data: 4294967295)
+    let rc=cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply: r, first: 0, second: 0, real: b"", base: b"", cancel: false)
+    if i==4: return rc==5 and s.request.serial==4 and s.request.op==5
+    if rc!=3: return false
+  return false
+
+@export_abi
+pub fn cl_asset_read_capacity() -> bool:
+  facets fuel
+  if not cl_asset_end_check() or not cl_asset_canonical_id(): return false
+  var job: FixedArray[u64,10]=fixed_new()
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  var s=cl_asset_read_begin(edit job: job.as_mut_slice(), generation: 5, path: 3, root: 4294967295)
+  for i in 1..<4:
+    var count: u32=0
+    if i==2: count=1
+    let reply=ClCompletion(generation: 5, serial: as_u64(i), error: 0, handle: 1, count:, data: 42)
+    let rc=cl_asset_read_reply(edit state: s, edit job: job.as_mut_slice(), edit pages:, reply:, first: 0, second: 0, real: b"", base: b"", cancel: false)
+    if i==3:
+      if rc!=1 or s.reason!=3: return false
+    else if rc!=3: return false
+    if i==2 and s.request.op!=6: return false
+  return job[3]==0 and pages.len==0 and not cl_asset_publish(edit state: s, generation: 5, pages:, edit length: job.as_mut_slice())

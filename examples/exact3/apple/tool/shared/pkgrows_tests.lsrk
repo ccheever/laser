@@ -1,0 +1,75 @@
+from "types.lsrk" import AtSpan, AtPackages
+from "package_rows.lsrk" import AtPackageOwner, at_package_begin, at_package_column, at_package_finish, at_package_find, at_package_release
+
+@export_abi
+pub fn test_at_package_table() -> bool:
+	facets fuel
+	var spans: Arena[AtSpan]=arena_new(0)
+	var rows: Arena[AtPackages]=arena_new(0)
+	let absent: u32=4294967295
+	let last: u32=4294967294
+	let empty=AtSpan(start: 0, length: 0)
+	if not spans.push(empty): return false
+	var job=at_package_begin(generation: 4294967297, spans:)
+	if job.start!=1 or job.generation!=4294967297 or job.published or job.released: return false
+	if at_package_find(owner: job, generation: 4294967297, rows:)!=absent: return false
+	var bad=job
+	bad.start=2
+	if at_package_column(owner: bad, edit spans:, range: empty, capacity: 0): return false
+	if at_package_finish(edit owner: bad, generation: 4294967297, spans:, lock: 0, receipt: 1, graph: 2, legacy_root: absent, views: false, calls: false, edit rows:): return false
+	if at_package_column(owner: job, edit spans:, range: AtSpan(start: 3, length: 0), capacity: 2): return false
+	if at_package_column(owner: job, edit spans:, range: AtSpan(start: 1, length: 2), capacity: 2): return false
+	for i in 0..<7:
+		var size: u32=0
+		if i==4: size=1
+		if not at_package_column(owner: job, edit spans:, range: AtSpan(start: i, length: size), capacity: i+1): return false
+	if at_package_finish(edit owner: job, generation: 4294967297, spans:, lock: 1, receipt: 2, graph: 3, legacy_root: 4, views: false, calls: false, edit rows:): return false
+	if not at_package_column(owner: job, edit spans:, range: AtSpan(start: 7, length: 0), capacity: 7): return false
+	if at_package_column(owner: job, edit spans:, range: empty, capacity: 0): return false
+	if at_package_finish(edit owner: job, generation: 1, spans:, lock: 1, receipt: 2, graph: 3, legacy_root: 4, views: false, calls: false, edit rows:): return false
+	if at_package_finish(edit owner: job, generation: 4294967297, spans:, lock: absent, receipt: 2, graph: 3, legacy_root: 4, views: false, calls: false, edit rows:): return false
+	if at_package_finish(edit owner: job, generation: 4294967297, spans:, lock: 1, receipt: 2, graph: absent, legacy_root: 4, views: false, calls: false, edit rows:): return false
+	if at_package_finish(edit owner: job, generation: 4294967297, spans:, lock: 1, receipt: 2, graph: 3, legacy_root: absent, views: false, calls: false, edit rows:): return false
+	if not at_package_finish(edit owner: job, generation: 4294967297, spans:, lock: last, receipt: 2, graph: last, legacy_root: last, views: false, calls: true, edit rows:): return false
+	if rows.len!=1 or not job.published or job.released: return false
+	if at_package_finish(edit owner: job, generation: 4294967297, spans:, lock: 0, receipt: 2, graph: 3, legacy_root: 4, views: false, calls: false, edit rows:): return false
+	let r=rows.at(0)
+	if r.providers!=1 or r.operations!=2 or r.commands!=3 or r.bindings!=4 or r.legacy!=5 or r.purposes!=6 or r.routes!=7 or r.callbacks!=8: return false
+	if r.lock!=last or r.receipt!=2 or r.graph!=last or r.legacy_root!=last or r.views!=1 or r.calls!=1: return false
+	if spans.at(r.legacy).start!=4 or spans.at(r.callbacks).length!=0: return false
+	if at_package_find(owner: job, generation: 1, rows:)!=absent or at_package_find(owner: job, generation: 4294967297, rows:)!=0: return false
+	if at_package_release(edit owner: job, generation: 1): return false
+	if not at_package_release(edit owner: job, generation: 4294967297): return false
+	if at_package_release(edit owner: job, generation: 4294967297): return false
+	return at_package_find(owner: job, generation: 4294967297, rows:)==absent
+
+@export_abi
+pub fn test_at_package_abort() -> bool:
+	facets fuel
+	var spans: Arena[AtSpan]=arena_new(0)
+	var rows: Arena[AtPackages]=arena_new(0)
+	let absent: u32=4294967295
+	let empty=AtSpan(start: 0, length: 0)
+	for i in 0..<2:
+		var job=at_package_begin(generation: 0, spans:)
+		var aborted=job
+		if not at_package_release(edit owner: aborted, generation: 0): return false
+		if at_package_column(owner: aborted, edit spans:, range: empty, capacity: 0): return false
+		var closed=job
+		closed.published=true
+		if at_package_column(owner: closed, edit spans:, range: empty, capacity: 0): return false
+		for j in 0..<8:
+			if not at_package_column(owner: job, edit spans:, range: empty, capacity: 0): return false
+		if at_package_finish(edit owner: aborted, generation: 0, spans:, lock: 0, receipt: absent, graph: 1, legacy_root: absent, views: true, calls: false, edit rows:): return false
+		if at_package_finish(edit owner: job, generation: 0, spans:, lock: 0, receipt: absent, graph: 1, legacy_root: 0, views: true, calls: false, edit rows:): return false
+		if not at_package_finish(edit owner: job, generation: 0, spans:, lock: 0, receipt: absent, graph: 1, legacy_root: absent, views: i==1, calls: false, edit rows:): return false
+		if at_package_find(owner: job, generation: 0, rows:)!=i: return false
+		if rows.at(i).views!=as_u8(i) or rows.at(i).calls!=0: return false
+		if at_package_find(owner: aborted, generation: 0, rows:)!=absent: return false
+		var missing=job
+		missing.start=1
+		if at_package_find(owner: missing, generation: 0, rows:)!=absent: return false
+		var pending=job
+		pending.published=false
+		if at_package_find(owner: pending, generation: 0, rows:)!=absent: return false
+	return rows.len==2

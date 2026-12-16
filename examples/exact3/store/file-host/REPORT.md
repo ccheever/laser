@@ -7,19 +7,26 @@ experimental port. The Rust store remains the production implementation.
 
 ## Coverage
 
-The 44 rung 3 rows comprise 3 complete files (505 lines), 17 partial files
-(9,015 lines) and 24 replayed test files (9,085 lines). The 66 untouched files have no full-file
-claim. Each row counts the entire pinned Rust file, including any
+The 45 rung 3 rows comprise 3 complete files (505 lines), 17 partial files
+(9,015 lines) and 25 replayed test files (9,414 lines).
+The 65 untouched files have no full-file claim. Each row counts the entire pinned Rust file, including any
 remaining Rust in partial rows. See the coverage.csv in each group.
 The four nested R4 files keep their original inventory kind. The
 test-only module path determines their replay eligibility.
 
+All six cases in r4_tests.rs passed their actual length and version
+status to the K layout check. The three-slot file returned the
+unsupported version 4 result before any write. Five current layouts
+passed the length check. [The trace](native/r4.json) pins both
+integrations and the named calls. This accounts for the new 329-line
+test row. No additional production file is complete.
+
 | Highest rung | Files | Rust lines |
 |---|---:|---:|
-| 0 | 66 | 31,847 |
+| 0 | 65 | 31,518 |
 | 1 | 0 | 0 |
 | 2 | 0 | 0 |
-| 3 | 44 | 18,605 |
+| 3 | 45 | 18,934 |
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
@@ -29,11 +36,16 @@ test-only module path determines their replay eligibility.
 files. The largest, Names, covered 6,046 lines in 13 files. K now
 drives the name operations and the Unlinked and Retired journal used
 by src/native/retire.rs. This frees **one 145-line source file**.
-The 41 other interfaces are published and tested. The rest of the
-session table and other owners still need adoption in the callers.
+[Identity](identity/header.lsrk) now drives each checked slot read and
+stops at the first version accepted by the shared header filter. The
+[adoption record](shared/adoptions.tsv) links the new combined result
+to the original publication. This moves part of kind.rs into K.
+Recovery now uses the shared resolution operation for the scratch
+slot. The remaining 39 interfaces are published and tested. Callers still
+need to adopt the session table and the other state owners.
 The original waiting counts overlap. They do not add to coverage.
 
-[EXPORTS.md](EXPORTS.md) documents 167 stable declarations.
+[EXPORTS.md](EXPORTS.md) documents 169 stable declarations.
 [LEAD-NOTES.md](LEAD-NOTES.md) maps each waiting group to its imports
 and replacement operations. [NEEDS.md](NEEDS.md) identifies the
 foreign types and functions still required from other store crates.
@@ -46,21 +58,21 @@ per seam. The first four checks used 335a4d45. Later checks used
 3214567e. Every join exercised the cumulative set of interfaces.
 The final version 2 report confirms that 83 shared probes passed on
 each of native O3, ASan/UBSan and Pilot. The separate [entry audit](entries.json)
-ran 1,773 test functions across all twelve replay files in one invocation.
-The optimized wasm32 join passed 1,599 tests and 41 expected contract
-refusals. It includes all 46,065 committed vectors and 525 retirement
+ran 1,910 test functions across all twelve replay files in one invocation.
+The optimized wasm32 join passed 1,724 tests and 41 expected contract
+refusals. It includes all 47,059 committed vectors and 525 retirement
 snapshots. No Rust source is required to reproduce the K build.
 
 The retirement comparison checks all effects, observations and errors
 after each recorded call. It also compares 1,000,000 generated Unix
-leaf paths, in addition to the 14,000,000 generated group inputs below.
+leaf paths, in addition to the 17,000,000 generated group inputs below.
 Omitting each of five generated bindings and separately replacing
 each answer produced ten divergences. The combined integration also
 observed all three direct record bindings. They have separate controls
 from the existing scalar omission checks.
 
-The [new sweeps](shared/sweeps.tsv) cover 45 implementation files.
-Of 1,530 edits, 1,494 failed in the recorded sweep and 22 more failed
+The [new sweeps](shared/sweeps.tsv) cover 47 implementation files.
+Of 1,553 edits, 1,517 failed in the recorded sweep and 22 more failed
 after boundary tests were added. The [remaining 14](shared/mutation-survivors.tsv)
 have equivalence arguments. The [second sweep](shared/rechecks.tsv)
 repeated only the 14 sources whose tests changed. It rejected 538 of
@@ -69,9 +81,9 @@ independent group sweeps below cover the earlier implementation files.
 
 ## Combined check
 
-The combined adapter in checks/overlay.py linked 35 sources in
-one library. All 86 additional entries executed alongside core.
-The joined Lean run approved 329 sites and kept 228 runtime checks.
+The combined adapter in checks/overlay.py linked 39 sources in
+one library. All 97 additional entries executed alongside core.
+The joined Lean run approved 342 sites and kept 242 runtime checks.
 All 36 shared records and 273 fields passed 72 import calls.
 
 * File-host passed 1,013 cases with 118 ignored. This includes six
@@ -80,6 +92,8 @@ All 36 shared records and 273 fields passed 72 import calls.
 * The SQLite dependent passed 56 cases with 7 ignored.
 * The separate files and descriptors targets with observe enabled
   passed 63 with 52 ignored. These overlap the default suite.
+  The strict fill pacing test reached the bound arm of the new K
+  browser charge function.
 * The core integration also passed two hourly cases. The fault
   explorer injected 5,459 failed operations with zero findings.
 
@@ -90,34 +104,40 @@ add to the number of unique tests.
 ## Independent checks
 
 Laser 3214567e, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
-The pin change invalidated the earlier local checks. Every group
-was rerun. The final root check reused these runs after checking
-their program, test, compiler, reference and evidence hashes. The
-default ./check.sh performs a fresh run.
+The steering note named update 4. The lane already pinned update 7.
+Every group ran on that newer pin. Recovery, volume and store ran
+again with the latest changes. The final root check rebuilt the join
+and reran store after a mutation label correction. It reused the
+other eleven standalone runs after checking their program, test,
+compiler, reference and evidence hashes. The default ./check.sh
+performs a fresh run. The final npm run check passed in 26.42 seconds.
+All 22 cap tests passed. The reference scan checked 2,371 references
+across 66,352 files with zero errors and zero unchecked references.
 
-The groups replayed 46,065 committed vectors on native, sanitizer
-and Pilot builds. Rust and K also compared 14,000,000 generated inputs.
-The checks rejected 510 targeted changes and detected 111 omitted
+The groups replayed 47,059 committed vectors on native, sanitizer
+and Pilot builds. Rust and K also compared 17,000,000 generated inputs.
+The checks rejected 556 targeted changes and detected 122 omitted
 entries. Each group records further observations from its integrated
 tests. The separate kmutate sweeps over the eleven groups beyond core
-rejected 559 of 572 changes. Their 13 equivalent survivors have
+rejected 694 of 711 changes. Their 17 equivalent survivors have
 entries in the group mutation-survivors.tsv files. The earlier
 core sweeps and their follow-up tests are in research.md.
 
 | Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |
 |---|---:|---:|---:|---:|---:|---:|
 | core | 39,178 | 1,000,000 | 241 | 28 | 1,007 | 56 |
-| identity | 615 | 5,000,000 | 21 | 9 | 1,007 | 56 |
+| identity | 783 | 6,000,000 | 28 | 10 | 1,007 | 56 |
 | disk | 541 | 1,000,000 | 20 | 7 | 1,007 | 56 |
 | handles | 438 | 0 | 18 | 7 | 1,007 | 56 |
 | log | 217 | 2,000,000 | 11 | 6 | 1,007 | 56 |
 | segments | 490 | 0 | 28 | 11 | 1,007 | 56 |
-| recovery | 960 | 0 | 30 | 8 | 1,007 | 56 |
+| recovery | 1,392 | 1,000,000 | 53 | 13 | 1,007 | 56 |
 | fill | 759 | 0 | 27 | 8 | 1,007 | 56 |
-| volume | 742 | 1,000,000 | 27 | 9 | 1,007 | 56 |
+| volume | 977 | 1,000,000 | 36 | 13 | 1,007 | 56 |
 | native | 525 | 3,000,000 | 29 | 6 | 1,007 | 56 |
-| store | 752 | 0 | 31 | 9 | 1,007 | 56 |
+| store | 911 | 1,000,000 | 38 | 10 | 1,007 | 56 |
 | probes | 848 | 1,000,000 | 27 | 3 | 1,013 | 56 |
+Checked publication records 43 stable declarations 169
 
 The core omission checks changed 26 outcomes. The independent
 call marker detected both remaining omissions. The real-file
@@ -128,9 +148,9 @@ operations, including observer failures. See core/evidence.json.
 
 The 11 paired samples each used 579 inputs for 592,896 native
 admission calls. The measured medians were
-1,833,500 ns for Rust, 2,883,417 ns for K and 2,048,917 ns for the
-Rust repeat. Peak process usage was 2,244,608 bytes for Rust and
-2,277,376 bytes for K. This shared-host measurement covers admission
+1,820,833 ns for Rust, 2,804,667 ns for K and 1,822,958 ns for the
+Rust repeat. Peak process usage was 2,260,992 bytes for both
+Rust and K. This shared-host measurement covers admission
 only. See benchmark.json and ./check.sh bench.
 
 ## Portability and remaining work
@@ -142,7 +162,7 @@ earlier arena-free ./check.sh wasm still passes 543 tests over
 39,071 observations. Compiler update 6 resolved the old optimized
 wasm32 link failure on this graph.
 
-The production join and all 44 shared production modules have zero
+The production join and all 46 shared production modules have zero
 reported counterexamples. The combined test fixture has 126 approved
 sites and 108 residual checks. The standalone scalar falsifier reports
 58 unsupported cross-module calls in test and refusal probes. The
@@ -152,10 +172,11 @@ BLOCKERS.md for a reproducer and the remaining limitations.
 
 Platform effects, the native descriptor and volume tables, error and
 callback payloads, web stream state and the external recorder still
-need integration. The separate web-host debt implementation remains
-unavailable. The Unix suites ran on macOS. Linux and Android allocation
+need integration. The web-host K provider supplies the rate. The other
+debt operations still run in Rust. The Unix suites ran on macOS. Linux and Android allocation
 traces and real device power cuts were not run. The group sections
-below detail the live Rust owners and host boundaries.
+below detail the live Rust owners and host boundaries. See the
+[reproduction commands](BLOCKERS.md) for each group.
 
 ## Core integration
 
@@ -184,6 +205,22 @@ K recognizes live SQLite headers, the additional staged application id,
 supported native versions, reserved leaves and marker contents. It
 decides when a staging name fits, when a directory listing is foreign
 and whether preparation still owes the immediate parent.
+
+The header controller starts with an empty history and requests open.
+The adapter reports success, absence or failure in one byte. Each
+completed read adds the little-endian u32 version from the web decoder,
+65536 for no version, or 65537 for an error. K uses the imported
+header_accept predicate to decide whether to stop. It requests a
+16-byte read at the next 4096-byte boundary only when a slot remains.
+The two callers have one or seven slots. A read failure keeps its
+original OS error. No later read may mask the error or an accepted
+version. The file closes on return.
+
+The separate header oracle runs the original checked_header function
+with controlled open and read completions. It compares the next requested
+offset as well as terminal results. Header checksums and raw short
+read decoding still belong to the web provider. The native log search
+uses fh_native_version when the slots file is missing.
 
 The ancestor state machine starts with an empty completion prefix.
 Each operation extends it by one byte. A success or false is 0, true
@@ -320,10 +357,38 @@ chain without a cut, checks space for a deferred floor and chooses
 which copy to resume. A clean chain needs no resume. A retry cannot
 re-admit the same covered group.
 
-Rust owns slot storage and encoding, lease and log maps, the durable
-publication sequence, observed failures, directory sweep and physical
-repair. The adapter projects Option tags and scalar values from the
-current Rust owners. A single K result selects the next branch.
+The K publication controller first requests the root's ends for a
+write or sync. Resolution uses the decoded head and its layout. A lone
+class member stays in place while a spare receives its copy. A pair
+requires room for both generations before the first write. The first
+successful write updates the slot array, then the barrier authorizes
+the durable replacement. A failed witness preserves that replacement.
+A failed restatement restores the pending class for retry.
+
+| Request | Effect |
+|---|---|
+| 0, 1 | Finish or propagate the outstanding error |
+| 2, 3 | Refuse generation exhaustion or an unresolved class |
+| 4, 5 | Restore the class before reporting exhaustion or the failed effect |
+| 6 | Ask the volume for the synced log ends |
+| 7, 8, 12 | Put an ordinary head, a flagged head or a flagged copy of the class |
+| 9 | Publish the first write and request the barrier |
+| 10 | Advance the durable slot and put the witness |
+| 11 | Publish the completed final write |
+
+The adapter loans a web Slot, the hydrated layout and the four live
+volume slots. It still materializes the fields sent to the codec and
+holds the Resolution object across calls. Rust owns the file effects,
+error payloads, lease and log maps, directory sweep and physical repair.
+The source file remains partial.
+
+The separate comparison in oracle/volume.rs compiles one host with the
+original heads.rs and a second with the exact replacement. A seeded
+case compares both attempts, including the error kind and text, ordered
+requests, offsets, slot contents, durable index, saved layout, protection
+and generation. A cut can fail the ends lookup, either put or the barrier.
+The second attempt has no injected failures. The scalar oracle obtains
+the next request from the original trace at each reachable prefix.
 
 ## Fill
 
@@ -339,6 +404,14 @@ barriers, selection of candidate maintenance writes, fill scheduling
 and the writes and allocation themselves.
 
 ## Volume
+
+K caps the initial read at the format size. It keeps a failed version
+check ahead of any length error and calls the web provider's
+sw_slots_length to distinguish the old three-head layout from damage.
+The adapter preserves the exact version error. On successful decode K
+selects a requested epoch or the saturating successor of the recorded
+one. A requested epoch can equal the recorded value. The implicit
+successor still goes through the web validate_epoch operation.
 
 K checks the log and run filename grammar, including canonical decimal
 notation and u32 bounds. The caller supplies one Unix leaf. The
@@ -378,6 +451,13 @@ only under cfg(test) on the parent explore_tests module. Preserve the
 inventory kind. A replayed status here describes the Rust cases only.
 The reference history generator and oracle remain in Rust.
 
+The six direct cases in r4_tests.rs pass the layout size to the K
+volume check. The three-slot case stops before partition operations.
+The five current files pass this check. The volume and native runs
+retain the original Rust assertions on all later behavior. See
+native/r4.json and run python3 -B checks/trace.py native from the
+crate root after both standalone integrations.
+
 ## Store
 
 K decides whether a debt-only probe waits and whether a bulk offer
@@ -388,9 +468,15 @@ path. After a slice it requests the due probe, idle work, or a fresh
 due result in order. A refused rest settles its original failure
 without another probe.
 
+K uses the web-host provider's wh_rate for numbered stores. For the
+observe API it combines that rate with the peak size and pressure
+limit to bound the number of held slices. K rounds up the final
+partial slice and saturates the result at the u64 limit.
+
 The log, service cells and web handle remain in Rust. The adapter
 performs each callback, stores the updated cells and propagates error
-payloads. The browser debt path is external to this crate.
+payloads. The remaining browser debt state and transitions stay in
+web-host Rust included by path.
 
 ## Probes
 
@@ -475,3 +561,21 @@ input changes and limitations.
   `spawnSync python3 ETIMEDOUT`. The reference validator and the
   unchanged gate passed on retry. The fifth join was interrupted by
   the compiler transition. All twelve groups ran again on 3214567e.
+
+* During the header integration, four runs of the repository check hit
+  the shared 60-second budget with `spawnSync python3 ETIMEDOUT`.
+  The separate validator found zero errors. The unchanged `npm run check`
+  passed in 27.32 seconds on retry, including 22 cap tests and the
+  reference scan of 60,957 files.
+
+* The first recovery build failed with LSR0203, “missing type
+  `PendingClass` required by import from `resolution`”. Importing
+  that type exposed “missing type `FhResolution` required by import
+  from `resolution`”. Both types are now explicit imports. The
+  comparison and the three test arms passed after this correction.
+  The kmutate runs reporting survivors exited nonzero. The equivalent
+  edits appear in the corresponding mutation-survivors.tsv files.
+* The first store report retained 37 results from 38 targeted edits.
+  The label flush occurred twice. Renaming the charge edit flush_units
+  keeps both outcomes. The summary now checks every non-core mutation
+  label against the recorded results and rejects duplicates.

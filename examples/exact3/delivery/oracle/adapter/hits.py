@@ -16,11 +16,27 @@ def bindings(work,modules):
             outputs=[arg.split(":")[0] for arg in params.split(",") if "&mut [" in arg]
             change="!v" if result.startswith("Result<bool,") else "if mode==2 {if v==0 {1} else {0}} else if v==99 {0} else {99}"
             damage="".join(f"{arg}.fill(0);" for arg in outputs)
+            kind=result.split("<")[1].split(",")[0]
+            value="replay::<1>()[0]!=0" if kind=="bool" else f"{kind}::from_le_bytes(replay())"
+            store="__recorded.push(*v as u8);" if kind=="bool" else "__recorded.extend(v.to_le_bytes());"
+            restore=""
+            for arg,element in re.findall(r"(\w+): &mut \[(\w+)\]",params):
+                store+=f"for x in {arg}.iter() {{ __recorded.extend(x.to_le_bytes()); }}"
+                restore+=f"for x in {arg}.iter_mut() {{ *x={element}::from_le_bytes(replay()); }}"
             code+=f"""#[track_caller]
 pub fn {name}({params}) -> {result} {{
+    if super::site("{name}",false)==4 {{
+        use super::replay;
+        let answer={value};
+        {restore}
+        return Ok(answer)
+    }}
     let r=abi::{name}({args});
     super::observed("{name}");
-    let mode=super::site("{name}");
+    let mode=super::site("{name}",true);
+    if mode==5 {{
+        if let Ok(v)=&r {{ let mut __recorded=Vec::new(); {store} super::capture(&__recorded); }}
+    }}
     if mode==3 {{ {damage} }}
     if mode==1 || mode==2 {{ return r.map(|v|{change}); }}
     {reply}

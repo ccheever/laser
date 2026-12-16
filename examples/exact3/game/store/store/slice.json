@@ -1,0 +1,88 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": {
+    "lifesteps": 14,
+    "geometry": 6,
+    "freeze": 8,
+    "edits": 320,
+    "published": 30,
+    "routing": 8,
+    "binding": 11,
+    "poisoned": 2
+  },
+  "tests": {
+    "ok": true,
+    "passed": 8,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 2381.529,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "$LANE_ROOT/scratch/slice.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_gs_lifesteps",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_geometry",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_freeze",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_edits",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_published",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_routing",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_binding",
+            "status": "passed"
+          },
+          {
+            "name": "test_gs_poisoned",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "proof": {
+    "approved": 267,
+    "residual": 120,
+    "functions": 58
+  },
+  "commands": {
+    "setup": [
+      "cargo run --manifest-path oracle/Cargo.toml --locked --offline --quiet --bin store-groups",
+      "$LASER test $LANE_ROOT/scratch/slice.lsrk --json --native-timeout-ms 3600000",
+      "rustc --version",
+      "$LASER verify $LANE_ROOT/scratch/slice.lsrk --target=native64 --lean --json"
+    ]
+  }
+}

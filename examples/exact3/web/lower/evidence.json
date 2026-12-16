@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "failures": [
@@ -11,12 +11,12 @@
       "$LASER build $TMPDIR/weblower.lsrk --release --lean --target=wasm32 -o $TMPDIR/weblower.wasm"
     ],
     "native64": {
-      "approved": 1504,
-      "residual": 871
+      "approved": 2502,
+      "residual": 1316
     },
     "wasm32": {
-      "approved": 1504,
-      "residual": 871
+      "approved": 2502,
+      "residual": 1316
     }
   },
   "rung2": {
@@ -25,6 +25,8 @@
       "cargo build --offline --locked -p exact-plan --release --message-format=json --target-dir $CARGO_TARGET_DIR/roster",
       "rustc --edition=2021 -O -Cpanic=abort $TMPDIR/roster.rs -o $TMPDIR/roster --extern exact_plan=$CARGO_TARGET_DIR/roster/release/libexact_plan.rlib -L $CARGO_TARGET_DIR/roster/release -L $CARGO_TARGET_DIR/roster/release/build/arcstr/82028859d7d42e07/out -L $CARGO_TARGET_DIR/roster/release/build/block-buffer/5f31f383e62714b7/out -L $CARGO_TARGET_DIR/roster/release/build/cfg-if/0ec0214b33ad56ae/out -L $CARGO_TARGET_DIR/roster/release/build/cpufeatures/c7c8e347c62fbbc6/out -L $CARGO_TARGET_DIR/roster/release/build/crypto-common/3e808061153672bc/out -L $CARGO_TARGET_DIR/roster/release/build/digest/149639c8384022b1/out -L $CARGO_TARGET_DIR/roster/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/roster/release/build/form_urlencoded/8f98e4920846665c/out -L $CARGO_TARGET_DIR/roster/release/build/generic-array/d9aa64a177a340e6/out -L $CARGO_TARGET_DIR/roster/release/build/itoa/7f898d42a9e6e4da/out -L $CARGO_TARGET_DIR/roster/release/build/memchr/ab56b39818ac68b6/out -L $CARGO_TARGET_DIR/roster/release/build/percent-encoding/fb9eadb2e68770e0/out -L $CARGO_TARGET_DIR/roster/release/build/proc-macro2/633ed8aa4201256f/out -L $CARGO_TARGET_DIR/roster/release/build/quote/6111edd72d7a5f32/out -L $CARGO_TARGET_DIR/roster/release/build/serde/c776992adf349118/out -L $CARGO_TARGET_DIR/roster/release/build/serde_core/5e1dc1dd18aaa30b/out -L $CARGO_TARGET_DIR/roster/release/build/serde_json/790b96c0bdb3ef7c/out -L $CARGO_TARGET_DIR/roster/release/build/sha2/131ce983bdf77fa8/out -L $CARGO_TARGET_DIR/roster/release/build/syn/784c7b9fbdd2da20/out -L $CARGO_TARGET_DIR/roster/release/build/triomphe/87c6757f9f410f9a/out -L $CARGO_TARGET_DIR/roster/release/build/typenum/ba47803d355b4883/out -L $CARGO_TARGET_DIR/roster/release/build/unicode-ident/b1990406b7255420/out -L $CARGO_TARGET_DIR/roster/release/build/version_check/2842dc2337f832e9/out -L $CARGO_TARGET_DIR/roster/release/build/zmij/16d9e580b58434bb/out",
       "$TMPDIR/roster",
+      "rustc --edition=2021 -O $WEB/lower/oracle/printable.rs -o $TMPDIR/printable",
+      "$TMPDIR/printable",
       "cargo test --offline --locked -p exact-static-web --lib lower_vectors",
       "rustc --edition=2021 -O -Cpanic=abort @$TMPDIR/link.args oracle/native.rs -L $TMPDIR -lstatic=weblower -o $TMPDIR/native",
       "$TMPDIR/native",
@@ -50,15 +52,27 @@
       "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
       "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
       "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
+      "$LASER test $TMPDIR/seeded/weblower.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/weblower.wasm"
     ],
     "roster": 63,
+    "unicode_transitions": 1825,
     "web_vectors": 447,
+    "extra_vectors": 193,
     "concat_generated_per_writer": {
       "valid": 1100000,
       "invalid": 100000
     },
-    "passed": 575,
+    "passed": 814,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -114,6 +128,18 @@
         "failed": 1
       },
       {
+        "file": "witness_review",
+        "original": "if header!=0:",
+        "fault": "if header==0:",
+        "failed": 1
+      },
+      {
+        "file": "witness_map",
+        "original": "if digest:",
+        "fault": "if not digest:",
+        "failed": 25
+      },
+      {
         "file": "witness",
         "original": "if pos>=56",
         "fault": "if pos>56",
@@ -130,6 +156,42 @@
         "original": "if op==6 or",
         "fault": "if op==61 or",
         "failed": 1
+      },
+      {
+        "file": "lower_fold",
+        "original": "if f==23:",
+        "fault": "if false:",
+        "failed": 5
+      },
+      {
+        "file": "alternative_fields",
+        "original": "if accept(part):",
+        "fault": "if not accept(part):",
+        "failed": 15
+      },
+      {
+        "file": "finite_keys",
+        "original": "if cmp==0:",
+        "fault": "if false:",
+        "failed": 1
+      },
+      {
+        "file": "lower_walk",
+        "original": "return op==47",
+        "fault": "return false",
+        "failed": 1
+      },
+      {
+        "file": "lower_reasons",
+        "original": "slots[id*2+1]==0",
+        "fault": "slots[id*2+1]!=0",
+        "failed": 63
+      },
+      {
+        "file": "lowering",
+        "original": "if op==9 and roots.len!=0:",
+        "fault": "if false:",
+        "failed": 33
       },
       {
         "file": "lowering",
@@ -186,6 +248,18 @@
         "failed": 2
       },
       {
+        "file": "witness_check",
+        "original": "if code==3:",
+        "fault": "if false:",
+        "failed": 3
+      },
+      {
+        "file": "witness_publish",
+        "original": "fold: true",
+        "fault": "fold: false",
+        "failed": 4
+      },
+      {
         "file": "witness_plan",
         "original": "let action=i>=derives",
         "fault": "let action=i>derives",
@@ -197,21 +271,38 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "adapter_probe": {
     "command": "./check.sh probe",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "vectors": 131,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "vectors": 387,
     "refused_skips": [
       "web_call_can_refuse",
       "web_call_check",
-      "web_canonical_artifact_bytes",
-      "web_canonical_artifact_digest",
       "web_checked_concat",
       "web_concat_fits",
       "web_function_helper",
+      "web_lower_artifact",
+      "web_lower_capture_thunk",
+      "web_lower_checked_number",
+      "web_lower_choice",
+      "web_lower_constant",
       "web_lower_definitions",
+      "web_lower_expand",
+      "web_lower_field_matches",
+      "web_lower_fold",
       "web_lower_has",
       "web_lower_helper_source",
+      "web_lower_hint_values",
+      "web_lower_id_text",
+      "web_lower_known",
+      "web_lower_mapped",
+      "web_lower_navigation_hints",
+      "web_lower_plan_facts",
+      "web_lower_publish",
+      "web_lower_reused",
+      "web_lower_review",
       "web_lower_sha256",
+      "web_lower_template_slot",
       "web_lower_union",
+      "web_lower_walk",
       "web_lower_with"
     ]
   },
@@ -224,7 +315,10 @@
       "lower",
       "expressions"
     ],
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "peer_groups": [
+      "shared"
+    ],
     "identical_vendor_declarations": 0,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
@@ -263,6 +357,9 @@
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
       "facts/list_hint.lsrk",
+      "facts/snapshot.lsrk",
+      "facts/address.lsrk",
+      "facts/payloads.lsrk",
       "edits/vendor/base/table.lsrk",
       "edits/vendor/num/records.lsrk",
       "edits/vendor/num/utf8.lsrk",
@@ -301,10 +398,24 @@
       "lower/web_decode.lsrk",
       "lower/alternative_values.lsrk",
       "lower/witness_plan.lsrk",
+      "lower/lower_reasons.lsrk",
+      "lower/vendor/engine/core-eval/types.lsrk",
+      "lower/vendor/engine/core-eval/strings.lsrk",
+      "lower/vendor/engine/stdlib/records.lsrk",
+      "lower/vendor/engine/stdlib/text.lsrk",
+      "lower/lower_fold.lsrk",
+      "lower/vendor/web/active/index.lsrk",
+      "lower/vendor/web/active/walk.lsrk",
+      "lower/lower_walk.lsrk",
+      "lower/finite_keys.lsrk",
+      "lower/vendor/web/derives/visit.lsrk",
+      "lower/alternative_fields.lsrk",
+      "lower/witness_publish.lsrk",
+      "lower/witness_check.lsrk",
+      "lower/witness_map.lsrk",
+      "lower/witness_review.lsrk",
       "expressions/vendor/engine/stdlib/decimal.lsrk",
       "expressions/vendor/engine/stdlib/parse.lsrk",
-      "expressions/vendor/engine/stdlib/records.lsrk",
-      "expressions/vendor/engine/stdlib/text.lsrk",
       "expressions/vendor/plan/code/number.lsrk",
       "expressions/number_rows.lsrk",
       "expressions/dataset_format.lsrk",
@@ -323,31 +434,33 @@
       "expressions/finish.lsrk",
       "expressions/walk.lsrk",
       "expressions/frames.lsrk",
-      "expressions/paint.lsrk"
+      "expressions/paint.lsrk",
+      "shared/plan_view.lsrk"
     ],
     "sha256": {
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "7811b07f62ebc40d156c7a8a9f711586ed8a9d5789b546a704c8e1291a41f5e7"
+      "webjoined.lsrk": "0604548036c6d1f1f9555879b172c896977caf216fd48eca85e03a876007c598"
     },
     "native64": {
-      "approved": 5710,
-      "residual": 3048
+      "approved": 7119,
+      "residual": 3684
     },
     "wasm32": {
-      "approved": 5710,
-      "residual": 3048
+      "approved": 7119,
+      "residual": 3684
     },
     "public_functions": {
       "embed": 10,
-      "sanitize": 16,
-      "facts": 24,
+      "sanitize": 26,
+      "facts": 39,
       "edits": 46,
-      "lower": 54,
+      "lower": 71,
       "expressions": 41
     },
     "embed": {
       "calls": 189,
-      "bytes": 644793
+      "bytes": 745487
     },
     "lower_roster": 63
   },
@@ -443,12 +556,6 @@
       "ignored": 2,
       "exit": 101,
       "output": "oracle/failure-web7.txt"
-    },
-    "web8": {
-      "passed": 27,
-      "failed": 0,
-      "ignored": 1,
-      "exit": 0
     },
     "web9": {
       "passed": 75,
@@ -556,13 +663,19 @@
       "ignored": 0,
       "exit": 0
     },
+    "web8": {
+      "passed": 27,
+      "failed": 0,
+      "ignored": 1,
+      "exit": 0
+    },
     "complete": false
   },
   "stock": {
     "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
     "exit": 101,
     "summaries": [
-      "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 40.77s"
+      "test result: FAILED. 85 passed; 6 failed; 21 ignored; 0 measured; 0 filtered out; finished in 74.90s"
     ],
     "failures": [
       "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
@@ -577,11 +690,11 @@
     "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test browser_fixture --test dimensions --test draft --test duo_lab_publication -- --exact snapshot_constant_data_preserves_delivery every_browser_fixture_script_parses_without_a_browser counter_closure_ratchet plain_lengths_match_the_complete_prior_publications regressions::unwritten_child_lengths_keep_their_publications draft_is_emitted_before_publication a_literal_popover_fits_its_byte_ceiling",
     "exit": 101,
     "summaries": [
-      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 6.00s",
-      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.05s",
-      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.27s",
-      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.10s",
-      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.09s"
+      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 46.38s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 5.62s",
+      "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 5.69s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.27s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.47s"
     ],
     "failures": [
       "snapshot_constant_data_preserves_delivery",
@@ -622,9 +735,9 @@
       "report": "oracle/call_mutations.tsv"
     },
     "expr_analysis": {
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "input_sha256": "7f742e7420125db2f2a8d413bc40c4548ff6e93250f733bd13af8a287679699f",
-      "report_sha256": "d1f0d5aa85b777179d87087a874e35245e783e564a7a7dcbf7bd1b26c45bce40",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "input_sha256": "26460560caea5a29a4fedb2a1536a1b17935c51134ba7f683d2af4673b135283",
+      "report_sha256": "1d5b4867325ef25b4601b460e59a748f4446a2ad539d597de64514b71e487a32",
       "refused": 8,
       "equivalent": 0,
       "report": "oracle/expr_analysis_mutations.tsv"
@@ -638,11 +751,11 @@
       "report": "oracle/witness_mutations.tsv"
     },
     "expr_alternatives": {
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "input_sha256": "90aab8f084eb2bdc0b9f37abbc32a56c7b1e7c39741a3c7b3a0246f42e284c10",
-      "report_sha256": "e2245d776e3483712a83e582352a144c074afcdde0580b65732a53206c2e8f64",
-      "refused": 40,
-      "equivalent": 0,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input_sha256": "8b6034efd9802de5824304bea2036d716d23b818789d9a43df6007a2f1ef4683",
+      "report_sha256": "0bce32e61967021bb14e4d5bac6ad8adb3319d56160577bdf19cd459b057f16b",
+      "refused": 39,
+      "equivalent": 1,
       "report": "oracle/expr_alternatives_mutations.tsv"
     },
     "expr_helpers": {
@@ -662,9 +775,9 @@
       "report": "oracle/expr_finite_mutations.tsv"
     },
     "lowering": {
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "input_sha256": "45d5cea2f9a100cc8df96778f7c0fa1f2930995828436d731b249bd0ce8481ef",
-      "report_sha256": "9af055b9481f9310195efb2411930aa1558345327922c3cb41cc2d288e697c37",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "input_sha256": "833c40a31dfa7ef508fa566d455c29d5badae602181bee5724955714f9c6d97a",
+      "report_sha256": "ffe79d4526f7707f1335a46b7a908dc436a436d5a92dbb2fa4644a4d96d3e4b1",
       "refused": 8,
       "equivalent": 0,
       "report": "oracle/lowering_mutations.tsv"
@@ -724,6 +837,78 @@
       "refused": 8,
       "equivalent": 0,
       "report": "oracle/witness_plan_mutations.tsv"
+    },
+    "lower_reasons": {
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "input_sha256": "cde270641638da82c5fca9760fbf039ea9152e77e3a34377a59849bbb37a8cc2",
+      "report_sha256": "5e71d648f99e79781d6078f8773b3ce11260cc690c4210b2bc8bdf10dae44e58",
+      "refused": 7,
+      "equivalent": 1,
+      "report": "oracle/lower_reasons_mutations.tsv"
+    },
+    "lower_fold": {
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "input_sha256": "964128d0397dc99d93eebbdf382f1b5b7ffb22f498266596ed990a5e175acbe4",
+      "report_sha256": "8bb92be9ade7b4af04beb2edcf4963461e132703568cfc3a12f9496918d40dee",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/lower_fold_mutations.tsv"
+    },
+    "lower_walk": {
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "input_sha256": "66a1320e09f1cfec602de15d8e449c2058c6986a5924f99010ed0c38c2bc4d81",
+      "report_sha256": "9b4e6073a7fd54ae73d53cf904943994ba12a06ce6a00e2f3bcf61389387c264",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/lower_walk_mutations.tsv"
+    },
+    "finite_keys": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input_sha256": "0ce5a9369ddc41fc061163db6720a2839edd29d785c6560f3fac8e757458e885",
+      "report_sha256": "47a5d4178efa5318677d733558494feba47a8c661cf6118d8b03a99f7544410d",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/finite_keys_mutations.tsv"
+    },
+    "alternative_fields": {
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "input_sha256": "c5c9a3eb55e89b0a63c2183801420e25dc5a939520b08e653ca5132ddfc8d326",
+      "report_sha256": "c52c9b94ea3679736d015315d44bf7de1062ceb92a1d141a1f253d0e5cd6fbe4",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/alternative_fields_mutations.tsv"
+    },
+    "witness_publish": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input_sha256": "048b59e236f5407667a963151bff2203f381b9fb0fa8dd48a0f8ee5b1eb5cce8",
+      "report_sha256": "f1201695622940b96d3b07c03d42c8e36299dc1f4b2c298d0454d402cf74eea8",
+      "refused": 6,
+      "equivalent": 2,
+      "report": "oracle/witness_publish_mutations.tsv"
+    },
+    "witness_check": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input_sha256": "b91eeff3e8acd8571d066f270029648ac940e153244a31d7424d6bee141c8fdf",
+      "report_sha256": "b98773aa59c1153a816bc289ab0d3a87222bce9084188bd8c2c1796e0fae7a84",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/witness_check_mutations.tsv"
+    },
+    "witness_map": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input_sha256": "3cb12e9fd5ef9d36eae9cb2b697a720e9d78b2353badcc3fa867dea77b8579e6",
+      "report_sha256": "97129fe1dbbd11be7d0d1d88da1432ff8ab84df1d876d1e71371fa3d98546eb3",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/witness_map_mutations.tsv"
+    },
+    "witness_review": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "input_sha256": "b8f50fdd4477066452f141f0b4f01d84b5739c6e0e8abade611ce7335d502ba5",
+      "report_sha256": "db9623ede72858d7f6252a4fbb263d50c5232b6e6e0ce1d7dcbeac08aeb11da4",
+      "refused": 8,
+      "equivalent": 0,
+      "report": "oracle/witness_review_mutations.tsv"
     }
   }
 }

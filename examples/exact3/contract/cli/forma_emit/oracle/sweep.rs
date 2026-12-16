@@ -50,6 +50,7 @@ fn args(words: &[&str], capture: bool) {
 
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode=="walk" { return walk_cases(); }
         if mode=="seams" || mode=="seam-sweep" {
             path_cases(mode=="seams");
             turn_cases(mode=="seams");
@@ -83,6 +84,7 @@ fn main() {
         return;
     }
     if std::env::args().nth(1).as_deref() == Some("bench") {
+        walk_bench();
         cascade_bench();
         return retry_bench();
     }

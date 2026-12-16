@@ -298,5 +298,95 @@
 127,
 "\tif as_u64(notes.bytes)+size>as_u64(bytes.len): return gdsd_need(notes:, size:)",
 "\tif false: return gdsd_need(notes:, size:)"
+],
+[
+"sort",
+23,
+"\treturn true",
+"\treturn false"
+],
+[
+"sort",
+28,
+"\treturn true",
+"\treturn false"
+],
+[
+"sort",
+36,
+"\t\tif destination.len<n: return gdss_status(code: 8, n:, pairs: 0, slots: n)",
+"\t\tif false: return gdss_status(code: 8, n:, pairs: 0, slots: n)"
+],
+[
+"sort",
+37,
+"\t\tif n==1: destination[0]=0",
+"\t\tif false: destination[0]=0"
+],
+[
+"sort",
+74,
+"\tif destination.len<n: return false",
+"\tif destination.len<n: return true"
+],
+[
+"sort",
+76,
+"\t\tif destination[i]>=n: return false",
+"\t\tif destination[i]>=n: return true"
+],
+[
+"sort",
+90,
+"\tif destination.len<n: return false",
+"\tif destination.len<n: return true"
+],
+[
+"sort",
+92,
+"\t\tif destination[i]>=n: return false",
+"\t\tif destination[i]>=n: return true"
+],
+[
+"fields",
+13,
+"\t\tif at>data.len or data.len-at<4: return GD_NONE",
+"\t\tif at>data.len or data.len-at<=4: return GD_NONE"
+],
+[
+"fields",
+82,
+"\tif x.names_len>0 and as_u64(x.names)+as_u64(x.names_len)<=as_u64(bytes.len):",
+"\tif x.names_len>0 or as_u64(x.names)+as_u64(x.names_len)<=as_u64(bytes.len):"
+],
+[
+"fields",
+84,
+"\t\tif e!=GD_NONE:",
+"\t\tif true:"
+],
+[
+"fields",
+90,
+"\tif f.name==GD_NONE or f.name_len!=name.len: return false",
+"\tif false: return false"
+],
+[
+"fields",
+73,
+"\t\tif as_u64(offset)+as_u64(w)>=as_u64(GD_NONE): offset=GD_NONE",
+"\t\tif false: offset=GD_NONE"
+],
+[
+"fields",
+13,
+"\t\tif at>data.len or data.len-at<4: return GD_NONE",
+"\t\tif at>data.len and data.len-at<4: return GD_NONE"
+],
+[
+"fields",
+16,
+"\t\tif n>data.len-at-4: return GD_NONE",
+"\t\tif false: return GD_NONE"
 ]
 ]

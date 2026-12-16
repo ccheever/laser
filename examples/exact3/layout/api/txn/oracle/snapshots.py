@@ -7,7 +7,11 @@ def verify_inputs(api):
     snapshots=api.parents[1]/"base/snapshot"
     if snapshots.is_dir():
         from vendor import check
-        return check(api,snapshots)
+        result=check(api,snapshots)
+        for name,matches in result["matches"].items():
+            if result["latest"] not in matches:
+                raise ValueError("Obsolete base input: "+name)
+        return result
     # The lead also runs groups from a copy of layout/api alone. For
     # those copies use the committed digests of the published snapshots.
     catalog=json.loads(Path(__file__).with_name("base.json").read_text())
@@ -21,7 +25,7 @@ def verify_inputs(api):
             digest=hashlib.sha256(path.read_bytes()).hexdigest()
             versions=catalog["files"][relative.as_posix()].get(digest,[])
             print(name,"matches base",", ".join(versions) or "NONE",flush=True)
-            if not versions or (folder==api/"vendor/base" and catalog["latest"] not in versions):
+            if catalog["latest"] not in versions:
                 raise ValueError("Unpublished or obsolete base input: "+name)
             matched[name]=versions
     assert "vendor/base/table.lsrk" in matched

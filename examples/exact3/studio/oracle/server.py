@@ -13,6 +13,7 @@ def harness(crate, install, probe):
     src=crate/'server/src'
     ref=(src/'main.rs').read_text()
     body=Path('oracle/adapter/http.rs').read_text()
+    assert re.findall(r'(?m)^pub fn (\w+)\(',body)==list(SKIPS)
     name='http_oracle' if probe else 'http_port'
     if probe:
         body+="""

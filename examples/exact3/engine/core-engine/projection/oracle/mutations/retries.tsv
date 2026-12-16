@@ -1,3 +1,0 @@
-file	line	was	became	result	test	diagnostic
-structure.lsrk	45	tag==1 and p>0 and parts[p-3]==1 and parts[p-1]==a	true	refused	laser_test_ce_projection_reject_runs	2 !== 0
-structure.lsrk	84	!=	==	refused	laser_test_ce_projection_change_1	0 !== 1

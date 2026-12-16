@@ -1,4 +1,9 @@
-from "types.lsrk" import SesCapability, SesCarriers, SesRequest, SesCompletion
+from "types.lsrk" import SesAsked, SesCapability, SesCarriers, SesRequest, SesCompletion
+from "../shared/app_startup.lsrk" import SesStartupChoice, ses_startup_choice, ses_startup_take
+from "../shared/module_factory.lsrk" import SesModuleFactory, ses_factory_new, ses_factory_take, ses_factory_finish
+from "../shared/module_ask.lsrk" import SesPost, ses_post_new, ses_post_begin, ses_post_finish
+from "../shared/module_notice.lsrk" import SesNotice, ses_notice_empty, ses_notice_bind, ses_notice_take
+from "../shared/start_counter.lsrk" import SesStartCounter, ses_counter_new, ses_counter_commit, ses_counter_read
 from "text.lsrk" import base_validate
 
 // Each link has its own registry. The launcher uses slot one for its
@@ -31,15 +36,79 @@ pub fn ses_carrier_select(stage: u32, exists: bool) -> u32:
 	if exists: return 3
 	return 4
 
-// Check registration before touching plan data. Choices 2 and 3 invoke
-// the collection link and ordinary engine construction respectively.
+// The selector returns a function pointer. Its invocation supplies the
+// verifier and plan. Each local registry uses handle one for a live link.
 @export_abi
-pub fn ses_carrier_start(module, collection, linked: bool) -> u32:
-	if not module: return 0
-	if collection:
-		if not linked: return 1
-		return 2
-	return 3
+pub fn ses_carrier_choice(selection, module, verifier: u32) -> SesStartupChoice:
+	let links=ses_carriers_with_module(process: 1, module:)
+	return ses_startup_choice(links:, selection:, verifier:)
+
+@export_abi
+pub fn ses_carrier_start(edit row: SesStartupChoice, collection: bool, link: u32) -> i32:
+	return ses_startup_take(edit row:, collection:, link:)
+
+// Both outcomes consume the factory. The result is the mutable post
+// operation on success and the host diagnostic on failure.
+@export_abi
+pub fn ses_carrier_module(registered: bool, callback: u32) -> SesModuleFactory:
+	var kind: u32=0
+	if registered: kind=1
+	return ses_factory_new(kind:, callback:)
+
+@export_abi
+pub fn ses_carrier_open(edit f: SesModuleFactory, app, plan, notice: u32) -> u32:
+	return ses_factory_take(edit f:, app:, plan:, notice:)
+
+@export_abi
+pub fn ses_carrier_opened(edit f: SesModuleFactory, notice, result: u32, ok: bool) -> u32:
+	if not ses_factory_finish(edit f:, notice:, result:, ok:): return 0
+	return f.state
+
+@export_abi
+pub fn ses_carrier_sender(module: bool, operation: u32) -> SesPost:
+	var kind: u32=0
+	if module: kind=1
+	return ses_post_new(kind:, operation:)
+
+// The actor holds the lock from saving the capability through issue.
+// The worker can synchronously post its reply while the lock is free.
+@export_abi
+pub fn ses_carrier_post(edit post: SesPost, h: Slice[u64], saved, source, args: u32, ticket: u64) -> u32:
+	if saved<SES_C_HEADER or saved>=h.len or h.len-saved<4: return 0
+	if h[saved+1]<=64 or h[saved+2]!=ticket: return 0
+	let ask=SesAsked(epoch: h[SES_C_EPOCH], ticket:, source:, args:, saved:)
+	return ses_post_begin(edit post:, ask:)
+
+@export_abi
+pub fn ses_carrier_posted(edit post: SesPost, epoch, ticket: u64) -> bool:
+	return ses_post_finish(edit post:, epoch:, ticket:)
+
+// Bind only after queue admission. The payload handle is the admitted
+// offset and remains unique until the lock holder extracts or drops it.
+@export_abi
+pub fn ses_carrier_bind(epoch, ticket: u64, tag, payload: u32) -> SesNotice:
+	var slot=ses_notice_empty()
+	if tag<=2:
+		let _=ses_notice_bind(edit slot:, epoch:, ticket:, tag:, payload:)
+	return slot
+
+@export_abi
+pub fn ses_carrier_unbind(edit slot: SesNotice, h: Slice[u64], ticket: u64, edit payload: Slice[u32]) -> u32:
+	return ses_notice_take(edit slot:, epoch: h[SES_C_EPOCH], ticket:, edit payload:)
+
+// One caller-owned cell per observer. This count spans retirements
+// and can be shared by several channels, unlike SES_C_STARTS.
+@export_abi
+pub fn ses_carrier_counter(counting, narrow: bool) -> SesStartCounter:
+	return ses_counter_new(counting:, narrow:)
+
+@export_abi
+pub fn ses_carrier_observe(edit c: SesStartCounter, started: bool) -> bool:
+	return ses_counter_commit(edit c:, started:)
+
+@export_abi
+pub fn ses_carrier_count(c: SesStartCounter) -> u64:
+	return ses_counter_read(c:)
 
 @export_abi
 pub fn ses_carrier_engine(sources: bool) -> u32:

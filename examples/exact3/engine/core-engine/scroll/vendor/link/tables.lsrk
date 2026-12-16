@@ -1,0 +1,108 @@
+// Plan wire ids from format 7. A binding word holds kind above its u16 id.
+const CP_NATIVE_NONE: u32=0xffffffff
+const CP_NATIVE_TABLES_UIKIT_TEST: u32=255
+
+@export_abi
+pub fn cp_presentation_selects(kind,id: u32) -> bool:
+	if kind==0: return id==75 or id==76
+	if kind!=1: return false
+	return id==153 or id==83 or id==76 or id==143 or id==62 or id==157 or id==117
+
+@export_abi
+pub fn cp_presentation_hears_pan(events: Slice[u8]) -> bool:
+	for i in 0..<events.len:
+		if events[i]==34: return true
+	return false
+
+@export_abi
+pub fn cp_native_tables_handlers(events: Slice[u8], selection_group, stdlib: bool) -> u32:
+	if stdlib and (cp_presentation_hears_pan(events) or selection_group): return 128
+	return 0
+
+// The catalogue supplies these masks in tables/admission.in.
+fn cp_native_reader_for(id: u32, scene: bool) -> u32:
+	if id==57 or id==252 or id==58 or id==230 or id==39 or id==111 or id==210 or id==62 or id==314 or id==315 or id==316: return 1
+	if id==40: return 2
+	if scene and id==114: return 4
+	if id==265: return 8
+	if id==61 or id==72 or id==266: return 16
+	if id==68 or id==279 or id==69 or id==70 or id==45 or id==46 or id==47: return 32
+	return 0
+
+@export_abi
+pub fn cp_native_tables_binding(kind,id: u32, scene,stdlib: bool) -> u32:
+	if stdlib and cp_presentation_selects(kind:,id:): return 128
+	if kind==0: return cp_native_reader_for(id:,scene:)
+	if kind==1:
+		if id==48 or id==127: return 8
+		if id==81 or id==82: return 64
+	return 0
+
+@export_abi
+pub fn cp_native_tables_selection_for_native(bindings: Slice[u32], events: Slice[u8], selection_group,scene,stdlib: bool) -> u32:
+	var mask=cp_native_tables_handlers(events:,selection_group:,stdlib:)
+	for i in 0..<bindings.len:
+		let b=bindings[i]
+		mask=mask|cp_native_tables_binding(kind:b>>16,id:b&65535,scene:,stdlib:)
+	return mask
+
+@export_abi
+pub fn cp_native_tables_selection(bindings: Slice[u32], events: Slice[u8], selection_group,scene,stdlib,native: bool) -> u32:
+	if not native: return 0
+	return cp_native_tables_selection_for_native(bindings:,events:,selection_group:,scene:,stdlib:)
+
+@export_abi
+pub fn cp_native_tables_uikit_scene(host: u32, ios,native: bool) -> bool:
+	return host==1 or (native and host==0 and ios)
+
+fn cp_native_dispatch(mask,bit: u32) -> u32:
+	if (mask&bit)!=0: return bit
+	return CP_NATIVE_NONE
+
+// Dispatch tokens are reader bits. Token 51 is the joint admission walk.
+fn cp_native_tables_select(mask,host: u8, native,scene: bool) -> CpNativeTables:
+	var active: u32=0
+	if native: active=as_u32(mask)
+	if not scene: active=active&251
+	return CpNativeTables(mask:,host:,check:cp_native_dispatch(mask:active,bit:51),field:cp_native_dispatch(mask:active,bit:1),viewport:cp_native_dispatch(mask:active,bit:2),title:cp_native_dispatch(mask:active,bit:4),effect:cp_native_dispatch(mask:active,bit:8),dialog:cp_native_dispatch(mask:active,bit:16),dialog_part:cp_native_dispatch(mask:active,bit:32),snap:cp_native_dispatch(mask:active,bit:64),presentation:cp_native_dispatch(mask:active,bit:128))
+
+@export_abi
+pub fn cp_native_tables_mask(mask,host: u8, native,scene: bool, edit dst: Slice[u32]) -> u32:
+	if host>3 or dst.len<11: return 1
+	let t=cp_native_tables_select(mask:,host:,native:,scene:)
+	dst[0]=as_u32(t.mask)
+	dst[1]=as_u32(t.host)
+	dst[2]=t.check
+	dst[3]=t.field
+	dst[4]=t.viewport
+	dst[5]=t.title
+	dst[6]=t.effect
+	dst[7]=t.dialog
+	dst[8]=t.dialog_part
+	dst[9]=t.snap
+	dst[10]=t.presentation
+	return 0
+
+@export_abi
+pub fn cp_native_tables_literal_viewport_cover(kind,id: u32, literal: Slice[u8]) -> bool:
+	return kind==0 and id==40 and cp_native_eq(s:literal,key:b"cover")
+
+@export_abi
+pub fn cp_native_tables_is_refresh_owner(node_type: u8) -> bool:
+	return node_type==3 or node_type==4
+
+@export_abi
+pub fn cp_native_tables_binding_is_refreshing(kind,id: u32, code: Slice[u8]) -> bool:
+	return kind==0 and id==121 and not cp_native_eq(s:code,key:b"\x03\x28")
+
+@export_abi
+pub fn cp_native_tables_node_binds_refreshing(bindings,ends: Slice[u32], code: Slice[u8]) -> bool:
+	if bindings.len!=ends.len: return false
+	var start: u32=0
+	var found=false
+	for i in 0..<bindings.len:
+		let b=bindings[i]
+		if ends[i]<start or ends[i]>code.len or (b>>16)>1: return false
+		if cp_native_tables_binding_is_refreshing(kind:b>>16,id:b&65535,code:code.tail(start).take(ends[i]-start)): found=true
+		start=ends[i]
+	return found and start==code.len

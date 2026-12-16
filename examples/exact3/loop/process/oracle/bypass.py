@@ -32,9 +32,15 @@ def witness(src):
         micros,=[line.strip() for line in original.splitlines() if 'let micros = ' in line]
         entry=entry.replace('// PINNED_MICROS',micros)
         if (src/'process_k.rs').is_file():
-            entry=entry.replace('// USAGE','assert_eq!(k::ffi::lo_process_usage(2,999,1,2).unwrap(),measured);')
+            entry=entry.replace('// USAGE','assert_eq!(lo_usage(2,999,1,2),measured);')
             entry=entry.replace('// REGISTERED','assert!(guard.1.iter().all(Option::is_some));')
             entry=entry.replace('// ABI probes', '''
+    if enabled("usage_overflow") {
+        let checked=std::panic::catch_unwind(||std::hint::black_box(18446744073709u64)*1000000+551616);
+        let adapter=std::panic::catch_unwind(||lo_usage(18446744073709,551616,0,0));
+        assert_eq!(checked.ok(),adapter.ok());
+        assert_eq!(k::ffi::lo_process_usage_overflow(18446744073709,551616,0,0).unwrap(),1);
+    }
     if enabled("pid") {
         assert_eq!(k::ffi::lo_process_pid(b"+42").unwrap(), "+42".parse::<i32>().unwrap() as u32);
     }

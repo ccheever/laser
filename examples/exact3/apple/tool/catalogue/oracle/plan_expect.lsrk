@@ -1,0 +1,20 @@
+fn audit_expect(output, data: Slice[u8], cuts: Slice[u32], code: u32, want: Slice[u8], reads: u32, ends: Slice[u8]) -> bool:
+	facets fuel
+	var tape: FixedArray[u32,512]=fixed_new()
+	var canonical: FixedArray[u8,512]=fixed_new()
+	var file: FixedArray[u8,96]=fixed_new()
+	var package: FixedArray[u8,96]=fixed_new()
+	var source: FixedArray[u8,96]=fixed_new()
+	var decoded: FixedArray[u8,160]=fixed_new()
+	var record: FixedArray[u8,96]=fixed_new()
+	var path: FixedArray[u8,96]=fixed_new()
+	var scratch: FixedArray[u8,96]=fixed_new()
+	var reply: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	let got=at_audit_plan(output:, workspace: b"/w", data:, cuts:, edit tape: tape.as_mut_slice(), edit canonical: canonical.as_mut_slice(), edit file: file.as_mut_slice(), edit package: package.as_mut_slice(), edit source: source.as_mut_slice(), edit decoded: decoded.as_mut_slice(), edit record: record.as_mut_slice(), edit path: path.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reply: reply.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if got!=code or reply[0]!=want.len or not dst.as_slice().eq_at(0,want): return false
+	if code!=0: return true
+	if reply[1]!=reads or reply[2]!=ends.len: return false
+	for i in 0..<ends.len:
+		if reply[i+3]!=as_u32(ends[i]): return false
+	return true
