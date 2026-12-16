@@ -48,6 +48,6 @@ s=s[:s.index("impl SourceMap {")]
 s=s.replace('{AttributeArms, CaptureSites, Profile}','CaptureSites')
 s=s[:s.index("use serde_json")]
 (dest/'selection_sites.rs').write_text(s+(here/'selection.rs').read_text())
-shutil.copyfile(here/'omitted.rs',dest/'omitted_sites.rs')
+(dest/'omitted_sites.rs').write_text((here/'omitted.rs').read_text()+'\n'+(here/'definitions.rs').read_text())
 for name in ['src/map_tests.rs','tests/it/source_locations.rs','tests/it/source_map.rs']:
     assert (dest.parent/name).read_bytes()==(src.parent/name).read_bytes()

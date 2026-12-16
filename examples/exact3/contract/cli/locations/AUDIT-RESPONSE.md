@@ -91,3 +91,23 @@ stock witness after a successful K call. A successful stock witness
 without the corresponding return trace fails the normal gate.
 This substitution is at the witness process boundary. It does not
 reimplement each Rust method in the ABI wrapper.
+
+## Follow-up on omitted locations
+
+After the cost repair, I moved token and dial classification, ordering,
+and source-relative offset adjustment from Rust to
+[the definition projection](queries/definitions.lsrk). The adapter
+lends storage and commits the two returned counts. The new entry gets
+the same return and bypass checks as the others. Its
+[40-fault sample](oracle/definition-mutations.tsv) has 38 test
+refusals and two syntax rejections. The first collector failed to
+classify the invalid unary plus on sample 31. I reproduced the parse
+error on that exact source, corrected the classifier and verified
+the stored hashes. No timed-out or missing result is credited.
+
+[The separate Forma comparison](oracle/forma.rs) covers one million
+sources including 500,000 printed refusals. Rust still supplies
+lowering columns and the validated Plan. The partial rows list these
+dependencies. The driver has no implementation for the compile result
+assertions in source_locations.rs. Calls to helpers there do not
+credit the tests.

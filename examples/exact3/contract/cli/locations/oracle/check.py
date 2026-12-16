@@ -168,6 +168,9 @@ if mode!=['bench']:
     info['cost_scale']='oracle/cost-scale.csv'
     compile_driver('cost_limits',[*cost_build.deps(libs),'-L',str(work),'-lstatic=loc'])
     info['cost_limits']=cost_limits.check(work)
+    compile_driver('forma',['--extern','exact_forma='+str(libs['exact_forma']),'-L',str(work),'-lstatic=loc'])
+    info['forma']=json.loads(run([work/'forma'],rust))
+    assert info['forma']['total']==1_000_000 and min(info['forma']['accepted'],info['forma']['refused'])>0
     for label,path in [('compiler',Path(laser)),('lean',Path(env['LASER_LEAN_CHECK'])),('native',work/'libloc.a'),
                        ('generated','oracle/generated.rs'),('cost_cases','oracle/cost_cases.rs')]:
         info.setdefault('sha256',{})[label]=hashlib.sha256(Path(path).read_bytes()).hexdigest()

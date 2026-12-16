@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source	sha256	stage	exit
+queries/definitions.lsrk	7	1	!=	==	refused	2	if fields.len%8!=0: return -2	60b14d852087641588fb963008b55ee8c09063c47c61dbffa3c8cf3527646ea1	fast	1
+queries/definitions.lsrk	7	1	fields.len%8!=0	false	refused	3	if fields.len%8!=0: return -2	e58ef8123636a8a1b2a27f007e3e04d5871d5eb0bcbd2564fbe40eddb5cff6ae	fast	1
+queries/definitions.lsrk	7	1	fields.len%8!=0	true	refused	1	if fields.len%8!=0: return -2	2cb7b37b80acf67b63874c3089e21a7760dc55bd434037e98fa05c10faf3c32c	fast	1
+queries/definitions.lsrk	7	2	-	+	refused	0	if fields.len%8!=0: return -2	46318262ac635457566200dedffeb7ec5a36f7433ba96db7c1c7b1f4aa0f6ddf	syntax	1
+queries/definitions.lsrk	11	1	<	<=	refused	0	for i in 0..<count:	be438fc2e3ceeab798b919958bf8383ba88fd076cb9ca1d0cd3a3f0011ad425d	syntax	1
+queries/definitions.lsrk	14	1	and	or	refused	4	if tag!=4 and tag!=3: continue	2cbd2975e4ec3d548ef05552b51cc5e621b4f3d70dfb8ec426bfc1a0ccb1a81f	fast	1
+queries/definitions.lsrk	14	1	tag!=4 and tag!=3	true	refused	1	if tag!=4 and tag!=3: continue	3a5cb95d5cfea2329ff412227e9e4fcaf212f11fb2c558e3bcf422758e54b07d	fast	1
+queries/definitions.lsrk	14	1	!=	==	refused	1	if tag!=4 and tag!=3: continue	093d87b900c2bfea988dc991d260e9081661aef5f530044bfa11616f298f80b4	fast	1
+queries/definitions.lsrk	14	1	!=	==	refused	1	if tag!=4 and tag!=3: continue	3ad7401fa14353a4dfd08ca50ec97543d6b080a75d78c51d656bcae678420ca3	fast	1
+queries/definitions.lsrk	14	1	tag!=4 and tag!=3	false	refused	1	if tag!=4 and tag!=3: continue	514fbc6fc1affd176f77651a7d74aa044f4dec7dea49b309ac1966aba4aad108	fast	1
+queries/definitions.lsrk	15	1	>	>=	refused	4	if fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base: return -2	34e1505f74f74f946d3d631497bacdd820bd9cda99672b86cbd61ceca938b3e6	fast	1
+queries/definitions.lsrk	15	1	fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base	true	refused	1	if fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base: return -2	6dc35155194b1067da71af945a5d6d7e92516eb5f201d14b96bd64c1ea3a6994	fast	1
+queries/definitions.lsrk	15	1	>	>=	refused	2	if fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base: return -2	90424a1fe9b68c3bfcfe174edd5013ed5971125659c48c23231132dace809e18	fast	1
+queries/definitions.lsrk	15	1	or	and	refused	2	if fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base: return -2	1309fb3867035918ed8d895e6df43017e239636b99b13170f4a6296d33924eca	fast	1
+queries/definitions.lsrk	15	1	fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base	false	refused	2	if fields[p]>0xffffffff-base or fields[p+2]>0xffffffff-base: return -2	672afd1f11a57cb2b2d27a1b94e513609b13846620ab5d26756f63fb944b46be	fast	1
+queries/definitions.lsrk	16	1	tag==4	false	refused	2	if tag==4:	9dfd70699e624d0bc0707cbac5e145ed9cb2f1e8560a31caef2a01215ce39c1b	fast	1
+queries/definitions.lsrk	16	1	==	!=	refused	2	if tag==4:	0b862e233e25487bfafe9d5ce627aaa5bff0b993f69b7d9f9cf05cd5c1ae9ac8	fast	1
+queries/definitions.lsrk	16	1	tag==4	true	refused	1	if tag==4:	8b855190c69f48dfea91790e13f90071afc6dcf44106b875de31990dece80457	fast	1
+queries/definitions.lsrk	17	1	nt>=tokens.len/6 or nt>=aliases.len/2	true	refused	2	if nt>=tokens.len/6 or nt>=aliases.len/2: return -1	4dc80ac52de926d39699a78b83dc73c84a416d70427ccd80f91d7071295edd10	fast	1
+queries/definitions.lsrk	17	1	>=	>	refused	2	if nt>=tokens.len/6 or nt>=aliases.len/2: return -1	8ab15cfe34328e3bc7fecb8af35ceadab59ac23b14dc779d734229215fd8e45c	fast	1
+queries/definitions.lsrk	17	1	or	and	refused	2	if nt>=tokens.len/6 or nt>=aliases.len/2: return -1	223907b7f4df3d9449cd751341bc641e792733394e080e1378ad329d5078b2dc	fast	1
+queries/definitions.lsrk	17	1	nt>=tokens.len/6 or nt>=aliases.len/2	false	refused	1	if nt>=tokens.len/6 or nt>=aliases.len/2: return -1	39bbe1a0c8ed905732ebaf90e859792cc48b8e66321f4c63aa0b1093665307e7	fast	1
+queries/definitions.lsrk	17	1	>=	>	refused	1	if nt>=tokens.len/6 or nt>=aliases.len/2: return -1	de254ea5f9fb945b70c3e81acaae8d4dd08a24dc946badf242e71217f1daa19a	fast	1
+queries/definitions.lsrk	20	2	+	-	refused	2	tokens[k+1]=base+fields[p]	5d68f191a6306944ef95aa6c8fa437f5e872f8124728098f03e3cef622bd40d4	fast	1
+queries/definitions.lsrk	20	2	+	-	refused	1	tokens[k+1]=base+fields[p]	010c8f5cda6a3ccca6f0b65bf2a034260fa31383285ca625294f4ec2d49f82df	fast	1
+queries/definitions.lsrk	21	2	+	-	refused	2	tokens[k+2]=fields[p+1]	398bf399a97356fbf7942cb49123779f663807795ada7faed692c0ecb2fcea48	fast	1
+queries/definitions.lsrk	21	2	+	-	refused	2	tokens[k+2]=fields[p+1]	f9cdb71e1c79eb559cee7cb83b3853765a593e7ea01678305749f0e98734a030	fast	1
+queries/definitions.lsrk	22	2	+	-	refused	5	tokens[k+3]=base+fields[p+2]	7d15822ee6f6f604285fee64a4962402633fcebecb3cb234156f10b2f9411eb1	fast	1
+queries/definitions.lsrk	23	2	+	-	refused	1	tokens[k+4]=fields[p+3]	eacdcecedaee96c59a830125f306f3927a7379169374b5cbe96a5bf161893082	fast	1
+queries/definitions.lsrk	24	2	+	-	refused	2	tokens[k+5]=fields[p+7]	622684fe5500ce61ee617fdebb00cabe160459f9ef16d752db062fcca92e45f2	fast	1
+queries/definitions.lsrk	29	1	nd>=dials.len/6 or nd>=decls.len/2	true	refused	2	if nd>=dials.len/6 or nd>=decls.len/2: return -1	56332532168ff0260a4227b2e294443b5c34595e4666b7e3641cb196d9479237	fast	1
+queries/definitions.lsrk	29	1	nd>=dials.len/6 or nd>=decls.len/2	false	refused	2	if nd>=dials.len/6 or nd>=decls.len/2: return -1	f8494e1d8440e428829d5cea8ec77c327ee87a935734e1e7917369db36113d97	fast	1
+queries/definitions.lsrk	29	1	>=	>	refused	2	if nd>=dials.len/6 or nd>=decls.len/2: return -1	9f8e97d251280be069d11272f9fc23ddeca29541fd27f90c49db3568782427d1	fast	1
+queries/definitions.lsrk	29	1	>=	>	refused	2	if nd>=dials.len/6 or nd>=decls.len/2: return -1	983d6b00a4ca6bdfaa763bacf222b9ae4bea16a95b8b0aa063a12cc63cdaf7f5	fast	1
+queries/definitions.lsrk	29	1	or	and	refused	2	if nd>=dials.len/6 or nd>=decls.len/2: return -1	c260c701c55e9f832a242e5be90ce5257703918597e582cf2602f5197f01633d	fast	1
+queries/definitions.lsrk	33	2	+	-	refused	5	dials[k+2]=fields[p+1]	ee01a4c287ef27ecf73cb26c7499a5b6ea30d992456188400b1d729399bb1788	fast	1
+queries/definitions.lsrk	33	2	+	-	refused	2	dials[k+2]=fields[p+1]	881c4e713664cf7cd50001debc2d808a11ee0a0cd86f763c24d53de56e54eb71	fast	1
+queries/definitions.lsrk	34	2	+	-	refused	2	dials[k+3]=base+fields[p+2]	e616218237d83e67341c6985892b156555fb46b3f75858ac681eeb2e9a994d9d	fast	1
+queries/definitions.lsrk	38	2	+	-	refused	5	decls[nd*2+1]=fields[p+5]	56118e3bcfc73dedcb62e01d4420732e86dca62f31642b4d483538f975ade416	fast	1
+queries/definitions.lsrk	40	2	<<	>>	refused	1	return as_i64(as_u64(nt)|(as_u64(nd)<<32))	b44974fbc1a9bc25bbd9466e310a589982cc750159fcc3af1286e5b65f82e24c	fast	1

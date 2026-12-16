@@ -8,16 +8,16 @@
       {
         "command": "$LASER build loc.lsrk --release --lean --static-lib libloc.a --emit-abi abi",
         "exit": 0,
-        "approved": 2435,
-        "total": 4273,
-        "residual": 1838
+        "approved": 2472,
+        "total": 4357,
+        "residual": 1885
       },
       {
         "command": "$LASER build loc.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_plan_digest --wasm-export laser_cli_public_path --wasm-export laser_cli_contract_revision_label --wasm-export laser_cli_contract_revision --wasm-export laser_cli_source_map_read_development_table -o loc.wasm",
         "exit": 0,
-        "approved": 2435,
-        "total": 4273,
-        "residual": 1838
+        "approved": 2472,
+        "total": 4357,
+        "residual": 1885
       }
     ],
     "2": [
@@ -66,6 +66,14 @@
         "exit": 0
       },
       {
+        "command": "rustc @$WORK/forma.args",
+        "exit": 0
+      },
+      {
+        "command": "$WORK/forma",
+        "exit": 0
+      },
+      {
         "command": "node $HERE/oracle/wasm.js $HERE/oracle/vectors.tsv",
         "exit": 0,
         "vectors": 119
@@ -76,7 +84,7 @@
         "path": "cases.lsrk",
         "status": "complete",
         "test_report_version": 2,
-        "passed": 168,
+        "passed": 169,
         "failed": 0,
         "arms": [
           "native-o3",
@@ -121,42 +129,47 @@
     "max_rss_bytes": {
       "names": {
         "stock": [
-          5816320,
+          5931008,
+          5767168,
           5849088,
-          5783552,
-          5816320,
-          5783552
+          5865472,
+          5767168
         ],
         "adapted": [
-          6094848,
-          6586368,
-          6291456,
-          6668288,
-          6651904
+          6651904,
+          6078464,
+          6045696,
+          6029312,
+          6176768
         ]
       },
       "spans": {
         "stock": [
-          3489792,
-          3522560,
+          3555328,
+          3473408,
           3506176,
           3489792,
-          3489792
+          3522560
         ],
         "adapted": [
-          3702784,
-          3817472,
-          3817472,
+          3833856,
           3784704,
-          3817472
+          3784704,
+          3801088,
+          3784704
         ]
       }
     }
   },
+  "forma": {
+    "total": 1000000,
+    "accepted": 500000,
+    "refused": 500000
+  },
   "sha256": {
     "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "lean": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
-    "native": "0fc56d317aa4069a8f7f9740f09183a0d597b4469a3399bde8ffb41fe8ff06df",
+    "native": "a37056e453105c983c573640ac0cc3e0c9e4efdcffa1e0344292341aab2f3764",
     "generated": "2095fedad4e66eb549bf99efd20ba987f2c04857c257a67ec822e5211279e470",
     "cost_cases": "3958a7d3077aed74af00941a8e583a6414987aab4ee22b12a42a5ff6993621ca"
   },
@@ -164,6 +177,14 @@
   "wasm_vectors": 119,
   "mutations": 0,
   "snapshot": "007",
+  "definition_audit": {
+    "file": "queries/definitions.lsrk",
+    "manifest": "oracle/definition-mutations.json",
+    "sha256": "6fc4b3e98ee876e258a51b6f2226d0dffd857c0b0e732d498b0497cb25f5d839",
+    "sampled": 40,
+    "refused": 40,
+    "syntax_rejections": 2
+  },
   "audit": {
     "command": "./check.sh audit",
     "file": "map/component_costs.lsrk",

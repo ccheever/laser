@@ -37,7 +37,7 @@ locations for borrowed references. Several public query projections
 are tested only as K kernels. The public names below include reserved
 driver-dependent entries. Do not substitute the entire map module.
 
-The implementing K sources total 2,761 lines. Base snapshot 007 supplies
+The implementing K sources total 2,801 lines. Base snapshot 007 supplies
 1,748 lines. Five unmodified Forma source files from the lead vendor
 tree supply 1,590 lines. Neither vendored dependency counts as new CLI
 code. The Rust and Python adapter includes instrumentation and joins,
@@ -62,7 +62,7 @@ for a copy of the Rust tree and its isolated test target.
 | ./check.sh integration | Use the built library and run both Rust suites on stock and adapted trees. |
 | ./check.sh corpus | Compare the two built libraries on every portable map input. Run after integration. |
 | ./check.sh reach | Run original cases in isolation, require post-native witnesses and repeat with each binding skipped and with a stock result substituted after K runs. Run after corpus. |
-| ./check.sh audit | Check sweep inputs, result hashes and equivalences. A changed cost bundle triggers a new two-job sample of 40 and the eight review faults. |
+| ./check.sh audit | Check sweep inputs, result hashes and equivalences. The cost and definition bundles each have a two-job sample of 40. Changes to a bundle invalidate its result. |
 | ./check.sh bench | Record paired plan digest samples and Rust allocator byte requests. |
 
 The generated differential checks one million cases with seed
@@ -84,6 +84,12 @@ result construction and destruction, with 17 alternating pairs on
 samples and compare paired ratios. Memory samples use five fresh
 processes per side and workload. No boundary in this group takes a
 floating-point value.
+
+Another million generated Forma inputs compare the exact printed
+diagnostics and the accepted design columns with exact_forma. The
+omission projection checks the source ID, rebased byte windows, flags
+and coordinates for tokens and dials. Lowered Sites and theme name
+decoding are still provided by Rust.
 
 The archived directed suite is available as ./check.sh directed.
 Historical samples and their original pins are in oracle/historical.json.

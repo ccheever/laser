@@ -307,16 +307,16 @@ pairs limit independence.
 
 | Workload | Rows | Rust median ms | K median ms | Median ratio | Interval |
 |---|---:|---:|---:|---:|---:|
-| Names | 1,000 | 0.0428 | 0.1023 | 2.410 | 2.281–2.492 |
-| Names | 4,000 | 0.1898 | 0.5464 | 2.558 | 1.822–2.870 |
-| Names | 16,000 | 0.7981 | 2.3293 | 2.936 | 2.905–5.513 |
-| Spans | 1,000 | 0.0213 | 0.0105 | 0.499 | 0.463–0.532 |
-| Spans | 4,000 | 0.0892 | 0.0706 | 0.579 | 0.422–0.757 |
-| Spans | 16,000 | 0.3533 | 0.2745 | 0.703 | 0.668–0.954 |
+| Names | 1,000 | 0.0494 | 0.1130 | 2.254 | 2.026–2.504 |
+| Names | 4,000 | 0.1707 | 0.4556 | 2.408 | 2.374–2.872 |
+| Names | 16,000 | 0.8133 | 2.5638 | 2.892 | 2.837–3.287 |
+| Spans | 1,000 | 0.0207 | 0.0097 | 0.466 | 0.461–0.491 |
+| Spans | 4,000 | 0.0850 | 0.0428 | 0.505 | 0.493–0.522 |
+| Spans | 16,000 | 0.3482 | 0.2453 | 0.696 | 0.677–0.721 |
 
 [observed] At 16,000 rows the [five fresh processes per side](evidence.json)
-had median peak RSS of 5,816,320 bytes Rust and 6,586,368 adapted for
-names, 3,489,792 and 3,817,472 for spans. These include startup, input
+had median peak RSS of 5,849,088 bytes Rust and 6,078,464 adapted for
+names, 3,506,176 and 3,784,704 for spans. These include startup, input
 and output. They are not incremental allocation measurements.
 The earlier 608 ms audit observation used another host and input
 construction. It cannot establish a paired speedup against these runs.
@@ -330,3 +330,28 @@ for these workloads or timing for a whole compiled application. Names
 lose to Rust and both peak memory comparisons favor Rust. Retain the
 reference. The lane prohibits independent reviews and remote commands.
 The Astra, Fable and Neon seats remain open.
+
+## Omitted design definitions
+
+[observed] The previous Rust adapter supplied lowering data and grouped
+format rows. [The caller](oracle/adapter/omitted.rs) now
+loans output tails to [K](queries/definitions.lsrk). It receives two
+counts and commits exactly those prefixes. A negative return discards
+both tails. Assignment of token and dial IDs and adjustment of byte
+windows belong to the K query. One-word-short destinations for each
+of four columns and both offset limits have [vectors](oracle/definitions.lsrk).
+
+[observed] [The comparison](oracle/forma.rs) checked 500,000 accepted
+and 500,000 refused Forma sources. It compared row order, names,
+values, flags, coordinates, source IDs and rebased windows for accepted
+designs and the printed diagnostic for each refusal. This family varies
+line endings, conditional and duplicate rows, dial kinds, missing
+values, headers and malformed declarations. Coverage of the entire
+grammar and producer ownership remain open.
+
+[inferred] Provisioning both column sets for all rows costs up to
+16 u32 cells of scratch per input row before truncation. The split
+simplifies the lifetime of pending writes but retains excess capacity.
+Separate K-owned stores could help when calls share the same source
+generation. Keep the ABI unchanged until the lowering lease is
+available and integration cost can be measured.
