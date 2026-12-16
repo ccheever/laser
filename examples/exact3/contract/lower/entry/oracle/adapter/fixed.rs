@@ -10,4 +10,3 @@
         self.memo.put(domain, value, ((code.offset as u64) << 32) | code.len as u64);
         code
     }
-

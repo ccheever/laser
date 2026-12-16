@@ -13,3 +13,13 @@ def generate(work,tree,run,count):
     shutil.copyfile(Path(__file__).with_name('child.rs'),work/'child.rs')
     run('rustc','--edition=2024','-O','-C','panic=abort','child.rs','-L',work,'-l','static=entry','-o','child')
     return run('./child',str(count)).strip()
+
+def legacy(work,run,count):
+    folder=work/'batches'
+    src=(folder/'driver.rs').read_text()
+    marker='        assert_eq!(expected,actual,'
+    assert src.count(marker)==1
+    src=src.replace(marker,'        assert_eq!(expected,single(built,&groups),"case {i} {groups:?}");\n'+marker)
+    (folder/'legacy.rs').write_text(src+Path(__file__).with_name('legacy.rs').read_text())
+    run('rustc','--edition=2024','-O','-C','panic=abort','legacy.rs','-L',work,'-l','static=entry','-l','static=batches','-o','legacy',cwd=folder)
+    return run('./legacy',str(count),cwd=folder).strip()

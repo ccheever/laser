@@ -20,7 +20,7 @@ def integrate(work,tree,run,laser):
     (work/'fold.lsrk').write_text(fold)
     run(laser,'build','fold.lsrk','--release','--lean','--static-lib','libfold.a','--emit-abi','fold_abi')
     ffi=''
-    for name,p in [('entry','abi'),('fold','fold_abi')]:
+    for name,p in [('entry','abi'),('fold','fold_abi'),('batches','batches_abi')]:
         code=(work/p/(name+'.rs')).read_text()
         exports=re.findall(r'^pub fn (cl_\w+)\(',code,re.M)
         ffi+='mod '+name+' {\n'+code+'}\npub use '+name+'::{'+','.join(exports)+'};\n'
@@ -39,7 +39,7 @@ fn trace(key: &str) {
 '''
     (work/'ffi.rs').write_text(ffi)
     subprocess.run(['rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib','ffi.rs',
-                    '-O','-L',work,'-l','static=entry','-l','static=fold','-l','static=memo','-o','libcl_ffi.rlib'],cwd=work,check=True)
+                    '-O','-L',work,'-l','static=entry','-l','static=fold','-l','static=memo','-l','static=batches','-o','libcl_ffi.rlib'],cwd=work,check=True)
     # Only the disposable contract-lower build sees the generated ABI.
     wrapper=work/'entry_rustc'
     wrapper.write_text('''#!/usr/bin/env python3
@@ -68,7 +68,7 @@ os.execvp(a[0],a)
         names=''.join(f.read_text() for f in path.iterdir()).splitlines()
         calls={k:names.count(k) for k in sorted(set(names))}
         assert set(calls)<=set(keys),set(calls)-set(keys)
-        assert calls['cl_cx_open'] and calls['cl_finish_lower_result']
+        assert calls['cl_cx_open'] and calls['cl_entry_batches']
         if package=='contract-lower':
             n=int(re.search(r'constant oracle: (\d+) cases, 0 mismatches',out)[1])
             assert n>=1960 and calls['cl_styles_fold']>=n

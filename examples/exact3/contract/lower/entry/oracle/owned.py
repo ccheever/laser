@@ -6,13 +6,16 @@ from link import prefix,import_records
 here=Path(__file__).parent
 group=here.parent
 lower=group.parent
-specs={'memo':(['base_float','cl_text'],'--owner ClEntryMemo')}
+specs={'memo':(['base_float','cl_text'],'--owner ClEntryMemo'),
+       'batches':(['cl_diag','cl_valid_diag','cl_same'],'')}
 
 def stage(work,tree,name):
     folder=work/name
     folder.mkdir()
     roots,options=specs[name]
     code=import_records(prefix(roots)).replace('@export_abi\npub fn base_','fn base_')
+    if name=='batches':
+        code+= (group/'refusals.lsrk').read_text().splitlines()[0]+'\n'
     (folder/'prefix').write_text(code+'\n')
     (folder/'options').write_text(options)
     for path in [lower/'types.lsrk',here/'trial.py',here/'constants.js',group/(name+'.lsrk')]:
@@ -24,6 +27,14 @@ def stage(work,tree,name):
     if name=='memo':
         lib=(src/'lib.rs').read_text()
         stock='impl Ref {\n'+lib[lib.index('    fn fixed('):lib.index('    pub(crate) fn expr_code(')]+'}\n'
+    if name=='batches':
+        entry=(src/'entry.rs').read_text()
+        errors=(src/'error.rs').read_text()
+        stock='mod error { use super::LowerError; use std::collections::HashSet;\n'
+        stock+=errors[errors.index('pub(crate) fn merge_refusals('):errors.index('#[cfg(test)]')]+'}\n'
+        stock+=entry[entry.index('fn finish_lower_result('):entry.index('/// The output of compiling')]
+        projection=(lower/'oracle/adapter/error.rs').read_text()
+        stock+=projection[projection.index('pub(crate) fn pack('):projection.index('fn select(')]
     (folder/'stock.rs').write_text(stock)
     return folder
 
@@ -66,13 +77,19 @@ def check(work,tree,laser,run,initial,name,mode):
     print(parity_report(output,'test.lsrk',names),flush=True)
     assert json.loads(output)['ok'] and json.loads(output)['passed']==len(names)>0
     run('python3','-B','trial.py',name,'fast',cwd=folder)
+    shutil.copyfile(lower/'types.lsrk',work/'types.lsrk')
     (work/(name+'.lsrk')).write_text(src)
     opts=(folder/'options').read_text().split()
     run(laser,'build',name+'.lsrk','--release','--lean',*opts,'--emit-abi',name+'_abi','--static-lib','lib'+name+'.a')
     shutil.copytree(work/(name+'_abi'),folder/'abi')
-    run('rustc','--edition=2024','-O','-C','panic=abort','driver.rs','-L',work,'-l','static='+name,'-o','driver',cwd=folder)
     count=4096 if mode=='focused' else 1_000_000
-    summary=run('./driver',str(count),cwd=folder).strip()
+    if mode=='full' and name=='batches':
+        from children import legacy
+        summary=legacy(work,run,count)
+        result['single_pool_comparisons']=count
+    else:
+        run('rustc','--edition=2024','-O','-C','panic=abort','driver.rs','-L',work,'-l','static='+name,'-o','driver',cwd=folder)
+        summary=run('./driver',str(count),cwd=folder).strip()
     print(name,summary,flush=True)
     return dict(result,tests=len(names),wasm=len(names),generated=count,summary=summary,
                 sha256=hashlib.sha256(src.encode()).hexdigest())

@@ -22,22 +22,23 @@ fn check_no_typed_holes(file: &contract_syntax::File) -> Result<(),Vec<LowerErro
 fn finish_lower_result(
     cx: &LowerCx,
     result: Result<(Plan, Option<Sites>), Vec<LowerError>>,
-    mut errors: Vec<LowerError>,
+    assets: Vec<LowerError>,
     unnamed: Vec<LowerError>,
 ) -> Result<(Plan, Option<Sites>), Vec<LowerError>> {
-    let count=u32::try_from(errors.len()).unwrap();
-    let plan=match result {
-        Ok(value)=>Some(value),
-        Err(body)=>{ errors.extend(body); None }
+    let (plan,body)=match result {
+        Ok(value)=>(Some(value),Vec::new()),
+        Err(errors)=>(None,errors),
     };
-    errors.extend(unnamed);
-    let (data,rows)=pack(&errors);
+    let (a,ar)=pack(&assets);
+    let (b,br)=pack(&body);
+    let (c,cr)=pack(&unnamed);
     let mut order=[0;MAX_REFUSALS];
-    let code=cl_ffi::cl_finish_lower_result(plan.is_some(),&data,&rows,count,&mut order).unwrap();
+    let code=cl_ffi::cl_entry_batches(plan.is_some(),&a,&ar,&b,&br,&c,&cr,&mut order).unwrap();
+    let groups=[assets,body,unnamed];
     match code>>32 {
         0=>Ok(plan.unwrap()),
         1=>Err(theme::shown_errors(cx,order[..code as u32 as usize].iter()
-            .map(|&i|errors[i as usize].clone()).collect())),
+            .map(|&p|groups[(p>>32) as usize][p as u32 as usize].clone()).collect())),
         _=>panic!("invalid diagnostics"),
     }
 }
