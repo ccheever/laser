@@ -306,11 +306,15 @@ def main():
         env=dict(os.environ,CARGO_TARGET_DIR=str(work/'cargo-sizing'))
         subprocess.run(['bash','./check.sh','bench'],cwd=stage,env=env,check=True)
         return
+    if sys.argv[1:] == ["arithmetic"]:
+        import arithmetic
+        arithmetic.compare(run, laser, rust, work, evidence)
+        return
     if sys.argv[1:] == ["providers"]:
         provider_checks()
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
-        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|seams|audit]")
+        raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|arithmetic|seams|audit]")
     import seams
     abi=build()
     if sys.argv[1:] in ([],["build"],["seams"]):

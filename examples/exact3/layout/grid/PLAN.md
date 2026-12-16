@@ -36,12 +36,15 @@ and checks all 198 fields on optimized native, sanitized native, Pilot
 and Wasm. Additional stable grid types have one defining module each
 under [shared](EXPORTS.md). Preserve the layout and name of each.
 
-Compiler 335a4d45 supports public records with nested values and bool
-fields. Import each type by name from its defining module. Direct calls
-can now edit a loan and check a precondition. The baseline tests import
-the arena operations and the coverage tests import the reply writer.
-The native owner compiler still needs executable functions in the entry
-file. The lead joins those operations in scratch. Build the production
+Compiler 3214567e accepts the same 30 declarations, including nested
+values and bool fields. Import each type by name from its defining module.
+Direct calls can edit a loan and check a precondition. The baseline tests
+import arena operations and the coverage tests import the reply writer.
+An owner can import a declaration-only module. On this pin the native
+owner builder rejects a module that also defines an executable helper.
+Keep the declaration import and join the required function bodies into
+the entry file in scratch. The lane's BLOCKERS.md gives the three-file
+reproduction and two working variants. Build the production
 archive in the following order, stripping imports resolved by the join.
 
 1. `vendor/layout/api/shared.lsrk` unchanged (La types), layout/unit and API

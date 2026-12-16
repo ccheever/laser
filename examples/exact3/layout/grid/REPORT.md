@@ -3,7 +3,10 @@
 Keep shipping Rust. The experimental solver passes the original
 grid and enabled block suites with all 16 source modules replaced.
 The ordinary solve takes 3.66 times as long as Rust at the median.
-All ten integrated comparisons favor Rust.
+All ten integrated comparisons favor Rust. A separate arithmetic
+check found two correctness issues in the published solver. Tracks
+and sizing choose the wrong arithmetic mode when the Rust flags
+differ. Sizing also loses caller-visible changes when a panic is caught.
 
 The [combined inventory](oracle/groups.py) counts newlines in each
 assigned file at Exact3 fa6a2bcc. The original assignment counted an
@@ -15,6 +18,34 @@ extra final line in each of the 22 files.
 | 3 | 16 complete, 12,671 lines | 6 replayed, 3,033 lines |
 | 2 | 0 | 0 |
 | 1 or 0 | 0 | 0 |
+
+The published ledgers still count tracks.rs and sizing.rs at rung 3.
+The new failures affect those two rows (1,694 lines). That leaves
+14 source rows (10,977 lines) outside this finding. The group writers
+own corrections to those files and their ledgers.
+
+## Overflow checks and caught panics
+
+The [arithmetic run](oracle/arithmetic.json) exited 1 with
+`published diverged in 3/4 modes. See oracle/arithmetic.json.`
+The [driver](oracle/arithmetic.rs) keeps both slices alive across
+unwinding and compares the caller's rows on equal replies. Each
+mode uses the same 4,096 generated inputs.
+
+| Debug assertions | Overflow checks | Rust panics | Published panics | Unequal replies | Different rows on equal replies |
+|---|---|---:|---:|---:|---:|
+| Off | Off | 0 | 0 | 0 | 0 |
+| Off | On | 2,295 | 0 | 2,295 | 0 |
+| On | Off | 0 | 2,295 | 2,295 | 0 |
+| On | On | 2,295 | 2,295 | 0 | 2,165 |
+
+Both mixed modes also disagreed on one multiplication and one line
+offset. Passing the overflow mode explicitly and restoring the rows
+before raising the panic still left three differences per checked
+mode. Moving the minimum-weight guard after the freeze in the scratch
+owner closed all three. The proposal matched all 16,384 case runs
+and eight direct probes. The [requested fixes](LEAD-NOTES.md) remain
+with the group writers. The ordinary suite uses the published build.
 
 ## Three shared interfaces
 

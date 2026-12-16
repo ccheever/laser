@@ -2196,3 +2196,42 @@ The audit matched 4,205 tests per native, sanitized and Pilot build,
 other 40 edits have individual equivalence arguments. The 466 group
 files in the clean archive and the source checkout retained their
 original bytes and modification times through the checks.
+
+## Caller-visible arithmetic on 3214567e
+
+[observed] The [additional comparison](oracle/arithmetic.json) builds
+the original grid source and the published adapters side by side.
+The [probe](oracle/arithmetic.rs) fixes seed 6a09e667f3bcc909 and
+retains the caller's two slices across catch_unwind. The driver sets
+overflow checks and debug assertions independently at -O. It keeps
+the layout Budget shape consistent with the debug flag and uses
+unwinding on both builds. The initial release link failed on LLVM
+bitcode from a different toolchain. Disabling LTO for these probe
+dependencies allowed the same binaries to link. Stable rustc rejected
+`cfg!(overflow_checks)` with E0658. The first scripted retry supplied
+0 to -Cdebug-assertions and rustc rejected the spelling. The recorded
+run uses true and false. No compilation failure counts as a case.
+
+[observed] With just one flag set, 2,295 of 4,096 replies differed.
+Case 0 returned LayoutUnit(233) on the wrapping side and panicked
+on the checked side. The track share returned −2 when wrapping.
+Subtracting 10 from i64::MIN while positioning a line returned an
+absent edge when wrapping. Both operations panic with checks enabled.
+The adapters followed the debug flag in all three comparisons.
+
+[observed] With both flags set, the published adapter matched every
+panic decision and still lost the changes to 2,165 caller slices.
+The [scratch builder](oracle/arithmetic.py) first selected the
+overflow flag explicitly and copied back the owner rows before
+raising the arithmetic panic. That left three differences per
+checked run. At input 1,188 Rust had already frozen track 2 before
+negating the minimum weight. Moving the K guard below that write
+gave equal replies and rows in all four runs. The published build
+still exits 1 in this comparison. The [handoff](LEAD-NOTES.md)
+records what each group must change.
+
+[inferred] The mode belongs to the build recipe. The existing K
+boolean argument suffices. Changing the record layout or introducing
+a language primitive would leave the timing of the state writes
+unaddressed. These high-weight cases exercise the arithmetic contract.
+They do not estimate the frequency of panics in an ordinary layout.

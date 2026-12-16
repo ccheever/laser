@@ -782,6 +782,15 @@ No new layout is needed. This follow-up concerns R12 and is separate
 from the passing grid and block tests. The group ledgers still describe
 the standard profiles. The following failures prevent a broader claim.
 
+Run `./check.sh arithmetic` from the grid directory. It prints
+`published diverged in 3/4 modes. See oracle/arithmetic.json.` and
+exits 1. The [fixture](oracle/arithmetic.rs) uses your original
+generator. The [builder](oracle/arithmetic.py) makes the proposed
+edits in scratch. See [all twelve results](oracle/arithmetic.json).
+Each share and edge pair gives Rust first. None means panic and
+Some(None) means a normal missing edge. The proposed edits together
+matched all four modes. They do not affect the combined build.
+
 ### tracks
 
 Keep tracks.rs only in tracks/coverage.csv. Both the inventory and the
@@ -807,6 +816,10 @@ and test runner. Three changes are needed in the group's publication.
    in oracle/adapter/sizing.rs. Never use that setting for the debug
    budget. The first 4,096 simple_input cases with seed 6a09e667f3bcc909
    disagree on 2,295 outcomes in each mixed profile. Case 0 is the first.
+   With 10..12 as the axis range, positioned_edge(i64::MIN, true)
+   also returns a missing edge when Rust panics and vice versa.
+   Tell the lead which build setting you publish so the joined
+   check can assert the exact selection in the installed adapter.
 2. Preserve the caller's tracks on a caught panic. The current test
    drops ts on unwind, so it compares only the panic. With both flags
    on, 2,165 of 2,295 caught panics left different rows. In case 0,
