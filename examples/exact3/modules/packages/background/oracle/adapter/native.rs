@@ -1,4 +1,4 @@
-use super::{bytes, decode, k, output, BackgroundError, SyncRegistration};
+use super::{bytes, decode, k, native_result, output, BackgroundError, SyncRegistration};
 use exact_module_door::{
     lease::{Admission, HostCoordinatorRegistry, LeaseId, WaiterId},
     CallOrigin, DoorError, ModuleDoor,
@@ -143,16 +143,16 @@ impl NativeBackgroundHost {
     ) -> Result<(), BackgroundError> {
         let c = reg.constraints;
         let cmd = json!(["schedule",[acct,"registerSync",{"taskId":reg.task_id,"minIntervalMs":reg.min_interval_ms,"charging":c.charging,"unmetered":c.unmetered,"discretionary":c.discretionary}]]);
-        project::<Result<bool, _>>(self.apply(&cmd, None)).map(|_| ())
+        native_result::<bool>(self.apply(&cmd, None)).map(|_| ())
     }
     pub fn unregister_sync(&mut self, id: &str) -> Result<bool, BackgroundError> {
-        project(self.apply(
+        native_result(self.apply(
             &json!(["schedule",["","unregisterSync",{"taskId":id}]]),
             None,
         ))
     }
     pub fn cancel_account_schedules(&mut self, acct: &str) -> Result<usize, BackgroundError> {
-        project(self.apply(&json!(["cancelAccount", acct]), None))
+        native_result(self.apply(&json!(["cancelAccount", acct]), None))
     }
     pub fn active_task_ids(&self) -> Vec<String> {
         self.query(json!(["ids"]))
@@ -167,7 +167,7 @@ impl NativeBackgroundHost {
         cost: u64,
         stop: Option<usize>,
     ) -> Result<WakeOutcome, BackgroundError> {
-        project(self.apply(&json!(["wake", id, n, cost, stop]), None))
+        native_result(self.apply(&json!(["wake", id, n, cost, stop]), None))
     }
     pub fn destroy(&mut self) {
         self.apply(&json!(["destroy"]), None);

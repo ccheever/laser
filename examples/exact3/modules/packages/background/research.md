@@ -375,3 +375,87 @@ The count of 1,502 bg_native calls included construction and the ID
 query. The registration sequence had zero retries and yielded the same
 ordered IDs. State growth still requires a linear scan and rewrite per
 registration. The current implementation remains quadratic in total.
+
+## Compiler updates 6 and 7
+
+[observed] The unchanged checkout stopped at the freshness gate with
+`Update oracle/base.json to snapshot 007`. The refresh tool found four
+matching files and copied zero. The [baseline](oracle/update7-before.json)
+therefore ran in a detached, unchanged package archive with the 006 hashes.
+On 3214567e Lean approved 1,058 of 1,432 sites, up by three on
+identical K. Each arm passed 480 cases. The release library agreed with
+Rust on 7,784,448 generated comparisons. The baseline rejected all
+147 targeted changes and ran both crates. At integration revision
+03cc742837 the package pins base 007. All 108 provider files were
+compared with the published sources. Only grants/text and the four base
+files are linked. The other copies preserve the published interfaces.
+
+[observed] The old test runner named exactly one K file per invocation.
+The new one uses report version 2, checks the filename, the complete
+entry, all three arms, the complete set of test names and each result.
+A trap in a seeded mutation can reject it. A broken or invalidated run
+is a harness failure. Batches now group up to 64 independent mutations.
+The Cargo scratch workspace copies the package and its ancestor manifests.
+It links sibling directories as read-only inputs, avoiding a long full
+tree copy on the shared host. Neither tests.rs nor swift_tests.rs changes.
+
+### Public codecs and reducer
+
+[observed] The caller supplies an open set of generic serde implementations.
+K cannot invoke those Rust traits directly. As with the door, the adapter
+forwards K requests to the caller. The field lists in codec.lsrk are the
+only schema for these requests. At runtime bg_codec tracks seen bits,
+chooses output fields in order, compares complete byte identifiers and
+u64 indices, skips unknown fields and selects duplicate or missing errors.
+The generated slot projections also supply serde's required static names.
+The Rust bridge holds the live, typed output slots across callbacks.
+It passes K's error requests and the caller's primitive errors to serde.
+No intermediate JSON object collapses duplicate field names. K now also
+formats the full panic payload for refused reducer indexes. The reference
+records the actual caught string.
+
+[observed] A scratch macro prototype failed with `struct literal body without
+path`. Matching individual Rust identifiers allowed construction of both
+records and variant payloads. A scratch probe initially missed the examples
+parent directory. A quoting error in the first trace generator gave
+`SyntaxError: expected expression after 'else'`. Both were corrected before
+the integrated runs. A provisional Cargo build was stopped during compilation
+to stay within the lane's process limit. A smaller linked probe reproduced
+all 170 vectors including the changed panic payloads.
+
+### Latest checks
+
+[observed] The joined module verifies 137 functions. Lean approved
+1,067 of 1,449 sites with 382 runtime checks. Each arm passed
+484 cases, comprising 170 Rust vectors, 26 private tests and
+288 platform-source comparisons. Wasm replayed 170 vectors.
+Across 8 byte-input entries the release run compared
+10,008,576 results with Rust, including 2,224,128 public type
+round trips or full errors. Each type receives one generated input per
+Unicode scalar. Additional identifier checks cover all byte tags, indices
+through u64::MAX and ignored values nested up to 4,096 levels.
+No public parameter accepts a float.
+
+[observed] The regular check refused all 158 targeted edits. The
+[automatic ledger](oracle/update7-automatic.tsv) retains 230 samples from
+9d7587d8 for lib, redirect, schema, wire, door and native. Their K and
+individual witnesses stayed unchanged. The remaining 80 samples were
+run on 3214567e. The reducer first reported `40 seeded, 38 refused,
+0 timed out, 2 SURVIVED`. Both changed the nested temporary capacity
+check. A six-byte loan traps in the mutant that deletes the guard.
+A seven-byte exact fit refuses the mutant that changes > to >=.
+The codec reported `40 seeded, 39 refused, 0 timed out, 1 SURVIVED`.
+Its final delimiter cursor skips equality on all descriptors.
+The combined 310 rows comprise 296 rejections including regression
+tests, 13 [equivalents](mutation-survivors.tsv) and the previously
+recorded stalled cursor. These samples overlap the targeted checks.
+
+[observed] The adapter passed 5 size checks. The untouched package and
+registry suites passed 9 and 41 tests, with 23 registry ignores.
+The instrumented run observed 72 K bodies and 11 direct bindings.
+It detected every independently skipped body and binding, the substituted
+Rust validator and 2 independently skipped codec paths. The
+trace requires reads and writes for 2 concrete payloads. The
+1,500-registration host required 1,502 bg_native calls and
+0 retries. The count excludes separate history projections.
+No claim covers the macOS-only Swift execution or typecheck.

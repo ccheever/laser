@@ -14,8 +14,8 @@ the backing storage after the last borrow.
 |---|---|---|
 | native | native.lsrk and door.lsrk | one host per session |
 | PACKAGE_ID, MIN_SYNC_INTERVAL_MS | BG_PACKAGE, BG_MIN | read-only |
-| TaskConstraints (unmetered, charging, discretionary) | registration boolean fields | caller then schedule |
-| SyncRegistration (task_id, min_interval_ms, constraints) | UTF-8 key, u64 interval, flags | caller then schedule |
+| TaskConstraints (unmetered, charging, discretionary) | bg_codec, registration boolean fields | caller then schedule |
+| SyncRegistration (task_id, min_interval_ms, constraints) | bg_codec, UTF-8 key, u64 interval, flags | caller then schedule |
 | BackgroundError (Destroyed, RedirectGrantDenied, InvalidRedirectUrl, InvalidConstraint, UnknownTask) | tagged refusal with hop and URL, message or task | producing call |
 | validate_redirect_chain | bg_redirect | K checks borrowed origins in hop order |
 | schema | bg_schema, bg_target, bg_android_only | K constructs target support, bindings and Android predicates |
@@ -54,9 +54,9 @@ Use the pinned Rust tree as RUST_TREE. Run from this directory. The reference
 and adapter builds use separate phases of a scratch workspace. Run
 `./check.sh build` with RUST_TREE unset to verify and compile only K.
 [The join](oracle/module.py) reads `order` and the committed providers.
-It needs no Rust source. The production K files total 1,105 lines excluding
+It needs no Rust source. The production K files total 1,147 lines excluding
 vendor, including the generated debug table. The linked providers come
-from base snapshot 006 and grants/text. The original implementation totals
+from base snapshot 007 and grants/text. The original implementation totals
 910 physical lines.
 
 Before joining K, [the provider check](oracle/providers.py) invokes the
@@ -68,7 +68,8 @@ file list and every byte. Updating base requires regenerating these hashes
 from the newest published snapshot. The wire decoder uses base_hex4_strict
 for four mandatory hex digits.
 
-The check keeps all outputs under CARGO_TARGET_DIR. The regular run compares
+The check keeps all outputs under CARGO_TARGET_DIR. The scratch workspace copies the package and
+links the other unchanged directories. The regular run compares
 the reference output to both committed fixtures and writes its fresh report
 in `background/evidence.json`. The standalone build writes
 `background-build/libbg.a`. The benchmark writes
@@ -76,11 +77,21 @@ in `background/evidence.json`. The standalone build writes
 the Darwin or GNU time command on PATH, overridable via TIME_BIN.
 
 The public Rust adapter keeps the original constant values and data types.
-Both source rows are partial. Rust owns the public serde Serialize and
-Deserialize implementations of TaskConstraints, SyncRegistration,
-HeadlessWakeBudget, WakeOutcome and AccountSchedule. These traits are
-separate from the K operations on the same values. Rust also projects typed
-values, including the error and outcome variants, across the ABI.
+The K descriptors in [codec.lsrk](codec.lsrk) define field names and order.
+At runtime bg_codec selects the next field, recognizes bytes and full-width
+numeric identifiers, tracks the seen mask and requests ignore, duplicate,
+missing or finish. Serde requires static field names, so the harness projects
+those same descriptors to Rust field slots before compiling the adapter.
+The caller can supply an arbitrary Serializer or Deserializer. The bridge
+performs the requested trait calls, supplies typed output slots and passes
+through the caller's primitive conversions and errors. This covers
+TaskConstraints and SyncRegistration. The three native types still use
+derived Rust traits.
+The public traits also accept sequences, reordered maps and unknown keys.
+The generated run compares bytes and error strings against the original
+Rust types and checks each public type separately. The integration trace
+requires K requests on both read and write, including inside nested types.
+
 The K side receives compact UTF-8 JSON with canonical escaping, sorted value
 keys and no duplicate fields. This is a typed transport. Callers may only
 pass snapshots and continuations produced by this instance. Arbitrary
@@ -108,7 +119,8 @@ the series takes O(N²) work. Use the registration validation benchmark
 only for the stateless validator.
 
 When an index into a reducer state would panic, K returns a refusal with
-the failing key and JSON type. The adapter restores the Rust panic. K
+the entire Rust Debug message, including escaped keys and the JSON type.
+The adapter raises the supplied panic payload. K
 checks the session first on durable completion. Buffer growth stops before
 a result length would collide with the reserved codes. The generated
 bindings and the redirect packer check sizes before conversion.
@@ -126,14 +138,14 @@ call. The ordinary integration tests use the original release library.
 The full check regenerates [the Unicode runs](debug_table.lsrk) from Rust
 string Debug and compares the committed bytes. [The generator](oracle/generated.rs)
 also checks the release K library against the original Rust package for
-every Unicode scalar. It exercises all seven byte-input entries with seed
+every Unicode scalar. It exercises all eight byte-input entries with seed
 0xc0ffee, including control characters, nested values and redirect refusals.
 It checks single-byte URL tails and malformed UTF-8 separately. The three
 remaining exports take only an output buffer.
 
-The adapter in `oracle/adapter` is 449 lines including its build script.
-The oracle and benchmark use 1,322 Rust lines. The drivers use 707 Python
-and 62 JavaScript lines. The 192 private K test lines, generated bindings,
+The adapter in `oracle/adapter` is 582 lines including its build script.
+The oracle and benchmark use 1,431 Rust lines. The drivers use 792 Python
+and 62 JavaScript lines. The 233 private K test lines, generated bindings,
 vectors, dependency snapshots and scaffolding are excluded from port totals.
 The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.
@@ -146,7 +158,7 @@ separate automatic sample, use the same environment as above with TMPDIR
 in scratch. Run this in the package directory with kmutate on PATH.
 
 ```sh
-for file in lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk native.lsrk door.lsrk
+for file in lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk native.lsrk door.lsrk codec.lsrk
 do
   kmutate "$file" --root . --seed 1 --jobs 2 --timeout 160 \
     --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
@@ -161,7 +173,7 @@ the original result from the disposition after adding witnesses. A row
 marked `regression test` failed on the new test. See [equivalent changes](mutation-survivors.tsv) for the
 accepted edits. The sample covers up to forty faults per file.
 
-[The current sample](oracle/audit-automatic.tsv) records the independent
+[The previous sample](oracle/audit-automatic.tsv) records the independent
 audit follow-up. The targeted and automatic sets overlap. The generated
 debug table has no function bodies. The full check regenerates and compares
 it, then tests its behavior on every Unicode scalar.

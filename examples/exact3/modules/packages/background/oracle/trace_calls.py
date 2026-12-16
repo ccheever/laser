@@ -19,7 +19,13 @@ def bindings(pkg, entries):
     def enter(match):
         fn = match[1]
         seen.add(fn)
+        extra = """
+    eprintln!("CODEC {shape} {event}");
+    if std::env::var("BG_SKIP_SHAPE").ok().as_deref()==Some(&shape.to_string()) {
+        return Ok(0);
+    }""" if fn=='bg_codec' else ''
         return match[0] + f'''
+{extra}
     eprintln!("DIRECT {fn}");
     if std::env::var("BG_SKIP_DIRECT").as_deref() == Ok("{fn}") {{
         return Ok(0);
@@ -85,6 +91,20 @@ def trace(tmp, tree, src, run, cargo, vectors, rust, pkg, scale_cmd, scale_refer
     assert hits == functions, sorted(functions-hits)
     assert set(direct(log)) == entries, sorted(entries-set(direct(log)))
 
+    # Demand a direct K call for each public read and write, even when
+    # nested types would still reach the same entry via another shape.
+    probes = re.findall(r'(?ms)^READ (\d+)\n(.*?)^WRITE \1\n(.*?)^END \1$',log)
+    assert [int(p[0]) for p in probes]==[1,2]
+    for shape,read,write in probes:
+        assert f'CODEC {shape} 2\n' in read and f'CODEC {shape} 4\n' in read
+        assert f'CODEC {shape} 0\n' in write and f'CODEC {shape} 1\n' in write
+
+    skipped_shapes = []
+    for shape,_,_ in probes:
+        proc = subprocess.run(['../debug/examples/bg_vectors'],cwd=tmp,text=True,
+            capture_output=True,env=dict(os.environ,BG_SKIP_SHAPE=shape),timeout=60)
+        assert f'CODEC {shape} ' in proc.stderr and (proc.returncode or proc.stdout != vectors)
+        skipped_shapes.append(int(shape))
     refused = {}
     for flag in ('BG_SKIP', 'BG_SKIP_DIRECT'):
         refused[flag] = []
@@ -112,7 +132,7 @@ def trace(tmp, tree, src, run, cargo, vectors, rust, pkg, scale_cmd, scale_refer
         assert missing == {'bg_validate'}, missing
     finally:
         adapter.write_text(original)
-    return dict(functions_hit=sorted(hits), direct_calls=sorted(entries),
+    return dict(codec_roundtrips=len(probes), skipped_shapes_refused=skipped_shapes, functions_hit=sorted(hits), direct_calls=sorted(entries),
                 skipped_entries_refused=refused['BG_SKIP'],
                 skipped_bindings_refused=refused['BG_SKIP_DIRECT'],
                 rust_fallback_refused=sorted(missing), growing_host=scale)

@@ -3,7 +3,23 @@ use serde_json::json;
 
 mod bg_refusals;
 mod doors;
+fn codec<T: serde::de::DeserializeOwned + serde::Serialize>(shape: u32, data: &str) {
+    eprintln!("READ {shape}");
+    let value = serde_json::from_str::<T>(data).unwrap();
+    eprintln!("WRITE {shape}");
+    assert_eq!(serde_json::to_string(&value).unwrap(), data);
+    eprintln!("END {shape}");
+}
 fn main() {
+    codec::<TaskConstraints>(
+        1,
+        r#"{"unmetered":true,"charging":false,"discretionary":true}"#,
+    );
+    codec::<SyncRegistration>(
+        2,
+        r#"{"task_id":"z","min_interval_ms":1,"constraints":{"unmetered":true,"charging":false,"discretionary":true}}"#,
+    );
+
     doors::vectors();
     native_vectors();
     reducer();

@@ -1,8 +1,10 @@
 // Compare the release ABI against the unmodified package. Walk the scalar
 // space in order and vary the surrounding grammar with a deterministic seed.
 #[allow(dead_code)]
-#[path = "doors/background.rs"]
-mod k;
+mod bridge;
+use bridge::background as k;
+#[path = "doors/traits.rs"]
+mod traits;
 use exact_grants::Origin;
 use exact_module_door::{Binding, CallOrigin, DoorError, ModuleDoor, SessionGrants};
 use exact_module_doubles::{L1Reducer, ReducerInput, StepEnv};
@@ -28,6 +30,7 @@ fn compare(entry: &str, input: &[u8], n: u64, dst: &[u8], expected: &[u8]) {
     }
 }
 fn main() {
+    traits::identifiers();
     let mut seed = 0xc0ffee_u64;
     let mut grants = SessionGrants::default();
     let mut g = vec![];
@@ -57,6 +60,7 @@ fn main() {
     let snapshot = br#"[7,1,[25000,64],false,{},[],{},[]]"#;
     let (mut tmp, mut buf, mut dst) = ([0; 16384], [0; 16384], [0; 16384]);
     let mut count = 0;
+    let mut codecs = 0_u64;
     for ch in (0..=0x10ffff).filter_map(char::from_u32) {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let pick = |offset: u32, items: &[&'static str]| {
@@ -87,6 +91,7 @@ fn main() {
             u64::MAX,
             seed,
         ][(seed >> 61) as usize];
+        codecs += traits::compare(ch, seed, ms);
         let reg = SyncRegistration {
             task_id: text.clone(),
             min_interval_ms: ms,
@@ -302,6 +307,6 @@ fn main() {
     println!(
         "{}",
         json!({"bg_settled_reply":count,"bg_validate":count,"bg_ids":count,"bg_step":count,
-        "bg_native":count,"bg_door":count,"bg_redirect":count})
+        "bg_codec":codecs,"bg_native":count,"bg_door":count,"bg_redirect":count})
     );
 }
