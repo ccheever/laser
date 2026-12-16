@@ -539,3 +539,22 @@ the original and staged rows. `xtc_trust_update_make` retains an
 optional timestamp, targets and verified outcome. Zero means absent.
 Start `xtc_enrollment_clock_make` at state 0. `xtc_clock_complete`
 accepts one reply, state 1 for a time or 2 to forward the clock error.
+
+## shared/download/xtc_download.lsrk
+
+`xtc_transport_policy_make` separates debug loopback and development
+CA permission. `xtc_download_make` and `xtc_directory_make` borrow a
+deadline slot. `xtc_download_config` selects exact, curl, macOS file
+or platform roots in that order. Empty environment values must retain
+a slot for the downstream error. `xtc_directory_read_make` starts at
+state 0. `xtc_read_resolve` consumes a matching ticket once, marking
+1 for completion and 2 for timeout.
+
+## shared/transfer/xtc_transfer.lsrk
+
+`xtc_archive_transfer_make` starts at phase 1 with empty data and
+file slots. `xtc_transfer_finish` consumes fetch, unpack, manifest
+check and accept in order. It returns 0 on progress, 1 to prefix a
+failure with the archive name, 2 to forward it and 255 on misuse.
+`xtc_transfer_view` authorizes `xtc_verified_archive_make` only for
+the expected hash during accept. Zero files denotes Windows.

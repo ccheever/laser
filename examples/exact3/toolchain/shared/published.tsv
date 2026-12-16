@@ -21,3 +21,11 @@ app_exchange::Recorded	journal
 app_exchange::Pending	journal
 PreparedTrustUpdate	journal
 trust_bridge::clock	journal
+Download	download
+TransportPolicy	download
+Directory	download
+fetch::read	download
+http::tls_config	download
+release::accept	transfer
+VerifiedArchive	transfer
+release::fetch	transfer

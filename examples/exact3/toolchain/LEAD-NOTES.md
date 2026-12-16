@@ -916,3 +916,17 @@ Client can import shared/journal and XtcIdentity from types.lsrk.
 In app_exchange.rs and trust_bridge.rs keep the journal alive through
 recovery. Compare resolved identities, never just table positions.
 Sample the clock once during enrollment before verification.
+
+## Publish download policy, root selection and directory read completion
+
+Transport can import shared/download for fetch.rs and http.rs.
+Keep the directory lease until the worker exits even after a timeout.
+Let the existing URL and bundle checks decide admissibility. Certificate
+loading, verification and networking remain separate operations.
+
+## Publish ordered archive fetch and accept callbacks
+
+Transport and client can import shared/transfer in release.rs and
+cache_update.rs. Apply selection before starting a transfer. Retain
+the hash, bytes and unpacked file table until accept takes ownership
+or the job releases them after failure.
