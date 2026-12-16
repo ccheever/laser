@@ -4,18 +4,34 @@ from pathlib import Path
 def source():
     return '\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines())
 
+def selection_tests():
+    lines=Path('oracle/selection.vec').read_text().splitlines()
+    words=[int(v) for row in lines[:256] for v in row.split()]
+    assert len(words)==1280
+    traces=''.join('\\x%02x'%x for n in words for x in n.to_bytes(4,'little'))
+    body=Path('oracle/driver.lsrk').read_text()
+    body+='\n@export_abi\npub fn test_cp_admission_drivers() -> u32:\n'
+    body+='  let traces=b"'+traces+'"\n'
+    body+='  let failures=b"\\x00\\x03\\x04\\x05\\x07"\n'
+    body+='  for i in 0..<1280:\n    if cp_admission_trace(bits:i/5,failure:as_u32(failures[i%5]))!=traces.read_u32_le(i*4): return i+1\n  return 0\n'
+    return body+checks('usage',lines[256:])
+
+def checks(name,rows):
+    body='@export_abi\npub fn test_cp_admission_'+name+'() -> u32:\n'
+    for i,test in enumerate(rows):
+        body+='  if not ('+test+'): return '+str(i+1)+'\n'
+    return body+'  return 0\n'
+
+def suite_for(name):
+    if name=='selection': return selection_tests()
+    private=Path('oracle',name+'_tests.lsrk')
+    return checks(name,Path('oracle',name+'.vec').read_text().splitlines())+(private.read_text() if private.exists() else '')
+
 def tests():
-    rows=Path('oracle/direct.vec').read_text().splitlines()
-    return ''.join('@export_abi\npub fn test_cp_admission_direct_%d() -> u32:\n  if %s: return 0\n  return 1\n' % (i,test) for i,test in enumerate(rows))
+    return ''.join(suite_for(Path(f).stem) for f in Path('join.txt').read_text().splitlines())
 
 def verify(data):
     assert data['ok'] and data['passed'] and data['failed']==0 and not data['entry_errors']
     assert [(e['path'],e['status']) for e in data['entries']]==[('suite.lsrk','complete')]
     assert data['passed']==tests().count('pub fn test_cp_')
 
-if __name__=='__main__':
-    with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
-        Path(tmp,'suite.lsrk').write_text(source()+tests())
-        run=subprocess.run([os.environ['LASER'],'test','suite.lsrk','--json'],cwd=tmp,
-                           env=dict(os.environ,LASER_CACHE_DIR=tmp+'/cache'),capture_output=True,check=True)
-        verify(json.loads(run.stdout))

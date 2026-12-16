@@ -60,6 +60,7 @@ def compile_rs(name,libs,names):
         args+=['-L','dependency='+str(parent)]
     for n in names: args+=['--extern',n+'='+str(libs[n])]
     shutil.copy(root/'oracle'/name,work)
+    if name=='selection.rs': args+=['--cfg','exact_tier2_text']
     run(2,'rustc','--edition=2021','-O','-Cpanic=abort',name,'-L','abi','-lstatic=cpadm',*args,
         label='rustc -O -Cpanic=abort --edition=2021 '+name+' -L abi -lstatic=cpadm $CARGO_LIBS')
 
@@ -74,12 +75,31 @@ def vectors():
     inputs=re.findall(r'\.extend\((\[Opcode::LoadDerive as u8,[^\]]+Opcode::Return as u8\])\)',text)
     assert inputs
     (work/'fixtures.rs').write_text('{\n'+''.join('emit(&'+s+',Opcode::LoadDerive);\n' for s in inputs)+'}')
-    compile_rs('direct.rs',cargo(),['exact_plan','exact_core_plan'])
+    libs=cargo()
+    compile_rs('direct.rs',libs,['exact_plan','exact_core_plan'])
     p,row=run(2,'./direct','vectors')
     ns,checksum,accepted,total=map(int,p.stderr.split())
     row.update(accepted=accepted,generated=total,fixtures=len(inputs),vectors=len(p.stdout.splitlines()))
     assert total>=1000000 and 0<accepted<total
     compare('direct.vec',p.stdout)
+    if 'bench' in sys.argv: return
+    shutil.copy(rust/'engine/core-plan/src/state/selection.rs',work/'selection_impl.rs')
+    compile_rs('selection.rs',libs,['exact_plan','exact_core_plan'])
+    p,row=run(2,'./selection')
+    compare('selection.vec',p.stdout)
+    lines=p.stdout.splitlines()
+    row.update(driver_traces=sum(len(s.split()) for s in lines[:256]),keys=len(lines)-256)
+
+
+    compile_rs('predicates.rs',libs,['exact_core_plan','exact_plan','exact_core_eval'])
+    p,row=run(2,'./predicates')
+    row['generated_per_key_reader']=int(p.stderr.strip())
+    assert row['generated_per_key_reader']>=1000000
+    for tag,name in [('L','links'),('S','support')]:
+        values=[s[2:] for s in p.stdout.splitlines(True) if s.startswith(tag+' ')]
+        assert values
+        row[name]=len(values)
+        compare(name+'.vec',''.join(values))
 
 def compare(path,actual):
     path=Path('oracle',path)
@@ -101,7 +121,8 @@ def mutations():
     for f in Path('join.txt').read_text().splitlines():
         path=work/(f+'.tsv')
         path.unlink(missing_ok=True)
-        p,row=run(2,'kmutate',f,'--root','.','--run','python3 -B oracle/replay.py','--out',path,cwd=root)
+        os.environ['FAULT']=Path(f).stem
+        p,row=run(2,'kmutate',f,'--root','.','--run','python3 -B oracle/mutant.py','--out',path,cwd=root)
         with path.open() as file: rows=list(csv.DictReader(file,delimiter='\t'))
         row.update(tried=len(rows),refused=sum(x['result']=='refused' for x in rows))
         print(row)

@@ -9,20 +9,20 @@
       {
         "command": "$LASER verify admission.lsrk --lean",
         "exit": 0,
-        "approved": 3,
-        "residual": 0
+        "approved": 15,
+        "residual": 16
       },
       {
         "command": "$LASER build admission.lsrk --release --lean --emit-abi abi --static-lib abi/libcpadm.a",
         "exit": 0,
-        "approved": 3,
-        "residual": 0
+        "approved": 15,
+        "residual": 16
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 77,
-        "residual": 0
+        "approved": 458,
+        "residual": 20
       }
     ],
     "2": [
@@ -43,25 +43,51 @@
         "vectors": 74
       },
       {
+        "command": "rustc -O -Cpanic=abort --edition=2021 selection.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./selection",
+        "exit": 0,
+        "driver_traces": 1280,
+        "keys": 28
+      },
+      {
+        "command": "rustc -O -Cpanic=abort --edition=2021 predicates.rs -L abi -lstatic=cpadm $CARGO_LIBS",
+        "exit": 0
+      },
+      {
+        "command": "./predicates",
+        "exit": 0,
+        "generated_per_key_reader": 1000000,
+        "links": 237,
+        "support": 66
+      },
+      {
         "command": "$LASER test suite.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 74,
+        "passed": 8,
         "entries": "complete"
       },
       {
         "command": "node $PORT/oracle/wasm.js",
         "exit": 0,
-        "passed": 74
+        "passed": 8
       },
       {
         "command": "kmutate direct.lsrk --root . --run 'python3 -B oracle/replay.py' --out $WORK/direct.lsrk.tsv",
         "exit": 0,
         "tried": 20,
         "refused": 20
+      },
+      {
+        "command": "FAULT=selection kmutate selection.lsrk --root . --run 'python3 -B oracle/mutant.py'",
+        "tried": 40,
+        "refused": 40
       }
     ],
     "3": []
   },
   "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-  "source_sha256": "b36e63f568c0fb81d9bd48fff9c1555b56e63e3406f30b1016259a82f297a611"
+  "source_sha256": "e6b21e909bf58fcffc24a746d3d0da162e6a26fc3b03871627a306eaf133bcbf"
 }

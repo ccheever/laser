@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/admission_support.rs,91,src,untouched,0,,Interface only
+engine/core-plan/src/admission_support.rs,91,src,partial,1,support.lsrk,Data and failure keys plus list advice selection and refusal composition. Translation and inspection remain.
 engine/core-plan/src/inspection.rs,1460,src,untouched,0,,Interface only
-engine/core-plan/src/lib.rs,468,src,untouched,0,,Interface only
-engine/core-plan/src/state/selection.rs,63,src,partial,2,direct.lsrk,Direct operand only. Session and driver pending
+engine/core-plan/src/lib.rs,468,src,partial,1,links.lsrk,Host keys and link masks. Rust still owns lookup and inspection entry points.
+engine/core-plan/src/state/selection.rs,63,src,complete,2,direct.lsrk;selection.lsrk,Operand and usage dispatch plus driver pipeline. Provider owns box effects.
 engine/core-plan/tests/census.rs,372,test,untouched,0,,Interface only
 engine/core-plan/tests/census/audit.rs,129,test,untouched,0,,Interface only
 engine/core-plan/tests/container_link.rs,265,test,untouched,0,,Interface only

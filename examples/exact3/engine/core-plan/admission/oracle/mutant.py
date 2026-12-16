@@ -1,0 +1,13 @@
+import os, subprocess, tempfile
+from pathlib import Path
+from replay import suite_for
+
+name=os.environ['FAULT']
+src=Path(name+'.lsrk').read_text()
+suite=suite_for(name)
+with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as tmp:
+    Path(tmp,'suite.lsrk').write_text(src+'\n'+suite)
+    subprocess.run([os.environ['LASER'],'build','suite.lsrk','--dev','--lean','--target=wasm32','-o','suite.wasm'],
+                   cwd=tmp,env=dict(os.environ,LASER_CACHE_DIR=tmp+'/cache'),check=True)
+    count=subprocess.check_output(['node',Path('oracle/wasm.js').resolve()],cwd=tmp)
+    assert int(count)==suite.count('pub fn test_cp_admission_')>0
