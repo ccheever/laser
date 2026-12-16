@@ -16,8 +16,8 @@
     },
     "wasm_with_tests": {
       "command": "laser build fault.lsrk --release --lean --target=wasm32 -o check.wasm --json",
-      "approved": 4565,
-      "residual": 1130
+      "approved": 4632,
+      "residual": 1140
     }
   },
   "inventory": {
@@ -45,7 +45,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 194,
+    "passed": 196,
     "generated": {
       "argv": 1000000,
       "diagnostics": {
@@ -56,12 +56,14 @@
       },
       "document": 1000000,
       "drift": 1000000,
+      "historical": 1000000,
       "quote": 1000000,
       "refusals": 606559,
       "seed": 48291273
     },
     "generate": "cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate",
-    "wasm": 194,
+    "wasm": 196,
+    "test_library": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi (including test-only historical.lsrk)",
     "vectors_by_source": {
       "responses": 4,
       "ranking": 19,
@@ -152,6 +154,12 @@
         "refused": 37,
         "survivors": 3,
         "record": "oracle/sweeps/verdict.json"
+      },
+      "historical": {
+        "seeded": 40,
+        "refused": 40,
+        "survivors": 0,
+        "record": "oracle/sweeps/historical.json"
       }
     },
     "controls": {

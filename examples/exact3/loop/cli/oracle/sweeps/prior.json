@@ -56,6 +56,23 @@
       "source": "1348ab66f9238814994db08cc0417eef4b2b324586447574b8cf6ac12ac968cb",
       "vectors": "267207efaa08ffb6ec67da3db139af43462f37cc958388d2d730591fd02ad501",
       "record": "008c7e1708cdccc8186bde60bfac78b75939361c8667b26a13fd9e253f143127"
+    },
+    "paths": {
+      "source": "b7bc6a891b1fe3c7ccf9e49cd57b5fe1d080057693d91af0e719de731fafe56e",
+      "vectors": "d08dbca9cf855c524a25d241729f373fe61a06a1e266b785890c147c274468ef",
+      "record": "743b8d22778ac4f4092a71f87c0987411021e343f7e0b510662c6b2425164dfd"
+    },
+    "verdict": {
+      "source": "7f1bdd1cdacccd88b6d19b67cae6d52e15ab0c2ce829e64565b53de3ef8cfd08",
+      "vectors": "dbcfa82943173a446e5468b7c3651bd84b6d4d8f01c26e60dae27341684e8947",
+      "record": "d0c8f4c6ce87375004993d98c3075c8aea472de9f816dec092bb5cdff464d546"
     }
+  },
+  "update": {
+    "revision": "f2a5e81f61",
+    "files": [
+      "paths",
+      "verdict"
+    ]
   }
 }

@@ -5,9 +5,12 @@ folder=Path('oracle/sweeps')
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
+def target(file):
+    return 'oracle/historical.lsrk' if file=='historical' else file+'.lsrk'
+
 def inputs(file):
     from wasm import vectors
-    return dict(source=sha(Path(file+'.lsrk').read_bytes()),vectors=sha(vectors(file).encode()))
+    return dict(source=sha(Path(target(file)).read_bytes()),vectors=sha(vectors(file).encode()))
 
 def digest(file,pin):
     paths=[*Path('vendor').rglob('*.lsrk'),*(Path('oracle',p) for p in
@@ -15,8 +18,9 @@ def digest(file,pin):
     # Only the transitive K inputs of this replay affect its fingerprint.
     import re
     sources={p:Path(p).read_text() for p in Path('order').read_text().splitlines()}
+    if file=="historical": sources[target(file)]=Path(target(file)).read_text()
     names={name:p for p,src in sources.items() for name in re.findall(r'(?:fn|const) (\w+)',src)}
-    pending=[file+'.lsrk']
+    pending=[target(file)]
     checked=set()
     while pending:
         p=pending.pop()
@@ -30,13 +34,12 @@ def digest(file,pin):
 
 def current(file,meta):
     record=json.loads(meta.read_text())
-    if 'pin' in record:
-        return record['digest']==digest(file,record['pin'])
     prior=json.loads((folder/'prior.json').read_text())
-    return prior['files'].get(file)==dict(inputs(file),record=sha(meta.read_bytes()))
+    if prior['files'].get(file)==dict(inputs(file),record=sha(meta.read_bytes())): return True
+    return 'pin' in record and record['digest']==digest(file,record['pin'])
 
 def sweep(file):
-    cmd=['kmutate',file+'.lsrk','--root','.','--fast','python3 -B oracle/wasm.py '+file,
+    cmd=['kmutate',target(file),'--root','.','--fast','python3 -B oracle/wasm.py '+file,
          '--run','bash check.sh fault',
          '--max','40','--jobs','2','--timeout','45','--seed','73','--out',str(folder/(file+'.tsv'))]
     print(' '.join(cmd),flush=True)

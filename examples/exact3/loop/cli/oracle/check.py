@@ -23,7 +23,8 @@ def capture():
     return data
 
 def test(folder, source):
-    from wasm import vectors
+    from wasm import vectors,test_source
+    source=test_source(source)
     (folder/'replay.lsrk').write_text(source+'\n'+vectors('all'))
     report = json.loads(run([laser,'test','replay.lsrk','--json'], folder))
     assert report['ok'] and not report['entry_errors'] and report['passed'] and len(report['arms'])==3
@@ -85,7 +86,7 @@ def main(mode):
             path=Path('oracle/'+name+'.json')
             if mode=='record': path.write_text(content+'\n')
             assert path.read_text()==content+'\n',path
-        assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote'))
+        assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote','historical'))
         assert all(stats['diagnostics'][key]>0 for key in ('finish','hourly','queue','timings'))
         from audit import inventory,mutations
         from bypass import controls
@@ -96,6 +97,7 @@ def main(mode):
         assert fresh==vec.read_text().splitlines()
         evidence['rung2']=dict(vectors=len(fresh),capture=' '.join(cargo+['--bin','exact-loop','--','--nocapture','--test-threads=1']),**test(folder,source))
         evidence['rung2'].update(generated=stats,generate='cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate',wasm=execute(folder,source,vectors('all')))
+        evidence['rung2']['test_library']='laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi (including test-only historical.lsrk)'
         evidence['rung2']['vectors_by_source']=dict(responses=len(json.loads(responses)))
         argv,quotes=json.loads(Path('oracle/args.json').read_text())
         docs,logs,times=json.loads(Path('oracle/measurements.json').read_text())

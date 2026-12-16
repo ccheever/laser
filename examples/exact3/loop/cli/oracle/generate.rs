@@ -285,6 +285,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"diagnostics":output_checks::compare(),"document":measurements,"drift":measurements,"argv":attempts,"refusals":refusals,"quote":attempts,"seed":48291273})
+        json!({"historical":history_trials(),"diagnostics":output_checks::compare(),"document":measurements,"drift":measurements,"argv":attempts,"refusals":refusals,"quote":attempts,"seed":48291273})
     );
 }

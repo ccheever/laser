@@ -15,7 +15,7 @@ def mutations():
     with Path('mutation-survivors.tsv').open() as f:
         reasons={(r['file'],r['line'],r['was'],r['became']):r['reason'] for r in csv.DictReader(f,delimiter='\t')}
     actual=set()
-    for path in Path('order').read_text().splitlines():
+    for path in Path('order').read_text().splitlines()+['oracle/historical.lsrk']:
         name=Path(path).stem
         meta=folder/(name+'.json')
         tsv=folder/(name+'.tsv')

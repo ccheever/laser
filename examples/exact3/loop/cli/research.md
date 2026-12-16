@@ -212,3 +212,19 @@ results. The 80 new mutations produced 76 refusals and four documented
 equivalences. The prior records retain their original digest and pin in
 oracle/sweeps/prior.json. A changed source or effective test input triggers
 a new sweep with a file-specific fast path.
+
+## Historical priority
+
+A page of 16 imported LoTiming records is filled and searched in K.
+Two live observations per key survive page boundaries. The latest positive
+measured row wins, then the latest apportioned row, then any zero
+measurement. K selects tool_build when build_prepare is absent and converts
+the fallback u64 millisecond value. The historical fixture now has its
+own mutation run. All 40 changes were refused after adding the odd
+millisecond case. One million generated lookups matched the raw seconds
+bits from the original previous_seconds and Timings::parse_at. The test
+library is built separately so the test-only implementation never enters
+the joined production order. The two ignored dispatcher workloads still
+depend on the real scheduler and dispatch service. The row rises to
+differential evidence for the covered subset. The complete CLI check
+passed 196 K tests per backend and both focused suites.
