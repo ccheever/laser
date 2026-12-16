@@ -321,6 +321,43 @@ fn main() {
             0,
         )
         .unwrap();
+        let mut directory = [0; 6];
+        let mut owners = [GcToolsSubscription::default()];
+        let mut header = [0];
+        let id = gc_tools_subscribe(
+            &mut directory,
+            &mut owners,
+            0,
+            1,
+            7,
+            0,
+            42,
+            u32::MAX,
+            0,
+            &[kind],
+            &[],
+            &mut header,
+        )
+        .unwrap();
+        assert_eq!(id.status, 0);
+        let change = gc_tools_change(
+            &mut owners,
+            0,
+            &header,
+            seed,
+            0,
+            true,
+            false,
+            &payload,
+            &[],
+            &mut nodes,
+            &mut y,
+        )
+        .unwrap();
+        assert_eq!(row, change, "{i} {kind} {payload:x?}");
+        assert_eq!(owners[0].changes, u32::from(ok));
+        assert_eq!(owners[0].used, 1 + row.end);
+        assert_eq!(&x[..row.end as usize], &y[..row.end as usize]);
         if !ok {
             render_bad += 1;
         }

@@ -49,7 +49,7 @@ watch=source('watch.rs').replace('Vec<crate::warn::Warning>','crate::warn::Sites
 lib=src/'lib.rs'
 lib.write_text(lib.read_text().rstrip()[:-1]+body('labels')+'\n}\n')
 watch=watch.split('    struct Watch {')[0]+body('watch')
-watch=watch.replace('watches: Vec<Watch>,','watches: Vec<Watch>,\n        rows: Vec<u64>,')
+watch=watch.replace('watches: Vec<Watch>,','watches: Vec<Watch>,\n        rows: Vec<u64>, owners: Vec<ffi::GcToolsSubscription>,')
 watch=watch.replace('use crate::data::{Reader, Shape};','')
 watch=watch.replace('self.tools.began = crate::engine::marks(&self.world, &self.world.key).revision();',
     'self.tools.began = crate::Revision(crate::tools_k::ffi::gc_tools_began(self.tools.began.0,crate::engine::marks(&self.world,&self.world.key).revision().0,false).unwrap());')

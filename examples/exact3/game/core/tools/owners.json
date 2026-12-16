@@ -4,5 +4,11 @@
     "refused": 10,
     "results": "e9fb194970d390db5ffe812254e24931342b5a801a719abb0da710bd7a8eb9cf",
     "tried": 10
+  },
+  "subscriptions": {
+    "inputs": "f9c1be817659d18c4de006746ca0b8c32171baa1d21211cdf2a19739011f312a",
+    "refused": 15,
+    "results": "cc89e65fcc020eeaf60efe6498f32f31f4c6d08a441447a628213547bdfb10dd",
+    "tried": 16
   }
 }
