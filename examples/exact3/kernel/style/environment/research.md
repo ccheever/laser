@@ -261,3 +261,30 @@ ImportError: cannot import name 'bisect' from 'bisect'
 
 Renaming that scratch script and widening the expected cell word
 to u64 in the focused test resolved the two development failures.
+
+## Sweeps after the shared type update
+
+Only the four changed environment files and new typed cell file
+were sampled again. The first attempts exposed missing short
+destination checks on detached grids, the single reset, a region
+offset that could wrap around when a fault removed its check, and
+two wide row fields whose truncated forms could appear valid.
+The new cases pass on the original code and distinguish those
+faults. The final environment runs rejected 160 of 160 changes.
+
+The typed cell sweep returned the following four survivors.
+
+```text
+kmutate: environment/typed.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED
+  SURVIVED environment/typed.lsrk:21  `tag==0` -> `false`
+  SURVIVED environment/typed.lsrk:30  `>` -> `>=`
+  SURVIVED environment/typed.lsrk:30  `tag==2 and as_u32(reply)>dst.len` -> `false`
+  SURVIVED environment/typed.lsrk:60  `>` -> `>=`
+```
+
+[The equivalence analysis](mutation-survivors.tsv) shows that the
+text fields are already equal on admission and that the second
+range test handles equality. Including unchanged file results,
+[the current ledger](oracle/sweeps.tsv) accounts for 423 samples,
+407 refusals and 16 equivalent changes. All named seeded mutations
+are checked separately in the full group run.

@@ -11,5 +11,7 @@ comparison.lsrk	39	> becomes >=	Narrowing returns finite f32 bits, never 0xfffff
 comparison.lsrk	39	b>0xffffffff becomes false	With a valid first sample the second cannot be undefined. Both have a basis and identical environment leaves and structure. NaN and overflow are narrowed, not refusals.
 browser.lsrk	60	>= becomes >	A closing comment delimiter in the last two bytes advances to EOF. Falling out of the scan also returns EOF.
 browser.lsrk	70	j>at becomes true	The number scanner returns at or a later cursor. At equality the following return yields the same cursor.
-resolve.lsrk	21	>= becomes >	For kind 5 the later region lookup rejects region 5 and returns the invalid word. Both branches return status 3 without writing.
-resolve.lsrk	45	> becomes >=	When at equals words.len the remaining length is zero. Every unsigned index fails the next test.
+typed.lsrk	21	tag==0 becomes false	An absent reply is zero. The remaining branches skip errors and numbers. The final assignments put back input tag 1 and text reference 0, already checked on entry. The returned reply remains zero.
+typed.lsrk	30	> becomes >=	The text length and bytes have already been computed. On an exact fit, skipping assignments of the same input tag 1 and text reference 0 changes no record.
+typed.lsrk	30	tag==2 and as_u32(reply)>dst.len becomes false	When capacity is short, the fallthrough returns the required length and assigns exactly the validated input tag and reference. No other fields are written.
+typed.lsrk	60	> becomes >=	At equality the remaining length is zero, so the two-word screen check already rejects the read.
