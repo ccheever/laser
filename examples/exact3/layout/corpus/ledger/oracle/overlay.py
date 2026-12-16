@@ -60,3 +60,29 @@ def install(src,original):
     s=replace(s,'verify_clusters','''let key=if file.contains('\\n'){binding(corpus,ledger)?}else{String::new()};
     crate::lc_ledger::verify_clusters(file,ledger,&key)''')
     p.write_text(s)
+    s=s[:s.index('fn minimize(')]+read('selection')+'\n'+s[s.index('fn cluster('):]
+    i=s.index('fn dev_case(',s.index('fn compact_frames('))
+    s=s[:i]+s[s.index('pub fn inspect(',i):]
+    i=s.index('    let mut clusters: BTreeMap')
+    s=s[:i]+'''    let mut reductions=Vec::new();
+'''+s[s.index('    let mut candidates = 0;',i):]
+    i=s.index('            cases += 1;')
+    s=s[:i]+'''            reductions.push((cluster(&reduced),seed,reduced));
+        }
+    }
+    let cases=reductions.len();
+    let clusters=groups(&reductions);
+'''+s[s.index('    let mut body = String::from(COLUMNS);',i):]
+    i=s.index('    for (shape, (count, seed, smallest))')
+    s=s[:i]+'''    for (count,index) in clusters {
+        let (shape,seed,smallest)=&reductions[index];
+        let rule=rules.get(shape).map_or("unattributed", String::as_str);
+'''+s[s.index('        writeln!(body,',i):]
+    p.write_text(s)
+    p=src/'representatives.rs'
+    s=p.read_text()
+    i=s.index('fn declarations(')
+    s=s[:i]+s[s.index('fn parse(',i):]
+    s=s.replace('let rows = declarations(corpus);','let rows = crate::lc_ledger::declarations(corpus);')
+    s=s.replace('let document = parse(html, &rows)?;', 'let document = crate::lc_ledger::parse_table(html, &rows)?;')
+    p.write_text(s)

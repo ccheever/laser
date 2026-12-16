@@ -16,3 +16,5 @@ html.lsrk
 publication.lsrk
 candidates.lsrk
 recovery.lsrk
+selection.lsrk
+declarations.lsrk

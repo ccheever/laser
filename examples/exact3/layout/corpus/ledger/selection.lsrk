@@ -1,0 +1,86 @@
+// Development gate before loading captures. Pack corpus and offset.
+@export_abi
+pub fn lc_reduce_inspect(seed: u64) -> i64:
+	let corpus=lc_ranges_containing(seed:, set_id: 0)
+	if corpus==0xffffffff: return -2
+	let start=lc_ranges_seeds(corpus:, set_id: 0)
+	return as_i64((as_u64(corpus)<<32)|(seed-start))
+
+// state = operation, candidate index, end of batch, total captured.
+// A null capture or an unmeasurable candidate has an empty witness.
+// An error from the session or engine discards the entire state.
+// Witness = original ID, display, context, change tag, delta or expected,
+// actual. Missing values use 2^32, outside the i32 range.
+@export_abi
+pub fn lc_reduce_one(count, batch: u32, want, got: Slice[i64], edge, field: Slice[u8], edit state: Slice[u64]) -> i32:
+	facets fuel
+	if state.len<4: return -1
+	if want.len!=6 or (got.len!=0 and got.len!=6) or batch==0: return -2
+	let op=state[0]
+	var at=state[1]
+	if op>2 or at>state[2] or state[2]>as_u64(count): return -2
+	if op==1:
+		if state[2]==at or state[3]>0xffffffffffffffff-(state[2]-at): return -2
+		state[3]+=state[2]-at
+		state[0]=2
+		return 2
+	if op==2:
+		if at==state[2]: return -2
+		var keep=got.len==6 and base_compare(a: edge, b: field)==0
+		for i in 0..<got.len:
+			if got[i]!=want[i]: keep=false
+		if keep:
+			state[0]=3
+			return 3
+		at+=1
+		state[1]=at
+		if at<state[2]: return 2
+	if at==as_u64(count):
+		state[0]=4
+		return 4
+	state[2]=at+as_u64(batch)
+	if state[2]>as_u64(count): state[2]=as_u64(count)
+	state[0]=1
+	return 1
+
+fn lc_reduce_before(a, b: u32, rows, counts: Slice[u32], keys: Slice[u8]) -> bool:
+	facets fuel
+	if counts[a]!=counts[b]: return counts[a]>counts[b]
+	let x=rows.tail(6*a)
+	let y=rows.tail(6*b)
+	return base_compare(a: keys.tail(x[4]).take(x[5]-x[4]), b: keys.tail(y[4]).take(y[5]-y[4]))<0
+
+// Each immutable row holds the four scores and two key offsets.
+// Index by full shape bytes. The table points to the first occurrence,
+// whose winner may be replaced by a strictly smaller reduction.
+@export_abi
+pub fn lc_reduce_all(rows: Slice[u32], keys: Slice[u8], edit slots: Slice[u64], edit best: Slice[u32], edit counts: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%6!=0 or base_validate(keys)!=as_u64(keys.len): return -2
+	if best.len<rows.len/6 or counts.len<rows.len/6: return -1
+	for i in 0..<slots.len: slots[i]=0
+	var n: u32=0
+	for i in 0..<rows.len/6:
+		let r=rows.tail(i*6)
+		if r[4]>r[5] or r[5]>keys.len: return -2
+		let key=LcSpan(first: r[4], count: r[5]-r[4])
+		let found=lc_key_get(edit slots:, data: keys, key:)
+		if found==0:
+			if order.len==n or lc_key_see(edit slots:, data: keys, key:, id: i)!=2: return -1
+			counts[i]=1
+			best[i]=i
+			order[n]=i
+			n+=1
+		else:
+			let id=as_u32(found)
+			if (found>>32)!=1 or id>=i: return -2
+			counts[id]+=1
+			if lc_reduce_larger(a: rows.tail(6*best[id]), b: r): best[id]=i
+	for i in 0..<n:
+		let a=order[i]
+		var j=i
+		while j>0 and lc_reduce_before(a:, b: order[j-1], rows:, counts:, keys:):
+			order[j]=order[j-1]
+			j-=1
+		order[j]=a
+	return as_i64(n)

@@ -11,6 +11,23 @@ pub fn parse(
         ends.push(keys.len().try_into().unwrap());
         values.extend(pack(property, &mut extra));
     }
+    parse_table(
+        html,
+        &Declarations {
+            keys,
+            ends,
+            values,
+            extra,
+        },
+    )
+}
+pub fn parse_table(html: &str, rows: &Declarations) -> Result<document::Node, String> {
+    let Declarations {
+        keys,
+        ends,
+        values,
+        extra,
+    } = rows;
     let mut nodes = vec![0; 8 * (1 + html.len() / 10)];
     let mut props = vec![0; 6 * (1 + html.len() / 2)];
     let mut bytes = vec![0; html.len()];
@@ -83,4 +100,56 @@ fn restore(
     }
     assert_eq!(children.len(), 1);
     children.pop().unwrap().1
+}
+
+pub struct Declarations {
+    pub keys: Vec<u8>,
+    pub ends: Vec<u32>,
+    pub values: Vec<i32>,
+    pub extra: Vec<i32>,
+}
+pub fn declarations(corpus: Corpus) -> Declarations {
+    let mut t = Tree::default();
+    for set in [Set::Development, Set::HeldOut] {
+        for seed in corpus.seeds(set) {
+            t.push(&crate::generate::generate(seed), 0);
+        }
+    }
+    let boundaries: Vec<_> = t
+        .nodes
+        .chunks_exact(8)
+        .map(|p| (p[4] / 6 + p[5]) as u32)
+        .collect();
+    t.extra.resize(t.extra.len() + 5, 0);
+    let mut cap = 1024;
+    loop {
+        let mut keys = vec![0; 64 * cap];
+        let mut ends = vec![0; cap];
+        let mut values = vec![0; 6 * cap];
+        let n = k::lc_representatives_declarations(
+            &t.props,
+            &boundaries,
+            &mut t.extra,
+            &mut vec![0; cap],
+            &mut vec![0; cap],
+            &mut keys,
+            &mut ends,
+            &mut values,
+        )
+        .unwrap();
+        if n == -1 {
+            cap *= 2;
+            continue;
+        }
+        let n = usize::try_from(n).unwrap();
+        ends.truncate(n);
+        values.truncate(n * 6);
+        keys.truncate(ends.last().copied().unwrap_or(0) as usize);
+        return Declarations {
+            keys,
+            ends,
+            values,
+            extra: t.extra,
+        };
+    }
 }

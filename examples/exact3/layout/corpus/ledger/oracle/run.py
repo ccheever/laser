@@ -60,13 +60,17 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
     assert 'args().len()' in adapter
-    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack+bridge()+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
+    exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack.replace('fn pack(', 'pub(super) fn pack(')+bridge()+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
     stats=json.loads(run(exe))
     assert b'shape bypass' in run(exe,'skip',failure=True)
     stats['bypass_refused']=True
     return stats
 
 faults={
+    'declarations':('if cmp<0:', 'if cmp>0:'),
+    'winner':('return counts[a]>counts[b]','return counts[a]<counts[b]'),
+    'batch':('state[3]+=state[2]-at','state[3]+=state[2]'),
+    'witness':('if got[i]!=want[i]', 'if got[i]==want[i]'),
     'recover':('as_u32(frames[first])==count','as_u32(frames[first])!=count'),
     'promotion':('if op==2: span[1]=first+1','if op==1: span[1]=first+1'),
     'score':('score[0]=ids.len','score[0]=ids.len+1'),

@@ -47,7 +47,7 @@ def candidates(s):
 def probe(s):
     return s+'\n'+read('collect').replace('fn collect_candidates','fn from_k')+read('edits')+read('candidate_probe')
 
-native_modules={**modules,'representatives.rs':lambda s:representatives(s)+read('html_cases').split('pub fn documents')[0],'ledger.rs':read('record'),'reduce.rs':probe}
+native_modules={**modules,'representatives.rs':lambda s:representatives(s)+read('html_cases').split('pub fn documents')[0]+read('decl_probe'),'ledger.rs':read('record'),'reduce.rs':probe}
 
 def cluster_rows(s):
     i=s.index('    let differing: BTreeMap',s.index('pub fn verify_clusters('))

@@ -191,6 +191,6 @@ fn main() {
     assert!(counts.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
     );
 }
