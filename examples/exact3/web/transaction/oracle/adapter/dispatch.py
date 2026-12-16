@@ -147,5 +147,6 @@ def audit(work,env,log,report):
         negative,entries=run('r9-negative-'+entry,entry)
         if entry in entries:raise AssertionError('bypass left a receipt for '+entry)
         refused[entry]=negative
+    verify(list(refused),observed)
     report['dispatch']=dict(visited=observed,control=code,omissions_refused=refused,
         sites=int((work/'forwarding-sites').read_text()))

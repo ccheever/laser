@@ -372,3 +372,17 @@
         assert_eq!(cursor,usize::try_from(n).unwrap());
         return
     }
+// tx_opt apply_write
+    // The caller borrows a static str. Intern one immutable K result per
+    // input tuple, without selecting JS in Rust or retaining caller data.
+    static SLOTS:[std::sync::OnceLock<String>;8]=[const {std::sync::OnceLock::new()};8];
+    let empty=plan.mutations.is_empty();
+    let newest=newest_only_no_resources(plan,development);
+    let absent=no_resources(plan,development);
+    let slot=usize::from(empty)+2*usize::from(newest)+4*usize::from(absent);
+    let mut bytes=[0;256];
+    let n=transaction_k::web_transaction_apply_write(empty,newest,absent,&mut bytes).unwrap();
+    let js=std::str::from_utf8(&bytes[..usize::try_from(n).unwrap()]).unwrap();
+    let stored=SLOTS[slot].get_or_init(||js.to_owned());
+    assert_eq!(stored,js);
+    stored.as_str()
