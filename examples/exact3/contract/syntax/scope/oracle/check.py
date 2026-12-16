@@ -63,6 +63,17 @@ def binding(negative):
     adapter='\n'.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))
     names=entries(adapter)
     if negative:
+        # Reproduce the reviewer's exact source replacement as well as
+        # deleting each call independently below.
+        stock=(root/'contract/syntax/src/scope.rs').read_text()
+        body=re.search(r'(?ms)^impl Kind \{.*?^\}',stock).group()
+        swapped,n=re.subn(r'(?ms)^impl Kind \{.*?^\}',lambda _:body,adapter)
+        assert n==1
+        try:entries(swapped)
+        except ValueError as e:
+            assert 'cs_scope_what' in str(e)
+            ev['rust_replacement_refused']='Kind::what'
+        else:raise AssertionError('stock Kind::what was accepted')
         ev['removed_calls']=[]
         for fn in sorted(required):
             # Simulate keeping a Rust answer while removing the K call.
