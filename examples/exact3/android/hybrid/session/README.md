@@ -82,16 +82,28 @@ for retirement exactly once.
 
 ## Retained storage
 
-The session supplies independent banks for ordered roots, generations,
-child lists, quiet intervals, scroll membership and popped visits.
-The shared K writers decide ranks, insertion, growth requests, removal,
-comparison, reset and prefix length. The scratch adapters resize
-backing vectors and lend typed views until the next write. A child
-list may be present and empty. A generation may be zero. Visits and
-roots retain order. In the joined test the effects adapter also
-installs transport, clock, ticket and message stores. Flight owns
-publication. Text owns measurement. The standalone test uses stock
-providers at those boundaries.
+The isolated adapter supplies ten independent banks. Four node sets
+keep scrollable, entry, inert and cover membership. The others keep
+roots, generations, child lists, quiet intervals, UTF-8 labels and
+popped visits. K chooses ranks, insertion, growth, removal, reset
+and committed lengths. Each child list can be present and empty.
+A generation of zero is present. Roots and visits keep their order.
+The host resizes initialized storage and borrows views until refresh.
+
+The aggregate binds the shared providers already installed by the
+other groups. [NOTES.md](NOTES.md) maps each to its owner. The
+disposable JNI callers use ah_handle_dispatch on opaque bits before
+accessing a session. Only the host may dereference a handle.
+
+## Paragraph measurement
+
+Boot passes the text group's CachedMeasure into the engine. Each
+measurement has its own six-word continuation, even when Android
+reenters measurement from a callback. The K cache looks up the key,
+requests metrics on a miss, then uses the current byte end after the
+callback to reserve space and publish the result. The adapter releases
+its cache borrow before invoking Android. The same provider source
+is used for the standalone and aggregate checks.
 
 ## Reproduction
 
@@ -99,9 +111,9 @@ Source the lane environment and run `./check.sh` here. For an
 independent checkout set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, K_PIN, EXACT3_PIN and the pinned Rust
 toolchain. Run `./check.sh replay` for the committed vectors without
-Rust, `./check.sh sweep` for fresh mechanical edits, `./check.sh audit`
+Rust, `./check.sh sweep` to sweep changed K files, `./check.sh audit`
 for both the sweep and full checks, or `./check.sh bench` for raw
-paired pump and target samples. The replay buffers are fixture limits
+paired pump, target and membership samples. The replay buffers are fixture limits
 of 2,048 words for colour and 4,096 for projected plans. The runtime
 operates on slices. The receipt is [evidence.json](evidence.json).
 
@@ -121,7 +133,7 @@ listed re-exports. Their checks establish their individual coverage.
 | Session, from_engine, engine_mut | AhSession contract, shared stores and Rust engine loan | Window retains the session. Session owns shown identity, loader, transport, snapshot and feature leases. Flight settles frozen bytes before release |
 | boot, boot_with_kept, boot_with_kept_and_ibc, finish_boot | ah_session_admit, ah_session_route 8, ah_lib_boot_with_kept_and_ibc | Session consumes optional carrier, borrows kept bytes until open and publishes only after boot |
 | last_error, snapshot, roots | ah_message_view, scene reader, ah_index_get | Borrow published diagnostic, provider snapshot and ordered roots until next mutation |
-| set_dark | ah_lib_set_dark | Session owns the dark bit, flight consumes pending refresh |
+| set_dark | ah_session_route 1 | Session owns the dark bit, flight consumes pending refresh |
 | take_http_requests, take_aborted_http | effects packet and ah_cancel_take loans | Transport transfers each prefix once |
 | take_kept, field_edit_queued, back_top_visit, viewport_cover, take_surface_message | direct engine loans | Engine transfers kept bytes and messages once and owns the three queries |
 | complete_http, fail_http, fail_http_with | effects retirement, ah_session_route 6 kind 9 | Transport retires each ID once. Loader consumes its response or failure |
@@ -150,17 +162,16 @@ script or a sibling engine without calling the Android session. The pin
 has no Cargo consumer of exact-android. Neither the direct test run nor
 the joined run supplies dependent evidence.
 
-The group contributes 265 lines of release K across boot, input and
-pump. The following scaffolding is excluded from that count. Counts
+The group contributes 336 lines of release K across boot, input,
+pump and sets. The following scaffolding is excluded from that count. Counts
 are physical lines including comments and blanks.
 
 | File set | Lines |
 |---|---:|
-| oracle/adapter/*.rs | 226 |
-| oracle/loan.rs used by both capture and adapter | 143 |
-| oracle/{native,pump,pump_bench,trace,unlinked}.rs | 323 |
-| oracle/replay.lsrk | 385 |
-| oracle/*.py including installation templates | 544 |
+| oracle/adapter/*.rs | 361 |
+| oracle/*.rs outside adapter, including harnesses and probes | 829 |
+| oracle/*lsrk replay and focused tests | 464 |
+| oracle/*.py including installation templates | 1110 |
 | check.sh | 19 |
 | Lead's shared/oracle/{rows,retained}.rs | 68 |
 | Lead's shared/oracle/diagnostic.rs in the joined run | 42 |
@@ -172,14 +183,41 @@ templates replace code only in a disposable Cargo package. The driver
 checks each assigned test file against its original bytes. Capture
 records individual operations, deduplicates identical records and keeps
 the ordered trace for each scripted pump. The positive run and the
-joined run execute the original tests. The additional million generated
-target comparisons run only during capture.
+joined run execute the original tests. The generated target, fixed
+measurement and paragraph key comparisons run only during capture.
 
 For a narrower rerun use `./check.sh variants` for the Ibex, plain
 and image-disabled cases or `./check.sh joined` for the full hostless
-suite beside effects, text and flight. The joined check also runs all
+suite with the complete GROUPS.tsv release graph. The joined check also runs all
 three assigned test targets with Tier 2 enabled and requires the Shop
 glyph test by name. In the image-disabled case
 `oracle/no_images.py` strips the presenter flag for the Android
 library and apps test while leaving the engine build unchanged.
 The harness requires the conditional Shop test to run by name.
+
+
+## Reading the receipt
+
+The shared models run a million generated trials each on the joined
+archive. Every export those models exercise has two negative runs.
+One skips dispatch and returns a default. The other corrupts the
+native answer. The isolated controls compare fixed, correct answers
+with native dispatch disabled. A dispatch counter must detect the
+omission. These are synthetic tests. The activity logs separately
+report calls made on the named threads of the original suites and
+any extra adapter tests. They cover selected exports, so a missing
+log entry alone cannot show that no K ran on another thread.
+
+Only sets and input changed in this pass. Their focused receipts bind
+the current vectors, test source, compiler and runner. The retained
+boot and pump samples still bind their K and replay inputs. Their
+historical metadata lists two superseded host integration scripts.
+Those scripts assemble Android adapters and never execute a mutation
+replay. The samples for boot and pump were not rerun.
+
+
+The two engine boundary examples use CeHostInputs and CeEngine from
+the core-engine provider. Copy vendor/engine/core-engine/types.lsrk
+beside the example in scratch and run laser check on the example.
+The rejection illustrates where an integer key needs a provider.
+The examples are excluded from the release manifest.

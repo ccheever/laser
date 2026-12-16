@@ -84,8 +84,15 @@ const AH_LIB_FLAG_AX_COLLAPSED: u32=2147483648
 const AH_LIB_AX_VALUE_TAIL_MAGIC: u32=1280727105
 const AH_LIB_AX_VALUE_MAX: u32=1000000
 
+// Preserve the high payload, sign and quiet bit of the native Rust
+// narrowing cast before K can canonicalize a NaN in a float register.
+fn ah_se_quiet_bits(raw: u64) -> u32:
+	if (raw&0x7fffffffffffffff)>0x7ff0000000000000:
+		return (as_u32(raw>>32)&0x80000000)|0x7fc00000|(as_u32(raw>>29)&0x003fffff)
+	return f32_to_bits(f64_to_f32(f64_from_bits(raw)))
+
 @export_abi
 pub fn ah_lib_quiet_interval(lo,hi: u64) -> u64:
-	let left=f32_to_bits(f64_to_f32(f64_from_bits(lo)))
-	let right=f32_to_bits(f64_to_f32(f64_from_bits(hi)))
+	let left=ah_se_quiet_bits(raw:lo)
+	let right=ah_se_quiet_bits(raw:hi)
 	return as_u64(left)|(as_u64(right)<<32)

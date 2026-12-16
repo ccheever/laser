@@ -38,3 +38,8 @@ pub(crate) fn admit_plan(plan: &exact_plan::Plan) -> Result<(), String> {
         len => Err(String::from_utf8(dst[..len as usize].to_vec()).unwrap()),
     }
 }
+
+// JNI owns the pointer. Only the opaque bits reach the shared dispatcher.
+pub(crate) fn dispatch(handle: i64, mode: u32, a: u64, b: u64, c: u64) -> bool {
+    k::ah_handle_dispatch(handle as u64, mode, a, b, c).unwrap()
+}

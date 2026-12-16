@@ -1,0 +1,5 @@
+from "types.lsrk" import CeEngine
+
+// The sibling-window test asks the app behind the window for its epoch.
+pub fn auth_epoch(engine: CeEngine) -> u64:
+	return engine.window.auth_epoch

@@ -1,0 +1,3 @@
+// tests/session.rs executes the packaging script in a temporary tree.
+pub fn run_build(script: Slice[u8]) -> u32:
+	return run_process(program:b"sh",script:)

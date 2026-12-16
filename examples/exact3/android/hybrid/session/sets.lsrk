@@ -1,0 +1,64 @@
+from "nodes.lsrk" import AhNodeSet, ah_nodes_create, ah_nodes_find
+
+// The count and the sorted prefix are one K-owned loan. Code zero
+// clears the set even if its backing storage has just been allocated.
+// One inserts, two removes. Only a changed set returns one. A short
+// insert reports the required bank length in the high word.
+@export_abi
+pub fn ah_session_edit(edit bank: Slice[u32],op,id: u32) -> u64:
+	facets fuel
+	if bank.len==0: return 0xffffffffffffffff
+	if op==0:
+		let fresh=ah_nodes_create(edit bank:)
+		return as_u64(fresh.count)
+	let n=bank[0]
+	if n>=bank.len or op>2: return 0xffffffffffffffff
+	let pos=ah_nodes_find(s:AhNodeSet(count:n),bank:,id:)
+	if op==2:
+		if pos==0: return 0
+		for j in pos..<n: bank[j]=bank[j+1]
+		bank[0]=n-1
+		return 1
+	if pos!=0: return 0
+	if n==0xfffffffe: return 0xffffffffffffffff
+	if n+1==bank.len: return as_u64(n+2)<<32
+	var j=n
+	while j!=0 and bank[j]>id:
+		bank[j+1]=bank[j]
+		j-=1
+	bank[j+1]=id
+	bank[0]=n+1
+	return 1
+
+@export_abi
+pub fn ah_session_member(bank: Slice[u32],id: u32,empty: bool) -> bool:
+	facets fuel
+	if bank.len==0 or bank[0]>=bank.len: return false
+	if empty: return bank[0]==0
+	return ah_nodes_find(s:AhNodeSet(count:bank[0]),bank:,id:)!=0
+
+// Two consumed-prefix lengths, private to each iterator. A shared
+// node advances both. Emit it once for union and skip it for XOR.
+// Every u32 node ID is data, including zero and the maximum.
+@export_abi
+pub fn ah_session_next(left,right: Slice[u32],edit cursor: Slice[u32],difference: bool) -> u64:
+	facets fuel
+	if left.len==0 or right.len==0 or cursor.len<2: return 0xfffffffffffffffe
+	let n=left[0]
+	let m=right[0]
+	var i=cursor[0]
+	var j=cursor[1]
+	if n>=left.len or m>=right.len or i>n or j>m: return 0xfffffffffffffffe
+	while i<n or j<m:
+		if j==m or (i<n and left[i+1]<right[j+1]):
+			cursor[0]=i+1
+			return as_u64(left[i+1])
+		if i==n or right[j+1]<left[i+1]:
+			cursor[1]=j+1
+			return as_u64(right[j+1])
+		i+=1
+		j+=1
+		cursor[0]=i
+		cursor[1]=j
+		if not difference: return as_u64(left[i])
+	return 0xffffffffffffffff

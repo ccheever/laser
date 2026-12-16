@@ -193,3 +193,153 @@ inspection at apps.rs line 1121 reads Kotlin at compile time. The
 minimal probe in repro/apps.lsrk reports LSR0102 for include_str.
 The Rust tests remain untouched. The source-only case has no session
 input and does not qualify for a replayed test row.
+
+## Session stores and numeric projection
+
+[observed] The live adapter replaced four Rust BTreeSet fields and
+the test identifier HashMap. The sets share AhNodeSet. K locates the
+rank, shifts the suffix and publishes a count, or asks for space before
+any edit. Two consumed-prefix lengths form a merge cursor. A union
+returns each common ID once. A symmetric difference skips it. An
+empty left prefix with no spare word exposed a surviving non-strict
+comparison at sets.lsrk line 53. The new boundary test rejected that
+edit. The second sample of input.lsrk also reached a previously
+unsampled receiver gate. Testing all four native and view pairs
+rejected the change from and to or. No timestamp equivalence appears
+in the current sample. The historical tie argument remains valid.
+
+[observed] The label table stores two header words, 1 + 2n directory
+words, 2n location words and the UTF-8 byte payload. A new draft is
+published only after the engine returns a refreshed cursor. A later
+name for a repeated ID selects the new location. Earlier bytes expire
+with the draft. The K lookup returns the byte interval. The adapter
+borrows str and supplies initialized storage on request. The Rust
+test harness can enumerate the directory without a second map.
+
+[observed] The original f64_to_f32 path discarded the sign of
+0xfff8000000000001. See repro/quiet.lsrk and the first mismatch in
+BLOCKERS.md. K now preserves the sign and upper payload and sets
+the quiet bit before float materialization. The native reference
+uses Rust casts on black-box inputs. The focused corpus crosses
+twelve bit patterns in both positions. These include both zeros,
+subnormals, infinities, ordinary finite values and several NaNs.
+This operation is a cast. No platform min or max is involved.
+
+[inferred] The new membership bank needs 4 + 4n bytes at capacity n
+and a merge borrows eight bytes of cursor state. Insertion remains
+linear. A full ordered pass transfers one item per boundary call.
+Comparison with a tree therefore needs to include updates and traversal.
+No performance parity is implied.
+
+### Shared providers in the session
+
+[observed] The session manifest includes each published API for
+lib.rs. The combined builder deduplicates the same source contributed
+by several groups. The four standalone membership fields use distinct
+AhNodeSet banks. A scan over one bank merges it with itself, yielding
+each key once. The aggregate uses the directories that delta installs
+before session. Inspection of the disposable Session confirmed that
+the typed provider fields replace the Rust maps, sets and frame.
+The session carries the backing allocations until destruction.
+
+[observed] The 35 top-level JNI conditions on the raw handle moved to
+ah_handle_dispatch. Its five modes cover simple access, flight
+identity, nonnegative codes, required values and pairs. Rust retains
+the pointer operation. Hostless tests exercise the predicate with
+opaque bits and compile the JNI callers. They cannot establish VM
+lifetime or thread affinity.
+
+[observed] oracle/seams.py links the lead's seeded Rust comparisons
+against the actual joined library. Each export used by those models
+has a skip control returning the type default and a separate control
+altering the native result. The initial low-bit change to a retained
+row's size request made the model retry with insufficient space.
+That timed out at 30 seconds. The replacement keeps the request intact
+and flips only the final changed flag. No timeout counts as rejection.
+Standalone controls separately check for missing dispatch even when
+a Rust expression returns the expected scalar on a fixed input.
+Neither form of synthetic control proves a host ran a particular
+call. The matrix records exports observed on named Rust test threads
+separately. Per-export counts are counts of distinct passing names.
+
+[observed] oracle/store_bench.tsv records nine paired runs of the
+same seeded 200,000 edits and lookups on a 256-ID domain. Each arm
+also scans the ordered set every 64 operations and must produce the
+same digest. The Rust arm uses the shipping BTreeSet operations.
+The K arm includes the backing allocation, growth and item-by-item
+ABI traversal. Both run at rustc -O with the release archive. The
+median K/Rust ratio was 0.655, range 0.457–1.432, with second through
+eighth order statistics 0.594–1.013. This shared machine was also
+building tests. The bank needs at most 1,028 initialized bytes at
+this key limit plus the Vec header, spare allocation and an eight-byte
+merge cursor. The trial did not measure Rust tree allocations, RSS
+or a shipping Android frame. The dispersion and missing integrated
+frame comparison leave parity open. Retain Rust.
+
+### The engine measurement boundary
+
+[observed] The stock entry to core_engine::boot already receives
+Box<dyn StyledPlatform> constructed by the caller. Installing the
+text group's CachedMeasure at that point gives the engine a K-backed
+cache. In the aggregate, the text installer ran first. Installing
+the same adapter twice would discard the first cache and break
+reentrancy. Session verifies the presence of both dispatches in the
+existing implementation and leaves it intact.
+
+[observed] The standalone check imports the shared paragraph API,
+the text group's measurement and cache sources and the integral
+rounding dependency. The run-count selector shares a module with
+Tier 2 error formatting. The first trial reported unknown K function
+ah_text_member_copy. Including the provider's tier2_text module
+resolved that dependency. No sibling file changed.
+
+[observed] The fixed measurement comparison covered a million
+generated requests and the same number of UTF-8 suffix variations.
+500,224 suffix cases were valid and 499,776 invalid. The key
+comparison used the real Rust MeasureKey built for each of a million
+styled requests. oracle/paragraph.py forwards those keys to the
+provider's comparison in the capture build. In the installed build
+the provider allocates a six-word per-call header and passes the
+post-callback byte end to the K continuation. A reentrant measurement
+can advance that byte end. The cache uses 40,964 u32 words at
+first use plus key bytes, separately from the 24-byte continuation
+and 12-byte metric result. The engine still retains its platform
+object, the layout provider and any Android VM reference.
+
+[observed] The unmodified core-engine types file at
+vendor/engine/core-engine/types.lsrk declares a key for the
+platform and another for the window. These are useful identities.
+They supply neither an Android platform callback nor the lifetime
+of the engine behind the window. The current carrier uses the host
+provider for those services. No standalone K engine claim follows
+from the paragraph differential.
+
+[observed] The joined paragraph model produced 332,937 hits and
+667,063 misses in a million trials. It exercised 133,661 stale replies
+and 146,832 failures. The controls skipped start and continue, then
+altered each answer independently. The isolated tests also refused
+each continuation phase when selected individually. The signed-zero
+min and max cases and one million non-NaN ceilf comparisons used the
+provider's round.rs and the libm rlib selected by Cargo. The largest
+platform delta was zero ULP on this host.
+
+### Session packaging tests
+
+[observed] All eight tests in tests/session.rs passed in the Tier 2
+comparison. Three examine the APK command, build script or generated
+host classes. Those named threads had no recorded session dispatch.
+The build script tests execute /bin/sh at lines 441, 493 and 594 in
+the pin. The fixture repro/session_build.lsrk describes the missing
+host operation. The original tests must still inspect the actual
+APK inputs. This row remains partial.
+
+### Ibex sibling-window test
+
+[observed] The five carrier-enabled tests include a sibling-window
+case that drives two CoreEngine instances directly. It made no
+observed call into the measured session exports. The provider's
+ce_sync_auth_fence compares input epochs. The caller still has to
+get the current epoch from the app behind a window key. The fixture
+repro/ibex_auth.lsrk uses the real CeEngine declaration to show the
+boundary. The stub-isolation test separately boots a session and
+reads Kotlin and shell files. Only the boot reaches this port.

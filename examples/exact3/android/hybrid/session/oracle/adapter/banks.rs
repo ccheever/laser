@@ -88,17 +88,3 @@ impl Children {
         self.0.get(*id)
     }
 }
-
-#[derive(Default)]
-pub struct Scrollables(Rows);
-
-impl Scrollables {
-    pub fn insert(&mut self, id: u32) {
-        self.0.replace(id, &[]);
-    }
-
-    pub fn iter(&self) -> impl Iterator<Item = u32> + '_ {
-        let n = k::ah_index_count(&self.0.dir).unwrap();
-        (0..n).map(|i| k::ah_index_key(&self.0.dir, i).unwrap().try_into().unwrap())
-    }
-}

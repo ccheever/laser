@@ -1,0 +1,16 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "session/input.lsrk": "321a22a68fe009d2e468d68d05004063e7441b514ce4e0a9012bd4303e105565",
+    "session/oracle/input_test.lsrk": "e9f3f5281634e145586c604a77f24ee30edaf8c5a3ee697aed04566dff5beeac",
+    "session/oracle/input.txt": "7f0efa2d87f27d2dd755c7679c6fad96e9ae096056e4cf04617c595caed8ff6f",
+    "session/oracle/fast.py": "eb1bc1026ad1ab7f298d9038e56fe3ee59f53de58405c41ec83cc4ad40efa0f7",
+    "session/oracle/sweep.py": "a24f9d082e73373abdd2e4a0182ed49dd1f71a89672d7efe86c7b34cd1b9568f",
+    "oracle/group.js": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
+    "vendor/scene/bytes.lsrk": "04563fab4d81429ea8d7bff6c3bbf4c5029220e98608c749c761211c26cab272",
+    "session/vendor/scene/read.lsrk": "1df17f52da1d76607e4e208a07a483c3aa2f4392b0321c312cee796e969f3e60",
+    "session/oracle/replay.lsrk": "8a4f0efd33a86f40b2a494d0d98f195e476eddf9ad2fb5fe566b5063a4af5358",
+    "session/oracle/vectors.txt": "06f6d0b579a2f13d1edb2fe1b4d6c9d145e69cf6be5a5bc8f64412111e66536d",
+    "oracle/group.lsrk": "f6d6d6613b50649320cdafee3d73923a1d2f4f64502517e6b7f058b46266622e"
+  }
+}
