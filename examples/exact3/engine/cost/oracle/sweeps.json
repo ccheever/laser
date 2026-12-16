@@ -1,8 +1,8 @@
 {
   "counter.lsrk": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "rendered_sha256": "521cccfbd78d167cb6bdb5eddfd516f68b31b7d3b229424c5a58793121a9ea98",
-    "source_sha256": "18afabbf0a6cc849971b2311c0a2df4fcf365f28c142bd89cf4e8036937d9354",
+    "source_sha256": "c0cf5e8a2c582bdfeaf68ccb8b1a5d23d6a8150388d119452890bfd38cc3ae3d",
     "tests": [
       "test_ec_boundaries",
       "test_ec_bracket",
@@ -10,12 +10,12 @@
       "test_ec_counter_0",
       "test_ec_record"
     ],
-    "tsv_sha256": "1213322ee496a5c9c186d2ece24e11aeec3352f6bc3c0b4aa130d6219d91ed93"
+    "tsv_sha256": "fb841fa522dc87a5abeb219343c2239168c2aafb7420b8e9f755b3c1802dbdd4"
   },
   "drive.lsrk": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "rendered_sha256": "5ac12dbf3e0afa8715cc32ba072d0f129074a489d7db7fd5ac7cf7854ba4a84d",
-    "source_sha256": "91aa8dd6d51dc0595f70405556f8b6d30b2ee6fba00b82f1ee8bc335b48ba5f9",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rendered_sha256": "a470d4161065b911a0088de4c8aae3a3bf5039c2f9c7d1ca562685e792e6bc1c",
+    "source_sha256": "728c0f219fccc74bf9cd56b534b02735251cf40835f849262ef6016b6ca442d7",
     "tests": [
       "test_ec_arg_105",
       "test_ec_arg_106",
@@ -23,6 +23,8 @@
       "test_ec_boundaries",
       "test_ec_capacity",
       "test_ec_cursor",
+      "test_ec_drain",
+      "test_ec_drain_limits",
       "test_ec_drive_100",
       "test_ec_drive_101",
       "test_ec_drive_102",
@@ -54,10 +56,11 @@
       "test_ec_label_84",
       "test_ec_label_86",
       "test_ec_layout",
+      "test_ec_nested_phase_limits",
       "test_ec_refusal",
       "test_ec_requests"
     ],
-    "tsv_sha256": "b3fadb931b2e73a75588bfd8526324df2c8d8425e583209968008b643cc78de5"
+    "tsv_sha256": "0ec125c42caa1b7125b19deb2fd6839fc67bcaa8fc2320305533f9f84bad4a5f"
   },
   "fixture.lsrk": {
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -154,9 +157,9 @@
     "tsv_sha256": "472351e64b3b6aaa95370dbdb47a858c0613de93e737fac2c926119990da4fe7"
   },
   "rows.lsrk": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "rendered_sha256": "6bd918498c18923220750cd4a6ece85d856af30c11ee41ff319ea614f4ff228c",
-    "source_sha256": "cd7afeb54ba69520e09ff9ef2a9dc3c5cfb95d706601775f37a1befc47fffe3f",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rendered_sha256": "07e219103eea00308b1e1eeb951d1b9a87fed2245c67763ecd64590c969898cb",
+    "source_sha256": "6ac41e30df7c4aa567c610d2c4198b61dfe85de91fc383f387ed153f0e46bd6c",
     "tests": [
       "test_ec_boundaries",
       "test_ec_cells",
@@ -165,16 +168,19 @@
       "test_ec_drive_109",
       "test_ec_drive_110",
       "test_ec_positioned",
+      "test_ec_press_report",
+      "test_ec_press_shape",
       "test_ec_refusal",
       "test_ec_rows_extra",
-      "test_ec_trial"
+      "test_ec_trial",
+      "test_ec_witness"
     ],
-    "tsv_sha256": "a9cac5cf37c08f3442736eea513a53902316245b5ccfa764ad3de74beea845be"
+    "tsv_sha256": "cff3291d7e23738292eadda018685808faecf0e66e26929004d8dbb6711e47c7"
   },
   "stats.lsrk": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "rendered_sha256": "87720cdcba197fcb533647128ec12d070e37cf1174db6d5a637d389f9afbb485",
-    "source_sha256": "01bb46132bbd9f7248c56da24b1d7c2950558d43db8df2bc79705d9ec478c010",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rendered_sha256": "ec0afd707b4414dc5d2854b4ecdca314bd6a677453b633e007d6854fe6d7b2cf",
+    "source_sha256": "82f86b86d88f76c659b0811d260a12cd3dc491db147560d27ace6997494e06cb",
     "tests": [
       "test_ec_boundaries",
       "test_ec_layout",
@@ -203,9 +209,11 @@
       "test_ec_summary_62",
       "test_ec_summary_63",
       "test_ec_summary_64",
-      "test_ec_summary_65"
+      "test_ec_summary_65",
+      "test_ec_values_report",
+      "test_ec_witness"
     ],
-    "tsv_sha256": "fa74072b0bf355affd0b8d42a6d7e5451f6be39e3d8fd0e4110d3cf26c1579c7"
+    "tsv_sha256": "f73fa26de95d1c87a5c6888eb7fc8a4c0be3445d97a894857a2d784c0ba9a77b"
   },
   "styled.lsrk": {
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -217,9 +225,9 @@
     "tsv_sha256": "7326e836fc8af946f9064c80fa21590941b862843c3e3bdebf14859008ecb037"
   },
   "summary.lsrk": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "rendered_sha256": "8958e3b6913005e331a9a9d393a491ec280f4a746ea8fbc28584ee851bb9cbfa",
-    "source_sha256": "c4da4da5085b336cf48d164042876e1e397ae995078dfd8a275b453b0e70924f",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rendered_sha256": "d62231cbcc42d955d82b4aa8a2ceb48b95968e0c9e68105556be9db6b49c7d8a",
+    "source_sha256": "7e497302e48dbf6205d36f18552c93c37f19425092a4091820d46a4790709443",
     "tests": [
       "test_ec_report_61",
       "test_ec_report_62",
@@ -227,9 +235,11 @@
       "test_ec_report_64",
       "test_ec_report_65",
       "test_ec_report_limits",
-      "test_ec_report_shape"
+      "test_ec_report_shape",
+      "test_ec_values",
+      "test_ec_values_report"
     ],
-    "tsv_sha256": "86fb458f8653d7359f45a48e3f6bd4c344934f7ba36160ee666b6cc442932ff4"
+    "tsv_sha256": "9550cd405449486fde10aaaf9ef1b7bac5fbdb4784e3c1c6b0748bc2523e3f00"
   },
   "text.lsrk": {
     "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -349,14 +359,18 @@
     "tsv_sha256": "ec74910c0d8541dddfe811d85748a14782b62de9c033ff006fcba62dba77c9f0"
   },
   "types.lsrk": {
-    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-    "rendered_sha256": "8d2e13937f1da6f4cbfb208dfa5eb3cf686e113167480cddffcb2afee4f9ff60",
-    "source_sha256": "849a79879ecc666b1a2501c8218b1f343fdb670ccc4751223bfbe96dea65292b",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rendered_sha256": "f0e19ed9f94180fb5b6581b8de80c3c2c343bcb22c6e686428f799b01c32a8a5",
+    "source_sha256": "bae09754b5e269dab18f8e51e34fd11384ebf1b53e84e274eae2457c03bebe61",
     "tests": [
       "test_ec_boundaries",
       "test_ec_bracket_request",
       "test_ec_counter_0",
+      "test_ec_drain",
+      "test_ec_drain_limits",
       "test_ec_layout",
+      "test_ec_press_report",
+      "test_ec_press_shape",
       "test_ec_record",
       "test_ec_report_61",
       "test_ec_report_62",
@@ -370,7 +384,9 @@
       "test_ec_summary_62",
       "test_ec_summary_63",
       "test_ec_summary_64",
-      "test_ec_summary_65"
+      "test_ec_summary_65",
+      "test_ec_values",
+      "test_ec_values_report"
     ],
     "tsv_sha256": "948a85238ce7675a212fe85f460d9cbd7dae266929fd388fc5d0a624ff3bc870"
   }

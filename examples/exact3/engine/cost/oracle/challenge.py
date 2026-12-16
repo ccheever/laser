@@ -98,8 +98,7 @@ skipped=[l.split()[1] for l in lines if l.startswith('not_run ')]
 assert sorted(witnesses+skipped)==sorted(k for entries in seeds.values() for k in entries)
 assert not skipped or (os.uname().sysname!='Darwin' and set(skipped)=={'run','run_with','rows_run','positioned'})
 generated=json.loads(lines[-1])
-assert generated.pop('press_reports')==8192
-assert set(generated)=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor','law','calibration','drain','witness'}
-assert min(generated.values())>=1000000
-generated=json.loads(lines[-1])
+assert generated['press_reports']==8192
+assert set(generated)-{'press_reports'}=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor','law','calibration','drain','witness'}
+assert all(n>=1000000 for k,n in generated.items() if k!='press_reports')
 (s/'challenge.json').write_text(json.dumps(dict(refused_bypasses=witnesses,not_run=skipped,generated=generated)))

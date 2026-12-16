@@ -81,9 +81,11 @@ traces on every host. Font metrics compare NaNs by class and all other
 results by bits, including signed zeros. The portable tests exercise
 both target conventions for a zero tie.
 
-The check includes 105 targeted three-arm mutations and a kmutate pass
-over every local module. To repeat the latter independently, run
-`./oracle/km.sh *.lsrk`. The harness joins the mutated copy and selects
+The check runs 121 targeted three-arm mutations. For automatic faults,
+`./oracle/km.sh *.lsrk` uses the recorded sweep only when both the
+module and rendered tests still match. oracle/sweeps.json binds each
+report to its compiler pin, source, test names, test bodies and TSV.
+The harness joins each new mutated copy and selects
 all tests that depend on the module. Only the exact equivalences in
 [the survivor ledger](mutation-survivors.tsv) are accepted. Detailed
 logs are in CARGO_TARGET_DIR/ec-faults.
@@ -98,10 +100,10 @@ Run `./check.sh bench` independently for the nine paired medians in
 
 ## Scaffolding
 
-The 990 local K lines exclude vendor and oracle. The oracle has 2,105
-lines outside adapter, including 984 lines of Rust, 406 private K test
-lines and 715 lines of generators, checks and benchmark support.
-The adapter adds 805 Rust lines and 33 staging lines. The top-level
+The 1,208 local K lines exclude vendor and oracle. The oracle includes
+1,157 Rust lines and 542 private K test lines, plus generators, checks
+and benchmark support. The adapter adds 848 Rust lines and 33 staging
+lines. The top-level
 check script has 81 lines. All counts exclude generated bindings, the
 lock, captured data and copied Rust sources. None of this scaffolding
 counts toward coverage.

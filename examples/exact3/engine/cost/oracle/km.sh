@@ -3,6 +3,12 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/ec-faults"
 mkdir -p "$TMPDIR"
+# An independent invocation needs a fresh rendering, even if the last
+# full check used a different crate, test set or target directory.
+export PYTHONDONTWRITEBYTECODE=1 EC_DIR="$TMPDIR/input"
+mkdir -p "$EC_DIR"
+grep -hv '^from ' $(cat modules) > "$EC_DIR/cost.lsrk"
+python3 oracle/replay.py
 if [[ $(uname) == Darwin ]]; then
     sdk=com.apple.pkg.CLTools_SDK_macOS_LMOS
     root=$(pkgutil --pkg-info "$sdk" | awk '/^location:/ {print $2}') || root=

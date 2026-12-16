@@ -464,7 +464,9 @@ pub fn test_ec_values_report() -> bool:
 			if n!=27 or nodes[0].value!=13 or nodes[2].value!=1 or nodes[26].kind!=1: return false
 		else if n!=EC_SHORT: return false
 		meta[6]=1
-		if i==1: rows[0]=1
+		if i==1:
+			meta[6]=0
+			rows[0]=1
 	return true
 
 pub fn test_ec_drain_limits() -> bool:

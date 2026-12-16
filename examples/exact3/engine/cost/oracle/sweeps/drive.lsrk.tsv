@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-drive.lsrk	11	1	<	<=	refused	3	if turn<1 or turn>7: return EC_SHORT
-drive.lsrk	18	1	turn==5	true	refused	3	if turn==5: pos=ec_put(edit dst: ops, pos:, s: b"t")
-drive.lsrk	19	1	turn==7	true	refused	3	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"s")
-drive.lsrk	22	1	turn==2	false	refused	4	if turn==2: pos=ec_put(edit dst: ops, pos:, s: b"Lx.")
-drive.lsrk	27	1	==	!=	refused	3	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"Spm.vMjg.vRx.")
-drive.lsrk	34	1	==	!=	refused	3	if op==76: return ec_put(edit dst:, pos: 0, s: b"list-reply")
-drive.lsrk	35	1	==	!=	refused	3	if op==80: return ec_put(edit dst:, pos: 0, s: b"press")
-drive.lsrk	36	1	op==68	false	refused	3	if op==68: return ec_put(edit dst:, pos: 0, s: b"detail-reply")
-drive.lsrk	36	1	==	!=	refused	3	if op==68: return ec_put(edit dst:, pos: 0, s: b"detail-reply")
-drive.lsrk	41	1	op==82	false	refused	3	if op==82: return ec_put(edit dst:, pos: 0, s: b"refresh-reply")
-drive.lsrk	50	1	false	true	refused	4	if count!=1 or base_compare(a: method, b: expected)!=0 or url.len<suffix.len: return false
-drive.lsrk	50	1	or	and	refused	3	if count!=1 or base_compare(a: method, b: expected)!=0 or url.len<suffix.len: return false
-drive.lsrk	50	1	<	<=	refused	3	if count!=1 or base_compare(a: method, b: expected)!=0 or url.len<suffix.len: return false
-drive.lsrk	82	1	not	(removed)	refused	3	if not found: return 0
-drive.lsrk	87	1	blocked	false	refused	3	if blocked: return 2
-drive.lsrk	87	1	blocked	true	refused	3	if blocked: return 2
-drive.lsrk	92	1	<	<=	refused	3	return completed<64
-drive.lsrk	96	1	false	true	refused	4	if totals.len<2: return false
-drive.lsrk	104	1	==	!=	refused	3	if op==114: return ec_put(edit dst:, pos: 0, s: b"row-1")
-drive.lsrk	104	1	op==114	false	refused	3	if op==114: return ec_put(edit dst:, pos: 0, s: b"row-1")
-drive.lsrk	105	1	op==115	false	refused	3	if op==115: return ec_put(edit dst:, pos: 0, s: b"save")
-drive.lsrk	106	1	op==116	true	refused	3	if op==116: return ec_put(edit dst:, pos: 0, s: b"title")
-drive.lsrk	107	1	op==102	true	refused	4	if op==102: return ec_put(edit dst:, pos: 0, s: b"refresh")
-drive.lsrk	108	1	==	!=	refused	3	if op==103: return ec_put(edit dst:, pos: 0, s: b"/notes")
-drive.lsrk	109	1	op==100 or op==109	true	refused	4	if op==100 or op==109: return ec_put(edit dst:, pos: 0, s: b"/notes/1")
-drive.lsrk	109	1	or	and	refused	4	if op==100 or op==109: return ec_put(edit dst:, pos: 0, s: b"/notes/1")
-drive.lsrk	112	1	op==105	true	refused	3	if op==105: return ec_put(edit dst:, pos: 0, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}")
-drive.lsrk	121	1	step==2	false	refused	3	if step==2: return 2
-drive.lsrk	130	1	batch==0	true	refused	3	if batch==0: return ec_put(edit dst: ops, pos: 0, s: b"0")
-drive.lsrk	143	1	i==ops.len	false	refused	4	if i==ops.len: return 0
-drive.lsrk	147	1	==	!=	refused	4	if ops[i]==46: return 2
-drive.lsrk	148	1	ops[i]>=65 and ops[i]<=90	true	refused	3	if ops[i]>=65 and ops[i]<=90:
-drive.lsrk	148	1	>=	>	refused	3	if ops[i]>=65 and ops[i]<=90:
-drive.lsrk	151	1	!=	==	refused	3	while limit<ops.len and ops[limit]!=46:
-drive.lsrk	165	1	op==108	true	refused	4	if op==108: return 1
-drive.lsrk	168	1	==	!=	refused	3	if op==105 or op==106: return 4
-drive.lsrk	168	1	op==105 or op==106	true	refused	3	if op==105 or op==106: return 4
-drive.lsrk	175	1	==	!=	refused	3	if op==109 or op==104: return ec_put(edit dst:, pos: 0, s: b"PATCH")
-drive.lsrk	183	1	!=	==	refused	4	if left!=right or index>left: return 2
-drive.lsrk	185	1	==	!=	refused	3	if index==left: return 0
+drive.lsrk	18	1	==	!=	refused	2	if turn==6 or turn==7: pos=ec_put(edit dst: ops, pos:, s: b"tez")
+drive.lsrk	18	1	turn==6 or turn==7	true	refused	2	if turn==6 or turn==7: pos=ec_put(edit dst: ops, pos:, s: b"tez")
+drive.lsrk	21	1	turn==7	true	refused	2	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"s")
+drive.lsrk	23	1	turn==1	false	refused	2	if turn==1: pos=ec_put(edit dst: ops, pos:, s: b"Oogl.")
+drive.lsrk	25	1	turn==3	false	refused	3	if turn==3: pos=ec_put(edit dst: ops, pos:, s: b"Ll.")
+drive.lsrk	25	1	turn==3	true	refused	3	if turn==3: pos=ec_put(edit dst: ops, pos:, s: b"Ll.")
+drive.lsrk	28	1	turn==6	false	refused	2	if turn==6: pos=ec_put(edit dst: ops, pos:, s: b"Bb.")
+drive.lsrk	29	1	turn==7	true	refused	2	if turn==7: pos=ec_put(edit dst: ops, pos:, s: b"Spm.vMjg.vRx.")
+drive.lsrk	38	1	==	!=	refused	2	if op==68: return ec_put(edit dst:, pos: 0, s: b"detail-reply")
+drive.lsrk	38	1	op==68	true	refused	2	if op==68: return ec_put(edit dst:, pos: 0, s: b"detail-reply")
+drive.lsrk	44	1	==	!=	refused	2	if op==86: return ec_put(edit dst:, pos: 0, s: b"layout+scene")
+drive.lsrk	57	1	==	!=	refused	2	if stage==1: return code==EA_QUEUED
+drive.lsrk	57	1	==	!=	refused	3	if stage==1: return code==EA_QUEUED
+drive.lsrk	72	1	==	!=	refused	2	if tag==2 or tag>3: continue
+drive.lsrk	75	1	status==2	false	refused	2	if status==2: count+=1
+drive.lsrk	75	1	==	!=	refused	2	if status==2: count+=1
+drive.lsrk	83	1	>=	>	refused	2	requires totals.len>=3
+drive.lsrk	84	1	not	(removed)	refused	2	if not found: return 0
+drive.lsrk	94	1	<	<=	refused	2	return completed<64
+drive.lsrk	108	1	op==116	true	refused	2	if op==116: return ec_put(edit dst:, pos: 0, s: b"title")
+drive.lsrk	123	1	step==2	true	refused	2	if step==2: return 2
+drive.lsrk	133	1	batch==1	true	refused	2	if batch==1: return ec_put(edit dst: ops, pos: 0, s: b"apcf")
+drive.lsrk	143	1	or	and	refused	2	if cursor.len!=4 or cursor[0]>ops.len: return 2
+drive.lsrk	143	1	cursor.len!=4 or cursor[0]>ops.len	true	refused	2	if cursor.len!=4 or cursor[0]>ops.len: return 2
+drive.lsrk	149	1	ops[i]==46	true	refused	2	if ops[i]==46: return 2
+drive.lsrk	154	1	<=	<	refused	2	if ops[limit]>=65 and ops[limit]<=90: return 2
+drive.lsrk	156	1	==	!=	refused	2	if limit==ops.len or limit==start: return 2
+drive.lsrk	168	1	op==120	false	refused	2	if op==120: return 2
+drive.lsrk	170	1	op==105 or op==106	true	refused	2	if op==105 or op==106: return 4
+drive.lsrk	185	1	!=	==	refused	2	if left!=right or index>left: return 2
+drive.lsrk	186	1	index!=0 and (not equal or base_compare(a:, b:)!=0)	false	refused	2	if index!=0 and (not equal or base_compare(a:, b:)!=0): return 2
+drive.lsrk	194	1	rows.len!=keys.len	false	refused	2	if rows.len!=keys.len: return false
+drive.lsrk	194	1	rows.len!=keys.len	true	refused	2	if rows.len!=keys.len: return false
+drive.lsrk	195	1	<	<=	refused	0	for i in 0..<rows.len:
+drive.lsrk	204	1	r.source>2	false	refused	2	if r.source>2: return false
+drive.lsrk	204	1	false	true	refused	2	if r.source>2: return false
+drive.lsrk	214	1	==	!=	refused	2	requires state.len==1 and pubs.len>=128 and ops.len>=4
+drive.lsrk	217	1	not ec_project(rows:, edit keys:)	false	refused	2	if not ec_project(rows:, edit keys:): return EC_SHORT
+drive.lsrk	217	1	not ec_project(rows:, edit keys:)	true	refused	2	if not ec_project(rows:, edit keys:): return EC_SHORT
+drive.lsrk	232	1	op==112	true	refused	3	if op==112: value=k
