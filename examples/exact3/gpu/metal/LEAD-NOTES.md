@@ -121,8 +121,12 @@ the historical digest to the imports and generator used by this replay
 and keep the independent current vendor comparison. Do not bless
 different provider bytes or count an invalidated sample.
 
-For reproduction, run `./resources/check.sh` in a scratch copy of
-a0e8fb775b and compare it with `./resources/check.sh replay`. All six
+The full check reproduced this failure at afb487de6a on Update 7.
+The 15 Rust cases matched 79 observations and the SDK descriptor
+fixture passed. The check stopped at resources/oracle/sweeps.py
+line 80. All nine other child groups passed. Run `./resources/check.sh`
+in a scratch copy of afb487de6a and compare it with
+`./resources/check.sh replay`. All six
 positive replays pass, totaling 147 tests per arm. Both generators
 produced the same 142,604 bytes for 1,055 expressions. The SHA-256 of
 cases.lsrk is `003d7e57b9a203461f72caaa24d988fdc2bf28a98fdde4cbf1fba638fc0ba982`.

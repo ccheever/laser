@@ -40,6 +40,13 @@ manifest. Build the same entry for wasm32 with Lean. The build-only
 mode checks both freshly emitted artifacts without executing tests or
 invoking Rust. The full check also runs each landed group in order.
 
+The lead installs the presentation history after both pacing and
+surfaces have applied their overlays. Replace allocation, callback
+publication and snapshot readback together. The host holds the same
+lock while K selects a slot, copies the answer and advances the log.
+Snapshots clone the slots in the order returned by K before unlocking.
+See [the history contract](EXPORTS.md) and [the adapter](shared/adapter/history.rs).
+
 The current compiler supports mutable records and arenas across sibling
 calls. Lend a mutable numeric row array directly as an edit argument.
 Local arrays of nested rows have a combined 4,096-byte limit per function.

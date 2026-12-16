@@ -1480,3 +1480,124 @@ The first attempt at a separate history API used a 19,200-byte local
 record array and exceeded the 4,096-byte local limit. The alternative
 compiles with a per-slot record loan and a u32 order buffer. That draft
 is outside the merge and has no coverage claim.
+
+## One presentation history for pacing and surfaces at afb487de6a
+
+The earlier draft now runs in the joined overlay. The pacing allocator,
+the surface callback and the pacing snapshot reader all use the same
+[history](shared/gm_history.lsrk). The lead installs the three changes
+after both group overlays. K selects the slot, copies exact error bytes,
+publishes a GmPresented and calls the surface group's gm_surfaces_log on
+the live GmPresentationLog. Reading returns oldest-first indices. Rust
+holds the mutex, allocates the requested storage and clones each result
+before the lock is released. Each error lives until its slot is reused.
+An empty error still has a nonzero slot handle. The ABI never stores a
+pointer to a borrowed string. There is no change to either group tree
+or to the 50 frozen layouts. This moves one interface from published
+to adopted, bringing the total to 17 of 78. Both Rust files remain partial.
+
+### Replay and controls
+
+The pinned 600-element deque produced [nine snapshots](shared/history.tsv)
+for 1,205 arrivals, including empty, full, eviction and a second wrap.
+The replay checks submission and drawable IDs, time bits, UTF-8 with an
+embedded zero, empty errors, invalid cursors and short buffers. Both
+tests passed on optimized native, ASan/UBSan, Pilot and wasm32. The
+adapter probe compared every row against the deque at eight nonempty
+checkpoints. Replacing K with an implementation that stores submission
+7 and reads backwards changed both results. Restoring either stock
+result in isolation failed the corresponding assertion.
+
+The first scratch build rejected a 19,200-byte local row array against
+the 4,096-byte limit. An Arena has no as_mut_slice. The two examples
+are in the lane's BLOCKERS.md. A 600-byte arena budget also failed
+while pushing 600 rows in the test. The replay now uses arena_new(0).
+The initial wasm32 reader retained a detached byte view after arena
+growth (`undefined !== 1`). The runner now reads the new buffer.
+The adapter probe's usize subtraction initially took a u64 index.
+An explicit cast on the bounded index fixed the build.
+
+The first mutation command lost a temporary rustfmt file while copying
+the tree (`No such file or directory: .../shared/adapter/.!24202!history.rs`).
+The completed sample used a stable scratch copy. All hashes were checked
+against the working sources. With two jobs, the focused wasm32 replay
+refused all 40 sampled faults from 56 candidates. No fault survived or
+timed out. The three-arm fallback was never needed. The input lock and
+[raw edits](shared/history-sweep.tsv) cover this new K file.
+
+### Cost on the shared Mac
+
+After one warmup, [nine alternating pairs](oracle/history-baseline.csv)
+each repeated Rust once to measure noise. Each process ran 128 histories
+with 1,205 arrivals and eight nonempty snapshots apiece. All 27 checksums
+were 990077726764069116. The timed loop includes allocation, copying and
+consumption of the replies. It excludes locks and the display driver.
+Median process peak RSS was 2,146,304 bytes for Rust and 2,211,840 for
+the adapter. The elapsed medians were 7.395 and 6.408 ms respectively.
+The median paired K minus Rust difference was +1.985 ms, smaller than
+the median absolute Rust repeat difference of 4.842 ms. Individual
+differences ranged from −32.055 to +37.417 ms. This sample gives no
+reliable speed ranking.
+
+### Clean builds and unmodified suites
+
+At the 22:04 Pacific sync, integration still named 31a620780c. A fresh
+local clone and empty caches took 35.743 s for `./check.sh build`.
+All 298 ABI functions across 46 modules were present once per target.
+Both Lean reports approved 942 of 1,568 sites. The clean lead build
+at afb487de6a took 33.229 s for 52 modules, 389 functions and 1,525
+of 2,324 sites on each target. Native and wasm32 had the same 799
+residual sites by count. Both clones stayed clean. The command traces
+had no Rust or test invocation. [Build records](oracle/clean-builds.csv)
+include the pins, module sizes and digests.
+
+The first joined Metal run failed four targets. The boundaries test
+failed as below. Four registration cases, four spike cases and one
+surface case failed during shader compilation. The disk filled.
+
+```text
+LLVM ERROR: Failed to write: entry0.metallib
+error: unable to open output file 'entry0.air': 'No space left on device'
+error: unable to open output file 'entry1.air': 'No space left on device'
+```
+
+After reclaiming scratch outputs, two unmodified Metal runs each
+passed 246 tests, failed one and ignored five. Painter passed 60 and
+ignored seven. The failed Metal case in both retries was
+`m3_seeded_poll_deadline_that_moves_with_the_clock_never_polls`.
+
+```text
+metal/tests/m3_m4.rs:491:5:
+14 waits
+```
+
+The stock comparator must use a distinct Cargo target. In the first
+deadline experiment Cargo returned a fresh executable with the joined
+hash and 246 exported gm symbols for both requested paths. Those data
+were discarded. In an isolated target, cleaning the Metal package and
+rebuilding from the pin gave a distinct binary with zero K symbols.
+The joined executable had 246, including gm_history_push. The
+[20 alternating pairs](oracle/history-deadline.csv) ran the unmodified
+case in isolation. Each binary passed seven times. The joined binary
+missed the minimum of 20 waits in 200 ms 13 times. Rust missed it 12
+times and once failed the preceding assertion. The collector stopped
+on that unexpected assertion and resumed with the original nine trials
+retained and the same two binaries.
+
+```text
+metal/tests/m3_m4.rs:490:5:
+[Reply { submission: SubmissionId(1), generation: 1, body: Committed }]
+```
+
+For `nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles`,
+the first isolated repeat also failed. In [20 alternating pairs of the
+seven-test binary](oracle/history-boundaries.csv), the pinned Rust
+binary passed 18 runs and the joined binary passed 17. The former had
+zero K symbols, the latter 242. Each of the five failures had the same
+test name and reply pair. Both timing issues remain unresolved. No
+assertion, timeout or test input changed.
+
+```text
+metal/tests/boundaries.rs:380:9:
+[Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
+```

@@ -123,7 +123,11 @@ negative controls in [evidence.json](evidence.json) after success.
 
 The default check builds the reports providers and runs the other
 landed group checks in [manifest order](GROUPS.tsv). Each group check
-gets an isolated scratch copy and target. The final native library is
+gets an isolated scratch copy and target. A failed group leaves its
+log under `$CARGO_TARGET_DIR/metal_reports`. The driver continues
+through the remaining groups and the joined graph, writes
+`failed-groups.json` there and exits nonzero. Only a successful full
+run replaces the aggregate evidence. The final native library is
 a single import graph containing all listed production modules. The
 check uses `nm -g` to require one definition per generated ABI declaration. A
 separate two-module test round-trips the original 50 shared records.
@@ -168,6 +172,15 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
   fixed Rust traces on all three Laser builds. The replay mode also
   runs wasm32. The default parent check includes the shared suite and
   verifies [the copy sweep inputs](shared/copy-proof.json).
+* Run `python3 shared/history.py check` from this directory to compare
+  nine snapshots with the pinned Rust deque and replay 1,205 arrivals
+  on all three builds and wasm32. The full driver also checks the
+  [recorded mutations](shared/history-proof.json) and links the Rust
+  adapter to both the ordinary and deliberately changed K libraries.
+  Substituting the stock publish or snapshot result must fail.
+  On macOS, after `./check.sh build`, `python3 oracle/bench_history.py`
+  times the pinned deque and the same adapter used in the overlay.
+  It prints elapsed time, a checksum and peak RSS for every sample.
 * On macOS the default check harvests the original Rust observations,
   compares them byte for byte, then runs Metal and exact-gpu-painter with
   the selected bodies replaced. It also requires named Rust tests to
@@ -218,7 +231,7 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1446 | 294 | 22 | 146 |
+| reports | 1438 | 515 | 1671 | 294 | 22 | 146 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
@@ -229,4 +242,4 @@ None of this scaffolding counts toward coverage.
 | transfers | 134 | 82 | 49 | 28 | 17 | 0 |
 | queue | 309 | 150 | 47 | 21 | 17 | 0 |
 | executor | 301 | 69 | 77 | 18 | 17 | 0 |
-| shared | 252 | 333 | 374 | 756 | 19 | 171 |
+| shared | 284 | 404 | 473 | 830 | 19 | 185 |
