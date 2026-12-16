@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "42f1b5c8c1243b547fde23277e68f1fbfe342569f8a820411d5a718278dca3b2",
+  "source_sha256": "773fb698e750fc4c8ee2105f039379be180965520fd8f61c739a3a51606a3d6e",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -230,6 +230,70 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -237,16 +301,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 10,
-        "lean_total_sites": 211,
-        "lean_approved_sites": 100,
-        "residual_sites": 111
+        "verified_fns": 27,
+        "lean_total_sites": 252,
+        "lean_approved_sites": 127,
+        "residual_sites": 125
       },
       "wasm32": {
-        "verified_fns": 10,
-        "lean_total_sites": 211,
-        "lean_approved_sites": 100,
-        "residual_sites": 111
+        "verified_fns": 27,
+        "lean_total_sites": 252,
+        "lean_approved_sites": 127,
+        "residual_sites": 125
       }
     },
     "2": {
@@ -261,22 +325,15 @@
         "capacity": 144
       },
       "native_arms": 3,
-      "tests": 15,
-      "wasm": 15,
+      "tests": 19,
+      "wasm": 19,
       "refused": [
         "shelf",
         "owner",
         "pending",
         "last",
         "retain",
-        "short",
-        "drain",
-        "next",
         "capacity",
-        "vertices",
-        "bytes",
-        "payload",
-        "epoch",
         "external",
         "scope_scan",
         "heads",
@@ -287,15 +344,81 @@
         "scope_width",
         "pending_owner",
         "snapshot_key",
-        "snapshot_pair"
+        "snapshot_pair",
+        "short",
+        "drain",
+        "sift",
+        "stride",
+        "vertices",
+        "indices",
+        "product",
+        "bytes",
+        "payload",
+        "epoch",
+        "slots",
+        "resume",
+        "drop",
+        "wake",
+        "advance"
       ],
+      "shared_imports": {
+        "native_arms": 3,
+        "tests": 2,
+        "wasm": 2
+      },
       "sweep": {
-        "inputs": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2",
-        "table": "7223cf8d0380a4acd29a33386edfcf40c503c7c0ff975e04356496ba6dd5e876",
+        "files": {
+          "waits.lsrk": {
+            "inputs": "993282bfc6054c58f4f8244ff6e5cd675c04619f56c2ee2a456bda1d056af454",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 40,
+            "refused": 37
+          },
+          "arrival.lsrk": {
+            "inputs": "70508c30763f72ddc990fb1d5cc95bbe0dc4b379981cd6096be9582cb035a455",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 40,
+            "refused": 40
+          },
+          "scopes.lsrk": {
+            "inputs": "5f2a6a7754d7b8698548f2d4387d1846d92e16eb6cfad386303ac4c69d4a0cb8",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 34,
+            "refused": 33,
+            "inherited_from": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2"
+          },
+          "queue.lsrk": {
+            "inputs": "17da929d14c2073c7a53056de3bfefc413dd81b63f1ebfb5f557faff70a1bcca",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 40,
+            "refused": 40,
+            "inherited_from": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2"
+          },
+          "snapshot.lsrk": {
+            "inputs": "c2881be9e743b5d46085bacb93f678829085f372be69c97e2e6802d76576297d",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 33,
+            "refused": 33,
+            "inherited_from": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2"
+          },
+          "dispatch.lsrk": {
+            "inputs": "e3c4ceb43d2c38b76e02b55d4fb11b9ee304a81dc702fc65f71727eadb975ae3",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 40,
+            "refused": 40
+          },
+          "registration.lsrk": {
+            "inputs": "98925e32e341127994c3a47ef2a520f8658e6cef636aea8ae5c06825d80d38a9",
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+            "seeded": 16,
+            "refused": 16
+          }
+        },
+        "table": "35efcc4278c115980e526db30844557863f1dccd203e27fca9eb8a0a71ea48dc",
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "command": "./check.sh sweep",
-        "seeded": 187,
-        "refused": 181
+        "seeded": 243,
+        "refused": 239
       }
     },
     "3": {
@@ -382,6 +505,36 @@
           "every_test_file_is_registered"
         ]
       },
+      "arithmetic": [
+        {
+          "debug": "yes",
+          "overflow": "yes",
+          "boundaries": 358,
+          "capacity": 250000,
+          "publication": 250000
+        },
+        {
+          "debug": "yes",
+          "overflow": "no",
+          "boundaries": 358,
+          "capacity": 250000,
+          "publication": 250000
+        },
+        {
+          "debug": "no",
+          "overflow": "yes",
+          "boundaries": 358,
+          "capacity": 250000,
+          "publication": 250000
+        },
+        {
+          "debug": "no",
+          "overflow": "no",
+          "boundaries": 358,
+          "capacity": 250000,
+          "publication": 250000
+        }
+      ],
       "exhaustive": {
         "permutations": 384,
         "permutation_events": 2112,
@@ -392,90 +545,128 @@
         "picture_words": 28561,
         "picture_events": 114244
       },
-      "archive_sha256": "673b5042a39d0d644f3bc49c21db11f3b3c3b8094c8278b4b93069fe2b797af1",
-      "joined_sha256": "adf4aa84b7f7ba103270a8535633bd3df9c2ea4fb87e1bf1b004ba5250f13158",
+      "archive_sha256": "e779ff2b30350c4249ff78f051e861ed1249494c5fa94aa6afddbd2504fdc49f",
+      "joined_sha256": "4796b8e904b311a693b0ab9e5e2bc41cee66458e1342280aba0fad04ba8a3c6c",
       "refused_bypasses": {
-        "rc_cancel_wait": "arrival::tests::cancellation_keeps_the_other_shelf",
         "rc_index_need": "arrival::tests::cancellation_keeps_the_other_shelf",
         "rc_index_new": "arrival::tests::cancellation_keeps_the_other_shelf",
         "rc_records_wait_for_ready": "arrival::tests::cancellation_keeps_the_other_shelf",
         "rc_shelf_find": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_request": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_resume": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_slots": "arrival::tests::cancellation_keeps_the_other_shelf",
         "rc_wait_matches": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_arrival_payload": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_asset_capacity": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_asset_publish": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_asset_stride": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_registration_set": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
-        "rc_sized": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_token_owner": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_vertices_range": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_sized": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
         "rc_hook_install": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
         "rc_shelf_walk": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
         "rc_wait_action": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
         "rc_wait_drain": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_arrival_changes": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
         "rc_hook_pending": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
         "rc_renderer_pending_scopes": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_arrival_snapshot": "shelf_ready::model::seeded_wait_time_order_is_refused_by_arrival_order_alone"
+      },
+      "refused_replacements": {
+        "rc_index_need": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_index_new": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_records_wait_for_ready": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_find": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_request": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_resume": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_slots": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_wait_matches": "arrival::tests::registration_and_cancellation_visit_only_the_named_scope",
+        "rc_arrival_payload": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_asset_capacity": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_asset_publish": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_asset_stride": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_registration_set": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_token_owner": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_vertices_range": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_sized": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_hook_install": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_shelf_walk": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_arrival_changes": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_hook_pending": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_renderer_pending_scopes": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_wait_action": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_wait_drain": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
         "rc_arrival_snapshot": "shelf_ready::model::seeded_wait_time_order_is_refused_by_arrival_order_alone"
       },
       "closure_trace_rows": 16,
       "commands": [
         {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-          "tree": "stock",
-          "log": "stock.log"
+          "exit": 101
         },
         {
-          "command": "python3 oracle/integrate.py",
-          "stage": "join.join with GROUPS.tsv and overlay.prepare with runtime tracing"
+          "command": "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-render-core-g-arrival/laser/examples/exact3/game/render-core/arrival/oracle/overflow.rs -Lnative=$work -lstatic=joined -o $work/overflow",
+          "exit": 0
         },
         {
-          "command": "$LASER verify joined.lsrk --lean --target=native64 --json"
+          "command": "./overflow 250000",
+          "exit": 0
         },
         {
-          "command": "$LASER verify joined.lsrk --lean --target=wasm32 --json"
+          "command": "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=no /Users/ccheever/k-port/lanes/game-render-core-g-arrival/laser/examples/exact3/game/render-core/arrival/oracle/overflow.rs -Lnative=$work -lstatic=joined -o $work/overflow",
+          "exit": 0
         },
         {
-          "command": "$LASER build joined.lsrk --release --lean --target=native64 --emit-abi joined-abi --static-lib libjoined.a"
+          "command": "./overflow 250000",
+          "exit": 0
         },
         {
-          "command": "$LASER build joined.lsrk --release --lean --target=wasm32 -o joined.wasm"
+          "command": "rustc --edition=2021 -O -Cdebug-assertions=no -Coverflow-checks=yes /Users/ccheever/k-port/lanes/game-render-core-g-arrival/laser/examples/exact3/game/render-core/arrival/oracle/overflow.rs -Lnative=$work -lstatic=joined -o $work/overflow",
+          "exit": 0
+        },
+        {
+          "command": "./overflow 250000",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O -Cdebug-assertions=no -Coverflow-checks=no /Users/ccheever/k-port/lanes/game-render-core-g-arrival/laser/examples/exact3/game/render-core/arrival/oracle/overflow.rs -Lnative=$work -lstatic=joined -o $work/overflow",
+          "exit": 0
+        },
+        {
+          "command": "./overflow 250000",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_aca17f9c8a506e3f $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_aca17f9c8a506e3f.rlib",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_aca17f9c8a506e3f.rlib $work/constant.rs -o $work/constant",
+          "exit": 0
+        },
+        {
+          "command": "./constant",
+          "exit": 0
         },
         {
           "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-          "tree": "overlay",
-          "log": "adapter.log"
-        },
-        {
-          "command": "python3 oracle/witness.py $work",
-          "log": "calls.json"
-        },
-        {
-          "command": "cargo build --release --offline --locked --message-format=json -p exact-game-render-core -p exact-game-2d",
-          "trees": [
-            "stock",
-            "overlay"
-          ]
-        },
-        {
-          "command": "rustc --edition=2021 -O -C overflow-checks=yes <Cargo artifact paths> $work/lifecycle.rs -o $work/lifetime-<arm>",
-          "logs": [
-            "stock.trace",
-            "joined.trace"
-          ]
+          "exit": 101
         },
         {
           "command": "cargo test --offline --locked -p exact-game-render-core --test suite shelf_ready:: -- --ignored --nocapture --test-threads=1",
-          "tree": "overlay",
-          "log": "shelf-laws.log"
+          "exit": 0
         }
       ],
       "native64": {
-        "lean_approved_sites": 2269,
-        "lean_total_sites": 3057,
-        "residual_sites": 788
+        "lean_approved_sites": 2356,
+        "lean_total_sites": 3169,
+        "residual_sites": 813
       },
       "wasm32": {
-        "lean_approved_sites": 2269,
-        "lean_total_sites": 3057,
-        "residual_sites": 788
+        "lean_approved_sites": 2356,
+        "lean_total_sites": 3169,
+        "residual_sites": 813
       }
     }
   }

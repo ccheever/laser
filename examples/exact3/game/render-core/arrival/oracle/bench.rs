@@ -25,8 +25,8 @@ fn run(arm: usize) -> (u128, u64) {
         } else {
             let mut ready = input.to_vec();
             if arm == 1 {
-                let mut nodes = vec![0; ready.len() * 6];
-                let n = k::rc_wait_drain(&mut ready, &mut nodes).unwrap() as usize;
+                let count = ready.len() as u32;
+                let n = k::rc_wait_drain(&mut ready, count).unwrap() as usize;
                 assert!(n <= ready.len());
                 ready.truncate(n);
             } else {

@@ -9,20 +9,20 @@ times after three warmups and check every emitted owner via the digest.
 ## Interface and ownership
 
 Each Shelves instance holds one K scope index and one K free list.
-The adapter supplies backing and walks K-selected links to call external
-code. It drops each cancelled reference before polling another wait.
+The adapter supplies backing and invokes each foreign capture requested
+by the K cursor. It drops each cancelled reference before polling another wait.
 The K loan ends before every callback. A separate waiting list receives
 registrations made by the callback. Retained waits merge into that
 list in scope and insertion order, preserving the new callback on ties.
 
 | Rust in arrival.rs | K counterpart | Owner and publication |
 |---|---|---|
-| Registrar::payload_record | rc_sized, rc_registration_set, rc_payload_issue | Registration grants a lease in the producer's store after the size check. |
-| Registrar::geometry_capacity | rc_asset_capacity, rc_registration_set | Registration reserves zeroed vertex and index mirrors in the geometry store. |
-| Registrar::pending_pictures, Pending, sync_pending | rc_hook_install, rc_hook_pending | The registration stores event 1. The host supplies the producer and empty Changes loan. |
-| Waiting, Shelves, Waits::scopes, contains, push | RcWaiting, rc_shelf_find, rc_wait_matches, rc_records_wait_for_ready | K indexes packed scopes and links callback slots. Rust holds the Rc and captured closure in each slot. |
-| Records::wait_for_ready, cancel_wait, Waits::forget, retire | rc_records_wait_for_ready, rc_cancel_wait | The shelf owner coalesces by producer, scope and Rc equality, then releases each cancelled callback. |
-| Waits::ready, sync | rc_shelf_walk, rc_wait_action, rc_wait_drain | K orders requests. Rust invokes readiness and producer callbacks. Callback registrations belong to the next drain. |
+| Registrar::payload_record | rc_arrival_payload, rc_registration_set, rc_payload_issue | Registration grants a lease in the producer's store after the size check. |
+| Registrar::geometry_capacity | rc_asset_stride, rc_asset_capacity, rc_registration_set | Registration reserves zeroed vertex and index mirrors in the geometry store. |
+| Registrar::pending_pictures, Pending, sync_pending | rc_hook_install, rc_hook_pending, rc_arrival_changes | The registration stores event 1. The host supplies the producer and empty Changes loan. |
+| Waiting, Shelves, Waits::scopes, contains, push | RcWaiting, rc_shelf_slots, rc_shelf_find, rc_wait_matches, rc_records_wait_for_ready | K indexes packed scopes and links callback slots. Rust holds the Rc and captured closure in each slot. |
+| Records::wait_for_ready, cancel_wait, Waits::forget, retire | rc_records_wait_for_ready, rc_shelf_resume, rc_cancel_wait | The shelf owner coalesces by producer, scope and Rc equality, then releases each cancelled callback. |
+| Waits::ready, sync | rc_shelf_walk, rc_shelf_request, rc_wait_action, rc_shelf_resume, rc_wait_drain | K orders requests. Rust invokes readiness and producer callbacks. Callback registrations belong to the next drain. |
 | Records::inspect_picture_records | store draw iteration | Host lends each typed Record to the visitor. |
 | Renderer::asset_ready | rc_asset_publish | Renderer advances its epoch without a write. |
 | Renderer::write_vertices | rc_token_owner, rc_vertices_range, rc_asset_publish | Geometry retains ranges. Renderer publishes mirror charges after success. |
@@ -41,9 +41,11 @@ records the missing-Bun registration failure only if both runs fail
 with that exact diagnostic and Bun is absent. See NOTES.md about
 the inventory mismatch. The ledger uses the brief's physical counts.
 
-Use `./check.sh smoke` for the pinned differential, `./check.sh sweep`
-to regenerate the mutation receipt, and `./check.sh` for the complete
-comparison. The lead invokes the group with RC_JOIN_CHECK=1 and
+Use `./check.sh smoke` for the pinned differential, `./check.sh focused`
+for the arrival Rust tests and reduced arithmetic comparison, and
+`./check.sh sweep` to refresh changed mutation receipts. The full
+`./check.sh` also tests real sibling imports, the two default suites
+and the exhaustive shelf laws. The lead invokes the group with RC_JOIN_CHECK=1 and
 supplies its own combined integration. The shelf index is private to
 its owner. Its exported operations expect the matching header, pool
 and complete backing from that session. Nodes cost six u64 words per
@@ -56,8 +58,8 @@ boundary. The registration and lease operations use the shared
 provider adapters. The snapshot selector is used in debug builds.
 
 Scaffolding counts exclude generated bindings and vectors. The
-adapter has 293 Rust lines in oracle/adapter and 56 Python lines
-in prepare.py. The reference, queue oracle, lifetime probe and benchmark have 398
-Rust lines. The K replay has 254 lines. The remaining local Python
-drivers have 378 lines and check.sh has 28. No scaffolding counts
-as ported source.
+adapter has 341 Rust lines in oracle/adapter and 70 Python lines
+in prepare.py. The Rust probes, references and benchmark have 519
+lines. K tests have 347 lines. The remaining local Python drivers
+have 589 lines and check.sh has 29. These counts are excluded from
+the ported source totals.

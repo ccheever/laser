@@ -36,13 +36,23 @@ def run(*args,cwd=work,label=None,suite=False):
 
 cargo=['cargo','test','--offline','--locked']
 suites=['--no-fail-fast','-p','exact-game-render-core','-p','exact-game-2d','--','--test-threads=2']
-run(*cargo,*suites,cwd=rust/'game',label='stock.log',suite=True)
+focused=sys.argv[1:]==['focused']
+if not focused:
+    run(*cargo,*suites,cwd=rust/'game',label='stock.log',suite=True)
 verify_base(root)
 join.work=work
 result=join.join([line.split()[0] for line in (root/"GROUPS.tsv").read_text().splitlines()[1:]])
-tree,digest=overlay.prepare(run,work,rust,target,laser,trace=True)
+import arithmetic
+arithmetic.compare(run,work,rust,focused)
+tree,digest=overlay.prepare(run,work,rust,target,laser,trace=False)
+witness.instrument(work,tree)
 os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
 print('Testing adapter',flush=True)
+if focused:
+    run(*cargo,'-p','exact-game-render-core','--lib','--test','suite','--','arrival::tests::',
+        'shelf_waits::','shelf_ready::','asset_geometry::','--test-threads=2',cwd=tree/'game',label='adapter.log')
+    witness.check(work)
+    sys.exit()
 run(*cargo,*suites,cwd=tree/'game',label='adapter.log',suite=True)
 report.compare(work)
 witness.check(work)

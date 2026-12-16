@@ -3,12 +3,16 @@ use std::cell::Cell;
 
 // The K state chooses stable, one-based slots. No foreign reference
 // crosses the ABI, including during reentrant producer registrations.
+struct Capture {
+    shelf: Rc<dyn Any>,
+    ready: Box<dyn Fn() -> bool>,
+}
 struct Scopes {
     tree: Cell<k::GDTree>,
     nodes: Vec<u64>,
     pool: k::RcShelfPool,
     links: Vec<k::RcShelfLink>,
-    calls: Vec<Option<Waiting>>,
+    calls: Vec<Option<Capture>>,
 }
 impl Default for Scopes {
     fn default() -> Self {
@@ -56,10 +60,9 @@ impl Scopes {
         let grant = k::rc_index_need(&tree).unwrap();
         assert_ne!(grant, u64::MAX);
         self.nodes.resize((grant >> 32) as usize, 0);
-        if self.pool.free == 0 {
-            self.links.push(Default::default());
-            self.calls.push(None);
-        }
+        let slots = u32::try_from(k::rc_shelf_slots(self.pool).unwrap()).unwrap() as usize;
+        self.links.resize(slots, Default::default());
+        self.calls.resize_with(slots, || None);
         let t = k::rc_records_wait_for_ready(
             &tree,
             &mut self.nodes,
@@ -71,29 +74,33 @@ impl Scopes {
         .unwrap();
         assert_eq!(t.code, 0);
         self.tree.set(t);
-        self.calls[t.old as usize - 1] = Some(wait);
+        self.calls[t.old as usize - 1] = Some(Capture {
+            shelf: wait.shelf,
+            ready: wait.ready,
+        });
     }
-    fn get(&self, id: u32) -> &Waiting {
+    fn get(&self, id: u32) -> &Capture {
         self.calls[id as usize - 1].as_ref().unwrap()
     }
-    fn next(&self, id: u32) -> u32 {
-        self.links[id as usize - 1].next
+    fn request(&self, id: u32) -> k::RcShelfCursor {
+        k::rc_shelf_request(&self.links, id).unwrap()
     }
-    fn release(&mut self, prev: u32, id: u32) {
-        let key = ScopeKey(self.get(id).scope).pack();
-        let t = k::rc_cancel_wait(
+    fn resume(&mut self, cursor: &mut k::RcShelfCursor, owners: &mut [u32], action: u32) {
+        let t = k::rc_shelf_resume(
             &self.tree.get(),
             &mut self.nodes,
             &mut self.pool,
             &mut self.links,
-            key,
-            prev,
-            id,
+            cursor,
+            owners,
+            action,
         )
         .unwrap();
         assert_eq!(t.code, 0);
         self.tree.set(t);
-        self.calls[id as usize - 1] = None;
+        if cursor.release != 0 {
+            self.calls[cursor.release as usize - 1] = None;
+        }
     }
 }
 #[cfg(all(test, debug_assertions))]
@@ -132,10 +139,11 @@ impl Waits for Shelves {
             self.inspect();
         }
         while id != 0 {
+            let row = self.scopes.request(id);
             let wait = self.scopes.get(id);
             if k::rc_wait_matches(
                 owner,
-                wait.owner,
+                row.owner,
                 false,
                 false,
                 Rc::ptr_eq(&wait.shelf, shelf),
@@ -144,7 +152,7 @@ impl Waits for Shelves {
             {
                 return true;
             }
-            id = self.scopes.next(id);
+            id = row.next;
         }
         false
     }
@@ -153,26 +161,22 @@ impl Waits for Shelves {
         self.scopes.push(wait);
     }
     fn forget(&mut self, owner: Option<u32>, scope: Scope, shelf: Option<&Rc<dyn Any>>) -> bool {
-        let mut id = self.scopes.first(scope, self.scan_is(2));
+        let id = self.scopes.first(scope, self.scan_is(2));
         self.inspect();
-        let mut prev = 0;
-        while id != 0 {
-            let wait = self.scopes.get(id);
-            let next = self.scopes.next(id);
-            if k::rc_wait_matches(
-                owner.unwrap_or_default(),
-                wait.owner,
-                owner.is_none(),
-                shelf.is_none(),
-                shelf.is_some_and(|s| Rc::ptr_eq(&wait.shelf, s)),
-            )
-            .unwrap()
-            {
-                self.scopes.release(prev, id);
-            } else {
-                prev = id;
+        if id != 0 {
+            let mut row = self.scopes.request(id);
+            while row.id != 0 {
+                let wait = self.scopes.get(row.id);
+                let cancel = k::rc_wait_matches(
+                    owner.unwrap_or_default(),
+                    row.owner,
+                    owner.is_none(),
+                    shelf.is_none(),
+                    shelf.is_some_and(|s| Rc::ptr_eq(&wait.shelf, s)),
+                )
+                .unwrap();
+                self.scopes.resume(&mut row, &mut [], u32::from(!cancel));
             }
-            id = next;
         }
         self.scopes.len() == 0
     }
@@ -183,18 +187,18 @@ impl Waits for Shelves {
                 if (self.scopes.get(id).ready)() {
                     return true;
                 }
-                id = self.scopes.next(id);
+                id = self.scopes.request(id).next;
             }
         }
         false
     }
     fn sync(mut self: Box<Self>, renderer: &mut Renderer) {
-        for mut id in self.scopes.heads() {
-            let scope = self.scopes.get(id).scope;
-            let mut ready = Vec::new();
-            let mut prev = 0;
-            while id != 0 {
-                let wait = self.scopes.get(id);
+        let mut ready = vec![0; self.scopes.pool.used as usize];
+        for id in self.scopes.heads() {
+            let mut row = self.scopes.request(id);
+            let scope = ScopeKey::unpack(row.scope).0;
+            while row.id != 0 {
+                let wait = self.scopes.get(row.id);
                 #[cfg(debug_assertions)]
                 {
                     renderer.arrival_work[1] += 1;
@@ -203,7 +207,7 @@ impl Waits for Shelves {
                 #[cfg(debug_assertions)]
                 let (own, last) = (
                     renderer.fault(crate::RenderFault::ArrivalOwnProducerOnly),
-                    renderer.last_picture_writer == Some(wait.owner),
+                    renderer.last_picture_writer == Some(row.owner),
                 );
                 #[cfg(not(debug_assertions))]
                 let (own, last) = (false, false);
@@ -214,19 +218,9 @@ impl Waits for Shelves {
                     renderer.fault(crate::RenderFault::ArrivalWaitRetained),
                 )
                 .unwrap();
-                if code & 2 != 0 {
-                    ready.push(wait.owner);
-                }
-                let next = self.scopes.next(id);
-                if code & 1 != 0 {
-                    prev = id;
-                } else {
-                    self.scopes.release(prev, id);
-                }
-                id = next;
+                self.scopes.resume(&mut row, &mut ready, code);
             }
-            let mut nodes = vec![0; ready.len() * 6];
-            let n = k::rc_wait_drain(&mut ready, &mut nodes).unwrap() as usize;
+            let n = k::rc_wait_drain(&mut ready, row.count).unwrap() as usize;
             for &owner in &ready[..n] {
                 // DISPATCH
             }
@@ -234,11 +228,18 @@ impl Waits for Shelves {
         if let Some(waits) = &mut renderer.waiting {
             for mut id in self.scopes.heads() {
                 while id != 0 {
-                    let wait = self.scopes.calls[id as usize - 1].take().unwrap();
-                    if !waits.contains(wait.owner, wait.scope, &wait.shelf) {
-                        waits.push(wait);
+                    let row = self.scopes.request(id);
+                    let capture = self.scopes.calls[id as usize - 1].take().unwrap();
+                    let scope = ScopeKey::unpack(row.scope).0;
+                    if !waits.contains(row.owner, scope, &capture.shelf) {
+                        waits.push(Waiting {
+                            owner: row.owner,
+                            scope,
+                            shelf: capture.shelf,
+                            ready: capture.ready,
+                        });
                     }
-                    id = self.scopes.next(id);
+                    id = row.next;
                 }
             }
         } else if self.scopes.len() != 0 {

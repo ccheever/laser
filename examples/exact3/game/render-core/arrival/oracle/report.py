@@ -44,6 +44,7 @@ def compare(work):
 
 def publish(work):
     result=compare(work)
+    result["arithmetic"]=json.loads((work/"arithmetic.json").read_text())
     slow=(work/'shelf-laws.log').read_text()
     ignored=sorted(re.findall(r'^test shelf_ready::([\w:]+) \.\.\. ignored', (work/'adapter.log').read_text(),re.M))
     selected=sorted(re.findall(r'^test shelf_ready::([\w:]+) \.\.\.',slow,re.M))
@@ -57,7 +58,8 @@ def publish(work):
         comparisons=int(model[3]),invariants=int(model[4]),picture_words=int(pictures[1]),picture_events=int(pictures[2]))
     result['archive_sha256']=hashlib.sha256((work/'libjoined.a').read_bytes()).hexdigest()
     result['joined_sha256']=hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()
-    result['refused_bypasses']=json.loads((work/'calls.json').read_text())
+    for kind,hits in json.loads((work/'calls.json').read_text()).items():
+        result['refused_'+kind]=hits
     assert (work/'joined.trace').read_bytes()==(work/'stock.trace').read_bytes()==Path('oracle/lifecycle.txt').read_bytes()
     result['closure_trace_rows']=len((work/'joined.trace').read_text().splitlines())
     result['commands']=json.loads((work/'commands.json').read_text())
@@ -69,6 +71,7 @@ def publish(work):
     evidence=Path('evidence.json')
     data=json.loads(evidence.read_text())
     data['rungs']['3']=result
+    data['rungs']['2']['shared_imports']=dict(native_arms=3,tests=2,wasm=2)
     data['rungs']['2']['sweep']=json.loads(Path('oracle/sweep.json').read_text())
     evidence.write_text(json.dumps(data,indent=2)+'\n')
     print('Stock and adapter',result['packages'],result['failures'])

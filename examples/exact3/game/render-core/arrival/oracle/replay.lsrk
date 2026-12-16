@@ -9,26 +9,30 @@ fn rc_case_publish(v: Slice[u8]) -> bool:
 	s[0]=8
 	s[1]=12
 	s[2]=2
-	if rc_asset_publish(edit state: s.as_mut_slice().take_mut(3),bytes: 1,write: true,payload: true): return false
-	if not rc_asset_publish(edit state: s.as_mut_slice(),bytes: as_u64(i),write: (i&2)!=0,payload: (i&1)!=0): return false
+	if rc_asset_publish(edit state: s.as_mut_slice().take_mut(3),bytes: 1,write: true,payload: true,wrap: false): return false
+	if not rc_asset_publish(edit state: s.as_mut_slice(),bytes: as_u64(i),write: (i&2)!=0,payload: (i&1)!=0,wrap: false): return false
 	if s[0]!=as_u64(v.read_u32_le(4)) or s[1]!=as_u64(v.read_u32_le(8)) or s[3]!=as_u64(v.read_u32_le(12)) or s[2]!=as_u64(v.read_u32_le(16)): return false
 	s[0]=0xfffffffffffffffe
 	s[1]=0xffffffffffffffff
-	if rc_asset_publish(edit state: s.as_mut_slice(),bytes: 1,write: true,payload: true): return false
-	if rc_asset_publish(edit state: s.as_mut_slice(),bytes: 2,write: true,payload: false): return false
-	if not rc_asset_publish(edit state: s.as_mut_slice(),bytes: 1,write: true,payload: false): return false
+	if rc_asset_publish(edit state: s.as_mut_slice(),bytes: 1,write: true,payload: true,wrap: false): return false
+	if s[0]!=0xffffffffffffffff or s[1]!=0xffffffffffffffff or s[2]!=3: return false
+	s[0]=0xfffffffffffffffe
+	if rc_asset_publish(edit state: s.as_mut_slice(),bytes: 2,write: true,payload: false,wrap: false): return false
+	if not rc_asset_publish(edit state: s.as_mut_slice(),bytes: 1,write: true,payload: false,wrap: false): return false
 	if s[0]!=0xffffffffffffffff or s[2]!=4: return false
 	s[2]=0xffffffffffffffff
-	return not rc_asset_publish(edit state: s.as_mut_slice(),bytes: 0,write: false,payload: false)
+	return not rc_asset_publish(edit state: s.as_mut_slice(),bytes: 0,write: false,payload: false,wrap: false)
 
 fn rc_case_capacity(v: Slice[u8]) -> bool:
-	return rc_asset_capacity(stride: as_u64(v.read_u32_le(0)),vertices: v.read_u32_le(4),indices: v.read_u32_le(8))==v.read_u64_le(12)
+	let plan=rc_asset_capacity(stride: as_u64(v.read_u32_le(0)),vertices: v.read_u32_le(4),indices: v.read_u32_le(8),wrap: false)
+	if plan.vertices!=v.read_u64_le(12): return false
+	if plan.vertices==0x100000000: return plan.indices==0
+	return plan.indices==v.read_u32_le(8)*4
 
 fn rc_case_drain(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let i=v.read_u32_le(0)
 	var owners: FixedArray[u32,8]=fixed_new()
-	var nodes: FixedArray[u64,48]=fixed_new()
 	var n: u32=0
 	var kept: u32=0
 	for j in 0..<8:
@@ -43,8 +47,8 @@ fn rc_case_drain(v: Slice[u8]) -> bool:
 			n+=1
 	if kept!=v.read_u32_le(68): return false
 	if n!=0:
-		if rc_wait_drain(edit owners: owners.as_mut_slice().take_mut(n),edit nodes: nodes.as_mut_slice().take_mut(6*n-1))!=0xffffffff: return false
-	let count=rc_wait_drain(edit owners: owners.as_mut_slice().take_mut(n),edit nodes: nodes.as_mut_slice().take_mut(6*n))
+		if rc_wait_drain(edit owners: owners.as_mut_slice().take_mut(n-1),count: n)!=0x100000000: return false
+	let count=as_u32(rc_wait_drain(edit owners: owners.as_mut_slice().take_mut(n),count: n))
 	if count!=v.read_u32_le(72): return false
 	for j in 0..<count:
 		if owners[j]!=v.read_u32_le(76+(kept+j)*4): return false
@@ -218,7 +222,6 @@ fn rc_case_fixture(v: Slice[u8]) -> bool:
 	let mask=v.read_u32_le(0)
 	var links: FixedArray[RcShelfLink,2]=fixed_new()
 	var nodes: FixedArray[u64,6]=fixed_new()
-	var drain: FixedArray[u64,12]=fixed_new()
 	var ready: FixedArray[u32,2]=fixed_new()
 	var scopes: FixedArray[u64,2]=fixed_new()
 	var pool=RcShelfPool(used: 0,free: 0)
@@ -231,24 +234,85 @@ fn rc_case_fixture(v: Slice[u8]) -> bool:
 		if step!=0:
 			let found=rc_shelf_find(tree:,nodes: nodes.as_slice(),scope: 1,scan: false)
 			var id=as_u32(found.old&0xffffffff)
-			var prev: u32=0
-			var n: u32=0
-			while id!=0:
-				let next=links[id-1].next
-				let bit=2*step+id-3
-				var code: u32=0
-				if mask<16: code=rc_wait_action(ready: ((mask>>bit)&1)!=0,own: false,last: false,retain: false)
-				if code==2:
-					ready[n]=links[id-1].wait.owner
-					n+=1
-				if code==1: prev=id
-				else:
-					tree=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 1,previous: prev,id:)
+			if id!=0:
+				var c=rc_shelf_request(links: links.as_slice(),id:)
+				while c.id!=0:
+					let bit=2*step+c.id-3
+					var action: u32=0
+					if mask<16: action=rc_wait_action(ready: ((mask>>bit)&1)!=0,own: false,last: false,retain: false)
+					tree=rc_shelf_resume(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),edit cursor: c,edit owners: ready.as_mut_slice(),action:)
 					if tree.code!=0: return false
-				id=next
-			visits+=rc_wait_drain(edit owners: ready.as_mut_slice().take_mut(n),edit nodes: drain.as_mut_slice())
+				visits+=as_u32(rc_wait_drain(edit owners: ready.as_mut_slice(),count: c.count))
 		let pending=rc_renderer_pending_scopes(tree:,nodes: nodes.as_slice(),links: links.as_slice(),producer: 0,edit out_scopes: scopes.as_mut_slice())
 		if visits!=v.read_u32_le(4+8*step) or pending!=as_u64(v.read_u32_le(8+8*step)): return false
 		for i in 0..<as_u32(pending):
 			if scopes[i]!=1: return false
 	return true
+
+pub fn test_rc_asset_overflow() -> bool:
+	facets no_gc, fuel
+	if rc_asset_capacity(stride: 0x8000000000000000,vertices: 2,indices: 0,wrap: false).vertices!=0x100000001: return false
+	if rc_asset_capacity(stride: 0x8000000000000001,vertices: 2,indices: 1,wrap: true).vertices!=2: return false
+	if rc_asset_capacity(stride: 0xffffffffffffffff,vertices: 1,indices: 1,wrap: false).vertices!=0x100000000: return false
+	var s: FixedArray[u64,4]=fixed_new()
+	s[2]=0xffffffffffffffff
+	if rc_asset_publish(edit state: s.as_mut_slice(),bytes: 9,write: true,payload: true,wrap: false): return false
+	if s[0]!=9 or s[1]!=1 or s[3]!=1 or s[2]!=0xffffffffffffffff: return false
+	s[0]=0xffffffffffffffff
+	s[1]=0xffffffffffffffff
+	if not rc_asset_publish(edit state: s.as_mut_slice(),bytes: 9,write: true,payload: true,wrap: true): return false
+	return s[0]==8 and s[1]==0 and s[2]==0 and s[3]==1
+
+pub fn test_rc_cursor() -> bool:
+	facets no_gc, fuel
+	var links: FixedArray[RcShelfLink,3]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var owners: FixedArray[u32,3]=fixed_new()
+	var pool=RcShelfPool(used: 0,free: 0)
+	var tree=gd_tree(1)
+	for i in 0..<3:
+		if rc_shelf_slots(pool)!=as_u64(i)+1: return false
+		tree=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0x100000000,owner: 9-i)
+		if tree.code!=0: return false
+	var c=rc_shelf_request(links: links.as_slice(),id: 1)
+	if c.scope!=0x100000000 or c.owner!=9 or c.id!=1 or c.next!=2 or c.previous!=0 or c.count!=0 or c.release!=0: return false
+	let short=rc_shelf_resume(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),edit cursor: c,edit owners: owners.as_mut_slice().take_mut(0),action: 2)
+	if short.code!=12 or c.id!=1 or pool.free!=0: return false
+	let invalid=rc_shelf_resume(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),edit cursor: c,edit owners: owners.as_mut_slice(),action: 4)
+	if invalid.code!=12 or c.id!=1 or pool.free!=0: return false
+	c.previous=3
+	let stale=rc_shelf_resume(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),edit cursor: c,edit owners: owners.as_mut_slice(),action: 2)
+	if stale.code!=1 or c.id!=1 or c.count!=0 or pool.free!=0: return false
+	c.previous=0
+	for i in 0..<3:
+		tree=rc_shelf_resume(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),edit cursor: c,edit owners: owners.as_mut_slice().take_mut(2),action: 3-i)
+		if tree.code!=0: return false
+		if i==0 and (c.id!=2 or c.previous!=1 or c.release!=0 or c.next!=3 or c.owner!=8 or c.count!=1): return false
+		if i==1 and (c.id!=3 or c.previous!=1 or c.release!=2 or c.next!=0 or c.owner!=7 or c.count!=2): return false
+	if c.id!=0 or c.previous!=3 or c.release!=0 or c.count!=2 or owners[0]!=9 or owners[1]!=8 or owners[2]!=0: return false
+	if links[0].next!=3 or pool.free!=2 or rc_shelf_slots(pool)!=3: return false
+	if rc_shelf_slots(RcShelfPool(used: 0xffffffff,free: 0))!=0x100000000: return false
+	tree=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0x100000000,previous: 0,id: 1)
+	tree=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0x100000000,owner: 7)
+	return tree.code==0 and rc_shelf_request(links: links.as_slice(),id: 3).next==1
+
+pub fn test_rc_world_cursor() -> bool:
+	var links: FixedArray[RcShelfLink,1]=fixed_new()
+	links[0]=RcShelfLink(wait: RcWaiting(owner: 0,scope: 0,shelf: 1,ready: 0),next: 0,world: 1)
+	for i in 0..<2:
+		let miss=rc_shelf_request(links: links.as_slice(),id: 2*i)
+		if miss.scope!=0 or miss.owner!=0 or miss.id!=0 or miss.next!=0 or miss.previous!=0 or miss.count!=0 or miss.release!=0: return false
+	let c=rc_shelf_request(links: links.as_slice(),id: 1)
+	return c.scope==0 and c.id==1 and c.owner==0 and c.next==0
+
+pub fn test_rc_asset_stride() -> bool:
+	var s: FixedArray[u64,1]=fixed_new()
+	var w: FixedArray[u64,3]=fixed_new()
+	w[0]=4
+	w[1]=12
+	w[2]=8
+	if not rc_asset_stride(edit stride: s.as_mut_slice(),widths: w.as_slice(),wrap: false) or s[0]!=24: return false
+	s[0]=0xfffffffffffffffb
+	if rc_asset_stride(edit stride: s.as_mut_slice(),widths: w.as_slice(),wrap: false) or s[0]!=0xffffffffffffffff: return false
+	if not rc_asset_stride(edit stride: s.as_mut_slice(),widths: w.as_slice(),wrap: true): return false
+	return s[0]==23
