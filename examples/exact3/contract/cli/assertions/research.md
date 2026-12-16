@@ -636,3 +636,40 @@ transaction, ProductPicker and all 19 dependent tests. The 382 CLI
 test files and four dependent test files matched the pinned tree
 byte for byte. The adapted build warned about unused icu_casemap.
 The private reference methods stmts_assign and derive were unused.
+
+## Provenance and cross-component references
+
+[provenance_pass.lsrk](provenance_pass.lsrk) uses the source table
+and provenance functions on app-root and path loans. The adapter passes
+OS bytes on this Linux host. The generated oracle includes the pinned
+file_for and attach_span bodies, including Rust Path::strip_prefix and
+lossy conversion. It compares all four JSON fields, including file
+absence, matching the root itself, nonmatching siblings, interior
+separators, malformed UTF-8 and source IDs outside the table. The
+root in these comparisons is absolute. The shared path implementation
+uses POSIX separators.
+
+Component names arrive as strings. K sorts spellings, assigns each
+the ordinal of its first match and constructs separate provider and
+injector buckets. The adapter supplies the projection, component
+boundaries and query spelling. Each query reconstructs its arena in
+linear space and time after interning. Retaining those tables across
+calls needs a longer lived K syntax owner. The pinned Rust map loop
+runs over generated syntax trees. It checks component order and repeats
+for both lists and for the injector walk used in blast propagation.
+The unmodified multifile Rust test observed both bindings. Replacing
+the file after the call broke its parts.contract assertion. Removing
+all providers after the call broke its App assertion.
+
+The first 40 seeded mutants left five survivors. New guards cover a
+zero-length path, an empty injection bucket and a cyclic chain that
+must leave the destination untouched. The repeat refused 38/40 with
+zero timeouts. Both remaining edits substitute one insertion path
+for the other. The provider path checks every ID before calling the
+same binding primitive in the same order. No partial table escapes a
+failure. The ledger records both changes. All five targeted edits to
+the new implementation failed their K tests. The standalone K replay
+passed 1,074 tests, 1,046 Wasm vectors and 16 shared Wasm tests.
+The linked Rust run matched one million generated rounds with 32,259
+short writes. The two added bindings each failed the skip, replacement
+and original-test omission controls as expected.

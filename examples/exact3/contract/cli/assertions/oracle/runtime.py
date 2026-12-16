@@ -21,7 +21,7 @@ CASES = {
     'preview': ('tests/vnext/main.rs','compile_assert_holes_previews_capabilities',
                 ['cli_previews_json','cli_why_blast','cli_why_select','cli_why_refs']),
     'query': ('tests/vnext/main.rs','llp1223_003::llp1223_multifile_why_and_verified_previews',
-              ['cli_why_step','cli_query_overlay','cli_query_sources','cli_link_index','cli_link_query']),
+              ['cli_why_step','cli_query_overlay','cli_query_sources','cli_link_index','cli_link_query','cli_component_links','cli_span_label']),
 }
 
 def link_source(work,bindings):
@@ -48,6 +48,18 @@ def link_source(work,bindings):
     if out_ret>7 && std::env::var("CLI_CHANGE_ID").ok().as_deref()==Some("pages") {
         dst[7]=b'X';
         eprintln!("changed diagnostic ID");
+    }'''
+        if name=='cli_span_label':
+            body+='''
+    if out_ret && location[4]>0 && std::env::var("CLI_CHANGE_QUERY").as_deref()==Ok("file") {
+        dst[..location[4] as usize].fill(b'X');
+        eprintln!("changed query file");
+    }'''
+        if name=='cli_component_links':
+            body+='''
+    if out_ret && mode==0 && dst[0]>0 && std::env::var("CLI_CHANGE_QUERY").as_deref()==Ok("providers") {
+        dst[0]=0;
+        eprintln!("changed query providers");
     }'''
         return header+'''
     if std::env::var("CLI_OMIT_BINDING").as_deref()==Ok("NAME") {
@@ -122,6 +134,11 @@ def controls(work,env,report,run,results):
             report['failed_steps'].append('missing stock or adapted pass '+case)
         for name in hit:
             tested.setdefault(name,args)
+        if label=='query':
+            for field in ('file','providers'):
+                directory=fresh(work,'change_query_'+field)
+                run(3,'change_query_'+field,args,tree/'contract/cli',
+                    env=dict(env,CLI_CHANGE_QUERY=field,CLI_RETURN_DIR=str(directory)))
         if label in ('assertions','turns','pages'):
             directory=fresh(work,'change_id_'+label)
             run(3,'change_id_'+label,args,tree/'contract/cli',

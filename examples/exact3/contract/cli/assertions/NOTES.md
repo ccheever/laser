@@ -2,6 +2,16 @@
 
 ## For the lead
 
+The three vnext providers now cover source coordinates, file names,
+providedBy, injectedBy and injector traversal. The syntax producer
+still lends strings. To reuse its interned keys and avoid rebuilding
+lookup tables on every request, expose the component ID and separate
+ordered provide/inject name ID slices per component, plus a shared
+query-name lookup in that same ID space. We still need the parsed
+file, checked types, expression and caller walks and JSON output
+for the rest of the query. The checker and VM must also consume
+the shared plan for assertion execution.
+
 The assertions group now imports shared/scenario.lsrk and
 shared/scenario_scope.lsrk. The six query tags are sufficient.
 CliScenarioCell.allowed is bool, so the compiler rejects a direct
@@ -41,9 +51,11 @@ unchanged vendored files, normalizes indentation and lifts imports.
 The local order is segment, location store and URL, route_pages, lower bytes and selector, num,
 core_eval declarations, vnext, assert_scenarios, previews, why, snapshots,
 page_errors, page_pass, assert_flow, turns, matches, payloads, links and
-leases and seams. Stage the base 007 files and payload_rows.lsrk as
+leases, seams and provenance_pass. Stage the base 007 files and payload_rows.lsrk as
 siblings. Use stage_shared for shared.lsrk, scenario, scenario_scope,
-diagnostics, pure_scope, pure_cache, source_table and context.
+diagnostics, pure_scope, pure_cache, source_table, context, provenance,
+injectors, providers and paths/workspace_policy. The latter imports
+the base text provider.
 In an aggregate join use
 one copy of each dependency declaration and keep the shared CeWriter
 helpers in the same module. All group-owned definitions use cli_, CLI_
@@ -168,8 +180,20 @@ related paths.
 `cli_link_index` takes the projected, concatenated provider or injector
 keys and their exclusive byte ends. It sorts row IDs by UTF-8 bytes
 and then declaration ordinal. `cli_link_query` binary searches for the
-first and past-last match. The adapter borrows the component names
-in projection order and converts the indicated IDs to JSON strings.
+first and past-last match. Its first ordinal identifies the spelling.
+The adapter passes those ordinals and exclusive declaration counts
+per component to `cli_component_links`. Mode 0 builds a provider
+table and drains its counted cursor. Modes 1 and 2 build an injector
+table for a validated list and a blast walk, respectively. Word zero
+is the count. The other words index components in declaration order,
+including repeats. A false result invalidates the entire destination.
+
+`cli_span_label` borrows the app root, concatenated source paths and
+exclusive byte ends. The five result words give source index, line,
+column, end column and rendered byte count. Only the absent index
+(u32::MAX) suppresses the file field. The root itself has a present
+empty name. K resolves relative names and replaces invalid UTF-8.
+The adapter copies the fields to the public JSON object.
 The Rust `PureAssertScope` bridge also uses the shared payload rows for
 the values addressed by the K derive index.
 

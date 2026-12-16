@@ -7,6 +7,8 @@ REPLACEMENTS={
     'cli_constant':'reply[0] ^= 1;',
     'cli_query_sources':'files[0] ^= 1;',
     'cli_query_overlay':'held[3] ^= 1;',
+    'cli_span_label':'location[1] ^= 1;',
+    'cli_component_links':'dst[0] ^= 1;',
     'cli_report':'dst[1] ^= 1;',
 }
 
