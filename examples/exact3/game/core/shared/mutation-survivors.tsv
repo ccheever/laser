@@ -55,3 +55,4 @@ bake.lsrk	44	false	true	The constants flag is read only in the delivery branch o
 loanq.lsrk	47	>	>=	When queue.count equals rows.len the later mandatory insertion in gc_pending_edit_slice fails for lack of space before modifying either prefix. The replay fills the held slice and exercises success at its exact capacity.
 summary.lsrk	35	false	true	gc_read_record consults earliest only when tag equals GC_READ_BEFORE (10). This call always passes GC_READ_COLUMN (1). Both flags use the same search and append path.
 rowread.lsrk	73	>	>=	When first equals state.events, count zero has already been refused. Any positive count exceeds state.events minus first and is refused on the next line before any event read.
+identity.lsrk	42	>	>=	Every lookup with index below count requires at least one entry. When first equals directory.len, count exceeds the remaining zero entries and the second disjunct rejects the same range.

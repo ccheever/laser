@@ -945,3 +945,21 @@ if (name === 'listing') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 273)], values)
   console.log('Wasm matched', values.length, 'Rust listing observations')
 }
+
+if (name === 'identity') {
+  const input = readFileSync(new URL('../oracle/base/identity-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/identity.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 120)
+  assert.equal(values.length, 457)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 120, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 457, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 120).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 457 * 8).fill(0xff)
+  assert.equal(k.laser_gc_identity_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 457)], values)
+  console.log('Wasm matched', values.length, 'Rust identity observations')
+}

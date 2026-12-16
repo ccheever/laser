@@ -3596,3 +3596,23 @@ Wasm. Both skip and replacement checks failed as intended. Lean
 approved 843 of 1,832 sites on each target. After adding a wire
 shape without a declaration and a corrupt tool count the sweep
 rejected all 40 faults.
+
+## Registration metadata around identity checks
+
+The observer saves the staging test game with four identities spanning
+zero and u64::MAX in both words. It compares all saved and candidate
+pairs under a plain registration, two continuations and a duplicate
+source. The K driver builds and retains each declaration in order,
+uses the Saves prefix reader and round-trips the two identity words
+through History. The candidates share the same schema with no deltas.
+The observer also checks the loaded save identity or the refusal's
+saved identity. General description and report differences remain
+with Saves.
+
+One K control and 457 Rust observations matched on native and
+Wasm. Lean approved 268 of 388 sites per target. The two bypasses
+failed. The retention checks include empty and exact limits, a
+short directory, and a preflight near u32::MAX using lengths only.
+The final sweep rejected 39 of 40 faults. The remaining lookup
+comparison at the directory end rejects every nonempty range
+under either spelling.

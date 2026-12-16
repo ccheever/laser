@@ -1401,3 +1401,25 @@ tool rows after Args and Input only when ready. Each key follows
 its look and references the same description node. For the other
 walks gc_listing_type visits the original declarations by index.
 Run a parameter probe only when resolving the corresponding type.
+
+## Registration identities
+
+Use shared/identity.lsrk and the single frozen GcIdentity from
+root_ops. The identity_ops sibling projects History's reader and
+writer. The save header uses load_routes from Saves. Keep the
+GcMigrations and its path pairs together through gc_identity_bind.
+Pass the total directory row limit to reject a short reservation
+before appending any row. Use u32::MAX for unrestricted growth.
+Each completed registration gets a unique nonzero binding. Retain
+the append-only Arena[GcIdentity] through the last reader. On a
+zero binding discard the incomplete range. No previous range moves.
+
+gc_identity_list exposes the declaration order, including invalid
+direct continuations. gc_identity_probe reads only the prefix.
+For adoption pass the identity from a successful full inspection
+to gc_identity_select. A known result has independent changed,
+accepted and continued flags. Read target only when continued.
+A rejected identity stops before load. Equal identities pass this
+gate even when registration will later reject a bad hook. Use
+gc_identity_read for an exact 16-byte identity and gc_identity_write
+for a destination of at least 16 bytes.

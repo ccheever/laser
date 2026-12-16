@@ -3844,3 +3844,15 @@ to visit original types independently of the expanded look keys.
 The diagnostic origin is the same Content eligibility operation.
 The description graph, custom Data bodies and actual probe functions
 still belong to the game or their respective providers.
+
+## Save identity and retained continuation metadata
+
+### History, Saves and Schema
+
+Use shared/identity.lsrk and the GcIdentity in root_ops for the
+registered identity directory. See EXPORTS.md for binding a completed
+GcMigrations and its pair slice. It is valid to list invalid direct
+continuations. Only a valid provider supplies a continuation target.
+Preserve the two independent checks for accepting the identity and
+validating the registration. Keep the complete inspection before
+adoption, followed by canonical description and report checks.
