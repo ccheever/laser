@@ -177,6 +177,44 @@ fn drain(r: u64, i: u32) {
     );
 }
 
+fn press_reports() -> u32 {
+    let mut seed = 8876513;
+    let mut buf = [0; 3072];
+    let mut names = [0; 192];
+    let mut facts = [ffi::EcFact::default(); 5];
+    let mut costs = [ffi::EcCost::default(); 168];
+    for i in 0..8192 {
+        for c in &mut costs {
+            let r = next(&mut seed);
+            c.instructions = match i % 8 {
+                0 => 0,
+                1 => u64::MAX,
+                2 => r % 3,
+                _ => r,
+            };
+            c.ns = next(&mut seed);
+        }
+        let (log, reference) = crate::press::reference(costs.iter().map(|c| stock::Cost {
+            instructions: c.instructions,
+            ns: c.ns,
+        }));
+        let size = ffi::ec_press_report(&costs, &mut buf, &mut names, &mut facts).unwrap();
+        assert_eq!(log.as_bytes(), &buf[..size as usize]);
+        assert_eq!(reference.len(), facts.len());
+        for ((key, ratio, bound), f) in reference.into_iter().zip(facts) {
+            let at = f.offset as usize;
+            assert_eq!(key.as_bytes(), &names[at..at + f.length as usize]);
+            if ratio.is_nan() {
+                assert!(f.ratio.is_nan());
+            } else {
+                assert_eq!(ratio.to_bits(), f.ratio.to_bits());
+            }
+            assert_eq!(bound.to_bits(), f.bound.to_bits());
+        }
+    }
+    8192
+}
+
 pub fn compare() {
     let mut seed = 0xec05_7a11_37a9_0042;
     let parts = [
@@ -316,6 +354,29 @@ pub fn compare() {
             turn == 2 || value == expected,
             "row i={i} {value:?}"
         );
+        let target = if turn == 1 { "Note 1 1" } else { "Note 2 1" };
+        let mut texts = port::drive::text_column([text.as_str(), value].into_iter());
+        let chosen = if turn == 1 { 1 } else { 2 };
+        let missing = value != target && text != target;
+        assert_eq!(
+            ffi::ec_witness(turn, 10, chosen, 1, &texts).unwrap(),
+            missing as u32
+        );
+        let found = turn == 2 || value == expected || text == expected;
+        let changed = match turn {
+            2 => 0,
+            4 => 10,
+            _ => 1,
+        };
+        assert_eq!(
+            ffi::ec_witness(turn, 10, 0, changed, &texts).unwrap(),
+            (!found) as u32
+        );
+        texts.pop();
+        assert_eq!(
+            ffi::ec_witness(turn, 10, chosen, 1, &texts).unwrap(),
+            u32::MAX
+        );
         let suffix = if i % 3 == 0 { "/notes" } else { &text[split..] };
         let method = if i % 5 == 0 { "PATCH" } else { "GET" };
         let count = (r >> 32) as u32 % 3;
@@ -358,6 +419,6 @@ pub fn compare() {
     println!(
         "{}",
         json!({"plain":done,"styled":done,"summary_report":done,"same_frame":done,
-        "name":done,"raw_utf8":done,"work":done,"row_text":done,"phase_cursor":done,"law":done,"calibration":done,"drain":done})
+        "name":done,"raw_utf8":done,"work":done,"row_text":done,"phase_cursor":done,"law":done,"calibration":done,"drain":done,"witness":done,"press_reports":press_reports()})
     );
 }

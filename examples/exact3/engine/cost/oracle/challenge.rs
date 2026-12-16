@@ -10,6 +10,7 @@ use std::alloc::{GlobalAlloc, Layout};
 use std::cell::Cell;
 use std::process::Command;
 mod generated;
+mod press;
 mod port;
 
 thread_local! {
@@ -200,10 +201,10 @@ fn main() {
         challenge("run_with", "ec_drain", || {
             port::run_with(port::core_engine(&notes), 10, 1, true)
         });
-        challenge("rows_run", "ec_rows_run", || {
+        challenge("rows_run", "ec_witness", || {
             port::rows_run(port::core_engine(&plan), 10, 1)
         });
-        challenge("positioned", "ec_cell", port::rows::positioned_press_laws);
+        challenge("positioned", "ec_press_report", port::rows::positioned_press_laws);
     } else {
         for name in ["run", "run_with", "rows_run", "positioned"] {
             println!("not_run {name} requires macOS process counters");

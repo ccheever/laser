@@ -21,7 +21,7 @@ file. [Evidence](evidence.json) includes the failure output on both paths.
 | same | ec_frame, ec_same | K checks frame counts and URLs and terminates on the first mismatch. Scene supplies each opaque table equality. K compares length-prefixed final texts and URL. |
 | ceiling, law, RATIO_NOISE, calibration | ec_ceiling, ec_law, EC_NOISE, ec_calibration, ec_error | K returns an ordered refusal or success. |
 | rows_plan, rows_run | ec_rows_plan, ec_rows_run | Fixed Rows contract fixture and drive. K selects refresh body and checks text and publication witnesses. |
-| rows::positioned_press_laws (test) | ec_trial, ec_position, ec_press_ops, ec_cell, ec_minimum, ec_ratio, ec_row_name, ec_press_key, ec_press_label, ec_press_bound, ec_same | K selects position, best readings and comparisons. |
+| rows::positioned_press_laws (test) | ec_trial, ec_position, ec_press_ops, ec_witness, ec_press_report, ec_cell, ec_minimum, ec_ratio, ec_row_name, ec_press_key, ec_press_label, ec_press_bound | K checks the text column, folds 168 readings into 24 paired minima and emits the phase log and five EcFact rows. |
 | resident::WIRED, Resident, GlobalAlloc::{alloc,dealloc,realloc}, asked, waiting | ec_access, ec_lock, ec_page, ec_resident, ec_class, ec_wire, ec_realloc, ec_move, ec_asked, ec_waiting | One pool per resident. K manages classes, slab cursors, free heads and high water mark. K specifies locking and retry. Host provides atomic operations, raw memory access, allocation, wiring and copying. Freed pooled pages stay resident. |
 
 ## Boundaries

@@ -26,3 +26,9 @@ pub record EcValue:
 	kind: u32
 	offset: u32
 	value: u64
+
+pub record EcFact:
+	offset: u32
+	length: u32
+	ratio: f64
+	bound: f64

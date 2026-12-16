@@ -231,6 +231,15 @@ fn finish(sample: &mut Sample, turns: Vec<Turn>) {
     [sample.reads, sample.writes] = counts.map(|v| v as usize);
 }
 
+pub(crate) fn text_column<'a>(texts: impl Iterator<Item = &'a str>) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for t in texts {
+        bytes.extend(u32::try_from(t.len()).unwrap().to_le_bytes());
+        bytes.extend(t.as_bytes());
+    }
+    bytes
+}
+
 // The interpreter holds the non-Copy engine ticket and scene references.
 // K determines which calls share a bracket, including the intervening drains.
 fn drive<E: Engine>(mut e: E, n: usize, turn: usize, blocked: bool, ops: &[u8]) -> Sample {
@@ -280,12 +289,9 @@ fn drive<E: Engine>(mut e: E, n: usize, turn: usize, blocked: bool, ops: &[u8]) 
                 finish(&mut sample, e.turns(from));
                 sample.url = e.url();
             } else {
-                let found = sample
-                    .texts
-                    .iter()
-                    .any(|t| ffi::ec_row_text(turn as u32, t.as_bytes()).unwrap());
+                let texts = text_column(sample.texts.iter().map(String::as_str));
                 assert_eq!(
-                    ffi::ec_rows_check(turn as u32, n as u32, found, sample.changed as u64)
+                    ffi::ec_witness(turn as u32, n as u32, 0, sample.changed as u64, &texts)
                         .unwrap(),
                     0
                 );

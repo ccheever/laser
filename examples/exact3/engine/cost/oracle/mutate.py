@@ -3,6 +3,14 @@ from pathlib import Path
 import re, os, subprocess, sys
 
 mutations=[
+ ('nested_phase_limits','ops[limit]<=90','ops[limit]<90'),
+ ('witness','count>texts.len-at','count>=texts.len-at'),
+ ('witness','if row==0: return ec_rows_check','if row!=0: return ec_rows_check'),
+ ('press_report','offset: at, length: n','offset: 0, length: n'),
+ ('press_report','ROW_PHASE ','ROW_PHAZE '),
+ ('press_report','ns: lows[2*j+1]','ns: lows[2*j]'),
+ ('press_report','4*(i/7)+j','4*(i/7)'),
+
  ('drain','if r.by_node!=0','if r.by_node==0'),
  ('drain','if r.table==0','if r.table!=0'),
  ('drain','s.count+=1','s.count+=0'),

@@ -152,8 +152,12 @@ checks returned Rust variants and appends ordered values. K chooses
 methods and replies, checks the phase cursor and compares frame counts,
 URLs and table equality responses. K now issues the four positioned
 measurement operations and selects the 42 trials, positions, identifiers,
-cell publication, minima, labels and ratios. Each positioned text
-comparison uses ec_same. The host lends each callback and its result.
+cell publication, minima, labels and ratios. ec_witness walks the text
+column for both drives. ec_press_report takes all 168 measured EcCost
+records, retains the 24 first winners in its own array and writes the
+phase lines, keys and EcFact results. Rust prints the prepared bytes.
+The oracle also feeds generated measurements to the reduction from
+the original rows.rs, redirecting println! to a string for comparison.
 The adapter overhead enters instruction brackets, so agreement of
 decisions cannot establish agreement of performance.
 

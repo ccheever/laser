@@ -489,3 +489,52 @@ pub fn test_ec_drain_limits() -> bool:
 			if n!=4 or s[0].count!=128 or s[0].completed!=64 or pubs[126]!=1 or pubs[127]!=0: return false
 		else if n!=EC_SHORT or s[0].bytes!=10: return false
 	return true
+
+pub fn test_ec_witness() -> bool:
+	facets fuel
+	let names=b"\x01\x00\x00\x00x\x08\x00\x00\x00Note 1 1"
+	if ec_witness(turn: 0, n: 10, row: 1, changed: 0, texts: names)!=0: return false
+	if ec_witness(turn: 0, n: 10, row: 2, changed: 0, texts: names)!=1: return false
+	if ec_witness(turn: 1, n: 10, row: 0, changed: 1, texts: names)!=0: return false
+	if ec_witness(turn: 1, n: 10, row: 0, changed: 0, texts: names)!=2: return false
+	if ec_witness(turn: 3, n: 10, row: 0, changed: 1, texts: names)!=1: return false
+	if ec_witness(turn: 2, n: 10, row: 0, changed: 0, texts: b"")!=0: return false
+	if ec_witness(turn: 2, n: 10, row: 0, changed: 0, texts: b"\x00\x00\x00\x00")!=0: return false
+	if ec_witness(turn: 0, n: 10, row: 1, changed: 0, texts: b"\x04\x00\x00")!=EC_SHORT: return false
+	return ec_witness(turn: 0, n: 10, row: 1, changed: 0, texts: b"\x01\x00\x00\x00")==EC_SHORT
+
+pub fn test_ec_press_report() -> bool:
+	facets fuel
+	var readings: FixedArray[EcCost, 168]=fixed_new()
+	var facts: FixedArray[EcFact, 5]=fixed_new()
+	var names: FixedArray[u8, 192]=fixed_new()
+	var log: FixedArray[u8, 2048]=fixed_new()
+	for i in 0..<168:
+		readings[i]=EcCost(instructions: as_u64(i/28)+1, ns: as_u64(i))
+	let size=ec_press_report(readings: readings.as_slice(), edit log: log.as_mut_slice(), edit names: names.as_mut_slice(), edit facts: facts.as_mut_slice())
+	if size==EC_SHORT or not log.as_slice().eq_at(0,b"ROW_PHASE first 10 raw press: 1 instructions, 0 ns\nROW_PHASE first 10 take revision: 1 instructions, 1 ns\n"): return false
+	let last=b"ROW_PHASE last 10000 acknowledgement: 6 instructions, 143 ns\n"
+	if size<last.len or not log.as_slice().eq_at(size-last.len,b"ROW_PHASE last 10000 acknowledgement: 6 instructions, 143 ns\n"): return false
+	if facts[0].offset!=0 or facts[0].ratio!=2.0 or facts[3].ratio!=5.0 or facts[4].ratio!=3.0 or facts[4].bound!=1.25: return false
+	if not names.as_slice().eq_at(facts[4].offset,b"rows.core.1.press-positions.10000"): return false
+	let cap=facts[4].offset+facts[4].length
+	if ec_press_report(readings: readings.as_slice(), edit log: log.as_mut_slice().take_mut(size), edit names: names.as_mut_slice().take_mut(cap), edit facts: facts.as_mut_slice())!=size: return false
+	if ec_press_report(readings: readings.as_slice(), edit log: log.as_mut_slice().take_mut(size-1), edit names: names.as_mut_slice(), edit facts: facts.as_mut_slice())!=EC_SHORT: return false
+	return ec_press_report(readings: readings.as_slice(), edit log: log.as_mut_slice(), edit names: names.as_mut_slice().take_mut(cap-1), edit facts: facts.as_mut_slice())==EC_SHORT
+
+pub fn test_ec_press_shape() -> bool:
+	facets fuel
+	var short: FixedArray[EcCost, 1]=fixed_new()
+	var readings: FixedArray[EcCost, 168]=fixed_new()
+	var facts: FixedArray[EcFact, 5]=fixed_new()
+	var few: FixedArray[EcFact, 4]=fixed_new()
+	var names: FixedArray[u8, 1]=fixed_new()
+	var log: FixedArray[u8, 1]=fixed_new()
+	if ec_press_report(readings: short.as_slice(), edit log: log.as_mut_slice(), edit names: names.as_mut_slice(), edit facts: facts.as_mut_slice())!=EC_SHORT: return false
+	return ec_press_report(readings: readings.as_slice(), edit log: log.as_mut_slice(), edit names: names.as_mut_slice(), edit facts: few.as_mut_slice())==EC_SHORT
+
+pub fn test_ec_nested_phase_limits() -> bool:
+	var cursor: FixedArray[u32, 4]=fixed_new()
+	if ec_next(ops: b"PpZ.", edit cursor: cursor.as_mut_slice())!=2: return false
+	if ec_next(ops: b"PpA.", edit cursor: cursor.as_mut_slice())!=2: return false
+	return ec_next(ops: b"Pp@[.", edit cursor: cursor.as_mut_slice())==1
