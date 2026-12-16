@@ -97,13 +97,17 @@
       "probe",
       "requests",
       "gm_archive",
+      "gm_revision",
       "gm_validation",
+      "gm_preflight",
       "native_limits",
       "native_encoding",
       "native_errors",
       "native_present",
       "native_host",
       "native_draw",
+      "native_sdk",
+      "native_stamp",
       "gm_pacing",
       "gm_surfaces",
       "gm_resources",
@@ -112,9 +116,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 175,
-    "approved": 613,
-    "residual": 477,
+    "exports": 185,
+    "approved": 649,
+    "residual": 516,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -127,9 +131,9 @@
       ]
     },
     "wasm32": {
-      "approved": 613,
-      "residual": 477,
-      "size": 46115,
+      "approved": 649,
+      "residual": 516,
+      "size": 51895,
       "joined": true,
       "thread_products": 17,
       "counter_requests": {
@@ -161,18 +165,21 @@
     "archive": {
       "exit": 0,
       "rung1": {
-        "approved": 173,
-        "residual": 24
+        "approved": 190,
+        "residual": 54
       },
       "rung2": {
         "vectors": {
-          "archive": 165
+          "archive": 286
         },
         "generated": {
           "keys": 1000000,
           "envelopes": 1000000,
           "payloads": 1000000,
-          "misses": 874500
+          "misses": 874500,
+          "streamed_bytes": 4294967425,
+          "chunk_boundaries": 7,
+          "streamed": 1000000
         },
         "refused": {
           "record[73]=as_u8(families>>8) -> record[73]=as_u8(families>>7)": 1,
@@ -181,17 +188,41 @@
           "if bytes[n+i]!=hash[i] -> if bytes[n+i]==hash[i]": 10,
           "dev==nowdev and ino==nowino -> dev==nowdev or ino==nowino": 7,
           "if previous==8: return 0 -> if previous==8: return 18": 3,
-          "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4
+          "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4,
+          "not same_path -> same_path": 8,
+          "0..<32 -> 0..<31": 1,
+          "0..<8 -> 0..<7": 1,
+          "if current.len==0 -> if current.len!=0": 3,
+          "  if n>=56: ->   if n>56:": 6,
+          "return prior+as_u64(data.len) -> return as_u64(data.len)": 35,
+          "header[40+i]=gpu[i] -> header[39+i]=gpu[i]": 4,
+          "if total<72: -> if total<=72:": 1,
+          "and seal.eq_at(0,expected) -> or seal.eq_at(0,expected)": 4
         },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 83,
-        "failed": 0
+        "passed": 144,
+        "failed": 0,
+        "adapter_controls": {
+          "entries": 10,
+          "refused": [
+            "key_for",
+            "envelope",
+            "payload",
+            "publish",
+            "discard_after",
+            "matches",
+            "stream_hash",
+            "wide_key",
+            "wide_envelope",
+            "wide_payload"
+          ]
+        }
       },
-      "evidence_sha256": "c0f18a5e943f943ab86c6b65166b8aef4da2c29d10245d9e7e6e96ad665c245b"
+      "evidence_sha256": "763c940e53acfc5d994007ac6515766b5296af8471e7a8cf466e51efcd475000"
     },
     "validation": {
       "exit": 0,
@@ -201,29 +232,50 @@
       },
       "rung2": {
         "vectors": {
-          "validation": 238
+          "validation": 284
         },
         "generated": {},
         "refused": {
           "levels==1 -> levels==2": 1,
           "clear and discard -> clear or discard": 7,
           "<=as_u64(width) -> <as_u64(width)": 1,
-          "x>a -> x>=a": 4,
-          "<=cap/as_u64(z) -> <cap/as_u64(z)": 4,
+          "x>a -> x>=a": 5,
+          "<=cap/as_u64(z) -> <cap/as_u64(z)": 3,
           "bytes>size -> bytes>=size": 9,
-          "width>room-offset -> width>=room-offset": 9,
+          "width>room-offset -> width>=room-offset": 10,
           "last=as_u64(instances) -> last=as_u64(end)": 6,
-          "rows.len/4 -> rows.len/5": 1
+          "rows.len/4 -> rows.len/5": 1,
+          "if held: -> if not held:": 1,
+          "if not vertex: -> if vertex:": 1,
+          "if reflected: -> if not reflected:": 1,
+          "size>=minimum -> size>minimum": 3,
+          "and buffer and -> and not buffer and": 4,
+          "binding==actual -> binding!=actual": 4
         },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 24,
-        "failed": 0
+        "passed": 29,
+        "failed": 0,
+        "adapter_controls": {
+          "entries": 10,
+          "refused": [
+            "descriptor",
+            "color",
+            "resolve",
+            "depth",
+            "present",
+            "clip",
+            "threads",
+            "draw",
+            "stage",
+            "minimum"
+          ]
+        }
       },
-      "evidence_sha256": "e420c9b1e6b3c881259859a94e7350d46af2a0b72cff811a2ad9535c3c2b1573"
+      "evidence_sha256": "529eb219c49db0441f429bdbfd49728942dfbc93367c3a52ff886608c0fd4172"
     },
     "native": {
       "exit": 0,
@@ -251,9 +303,32 @@
         "native_draw": {
           "approved": 1,
           "residual": 13
+        },
+        "native_sdk": {
+          "approved": 9,
+          "residual": 9
+        },
+        "native_stamp": {
+          "approved": 10,
+          "residual": 0
         }
       },
       "rung2": {
+        "added_adapter_controls": {
+          "entries": 10,
+          "refused": [
+            "gm_native_sdk",
+            "gm_compute_stamp",
+            "write",
+            "read",
+            "read_bytes",
+            "private_buffer",
+            "compute_set_bytes",
+            "draw",
+            "texture",
+            "load_clamp_pipeline"
+          ]
+        },
         "vectors": {
           "span": 103,
           "row": 72,
@@ -271,7 +346,9 @@
           "draw": 133,
           "clamped": 4,
           "texture": 128,
-          "clamp": 5
+          "clamp": 5,
+          "sdk": 1250,
+          "stamp": 64
         },
         "generated": {
           "os_build": 1000000,
@@ -280,6 +357,12 @@
           "failed": 124876
         },
         "refused": {
+          "stamp: packet[7]=start -> packet[7]=end": 6,
+          "stamp: packet[9]=end -> packet[9]=start": 6,
+          "stamp: packet[4]=3 -> packet[4]=2": 6,
+          "sdk: vendor.len!=5 -> vendor.len==5": 85,
+          "sdk: if catalyst or -> if catalyst and": 21,
+          "sdk: if packet.len>=data.len -> if packet.len>data.len": 21,
           "draw: instances!=0 -> instances==0": 10,
           "draw: if wide: stride=4 -> if wide: stride=2": 5,
           "draw: if attach or multi -> if attach": 8,
@@ -305,15 +388,19 @@
           "limits: if bytes>limit -> if bytes>=limit": 6,
           "limits: if not present: return 3 -> if present: return 3": 8
         },
-        "passed": 99,
+        "passed": 210,
         "failed": 0,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "compute_wasm": {
+          "traces": 64,
+          "short": 10
+        }
       },
-      "evidence_sha256": "77908922dc17f7505866269ae1f72146bfd21da97a887b4f3c4d9a595fff0921"
+      "evidence_sha256": "954c67f8daa6a68d2ab6d4e65424beccf87369c15de87b92370f2dedcc3b54eb"
     },
     "pacing": {
       "exit": 0,
@@ -854,6 +941,182 @@
       "exit": 0
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test hostile --lib --test registration --no-run --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::archive_retention_and_save_follow_unique_committed_descriptors --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::stale_library_archive_is_ignored_and_rebuilt --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::stale_archive_key_dimensions_and_payload_are_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_cached_archive_open_exception_is_a_miss --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_mixed_archive_envelope_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::replaced_variant_drops_its_collecting_descriptors_and_cached_export --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::an_unserializable_loaded_archive_is_discarded_not_frozen --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_unserializable_loaded_archive_kept_frozen_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::a_loaded_archive_serializes_from_its_payload_and_is_refused_without_it --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::a_refused_save_elsewhere_keeps_that_file_and_removes_the_one_read --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_refused_save_unlinking_its_destination_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::a_refused_save_keeps_a_file_that_replaced_the_one_read --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_refused_save_unlinking_without_identity_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::a_stage_that_takes_no_file_fails_the_save --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_every_serializer_error_counted_a_refusal_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_refusal_judged_by_a_probe_write_alone_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_refusal_blind_to_write_errors_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::a_discard_and_a_publication_at_one_path_never_interleave --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_discard_without_the_lock_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact archive::tests::seeded_publication_without_the_lock_is_refused --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 --exact archive_does_not_publish_a_pipeline_from_an_aborted_batch --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 --exact seeded_conflicting_reflections_refuse_the_whole_registration_batch --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 --exact seeded_baked_layout_mismatch_is_refused_then_repair_commits --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 --exact source_shader_refusal_keeps_priority_over_other_native_errors --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/254edc16786c3d86/out/registration-254edc16786c3d86 --exact refused_native_library_installs_none_of_its_batch --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact ffi::tests::seeded_pipeline_callback_delivers_one_error_when_error_description_throws --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact ffi::tests::seeded_two_close_failures_end_the_session_without_repeated_retains --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact ffi::tests::a_failed_presenting_buffer_sets_no_first_picture --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::stable_draw_state_checks_once_per_pass --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::seeded_uncached_draw_validation_exceeds_bound --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::seeded_transient_texture_descriptor_and_pass_uses --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::seeded_transient_resolve_target --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::seeded_direct_draw_ranges_exceed_bound_slices --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::seeded_baked_shader_registration_and_pipeline_reflection --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::seeded_two_sample_texture_and_pipeline_require_grant --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::invalidation_tests::changed_draw_state_refuses_before_publication --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::invalidation_tests::seeded_stale_draw_cache_accepts_each_invalid_draw --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::invalidation_tests::a_draw_the_shared_check_refuses_after_a_valid_one_is_refused_by_its_text --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::invalidation_tests::a_run_the_shared_check_answers_gives_this_check_every_command --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::serves_tests::bake_verifier_and_preflight_agree_on_served_entries --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/3923a9c366a61472/out/hostile-3923a9c366a61472 --exact seeded_hostile_records_are_refused_before_driver_work --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/3923a9c366a61472/out/hostile-3923a9c366a61472 --exact seeded_unserved_pipelines_are_refused_in_frame_preflight --nocapture",
+      "exit": 0
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_render_counter_attachment",
       "exit": 0
     },
@@ -886,7 +1149,19 @@
       "exit": 101
     },
     {
-      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib stale_archive_key_dimensions_and_payload_are_refused",
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_archive_loan_boundaries",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_archive_loan_boundaries",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_archive_loan_boundaries",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_archive_loan_boundaries",
       "exit": 101
     },
     {
@@ -895,6 +1170,14 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib stale_archive_key_dimensions_and_payload_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib stale_archive_key_dimensions_and_payload_are_refused",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib archive_retention_and_save_follow_unique_committed_descriptors",
       "exit": 101
     },
     {
@@ -903,6 +1186,14 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_discard_and_a_publication_at_one_path_never_interleave",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib seeded_baked_shader_registration_and_pipeline_reflection",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib changed_draw_state_refuses_before_publication",
       "exit": 101
     },
     {
@@ -931,6 +1222,14 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test indexed_indirect parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_compute_counter_attachment",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_compute_counter_attachment",
       "exit": 101
     },
     {
@@ -1330,6 +1629,741 @@
         }
       }
     },
+    "group_cases": {
+      "src/archive_tests.rs": {
+        "archive_retention_and_save_follow_unique_committed_descriptors": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_find",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_revision",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "stale_library_archive_is_ignored_and_rebuilt": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "stale_archive_key_dimensions_and_payload_are_refused": [
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal"
+        ],
+        "seeded_cached_archive_open_exception_is_a_miss": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_mixed_archive_envelope_is_refused": [
+          "gm_archive_payload",
+          "gm_archive_seal"
+        ],
+        "replaced_variant_drops_its_collecting_descriptors_and_cached_export": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_find",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "an_unserializable_loaded_archive_is_discarded_not_frozen": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_unserializable_loaded_archive_kept_frozen_is_refused": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "a_loaded_archive_serializes_from_its_payload_and_is_refused_without_it": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_revision",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "a_refused_save_elsewhere_keeps_that_file_and_removes_the_one_read": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_refused_save_unlinking_its_destination_is_refused": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "a_refused_save_keeps_a_file_that_replaced_the_one_read": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_refused_save_unlinking_without_identity_is_refused": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "a_stage_that_takes_no_file_fails_the_save": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_every_serializer_error_counted_a_refusal_is_refused": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_refusal_judged_by_a_probe_write_alone_is_refused": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "seeded_refusal_blind_to_write_errors_is_refused": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_native_span",
+          "gm_native_step",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve"
+        ],
+        "a_discard_and_a_publication_at_one_path_never_interleave": [
+          "gm_archive_io"
+        ],
+        "seeded_discard_without_the_lock_is_refused": [
+          "gm_archive_io"
+        ],
+        "seeded_publication_without_the_lock_is_refused": [
+          "gm_archive_io"
+        ]
+      },
+      "tests/registration.rs": {
+        "archive_does_not_publish_a_pipeline_from_an_aborted_batch": [
+          "gm_archive_io",
+          "gm_archive_key",
+          "gm_archive_payload",
+          "gm_archive_seal",
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_native_os_build",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_resources_batch",
+          "gm_stage",
+          "gm_surfaces_claim"
+        ],
+        "seeded_conflicting_reflections_refuse_the_whole_registration_batch": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_native_color",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_resources_batch",
+          "gm_stage",
+          "gm_surfaces_claim"
+        ],
+        "seeded_baked_layout_mismatch_is_refused_then_repair_commits": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_minimum",
+          "gm_native_color",
+          "gm_native_draw",
+          "gm_native_inline",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_passes_event",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_resources_reserve",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "source_shader_refusal_keeps_priority_over_other_native_errors": [
+          "gm_counts_since",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_surfaces_claim"
+        ],
+        "refused_native_library_installs_none_of_its_batch": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_native_color",
+          "gm_native_message",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_resources_batch",
+          "gm_stage",
+          "gm_surfaces_claim"
+        ]
+      },
+      "tests/support/ffi_faults.rs": {
+        "seeded_pipeline_callback_delivers_one_error_when_error_description_throws": [
+          "gm_native_message"
+        ],
+        "seeded_two_close_failures_end_the_session_without_repeated_retains": [
+          "gm_counts_since",
+          "gm_directory_clear",
+          "gm_layers_clear",
+          "gm_native_message",
+          "gm_probe_step",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_surfaces_claim"
+        ],
+        "a_failed_presenting_buffer_sets_no_first_picture": [
+          "gm_native_presented"
+        ]
+      },
+      "src/validation_tests.rs": {
+        "stable_draw_state_checks_once_per_pass": [
+          "gm_directory_find",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "seeded_uncached_draw_validation_exceeds_bound": [
+          "gm_directory_find",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "seeded_transient_texture_descriptor_and_pass_uses": [
+          "gm_validation_texture"
+        ],
+        "seeded_transient_resolve_target": [
+          "gm_validation_texture"
+        ],
+        "seeded_direct_draw_ranges_exceed_bound_slices": [
+          "gm_directory_find",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "seeded_baked_shader_registration_and_pipeline_reflection": [
+          "gm_stage"
+        ],
+        "seeded_two_sample_texture_and_pipeline_require_grant": [
+          "gm_directory_find",
+          "gm_validation_texture"
+        ]
+      },
+      "src/invalidation_tests.rs": {
+        "changed_draw_state_refuses_before_publication": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_layers_empty",
+          "gm_minimum",
+          "gm_native_color",
+          "gm_native_draw",
+          "gm_native_inline",
+          "gm_native_span",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_passes_event",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_resources_reserve",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_texture_open",
+          "gm_transfers_budget",
+          "gm_transfers_reserve",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "seeded_stale_draw_cache_accepts_each_invalid_draw": [
+          "gm_minimum",
+          "gm_stage",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "a_draw_the_shared_check_refuses_after_a_valid_one_is_refused_by_its_text": [
+          "gm_counts_add",
+          "gm_layers_empty",
+          "gm_minimum",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_stage",
+          "gm_surfaces_claim",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "a_run_the_shared_check_answers_gives_this_check_every_command": [
+          "gm_directory_find",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ]
+      },
+      "src/serves_tests.rs": {
+        "bake_verifier_and_preflight_agree_on_served_entries": [
+          "gm_stage"
+        ]
+      },
+      "tests/hostile.rs": {
+        "seeded_hostile_records_are_refused_before_driver_work": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_surfaces_claim"
+        ],
+        "seeded_unserved_pipelines_are_refused_in_frame_preflight": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_native_color",
+          "gm_object_resolve",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_resources_batch",
+          "gm_stage",
+          "gm_surfaces_claim"
+        ]
+      }
+    },
     "bypass_rejected": [
       "sdk clock: seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "sdk allocate: gm_observe_render_counter_attachment",
@@ -1341,11 +2375,17 @@
       "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
       "probe: indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder",
+      "wide_archive: gm_archive_loan_boundaries",
+      "wide_archive: gm_archive_loan_boundaries",
+      "wide_archive: gm_archive_loan_boundaries",
       "archive: stale_archive_key_dimensions_and_payload_are_refused",
       "archive: stale_archive_key_dimensions_and_payload_are_refused",
       "archive: stale_archive_key_dimensions_and_payload_are_refused",
+      "archive: archive_retention_and_save_follow_unique_committed_descriptors",
       "archive: a_discard_and_a_publication_at_one_path_never_interleave",
       "archive: a_discard_and_a_publication_at_one_path_never_interleave",
+      "validation: seeded_baked_shader_registration_and_pipeline_reflection",
+      "validation: changed_draw_state_refuses_before_publication",
       "validation: seeded_direct_draw_ranges_exceed_bound_slices",
       "validation: seeded_metal_compute_preflight_refusals_and_zero_partial_mutation",
       "validation: seeded_transient_texture_descriptor_and_pass_uses",
@@ -1353,6 +2393,7 @@
       "parity_indexed_and_strip_draws",
       "parity_texture_arrays_mips_and_samplers",
       "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
+      "gm_observe_compute_counter_attachment",
       "layer_presents_on_the_frame_command_buffer",
       "seeded_pipeline_callback_delivers_one_error_when_error_description_throws",
       "a_failed_presenting_buffer_sets_no_first_picture",

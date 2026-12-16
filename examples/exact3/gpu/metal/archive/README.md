@@ -21,7 +21,7 @@ The first sweep found that corrupting magic without resealing also
 failed the checksum. Two additional records have valid checksums with
 bad magic or a one-byte overlap between key and seal.
 
-Scaffolding includes 485 Rust oracle lines and 200 Rust adapter lines.
+Scaffolding includes 504 Rust oracle lines and 200 Rust adapter lines.
 The [parent inventory](../README.md#scaffolding) also counts overlay edits.
 
 ## Saved files and adapter checks
@@ -57,3 +57,14 @@ boundaries. The large hash consumes 65,536 repeated 64 KiB windows plus
 finalization code. This exercises the 4 GiB carry without allocating a
 4 GiB Vec. The Metal check separately verifies the actual dispatch at
 the loan cutoff and checks all three wide-path bypasses.
+
+## Timing and memory
+
+From the Metal directory run `archive/check.sh` and then
+`python3 archive/oracle/measure.py` with the same CARGO_TARGET_DIR.
+The [paired samples](oracle/stream-baseline.csv) exclude one warm-up
+pair and alternate which implementation starts first. Each process
+hashes eight 4 MiB messages and prints the final digest. The runner
+compares the results and records elapsed nanoseconds and peak process
+RSS, including the input. The median was 99.92 ms for K and 102.21 ms
+for Rust. Peak RSS was 6,193,152 bytes for both on this shared machine.

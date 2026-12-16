@@ -775,3 +775,123 @@ work. The last-open-group rule therefore selects no new group. The
 aggregate evidence captures each group's Update 7 counts and hashes from
 the isolated checks. The group directories themselves stay with their
 respective writers.
+
+## Lead pass after the lane allocation changed
+
+The new instruction gave the lead the dependency-free groups even
+when their earlier partial work was already present. I took archive,
+validation and native separately, in that order. I retained each
+published path and prerequisite. After each group I merged the local
+integration branch and checked a clean export of the combined tree.
+The three runs used compiler 3214567e. They passed 247 Metal tests
+and 60 painter tests each. Their isolated group case counts rose
+from 26 to 40 to 43 and their integrated skip counts from 78 to 80
+to 81. The later streaming repeat is recorded separately below.
+
+* Archive now compares Saved metadata and orders the request in K.
+  The host supplies Path equality and observed metadata. K matches
+  the identity, timestamp and key, including the unavailable-time case.
+* Validation now chooses shader entry refusals and checks binding
+  minimums. The original live view still supplies the visited entries.
+* Native now chooses SDK build flags and compute timestamp attachment
+  requests. Cargo executes the commands and the host sends K's selectors.
+  The SDK comparison exercises 1,250 combinations. On wasm32 the
+  compute descriptor check also uses 64 traces and ten short loans.
+
+The isolated case driver enumerates Rust's own tests and runs each
+in a separate process. It observes successful bindings after the ABI
+returns, including on worker threads. This proves that a named call
+ran for each case. For example a registration test reaches the K queue
+scan while its shader registration still runs in Rust. The seven
+additional replayed files confer no further source ownership.
+
+The changed-reply tests build a scratch K implementation, first check
+the production adapter's response, then compile a version that executes
+K and returns the stock Rust result. All ten archive and ten validation
+entries and the ten listed native entries refused the stock result.
+The separate integrated skips check the upstream tests or a named SDK
+assertion. These counts do not establish changed-reply coverage for
+older reports, the rest of native or the seven dependent groups.
+No serialized Rust derive substitutes for the new K operations.
+
+### Wide archive inputs
+
+The old contiguous loan could not represent the full range of a host
+Vec. The adapter now lends 64 KiB windows. The complete base digest
+is prepended unchanged in scratch to reach its private compressor.
+K maintains the partial block and chaining words, counts bytes in u64,
+writes the header and chooses the admitted payload span. The Rust
+differential compares a million generated keys, a million envelopes and
+a million payloads through both paths. It includes 874,500 misses.
+Seven boundary sizes check the cutoff. A repeated-block test consumed
+4,294,967,425 bytes against Rust without allocating a file of that size.
+It tests the hash length carry. End-to-end Metal file I/O at that size
+remains unmeasured.
+
+The [seven pairs](archive/oracle/stream-baseline.csv) all agreed on
+the digest. Each sample hashes eight 4 MiB inputs. Median elapsed time
+was 99,924,042 ns for K and 102,207,125 ns for Rust. Both reached
+6,193,152 bytes peak process RSS. The shared host and spread of the
+samples preclude a speed conclusion.
+
+### Faults found while extending the probes
+
+The first SDK sweep let `packet.len>=data.len` change to a strict
+comparison. The first compute sweep let a required length of 10 drop
+to 9 and two zero writes move to adjacent words. The fixes exercise an
+exact fit, prefill the packet and test every shorter loan. The first
+streaming sweep let `size!=0` change to true or `size!=1`. Finishing
+an empty stream with untouched state now distinguishes both. The last
+survivor shortens a clear by one byte that base_pad256 always replaces
+with the length before compression. See [the rationale](archive/mutation-survivors.tsv).
+
+| Repeat on 3214567e | Refused | Seeded | Timeouts |
+|---|---:|---:|---:|
+| [Saved metadata](archive/oracle/revision-mutations.tsv) | 31 | 31 | 0 |
+| [Preflight](validation/oracle/preflight-mutations.tsv) | 18 | 18 | 0 |
+| [SDK](native/oracle/sdk-mutations.tsv) | 72 | 72 | 0 |
+| [Compute timestamps](native/oracle/stamp-mutations.tsv) | 38 | 38 | 0 |
+| [Streaming](archive/oracle/stream-mutations.tsv) | 112 | 113 | 0 |
+
+Early harness builds failed with Rust E0369 on a comparison and E0308
+and E0521 on the mock protocol objects. The fixtures now match the
+borrowed SDK signatures and boxed errors. The SDK build script also
+failed with `ld: library '…/libcandidate.a' not found` when passed a
+whole path as a library name. The Apple build uses LIBRARY_PATH with
+the joined library name. K rejected a parameter named out with
+`[LSR0002] expected parameter name; found 'out'` and the digest join
+with `mixed indentation. Use one tab or two spaces per level throughout the file`.
+The parameter is now packet and the new digest extension follows the
+provider's two-space indentation.
+
+## Combined result after the streaming change
+
+The clean export of 8cee989abf passed the full check in 611 seconds on
+Darwin arm64 with compiler 3214567e. All ten isolated evidence hashes
+match the aggregate and each group names the same compiler and Rust pin.
+The combined graph contains 38 listed ABI modules and 185 unique exports.
+Lean approved 649 sites and left 516 residual checks on both targets.
+An independent build with no Rust tree and an empty compiler cache
+produced the same 51,895 wasm32 bytes.
+
+Each of Pilot, optimized native and ASan/UBSan passed 729 group tests,
+50 record tests, 141 shared tests and one joined test, or 921 per arm.
+The 141 shared cases also passed on wasm32, with 98 invalid arena access
+probes. The joined wasm32 entry passed, together with 17 workgroup
+products, 85 render timestamp traces and three short loans. Nine Rust
+reports harness tests passed. All 148 targeted K mutations and all
+84 integrated bypasses were rejected.
+
+Metal passed 247 with five ignored. Painter passed 60 with seven ignored.
+The 36 Metal test and support files and 27 painter Rust files matched the
+pin byte for byte. The 17 reports cases and 43 additional cases all
+passed the per-case checks. The [aggregate evidence](evidence.json)
+includes the successful binding names.
+
+The [blocker audit](BLOCKERS.md) leaves no eligible open group. Reports
+is done. Archive, validation and native remain partial on typed provider
+loans and Apple ownership. Their seven dependents keep their published
+state. Of the 62 unique files, four are complete, nine are replayed,
+19 are partial and 30 remain untouched. The 32 rung 3 rows span 14,406
+physical lines, including the Rust remainder of each partial file.
+The 30 rung 0 rows span 10,713 lines. No row is at rung 1, 2 or 4.

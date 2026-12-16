@@ -1,0 +1,114 @@
+file	line	class	was	became	result	seconds	source
+archive/gm_stream.lsrk	7	1	prior!=0	false	refused	1	if prior!=0:
+archive/gm_stream.lsrk	7	1	prior!=0	true	refused	1	if prior!=0:
+archive/gm_stream.lsrk	7	1	!=	==	refused	2	if prior!=0:
+archive/gm_stream.lsrk	7	3	0	1	refused	1	if prior!=0:
+archive/gm_stream.lsrk	8	1	<	<=	refused	0	for i in 0..<8:
+archive/gm_stream.lsrk	8	3	8	7	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	8	3	8	9	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	10	3	64	63	refused	0	var block: FixedArray[u8,64]=fixed_new()
+archive/gm_stream.lsrk	10	3	64	65	refused	0	var block: FixedArray[u8,64]=fixed_new()
+archive/gm_stream.lsrk	11	2	&	|	refused	1	var n=as_u32(prior&63)
+archive/gm_stream.lsrk	11	3	63	64	refused	1	var n=as_u32(prior&63)
+archive/gm_stream.lsrk	11	3	63	62	refused	1	var n=as_u32(prior&63)
+archive/gm_stream.lsrk	12	1	<	<=	refused	0	for i in 0..<n:
+archive/gm_stream.lsrk	14	1	<	<=	refused	0	for i in 0..<data.len:
+archive/gm_stream.lsrk	16	3	1	0	refused	1	n+=1
+archive/gm_stream.lsrk	16	3	1	2	refused	1	n+=1
+archive/gm_stream.lsrk	17	1	n==64	true	refused	2	if n==64:
+archive/gm_stream.lsrk	17	1	==	!=	refused	2	if n==64:
+archive/gm_stream.lsrk	17	1	n==64	false	refused	1	if n==64:
+archive/gm_stream.lsrk	17	3	64	65	refused	1	if n==64:
+archive/gm_stream.lsrk	17	3	64	63	refused	1	if n==64:
+archive/gm_stream.lsrk	19	3	0	1	refused	1	n=0
+archive/gm_stream.lsrk	20	1	<	<=	refused	0	for i in 0..<8:
+archive/gm_stream.lsrk	20	3	8	7	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	20	3	8	9	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	22	1	<	<=	refused	0	for i in 0..<n:
+archive/gm_stream.lsrk	24	2	+	-	refused	1	return prior+as_u64(data.len)
+archive/gm_stream.lsrk	30	1	!=	==	refused	1	if size!=0:
+archive/gm_stream.lsrk	30	1	size!=0	true	refused	2	if size!=0:
+archive/gm_stream.lsrk	30	1	size!=0	false	refused	2	if size!=0:
+archive/gm_stream.lsrk	30	3	0	1	refused	1	if size!=0:
+archive/gm_stream.lsrk	31	1	<	<=	refused	0	for i in 0..<8:
+archive/gm_stream.lsrk	31	3	8	7	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	31	3	8	9	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	33	3	64	65	refused	0	var block: FixedArray[u8,64]=fixed_new()
+archive/gm_stream.lsrk	33	3	64	63	refused	0	var block: FixedArray[u8,64]=fixed_new()
+archive/gm_stream.lsrk	34	2	&	|	refused	1	let n=as_u32(size&63)
+archive/gm_stream.lsrk	34	3	63	62	refused	1	let n=as_u32(size&63)
+archive/gm_stream.lsrk	34	3	63	64	refused	1	let n=as_u32(size&63)
+archive/gm_stream.lsrk	35	1	<	<=	refused	0	for i in 0..<n:
+archive/gm_stream.lsrk	37	3	128	127	refused	1	block[n]=128
+archive/gm_stream.lsrk	37	3	128	129	refused	1	block[n]=128
+archive/gm_stream.lsrk	38	1	n>=56	true	refused	1	if n>=56:
+archive/gm_stream.lsrk	38	1	>=	>	refused	1	if n>=56:
+archive/gm_stream.lsrk	38	1	n>=56	false	refused	2	if n>=56:
+archive/gm_stream.lsrk	38	3	56	57	refused	1	if n>=56:
+archive/gm_stream.lsrk	38	3	56	55	refused	1	if n>=56:
+archive/gm_stream.lsrk	40	1	<	<=	refused	0	for i in 0..<64:
+archive/gm_stream.lsrk	40	3	64	65	refused	1	for i in 0..<64:
+archive/gm_stream.lsrk	40	3	64	63	SURVIVED	1	for i in 0..<64:
+archive/gm_stream.lsrk	41	3	0	1	refused	1	block[i]=0
+archive/gm_stream.lsrk	44	1	<	<=	refused	0	for i in 0..<32:
+archive/gm_stream.lsrk	44	3	32	31	refused	1	for i in 0..<32:
+archive/gm_stream.lsrk	44	3	32	33	refused	1	for i in 0..<32:
+archive/gm_stream.lsrk	45	2	>>	<<	refused	2	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	2	>>	<<	refused	2	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	2	-	+	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	2	&	|	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	8	9	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	3	2	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	3	4	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	2	3	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	2	1	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	8	7	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	3	4	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	45	3	3	2	refused	1	digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+archive/gm_stream.lsrk	46	3	32	31	refused	1	return 32
+archive/gm_stream.lsrk	46	3	32	33	refused	1	return 32
+archive/gm_stream.lsrk	53	1	<	<=	refused	0	for i in 0..<8:
+archive/gm_stream.lsrk	53	3	8	9	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	53	3	8	7	refused	1	for i in 0..<8:
+archive/gm_stream.lsrk	55	1	<	<=	refused	0	for i in 0..<32:
+archive/gm_stream.lsrk	55	3	32	33	refused	1	for i in 0..<32:
+archive/gm_stream.lsrk	55	3	32	31	refused	1	for i in 0..<32:
+archive/gm_stream.lsrk	56	2	+	-	refused	1	header[8+i]=first[i]
+archive/gm_stream.lsrk	56	3	8	7	refused	1	header[8+i]=first[i]
+archive/gm_stream.lsrk	56	3	8	9	refused	1	header[8+i]=first[i]
+archive/gm_stream.lsrk	57	1	gpu.len==0	true	refused	1	if gpu.len==0: return 40
+archive/gm_stream.lsrk	57	1	==	!=	refused	1	if gpu.len==0: return 40
+archive/gm_stream.lsrk	57	1	gpu.len==0	false	refused	2	if gpu.len==0: return 40
+archive/gm_stream.lsrk	57	3	40	41	refused	1	if gpu.len==0: return 40
+archive/gm_stream.lsrk	57	3	0	1	refused	1	if gpu.len==0: return 40
+archive/gm_stream.lsrk	57	3	40	39	refused	1	if gpu.len==0: return 40
+archive/gm_stream.lsrk	58	1	<	<=	refused	0	for i in 0..<32:
+archive/gm_stream.lsrk	58	3	32	31	refused	1	for i in 0..<32:
+archive/gm_stream.lsrk	58	3	32	33	refused	1	for i in 0..<32:
+archive/gm_stream.lsrk	59	2	+	-	refused	2	header[40+i]=gpu[i]
+archive/gm_stream.lsrk	59	3	40	39	refused	1	header[40+i]=gpu[i]
+archive/gm_stream.lsrk	59	3	40	41	refused	1	header[40+i]=gpu[i]
+archive/gm_stream.lsrk	60	3	72	71	refused	1	header[72]=as_u8(families)
+archive/gm_stream.lsrk	60	3	72	73	refused	1	header[72]=as_u8(families)
+archive/gm_stream.lsrk	61	2	>>	<<	refused	2	header[73]=as_u8(families>>8)
+archive/gm_stream.lsrk	61	3	8	9	refused	1	header[73]=as_u8(families>>8)
+archive/gm_stream.lsrk	61	3	73	74	refused	1	header[73]=as_u8(families>>8)
+archive/gm_stream.lsrk	61	3	8	7	refused	1	header[73]=as_u8(families>>8)
+archive/gm_stream.lsrk	61	3	73	72	refused	1	header[73]=as_u8(families>>8)
+archive/gm_stream.lsrk	62	3	74	75	refused	1	return 74
+archive/gm_stream.lsrk	62	3	74	73	refused	1	return 74
+archive/gm_stream.lsrk	66	1	<	<=	refused	1	if total<72: return 0
+archive/gm_stream.lsrk	66	1	total<72	true	refused	1	if total<72: return 0
+archive/gm_stream.lsrk	66	1	total<72	false	refused	2	if total<72: return 0
+archive/gm_stream.lsrk	66	3	72	73	refused	1	if total<72: return 0
+archive/gm_stream.lsrk	66	3	72	71	refused	1	if total<72: return 0
+archive/gm_stream.lsrk	66	3	0	1	refused	1	if total<72: return 0
+archive/gm_stream.lsrk	67	2	-	+	refused	2	return total-32
+archive/gm_stream.lsrk	67	3	32	33	refused	1	return total-32
+archive/gm_stream.lsrk	67	3	32	31	refused	1	return total-32
+archive/gm_stream.lsrk	71	1	and	or	refused	1	return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)
+archive/gm_stream.lsrk	71	1	and	or	refused	2	return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)
+archive/gm_stream.lsrk	71	3	0	1	refused	1	return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)
+archive/gm_stream.lsrk	71	3	8	7	refused	1	return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)
+archive/gm_stream.lsrk	71	3	0	1	refused	1	return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)
+archive/gm_stream.lsrk	71	3	8	9	refused	1	return header.eq_at(0,b"EXMTLAR2") and header.eq_at(8,key) and seal.eq_at(0,expected)

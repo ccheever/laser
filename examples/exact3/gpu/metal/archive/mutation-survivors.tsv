@@ -1,3 +1,4 @@
-line	mutation	reason
-34	32 to 33	SHA-256 writes and publishes exactly 32 bytes. The spare byte is never read.
-49	32 to 33	Only the first 32 hash bytes are initialized by the digest and inspected.
+file	line	mutation	reason
+gm_archive.lsrk	34	32 to 33	SHA-256 writes and publishes exactly 32 bytes. The spare byte is never read.
+gm_archive.lsrk	49	32 to 33	Only the first 32 hash bytes are initialized by the digest and inspected.
+gm_stream.lsrk	40	64 to 63	base_pad256 overwrites bytes 56 through 63 with the length before compression. Clearing byte 63 first has no effect.
