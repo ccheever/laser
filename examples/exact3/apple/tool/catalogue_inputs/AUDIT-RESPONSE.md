@@ -89,8 +89,10 @@ also check the timestamps of both TSVs and all nine targeted logs.
   affect the ordinary adapter's output. All five substitutions were
   detected. The integrated bypass probe separately disables every
   forwarded symbol in oracle/forwards.
-* The archive differential covers 100 SDK recipes, 73 fixed edge cases
-  and eight additional window checks. The seed generates 1.2 million
+* The archive differential counts the two SDK lists by row. It covers
+  100 SDK recipes, the 71 individually listed edge cases (38 names
+  with image settings, 22 constructor calls and 11 flag lists) and
+  eight additional window checks. The seed generates 1.2 million
   catalogue names, their 1.2 million rustflags results, one million
   independent flag lists and one million calls to each archive builder.
 * The check compares the stock and linked library test names that
