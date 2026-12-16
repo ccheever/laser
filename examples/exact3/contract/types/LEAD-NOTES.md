@@ -639,3 +639,11 @@ The driver now calls Plan's published `plan_runner_owned_source`
 on each source use. That predicate does not expose the standard
 library signature table. The syntax template tokenizer also
 cannot supply caller links for an expanded component file.
+
+The 18:37 merge of aa4e82d684 supplied the Plan and route inputs.
+The separate joined experiment stages them from vendor and keeps
+the earlier comparison reproducible. The syntax snapshot uses
+the upstream source-vendor.py output for source, grammar and
+document, plus the published calls, expanded, expand_views and
+occurrences modules. Its expansion is still partial. No group
+is waiting for a new interface from contract-types.

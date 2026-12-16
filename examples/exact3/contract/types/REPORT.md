@@ -2104,3 +2104,42 @@ detected 74 suppressed calls, five substituted results and 13
 producer skips. Refinements matched on two successes and 16
 refusals. The generated probes ran one million inputs per entry.
 The independent group rerun follows the joined checks.
+
+### Plan, route and expansion inputs
+
+The [joined provider run](inputs/providers-evidence.json) at
+ce0eb1f97e matched 50,570 Wasm observations. Lean approved 8,813
+sites per target and retained 7,595 checks. The Rust and K overlays
+agreed on 78 type, two analyzer and 205 lower tests with three
+ignored. This includes all 29 scope and three page cases. All
+80 suppressed calls, five substituted answers and 13 skipped
+publication steps changed the result. Two refinement programs
+passed and 16 were refused. Generated probes ran a million cases
+per entry. The first overlay build rejected `for &entry` with
+`expected Stdlib, found &_`. The array yields owned values.
+
+The [direct tests](inputs/input-evidence.json) at b773d47d20
+passed 67 cases on optimized native, sanitizers, Pilot and Wasm,
+including all 63 signatures. Each target approved 1,283 sites
+and retained 268 checks. An inline loop with an inline if failed
+with `use an explicit return, binding or assignment`. Splitting
+the statements fixed it. The first fixture failed on signature
+30 because formatNumber's currency type uses 199 bytes. A
+256-byte fixture now checks exact and one-byte-short outputs.
+
+The [syntax checks](inputs/expansion-evidence.json) at d249d33951
+passed 15 tests on the same targets. The entry module approved
+16 sites and retained seven. Eight cases compare successful
+expansion facts. Three require an unpublished unsupported result
+for unknown, recursive and stateful uses. The four remaining tests
+cover invalid modes, empty selection and capacity. The first
+Rust link failed with `could not parse bitcode object file` until
+the oracle used the workspace's thin LTO setting. The initial K
+imports failed LSR0203. Repeated child cases 5–7 returned 2 during
+normalization with a 2,048-word loan. The 4,096-word version and
+the stack and Lean failures are documented in BLOCKERS.md.
+
+This is supplemental evidence. The Rust checker still holds
+recursive objects, syntax and scope loans. General expansion,
+refusal recovery and hygiene remain open. The provider comparisons
+do not change the coverage totals or justify replacing Rust.

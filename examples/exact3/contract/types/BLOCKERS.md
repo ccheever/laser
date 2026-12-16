@@ -405,8 +405,9 @@ files. See each coverage table for progress.
 |---|---:|---:|---|
 | driver | 1 | 1,497 | Finish inference, declaration stores and checked file publication |
 
-The driver needs syntax expansion and hygiene, stable route table
-access and the remaining Plan signature operations. Syntax now supplies the argument renderer and
+The driver still needs general syntax expansion and hygiene.
+The joined provider experiment now borrows route tables and reads
+Plan signatures. Syntax now supplies the argument renderer and
 spelling comparisons. Plan searches the checked-in standard-name
 roster. The record and frame helpers share a field index.
 See [NEEDS.md](NEEDS.md) for the requests to the owning crates and
@@ -596,7 +597,33 @@ A test cursor spelled `22u64<<32` got `K line 17: a number cannot
 touch a name`. The test now writes `as_u64(22)<<32`. A type-directed
 literal in a shift would make the width clearer. This is authoring
 friction only. The adapter projects the declaration cursor into the
-existing service calls. Ahead of a complete port, K still needs a
-stable expanded document and the borrowed route and roster services
-in [NEEDS.md](NEEDS.md). The Rust materializers hold recursive Ty
-objects and the checked syntax lifetime until those inputs exist.
+existing service calls. The [input list](NEEDS.md) tracks the remaining syntax operations.
+Rust materializers still hold recursive Ty objects and the checked
+syntax lifetime.
+
+### Checker inputs from aa4e82d684
+
+The source `component App:\n  view:\n    Unknown()\n` returns one
+ordered refusal and an empty root body in Rust. K returns status 4
+without sealing a root. A stateful child also returns 4 even when
+Rust can lift it and emits no error. Reproduce both with
+`./check.sh expansion` and [these sources](oracle/expansion.rs).
+A full checker needs partial expansion with diagnostics, lifting,
+substitution, slot and control children, same-component calls and
+hygiene. The adapter retains Rust for that traversal.
+
+The first K fixture needed explicit imports for `CsOwnerView` and
+the other records named in imported signatures (`LSR0203`). It now
+imports the full list in both files. I would like the compiler to
+identify the transitive layout once and allow the import of just
+the names written by the caller.
+
+A single function that normalized the file and traversed both
+output lists failed the Lean cutpoint check. Extracting
+`ct_check_root` kept the same assertions and passed. Increasing
+normalization space for repeated calls then produced `stack frame
+size (76256) exceeds limit (65536)` on Wasm. Splitting the frame
+alone still trapped with `memory access out of bounds`. The Wasm
+test now receives 4,096 u64 words through an exclusive slice from
+the host. I would like a compile-time stack budget for a chain of
+direct calls, including the target ABI and a largest-frame trace.

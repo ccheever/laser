@@ -437,3 +437,30 @@ for the unused right operand of a unary operation. The K file
 lists all direct results and follow-up requests. `ct_operand_error`
 formats operand advice from two byte displays. It returns zero
 for an invalid code and all ones on a short output loan.
+
+## Plan, route and syntax inputs
+
+The [roster](inputs/roster.lsrk) uses the Plan wire ID. The high
+word of `ct_plan_arity` is minimum arity and the low word is the
+parameter count. `ct_plan_spec` takes a zero-based parameter
+index or u32 maximum for the result. It returns bytes used,
+maximum for retry and maximum minus one for a missing entry.
+
+The [route readers](inputs/route_loan.lsrk) take the unchanged
+region published by `route_table_check`. Keep it alive for every
+read and discard it on failure. Kind 0 names a route and kind 1
+names a parameter. Route IDs follow declaration order. Params
+fields follow first use, each prefixed by a four-byte little-endian
+length. A short reply leaves all destination bytes untouched.
+Stage both modules with [providers.py](oracle/providers.py).
+
+The [syntax reader](inputs/expansion.lsrk) imports document,
+calls, expanded and expand_views from the
+[aa4e82d684 snapshot](vendor/contract/syntax/aa4e82d684).
+Use a normalized lease before expansion for service 3. Calls
+borrow the same text and ranges as the file. For services 8–11,
+supply fresh arenas and mutable document loans. Service 11 takes
+a nonempty slice of closed component IDs. Consume the view only
+on status zero. Rebuild with larger scratch on 2. A 3 means an
+invalid request and 4 means the syntax provider cannot expand this
+view. The caller must keep Rust for the cases in [NEEDS.md](NEEDS.md).
