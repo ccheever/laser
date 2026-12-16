@@ -1,5 +1,5 @@
 {
-  "identity": "a360e1916045997a1430d86b7de1c4fc032cec910df58753b77aa4220055330b",
+  "identity": "de4962a33585f51439b738fed6326093b6526c51b96d36a3acdef045e068b268",
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "per file, see mutations.json",
   "results": {
@@ -28,8 +28,6 @@
       "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
     },
     "assets.lsrk": {
-      "log": "kmutate: assets.lsrk: 0 possible faults, trying 0; unchanged copy passed in 2 s\nkmutate: assets.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\n",
       "manifest": {
         "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
@@ -42,18 +40,16 @@
         "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
         "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
         "source": "25a36b5f58a79717a6afe77a7ec7051793501863a4d87af42c739e31507e709d",
-        "cases": "2ef959cc6c1f6826c4ad96143f56ce2a2186245c743c623e308b21a610fa02b3",
+        "cases": "dd88ab84a3ff8f1a702009a3c41a6aa15bf2c4a5f0ab16fc29d043dc8db20d79",
         "targets": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-        "reachable": "d538f1be8c3c57c997ed10e8645067dc4dcb16881c3f884caba0077101723a9a"
+        "reachable": "d7fbc131de19e6ede3ac1b0021d0aba930fe9e49eb16a28df060b09e5c787336"
       },
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
-      "legacy_identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
-      "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: assets.lsrk: 0 possible faults, trying 0; unchanged copy passed in 1 s\nkmutate: assets.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\nkmutate: assets.lsrk: the fast command refused 0; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\n"
     },
     "account.lsrk": {
-      "log": "kmutate: account.lsrk: 338 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: account.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\naccount.lsrk\t32\t1\t>\t>=\trefused\t2\tif c==0xffffffff or as_u32(step>>32)>end: return -9223372036854775807\naccount.lsrk\t32\t1\tor\tand\trefused\t2\tif c==0xffffffff or as_u32(step>>32)>end: return -9223372036854775807\naccount.lsrk\t104\t1\tmanifest==1\ttrue\trefused\t2\tif manifest==1: return 2\n",
       "manifest": {
         "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
@@ -65,19 +61,17 @@
         "wasm.js": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
         "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
         "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
-        "source": "b3c8934c79a2d5e04498057fdaabaf02d8bc878078f3e7603f39a731839fc28d",
-        "cases": "e5911dd9ec078fe1e351c1a9a5f6fbaaa3678ebd32f5df0534b8a953735ecd14",
-        "targets": "f3ebdaa36febe712adc1a53282237361cf98e6b533389599549363c65ffd69b0",
-        "reachable": "b8f8a84fb5e8ce542241aae86e10cc7fd4ff35f5a5c8ac154d9fd4952710ff39"
+        "source": "211681e9634944e95e2da54c1b2008c4b6533b7b50621c2be7708d5769d6da51",
+        "cases": "5f01d9e70cbcae718f13093c8581d79a8f45fd51949912cd2cb1350134cc2ca1",
+        "targets": "b46f621475b15155e64d49850fc32767591454cfa0a7dbce44f910882cb197b1",
+        "reachable": "8d5038a011861ebda57fcd7b96e4a787c4ea9c39c16718de6aa7fde68a7411aa"
       },
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
-      "legacy_identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
-      "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: account.lsrk: 376 possible faults, trying 4; unchanged copy passed in 2 s\nkmutate: account.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: account.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\naccount.lsrk\t40\t1\t<\t<=\trefused\t0\tfor i in 6..<kept:\naccount.lsrk\t83\t1\ti==2\tfalse\trefused\t1\tif i==2: return ks_append(edit dst:, pos:, word: b\"vector drawings (`svg`)\")\naccount.lsrk\t122\t1\tnot\t(removed)\trefused\t1\tif not partition: return 0\naccount.lsrk\t133\t1\tcode==6\ttrue\trefused\t1\tif code==6:\n"
     },
     "dispatch.lsrk": {
-      "log": "kmutate: dispatch.lsrk: 215 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: dispatch.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ndispatch.lsrk\t21\t1\tfailed\tfalse\trefused\t2\tif failed: return 5\ndispatch.lsrk\t29\t1\tauthority==2\tfalse\trefused\t2\tif authority==2: return 1\ndispatch.lsrk\t62\t1\ttrue\tfalse\trefused\t2\treturn true\n",
       "manifest": {
         "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
@@ -89,19 +83,17 @@
         "wasm.js": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
         "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
         "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
-        "source": "0f1318b92e013a057751fb2f2740e2e78b4357f0c76c212d0ee7836c6dbef6f8",
-        "cases": "0a3ec1ca6e017ee8b287bdebe136fc4bda9f7797d087a11874b0a5ed8642bfa7",
+        "source": "201abb88e7cab57d7b615102fcbbe27207347926431ec63520fde1198c30facd",
+        "cases": "7c40350f9619187e79cd06218b867cd3a8b0f31ccb742b5e893280ce7a959b10",
         "targets": "38bef154c2a93eb6878ed78d1d2836b46c6f2ddae808eae7a3062a6203610c8d",
-        "reachable": "7a040cb97041af9ac2a43289085afceb0286b7cc5f874727dcbbbb2f83e96db4"
+        "reachable": "075c89b13756e76e779cbc9a6ff32e07a2a38e6348fc68c7b7253cb78646d96f"
       },
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
-      "legacy_identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
-      "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: dispatch.lsrk: 220 possible faults, trying 4; unchanged copy passed in 2 s\nkmutate: dispatch.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: dispatch.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ndispatch.lsrk\t11\t1\tstatus!=1\ttrue\trefused\t1\tif status!=1: return 0xffffffffffffffff\ndispatch.lsrk\t30\t1\tauthority!=0\ttrue\trefused\t1\tif authority!=0: return 2\ndispatch.lsrk\t31\t1\ttarget.tag==1\ttrue\trefused\t1\tif target.tag==1: return 3\ndispatch.lsrk\t50\t1\tselection!=0\ttrue\trefused\t1\tif selection!=0: return selection\n"
     },
     "startup.lsrk": {
-      "log": "kmutate: startup.lsrk: 192 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: startup.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nstartup.lsrk\t52\t1\tnot simulator\tfalse\trefused\t2\tif not simulator: n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_WITNESS)\nstartup.lsrk\t54\t1\tsimulator\tfalse\trefused\t2\tif simulator:\nstartup.lsrk\t85\t1\tkey==12\tfalse\trefused\t2\tif key==12: n=ks_append(edit dst:, pos: 0, word: b\"Use an Apple toolchain that carries this collection on the selected product\")\n",
       "manifest": {
         "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
@@ -113,19 +105,17 @@
         "wasm.js": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
         "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
         "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
-        "source": "324907515aa2abee60f9dfd8351fe80d4e79fea8079f8767b049efd6c4ca9ffb",
-        "cases": "f1010515be654dcecc4ed15a0fac2a998d6e74833cfd9351d766edb4aa9cae73",
+        "source": "6001dbc5aba237e894b6f840698c06f54a4a9506f08d1fec80b470cec48cab72",
+        "cases": "18dae9b2df8349b4a1ab038919902f7f4a07420653c603d066bad1f7dc44c011",
         "targets": "67b3cbe244aa58979d08c3c9659b730b09bb0cc5cfa8dbba596f4eb84af79c9f",
-        "reachable": "035fd85acb0db2d0149f7f53a93a3c09ce7261bab94f53b5e0ce535c3625b937"
+        "reachable": "428aec053aecc5df87a08107c5addc044bf4d08d77c1d3dababf70bc4e1cb9a1"
       },
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
-      "legacy_identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
-      "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: startup.lsrk: 231 possible faults, trying 4; unchanged copy passed in 2 s\nkmutate: startup.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: startup.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nstartup.lsrk\t20\t1\tat_origin_prefix(text: line, prefix: b\"let exact_session_open = \")\ttrue\trefused\t1\tif at_origin_prefix(text: line, prefix: b\"let exact_session_open = \"): continue\nstartup.lsrk\t36\t1\tnot account and not simulator and part==5\ttrue\trefused\t1\tif not account and not simulator and part==5: return 0\nstartup.lsrk\t82\t1\tkey==2\tfalse\trefused\t1\tif key==2: n=ks_append(edit dst:, pos: 0, word: b\"origin.plan\")\nstartup.lsrk\t89\t1\tkey==9\tfalse\trefused\t1\tif key==9: n=ks_append(edit dst:, pos: 0, word: b\"apps/notebook/app.contract\")\n"
     },
     "link.lsrk": {
-      "log": "kmutate: link.lsrk: 179 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: link.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlink.lsrk\t22\t1\tstage==2\ttrue\trefused\t2\tif stage==2: return 3\nlink.lsrk\t52\t1\t==\t!=\trefused\t3\tif part==5: n=ks_append(edit dst:, pos: 0, word: b\"the bundle has no product directory\")\nlink.lsrk\t68\t1\tand\tor\trefused\t2\tif stage==0 and account and simulator: return 1\n",
       "manifest": {
         "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
@@ -137,19 +127,17 @@
         "wasm.js": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
         "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
         "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
-        "source": "d22c69fe31c425a7d64df2386a715d3bbafcbd9471476a2bb8e99bfe2e398c55",
-        "cases": "0549f255ddeb21e4ee5bd8a7b7e92d59c5fed8df278dc23cb8b462cd1767e9b7",
+        "source": "4f2b5585e537ea2b21b16075ca1c7f046cf77c38e71f5dab8c30d1d0a27ad4ed",
+        "cases": "b76a42227d0b5b018a7fdc3b25cf8d05ec78973cc161831beef5a2e24cb76581",
         "targets": "c5e81caecd16c1d6acda45f43a86a2c93d0f77a611df62a61a3cbb4257f75f0e",
-        "reachable": "fcad4d26d26d3478eb64a2bc031562d268faee464b03108955dacf9ca77f0abf"
+        "reachable": "894a1375c09fe1301d31da0d5245d61c389870396359dd427757a00f083a233a"
       },
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
-      "legacy_identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
-      "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: link.lsrk: 185 possible faults, trying 4; unchanged copy passed in 2 s\nkmutate: link.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: link.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlink.lsrk\t8\t1\tnot probe and (c==46 or (c>=65 and c<=90))\tfalse\trefused\t1\tif not probe and (c==46 or (c>=65 and c<=90)): continue\nlink.lsrk\t8\t1\tnot\t(removed)\trefused\t1\tif not probe and (c==46 or (c>=65 and c<=90)): continue\nlink.lsrk\t20\t1\tfailed\ttrue\trefused\t1\tif failed: return 6\nlink.lsrk\t31\t1\tfalse\ttrue\trefused\t1\tif not at_origin_identifier(id:, probe: false): return -9223372036854775806\n"
     },
     "product.lsrk": {
-      "log": "kmutate: product.lsrk: 217 possible faults, trying 3; unchanged copy passed in 2 s\nkmutate: product.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
-      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nproduct.lsrk\t89\t1\tflags.len>0 or literal\ttrue\trefused\t2\tif flags.len>0 or literal: n=ks_append(edit dst:, pos: n, word: b\"','\")\nproduct.lsrk\t115\t1\tui.len<=swift.len-i and swift.eq_at(i,ui)\tfalse\trefused\t2\tif ui.len<=swift.len-i and swift.eq_at(i,ui):\nproduct.lsrk\t118\t1\t<=\t<\trefused\t2\telse if extension.len<=swift.len-i and swift.eq_at(i,extension): i+=extension.len\n",
       "manifest": {
         "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
@@ -161,15 +149,15 @@
         "wasm.js": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
         "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
         "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
-        "source": "69464e2c702b665520f311b76ecdeacf29c6507a86e62f3b8bf015af0c2216a3",
-        "cases": "be6d264d44a24b8c7e284344e03bd425310885be898042832206329ededcfef2",
-        "targets": "140c0d87ada1249adf18901131d47ed1ee968afd8b5e181e1c21cf7395b7fdab",
-        "reachable": "5a33eaf86c037aea73f40f19c52c4f1f3ba6f86069d5a5e2a5836eae10ecb4fd"
+        "source": "ba1f030ae708599935d6a2af134a1efc273b292eb5019297ec56c5f23eec7094",
+        "cases": "54dce34d4c8588722a98d62fc9482d63d8fc417d8128cd39a1ab36141e06e4ec",
+        "targets": "5d2232106c42afb657b6685af9c65b2f5089b3058577499817c3bdc6fbee8467",
+        "reachable": "7bdd0a37cec2a0a5a72bd642e1fb46b0d95a578a3dcb6c0d0f0bf06560e3e188"
       },
       "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "command": "kmutate FILE --root . --run \"python3 -B sweep.py\" --max 3 --jobs 2 --timeout 600 --out FILE.tsv",
-      "legacy_identity": "7542b6a294d99e5eef468d0928c08af9095737a5305b164c5ea646ac87da1669",
-      "legacy_targeted": "191b065f7b7b4c5b8f4458434def462ef53789d8845bc6e3eace68a27878f35f"
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: product.lsrk: 288 possible faults, trying 4; unchanged copy passed in 2 s\nkmutate: product.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: product.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nproduct.lsrk\t15\t1\taccount\ttrue\trefused\t1\tif account: return 1\nproduct.lsrk\t77\t1\tprobe\ttrue\trefused\t1\tif probe: n=ks_append(edit dst:, pos: n, word: b\"\\x00--features\\x00startup-probe\")\nproduct.lsrk\t135\t1\ti==3\tfalse\trefused\t1\tif i==3: n=ks_append(edit dst:, pos: n, word: b\"exact_scene_admission\")\nproduct.lsrk\t152\t1\tand\tor\trefused\t1\telse if extension.len<=swift.len-i and swift.eq_at(i,extension): i+=extension.len\n"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "identity": "a360e1916045997a1430d86b7de1c4fc032cec910df58753b77aa4220055330b",
+  "identity": "de4962a33585f51439b738fed6326093b6526c51b96d36a3acdef045e068b268",
   "build": "see per-file receipts",
   "run": "fixed vectors",
   "refused": {
@@ -64,6 +64,11 @@
       "after": "Keychain.entitlements.xml",
       "test": "test_origin_entitlement_order"
     },
+    "at_origin_facts": {
+      "before": "facts|4096",
+      "after": "facts|2048",
+      "test": "test_origin_provider_facts"
+    },
     "at_origin_lacking": {
       "before": "b\", \"",
       "after": "b\"; \"",
@@ -98,6 +103,11 @@
       "before": "status!=1",
       "after": "status==1",
       "test": "test_origin_range_245"
+    },
+    "at_origin_recipe_flags": {
+      "before": "exact_vectors",
+      "after": "exact_vector",
+      "test": "test_origin_flags"
     },
     "at_origin_record": {
       "before": "var prev: u32=5",

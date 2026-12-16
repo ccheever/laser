@@ -179,3 +179,29 @@ pub fn test_origin_provider_facts() -> bool:
 	if dst[0]!=0 or dst[1]!=2 or dst[2]!=10: return false
 	if at_origin_entitlement(part: 6, id: b"", xml: b"file", der: b"failure", edit dst: dst.as_mut_slice())!=13: return false
 	return dst.as_slice().eq_at(0,b"file: failure")
+
+pub fn test_origin_notebook() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if at_origin_assets(key: 9, edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"apps/notebook/app.contract"): return false
+	if at_origin_assets(key: 10, edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"notebook"): return false
+	if at_origin_assets(key: 8, edit dst: dst.as_mut_slice())!=14: return false
+	if not dst.as_slice().eq_at(0,b"account-origin"): return false
+	if at_origin_assets(key: 11, edit dst: dst.as_mut_slice())!=23: return false
+	if not dst.as_slice().eq_at(0,b"No Apple app was built."): return false
+	return at_origin_assets(key: 13, edit dst: dst.as_mut_slice())==0
+
+pub fn test_origin_plist() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 768]=fixed_new()
+	let n=at_origin_entitlement(part: 1, id: b"Example.App-7", xml: b"", der: b"", edit dst: dst.as_mut_slice())
+	if n<=0 or n>768: return false
+	if not dst.as_slice().eq_at(AT_ORIGIN_PLIST0.len,b"Example.App-7"): return false
+	if not dst.as_slice().eq_at(AT_ORIGIN_PLIST0.len+13+AT_ORIGIN_PLIST1.len,b"Example.App-7"): return false
+	let a=at_origin_entitlement(part: 2, id: b"", xml: b"in", der: b"out", edit dst: dst.as_mut_slice())
+	let command=b"/usr/bin/derq\x00query\x00-f\x00xml\x00-i\x00in\x00-o\x00out\x00--raw"
+	if a!=as_i64(command.len) or not dst.as_slice().eq_at(0,command): return false
+	let b=at_origin_entitlement(part: 3, id: b"", xml: b"in", der: b"out", edit dst: dst.as_mut_slice())
+	if b<3: return false
+	return dst.as_slice().eq_at(as_u32(b)-3,b"out")

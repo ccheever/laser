@@ -6,7 +6,7 @@
       "calls": {
         "at_origin_select_in": 49,
         "at_origin_account_message": 24,
-        "at_origin_record": 18,
+        "at_origin_record": 8,
         "at_selected": 5,
         "at_selection_native": 32,
         "at_selection_alerts": 16,
@@ -15,6 +15,7 @@
         "at_selection_field_handles": 16,
         "at_selection_field_completion": 16,
         "at_selection_field_policy": 16,
+        "at_origin_facts": 16,
         "at_origin_unsupported": 16,
         "at_origin_startup": 44,
         "at_selection_wire_origin_registry": 63,
@@ -26,13 +27,13 @@
         "at_origin_select": 44,
         "at_selection_app_drawers_requested": 38,
         "at_selection_wire_origin": 100,
-        "at_origin_publish": 21,
+        "at_origin_publish": 17,
         "at_origin_view_prefix": 4,
         "at_origin_transport": 3,
         "at_origin_auth_link": 4,
         "at_origin_entitle": 11,
         "at_origin_entitlement": 30,
-        "at_origin_lacking": 100,
+        "at_origin_lacking": 5,
         "at_origin_directory": 14,
         "at_ledger_live_symbols": 38,
         "at_origin_product_archive": 1,
@@ -47,7 +48,7 @@
       "exit": 0,
       "calls": {
         "at_ledger_live_symbols": 4,
-        "at_selected": 20,
+        "at_selected": 21,
         "at_origin_select_in": 5,
         "at_selection_native": 4,
         "at_selection_alerts": 2,
@@ -56,8 +57,9 @@
         "at_selection_field_handles": 2,
         "at_selection_field_completion": 2,
         "at_selection_field_policy": 2,
+        "at_origin_facts": 2,
         "at_origin_unsupported": 2,
-        "at_origin_record": 3,
+        "at_origin_record": 1,
         "at_origin_account_message": 2
       },
       "passed": 4,
@@ -74,7 +76,7 @@
         "at_origin_select": 4,
         "at_selection_app_drawers_requested": 4,
         "at_selection_wire_origin": 8,
-        "at_origin_publish": 3,
+        "at_origin_publish": 2,
         "at_origin_message": 4,
         "at_origin_assets": 8,
         "at_selection_native": 4,
@@ -84,9 +86,10 @@
         "at_selection_field_handles": 2,
         "at_selection_field_completion": 2,
         "at_selection_field_policy": 2,
+        "at_origin_facts": 2,
         "at_origin_unsupported": 2,
         "at_origin_account_message": 2,
-        "at_origin_record": 3
+        "at_origin_record": 1
       },
       "passed": 1,
       "ignored": 0,
@@ -111,7 +114,7 @@
       "origin"
     ],
     "paths": 227,
-    "sha256": "e703119960f26ba7a2f70a493f243a5223d312ebbf71797affddb641e8a855b7"
+    "sha256": "3aacbe4228bc7af36e7dbfb97e6ca4eb2630beabd113494854879946519ca424"
   },
-  "lean": "built 2 modules (-O3, 1/2 CAS hits, 10738.15 ms, elided=2996, emitted=4668, cache=162962 KiB, LEAN 7618/12431)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=144be9ab9ec0.., elided=2996, emitted=4668)\n"
+  "lean": "built 2 modules (-O3, 1/2 CAS hits, 11062.14 ms, elided=2999, emitted=4668, cache=177555 KiB, LEAN 7625/12438)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=01260dc594dd.., elided=2999, emitted=4668)\n"
 }
