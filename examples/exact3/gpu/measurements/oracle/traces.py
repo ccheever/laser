@@ -24,7 +24,7 @@ def vectors():
     }
     for name in ["ok","black","red","green","short","wire"]:
         scripts[name]=[commit(1),pixels(1,1)]
-    source=Path("oracle/scripted.lsrk").read_text()+"\n"
+    source=Path("oracle/scripted.lsrk").read_text()
     for i,row in enumerate(Path("oracle/device.tsv").read_text().splitlines()):
         name,success,submits,polls,_hash=row.rsplit(" ",4)
         assert name==list(scripts)[i]

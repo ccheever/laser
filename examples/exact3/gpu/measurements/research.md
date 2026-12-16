@@ -140,3 +140,22 @@ The 256 by 256 RGBA oracle alone holds 262144 bytes. The runner supplies
 `--wasm-ld-arg=-zstack-size=4194304` for the auxiliary Wasm suites.
 All 179 selected Wasm cases passed in Node. The two large record suites
 run on the native and Pilot arms. The host harness is native only.
+
+## Repository gate
+
+[observed] Three runs of `npm run check` hit the shared 60-second wall
+clock limit on this host. The last run reported the following output
+with tool paths shortened.
+
+```text
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.09s.
+```
+
+All four commands from scripts/check.mjs passed separately. The budget
+scan inspected seven categories, the caps suite passed 22/22, the issue
+format passed and ref-check reported 337 LLP documents, 2307 references,
+zero errors and zero unchecked. No timeout or gate was changed.
