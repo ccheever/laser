@@ -4,20 +4,19 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "command": "kmutate window_cases/oracle/replay.lsrk --root . --jobs 1 --max 40 --seed 7 --timeout 1200 --out \"$OUT\" --fast '. \"$LANE_ROOT/lane-env.sh\" && python3 -B window_cases/oracle/fault_check.py --fast' --run '. \"$LANE_ROOT/lane-env.sh\" && python3 -B window_cases/oracle/fault_check.py'",
-  "possible": 267,
-  "fast_refused": 34,
+  "command": "kmutate window_cases/oracle/replay.lsrk --root . --jobs 2 --max 40 --seed 17 --timeout 1200 --out \"$OUT\" --fast '. \"$LANE_ROOT/lane-env.sh\" && python3 -B window_cases/oracle/fault_check.py --fast' --run '. \"$LANE_ROOT/lane-env.sh\" && python3 -B window_cases/oracle/fault_check.py'",
+  "possible": 286,
+  "fast_refused": 35,
   "final": {
-    "refused": 37,
-    "SURVIVED": 3
+    "refused": 38,
+    "SURVIVED": 2
   },
   "output": [
-    "kmutate: window_cases/oracle/replay.lsrk: 267 possible faults, trying 40; unchanged copy passed in 9 s",
-    "kmutate: window_cases/oracle/replay.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED",
-    "kmutate: window_cases/oracle/replay.lsrk: the fast command refused 34; the whole command ran on the other 6",
-    "  SURVIVED window_cases/oracle/replay.lsrk:65  `not rebuild` -> `true`   if not rebuild:",
-    "  SURVIVED window_cases/oracle/replay.lsrk:66  `true` -> `false`   let updated=cp_index_update(edit s:, edit nodes:, at:, both: true)",
-    "  SURVIVED window_cases/oracle/replay.lsrk:97  `>` -> `>=`   if msg[3]>0xffffffff: return step*10+7"
+    "kmutate: window_cases/oracle/replay.lsrk: 286 possible faults, trying 40; unchanged copy passed in 8 s",
+    "kmutate: window_cases/oracle/replay.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED",
+    "kmutate: window_cases/oracle/replay.lsrk: the fast command refused 35; the whole command ran on the other 5",
+    "  SURVIVED window_cases/oracle/replay.lsrk:58  `msg[3]>0xffffffff` -> `false`   if msg[3]>0xffffffff: return step*10+7",
+    "  SURVIVED window_cases/oracle/replay.lsrk:114  `not rebuild` -> `true`   if not rebuild:"
   ],
   "exit": 1,
   "comparator": {
@@ -68,17 +67,17 @@
     "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "vendor/base/vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523",
-    "window_cases/mutation-survivors.tsv": "ec93d923655ce58abf0f88ddabab6784e88ef01b828577cefc5cb219036af5ed",
+    "window_cases/mutation-survivors.tsv": "e19a43696fc07fd7930314b5403d3fac1d19f95794a8845cdbd0fd8b2abdfe19",
     "window_cases/oracle/cases.z": "39e86c1ad88c5308618d8be0d8018fa4b3663db2bc4e2f310be7d9ec3af23419",
     "window_cases/oracle/corpus.py": "a832d27d2693b2dab37dce628a75868c6b3f80bef80fb6225d5fcc52bc1a6fad",
     "window_cases/oracle/fault_check.py": "49ded77cd48e61cb67156eb8e14a298bbca461412f7ae65ee73611ba9dc3f542",
     "window_cases/oracle/frames.py": "a191eafe395d09c0658157b47cdd3b3b0ddf355015d035a15ca6c03015cb8d70",
     "window_cases/oracle/keyed.rs": "aa45aa72e4887fab937e0dc73383490f6e94c6d5bfc9931d8f35e0d3b5e5a061",
     "window_cases/oracle/keyed.z": "067c87dbdbc9e7082dbe6aeb04985e6cf1d97c32dbd1426e0a62214fc6bf1b50",
-    "window_cases/oracle/mutations.tsv": "7ea4306c314dff053296b354a5155e56c23d511ab395be44dddf9253f7de093b",
+    "window_cases/oracle/mutations.tsv": "20df6f7cdb750d988aac1ab748158c9ed92c10f7cf23e065da43a440bc7e3890",
     "window_cases/oracle/observe.py": "82a18ed6b0c1c19b558e06a5a07e59844fab3a581f5e1b6366c9a1511b30577c",
     "window_cases/oracle/plans.z": "00009a64e5cfe33f341a327e9b357c514aaf5b329d40459769c0d4f59fe88a5a",
-    "window_cases/oracle/replay.lsrk": "d69abdb655261089198c3bc58d16dc898800166d2ab941eaaf9338f3c2015d86",
+    "window_cases/oracle/replay.lsrk": "224dbf62cadac6285c481fe46c49f1caebf10802c6b1b140addc8ab42f83842c",
     "window_cases/oracle/windows.rs": "a94a482758fcf86a618d6a0910c9f41046752b8363c9db9a72caf89698dd06cf",
     "joined_index": "ddc2cf02af0f8e55c515d76ed38513499817453d15f7525632e2520e55eb8424"
   }

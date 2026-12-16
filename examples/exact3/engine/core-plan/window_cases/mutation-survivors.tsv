@@ -1,4 +1,3 @@
 file	line	was	became	reason
-window_cases/oracle/replay.lsrk	65	not rebuild	true	This adds path updates during a wide edit. They only write ancestors before cp_index_rebuild overwrites every ancestor from the final leaves. Each window resets the setup counters.
-window_cases/oracle/replay.lsrk	66	true	false	The both flag in cp_index_pull only charges two extra setup entries. Both branches compute the same sum and minimum epoch and setup entries are reset before the query.
-window_cases/oracle/replay.lsrk	97	>	>=	Equality would require 4294967295 disjoint nonempty ranges. cp_index_allocate permits at most 2^30 leaves and the ranges coalesce on contact.
+window_cases/oracle/replay.lsrk	58	msg[3]>0xffffffff	false	The checked count comes from the K range arena before comparison with the fixture. The arena length is u32 and the coalesced segments cover at most 2^30 leaves. No result can exceed u32::MAX.
+window_cases/oracle/replay.lsrk	114	not rebuild	true	This adds path updates during a wide edit. They only write ancestors before cp_index_rebuild overwrites every ancestor from the final leaves. Each window resets the setup counters.
