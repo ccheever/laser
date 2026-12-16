@@ -32,11 +32,30 @@ fn main() {
     let extensions=["txt","rs","ts","md","Swift","wav","png","JPEG","css","go","tsx","a","xml","tar.gz","cpp","swift","json","contract",""];
     let mut report=CheckReport::default();
     let mut done=0;
+    let mut keys=BTreeMap::new();
+    let mut rows=[0;130];
+    let mut arena=[0;8192];
     for i in 0..1_000_000 {
         let mut text=String::new();
         if i%23==1 {text.push_str("#!");}
         for _ in 0..pick(12) {text.push_str(tokens[pick(tokens.len())]);}
         let name=format!("{}input.{}",roots[pick(roots.len())],extensions[pick(extensions.len())]);
+        if i%64==0 {
+            keys.clear();
+            rows[0]=0;
+            rows[1]=0;
+        }
+        let n=keys.len();
+        let slot=*keys.entry(text.clone()).or_insert(n);
+        assert_eq!(k::lo_checks_insert(&mut rows,&mut arena,text.as_bytes()).unwrap(),slot as u64);
+        assert_eq!(k::lo_checks_find(&rows,&arena,text.as_bytes()).unwrap(),slot as u64);
+        assert_eq!(rows[0],keys.len() as u64);
+        if i%64==63 {
+            for ((key,&id),pair) in keys.iter().zip(rows[2..].chunks_exact(2)) {
+                assert_eq!(view(std::str::from_utf8(&arena[..rows[1] as usize]).unwrap(),pair[0]),key);
+                assert_eq!(pair[1],id as u64);
+            }
+        }
         let mut lines=[0;64];
         report.0.clear();
         substitutes::scan(&name,&text,&mut report);

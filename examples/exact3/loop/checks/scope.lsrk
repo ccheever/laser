@@ -1,0 +1,33 @@
+from "tree_digest.lsrk" import lo_digest, lo_content_key
+from "policy.lsrk" import lo_policy_row
+
+// Scope keys always hash two parts, including the empty second part.
+// The host concatenates the bytes and supplies the split point.
+@export_abi
+pub fn lo_checks_scope(text: Slice[u8], split: u32, edit scratch: Slice[u8], edit hex: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if split>text.len or hex.len<64: return 0x8000000000000000
+	var parts: FixedArray[u64,2]=fixed_new()
+	parts[0]=as_u64(split)
+	parts[1]=(as_u64(split)<<32)|as_u64(text.len-split)
+	return lo_digest(parts: parts.as_slice(), text:, edit scratch:, edit hex:)
+
+// The check_inputs projection is the entire input map in key order.
+// The identity occupies the leading bytes. No file in this set is absent.
+@export_abi
+pub fn lo_checks_key(text: Slice[u8], identity: u32, names, prints: Slice[u64], edit scratch: Slice[u8], edit hex: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if identity>text.len or hex.len<64: return 0x8000000000000000
+	for i in 0..<prints.len:
+		if prints[i]==0xffffffffffffffff: return 0x8000000000000000
+	return lo_content_key(identity: as_u64(identity), names:, prints:, text:, edit scratch:, edit hex:)
+
+// A missing owner yields the byte count of the directory to suggest.
+// Even a leading slash has a defined empty first component.
+@export_abi
+pub fn lo_checks_unowned(paths: Slice[u64], text, file: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if lo_policy_row(paths:, text:, path: file)!=0xffffffff: return 0xffffffff
+	for i in 0..<file.len:
+		if file[i]==47: return i
+	return file.len

@@ -53,3 +53,42 @@ the include match cursor loop timed out. A counted traversal now accounts
 for line breaks and a separate cursor assignment commits the whole span.
 The rewrite moved native and Wasm approvals from 592 to 591 while the
 residual count stayed at 286. This is a smaller graph.
+
+## Sharing the projection
+
+The checks projection uses policy's longest-prefix lookup and the lead's
+tree digest directly. A candidate such as src2/a must fail coverage under
+src. A missing path reports only its first component, in bytes. Scope
+inputs are length framed. Splitting abc after a and after ab must give
+different keys. The revision content key uses the identity followed by
+the input fingerprints in key order. The Rust control computes all three
+through the original crate.
+
+The cache uses a local ordered index for opaque path bytes and UTF-8
+report keys. It borrows storage, assigns stable slots, searches with
+base_compare, grows on demand and moves only span and slot words on
+insertion. JSON encoding consumes rows in sorted order. Slot order would
+change the pack bytes and the name. The index uses linear insertion in
+the worst case. It has no large unordered-pack performance claim.
+The Rust value pool still contains CheckReport and the JSON codec still
+needs the budget and append projections. The index also interns paths
+for distinct exemption counts.
+
+## Local helpers and remaining seams
+
+common.lsrk supplies line ends and Unicode word boundaries, inspect.lsrk
+extension and path tests, declared.lsrk capture scanning and component
+normalization, format.lsrk decimal parsing and sparse changed-line
+intersection, privacy.lsrk the case-folded alphabet and IPv4 scanner,
+and index.lsrk ordered map storage. Vendored text and digest are unchanged
+snapshot 007. No checks file directly calls exact-piece-table. The pieces
+and owner table parses remain Rust dependency calls in this overlay.
+Using policy's lookup does not exercise its parser. No trace or replay
+implementation is staged in the group check.
+
+The host contract test checks each replaced entry separately. Mutants
+are sampled. A passing contract is weaker than a failure in an original
+case. The fixed vectors are projections, not every original report, and
+the generated run compares native helpers only. Neither establishes
+full test-file replay. The inventory preflight in the combined check
+stops before compiling the common graph. No real dependent was found.

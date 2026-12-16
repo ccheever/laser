@@ -4,10 +4,9 @@ pub(super) fn apply(inputs: &Inputs, report: &mut CheckReport) -> Result<(), Str
     let table: Table = toml::from_str(&text).map_err(|e| crate::table_error(FILE, e))?;
     let mut removed = vec![0; report.findings.len()];
     let mut keys = Vec::new();
-    let mut ids = std::collections::HashMap::new();
+    let mut ids = super::file_cache::Index::<()>::default();
     for f in &report.findings {
-        let id = ids.len() as u64;
-        keys.extend([*ids.entry(&f.file).or_insert(id), f.line as u64]);
+        keys.extend([ids.intern(f.file.as_bytes()) as u64, f.line as u64]);
     }
     for (index, row) in table.exemption.into_iter().enumerate() {
         if !k::lo_checks_exemption_path(row.path.as_bytes()).unwrap() {

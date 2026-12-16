@@ -1,5 +1,5 @@
 from pathlib import Path
-import json,shutil
+import json,shutil,os
 
 def literal(b):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in [34,92] else f'\\x{x:02x}' for x in b)+'"'
@@ -22,7 +22,17 @@ def tests():
 	return lo_checks_substitutes(file: b"web/", text: b"\xff", edit lines: dst.as_mut_slice())==-1''')
     return "\n".join(body)+"\n", len(rows)
 
+def siblings():
+    return Path(os.environ.get("CHECKS_LOOP","..")).resolve()
+
 def stage(d):
+    loop=siblings()
+    shutil.copy(loop/"types.lsrk",d)
+    shutil.copy(loop/"shared/tree_digest.lsrk",d)
+    # The same public projection and lookup as policy/order. Its other
+    # fragments require a separate TOML graph and are unused here.
+    (d/"policy.lsrk").write_text('from "types.lsrk" import LoSpan\n'+(loop/"policy/lookup.lsrk").read_text())
+
     for p in Path('vendor/base').glob("*.lsrk"):
         shutil.copy(p,d)
     source="".join(Path(name).read_text()+"\n" for name in Path("order").read_text().splitlines())

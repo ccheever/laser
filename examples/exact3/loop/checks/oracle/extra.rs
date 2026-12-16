@@ -30,6 +30,26 @@ fn harvest_extra() {
     for (file,dir) in [("a/b","a"),("ab","a"),("a","a"),("x",""),("x","."),("a/","a/")] {
         rows.push(json!(["under",file,dir,under(file,dir)]));
     }
+    for (a,b) in [("",""),("fixture","absent"),("a","bc"),("ab","c"),("🙂","目录")] {
+        rows.push(json!(["scope",a,b,inputs::digest([a.as_bytes(),b.as_bytes()])]));
+    }
+    for names in [vec![],vec!["b"],vec!["c","b","a"]] {
+        let map: Inputs=names.iter().map(|name| (name.to_string(),inputs::Input::fixture(name,Ok(name.as_bytes().to_vec())))).collect();
+        let key=inputs::content_key(&map,&map.keys().cloned().collect(),"id");
+        rows.push(json!(["key","id",map.iter().map(|(k,v)| (k,&v.fingerprint)).collect::<Vec<_>>(),key]));
+    }
+    let owners=crate::owners::Owners::parse("[[owner]]\npath='src'\nowner='one'\n[[owner]]\npath='lib/x'\nowner='two'").unwrap();
+    for file in ["src","src/a","src2/b","lib","lib/x/a","lib/xy","💡/a","", "/"] {
+        let n=if owners.row(file).is_err(){file.split('/').next().unwrap().len()}else{u32::MAX as usize};
+        rows.push(json!(["owner",file,n]));
+    }
+    let mut map=std::collections::BTreeMap::new();
+    for key in ["z","z","a","b","é","a/","A","", "ab","a","x","aa","123","x","😄","e\u{301}"] {
+        let next=map.len();
+        let slot=*map.entry(key).or_insert(next);
+        let entries=map.iter().map(|(key,n)| (*key,*n)).collect::<Vec<_>>();
+        rows.push(json!(["index",key,slot,entries]));
+    }
     // PRIVACY_ROWS
     declared::harvest_paths(&mut rows);
     format::harvest_hunks(&mut rows);

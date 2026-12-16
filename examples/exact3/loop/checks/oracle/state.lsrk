@@ -142,3 +142,17 @@ pub fn test_lo_checks_final_block() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
 	if lo_checks_privacy(line: b"xx", edit scratch: dst.as_mut_slice())!=0xffffffff: return false
 	return lo_checks_privacy(line: b"\xff", edit scratch: dst.as_mut_slice())==0xffffffff
+
+pub fn test_lo_checks_keys_refuse() -> bool:
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var hex: FixedArray[u8,64]=fixed_new()
+	var names: FixedArray[u64,1]=fixed_new()
+	var prints: FixedArray[u64,1]=fixed_new()
+	let top: u64=0x8000000000000000
+	hex[0]=1
+	if lo_checks_scope(text: b"x", split: 2, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=top: return false
+	if lo_checks_scope(text: b"x", split: 1, edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=17: return false
+	if lo_checks_key(text: b"", identity: 1, names: names.as_slice(), prints: prints.as_slice(), edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=top: return false
+	prints[0]=0xffffffffffffffff
+	if lo_checks_key(text: b"", identity: 0, names: names.as_slice(), prints: prints.as_slice(), edit scratch: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=top: return false
+	return hex[0]==1

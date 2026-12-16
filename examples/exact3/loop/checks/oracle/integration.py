@@ -1,5 +1,5 @@
 from pathlib import Path
-import os, re, shutil, subprocess, sys
+import os, re, shutil, subprocess, sys, json
 
 def cases(tree):
     names=[]
@@ -41,6 +41,10 @@ def adapt(dest,work,tree,d):
     os.environ["CHECKS_LIB"]=str(work)
     os.environ["LIBRARY_PATH"]=os.pathsep.join([str(work),os.environ.get("LIBRARY_PATH","")]).rstrip(os.pathsep)
     result=execute(dest,work,tree,"adapter")
+    (work/"adapter-run.json").write_text(json.dumps(result))
+    return controls(dest,work,result,entries)
+
+def controls(dest,work,result,entries):
     text=(work/"adapter.log").read_text()
     binary=dest/re.search(r'Running unittests src/lib.rs \((.+)\)',text)[1]
     cmd=[binary,"--exact","checks::k_contract"]
@@ -54,5 +58,20 @@ def adapt(dest,work,tree,d):
         r=probe(name)
         assert r.returncode and "checks::k_contract ... FAILED" in r.stdout, (name,r.stdout)
         rejected.append(name)
-    result.update(contract=1,refused=rejected,entries=len(entries))
+    witnesses={}
+    for bypass,case in [
+        ("substitutes","seeded_new_package_substitute_in_runtime_is_refused"),
+        ("unowned","unowned_directory_names_its_missing_row_and_an_owned_directory_passes"),
+        ("marker","conflicts::seeded_non_rust_files_cannot_hide_added_conflicts"),
+        ("scope","file_cache::warm_scope_reuses_all_results_without_writing"),
+        ("find","file_cache::warm_scope_reuses_all_results_without_writing"),
+        ("inspect","nul_cannot_hide_text_and_binary_skips_are_counted"),
+    ]:
+        name="checks::tests::"+case
+        assert name not in result["failed"]
+        cmd[-1]=name
+        r=probe(bypass)
+        assert r.returncode and name in r.stdout and "1 failed" in r.stdout, (bypass,r.stdout[-500:])
+        witnesses[bypass]=name
+    result.update(original_refusals=witnesses,contract=1,refused=rejected,entries=len(entries))
     return result

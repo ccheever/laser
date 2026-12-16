@@ -25,12 +25,19 @@ def install(tree,dest,stage):
         name=m[1]
         if name in ("digest","hash"): return m[0]
         calls.append(name)
+        if name=="find":
+            return m[0]+'\nif std::env::var("LOOP_CHECKS_BYPASS").as_deref()==Ok("find") {return Ok(u64::from(u32::MAX));}'
         return m[0]+f'\nif std::env::var("LOOP_CHECKS_BYPASS").as_deref()==Ok("{name}") {{return Ok(Default::default());}}'
     k=re.sub(r'pub fn lo_checks_(\w+)\([^\n]+\{',intercept,k)
     save("checks/k",k+'\n#[link(name="checks", kind="static")] unsafe extern "C" {}\n')
     save("checks/substitutes",fragment("substitutes"))
     f=(base/"checks.rs").read_text()
-    f=f.replace('mod declared;', '''mod k;
+    f=f.replace("under, validate_path, AppendLine", "under, AppendLine")
+    f=f.replace('mod declared;',  '''mod k;
+fn validate_path(path:&str) -> Result<(),String> {
+    if k::lo_checks_exemption_path(path.as_bytes()).unwrap() { return Ok(()); }
+    Err(format!("path {path:?} must be a nonempty repository-relative path"))
+}
 fn span(s:&str,w:u64) -> &str {
     let i=(w>>32) as usize;
     &s[i..i+(w as u32 as usize)]
@@ -62,7 +69,17 @@ mod declared;''')
     f=between(f,"            legal: Regex::new", "            colors: Regex::new","")
     f=between(f,"            author: Regex::new","        })\n    }\n\n    fn scan","")
     f=between(f,"        let lines: Vec<_> = text.lines()", "            for matched in",fragment("privacy"))
-    save("checks",f+"\n"+fragment("contract"))
+    f=f.replace("inputs::digest([","scope_digest([")
+    f=f.replace("inputs::content_key(inputs, &inputs.keys().cloned().collect(), &identity)", "revision_key(inputs,&identity)")
+    f=between(f,"        for name in inputs.keys() {\n            if owners.row", "                report.finding(", """        let mut text=Vec::new();
+        let paths:Vec<_>=owners.owner.iter().map(|o| append_span(&mut text,o.path.as_bytes())).collect();
+        for name in inputs.keys() {
+            let end=k::lo_checks_unowned(&paths,&text,name.as_bytes()).unwrap();
+            if end!=u32::MAX {
+""")
+    f=f.replace("name.split('/').next().unwrap()\n                    ),","&name[..end as usize]\n                    ),")
+    assert "&name[..end as usize]" in f
+    save("checks",f+"\n"+fragment("scope")+"\n"+fragment("contract"))
     f=original("format")
     f=between(f,"let mut stops =", "return batch(commands,", """let stops:Vec<_>=results.iter().filter_map(|r| r.as_ref().err()).filter(|e|stopped(e)).collect();
     let machine=stops.iter().filter(|e| e.starts_with(MACHINE_LIMIT)).count();
@@ -100,6 +117,19 @@ mod declared;''')
     f=f.replace("self.paths.len() < PACK_LIMIT","op==1")
     f=between(f,"fn is_digest(","fn read_pack(","")
     f=between(f,"let path = directory.join(","#[cfg(test)]","let path=publish(directory,&bytes)?;\n    ")
+    f=between(f,"type Pack =", "pub(super) struct FileCache",fragment("index")+"\n")
+    f=f.replace("use std::collections::{BTreeMap, BTreeSet};","")
+    f=f.replace("BTreeSet<String>","Index<()>").replace("BTreeSet<PathBuf>","Index<PathBuf>")
+    f=f.replace("BTreeSet::new()","Index::default()").replace("Pack::new()","Pack::default()")
+    f=f.replace("self.packed.contains_key(fingerprint)","self.packed.get(fingerprint).is_some()")
+    f=f.replace("self.loose.contains(fingerprint)","self.loose.get(fingerprint).is_some()")
+    f=f.replace("cache.loose.insert(stem.into())","cache.loose.insert(stem.as_bytes(),())")
+    f=f.replace("self.fresh.insert(fingerprint.into(), report)","self.fresh.insert(fingerprint.as_bytes(), report)")
+    for prefix,path in [("cache","path"),("self","path"),("self","replacement")]:
+        f=f.replace(f"{prefix}.paths.insert({path});",f"{prefix}.paths.insert({path}.as_os_str().as_encoded_bytes(),{path}.clone());")
+    f=f.replace("for path in std::mem::take(&mut self.paths) {", """let old=std::mem::take(&mut self.paths);
+        for (_,slot) in old.ordered() {
+            let path=old.values[slot].as_ref().unwrap().clone();""")
     save("checks/file_cache",f+"\nuse super::k;\n"+fragment("cache"))
     f=original("exemptions").replace("use crate::{under, validate_path};","").replace("use std::collections::BTreeSet;","")
     f=between(f,"pub(super) fn apply(", "report.by_category.clear()",fragment("exemptions"))
@@ -108,7 +138,7 @@ mod declared;''')
         let line=k::lo_checks_header(text.as_bytes(),row as u64).unwrap() as usize;
         """)
     save("checks/exemptions",f+"\nuse super::k;\n")
-    f=original("declared").replace("use crate::under;","").replace("use regex::Regex;","")
+    f=original("declared").replace("crate::tree::digest([","super::scope_digest([").replace("use crate::under;","").replace("use regex::Regex;","")
     f=f.replace("use std::path::{Component, Path, PathBuf};","use std::path::Path;")
     f=between(f,"let include = Regex", "let mut findings","")
     f=f.replace("file, input, &include","file, input").replace("    include: &Regex,","")

@@ -3,6 +3,14 @@ fn k_contract() {
     assert_eq!(k::lo_checks_privacy(b"x.corp",&mut [0;16]).unwrap(),1);
     assert_eq!(k::lo_checks_trailer_start(&[0,8,4,8]).unwrap(),2);
     assert_eq!(k::lo_checks_author(b"Co-Authored-By: A <x@y>").unwrap(),23);
+    assert_eq!(scope_digest([b"ab",b"c"]),inputs::digest([b"ab".as_slice(),b"c".as_slice()]));
+    assert_eq!(revision_key(&Inputs::default(),"id"),inputs::content_key(&Inputs::default(),&Default::default(),"id"));
+    assert_eq!(k::lo_checks_unowned(&[1],b"x",b"x/a").unwrap(),u32::MAX);
+    let mut rows=[0;6];
+    let mut keys=[0;2];
+    assert_eq!(k::lo_checks_insert(&mut rows,&mut keys,b"z").unwrap(),0);
+    assert_eq!(k::lo_checks_insert(&mut rows,&mut keys,b"a").unwrap(),1);
+    assert_eq!(k::lo_checks_find(&rows,&keys,b"a").unwrap(),1);
     let mut lines=[0;3];
     assert_eq!(k::lo_checks_substitutes(b"web/script",b"AgentStore",&mut lines).unwrap(),1);
     assert_eq!(k::lo_checks_inspect(b"x.rs",b"").unwrap(),1);

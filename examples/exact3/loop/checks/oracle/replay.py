@@ -6,6 +6,11 @@ def extra(literal):
     def b(s): return literal(s.encode())
     def flag(v): return str(v).lower()
     body=[]
+    index=['pub fn test_lo_checks_ordered_index() -> bool:',
+           '\tvar rows: FixedArray[u64,48]=fixed_new()',
+           '\tvar text: FixedArray[u8,64]=fixed_new()']
+    seen={}
+    size=0
     for i,(tag,s,*rest) in enumerate(rows):
         if i%8==0:
             if i: body.append("\treturn true")
@@ -43,10 +48,42 @@ def extra(literal):
         elif tag=="privacy":
             require(f"lo_checks_privacy(line: {b(s)}, edit scratch: dst.as_mut_slice())=={rest[0]}")
             require(f"lo_checks_author({b(s)})=={rest[1]}")
+        elif tag=="index":
+            slot,entries=rest
+            if s not in seen:
+                seen[s]=(size<<32)|len(s.encode())
+                size+=len(s.encode())
+            index.append(f'\tif lo_checks_insert(edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), key: {b(s)})!={slot}: return false')
+            index.append(f'\tif rows[0]!={len(entries)} or rows[1]!={size}: return false')
+            for j,(key,value) in enumerate(entries):
+                index.append(f'\tif rows[{2+2*j}]!={seen[key]} or rows[{3+2*j}]!={value}: return false')
+                index.append(f'\tif lo_checks_find(rows: rows.as_slice(), text: text.as_slice(), key: {b(key)})!={value}: return false')
+            body.extend(["\twords[0]=0","\twords[1]=0"])
+            require(f'lo_checks_find(rows: words.as_slice().take(2), text: b"", key: {b(s)})==0xffffffff')
+        elif tag=="owner":
+            body.extend(["\twords[0]=3","\twords[1]=12884901893"])
+            require(f'lo_checks_unowned(paths: words.as_slice().take(2), text: b"srclib/x", file: {b(s)})=={rest[0]}')
+        elif tag in ["scope","key"]:
+            body.append(f"\tvar tmp{i}: FixedArray[u8,256]=fixed_new()")
+            if tag=="scope":
+                t=s+rest[0]
+                require(f"lo_checks_scope(text: {b(t)}, split: {len(s.encode())}, edit scratch: tmp{i}.as_mut_slice(), edit hex: dst.as_mut_slice())=={16+len(t.encode())}")
+            else:
+                t=s
+                count=len(rest[0])
+                need=len(s)
+                for j,(name,fingerprint) in enumerate(rest[0]):
+                    for idx,v in [(j,name),(j+count,fingerprint)]:
+                        body.append(f"\twords[{idx}]={(len(t)<<32)|len(v)}")
+                        t+=v
+                    need+=len(fingerprint)
+                require(f"lo_checks_key(text: {b(t)}, identity: {len(s)}, names: words.as_slice().take({count}), prints: words.as_slice().tail({count}).take({count}), edit scratch: tmp{i}.as_mut_slice(), edit hex: dst.as_mut_slice())=={need}")
+            require(f"dst.as_slice().eq_at(0,{b(rest[1])})")
         elif tag=="hash":
             require(f"lo_checks_hash(data: {b(s)}, edit hex: dst.as_mut_slice())")
             require(f"dst.as_slice().eq_at(0,{b(rest[0])})")
             require(f"lo_checks_pack_valid(data: {b(s)}, digest: {b(rest[0].upper())})")
         else: raise ValueError(tag)
     body.append("\treturn true")
-    return "\n".join(body)+"\n"+Path("oracle/state.lsrk").read_text(),len(rows)
+    index.append("\treturn true")
+    return "\n".join(body+index)+"\n"+Path("oracle/state.lsrk").read_text()+Path("oracle/index.lsrk").read_text(),len(rows)
