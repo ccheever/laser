@@ -58,8 +58,14 @@ pub fn value(
     })
 }
 pub fn backdrop(s: &str) -> Result<BackdropFilter, &'static str> {
+    backdrop_linked(s, 32)
+}
+pub fn backdrop_linked(s: &str, flags: u32) -> Result<BackdropFilter, &'static str> {
     let mut v = [0; 4];
-    let n = k::ks_fx_backdrop(s.as_bytes(), &mut v).unwrap() as usize;
+    let n = k::ks_fx_filter(flags,s.as_bytes(), &mut v).unwrap() as usize;
+    if n == u32::MAX as usize {
+        return Err("`backdrop-filter` is not linked into this artifact (LLP 1053.000 §2)");
+    }
     if n > 2 {
         return Err(BACK[n]);
     }

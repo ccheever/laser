@@ -22,3 +22,11 @@ fn ks_fx_scalar_replay(w,s: Slice[u8]) -> bool:
 		if error.domain!=3 or error.tag!=0 or error.row!=id or error.detail!=row: return false
 	else if error.domain!=0: return false
 	return result==ks_fx_value(row:,tag:,x: f64_from_bits(value.bits),s:,rotateReady: true)
+
+@export_abi
+fn test_ks_fx_filter_gate() -> bool:
+	facets fuel
+	var words: FixedArray[u32,4]=fixed_new()
+	if ks_fx_filter(flags: 31,s: b"none",edit dst: words.as_mut_slice())!=0xffffffff: return false
+	if ks_fx_filter(flags: 32,s: b"blur(1px)",edit dst: words.as_mut_slice())!=1: return false
+	return words[0]==2 and words[1]==0x3f800000

@@ -171,3 +171,8 @@ returns the shared KsError for WrongKind. The caller passes the
 StyleId ordinal directly. The reader selects its grammar, tag and
 diagnostic in K. The single borrowed row requires no value arena.
 The transform entry uses ks_space_parsers for both gated forms.
+
+[observed] The backdrop check passes the shared flags into
+ks_backdrop_parse. Its unlinked sentinel is distinct from an empty
+filter and from each named parse refusal. The private direct parser
+used by the Rust tests supplies the published bit explicitly.

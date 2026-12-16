@@ -1,5 +1,5 @@
 from "types.lsrk" import KsStyleValue, KsError, KsGrammar
-from "api.lsrk" import ks_space_parsers
+from "api.lsrk" import ks_space_parsers, ks_backdrop_parse
 
 // Keep the full schema ID through refusal. A borrowed StyleValue
 // needs no interning or persistent row owner.
@@ -29,3 +29,8 @@ fn ks_fx_transform(flags: u32,web: bool,kind: u32,s: Slice[u8],edit dst: Slice[u
 	if kind==2 or kind==3:
 		return ks_space_parsers(state: KsGrammar(flags: as_u64(flags)),web:,axis: kind==3,css: s,edit dst:)
 	return ks_fx_space(kind:,s:,edit dst:)
+
+@export_abi
+fn ks_fx_filter(flags: u32,s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	return ks_backdrop_parse(state: KsGrammar(flags: as_u64(flags)),css: s,edit dst:)

@@ -88,3 +88,4 @@ borderCap	ks_border_color_publication(paint:,id:)	ks_border_color_publication(pa
 scalarStyle	if id==62: row=1	if id==62: row=2
 scalarError	detail: row,needed: 0,available: 0	detail: 0,needed: 0,available: 0
 axisLink	axis: kind==3,css: s	axis: kind==2,css: s
+filterState	ks_backdrop_parse(state: KsGrammar(flags: as_u64(flags))	ks_backdrop_parse(state: KsGrammar(flags: 0)

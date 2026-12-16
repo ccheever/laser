@@ -22,10 +22,7 @@ fn route(publish:bool)->u32 {
     forward('effects',[('','parse<T>', '''if route(false)==0 { return None }
     pick(&GRAMMARS)(css)''')])
     forward('backdrop',[
-        ('impl BackdropFilter','check(','''if route(false)==0 {
-            return Err("`backdrop-filter` is not linked into this artifact (LLP 1053.000 §2)")
-        }
-        parse(text)'''),
+        ('impl BackdropFilter','check(','''super::fx::backdrop_linked(text, LINKED.lock().unwrap()[0])'''),
         ('impl BackdropFilter','is_none(','laser_style::ks_fx_empty(self.0.len().try_into().unwrap()).unwrap()'),
     ])
     forward('space',[

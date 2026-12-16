@@ -45,7 +45,7 @@ def replay(unit):
             cases+=f'\n@export_abi\nfn test_ks_effects_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_effects(b"{word}")\n'
         # Keep all misuse and boundary tests in the full replay.
         marker='\n// Tests.\n'
-        combined=focus(body+cases+marker,marker,' '.join(re.findall('fn (test_ks_effects_\\d+)',cases))+' '+unit.read_text()+(' test_ks_fx_transform_gate' if kind=='dispatch' else ''))
+        combined=focus(body+cases+marker,marker,' '.join(re.findall('fn (test_ks_effects_\\d+)',cases))+' '+unit.read_text()+(' test_ks_fx_transform_gate test_ks_fx_filter_gate' if kind=='dispatch' else ''))
         return combined
     return body+'\n'+cases
 
