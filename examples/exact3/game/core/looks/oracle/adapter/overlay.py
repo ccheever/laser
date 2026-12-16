@@ -8,6 +8,12 @@ work=Path(sys.argv[1]).resolve()
 root=work/'overlay'
 shutil.copytree(reference,root,symlinks=True)
 src=root/'game/core/src'
+from operations import install
+install(root)
+reg=src/'registry.rs'
+s=reg.read_text()
+i=s.index('        None',s.index('    fn until(&self)'))
+reg.write_text(s[:i]+'        crate::__look_until(true,0,&[])'+s[i+len('        None'):])
 path=src/'restarts.rs'
 s=path.read_text()
 path.write_text(s[:s.index('trait Observed')]+(here/'restarts.rs').read_text()+s[s.index('#[cfg(all(test, debug_assertions))]\nmod tests'):])
@@ -46,6 +52,8 @@ p=src/'looks.rs'
 p.write_text(route(p.read_text()))
 with (src/'lib.rs').open('a') as f:
     f.write("""
+#[doc(hidden)]
+pub use looks::{__LookTrack,__look_until};
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod gc {
     #[link(name = "looks", kind = "static")]

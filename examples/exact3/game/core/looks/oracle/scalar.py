@@ -10,6 +10,14 @@ def providers():
     return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
                    for part in ('look_buffer','equality','boxes','payload','declaration','typed','instance'))
 
+def dispatch():
+    return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
+                   for part in ('lerp','until'))
+
+def index():
+    return ''.join(internal(core/'shared'/(part+'.lsrk'))+'\n'
+                   for part in ('banks','meter'))
+
 def replay():
     lines = (here/'scalar.txt').read_text().splitlines()
     tests = ['pub fn test_gc_looks_scalar_score() -> bool:',

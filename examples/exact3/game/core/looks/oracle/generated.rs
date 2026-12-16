@@ -203,6 +203,8 @@ fn compare_log(seed: &mut Seed, i: usize) {
 }
 
 fn main() {
+    let mut operations = Seed(3861);
+    assert_eq!(gc::gc_looks_until(true, 1, &[]).unwrap().status, 0);
     let mut seed = Seed(3861);
     let mut keys: Vec<&'static str> =
         vec!["", "\0", "a", "a\n", "🧩", "a\r\n", "€", "e\u{301}", "é"];
@@ -225,6 +227,7 @@ fn main() {
     for i in 0..1_000_000 {
         compare_log(&mut logs, i);
         compare_floats(&mut floats, i);
+        compare_dispatch(&mut operations, i);
         input.clear();
         let shape = payload(&mut seed, i, &mut input);
         compare_shapes(&shape,i);

@@ -63,7 +63,7 @@ def check(lib,game,work,rlib,deps,records,laser):
     edits.append(('slot: batch.names)', 'slot: slot)'))
     edits.append(('part: b"cannot decode publication', 'part: b"could not decode publication'))
     edits.append(('visible=row.changed==serial and row.before.token!=0','visible=row.before.token!=0'))
-    edits.append(('born=row.born','born=serial'))
+    edits.append(('born=mapped.version','born=serial'))
     for old,new in edits:
         assert old in lib
         path.write_text(lib.replace(old,new)+fixture)

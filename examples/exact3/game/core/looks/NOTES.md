@@ -31,9 +31,26 @@ The production and replay joins use the new Game Data prelude.
 Looks uses the lead's shared providers in manifest order. No change
 to the shared declarations is requested for this specialization.
 
-Frames needs an operation provider per game look type for live equality,
-clone, release, until and Lerp. Please supply the generated provider
-and its type and payload handles in shared/ when available. The new
+For src/looks.rs the shared GcLookBuffer holds one u64. We still
+need a per-registration payload representation with construction,
+clone, replacement and ordered release for non-Copy values, including
+aliases with observable Drop and panic. GcLookBox and gc_look_typed
+return words. A caller of get::<L> needs a loan of the live L and
+its optional predecessor. GcLookRule and GcUntilRule need the game's
+comparison and deadline bodies with shared mutable state and unwinding.
+The built-in lerps are covered. Custom Lerp needs the game's body too.
+
+GcDeclaration and GcResolved operate on one arena of word slots. For
+the live Indexed map we need sparse slot reservation, predecessor and
+successor lookups for ownership, staging and rollback across scope
+handoffs, plus capacity, failure and comparison controls. GsPreparedBanks
+stores sorted key projections and slot/version. It exposes exact find,
+without the neighboring owners or a way to invoke a game comparator.
+GcInstanceKey internment works for the closed case. The live Rust
+Owner::Instance exposes shared key bytes, so it also needs key loans
+and claims spanning prepared maps, frames and retained logs.
+
+The new
 GcLooksStamp, GcLooksArrival and GcLooksLife are private to the Looks
 group. No copy of another group's type is needed. The frame bindings
 now consume these records from the generated ABI. Keep the PLAN join
@@ -144,3 +161,18 @@ payload. The instance key is released after final retirement.
 The provider scope and type are fixed for the duration of a call.
 This is one game specialization. A live open game still needs the
 type-specific providers requested above.
+
+## Built-in interpolation, deadlines and scalar directory
+
+The scratch overlay passes typed arrays to gc_looks_mix only for interior
+Track samples, including eased zero and one. The built-ins are f32, u8,
+Vec2, Vec3, Quat and Pose. Arrays recurse through their element type.
+The default method still calls the game's Lerp for other types.
+gc_looks_until takes an empty or full box, a Still or Tracks rule and
+the typed track prefix. The derive supplies those fields before commit.
+A successful zero deadline is distinct from absence and overflow.
+
+gc_looks_scalar_history now pins a second key claim until final
+settlement. Its prepared map stores slot and birth. It charges one
+lookup per edit and replays insertions and withdrawals. Supplying five
+extra result words returns lookups, replays, visits, copies and allocations.

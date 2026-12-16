@@ -43,13 +43,21 @@ mode=sys.argv[1]
 if mode not in ('build','test','check','bench','scan'): raise SystemExit('usage: ./check.sh [build|test|bench|scan]')
 def run(*args, cwd=work, **kwargs):
     return subprocess.run(args,cwd=cwd,check=True,text=True,**kwargs)
+def source_text(path):
+    if path == core/'world/vendor/game/store/types.lsrk':
+        return shared.with_meter(path.read_text())
+    return path.read_text()
 def join(directory, manifest, exclude=()):
-    return ''.join((directory/name).read_text()+'\n' for name in manifest.read_text().splitlines()
+    return ''.join(source_text(directory/name)+'\n' for name in manifest.read_text().splitlines()
                    if str((directory/name).relative_to(core)) not in exclude)
 base=join(core,core/'base/join')
 # Include the current traversal helper once, in PLAN's provider order.
 data=(core/'base/data.join').read_text().splitlines()
-lib=base+join(core,core/'base/data.join')+shared.internal(core/'shared/arguments.lsrk')+scalar.providers()
+from base import wire_provider
+lib=base+join(core,core/'base/data.join')+wire_provider.source(core,False)
+lib+=''.join(shared.internal(core/'shared'/(part+'.lsrk'))+'\n'
+             for part in ('arguments','calls','registration','rebuild','argwire'))
+lib+=scalar.providers()+scalar.dispatch()+scalar.index()
 lib+=''.join(join(core/name,core/name/'join',data) for name in ('delivery','schema','motion','world','content','looks'))
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
 assert len(declared)==len(set(declared))
@@ -153,7 +161,7 @@ def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     return parity.check(laser,work,'testlooks.lsrk')
 # ProbeScene additionally exercises the frame owner and its dependency recorder.
-replay_lib=base+scalar.providers()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib=base+scalar.providers()+scalar.dispatch()+scalar.index()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
 replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
 replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)
