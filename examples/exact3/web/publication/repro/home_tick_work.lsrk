@@ -1,0 +1,9 @@
+// The timed region needs run(lower(northBoard)) between these
+// requests. Without its slot visits there is no northDay read count.
+pub fn test_web_publication_tick_boundary() -> bool:
+	var state=web_publication_effects(1)
+	let begin=web_publication_request(edit state:, operation: WEB_PUBLICATION_START_CLOCK, handle: 0)
+	let reply=WebCompletion(serial: begin.serial, epoch: 1, status: 0, handle: 0, count: 1, bytes: 0, payload: 1)
+	if not web_publication_accept(edit state:, reply:): return false
+	let end=web_publication_request(edit state:, operation: WEB_PUBLICATION_END_CLOCK, handle: 1)
+	return end.operation==2 and end.serial==2
