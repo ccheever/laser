@@ -738,3 +738,13 @@ regression. The other three comparisons remain unresolved.
 K checks the number of edit results against the fully bound list
 and indexes each outcome for projection. The [five workloads](fix/research.md)
 remain unresolved, including a large row slowdown at the median.
+
+## Fix model completion
+
+The [fix study](fix/research.md) covers the item and outcome stores,
+reason and revision bytes, row views, counters and Value constructor
+stream. All seven projections agree on the generated inputs. K uses
+the unchanged base JSON reader and the existing CLI byte writers.
+The model adapter maps constructors and typed loans. The separate
+input controller still relies on Rust for serde compatibility. The
+envelope benchmark regressed. No adoption or language proposal follows.

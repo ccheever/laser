@@ -281,3 +281,14 @@ length-prefixed fields and retains the two tags. xcli_fix_written_save
 takes revision bytes and a u64 byte count. xcli_fix_written_count
 recovers it from the low and high words. Both writers return false
 without edits on a short loan. Keep the prefix and retry after growth.
+
+## shared/fix_rows.lsrk
+
+xcli_row_counts reads the first 16 bytes of projection 1 as
+XcliFixCounts, in applied, would_apply, skipped and failed order.
+The next word counts rows. xcli_row_at takes that packet and a byte
+offset. Start at 20, then pass the previous end. XcliFixRow holds
+the first item ordinal, the byte offset of its member list, the
+count of u32 ordinals and the exclusive end. A zero count signals
+an absent, empty or truncated row. End then equals the input offset.
+Use this same reader for the nonempty groups of xcli_fix_groups.

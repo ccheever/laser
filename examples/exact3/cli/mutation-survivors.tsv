@@ -49,3 +49,8 @@ shared/fix_asked.lsrk	35	<	<=	At four bytes the quotient is zero and every unsig
 shared/fix_asked.lsrk	53	<	<=	A validated identity contains at least its four-byte length. With four bytes free for the level the second condition already refuses the edit.
 shared/fix_item.lsrk	41	>	>=	At used there are no remaining bytes. The adjacent check already rejects all suffixes shorter than four.
 shared/fix_outcome.lsrk	49	>	>=	At the end of the tail no length prefix fits. The next guard already rejects fewer than four remaining bytes.
+shared/fix_rows.lsrk	16	16	15	The public client requires 16 bytes. On a direct 15-byte call the fourth checked word read still traps before returning.
+shared/fix_rows.lsrk	21	>	>=	At the end of the source the remaining length is zero. The following guard rejects it.
+shared/fix_rows.lsrk	21	<	<=	With only four bytes left the member list is empty or short. Both cases already return none.
+shared/fix_rows.lsrk	21	4	5	With only four bytes left the member list is empty or short. Both cases already return none.
+fix/projection.lsrk	24	>=	>	base_pull emits value tags 1 through 12 and errors from 16 upward. Tag 13 is unreachable.

@@ -25,8 +25,8 @@ check::admission_plan	payload	cli/src/ops/check.rs	417	published
 check::refuse	callback	cli/src/ops/check.rs	417	published
 check::diagnostic_edits	storage	cli/src/ops/check.rs	417	published
 check::report_accumulator	storage	cli/src/ops/check.rs	417	published
-fix::model::Row	storage	cli/src/ops/fix/model.rs	364	open
-fix::model::Counts	payload	cli/src/ops/fix/model.rs	364	open
+fix::model::Row	storage	cli/src/ops/fix/model.rs	364	adopted
+fix::model::Counts	payload	cli/src/ops/fix/model.rs	364	adopted
 build::table_parse_error	payload	cli/build.rs	343	published
 fix::Records	payload	cli/src/ops/fix.rs	227	open
 fix::decide_by_file	map	cli/src/ops/fix.rs	227	open

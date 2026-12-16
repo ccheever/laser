@@ -95,3 +95,6 @@ For reason storage, name both fix_reason.lsrk and fix_reason_tests.lsrk
 in the test command. The first contains the private length prefix check.
 For written storage use fix_written_tests.lsrk. The focused client
 checks are fix/oracle/reason_sample.py and fix/oracle/written_sample.py.
+
+fix_rows_tests.lsrk checks the four counters and nonempty row framing.
+Use fix/oracle/projection_sample.py for the projection client sweep.

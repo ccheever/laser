@@ -491,3 +491,44 @@ current language and shipping Rust. No independent review was available.
 The final shared sweeps refused all 40 reason faults and all 15 written
 faults. Both clients refused all four changes each. The private prefix
 test is also executed by the shared driver.
+
+## Typed rows, counts and result constructors
+
+[observed] The [differential check](projection-comparison.json)
+matched all 4,007 item lists and 84 handler inputs. The private
+record arrays on Update 7 fit small tests. A real row may contain
+thousands of items so it retains an interval in the immutable packet.
+The same framing represents the ordered member list of a file decision.
+
+The model adapter only constructs foreign values and resolves typed
+borrows. Each projection starts with the same independent item
+loan. K owns escaping and decoding. This adds a second walk of the
+JSON and an event buffer initially twice the JSON length. The
+client checks every token against events derived from the Rust
+results, including short output. The 524-test build ran 13,081
+Wasm calls before an extra one-byte-short check was added.
+
+The [paired timings](oracle/projection-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 2.347 | 6.316 | +132.79 [-25.14, +236.42] | -15.78 [-81.91, +61.67] | 3,129,344 / 3,801,088 |
+| envelope | 4,007 | 82.605 | 140.484 | +60.24 [+33.98, +192.36] | -16.58 [-45.72, +23.20] | 3,932,160 / 4,358,144 |
+| handler | 4 | 185.801 | 179.905 | -0.10 [-23.27, +15.83] | -5.43 [-29.67, +26.81] | 7,946,240 / 8,601,600 |
+
+The envelope regressed. Rows and the integrated handler remain
+unresolved. Avoid the second walk by emitting tags alongside the
+original projection in a separate optimization pass. No syntax or
+language change is needed for that experiment. Keep Rust in place.
+Astra, Fable and Neon remain unavailable under the lane instructions.
+
+The row module refused 32 of 36 mutations. All four remaining changes
+are equivalent on the public domain. The projection check initially
+accepted a skipped capacity test after unquoting. A single byte of
+text with room for only the tag and length now catches it. The second
+sweep rejected 39 of 40 changes. Tag 13 cannot be emitted by base_pull.
+See [the equivalence ledger](../mutation-survivors.tsv).

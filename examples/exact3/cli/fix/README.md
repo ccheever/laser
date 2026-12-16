@@ -184,3 +184,18 @@ For a typed Rust item the adapter lends the original strings to
 xcli_reason_store or xcli_written_store. K returns the offsets used
 by xcli_item_append. Rehearsal preserves the proposed byte count
 and revision. A failed item carries the full diagnostic identity.
+
+## Row loans and foreign result construction
+
+xcli_fix_counts and xcli_fix_row read projection 1. K chooses the
+representative item and exposes member ordinals in input order.
+xcli_fix_value consumes the complete JSON from projection 2. K uses
+base_pull and base_unquote to publish constructor tags, strings
+and unsigned counts. The only numeric domain is u32. The adapter
+maps those constructors to Value. No JSON decoder runs in the model
+adapter. Return −1 to retry on short output or −2 to reject an
+unexpected token. Discard partial output on either failure.
+
+Run python3 -B fix/oracle/projection_sample.py from the crate root
+to isolate the three exports on Wasm. The model tests still compare
+the complete bytes from the independent Rust projections.

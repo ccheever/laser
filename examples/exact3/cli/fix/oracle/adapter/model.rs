@@ -72,31 +72,35 @@ fn invoke(input: &[u8], count: usize, dry: bool, query: u32) -> Vec<u8> {
 
 pub fn rows<'i, 'a>(items: &'i [Item<'a>]) -> Vec<Row<'i, 'a>> {
     let bytes = project(items, &[], false, 1);
-    let mut r = Reader(&bytes[16..]);
-    let rows = (0..r.num())
+    let n = Reader(&bytes[16..]).num();
+    let mut at = 20;
+    let rows = (0..n)
         .map(|_| {
-            let members: Vec<_> = (0..r.num()).map(|_| &items[r.num()]).collect();
-            let first = members[0];
+            let row = crate::bridge::library::xcli_fix_row(&bytes, at).unwrap();
+            assert_ne!(row.count, 0);
+            let first = &items[row.first as usize];
+            at = row.end;
+            let mut members = Reader(&bytes[row.items as usize..at as usize]);
             Row {
                 path: &first.file.written,
                 identity: &first.file.identity,
                 outcome: &first.outcome,
-                items: members,
+                items: (0..row.count).map(|_| &items[members.num()]).collect(),
             }
         })
         .collect();
-    assert!(r.0.is_empty());
+    assert_eq!(at as usize, bytes.len());
     rows
 }
 
 pub fn counts(items: &[Item]) -> Counts {
     let bytes = project(items, &[], false, 1);
-    let mut r = Reader(&bytes);
+    let c = crate::bridge::library::xcli_fix_counts(&bytes).unwrap();
     Counts {
-        applied: r.num(),
-        would_apply: r.num(),
-        skipped: r.num(),
-        failed: r.num(),
+        applied: c.applied as usize,
+        would_apply: c.would_apply as usize,
+        skipped: c.skipped as usize,
+        failed: c.failed as usize,
     }
 }
 
@@ -114,13 +118,57 @@ pub fn artifacts(items: &[Item]) -> Vec<Artifact> {
     artifacts
 }
 
+// Materialize only the constructors supplied by K. No JSON parser runs
+// in the adapter. Each result has a fixed, shallow schema.
+fn value(r: &mut Reader, tag: usize) -> Value {
+    match tag {
+        1 => {
+            let mut list = Vec::new();
+            loop {
+                let child = r.num();
+                if child == 2 { return Value::Array(list); }
+                list.push(value(r, child));
+            }
+        }
+        3 => {
+            let mut map = serde_json::Map::new();
+            loop {
+                match r.num() {
+                    4 => return Value::Object(map),
+                    5 => {
+                        let key = r.text();
+                        let child = r.num();
+                        map.insert(key, value(r, child));
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        }
+        6 => Value::String(r.text()),
+        7 => Value::Null,
+        8 => Value::Bool(true),
+        9 => Value::from(r.num() as u32),
+        12 => Value::Bool(false),
+        _ => unreachable!(),
+    }
+}
+
 pub fn result(items: &[Item], records: &[&Diagnostic], dry_run: bool) -> Value {
     let bytes = project(items, records, dry_run, 2);
-    let mut r = Reader(&bytes);
-    let n = r.num();
-    let value = serde_json::from_slice(r.take(n)).unwrap();
-    assert!(r.0.is_empty());
-    value
+    let mut r = block(&bytes);
+    let mut data = vec![0; r.0.len() * 2];
+    loop {
+        let n = crate::bridge::library::xcli_fix_value(r.0, &mut data).unwrap();
+        if n == -1 {
+            data.resize(data.len().checked_mul(2).unwrap(), 0);
+            continue;
+        }
+        r = Reader(&data[..usize::try_from(n).unwrap()]);
+        let tag = r.num();
+        let result = value(&mut r, tag);
+        assert!(r.0.is_empty());
+        return result;
+    }
 }
 
 pub fn text(items: &[Item]) -> String {

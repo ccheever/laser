@@ -229,3 +229,7 @@ until the last projection. A failed reservation cannot repeat a write.
 Pass reason and revision fields through shared/fix_reason.lsrk and
 shared/fix_written.lsrk before committing projection offsets. Use the
 length-prefixed revision even when its text is empty.
+
+Use shared/fix_rows.lsrk to borrow rows and read counts. Keep the
+typed item array live until all returned references expire. The
+result bridge uses xcli_fix_value only for the model's JSON domain.
