@@ -636,8 +636,10 @@ not alter either engine.
 [observed] [Portable K](../examples/direct/ascii.lsrk) uses the existing
 `v128` operations. An initial loop using subtraction in the guard
 discharged 10 of 11 checks with Lean. With two invariants, explicit
-limits and small-input branches the full scanner discharged 20 of 20
-with Lean. No runtime checks remained in the portable release path.
+limits and small-input branches the first complete version discharged
+20 of 20. After adding examples for 64 bytes and an overlapping tail,
+the release build at afff0772 discharged 22 of 22 obligations. The
+compiler removed 18 checks and retained zero in the portable build.
 The linked function was 344 bytes, with exactly the same instruction
 words as the newer generated kernel in both measured binaries. This
 is static evidence about the body on this target. Dispatch, call sites,
