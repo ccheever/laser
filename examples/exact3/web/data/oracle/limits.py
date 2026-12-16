@@ -19,6 +19,8 @@ def compare(work,rust):
     plan=(src/'app_data_rust_plan.rs').read_text()
     esm=(src/'app_data_esm.rs').read_text()
     events=(src/'events.rs').read_text()
+    checker=(src/'app_data_types.rs').read_text()
+    diagnostics=(src/'diagnostic.rs').read_text()
     evaluator=(src/'app_data_rust.rs').read_text()
     fragment=evaluator[evaluator.index('    let mut d = Diagnostic::new('):evaluator.index('pub(super) fn specialize(')]
     fragment=fragment.replace('crate::provenance::declared(map, at, app).ok().flatten()', 'range')
@@ -28,6 +30,10 @@ def compare(work,rust):
         esm[esm.index('fn is_forbidden_prop_name('):esm.index('fn is_math_ident(')]+
         esm[esm.index('fn apply_edits('):esm.index('pub(crate) fn source_arguments(')]+
         esm[esm.index('pub(crate) fn wire('):esm.index('/// Check that all `app.ts` resource rows')]+
+        'mod web_original {use exact_diag::{Applicability,Class,Diagnostic,Fix,Id,Severity};'+
+        diagnostics[diagnostics.index('pub(crate) const INPUT:'):diagnostics.index('pub(crate) const URL_CONTINUITY:')]+
+        diagnostics[diagnostics.index('pub(crate) fn refusal('):diagnostics.index('pub(crate) fn compiler_refusal(')]+
+        checker[checker.index('pub(crate) const SKIPPED:'):checker.index('pub(crate) fn check(')]+'}'+
         'fn original_diagnostic(error:Refusal,source:&str,range:Option<exact_diag::Range>)->Box<exact_diag::Diagnostic>{use exact_diag::{Applicability,Class,Diagnostic,Fix,Id,Severity};'+fragment+
         'mod active {pub mod events {'+events[events.index('pub(crate) fn replace_once('):
         events.index('/// The runner appends carried values')]+ '}}')
@@ -53,7 +59,7 @@ def compare(work,rust):
             'archive_sha256':digest,'matched':n}
     assert matched>=1_000_000
     report['generated']={fn:matched for fn in ['reads','rust_specialize','refusal','location','file','apply_edits','conforms',
-        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs','files','report']}
+        'entry_evaluate','remember','lookup','orders','admit_resources','page_calls','type_sources','forbidden','import','encode_arg','wire','wire_route_gates','catalog','type_id','answer_store','answer_get','active_resource_inputs','files','report','type_report']}
     (work/'limits.json').write_text(json.dumps(report)+'\n')
     return n
 

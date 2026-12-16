@@ -182,6 +182,7 @@ fn generated() {
         resource_inputs(r);
         file_maps(r,&bytes[..n]);
         report(r,&s);
+        type_report(r,&s);
         done+=1;
     }
     println!("{done}");
@@ -407,4 +408,27 @@ fn report(r:u32,detail:&str) {
         &mut [0;1024],&mut [0;2048],&mut [0;2048],&mut [0;2048],&mut [0;1024],&mut dst).unwrap();
     assert!(n>0,"report r={r} detail={detail:?} n={n}");
     assert_eq!(serde_json::from_slice::<exact_diag::Diagnostic>(&dst[..n as usize]).unwrap(),*want,"report r={r} detail={detail:?}");
+}
+
+fn type_report(r:u32,text:&str) {
+    use exact_diag::{Diagnostic,Id,Class,Severity,Range};
+    let status=r%4+1;
+    let code="ts.invalid";
+    let range=(status==4 && r&8==0).then(||Range::in_text("x.ts",text,2,3));
+    let position=range.as_ref().map(|v|serde_json::to_vec(v).unwrap()).unwrap_or_default();
+    let expected=match status {
+        1=>Diagnostic::new(web_original::SKIPPED,text),
+        2|3=>web_original::refusal(web_original::INPUT,text,"Check the Contract sources"),
+        _=>{
+            let mut d=Diagnostic::new(Id{name:code,class:Class::Finding,severity:Severity::Error,
+                title:"The app.ts module failed TypeScript checking"},text);
+            d.range=range;
+            d
+        }
+    };
+    let mut dst=[0;2048];
+    let n=k::web_data_type_report(status,code.as_bytes(),text.as_bytes(),&position,
+        &mut [0;1024],&mut [0;2048],&mut [0;2048],&mut [0;2048],&mut [0;1024],&mut dst).unwrap();
+    assert!(n>0,"type report r={r} text={text:?} n={n}");
+    assert_eq!(serde_json::from_slice::<Diagnostic>(&dst[..n as usize]).unwrap(),expected,"type report r={r} text={text:?}");
 }

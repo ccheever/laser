@@ -50,6 +50,7 @@ fn main(){
     probe!(web_data_type_plan(true) == 1);
     probe!(web_data_type_sources(b"x",&[0,1,0],&mut [0]) == 1);
     probe!(web_data_types_check(false,false,false,false) == 1);
+    probe!(web_data_type_report(4,b"x",b"x",&[],&mut [],&mut [],&mut [],&mut [],&mut [],&mut []) == -1);
     probe!(web_data_type_message(4,b"x",&mut [0]) == 1);
     probe!(web_data_file(b"x",&mut [0]) == 1);
     probe!(web_data_location(&[255],1,1,&mut [0;3]) == 2);

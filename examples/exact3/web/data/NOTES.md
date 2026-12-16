@@ -43,3 +43,9 @@ reader. Rust still renders malformed responses and handles compatibility
 cases beyond base's depth and number limits. The diagnostic bridge needs
 a typed Diagnostic and Range transport to replace serde conversion at the
 Rust boundary. Plan and source-map access remain host dependencies.
+
+The TypeScript checker uses dg_in_text for byte clamping, line and
+column. Its warning, input refusal with host fact and command fix, and
+checker errors with optional range now use dg_run. The integration
+needs the same staged module as the evaluator. The checker and the
+Contract declaration provider still have no joined K implementation.

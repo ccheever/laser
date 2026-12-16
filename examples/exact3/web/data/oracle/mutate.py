@@ -41,9 +41,11 @@ def subset(target):
         prefix+=Path('files.lsrk').read_text().splitlines()[0]+'\n'
         shared=Path(os.environ['WEB_SHARED'])/'shared/file_map.lsrk'
         (Path(os.environ['TMPDIR'])/'file_map.lsrk').write_bytes(shared.read_bytes())
-    if 'dg_run' in set(re.findall(r'\b\w+\b',' '.join(items[n] for n in chosen))):
+    used=set(re.findall(r'\b\w+\b',' '.join(items[n] for n in chosen)))
+    diag=sorted(used.intersection({'dg_run','dg_in_text'}))
+    if diag:
         import diagnostic
-        prefix+='from "diag.lsrk" import dg_run\n'
+        prefix+='from "diag.lsrk" import '+', '.join(diag)+'\n'
         diagnostic.provider(Path(os.environ['TMPDIR']))
     return prefix+'\n'.join(v for k,v in items.items() if k in chosen)+'\n'
 
