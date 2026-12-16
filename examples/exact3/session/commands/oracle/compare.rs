@@ -66,6 +66,7 @@ fn main() {
         );
         n += 1;
     }
+    n += traces::check();
     println!("{n} matched");
 }
 
@@ -121,4 +122,12 @@ fn check_settlement(line: &str) {
         }
         _ => panic!("bad capture"),
     }
+}
+
+mod engine {
+    use super::{linked, result};
+    include!("private/engine_adapter.rs");
+}
+mod traces {
+    include!("private/trace.rs");
 }

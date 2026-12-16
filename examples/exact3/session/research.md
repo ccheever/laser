@@ -1089,3 +1089,27 @@ a scripted client returning a typed API refusal to the original asked
 function. A missing target uses the original find with a negative node
 reply. All command closures and session tests still use their Rust
 callers unless listed by the scratch adapter installer.
+
+### Settlement and journal ordering
+
+The original settle runs on a scripted Client in a disposable example.
+The harness checks Turns(start), Record(Since(None)) and Outstanding
+in order. The comparison clones that same client and checks every call
+and the entire outcome against the stock path. For a refused turn the
+K handler chooses the last commit with the same index, even if a later
+entry names a different turn. For a delivered reply only the matching
+ticket may contribute a nonaccepted delivered verdict. The ordered
+work scan preserves duplicates.
+
+The vendor copies match session/api and model. The API commit writer
+uses private JSON helpers. Staging copies those functions verbatim
+into a module with the API cursor code and exposes one entry to the
+command group. The adapter serializes a typed Commit into its loan.
+
+The first skipped settlement call returned zero and hit the adapter's
+invalid-action panic. The fault harness required an assertion at the
+binding check and stopped. The new omission returns -1, outside the
+range of job words. The check still requires the precise assertion
+and the correct source location. Three sampled changes to the short
+label checks produce the same result on every slice. See the cursor
+bounds in commands/mutation-survivors.tsv.

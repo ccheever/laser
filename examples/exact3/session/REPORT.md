@@ -90,6 +90,12 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* The engine comparison matched 37 additional scripted clients and
+  their transaction order. The first fault check failed with
+  `AssertionError: ('skip:ses_cli_settle', ... invalid K settlement request)`.
+  Returning -1 for the omitted call makes it stop at the action assertion.
+  The three surviving changes among 40 sampled faults have equivalent
+  bounds checks documented in commands/mutation-survivors.tsv.
 * The eighteen-group build including settlement and refusals passed
   4,769 tests each on native O3, ASan/UBSan, Pilot and wasm32. The
   library has 9,116 Lean approvals and 5,481 residual checks per width.

@@ -10,3 +10,7 @@ vendor/base/json.lsrk
 vendor/model/tags.lsrk
 settlement.lsrk
 refusal.lsrk
+vendor/model/verdict.lsrk
+vendor/api/record.lsrk
+vendor/api/json.lsrk
+engine.lsrk

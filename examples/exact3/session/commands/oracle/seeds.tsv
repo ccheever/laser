@@ -88,3 +88,24 @@ flags=12	flags=0
 flags=3	flags=1
 s: b"an app directory"	s: b"app directory"
 s: b"Nothing ran."	s: b"Nothing ran"
+current[i]==tickets[j]	current[i]!=tickets[j]
+if found!=fresh:	if found==fresh:
+kept[n]=i	kept[n]=i+1
+job[1]=start	job[1]=start+1
+if given: job[2]=1	if not given: job[2]=1
+job[3]=ticket	job[3]=ticket+1
+job[0]=6	job[0]=5
+turns[pos+2]==1	turns[pos+2]==0
+turns[pos+3]==job[3]	turns[pos+3]!=job[3]
+if v!=0 and	if v==0 and
+mine and model_delivered(as_u32(v))	mine or model_delivered(as_u32(v))
+job[4]=as_u64(i)+1	job[4]=as_u64(i)
+turns[pos+4]<nr	turns[pos+4]<=nr
+turns[pos+5]<nc	turns[pos+5]<=nc
+job[6]=nr	job[6]=nr+1
+job[7]=nc	job[7]=nc+1
+records[i]==index	records[i]!=index
+job[5]=as_u64(i)+1	job[5]=as_u64(i)
+job[5]=as_u64(n)	job[5]=as_u64(n)+1
+s: b"turn ",edit dst:	s: b"Turn ",edit dst:
+if commit.len!=0:	if commit.len==0:

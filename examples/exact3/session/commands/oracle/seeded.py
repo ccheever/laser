@@ -9,7 +9,12 @@ from render import capture, clock, settlement, refusal
 
 def probes(name):
     parts=[Path("oracle/private.lsrk").read_text()]
+    from render import literal,compact
+    engine=__import__("runpy").run_path("oracle/engine.py")["engine"]
+    def trace(i,x,seen,answer):
+        return engine(i,x,seen,answer,literal,compact)
     inputs={
+        "engine":("engine",trace,[0,1,2,3,4,5,6,7,8,9,10,24,30,31,34,36]),
         "close":("vectors",capture,range(15)),
         "clock":("clock",clock,[0,3,10,15,19,31,32,35,36,37,40]),
         "settlement":("settlement",settlement,[0,1,2,3,4,27,28,29,30,51,52,54,57]),

@@ -56,13 +56,16 @@ def main():
     count+=len(settlement.read_text().rstrip("\n").split("\n"))
     refusal=Path("oracle/refusal.jsonl")
     count+=len(refusal.read_text().rstrip("\n").split("\n"))
+    engine=Path("oracle/engine.jsonl")
+    count+=len(engine.read_text().rstrip("\n").split("\n"))
     if mode=="all":
-        from harvest import harvest,harvest_clock,harvest_settlement,harvest_refusal
+        from harvest import harvest,harvest_clock,harvest_settlement,harvest_refusal,harvest_engine
         from differential import compare
         assert harvest(run)==vectors.read_text(),"stock command vectors changed"
         assert harvest_clock(run)==clock.read_text(),"stock clock vectors changed"
         assert harvest_settlement(run)==settlement.read_text(),"stock settlement vectors changed"
         assert harvest_refusal(run)==refusal.read_text(),"stock refusal vectors changed"
+        assert harvest_engine(run)==engine.read_text(),"stock turn vectors changed"
         print(count,"Rust captures matched",flush=True)
         report[phase].update(compare(run,dest,target,count))
     suite=dest/"replay.lsrk"
@@ -84,7 +87,7 @@ def main():
     n=int(run("node","../checks/oracle/wasm.js",dest/"replay.wasm"))
     assert n==stats["passed"]
     report[phase].update(passed=n,arms=stats["arms"],wasm=n,vectors=count,
-                          sha256=hashlib.sha256(vectors.read_bytes()+clock.read_bytes()+settlement.read_bytes()+refusal.read_bytes()).hexdigest())
+                          sha256=hashlib.sha256(vectors.read_bytes()+clock.read_bytes()+settlement.read_bytes()+refusal.read_bytes()+engine.read_bytes()).hexdigest())
     if mode=="k-only":
         return
     from seeded import check

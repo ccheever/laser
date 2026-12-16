@@ -12,7 +12,11 @@ def install(tree):
         contents=(adapters/(name+".rs")).read_text()
         assert "crate::k::ses_cli_" in contents
         modules.append("mod k_"+name+" {\n"+contents.replace("crate::k::","ses_bindings::").replace("exact_session::","crate::")+"\n}")
+    engine=(adapters/"engine.rs").read_text().replace("crate::k::","ses_bindings::").replace("exact_session::","crate::")
+    modules.append("mod k_engine {\nuse super::{k_close as linked,k_settlement as result};\n"+engine+"\n}")
     bodies={
+        "settle":"""let (result,text)=k_engine::settle(from,delivered_reply,|op|client.call(op),||client.checkpoint())?;
+    Ok(Outcome::new(result,text))""",
         "not_running":'k_close::refused(0,0,"",None)',
         "internal":'k_close::refused(1,0,message,None)',
         "refused":'k_close::refused(r.code as u32,0,&r.message,None)',

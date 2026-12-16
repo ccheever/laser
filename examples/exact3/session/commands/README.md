@@ -109,3 +109,20 @@ The model tables are read from vendor/model/tags.lsrk. The stage copies
 the two original constant declarations into the command module because
 the model's private tag tables are not separate imports. Vendored files
 are checked against the local publications when present.
+
+## Engine settlement
+
+ses_cli_settle issues Turns, Record or Outstanding requests in job[0].
+An adapter starts with eight zero words. Pass the previous action back
+as step, retaining the job and all response loans. Actions 1, 2 and 3
+request a response. Action 4 publishes the last URL ordinal, retained
+work ordinals and cancellation count. Action 5 publishes the refused
+turn and last matching record. Both positions count from one, with
+zero for absence. Action 6 propagates the first failed call. Discard
+the result on -1 for short storage or -2 for malformed loans.
+
+Each turn contributes six words in index, verdict, delivery presence,
+ticket, cumulative release count and cumulative cancellation count
+order. Work ordinals preserve duplicates. The model determines whether
+a reply was delivered. ses_cli_turn_refusal formats the refused index
+and borrows a serialized session API Commit, empty when absent.

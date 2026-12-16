@@ -71,8 +71,11 @@ def capture(i,x,findings):
 
 
 def replay():
+    engine=__import__("runpy").run_path("oracle/engine.py")["engine"]
+    def trace(i,x,seen,answer):
+        return engine(i,x,seen,answer,literal,compact)
     parts=[Path("oracle/private.lsrk").read_text()]
-    for path,render in [("vectors",capture),("clock",clock),("settlement",settlement),("refusal",refusal)]:
+    for path,render in [("vectors",capture),("clock",clock),("settlement",settlement),("refusal",refusal),("engine",trace)]:
         rows=Path("oracle",path+".jsonl").read_text().rstrip("\n").split("\n")
         parts.extend(render(i,*json.loads(line)) for i,line in enumerate(rows))
     return "\n".join(parts)
