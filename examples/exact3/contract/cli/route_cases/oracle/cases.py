@@ -12,27 +12,7 @@ w = g.work
 
 common=g.repo.parent/'corpus_cases/oracle'
 
-def devcompile(name):
-    messages=[json.loads(line) for line in (w/'dev.log').read_text().splitlines() if line.startswith('{')]
-    deps=('sha2','exact_forma','exact_motion','contract','contract_lower','contract_types','contract_syntax','exact_plan','exact_core_eval','serde_json','exact_core_engine','exact_core_link','exact_core_plan','exact_data_seam','exact_engine_api','exact_kernel_style','exact_origin_state','exact_plan_analysis','exact_plan_kernel_helpers','exact_plan_observe','exact_route')
-    cmd=['--edition=2024','observe.rs','-o',name]
-    dirs=set()
-    found={}
-    for m in messages:
-        if m.get('reason')!='compiler-artifact': continue
-        for file in m['filenames']:
-            if file.endswith(('.rlib','.so')):dirs.add(str(Path(file).parent))
-            dep=m['target']['name']
-            if dep in deps and file.endswith('.rlib'):found[dep]=file
-    for dep in deps:
-        cmd.extend(['--extern',dep+'='+found[dep]])
-    for d in sorted(dirs):
-        cmd.extend(['-L','dependency='+d])
-    (w/'dev.args').write_text('\n'.join(cmd)+'\n')
-    g.run(2,'compile_observer',['rustc','@dev.args'])
-
-
-def compile_observer(group):
+def stage_group(group,module):
     src = (g.rust/('contract/cli/tests/'+group+'.rs')).read_text()
     names = re.findall(r'^#\[test\]\s*fn (\w+)\(',src,re.M)
     assert len(names)==src.count('#[test]') and names
@@ -57,31 +37,23 @@ def compile_observer(group):
     dispatcher='\npub fn cases() {match std::env::args().nth(1).as_deref(){\n'
     for name in names:
         dispatcher+=f'Some("{name}")=>{{crate::case("{name}");{name}()}},\n'
-    (w/'cases.rs').write_text(src+dispatcher+'_=>unreachable!()}}\n')
-    body=(common/'observe.rs').read_text()
-    root=g.rust/'contract/cli/tests/support/core_runner.rs'
-    helpers=(g.rust/'contract/cli/tests/it/warnings.rs').read_text()
-    helper=helpers[:helpers.index('\n}\n')+3].replace('contract::compile_warned','crate::entry::compile_warned')
-    if group=='it/search_tab':
-        start=helpers.index('pub(crate) fn tabs(')
-        helper+=helpers[start:helpers.index('\n}\n',start)+3]
-    (w/'warnings.rs').write_text(helper)
-    (w/'observe.rs').write_text(f'#[path="{root}"] mod exact_runner;\nmod warnings;\n'+body)
-    devcompile('observer')
+    (w/(module+'.rs')).write_text(src+dispatcher+'_=>unreachable!()}}\n')
     return names
 
 
 def collect():
+    from case_runner import build
+    all_names=build(w,common,stage_group,groups,('sha2',))
     results=[]
     for group in groups:
-        names=compile_observer(group)
+        names=all_names[group]
         dest=w/group
         dest.mkdir(exist_ok=True,parents=True)
         for i,name in enumerate(names):
             # Record the stock failure as well. A failed process must not
             # suppress the other tests or the already captured inputs.
             log=group.split('/')[-1]+'_'+str(i)
-            rows=g.run(2,log,['./observer',name],exits=(0,-6,101))
+            rows=g.run(2,log,['./observer',name,group],exits=(0,-6,101))
             step=g.evidence['rungs']['2'][-1]
             status=step['exit']
             if status:

@@ -1154,3 +1154,13 @@ from the plan owner's schema. The CLI normalizes only the kernel
 schema digest for the plain-plan SHA-256 comparison, matching
 pages.rs. The pinned Rust path fails the historical fixture digest.
 The observer keeps its exit and compares K with the live answer.
+
+### Observer link size
+
+The independent observation executable used to be linked once per
+Rust file. Two links failed when the shared build filesystem filled.
+The common case_runner.py stages one private module per file, links
+one executable per group with debug symbols stripped and dispatches
+by original module path and test name. Each case still runs in a
+separate process. The routing replay reproduced the original ordered
+case table and digests byte for byte with this observer.
