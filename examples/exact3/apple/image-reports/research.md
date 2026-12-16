@@ -15,3 +15,11 @@ The artificial handle used for replay is stable across processes.
 Measure 100,000 alternating requests with fresh captures, reporting seven
 raw ns pairs and separate peak process RSS. These include ABI and observation
 cost. No replacement speed claim follows from this shared host.
+
+## Baseline
+
+[Raw samples](bench.json) are [Rust, K] in nanoseconds per batch. A zero in
+a single-arm run denotes an unmeasured column. Median paired times were
+1,149,208 ns and 24,819,000 ns. Separate high-water marks were 1,949,696
+and 1,949,696 bytes for the whole process. Shared-machine contention,
+allocator reuse and the ABI limit interpretation. Keep shipping Rust.

@@ -1,4 +1,4 @@
-libs=libraries('exact-js-prelude')
+libs=libraries('exact-js-prelude',release=False,extra=['--profile','integration','--config','profile.integration.inherits="dev"','--config','profile.integration.package."*".opt-level=0','--config','profile.integration.debug=0'])
 env['JP_NAMES']=str(work/'names.rs')
 (work/'names.rs').write_text('')
 compile_rs(root/'oracle/names.rs',{},[],'names')
@@ -12,4 +12,5 @@ compile_rs(seeded,libs,['exact_js_prelude','exact_js_api'],'harvest',extra=['--t
 (work/'inputs').write_bytes(b'')
 run(2,'./harvest','--test-threads=1')
 libs['exact_js_prelude']=original
+libs=libraries('exact-js-prelude')
 compare(libs,['exact_js_prelude','exact_js_api'])

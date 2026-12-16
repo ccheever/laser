@@ -61,6 +61,7 @@ def libraries(*pkgs,release=True,extra=()):
 
 def compile_rs(path,libs,names,output='compare',level=2,extra=()):
     flags=[]
+    if any('/release/' in libs[n] for n in names): flags+=['-Cpanic=abort']
     for n in names: flags+=['--extern',n+'='+libs[n]]
     run(level,'rustc','--edition=2021','-O',path,'-L','dependency=deps','-L','native=.',
         '-lstatic=port',*flags,*extra,'-o',output)

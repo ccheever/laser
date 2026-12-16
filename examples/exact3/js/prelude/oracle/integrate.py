@@ -1,4 +1,4 @@
-deps=libraries('exact-js-ibex-compile')
+deps=libraries('exact-js-ibex-compile',release=False,extra=['--profile','integration','--config','profile.integration.inherits="dev"','--config','profile.integration.package."*".opt-level=0','--config','profile.integration.debug=0'])
 compile_rs(root/'oracle/adapter/lib.rs',deps,['exact_js_api'],'libprelude_k.rlib',3,
            ['--crate-type=rlib','--crate-name=prelude_k'])
 deps['exact_js_prelude']='libprelude_k.rlib'
