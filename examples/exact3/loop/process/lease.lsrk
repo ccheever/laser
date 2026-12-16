@@ -39,6 +39,9 @@ fn lo_process_ignored_error(src: Slice[u8], edit stack: Slice[u8], edit state: S
 		if not copy.push(src[j]): return lo_process_invalid(edit result:, code: 50, cursor: state[0])
 	var i=state[0]
 	var incomplete_number=false
+	// A number that starts where the last one ended is the syntax error
+	// itself. Masking both would fuse them into one leading-zero number.
+	var after: u32=0
 	while i<src.len:
 		let c=src[i]
 		if c==34:
@@ -61,12 +64,14 @@ fn lo_process_ignored_error(src: Slice[u8], edit stack: Slice[u8], edit state: S
 			for j in i+1..<end-1: copy[j]=32
 			i=end
 		else if c==45 or (c>=48 and c<=57):
+			if i==after: break
 			let end=base_skip_number(s: src, start: i)
 			if end==0:
 				incomplete_number=true
 				break
 			copy[i]=48
 			for j in i+1..<end: copy[j]=32
+			after=end
 			i=end
 		else:
 			i+=1

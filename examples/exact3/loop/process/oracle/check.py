@@ -297,7 +297,8 @@ def generated():
     process=counts['process']
     assert holder['messages']==holder['paths']
     assert holder['paths']>=1_000_000 and 0<holder['no_parent']<holder['paths']
-    assert holder['documents']==holder['accepted']+holder['refused']>=1_000_000
+    assert holder['documents']==holder['accepted']+holder['refused']>=2_000_000
+    assert holder['fuzzed']-holder['exhaustive_edits']>=1_000_000 and holder['exhaustive_edits']>0
     assert process['checks'] and min(process['checks'].values())>=1_000_000
     ok=not holder['message_differences'] and not process['mismatches']
     total=sum(process['checks'].values())+holder['paths']+holder['messages']+holder['documents']

@@ -213,7 +213,8 @@ fn lo_process_vectors() {
         r#"{"x":["\udc00\ud"#,r#"{"x":"\udc00\ud80g","pid":1}"#,
         "[1,2,","[1,2 \n ","[1,2,  \n 333]","[1,2 3]","[1,2,{}]",
         r#"{"pid":1,"pid"  }"#, r#"{"x":1e+"#, r#"{"x":-}"#,
-        r#"{"x":["\ud800\udgge"]}"#, r#"{"x":["\udc00\q"]}"#] {
+        r#"{"x":["\ud800\udgge"]}"#, r#"{"x":["\udc00\q"]}"#,
+        r#"{"x":[1-400]}"#, r#"{"x":{"a":1-4}}"#, r#"{"x":[1-"#, r#"{"x":[01]}"#, r#"{"x":[-0-1],"pid":1}"#, r#"{"x":[1.5-2]}"#] {
         std::fs::write(&holder,doc).unwrap();
         let e=crate::lease::Lease::acquire(&path,Duration::ZERO).err().unwrap();
         rows.push(json!(["holder_error",doc,e.strip_prefix(&format!("{}: ",holder.display())).unwrap()]));
