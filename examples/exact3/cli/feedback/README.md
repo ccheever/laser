@@ -109,3 +109,13 @@ flag byte and two length-prefixed fields per receipt. It returns
 text, a notice and a fix title. xcli_stage_file writes the exact
 pretty envelope. Copy a successful result before releasing the
 scratch loans. The surrounding Rust projects outcomes into CLI types.
+
+## Collector inputs
+
+xcli_endpoint_source and xcli_endpoint select and validate an
+endpoint. The literal loopback test operates on bytes. It never
+looks up hosts. xcli_diary_url and xcli_header write into separate
+caller buffers. xcli_confirm decodes an interactive answer.
+xcli_http_result converts a child output buffer into one span and
+a status. A negative three indicates a process error with a trimmed
+message. The child and its I/O are host operations.

@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 20:56 Pacific
+## December 15, 21:02 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -178,6 +178,12 @@ Local actions matched 47 Rust cases. Each backend passed 954
 cases. The Wasm run passed 4,900 calls and the new directed
 mutations failed 10 of 10. Cost is unresolved. The full comparison,
 automatic mutation sweep and paired integration are running.
+
+Collector inputs matched 112 recorded cases and 20,000 generated
+endpoints. Each backend passed 1,066 cases. Wasm passed 5,018
+calls. Thirteen directed changes failed. Isolated cost regressed.
+All 40 automatic local action mutations now fail after adding an
+empty final receipt field. Live collector operations were excluded.
 
 ## File accounting
 

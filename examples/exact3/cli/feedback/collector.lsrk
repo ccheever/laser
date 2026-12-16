@@ -1,0 +1,187 @@
+// The plain HTTP exception is a literal loopback address. Never
+// resolve a name. A socket port and IPv6 scope are decimal only.
+fn xf_unsigned(s: Slice[u8],limit: u64) -> bool:
+	if s.len==0: return false
+	var n: u64=0
+	for i in 0..<s.len:
+		if s[i]<48 or s[i]>57: return false
+		n=n*10+as_u64(s[i]-48)
+		if n>limit: return false
+	return true
+
+fn xf_ipv4(s: Slice[u8]) -> bool:
+	if s.len<7 or not s.eq_at(0,b"127."): return false
+	var a: u32=4
+	for k in 0..<3:
+		var i=a
+		while i<s.len and s[i]!=46: i+=1
+		if i-a>1 and s[a]==48: return false
+		if not xf_unsigned(s: s.tail(a).take(i-a),limit: 255): return false
+		if k==2: return i==s.len
+		if i==s.len: return false
+		a=i+1
+	return false
+
+// Only 0:0:0:0:0:0:0:1 and compressed spellings of it qualify.
+// The last two groups can also use IPv4 notation.
+fn xf_ipv6(s: Slice[u8]) -> bool:
+	if s.len<3: return false
+	var at: u32=0
+	var groups: u32=0
+	var compressed=false
+	if s.eq_at(0,b"::"):
+		compressed=true
+		at=2
+	while at<s.len and groups<8:
+		if xf_exact(s: s.tail(at),w: b"0.0.0.1"):
+			groups+=2
+			return (compressed and groups<8) or (not compressed and groups==8)
+		let a=at
+		while at<s.len and s[at]!=58:
+			if s[at]!=48 and not (at==s.len-1 and s[at]==49): return false
+			at+=1
+		if at==a or at-a>4: return false
+		groups+=1
+		if at==s.len:
+			if s[at-1]!=49: return false
+			return (compressed and groups<8) or (not compressed and groups==8)
+		at+=1
+		if at<s.len and s[at]==58:
+			if compressed: return false
+			compressed=true
+			at+=1
+	return false
+
+fn xf_loopback(s: Slice[u8]) -> bool:
+	if s.len==0: return false
+	if s[0]!=91:
+		var a: u32=0
+		while a<s.len and s[a]!=58: a+=1
+		if a<s.len and not xf_unsigned(s: s.tail(a+1),limit: 65535): return false
+		return xf_ipv4(s: s.take(a))
+	var b: u32=1
+	while b<s.len and s[b]!=93: b+=1
+	if b==s.len: return false
+	if b+1<s.len:
+		if s[b+1]!=58 or not xf_unsigned(s: s.tail(b+2),limit: 65535): return false
+		var i: u32=1
+		while i<b and s[i]!=37: i+=1
+		if i<b and not xf_unsigned(s: s.tail(i+1).take(b-i-1),limit: 4294967295): return false
+		b=i
+	return xf_ipv6(s: s.tail(1).take(b-1))
+
+fn xf_control(x: u32) -> bool:
+	return x<32 or (x>=127 and x<160)
+
+@export_abi
+pub fn xcli_endpoint(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s:)!=as_u64(s.len): return 1
+	var i: u32=0
+	while i<s.len:
+		let v=base_scalar(s:,at: i)
+		let x=as_u32(v)
+		if xf_control(x:) or base_whitespace(x:) or x==63 or x==35 or x==92: return 1
+		i=as_u32(v>>32)
+	let pos=base_find(s:,needle: b"://",start: 0)
+	if pos<0: return 2
+	let scheme=s.take(as_u32(pos))
+	let a=as_u32(pos)+3
+	i=a
+	while i<s.len and s[i]!=47:
+		if s[i]==64: return 3
+		i+=1
+	if a==i: return 3
+	if xf_exact(s: scheme,w: b"https"): return 0
+	if not xf_exact(s: scheme,w: b"http"): return 5
+	if xf_loopback(s: s.tail(a).take(i-a)): return 0
+	return 4
+
+@export_abi
+pub fn xcli_collector_word(id: u32,edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	var ok=false
+	if id==0: ok=xf_put(edit d:,edit p:,s: b"https://diaries.snapback.dev")
+	if id==1: ok=xf_put(edit d:,edit p:,s: b"feedback endpoint contains invalid URL characters")
+	if id==2: ok=xf_put(edit d:,edit p:,s: b"feedback endpoint must be an https:// URL")
+	if id==3: ok=xf_put(edit d:,edit p:,s: b"feedback endpoint must have a host and no userinfo")
+	if id==4: ok=xf_put(edit d:,edit p:,s: b"feedback endpoint requires https:// (plain http:// is allowed only for literal loopback IPs)")
+	if id==5: ok=xf_put(edit d:,edit p:,s: b"feedback endpoint must use https://")
+	if id==6: ok=xf_put(edit d:,edit p:,s: b"header value contains control characters")
+	if id==7: ok=xf_put(edit d:,edit p:,s: b"Send this exact3 feedback payload to collector? [y/N] ")
+	if id==8: ok=xf_put(edit d:,edit p:,s: b"EXACT3_FEEDBACK_ENDPOINT")
+	if id==9: ok=xf_put(edit d:,edit p:,s: b"EXACT3_FEEDBACK_TOKEN")
+	if not ok: return -1
+	return as_i64(p)
+
+// 0 selects the explicit endpoint, 1 selects the environment, 2
+// selects the default. An explicitly blank endpoint shadows the env.
+@export_abi
+pub fn xcli_endpoint_source(explicit: bool,value,env: Slice[u8]) -> u32:
+	facets fuel
+	if explicit:
+		if xcli_identity_env(op: 0,s: value)==1: return 0
+	else if xcli_identity_env(op: 0,s: env)==1: return 1
+	return 2
+
+@export_abi
+pub fn xcli_confirm(s: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(s:)!=as_u64(s.len): return false
+	let span=xf_trim(s:)
+	let t=s.tail(as_u32(span)).take(as_u32(span>>32)-as_u32(span))
+	return xf_equal(s: t,w: b"y") or xf_equal(s: t,w: b"yes")
+
+@export_abi
+pub fn xcli_diary_url(endpoint,id: Slice[u8],remove: bool,edit d: Slice[u8]) -> i64:
+	var n=endpoint.len
+	while n>0 and endpoint[n-1]==47: n-=1
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: endpoint.take(n)): return -1
+	if not xf_put(edit d:,edit p:,s: b"/v2/diary"): return -1
+	if remove:
+		if not xf_put(edit d:,edit p:,s: b"/"): return -1
+		if not xf_put(edit d:,edit p:,s: id): return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_header(s: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s:)!=as_u64(s.len): return -2
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: b"\x22"): return -1
+	var i: u32=0
+	while i<s.len:
+		let t=base_scalar(s:,at: i)
+		let x=as_u32(t)
+		if xf_control(x:): return -2
+		if x==34 or x==92:
+			if not xf_put(edit d:,edit p:,s: b"\\"): return -1
+		let b=as_u32(t>>32)
+		if not xf_put(edit d:,edit p:,s: s.tail(i).take(b-i)): return -1
+		i=b
+	if not xf_put(edit d:,edit p:,s: b"\x22"): return -1
+	return as_i64(p)
+
+// Decode lossy output once. A missing final newline leaves an empty
+// body. A failed process reports trimmed stderr and no status.
+@export_abi
+pub fn xcli_http_result(ok: bool,bytes: Slice[u8],edit d: Slice[u8],edit result: Slice[u32]) -> i64:
+	facets fuel
+	if result.len<2: return -2
+	var p: u32=0
+	if not xf_git_path(s: bytes,edit text: d,edit used: p): return -1
+	let s=d.take(p)
+	if not ok:
+		let span=xf_trim(s:)
+		result[0]=as_u32(span)
+		result[1]=as_u32(span>>32)-result[0]
+		return -3
+	var at=p
+	while at>0 and s[at-1]!=10: at-=1
+	result[0]=0
+	result[1]=0
+	if at>0: result[1]=at-1
+	let code=xcli_seq(s: s.tail(at),mode: 0)
+	if code>65535: return 0
+	return as_i64(code)

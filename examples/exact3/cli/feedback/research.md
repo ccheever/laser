@@ -371,3 +371,23 @@ Median times were 3.852 µs Rust and 3.736 µs K. The paired median
 was -3.57% [-13.30%, +16.96%] and the control was +6.81%
 [-12.14%, +16.19%]. Peak bytes were 3,489,792, 3,506,176 and
 3,506,176 for Rust, K and control. This does not resolve parity.
+
+## Collector comparisons
+
+The collector harness uses no network, terminal, credentials or
+machine settings. Both implementations matched 112 recorded cases
+plus 20,000 generated endpoints. Python splitlines incorrectly
+counted a U+0085 in the data as a record separator. Splitting only
+on LF restored the input and corrected the count from 115.
+All 1,066 cases per backend and 5,018 Wasm calls passed. Thirteen
+directed changes failed. One automatic change to the local action
+reader survived until the last receipt field was empty. The new
+Wasm boundary tests refused it.
+
+[Measurements](oracle/collector-cost.json) repeat validation,
+header quoting and output decoding 50,000 times per process. The
+15 triples gave medians of 310 ns Rust and 772 ns K with a paired
+change of +83.1% [+60.2%, +313.0%]. Control drift was +4.9%
+[-44.2%, +83.7%]. Peak RSS was 2,949,120, 2,965,504 and 2,965,504
+bytes for Rust, K and control. The isolated path regressed. These
+costs include the Rust allocations at the ABI and exclude processes.

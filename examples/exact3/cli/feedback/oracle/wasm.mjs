@@ -496,4 +496,13 @@ for(const [s,tmp,tape,dst,expected] of [['abc',64,64,192,-2],['[]',1,64,192,-1],
     assert.equal(n>0?1:n,expected)
     calls++
 }
+for(const [n,want] of [[0,1],[1,-1],[4,-1],[5,-1],[8,-1],[9,1]]){
+    m.fill(0,start(3),start(3)+48)
+    const g=Buffer.alloc(n,0)
+    assert.equal(k.laser_xcli_audit_display(put(0,'s'),put(1,'v'),put(2,g),view(3,6),view(4,512),view(5,160),view(6,2),base),0)
+    const length=Number(m.readBigInt64LE(base))
+    assert.equal(length>0?1:length,want)
+    if(n===9)assert.match(m.subarray(start(4),start(4)+length).toString(),/1\. \[\] \nNotes/)
+    calls++
+}
 console.log(calls)
