@@ -15,3 +15,14 @@ pub fn cp_session_run_reply(call: u64, request, reply: u32) -> u64:
 	var c=CpRunCall(provider: as_u32(call>>32), request: as_u32(call))
 	if not cp_run_answer(edit call: c, request:, reply:): return 0
 	return (as_u64(c.provider)<<32)|as_u64(c.request)
+
+// A linked lowerer can replace any step, even a scalar store. A
+// linked evaluator can override all steps. Interpret the wire only
+// when both providers use the standard instruction semantics.
+pub fn cp_session_action_mode(mode, custom: u32) -> u32:
+	facets no_gc
+	if custom>3: return 0
+	if mode==7: return 7
+	if mode!=6: return 0
+	if custom!=0: return 5
+	return 6

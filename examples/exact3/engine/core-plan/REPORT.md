@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,551 production K lines. The index handoff preserves 1,770
+with 4,562 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2021,3 +2021,15 @@ The combined run over the frozen twenty groups passed 126/126
 commands including 86 shared tests and a whole-archive link of
 all eight owners. LEAN certified 11,109 of 19,151 sites. The
 joined-evidence.json snapshot predates the new step tables.
+
+## Custom action providers
+
+Four stock products exercise all combinations of standard and
+custom lowering and evaluation. Both replacement providers can
+refuse what the bounded evaluator would accept. K now selects the
+linked evaluator for either override and retains marker priority.
+Stock yielded 28,089 default and 90 AppKit observations. The owner
+and metadata build passed with 15 warnings. Two focused tests
+caught six seeded changes. Three-arm and wasm32 passed 615/615.
+LEAN certified 9,093/12,595 sites. No rung change. The 04:12 UTC
+fetch found the local integration branch and compiler notes unchanged.

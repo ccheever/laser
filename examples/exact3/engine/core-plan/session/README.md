@@ -1332,3 +1332,13 @@ typed function pointers. The evaluator borrows a reconstruction
 of the selected action. The scope returns its own reference-counted
 projection of an unsettled body so a nested call can outlive
 another lookup. Dropping the owner releases the tables.
+
+## Custom evaluator dispatch
+
+`cp_session_action_mode` consumes the decision from the marker
+lookup. Mode 7 stays marked. With no markers, bit zero reports
+a custom lowerer and bit one a custom evaluator. Either bit
+requests mode 5, which lends the installed body to the evaluator.
+With neither bit set, mode 6 can try the bounded interpreters.
+The adapter identifies the two standard function addresses.
+Trace 181 covers all four products with a real scalar action.

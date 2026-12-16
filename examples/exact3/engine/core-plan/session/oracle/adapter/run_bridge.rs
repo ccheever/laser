@@ -3,11 +3,14 @@
 #[derive(Clone, Copy, Default)]
 pub(super) struct RunProvider {
     callback: Option<crate::RunLink>,
+    custom: u32,
 }
 
 impl RunProvider {
-    pub(super) fn new(callback: Option<crate::RunLink>) -> Self {
-        Self { callback }
+    pub(super) fn new(callback: Option<crate::RunLink>, body: crate::BodyLink) -> Self {
+        let lower = !core::ptr::fn_addr_eq(body, exact_core_eval::lower as crate::BodyLink);
+        let run = callback.is_some_and(|f| !core::ptr::fn_addr_eq(f, exact_core_eval::run as crate::RunLink));
+        Self { callback, custom: u32::from(lower) | (u32::from(run) << 1) }
     }
 
     fn issue(self, mode: u32) -> u64 {
@@ -91,7 +94,11 @@ pub(super) fn dispatch_action<const DATA: bool>(
         branch = mode(1 + u32::from(present));
     }
     assert!(matches!(branch as u32, 6 | 7));
-    let mut call = state.run.issue(branch as u32);
+    let selected = native::ffi::cp_session_action_mode(branch as u32, state.run.custom).unwrap();
+    if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
+        std::eprintln!("K provider {} {} {selected}", branch as u32, state.run.custom);
+    }
+    let mut call = state.run.issue(selected);
     let mut extra_writes = Vec::new();
     let mut extra_journal = Vec::new();
     let mut trap = None;

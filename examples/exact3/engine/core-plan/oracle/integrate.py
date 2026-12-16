@@ -107,6 +107,12 @@ def adapted_session(work, dest, env, records):
     from faults import check_boot, check_runs, check_style_calls, check_write_calls
     check_style_calls((work / "adapted-styles.log").read_text(), item)
     check_runs((work / "adapted-session.log").read_text(), item)
+    providers = re.findall(r"^K provider (\d+) (\d+) (\d+)$",
+                           (work / "adapted-session.log").read_text(), re.M)
+    custom = [(branch, flags, selected) for branch, flags, selected in providers if flags != "0"]
+    if custom != [("6", str(flag), "5") for flag in (1, 2, 3)]:
+        raise RuntimeError(f"lost a linked action provider {custom}")
+    item["custom_evaluators"] = custom
     from faults import check_mixed
     check_mixed((work / "adapted-mixed.log").read_text(), expected, item)
     from faults import check_scope

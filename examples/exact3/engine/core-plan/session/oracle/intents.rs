@@ -62,6 +62,7 @@ fn scalar_intents() {
     let p = contract::compile(source).unwrap();
     declaration_cases(&p);
     body_cases(&p);
+    run_reference::linked_actions(&p);
     let trace = "scalar_intents";
     let mut s = launch(trace, &p, 0., true).unwrap();
     let project = |v:&Value| match v {

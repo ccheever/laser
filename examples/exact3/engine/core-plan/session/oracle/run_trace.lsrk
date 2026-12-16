@@ -353,3 +353,22 @@ pub fn test_cp_curry_limits() -> bool:
 	for i in 0..<16:
 		if cp_session_curry_loan(index: as_u64(i), payload: 1, seq: seq.as_slice())!=as_u64(16-i): return false
 	return cp_session_curry_loan(index: 17, payload: 1, seq: seq.as_slice())==0
+
+pub fn test_cp_action_mode() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		if cp_session_action_mode(mode: 7, custom: i)!=7: return false
+		if cp_session_action_mode(mode: 5, custom: i)!=0: return false
+		if cp_session_action_mode(mode: 8, custom: i)!=0: return false
+	return cp_session_action_mode(mode: 6, custom: 4)==0 and cp_session_action_mode(mode: 7, custom: 4)==0
+
+fn cp_custom_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let mode=cp_session_action_mode(mode: as_u32(msg[1]), custom: as_u32(msg[0]))
+	let call=cp_session_run(provider: 1, mode:)
+	let request=as_u32(call)
+	if request!=1 and request!=3: return 8
+	msg[0]=0
+	if request==3: msg[0]=1
+	msg[1]=as_u64(as_u32(cp_session_run_reply(call:, request:, reply: as_u32(msg[2]))))
+	return 0

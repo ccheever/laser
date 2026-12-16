@@ -2171,3 +2171,15 @@ The typed projection allocates on lookup. Repeated Rust Rc lookups
 can no longer rely on pointer identity. None of the pinned evaluator
 callers compares those allocation addresses. The marked callback
 checks the step function addresses as well as pc and operand pairs.
+
+## Product-defined action semantics
+
+Interpreting the original wire is valid only when both the lowerer
+and evaluator use the standard semantics. A product can replace a
+store handler or the result of the evaluator. The reference uses
+a different full-width pc for each refusal and checks that no slot
+changes. A marked hook still takes priority. The adapter compares
+typed function addresses to the standard providers. A duplicated
+function with a distinct address can conservatively select the
+linked evaluator. The test also checks the standard product still
+uses K on the pinned build.

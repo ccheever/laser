@@ -1040,3 +1040,12 @@ EDITS.update({
     "body_order": ("args.len%2!=0 or msg[1]!=received", "args.len%2!=0 or msg[1]==received"),
     "body_publish": ("op!=180 or not cp_body_complete", "op!=180 and not cp_body_complete"),
 })
+
+EDITS.update({
+    "provider_marked": ("if mode==7: return 7", "if mode==7: return 5"),
+    "provider_wire": ("if custom!=0: return 5", "if custom==0: return 5"),
+    "provider_run": ("if custom!=0: return 5", "if (custom&1)!=0: return 5"),
+    "provider_lower": ("if custom!=0: return 5", "if (custom&2)!=0: return 5"),
+    "provider_mask": ("if custom>3: return 0", "if custom>4: return 0"),
+    "provider_mode": ("if mode!=6: return 0", "if mode==6: return 0"),
+})
