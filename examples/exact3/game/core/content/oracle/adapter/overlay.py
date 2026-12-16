@@ -23,6 +23,8 @@ mod content_k {
     extern "C" {}
     include!(env!("CONTENT_ABI"));
 }
+#[doc(hidden)]
+pub use content_k::gc_content_ordinary;
 """)
 def replace(file,start,end,body):
     p=src/file
@@ -75,6 +77,16 @@ sub('look_rows.rs','let id = fnv1a(T::NAME.as_bytes());','let id = k::gd_fnv1a(T
 replace('content.rs','macro_rules! refusals {','pub(crate) fn raise(',(here/'refusals.rs').read_text())
 replace('content.rs','refusals! {\n    insertion(resource: &\'static str) = "E0498":','pub(crate) fn display(', '')
 sub('content.rs','format!("offset 0 does not hold {what}")','refusal_text(121,"",0,0)')
+# Hand the sealed four-byte field to the game decoder before the
+# registered maker can observe it. Other layouts keep their own codec.
+sub('sim.rs','let args = data::decode::<G::Args>(&data::encode(&args)).map_err(|_| SimError::Shape {',"""
+        let encoded=data::encode(&args);
+        let mut sealed=[0u8;4];
+        let wire=if schema.registration.content_ops.is_some() && encoded.len()==4 {
+            assert!(crate::content_k::gc_content_setup_word(&encoded,&mut sealed).unwrap());
+            sealed.as_slice()
+        } else { encoded.as_slice() };
+        let args = data::decode::<G::Args>(wire).map_err(|_| SimError::Shape {""")
 # The load bridge lends the two canonical words before the stock game
 # decoders run. Keep both game callbacks, their order and the seeded fault.
 replace('save.rs','        let args = (calls.args)(p.args, &wire)?;', '        #[cfg(debug_assertions)]\n        let content_args =',"""

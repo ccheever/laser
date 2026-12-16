@@ -244,7 +244,7 @@ faults.append((['gc_content_digest_text'],'dst.len-pos<18','dst.len-pos<=18',482
 faults.extend([
     (['gc_content_argument_words'],'state.setup.value','state.current.value',483),
     (['gc_content_argument_words'],'state.current.value','state.setup.value',483),
-    (['gc_content_argument_words'],'setup.len!=4 or current.len!=4','setup.len!=4 and current.len!=4',483),
+    (['gc_content_argument_words'],'first.code!=0 or next.code!=0','first.code!=0 and next.code!=0',483),
     (['gc_content_hold_blob'],'claims!=4','claims!=3',484),
     (['gc_content_seal_blob','gc_content_blob_history'],'origin.setup.value','origin.current.value',485),
     (['gc_content_blob_history'],'setup:, current:)', 'setup: current, current:)',485),
@@ -259,4 +259,18 @@ faults.extend([
      'not gc_payload_share(edit cells:, source: capture, edit dst: opened)','false',484),
     (['gc_content_hold_blob'],
      'not gc_payload_read(edit cells:, edit bytes:, root: fork, edit dst: data)','false',484),
+])
+ordinary='gc_content_ordinary'
+faults.extend([
+    ([ordinary],'game: GC_CONTENT_ORDINARY','game: 1',505),
+    ([ordinary],'args: args.setup','args: GcQueuedArgs(tick: 0, value: next.ty, paused: false)',505),
+    ([ordinary],'value: next.ty','value: first.ty',505),
+    ([ordinary],'due: plan.due','due: 0',505),
+    ([ordinary],'gc_calls_tick(edit state: calls, edit rows:, args: args.current)','1',505),
+    ([ordinary],'blob[j]=as_u8(value)','blob[j]=0',505),
+    ([ordinary],'if first.code!=0: return 3','if false: return 3',507),
+    ([ordinary],'if next.code!=0: return 3','if false: return 3',507),
+    ([ordinary],'if result!=1: return result','if result!=1: return 3',507),
+    (['gc_content_setup_word'],'bits: origin.setup.value','bits: 0',508),
+    (['gc_content_setup_word'],'if value.code!=0: return false','if false: return false',508),
 ])

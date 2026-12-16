@@ -814,3 +814,31 @@ the same evidence.json byte for byte as the first extended run. The
 ledger also matched. The independent build without RUST_TREE matched
 the production source and content.wasm. The two clean source archives
 each had identical hashes before and after the checks.
+
+## Game calls and argument codecs at 03cc742837
+
+[Observed] The shared argument wire classifies a scalar by registration.
+The Ordinary game has one u32 field. I used codec tag 2 on that exact
+field and game tag 2 for its setup and tick. These tags belong to
+separate interfaces. In the typed adapter a four-byte span may also
+come from a different layout. It round trips through the lossless
+u32 codec before the original decoder checks its own type. Other sizes
+bypass this specialization. K does not infer a game's identity from
+that length. The setup bridge feeds the decoded argument to the maker.
+The later load uses the sealed and current words separately.
+
+[Observed] The first sibling check failed with LSR0203 for a missing
+GDReader in the argwire return type. Importing it directly from the
+lead's generated data_codec module resolved the layout. Four direct
+tests and all three checkpoint replays passed. The history build now
+asks the History projection for the transitive sources it needs.
+It no longer appends shared definitions already present in History.
+
+[Observed] The stock Ordinary game ran setup for 0, 1, 7 and 64 bytes.
+It then admitted a changed argument and advanced eleven ticks. The
+closed K game matched all 48 tick, byte count, byte sum and current
+argument observations, as well as each final Blob. It reads only
+the live prefix of the shared row arena. The focused Cargo target
+passed all 21 cases. The new setup bypass failed the original
+sealed-argument test. The additional harness exercises the closed
+game explicitly. The open game's erased setup pointer remains Rust.

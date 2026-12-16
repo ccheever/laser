@@ -16,7 +16,10 @@ delivery=int(subprocess.check_output(['node',group/'oracle/delivery.mjs'],text=T
 receipt['rung2']['delivery_wasm_calls']=delivery
 print("Wasm delivery calls",delivery)
 roots=int(subprocess.check_output(['node',group/'oracle/roots.mjs'],text=True))
+assert roots==39
 receipt['rung2']['root_wasm_calls']=roots
+receipt['rung2']['ordinary_observations']=sum(12 for row in Path('vectors').read_text().splitlines() if row.startswith('ordinary '))
+assert receipt['rung2']['ordinary_observations']==48
 print("Wasm argument and payload calls",roots)
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
@@ -56,12 +59,12 @@ skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
-root_entries=["gc_content_owned_digest","gc_content_argument_words"]
+root_entries=["gc_content_setup_word","gc_content_owned_digest","gc_content_argument_words"]
 scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
-assert {"*",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=26
-assert "2/2 passed" in Path("roots.log").read_text()
+assert {"*","gc_content_ordinary",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=28
+assert "4/4 passed" in Path("roots.log").read_text()
 receipt['rung2']['import_checks']=int(re.search(r'(\d+)/\d+ passed',Path("roots.log").read_text())[1])
-receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments and shared/payload")
+receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments, payload, calls and argwire")
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
 receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')

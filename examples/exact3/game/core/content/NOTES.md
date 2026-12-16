@@ -4,7 +4,7 @@ Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
 inodes and imports each public type and operation from its owner.
 The aggregate uses the same bodies through oracle/shared.py. Include
-the nine local production files in join order. History supplies the
+the local production files in join order. History supplies the
 apply and restore-input declarations in the standalone adapter check.
 
 The closed Blob is a plain sequence of bytes. GcLiveSeal now retains
@@ -19,12 +19,17 @@ also need a registered type's Clone, drop, codec and maker operations
 with the resource ID and schema lifetime. A packed root token on its
 own does not expose a borrowed Rust value.
 
-The one-word setup and current projection now covers Args.bytes.
-For an open registration, please expose the decoded argument root
-and its schema's DecodeArgs and EncodeArgs dispatch, including typed
-makers and captured setup callbacks. Keep the pending input count
-paired with the argument queue in History. The published headers
-suffice for the closed value, with no change to frozen declarations.
+The closed Ordinary game uses tag 2, the shared setup and tick bodies
+and the u32 wire codec for Args.bytes. The live adapter passes the
+four-byte argument through K before invoking the typed maker and
+again on load. The registered game decoder still converts to its
+concrete type. NoContentSetup and the computed games have different
+setup and tick bodies. The supplied calls provider cannot dispatch
+them. Please expose a stable registration binding to each concrete
+body and to its argument codec, including non-scalar shapes, Wire
+evolution and captured setup state. A list ID cannot distinguish
+Ordinary from a computed game that uses the same Blob declaration.
+Keep pending input and argument ranks paired in History.
 
 ## Lending the stores
 

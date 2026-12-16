@@ -84,6 +84,9 @@ for line in vectors.splitlines():
 	if data.as_slice().read_u32_le(0)!={n} or data[4]!={first} or data[{int(n)+3}]!={last}: return false
 	return gc_content_hash(data.as_slice())==r.digest
 ''')
+import closed
+tests+=closed.ordinary(vectors.splitlines(),literal)
+tests.extend('pub fn test_gc_content_'+s for s in (group/"oracle/ordinary_test.lsrk").read_text().split('pub fn test_gc_content_')[1:])
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
