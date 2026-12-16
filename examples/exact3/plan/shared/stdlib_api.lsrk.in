@@ -34,16 +34,11 @@ pub fn plan_stdlib_count() -> u32:
 	return PLAN_STDLIB_COUNT
 
 // Appends the text every span indexes to dst; false (dst as it was)
-// when dst cannot grow.
+// when dst cannot grow. Writer::bytes (writer.lsrk) does the copy and
+// its rollback.
 pub fn plan_stdlib_text(edit dst: Arena[u8]) -> bool:
 	facets no_gc, fuel
-	let mark=dst.len
-	for i in 0..<PLAN_STDLIB_TEXT.len:
-		if not dst.push(PLAN_STDLIB_TEXT[i]):
-			while dst.len>mark:
-				dst.pop()
-			return false
-	return true
+	return plan_writer_bytes(edit dst:, b: PLAN_STDLIB_TEXT)
 
 fn plan_stdlib_is(span: PlanBytes, name: Slice[u8]) -> bool:
 	facets no_gc, fuel
