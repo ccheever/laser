@@ -718,6 +718,9 @@
       "wasm32": 538,
       "mutations_refused": 32,
       "mutations_sha256": "67cfc0615f4f9acab9bb6be9749b32a1a067a899d4b85d7acd88c8caac0e6cb1",
+      "mutation_inputs_sha256": "edd14b5dc6d6112051f5885cf18b7101f1e14c3403dbd62537057fbe6aef51c6",
+      "mutation_commands_sha256": "64a9fa43be10249fd7517a5ee8daad1cecdd8a8b879684008ca53e6451d5bdc6",
+      "cached_mutations": 32,
       "passed": true
     },
     "3": {
@@ -781,7 +784,7 @@
             "xtc_backup_receipt": 1,
             "xtc_bootstrap": 22,
             "xtc_bundle_reason": 1,
-            "xtc_bundle_step": 88,
+            "xtc_bundle_step": 46,
             "xtc_cache_difference": 5,
             "xtc_cache_digest": 26,
             "xtc_cache_fast": 23,
@@ -882,9 +885,9 @@
             "xtc_transport_ca": 176,
             "xtc_transport_name": 193,
             "xtc_transport_policy": 131,
-            "xtc_transport_remaining": 502,
+            "xtc_transport_remaining": 488,
             "xtc_transport_route": 234,
-            "xtc_transport_step": 1066,
+            "xtc_transport_step": 1038,
             "xtc_transport_timeout": 80,
             "xtc_transport_url": 62,
             "xtc_trust_bridge_decode": 16,
@@ -3003,12 +3006,12 @@
               "calls": {
                 "http::tests::ca_bundle_fifo_reader_returns_by_its_deadline": {
                   "xtc_bundle_reason": 1,
-                  "xtc_bundle_step": 88,
+                  "xtc_bundle_step": 85,
                   "xtc_http_reason": 1,
                   "xtc_pem_certificates": 1,
                   "xtc_pem_error": 1,
-                  "xtc_transport_remaining": 27,
-                  "xtc_transport_step": 54
+                  "xtc_transport_remaining": 26,
+                  "xtc_transport_step": 52
                 },
                 "http::tests::timeout_overflow_refuses_without_panicking": {
                   "xtc_http_attempt": 3,
@@ -3473,7 +3476,7 @@
           "controls": 163,
           "output": "/k-port/lanes/toolchain-lead/scratch/target/debug/build/exact-cli/96863fe0daac400f/out/output-96863fe0daac400f)\n     Running tests/panic.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/1870f9067975e627/out/panic-1870f9067975e627)\n     Running tests/process.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cf261540923b7980/out/process-cf261540923b7980)\n     Running tests/render.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cdb242f3f7e12519/out/render-cdb242f3f7e12519)\n     Running tests/static_web.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/d62285c55ce025c1/out/static_web-d62285c55ce025c1)\n     Running tests/studio.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/05e062d6869d1738/out/studio-05e062d6869d1738)\n     Running tests/table.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/0998d257e55a73a8/out/table-0998d257e55a73a8)\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n   Doc-tests exact_cli\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (37176200) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (39634393) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -3574,61 +3577,61 @@
   },
   "payload": {
     "file": "payload/evidence.json",
-    "sha256": "8579b80691702dff498a844ca44033da8096802c907c3a262a67c6ea399cfe98",
+    "sha256": "f38fdbe89cc6dc9d9db72a8a317fd05472fea7d42ec2260849b2b3a2963816db",
     "passed": true,
     "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
   },
   "storage": {
     "file": "oracle/rechecks/storage/evidence.json",
-    "sha256": "7db855b729ef1c599db690c774725d0ef13f318832e5a85a64ebeb586f398248",
+    "sha256": "221c32ac69305ef7e798e5c4e41a9bac2a462d1488cfda97fb33de3180f8ab06",
     "passed": true,
     "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
   },
   "transport": {
     "file": "oracle/rechecks/transport/evidence.json",
-    "sha256": "f776eb52ab673daf28c6df343619a81b06d4dcd8077a08f597d43e0e38a58076",
+    "sha256": "d429d8f1cc5b3ceda212039c899737447d0b2e9809c573c2076353fa5c81adf7",
     "passed": true,
     "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
   },
   "signing": {
-    "file": "signing/evidence.json",
-    "sha256": "36816a87c262b57dd6b111f0a3118df5cc9f1e89a0c7aa5e3147941850830a78",
+    "file": "oracle/rechecks/signing/evidence.json",
+    "sha256": "d3992729ec1005ea77736f69b8654fdecdfc95cfe816a85a6265dc151a242cb8",
     "passed": true,
     "coverage_sha256": "c6195ca318722385a47580d2c8317c073834122b259bd88626cf82364effed7a"
   },
   "archive": {
     "file": "oracle/rechecks/archive/evidence.json",
-    "sha256": "4a42fab9df2c57f8c5cd98a3a7fa12143da74f93cbb61f35e1fee3e7c3421a5f",
+    "sha256": "f9deebd9a9b4fa70df35a528a02328ab585ccebe140128c6a4a9df49bc94b02a",
     "passed": true,
     "coverage_sha256": "45bc1ceec9cdf783e24e9ec2c6e5eb830c7edc64153028c025a44aedd276e9d2"
   },
   "client": {
     "file": "oracle/rechecks/client/evidence.json",
-    "sha256": "a1b9090f617ce54336accb857b849bc67107323f6aa842aee2a466952f6128df",
+    "sha256": "bda3c6d8abd746c0d3787f84f54592c8e5832f1ee4abb4b4d9c40219e3f0bbed",
     "passed": true,
     "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
   },
   "catalog": {
     "file": "oracle/rechecks/catalog/evidence.json",
-    "sha256": "b57e5eec7cb69929749e7da322475c1faddf7c484081c49c98a8c5934e99938b",
+    "sha256": "c769729140249d8634617c0945c58cdc11b9fdd6825fc9e7bf0f883d140130df",
     "passed": true,
     "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
   },
   "origin": {
     "file": "oracle/rechecks/origin/evidence.json",
-    "sha256": "3c824916be8087a2fb135cc773dcaea43dbbdfa324b68dff73f9e07d31e91d1d",
+    "sha256": "16b63cfbfe2ce19fd4bcd1dcda25b06a22795080af1b48de65aceea209cd8382",
     "passed": true,
     "coverage_sha256": "97e7cc4cd342291c5df5474f25a73c1d5fb12972a6436ee3e5bdb71905d147b9"
   },
   "rotation": {
     "file": "rotation/evidence.json",
-    "sha256": "f8274695dbf5e99e686e128195271ce8210a9444c54900f281ad160d510754a3",
+    "sha256": "630277e946dd48948597c2176aee907398e9d78690d206f7c7a4169120995fe1",
     "passed": true,
     "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
   },
   "publish": {
     "file": "oracle/rechecks/publish/evidence.json",
-    "sha256": "75275e4432760342d1e70831a50e5e4eb42b33fbc1d1d0c4ff21db20c3fe6f9d",
+    "sha256": "28909f34d7bcfb065ea08324403e94682bd86a545801b6cfa975926336f89937",
     "passed": true,
     "coverage_sha256": "ca22c1eee338a4f2737ab9163cd5a70ce856b8ba4927d0b5c489212e862154a7"
   },

@@ -137,7 +137,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "8579b80691702dff498a844ca44033da8096802c907c3a262a67c6ea399cfe98",
+      "evidence_sha256": "f38fdbe89cc6dc9d9db72a8a317fd05472fea7d42ec2260849b2b3a2963816db",
       "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
     },
     "storage": {
@@ -164,7 +164,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "7db855b729ef1c599db690c774725d0ef13f318832e5a85a64ebeb586f398248",
+      "evidence_sha256": "221c32ac69305ef7e798e5c4e41a9bac2a462d1488cfda97fb33de3180f8ab06",
       "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
     },
     "transport": {
@@ -189,7 +189,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "f776eb52ab673daf28c6df343619a81b06d4dcd8077a08f597d43e0e38a58076",
+      "evidence_sha256": "d429d8f1cc5b3ceda212039c899737447d0b2e9809c573c2076353fa5c81adf7",
       "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
     },
     "signing": {
@@ -202,7 +202,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "36816a87c262b57dd6b111f0a3118df5cc9f1e89a0c7aa5e3147941850830a78",
+      "evidence_sha256": "d3992729ec1005ea77736f69b8654fdecdfc95cfe816a85a6265dc151a242cb8",
       "coverage_sha256": "c6195ca318722385a47580d2c8317c073834122b259bd88626cf82364effed7a"
     },
     "archive": {
@@ -226,7 +226,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "4a42fab9df2c57f8c5cd98a3a7fa12143da74f93cbb61f35e1fee3e7c3421a5f",
+      "evidence_sha256": "f9deebd9a9b4fa70df35a528a02328ab585ccebe140128c6a4a9df49bc94b02a",
       "coverage_sha256": "45bc1ceec9cdf783e24e9ec2c6e5eb830c7edc64153028c025a44aedd276e9d2"
     },
     "client": {
@@ -244,7 +244,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "a1b9090f617ce54336accb857b849bc67107323f6aa842aee2a466952f6128df",
+      "evidence_sha256": "bda3c6d8abd746c0d3787f84f54592c8e5832f1ee4abb4b4d9c40219e3f0bbed",
       "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
     },
     "catalog": {
@@ -261,7 +261,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "b57e5eec7cb69929749e7da322475c1faddf7c484081c49c98a8c5934e99938b",
+      "evidence_sha256": "c769729140249d8634617c0945c58cdc11b9fdd6825fc9e7bf0f883d140130df",
       "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
     },
     "origin": {
@@ -278,7 +278,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "3c824916be8087a2fb135cc773dcaea43dbbdfa324b68dff73f9e07d31e91d1d",
+      "evidence_sha256": "16b63cfbfe2ce19fd4bcd1dcda25b06a22795080af1b48de65aceea209cd8382",
       "coverage_sha256": "97e7cc4cd342291c5df5474f25a73c1d5fb12972a6436ee3e5bdb71905d147b9"
     },
     "rotation": {
@@ -287,7 +287,7 @@
       "sources": {},
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "f8274695dbf5e99e686e128195271ce8210a9444c54900f281ad160d510754a3",
+      "evidence_sha256": "630277e946dd48948597c2176aee907398e9d78690d206f7c7a4169120995fe1",
       "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
     },
     "publish": {
@@ -315,7 +315,7 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "75275e4432760342d1e70831a50e5e4eb42b33fbc1d1d0c4ff21db20c3fe6f9d",
+      "evidence_sha256": "28909f34d7bcfb065ea08324403e94682bd86a545801b6cfa975926336f89937",
       "coverage_sha256": "ca22c1eee338a4f2737ab9163cd5a70ce856b8ba4927d0b5c489212e862154a7"
     }
   },
@@ -365,6 +365,10 @@
         "exit": 0
       },
       {
+        "command": "$LASER test arrays.lsrk",
+        "exit": 0
+      },
+      {
         "command": "$LASER check tables.lsrk",
         "exit": 0
       },
@@ -391,14 +395,24 @@
       {
         "command": "node records.js",
         "exit": 0
+      },
+      {
+        "command": "$LASER build arrays.lsrk --release --lean --target=wasm32 -o arrays.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node arrays.js",
+        "exit": 0
       }
     ],
     "three_arm": true,
     "edited": 26,
+    "local_row_copies": 26,
     "row_signatures_checked": 26,
     "native_row_copies": 26,
     "empty_row_refusals": 52,
-    "wasm32": true
+    "wasm32": true,
+    "wasm_local_row_copies": 26
   },
   "shared": {
     "command": "./shared/check.sh",
@@ -408,9 +422,9 @@
   "joint": {
     "command": "python3 -B oracle/check.py full",
     "exit": 1,
-    "tail": "rget refusals matched\n11000000 generated payload comparisons\n538 three-arm comparisons\nseed 0 refused\nseed 1 refused\nseed 2 refused\nseed 3 refused\nseed 4 refused\nseed 5 refused\nseed 6 refused\nseed 7 refused\nseed 8 refused\nseed 9 refused\nseed 10 refused\nseed 11 refused\nseed 12 refused\nseed 13 refused\nseed 14 refused\nseed 15 refused\nseed 16 refused\nseed 17 refused\nseed 18 refused\nseed 19 refused\nseed 20 refused\nseed 21 refused\nseed 22 refused\nseed 23 refused\nseed 24 refused\nseed 25 refused\nseed 26 refused\nseed 27 refused\nseed 28 refused\nseed 29 refused\nseed 30 refused\nseed 31 refused\n32 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 274, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 271, in check\n    integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 141, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
+    "tail": "Lean 6510 3120 residual\n1048576 ordered entries and 256 link refusals\n5 payload stock-return controls refused\n538 native adapter comparisons and 6 live host pairs\n1112064 Unicode target refusals matched\n11000000 generated payload comparisons\n538 three-arm comparisons\njoined 32 saved Wasm refusals verified\n32 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3792 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 280, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 277, in check\n    integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 147, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
     "source_sha256": "9c79c3def01eb1991036f3b98341bd28a1a0c5d42de55d9a008f17f3b70cb456",
-    "evidence_sha256": "0ed99a9f85c86ff9cc84ee8d1715608a68fdd1f54edb53b84197be2238f74c74"
+    "evidence_sha256": "c43029698e67e74343092bfc1c6cbab2416ba248dea34a42a39b44fbff0b3cef"
   },
   "passed": false
 }
