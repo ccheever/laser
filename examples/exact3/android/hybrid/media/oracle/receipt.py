@@ -24,17 +24,42 @@ def digest(paths):
     return h.hexdigest()
 
 
-def lock(evidence):
-    paths = [ROOT / s for s in evidence["inputs"]]
-    paths.extend(ROOT / s for s in ("types.lsrk", "shared/nodes.lsrk", "oracle/check.py",
-                 "oracle/combined.py", "oracle/group.js", "oracle/group.lsrk"))
-    paths.extend(MEDIA / s for s in ("check.sh", "join.txt", "oracle/mutant.py",
-                 "oracle/replay.lsrk", "oracle/setup.py", "oracle/vectors.txt"))
-    tables = [ORACLE / (p.stem + ".tsv") for p in MEDIA.glob("*.lsrk")]
-    tables.append(MEDIA / "mutation-survivors.tsv")
-    return dict(compiler=evidence["compiler"], exact3=evidence["exact3"],
-                inputs_sha256=digest(paths), results_sha256=digest(tables),
-                results=evidence["mechanical"]["results"])
+def core_hashes(inputs):
+    # The window is an independent consumer. It changes no legacy
+    # implementation, test or provider. The focused sweep uses only
+    # setup.focus, never the Rust adapter installer in setup.py.
+    names = [name for name in inputs if name != "media/window.lsrk"]
+    shared = [ROOT / s for s in ("types.lsrk", "shared/nodes.lsrk", "oracle/check.py",
+              "oracle/combined.py", "oracle/group.js", "oracle/group.lsrk", "oracle/review.py",
+              "media/oracle/mutant.py", "media/oracle/replay.lsrk", "media/oracle/vectors.txt",
+              "media/check.sh")]
+    shared += [ROOT / s for s in names]
+    shared += list((MEDIA / "vendor").rglob("*.lsrk"))
+    focus = (ORACLE/"setup.py").read_text().split("def focus(",1)[1].split("def observe_href(",1)[0]
+    return dict(graph=digest(shared), order=names, focus=hashlib.sha256(focus.encode()).hexdigest())
+
+
+def verify_sweeps(inputs, config, mechanical):
+    import window_check
+    record = json.loads((ORACLE/"mutations.json").read_text())
+    assert record["exact3"] == os.environ["EXACT3_PIN"]
+    assert record["compiler"] == os.environ["K_PIN"], "compiler changed, retain provenance separately"
+    assert record["core"] == core_hashes(inputs), "media release or tests changed"
+    assert record["faults"] == [list(pair) for pair in config["CHANGES"]]
+    results = mechanical["results"].copy()
+    win = results.pop("media/window.lsrk")
+    assert results == record["results"]
+    assert win == record["window"]["results"]
+    assert digest([ROOT / p for p in window_check.FILES]) == record["window"]["inputs"]
+    for entry, row in record["files"].items():
+        path = ROOT / entry
+        assert row["source"] == digest([path])
+        assert row["table"] == digest([ORACLE/(path.stem+".tsv")])
+    assert digest([MEDIA/"mutation-survivors.tsv"]) == record["reasons"]
+    assert set(record["files"]) == set(mechanical["results"])
+    return record["faults"], dict(receipt_sha256=digest([ORACLE/"mutations.json"]),
+               compiler=record["compiler"], directed="retained from baseline",
+               command=record["directed_command"], window=record["window"])
 
 
 def coverage(paired, contracts):
@@ -68,13 +93,11 @@ def coverage(paired, contracts):
 
 if __name__ == "__main__":
     path = MEDIA / "evidence.json"
-    evidence = json.loads(path.read_text())
-    receipt = lock(evidence)
-    record = ORACLE / "mutations.json"
-    if evidence["mechanical"]["fresh"]:
-        record.write_text(json.dumps(receipt, indent=2) + "\n")
-    assert receipt == json.loads(record.read_text()), "repeat the mutation sweep with ./check.sh audit"
-    evidence["mechanical"].update({k: v for k,v in receipt.items() if k.endswith("sha256")})
+    evidence = json.loads((WORK/"media.json").read_text())
+    influence = json.loads((WORK/"influence/result.json").read_text())
+    assert set(influence["refused"]) == set(evidence["adapter"]["bypass_refused"])
+    evidence["influence"] = influence
+    evidence["windows"] = json.loads((WORK/"window-check/result.json").read_text())
     paired = json.loads((WORK / "paired/paired.json").read_text())
     contracts = json.loads((WORK / "contracts/result.json").read_text())
     assigned = coverage(paired, contracts)

@@ -17,26 +17,54 @@ session supplies storage, provider effects and typed rows. The
 [public map](README.md) lists the boundaries. Original Rust stays in
 place. The source rows account for 769 lines and the tests for 1,785.
 
+## Follow-up
+
+The pre-edit ledger had no partial, adapter or untouched rows. No
+row was promoted. The pre-edit check passed on compiler 3214567e49a7
+with 1,465 of 2,296 sites approved per release target and 397 vectors.
+The new shared [reader](window.lsrk) moves wide input progress,
+row assembly, UTF-8 boundaries and inline icon field selection into
+K. Rust lends bounded chunks and materializes successful results.
+The session still supplies the engine effects named in coverage.csv.
+The existing shared declarations suffice.
+
 ## Verification
 
 The [receipt](evidence.json) records the compiler and Exact3 pins,
 toolchain, commands, results, flags and per-case calls.
 
-* Both release targets approve 1,465 Lean sites with 831 residual
-  checks. The K graph builds without the oracle tree.
-* Capture and the media adapter each passed 62 checks. The reference
-  yielded 475 observations and 397 distinct vectors. All 20 K tests
-  passed under optimized native, ASan/UBSan and Pilot. The Wasm runner
-  checked all 397 vectors. The 13 adapter bypasses and 18 directed K
-  edits were refused.
+* Both release targets approve 1,524 Lean sites with 938 residual
+  checks. The K graph builds without the oracle tree. All vendored
+  base files matched the newest published snapshot by content.
+* Capture passed 62 checks and the media adapter passed 63. The
+  reference yielded 475 observations and 397 distinct vectors.
+  All 20 K tests passed under optimized native, ASan/UBSan and Pilot.
+  The Wasm runner checked all 397 vectors. The six additional window
+  tests replayed 179 decoder vectors at two loan sizes on the same
+  three arms and Wasm.
+* All 14 entries refused a skipped call. All 14 also detected a
+  result replaced after a successful K call. Nine controls use original
+  Rust bodies and five model the live set or growth helper in Rust.
 * Native comparisons matched one million inputs each for video,
-  vectors, transforms and symbols. For roundf and fmodf, one million
-  inputs each matched libm bitwise. The host comparison also found
-  zero mismatches.
-* Fresh mechanical samples refused 156 of 160 edits with zero timeouts.
-  The three vector and one symbol equivalences are in
-  [mutation-survivors.tsv](mutation-survivors.tsv). Normal checks verify
-  the stored sample and hashes. Use `./check.sh audit` to repeat it.
+  vectors, transforms and symbols. The segmented path repeated the
+  three million frames and checked a million derived inline icons.
+  The additional icon comparison was run by repeating the capture
+  stage alone and verifying the original counts and vectors were
+  unchanged. Nine boundary cases and four sparse slices above 4 GiB
+  matched Rust. These do not exercise huge effective SVG content.
+* The 91 transform field probes found two NaN sign differences on
+  infinity modulo 360. Arithmetic NaNs compare by class under R4.
+  All copied fields and other results matched by bits. For roundf and
+  fmodf, one million finite inputs each matched libm bitwise with zero
+  host differences.
+* The new window sweep refused all 40 edits in the fast stage,
+  including two stalled replays caught by the Node deadline. The
+  previous five files retain 156 refusals in 160 edits and 18
+  directed refusals under the original pin. In total 196 of 200
+  mechanical edits were refused. The three vector and one symbol
+  equivalences are in [mutation-survivors.tsv](mutation-survivors.tsv).
+  Normal checks verify the pinned scripts, vectors, K graph and
+  per-file tables instead of rerunning unchanged sweeps.
 * The unchanged native package tests gave 178 passed, 12 ignored
   and zero failed both in Rust and with the joined media, delta and
   session adapter. The omitted configuration passed 12 of 12 on both
@@ -51,7 +79,7 @@ toolchain, commands, results, flags and per-case calls.
 
 ## Additional integration check
 
-The [lead harness receipt](oracle/joined.json) covers the 149-input
+Before the wide reader change, the [lead harness receipt](oracle/joined.json) covered the 149-input
 release with all 14 landed groups. On native and Wasm it approved
 4,049 sites and kept 3,113 residual checks. The unmodified suite
 passed 178 tests with 12 ignored. The lead also refused 15 fields
@@ -61,13 +89,43 @@ are separate from the media bypasses and give no dependent credit.
 
 ## Performance
 
-For 100,000 owned EXVC decodes the Rust median was 10.413 ms, the
-adapter median was 22.616 ms and the second Rust control was 10.647 ms.
-The median paired ratio was 2.17. Both results held 200 bytes of
+For 100,000 owned EXVC decodes the Rust median was 11.530 ms, the
+adapter median was 24.376 ms and the second Rust control was 11.414 ms.
+The median paired ratio was 2.12. Both results held 200 bytes of
 capacity. The K path also held a 276-byte draft. See [measurements
 and limits](research.md) and [raw timings](oracle/bench.txt).
 
 ## Failed attempts and resolutions
+
+The first reduced run completed its comparison but the capture-only
+trace reader expected a file from the integration tests. Quick mode
+now skips reading that file. The full check still requires byte
+equality with the committed vectors.
+
+```text
+FileNotFoundError: [Errno 2] No such file or directory: '.../trace.txt'
+```
+
+A strict arithmetic NaN probe showed why the R4 distinction matters.
+The generated test records raw differences as well as checking class.
+
+```text
+assertion `left == right` failed: [1.0, 1.0, 1.0, 1.0, 1.0, inf, 1.0]
+  left: 2143289344
+ right: 4290772992
+```
+
+The first window sweep exposed two loops and three missed cases.
+
+```text
+kmutate: media/window.lsrk: 40 seeded, 35 refused, 2 timed out, 3 SURVIVED
+media/window.lsrk:55  == -> !=
+media/window.lsrk:78  > -> >=
+media/window.lsrk:109 >= -> >
+```
+
+The next run used the flag-2 and continuation-byte probes and
+a bounded Wasm runner. No edits survived.
 
 The first added live-press probe assumed that an earlier revision
 with the same generation would be rejected. The unmodified engine
@@ -109,7 +167,13 @@ error[E0609]: no field `vectors` on type `&exact_engine_api::Revision`
 error: could not compile `exact-android` (lib) due to 3 previous errors; 3 warnings emitted
 ```
 
-## Remaining gate
+## Remaining limits
+
+The tail writers and effective SVG parser still require contiguous
+loans. A direct ABI probe admitted 4,294,967,295 bytes and returned
+OverflowTrap for one more. [BLOCKERS.md](BLOCKERS.md) identifies the
+affected bodies and a [minimal reproducer](repro/slice.lsrk).
+
 
 Cargo metadata and the reverse dependency tree both show no package
 depending on exact-android at the pin. This precludes the dependent

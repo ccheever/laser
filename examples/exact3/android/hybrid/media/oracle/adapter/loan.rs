@@ -129,3 +129,30 @@ pub fn loan(
     x.extend(edges);
     (x, src)
 }
+
+// Wide byte loans. The decoder owns the offset and continuation. The
+// backing store is private to this call until K signals completion.
+pub fn paged<E: std::fmt::Debug>(
+    tag: u32,
+    s: &[u8],
+    step: impl Fn(u32, u64, &[u8], &mut [u64], &mut [u32]) -> Result<u32, E>,
+) -> Option<Vec<u32>> {
+    let mut state = [0; 6];
+    let mut words = Vec::new();
+    let mut page = [0; 4096];
+    loop {
+        let start = state[0] as usize;
+        let end = s.len().min(start.saturating_add(16384));
+        let n = step(tag, s.len() as u64, &s[start..end], &mut state, &mut page).unwrap();
+        if n == u32::MAX {
+            return None;
+        }
+        words.extend_from_slice(&page[..n as usize]);
+        if state[1] == 6 {
+            if tag != 4 {
+                words[2] = state[5] as u32;
+            }
+            return Some(words);
+        }
+    }
+}
