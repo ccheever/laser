@@ -162,6 +162,12 @@ PACKAGES = ['exact-core-plan', 'exact-core-cost']
 
 def compare(report, tests, stock, integrated):
     """Match every verdict, including ignored tests and out-of-group failures."""
+    for seed, diagnostic in [('launch', 'skipped launch'), ('save', 'left: []'), ('skip', 'left: [0]')]:
+        entry, = [e for e in report['rungs']['2'] if e.get('mode') == seed]
+        output = (integrated / (seed + '-exact-core-plan')).read_text()
+        if not entry['mutation_refused'] or diagnostic not in output:
+            raise RuntimeError(f'Unexpected outcome for {seed}: {output[-500:]}')
+        entry['confirmed'] = diagnostic
     records = report['rungs']['3']
     checks = report['integration'] = {}
     for package in PACKAGES:

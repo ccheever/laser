@@ -32,3 +32,33 @@ elapsed nanoseconds and peak process memory. The first pair warms up.
 
 The replay owns only temporary input and result buffers. It drops them
 after each trace. No local production bodies or adapter are planned.
+
+Use `./check.sh replay` with the K tools, a cache, a target directory and
+Node to test just the committed inputs without the Rust tree. It leaves
+the full evidence file alone. The default check harvests fresh answers
+using the pinned Rust toolchain, verifies the committed vectors, runs the
+portable tests and compares reference and K-backed Cargo results. Set
+EXACT3_PIN and LASER_COMMIT when the toolchain and source tree are
+archives without Git metadata or the coordinator's compiler pin file.
+It writes evidence.json and propagates package failures, including the
+pinned census discrepancy. See [research.md](research.md) for counts
+and projection limits.
+
+The session group's overlay in `../session/oracle/adapter` owns the ABI
+bridge. The oracle adds probes only in scratch. The clean package run
+uses the bridge without those probes. The host supplies contracts,
+storage and fixture assertions. K executes the session decisions, store
+protocol, clock transitions and direct router validation under test.
+No new production entry point or shared declaration is introduced.
+
+## Scaffolding
+
+The local harness has 1,207 lines including check.sh, the benchmark,
+Rust observers, Python drivers and K test templates. Its five data files
+have 254 lines. This group writes zero lines of production adapter.
+The separate unchanged engine/core-route snapshot includes 366 lines
+under its oracle. All of this is excluded from ported lines.
+
+At this integration revision the borrowed session adapter directory
+contains 2,983 lines of Rust and 1,525 lines of Python. The lead owns
+those files and their coverage.
