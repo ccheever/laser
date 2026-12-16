@@ -36,6 +36,9 @@ def verify():
         if owner=='core-route':
             original=P('../../core-route')/file.relative_to('vendor/core-route')
             assert original.read_bytes()==file.read_bytes(),file
+            if 'base' in file.parts:
+                assert file.read_bytes()==(latest/file.name).read_bytes(),file
+                print(file,'matches',latest/file.name)
             print(file,'matches',original)
             continue
         folder={'location':P('../../../location'),'engine':P('../engine'),'base':latest,'route':P('../../../route'),'state':P('../state'),'windows':P('../windows')}[owner]
