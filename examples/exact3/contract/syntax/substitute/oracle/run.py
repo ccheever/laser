@@ -30,11 +30,20 @@ for line in answers.splitlines():
     word="".join(f"\\x{x:02x}" for x in bytes.fromhex(data))
     tests.append(f'  if cs_su_shown(b"{word}")!={count}: return false')
 tests.append("  return true")
+import prepare, replay
+run("rustc","--edition","2024","-C","panic=abort","vectors.rs",*flags)
+vectors=run("./vectors")
+P("vectors.txt").write_text(vectors)
+assert vectors==(oracle/"vectors.txt").read_text()
+tests.append(replay.tests())
 k=P("su.lsrk").read_text()+"\n".join(tests)+"\n"
 P("cases.lsrk").write_text(k)
 parity=json.loads(run(laser,"test","cases.lsrk","--json"))
 assert parity["ok"] and parity["passed"]>0 and [x["status"] for x in parity["entries"]]==["complete"]
-mutations=[("name[i]==35","name[i]!=35")]
+run(laser,"build","cases.lsrk","--release","--lean","--target=wasm32","--wasm-export","laser_cs_su_shown","--wasm-export","laser_cs_su_replay","--wasm-ld-arg","-zstack-size=524288")
+wasm=int(run("node",oracle/"wasm.js"))
+assert wasm==len(answers.splitlines())+len(vectors.splitlines())
+mutations=[("name[i]==35","name[i]!=35"),("if found.status==1:","if found.status==0:"),("w[k+14]>=2","w[k+14]>=3")]
 for old,new in mutations:
     assert k.count(old)==1
     P("bad.lsrk").write_text(k.replace(old,new))
@@ -49,6 +58,6 @@ report=dict(host=platform.platform(),rustc=run("rustc","--version").strip(),
     compiler_sha256=hashlib.sha256(P(laser).read_bytes()).hexdigest(),
     rungs={1:dict(approved=a,total=t,residual=r,commands=[s.split(" >")[0] for s in (group/"check.sh").read_text().splitlines() if s.startswith('"$LASER"')]),
     2:dict(commands=["cargo build --offline --locked --release -p contract-syntax --message-format=json","./names","laser test cases.lsrk --json","laser test bad.lsrk --json"],
-           names=len(answers.splitlines()),passed=parity["passed"],refused=mutations)})
+           names=len(answers.splitlines()),vectors=len(vectors.splitlines()),wasm=wasm,passed=parity["passed"],refused=mutations)})
 P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-print("Evidence",P.cwd()/"evidence.json")
+print("Passed",parity["passed"],"three-arm tests and",wasm,"Wasm vectors")

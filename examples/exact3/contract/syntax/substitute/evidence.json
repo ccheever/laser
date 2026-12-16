@@ -6,12 +6,12 @@
   "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
   "rungs": {
     "1": {
-      "approved": 1,
-      "total": 1,
-      "residual": 0,
+      "approved": 427,
+      "total": 1198,
+      "residual": 771,
       "commands": [
         "\"$LASER\" build su.lsrk --release --lean --target=native64 --emit-abi \"$work/abi\" --static-lib \"$work/libsub.a\"",
-        "\"$LASER\" build su.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown"
+        "\"$LASER\" build su.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown --wasm-export laser_cs_su_run"
       ]
     },
     "2": {
@@ -22,11 +22,21 @@
         "laser test bad.lsrk --json"
       ],
       "names": 35,
-      "passed": 1,
+      "vectors": 45,
+      "wasm": 80,
+      "passed": 46,
       "refused": [
         [
           "name[i]==35",
           "name[i]!=35"
+        ],
+        [
+          "if found.status==1:",
+          "if found.status==0:"
+        ],
+        [
+          "w[k+14]>=2",
+          "w[k+14]>=3"
         ]
       ]
     }

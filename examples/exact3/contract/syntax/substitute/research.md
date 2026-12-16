@@ -12,3 +12,21 @@ Both paths borrow the same 321 bytes and allocate no per-call heap
 storage by inspection. Median elapsed times for 350,000 calls were
 934458 ns in Rust and 687042 ns in K. The control varies widely on
 this shared machine. No shipping or parity conclusion follows.
+
+## Expressions
+
+The checked document loans support iterative scope entry and scratch
+rollback. Substitution uses an explicit binder log, with free-name
+queries on demand. The call predicate can observe every evaluation.
+K asks for individual decisions and can recompute from the immutable
+input and the replies. This avoids storing a host callback. It also
+repeats work at the boundary and makes long lists expensive.
+
+The first integrated substitution run passed 167 syntax tests and the
+validation regression. Its initial projection failed to compile with
+E0283 on a range endpoint and E0609 on the old items field. The codec
+now uses typed u32 endpoints and the shared edges array. The combined
+expression replay matched 30 substitution and 15 sharing vectors, plus
+the 35 prefix cases on all arms and Wasm. Predicate decisions and call
+count are recorded alongside the tree. The replay compares the shape
+and cells of the result, preserving source coordinates.

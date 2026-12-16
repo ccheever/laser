@@ -1,1 +1,7 @@
 names.lsrk
+store.lsrk
+scope.lsrk
+subst.lsrk
+compare.lsrk
+share.lsrk
+entry.lsrk
