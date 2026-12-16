@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+images.lsrk	7	1	<	<=	refused	0	for i in 0..<bindings.len/12:
+images.lsrk	9	1	bindings[p]!=1	true	refused	6	if bindings[p]!=1: continue
+images.lsrk	9	1	!=	==	refused	5	if bindings[p]!=1: continue
+images.lsrk	9	1	bindings[p]!=1	false	refused	6	if bindings[p]!=1: continue
+images.lsrk	11	1	==	!=	refused	4	if id==162 or id==75 or id==86: return true
+images.lsrk	11	1	true	false	refused	4	if id==162 or id==75 or id==86: return true
+images.lsrk	11	1	or	and	refused	4	if id==162 or id==75 or id==86: return true
+images.lsrk	11	1	==	!=	refused	5	if id==162 or id==75 or id==86: return true
+images.lsrk	11	1	id==162 or id==75 or id==86	true	refused	6	if id==162 or id==75 or id==86: return true
+images.lsrk	12	1	false	true	refused	5	return false
+images.lsrk	22	1	not	(removed)	refused	6	if not images: return hooks
+images.lsrk	22	1	not images	true	refused	4	if not images: return hooks
+images.lsrk	23	1	all	false	refused	4	if all: return AtImageEvents(load: 1, error: 1)
+images.lsrk	24	1	<	<=	refused	0	for i in 0..<nodes.len/33:
+images.lsrk	26	1	nodes[p]!=2	false	refused	4	if nodes[p]!=2: continue
+images.lsrk	26	1	nodes[p]!=2	true	refused	4	if nodes[p]!=2: continue
+images.lsrk	29	1	<	<=	refused	0	for j in 0..<count:
+images.lsrk	31	1	==	!=	refused	4	if event==7: hooks.load=1
+images.lsrk	31	1	event==7	true	refused	4	if event==7: hooks.load=1
+images.lsrk	32	1	event==32	true	refused	6	if event==32: hooks.error=1
+images.lsrk	32	1	event==32	false	refused	5	if event==32: hooks.error=1
+images.lsrk	43	1	or	and	refused	4	return load or error
+images.lsrk	48	1	true	false	refused	5	let h=at_sources_events(nodes:, events:, images: true, all: false)
+images.lsrk	53	1	<	<=	refused	0	for i in 0..<s.len: dst[start+i]=s[i]
+images.lsrk	64	1	not at_sources_any(load:, error:)	true	refused	5	if not at_sources_any(load:, error:): return 0
+images.lsrk	64	1	not at_sources_any(load:, error:)	false	refused	5	if not at_sources_any(load:, error:): return 0
+images.lsrk	64	1	not	(removed)	refused	4	if not at_sources_any(load:, error:): return 0
+images.lsrk	66	1	load	false	refused	5	if load: n+=AT_SOURCES_IMAGE_LOADED.len
+images.lsrk	67	1	error	false	refused	4	if error: n+=AT_SOURCES_IMAGE_FAILED.len
+images.lsrk	67	1	error	true	refused	5	if error: n+=AT_SOURCES_IMAGE_FAILED.len
+images.lsrk	68	1	>	>=	refused	4	if n>dst.len: return -as_i64(n)
+images.lsrk	68	1	n>dst.len	false	refused	4	if n>dst.len: return -as_i64(n)
+images.lsrk	70	1	load	true	refused	4	if load: pos=at_sources_write(AT_SOURCES_IMAGE_LOADED, pos, edit dst:)
+images.lsrk	71	1	error	true	refused	4	if error: pos=at_sources_write(AT_SOURCES_IMAGE_FAILED, pos, edit dst:)
+images.lsrk	77	1	dst.len<AT_SOURCES_IMAGE_EDGES.len	false	refused	6	if dst.len<AT_SOURCES_IMAGE_EDGES.len: return -as_i64(AT_SOURCES_IMAGE_EDGES.len)
+images.lsrk	87	1	image_load	true	refused	5	if image_load: n+=AT_SOURCES_LOAD.len
+images.lsrk	88	1	dst.len<n	true	refused	4	if dst.len<n: return -as_i64(n)
+images.lsrk	88	1	<	<=	refused	5	if dst.len<n: return -as_i64(n)
+images.lsrk	90	1	image_load	false	refused	6	if image_load: return as_i64(at_sources_write(AT_SOURCES_LOAD, end, edit dst:))
+images.lsrk	90	1	image_load	true	refused	5	if image_load: return as_i64(at_sources_write(AT_SOURCES_LOAD, end, edit dst:))

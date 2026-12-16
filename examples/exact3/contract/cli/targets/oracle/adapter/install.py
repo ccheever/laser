@@ -18,7 +18,10 @@ def install(work, trace):
     assert dest.resolve() != src.resolve()
     files = {path: (src/path).read_text() for path in
              ['lib.rs', 'module_targets.rs', 'preflight.rs', 'sources/preflight.rs']}
-    files['preflight.rs'] += '\npub(crate) mod transport {\n'+(oracle/'adapter/transport.rs').read_text()+'\n}\n'
+    transport=(oracle/'adapter/transport.rs').read_text()
+    if trace:
+        transport=transport[:transport.index('pub(crate) fn ordered(')]+(oracle/'ordered_probe.rs').read_text()
+    files['preflight.rs'] += '\npub(crate) mod transport {\n'+transport+'\n}\n'
     if trace:
         files["module_targets.rs"] += "\n#[cfg(test)]\n"+(oracle/"cases.rs").read_text()
         instrument(files)
@@ -32,10 +35,12 @@ def install(work, trace):
 """)
     else:
         adapt(files)
+        files["module_targets.rs"] = admission(files["module_targets.rs"])
         files["module_targets.rs"] = body(files["module_targets.rs"], "check_target_with", (oracle/"adapter/target.rs").read_text())
     files["sources/preflight.rs"] = components(files["sources/preflight.rs"], trace)
     files['sources/preflight.rs'] = operations(files['sources/preflight.rs'],trace)
     if not trace:
+        files["sources/preflight.rs"]=tags(files["sources/preflight.rs"])
         files["sources/preflight.rs"] = files["sources/preflight.rs"].replace("BTreeSet, HashMap","BTreeSet")
     if trace:
         files["sources/preflight.rs"] += refusal_cases()
@@ -156,7 +161,7 @@ def components(source, trace):
     pos = source.index('fn reached(')
     start = source.index('{',pos)+1
     end = source.index('\n    }',start)
-    packet = (oracle/'adapter/components.rs').read_text()
+    packet = packet_source('components',trace)
     if trace:
         result = source[start:end].replace('        (roots, reached)', '''
         let mut output = Vec::new();
@@ -210,7 +215,7 @@ def projection(pf, trace):
         crate::targets_trace::record("interface",&transport::interface(declaration),&output);
 '''
         return pf[:start]+observed+pf[end:]
-    pf = pf[:start]+(oracle/'adapter/interface.rs').read_text()+pf[end:]
+    pf = metadata(pf)
     start = pf.index('    pub fn to_json(')
     end = pf.index('\n}',start)
     return pf[:start]+(oracle/'adapter/diagnostic.rs').read_text()+pf[end:]
@@ -246,7 +251,17 @@ fn satisfies(version: &str, range: &str) -> Result<bool, semver::Error> {
 
 def providers(source, trace):
     here = oracle/'adapter'
-    source += '\n'+(here/'provider_wire.rs').read_text()
+    wire=(here/'provider_wire.rs').read_text()
+    if not trace:
+        wire=wire.replace('history: &[Value]', 'history: &[ProviderReply]').replace(
+            'history.iter().for_each(|item| w.value(item))', '''for reply in history {
+            match reply {
+                ProviderReply::Member(found) => w.flag(*found),
+                ProviderReply::Installed(provider) => w.option(provider.as_ref().map(|p| p.identity.name.as_str())),
+            }
+        }''')
+        wire+='\nenum ProviderReply { Member(bool), Installed(Option<WebProvider>) }\n'
+    source += '\n'+wire
     start = source.index('    let covers = |json: &Value| {')
     end = source.index('\n    };', start)
     if trace:
@@ -269,7 +284,7 @@ def operations(source, trace):
     pos = source.index("fn packages<'a>")
     start = source.index('{',pos)+1
     end = source.index('\n    }',start)
-    packet = (oracle/'adapter/operations_wire.rs').read_text()
+    packet = packet_source('operations_wire',trace)
     if trace:
         result = '''
         let uses: Vec<(usize,PackageUse<'a>)> = '''+source[start:end].strip()+''';
@@ -314,7 +329,7 @@ def entries(source,trace):
         after=f'''    let ok=crate::targets_binding::write(&{packet}Some(&diagnostics)),cli_k::cli_preflight)==[1];
 '''
         source=source.replace('''        diagnostics.sort_unstable();
-        diagnostics.dedup();''','''        let input=crate::preflight::transport::ordered(&diagnostics);
+        diagnostics.dedup();''','''        let input=crate::preflight::transport::ordered(&diagnostics,cli_k::cli_targets_component);
         let order=crate::targets_binding::write(&input,cli_k::cli_preflight_order);
         let mut rows=diagnostics.into_iter().map(Some).collect::<Vec<_>>();
         let diagnostics=order.chunks_exact(4).map(|w| {
@@ -388,3 +403,76 @@ def declarations(source,trace):
     data.iter().map(|&index| {
         if index==255 {target.unwrap()} else { MODULE_TARGETS[index as usize] }
     }).collect()''')
+
+def admission(source):
+    source = body(source, "portable_path(", """
+    use std::os::unix::ffi::OsStrExt;
+    String::from_utf8(crate::targets_binding::write(path.as_os_str().as_bytes(),cli_k::cli_targets_portable_path)).unwrap()""")
+    source = body(source, "relative_source_root(", """
+    use std::os::unix::ffi::{OsStrExt,OsStringExt};
+    let bytes = crate::targets_binding::buffer(|dst|
+        cli_k::cli_targets_relative(app.as_os_str().as_bytes(),source.as_os_str().as_bytes(),dst));
+    (!bytes.is_empty()).then(|| std::ffi::OsString::from_vec(bytes[1..].to_vec()).into())""")
+    source = body(source, 'declares_call(', """
+    cli_k::cli_targets_declares(&call_packet(declaration,call)).unwrap()""")
+    source = body(source, 'declares_event(', """
+    cli_k::cli_targets_declares(&event_packet(declaration,event)).unwrap()""")
+    source = body(source, 'encode_admission(', """
+    let input = admission_packet(sources,role,entry,declarations.as_deref());
+    String::from_utf8(crate::targets_binding::buffer(|dst|
+        cli_k::cli_targets_admission(&input,bytes,dst))).unwrap()""")
+    return source+'\n'+(oracle/'adapter/admission.rs').read_text()
+
+
+def packet_source(name,trace):
+    # Canonical ordering is for reproducible probes of HashMap loans only.
+    packet=(oracle/'adapter'/(name+'.rs')).read_text()
+    if trace:
+        packet=packet.replace('            w.frame(6, |w| for value in &strings { w.string(value); });\n','')
+        before=packet.index('let entries = ')
+        after=packet.index(';',before)
+        packet=packet[:before]+packet[before:after].replace('let entries =','let mut entries: Vec<_> =')+'''.collect();
+                                entries.sort_by_key(|((_,name),_)| name)'''+packet[after:]
+    return packet
+
+
+def tags(source):
+    for method,code in [('check_local_tags',(oracle/'adapter/tags.rs').read_text()),
+                         ('complete','''        cli_k::cli_targets_complete(self.edge_errors.len() as u64,
+            self.refused.errors.len() as u64,self.declaration_diagnostics.len() as u64).unwrap()''')]:
+        start=source.index('{',source.index('fn '+method+'('))+1
+        end=source.index('\n    }',start)
+        source=source[:start]+'\n'+code+source[end:]
+    return source
+def metadata(source):
+    for method,symbol in [('interface','cli_targets_interface_rows'),('provider','cli_targets_provider_rows')]:
+        start=source.index('{',source.index('pub(crate) fn '+method+'('))+1
+        end=source.index('\n    }',start)
+        fallback=source[start:end]
+        source=source[:start]+'''
+        let packet = transport::interface(declaration);
+        let data = crate::targets_binding::write(&packet,cli_k::'''+symbol+''');
+        if !data.is_empty() {
+            return Ok(Self::Interface(crate::targets_binding::Fields(&data).target_interface(declaration)));
+        }
+        // The unported serde branch supplies the original error text.
+'''+fallback+source[end:]
+    start=source.index('        let refuse = |error| format!("repair the module-schema')
+    end=source.index('\n    }',start)
+    source=source[:start]+'''
+        let packet = transport::interface(value);
+        let data = crate::targets_binding::write(&packet,cli_k::cli_targets_metadata);
+        if data.is_empty() {
+'''+source[start:end].replace('        Ok(metadata)','        return Ok(metadata);')+'''
+        }
+        let mut fields = crate::targets_binding::Fields(&data);
+        let operations = (0..fields.word()).map(|_| ModuleOperation {
+            operation: fields.target_operation(), slice: fields.read()
+        }).collect();
+        let config = fields.target_config(value);
+        let slices = fields.target_requirements();
+        let target_refusals = fields.target_refusals();
+        let target_requirements = fields.target_requirements();
+        assert!(fields.0.is_empty());
+        Ok(Self {operations, config, slices, target_refusals, target_requirements})'''+source[end:]
+    return source+'\n'+(oracle/'adapter/metadata.rs').read_text()

@@ -1,0 +1,66 @@
+// The destination view belongs first to the recording and then to a
+// submitted flight. Only the view may be destroyed. q[1..3] is the
+// generation/ticket. Completion echoes it at 3..5, with result and value.
+// The caller retains the original error payload until cleanup returns.
+@export_abi
+pub fn gv_record_step(edit q: Slice[u64]) -> u32:
+	if q.len<35: return 3
+	let stage=q[0]
+	if stage!=0:
+		if stage<1801 or stage>1805: return 4
+		if q[1]!=q[3] or q[2]!=q[4]: return 4
+	if stage==1804:
+		q[0]=1
+		q[14]=0
+		if q[15]!=0: return 2
+		return 0
+	if stage==1801 and q[5]!=0:
+		q[0]=1
+		q[15]=q[5]
+		return 2
+	if stage==1803 and q[5]==0:
+		q[0]=1805
+		q[16]=1
+		return 0
+	if stage==1805:
+		var lease=GvViewLease(descriptor:0,pool:0,source:0,destination:q[14],framebuffer:0,serial:q[32],submitted:as_u32(q[33]),held:as_u32(q[16]))
+		if not gv_view_lease_release(edit row:lease, completed:q[34]): return 4
+	if q[2]==18446744073709551615: return 3
+	q[2]+=1
+	for i in 17..<32: q[i]=0
+	if stage==0:
+		q[0]=1801
+		q[14]=0
+		q[15]=0
+		q[16]=0
+		q[17]=q[7]
+		q[18]=q[8]
+	else if stage==1801:
+		q[14]=q[6]
+		q[0]=1802
+		q[17]=q[7]
+		q[18]=65536
+		q[19]=1024
+		q[20]=256
+		q[21]=0
+		q[22]=2
+		q[23]=4294967295
+		q[24]=4294967295
+		q[25]=1
+		q[26]=1
+		q[27]=1
+	else if stage==1802:
+		q[0]=1803
+		q[13]=q[6]
+		q[17]=q[11]
+		q[18]=q[12]
+		q[19]=q[14]
+		q[20]=q[8]
+		q[21]=q[9]
+		q[22]=q[10]
+	else:
+		q[0]=1804
+		q[17]=q[14]
+		q[16]=0
+		if stage==1803: q[15]=q[5]
+	return 1

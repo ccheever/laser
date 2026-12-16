@@ -1,0 +1,42 @@
+from "shared.lsrk" import CliCompileError
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+// Ordinary text uses 0, compile_inline uses 1, explicit tiers use 2 through
+// 4. Explicit tiers have no unresolved-import pass. The cursor names
+// the last completed producer. Replay only handles, never effects.
+@export_abi
+pub fn cli_component_request(mode, completed, errors: u32) -> u64:
+	facets no_gc, fuel
+	if mode>4: return 2
+	if mode!=0 and completed==17: return 2
+	var turn=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)
+	if completed==0:
+		if errors!=0: return 2
+		return as_u64(turn.stage)
+	for i in 0..<8:
+		let stage=turn.stage
+		if stage==completed:
+			if not cli_compile_resume(edit turn:,stage:,value: 0,map: 4294967295,errors:): return 2
+			if turn.stage==17 and mode!=0:
+				if not cli_compile_resume(edit turn:,stage: 17,value: 0,map: 4294967295,errors: 0): return 2
+			return (as_u64(turn.errors)<<32)|as_u64(turn.stage)
+		if not cli_compile_resume(edit turn:,stage:,value: 0,map: 4294967295,errors: 0): return 2
+	return 2
+
+// Each index addresses six parallel payload columns on this one loan.
+// Only the selected prefix survives the compile turn.
+@export_abi
+pub fn cli_component_errors(files: Slice[u32], first: bool, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n=files.len
+	if first and n!=0: n=1
+	if dst.len/6<n: return -1
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:,limit: n)
+	for i in 0..<n:
+		let row=cli_diagnostic(phase: i,id: i,message: i,span: i,file: files[i],related: i)
+		if not cli_diagnostic_push(edit rows:,batch:,row:): return -2
+	for j in 0..<n:
+		if not cli_diagnostic_write(rows:,batch:,index: j,edit dst: dst.tail_mut(6*j)): return -2
+	return as_i64(n)

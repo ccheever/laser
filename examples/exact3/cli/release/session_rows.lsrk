@@ -1,0 +1,57 @@
+from "cli_transfers.lsrk" import XcliSessionReplays
+
+// Cursor fields are collection, claim ordinal, phase, collection size,
+// input ordinal and input count. A provider lends scalars at those
+// coordinates. The output stores one explanation per committed group.
+@export_abi
+pub fn xcli_session_step(edit rows: XcliSessionReplays,edit cursor: Slice[u32],count: u32,value: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> i32:
+	facets fuel
+	requires cursor.len==6
+	if cursor[0]>1 or cursor[2]>3: return -2
+	if rows.pending>dst.len or rows.committed>rows.pending: return -2
+	if cursor[2]==0:
+		cursor[3]=count
+		cursor[1]=0
+	else if cursor[2]==1:
+		if count!=0 and base_compare(a: value,b: b"false")==0:
+			cursor[5]=count
+			cursor[4]=0
+			cursor[2]=2
+			return 1
+		cursor[1]+=1
+	else if cursor[2]==2:
+		var p=rows.committed
+		let start=p
+		p+=4
+		xcli_p_b(edit d: dst,edit p:,s: b"replays the ")
+		xcli_p_b(edit d: dst,edit p:,s: value)
+		xcli_p_b(edit d: dst,edit p:,s: b" counterexample from launch, in a session with no other journal")
+		xcli_p_close(edit d: dst,p:,start:)
+		xcli_p_u(edit d: dst,edit p:,x: cursor[5])
+		if p>dst.len: return -1
+		rows.fact=start+4
+		rows.pending=p
+		rows.valid=1
+		cursor[2]=3
+		return 1
+	else:
+		if tmp.len<value.len: return -1
+		var p=rows.pending
+		if xcli_v_argv(s: value,edit tmp:,edit d: dst,edit p:):
+			if p>dst.len: return -1
+			rows.pending=p
+			cursor[4]+=1
+			if cursor[4]<cursor[5]: return 1
+			rows.committed=p
+		else:
+			rows.pending=rows.committed
+			rows.valid=0
+			rows.fact=0
+		cursor[1]+=1
+	if cursor[1]<cursor[3]:
+		cursor[2]=1
+		return 1
+	cursor[0]+=1
+	cursor[2]=0
+	if cursor[0]==2: return 0
+	return 1

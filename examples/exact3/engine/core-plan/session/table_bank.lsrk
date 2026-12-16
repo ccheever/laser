@@ -1,10 +1,12 @@
 // The persistent prefix is drain, attachments, derive pairs, action
-// declarations, live guard ids and candidate ids. The active document
+// declarations, executable and action bodies, modal bounds, live guard ids and candidate ids. The active document
 // walk and the settlement agenda stay above it. Changes to a prefix
 // move a suspended suffix and adjust its absolute agenda position.
 fn cp_table_end(s: CpSessionMeta) -> u32:
 	facets no_gc
-	return s.anchor_end+2*s.derived_count+s.declaration_words+s.guard_live+s.guard_work
+	var panes=s.pane_live
+	if s.pane_trial!=0xffffffff: panes+=s.pane_trial
+	return panes+s.anchor_end+2*s.derived_count+s.declaration_words+s.executable_words+s.action_words+s.guard_live+s.guard_work
 
 fn cp_table_insert(edit s: CpSessionMeta, edit walk: Arena[u64], at, count: u32) -> bool:
 	facets no_gc, fuel

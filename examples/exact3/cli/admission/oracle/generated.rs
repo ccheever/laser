@@ -69,7 +69,18 @@ fn main() {
             accepted += 1;
             let mut r = Reader(&d[..len as usize]);
             assert_eq!(r.num(), set.buffers.len());
-            for b in set.buffers {
+            let mut rows = vec![k::XcliBuffer::default(); set.buffers.len()];
+            let loan = k::XcliBufferSet {
+                first: 0,
+                count: rows.len() as u32,
+            };
+            assert!(k::xcli_buffer_index(loan, &d[..len as usize], &mut rows).unwrap());
+            for (b, row) in set.buffers.into_iter().zip(rows) {
+                assert_eq!(
+                    Reader(&d[row.path as usize..]).text(),
+                    b.path.to_str().unwrap()
+                );
+                assert_eq!(Reader(&d[row.source as usize..]).text(), b.source);
                 assert_eq!(r.text(), b.path.to_str().unwrap());
                 assert_eq!(r.text(), b.source);
             }

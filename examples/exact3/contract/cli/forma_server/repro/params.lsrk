@@ -1,0 +1,3 @@
+// A standalone command needs the same app and package parameter graph as the build.
+from "provider.lsrk" import cli_params_of_in
+const CLI_FS_APP: Slice[u8]=b"app.contract"

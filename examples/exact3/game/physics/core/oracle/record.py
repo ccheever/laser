@@ -2,7 +2,7 @@
 import json,os,re,subprocess
 from pathlib import Path
 from hashlib import sha256
-from join import join,select_target,native_target,WASM_TARGET
+from join import ieee_ties,join,select_target,native_target,WASM_TARGET
 
 def completed(result,path,expected,negative=False):
     """An entry error or invalidated run cannot certify a mutant refusal."""
@@ -51,7 +51,11 @@ def record(e):
     assert full.count(fields)==1 and full.index('pub record base_Width:')<full.index(fields)
     flattened=full.replace(fields,'')
     for name,target in [('all',native_target()),('all_wasm',WASM_TARGET)]:
-        (s/(name+'.lsrk')).write_text(select_target(flattened,target)+Path('oracle/manifest.lsrk').read_text())
+        # The full manifest includes math's dormant shader functions.
+        # Supply their target constant as in the provider's shared module.
+        tie='false' if ieee_ties(target) else 'true'
+        header='const GM_RIGHT_TIE: bool='+tie+'\n'
+        (s/(name+'.lsrk')).write_text(header+select_target(flattened,target)+Path('oracle/manifest.lsrk').read_text())
     results=json.loads(run(compiler,'test','all.lsrk','--target=native64','--json'))
     count=len(re.findall(r'^pub fn test_',Path('oracle/manifest.lsrk').read_text(),re.M))
     completed(results,'all.lsrk',count)

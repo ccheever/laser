@@ -50,6 +50,14 @@ def main():
     findings = {}
     records = {}
     updated = {}
+    staged = sys.argv[1:] == ["--staged"]
+    # group.py also serves as a standalone CLI and validates argv on import.
+    args = sys.argv
+    try:
+        sys.argv = [args[0], "test"]
+        import group as g
+    finally:
+        sys.argv = args
     for script in sorted(root.glob("*/oracle/stage.py")):
         directory = script.parent.parent
         name = directory.name
@@ -60,8 +68,7 @@ def main():
         edits = {e[3:]: faults[e[3:]] for e in entries}
         # The combined run has just rendered the per-file vectors. An
         # isolated invocation must also work without an earlier full build.
-        if sys.argv[1:] != ["--staged"]:
-            import group as g
+        if not staged or name in ("access", "admission"):
             os.chdir(directory)
             g.group = name
             g.S = folder = fault_run.TARGET/"vulkan_targeted"/name

@@ -1,6 +1,6 @@
 from pathlib import Path
 import shutil
-from adapter.install import replace
+import controls
 from adapter.install import instrument
 import os,tempfile
 
@@ -17,7 +17,7 @@ def compare(run,tree,root,flags,libs):
             cfgs[name]='seek' if name.startswith(('exact_canvas','run_canvas')) else 'interval' if name in ['exact_session_deadline','exact_session_wake'] else 'both'
             result={'run_canvas_turn':'Ok((Verdict::Idle,false))','arm':'Some((31.,41.))',
                     'exact_session_scroll_interactive':'()','exact_session_take_renewed':'()'}.get(name,'false')
-            source=replace(source,name,'if crate::skip("'+name+'"){return '+result+'}\n'+body)
+            source=controls.inject(source,name,'if crate::skip("'+name+'"){return '+result+'}\n'+body)
     (root/'adapted.rs').write_text(source)
     instrument(root/'abi/inputs.rs',root/'bindings.rs')
     shutil.copyfile(root/'bindings.rs',root/'canvas_k.rs')
@@ -51,5 +51,6 @@ def compare(run,tree,root,flags,libs):
                 bypass=run(dest,name).splitlines()
                 assert bypass and bypass!=original[:len(bypass)],name
                 skips.append(name)
-        summary[clock]=dict(traces=len(lines),bypasses=skips,observed=sorted(seen))
+        summary[clock]=dict(traces=len(lines),bypasses=skips,observed=sorted(seen),
+                            rust_substitution=controls.verify(run,dest,skips,original,args))
     return summary

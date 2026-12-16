@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+lifecycle.lsrk	24	1	or	and	refused	2	if q.session!=done.session or q.epoch!=done.epoch or q.serial!=done.serial: return q
+lifecycle.lsrk	24	1	!=	==	refused	2	if q.session!=done.session or q.epoch!=done.epoch or q.serial!=done.serial: return q
+lifecycle.lsrk	25	1	>	>=	refused	2	if q.serial==0xffffffffffffffff or done.resource!=q.resource or done.count>q.capacity: return q
+lifecycle.lsrk	25	1	or	and	refused	3	if q.serial==0xffffffffffffffff or done.resource!=q.resource or done.count>q.capacity: return q
+lifecycle.lsrk	32	1	q.op==1 or q.op==2	true	refused	2	if q.op==1 or q.op==2:
+lifecycle.lsrk	32	1	==	!=	refused	2	if q.op==1 or q.op==2:
+lifecycle.lsrk	34	1	q.op==1	true	refused	2	else if q.op==1: next=3
+lifecycle.lsrk	34	1	==	!=	refused	3	else if q.op==1: next=3
+lifecycle.lsrk	36	1	or	and	refused	2	else if q.op==3 or q.op==4 or q.op==8:
+lifecycle.lsrk	36	1	==	!=	refused	3	else if q.op==3 or q.op==4 or q.op==8:
+lifecycle.lsrk	38	1	q.op==4	true	refused	3	else if q.op==4: next=5
+lifecycle.lsrk	38	1	q.op==4	false	refused	3	else if q.op==4: next=5
+lifecycle.lsrk	44	1	==	!=	refused	2	else if q.op==6:
+lifecycle.lsrk	45	1	ok	true	refused	2	if ok: next=3
+lifecycle.lsrk	47	1	q.op==7	true	refused	3	else if q.op==7:
+lifecycle.lsrk	47	1	q.op==7	false	refused	3	else if q.op==7:
+lifecycle.lsrk	48	1	not	(removed)	refused	3	if not ok: err=1
+lifecycle.lsrk	57	1	==	!=	refused	3	else if q.op==17:
+lifecycle.lsrk	59	1	==	!=	refused	2	else if done.status==1:
+lifecycle.lsrk	62	1	q.op==11 or q.op==14	false	refused	2	else if q.op==11 or q.op==14:

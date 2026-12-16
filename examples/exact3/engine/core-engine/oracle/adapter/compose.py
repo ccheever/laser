@@ -75,6 +75,12 @@ def stores(src):
     data = src / 'data.rs'
     code = replace(data.read_text(), 'ce_bindings::ce_cancelled_work(', 'ce_bindings::ce_conditional_consume(')
     code = replace(code, 'ce_bindings::ce_data_keep_bind(', 'ce_bindings::ce_conditional_bind(')
+    # The data installer copies the journal sink. An implicit DerefMut
+    # to Vec<Turn> would bypass OriginTurns::push for timer deliveries.
+    if 'pub(super) struct OriginTurns' in (src / 'state.rs').read_text():
+        code = replace(code, 'fn ce_data_record(\n    turns: &mut Vec<Turn>,',
+                       'fn ce_data_record(\n    turns: &mut OriginTurns,')
+
     copyfile(Path('oracle/adapter/conditional_probe.rs'), src / 'ce_conditional_probe.rs')
     data.write_text(code + '''
 #[cfg(test)]

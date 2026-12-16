@@ -8,8 +8,10 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from batches import frames
+from batches import batches as expected_batches, frames
 from tools import identity
+from sweeps import verified
+from build_sweeps import verify_build_samples
 from results import allocation_refused, completed
 
 s = Path(os.environ['S'])
@@ -61,14 +63,29 @@ for line in log('full.log').splitlines():
         index, length, result = line.split(maxsplit=2)
         assert int(index) not in batches
         batches[int(index)] = (int(length), passed(json.loads(result), f'batch{index}.lsrk'))
-assert sorted(batches) == list(range(115))
-chunks = sum(passed_tests - 6 for _, passed_tests in batches.values())
-assert chunks == 28137
-assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980510
+assert sorted(batches) == list(range(len(batches)))
+core_tests = len(re.findall(r'^pub fn test_op_', log('op.lsrk'), re.M))
+chunks = sum(passed_tests - core_tests for _, passed_tests in batches.values())
+for i, batch in enumerate(expected_batches()):
+    size = parts = 0
+    for frame in batch:
+        if size + len(frame) > 10000 and size:
+            parts += 1
+            size = 0
+        size += len(frame)
+    assert batches[i] == (len(batch), core_tests + parts + 1)
+assert len(batches) == i + 1
+assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980516
 focused = passed(json.loads(log('all.json')), 'all.lsrk')
 schema = passed(json.loads(log('schema.json')), 'schema_tests.lsrk')
+codegen = passed(json.loads(log('codegen.json')), 'codegen_tests.lsrk')
+generated_source = (s/'generated.rs').read_bytes()
+assert generated_source == (s/'operation.rs').read_bytes()
+assert json.loads(log('codegen_mutation.json'))['failed'] >= 2
+assert any(row['test'] == 'test_op_codegen_limit_capacity'
+           for row in json.loads(log('limit_mutation.json'))['failures'])
 wasm = json.loads(log('wasm.json'))
-assert focused == wasm['passed'] == 57 and schema == 25
+assert focused == wasm['passed'] == 60 and schema == 25
 assert wasm['loans'] == len(counts) and wasm['capacity'] == 24900
 assert 'FixedArray[u8,24900]' not in log('wasm_focus.lsrk')
 good, total = map(int, re.search(r'LEAN (\d+)/(\d+)', log('wasm.log')).groups())
@@ -83,7 +100,7 @@ for row in log('mutation.log').splitlines():
         full[name] = families
 assert set(mutants) == {row.split()[0] for row in Path('oracle/mutations.tsv').read_text().splitlines()}
 assert all(n > 0 or name in full for name,n in mutants.items())
-assert all(mutants[k] > 0 for k in ('n1_drift', 'n2_code', 'n3_unique', 'n4_reply', 'strict_plus'))
+assert all(mutants[k] > 0 for k in ('n1_drift', 'n2_code', 'n3_unique', 'n4_reply', 'strict_plus', 'm3', 'm8b', 'm10', 'm11'))
 assert set(full) >= {'a09_group','a11_text'}
 assert len([name for name in mutants if re.match(r'a\d\d_', name)]) == 20
 assert json.loads(log('schema_mutation.json'))['failed']
@@ -95,12 +112,17 @@ forms, receipts = map(int, re.fullmatch(r'generated: (\d+) forms \+ (\d+) receip
 assert min(forms, receipts) >= 1_000_000
 assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 35
 assert suite('dependent.log') == 19
+entries = json.loads(log('entry-controls/refused.json'))
+assert len(entries) == 13 and {'op_to_hex', 'op_from_hex'} <= set(entries)
+for name, test in entries.items():
+    assert f'test {test} ... ok' in log(f'entry-controls/{name}-False.log')
+    assert f'test {test} ... FAILED' in log(f'entry-controls/{name}-True.log')
 negative = json.loads(log('negative.json'))
 assert set(negative) == {'probe_id','op_probe','op_diff','op_checked'}
 for name,test in negative.items():
     assert f'test {test} ... FAILED' in log(f'{name}_negative.log')
 for mode in ('reference','adapter'):
-    assert suite(f'edges-{mode}.log') == 2
+    assert suite(f'edges-{mode}.log') == 4
     assert log(f'boundary-{mode}.log').strip() == '16 boundary cases passed'
     assert len(log(f'wide-{mode}.log').splitlines()) == 6
 assert log('wide-reference.log') == log('wide-adapter.log')
@@ -126,30 +148,35 @@ report = {
                 'python3 oracle/artifacts.py', 'compare oracle/hex.rs', 'bash oracle/replay.sh',
                 'laser test $S/all.lsrk --target=native64 --json',
                 'python3 oracle/batches.py (laser test $S/batchN.lsrk --json)',
-                'python3 oracle/mutate.py', 'python3 oracle/table.py',
+                'python3 oracle/mutate.py', 'python3 oracle/table.py', 'python3 oracle/codegen.py',
                 'laser build $S/wasm_focus.lsrk --target=wasm32 --release --lean -o $S/all.wasm',
                 'node oracle/wasm.js $S/all.wasm',
             ],
             'reference_tests': suite('cargo.log'), 'instrumented_tests': suite('replog'),
             'host_only': sorted(host), 'native_hex_comparisons': 1280, 'arms': arms,
             'native_generated_forms': forms, 'native_generated_receipts': receipts,
-            'schema_tests': schema, 'rust_table_constants': 32,
+            'schema_tests': schema, 'rust_table_constants': 32, 'codegen_tests': codegen,
+            'rust_source_bytes': len(generated_source),
+            'rust_source_sha256': hashlib.sha256(generated_source).hexdigest(),
+            'build_sweeps': verify_build_samples(),
             'focused_tests': focused, 'wasm32_focused': wasm,
             'batches': len(batches), 'chunk_tests': chunks, 'frames': decodes+evaluations,
             'corpus_sha256': digest.hexdigest(), 'decode_and_execution_counts': counts,
             'decode': decodes, 'execution': evaluations,
             'full_native_mutant_failures': dict(sorted(full.items())),
-            'audit_edits': 24, 'rejected_mutants': len(mutants)+3, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
-            'other_mutants': ['retired tag collision', 'unchecked capacities', 'allocation in certified decoder'],
+            'agent_sweep_refused': verified('agent'),
+            'audit_edits': sum(bool(re.match(r'(a\d\d_|n[1-4]_|m\d)', name)) for name in mutants), 'rejected_mutants': len(mutants)+5, 'failed_tests_by_source_edit': dict(sorted(mutants.items())),
+            'other_mutants': ['retired tag collision', 'unchecked capacities', 'enum read dispatch', 'limit emission capacity', 'allocation in certified decoder'],
         },
         '3': {
             'commands': [
                 'bash oracle/adapter/run.sh', 'bash oracle/adapter/extra.sh',
-                'python3 oracle/adapter/negative.py',
+                'python3 oracle/adapter/negative.py', 'python3 oracle/adapter/entries.py',
                 'cargo test --target-dir $S/integrated-target --release --offline --locked -p exact-operation -- --test-threads=1',
                 'cargo test --target-dir $S/integrated-target --offline --locked -p exact-agent-mcp -- --test-threads=1',
             ],
             'negative_controls': negative,
+            'adapter_entries': len(entries), 'entry_faults_refused': entries,
             'large_input_comparisons': 6, 'raw_boundary_checks': 16,
             'adapter_edge_tests': suite('edges-adapter.log'),
             'exact-operation': suite('own.log'), 'exact-agent-mcp': suite('dependent.log'),
@@ -157,4 +184,4 @@ report = {
     },
 }
 Path('evidence.json').write_text(json.dumps(report, indent=2) + '\n')
-print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+3} mutants rejected, {len(negative)} integration controls rejected')
+print(f'{decodes} decodes, {evaluations} executions, {len(mutants)+5} mutants rejected, {len(negative)} integration controls rejected')

@@ -1,3 +1,4 @@
+mod initial;
 mod hooks;
 #[allow(dead_code, unused_imports)]
 mod poison;
@@ -14,6 +15,8 @@ fn main() {
         return poison::adapter_scenario();
     }
     harvest();
+    initial::record_initial();
+    initial::record_retained();
     for n in [0, 1, 2, 8] { hooks::record_hook(n); }
     physics::record_game();
     field::record_game();

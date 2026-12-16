@@ -1,6 +1,7 @@
 """Assemble evidence only after running both bindings and the dependent."""
 from collections import Counter
 from compare import compare
+from parity import parity
 from hashlib import sha256
 from pathlib import Path
 import json, os, platform, re, subprocess
@@ -34,10 +35,14 @@ def suite(name):
 build = sites('build.log',r'(\d+)/(\d+) CheckIr sites approved')
 assert 'PROVED' in read('verify.log') and 'LEAN CHECKED' in read('verify.log')
 wasm = sites('wasm.log',r'LEAN (\d+)/(\d+)')
-tests, total = map(int,re.search(r'(\d+)/(\d+) passed', read('test.log')).groups())
-assert tests == total == int(re.search(r'(\d+) wasm replays',read('wasm-test.log'))[1])
+tests=json.loads(read('test.json'))['passed']
+assert tests==int(re.search(r'(\d+) wasm replays',read('wasm-test.log'))[1])
 automatic=json.loads((Path(os.environ['CARGO_TARGET_DIR'])/'ec-faults/results.json').read_text())
 mutations = read('mutations.log').splitlines()
+targeted=json.loads(read('targeted.json'))
+cached=Path('oracle/targeted.json')
+prior=json.loads(cached.read_text()) if cached.exists() else {}
+reused=sum(prior['results'].get(k)==v for k,v in targeted['results'].items()) if prior.get('inputs')==targeted['inputs'] else 0
 assert mutations and all(m.startswith('refused ') for m in mutations)
 vectors = Counter()
 for f in ['vectors','host']:
@@ -49,6 +54,7 @@ for f in ['vectors','host']:
         else:
             assert entries==read(name+'.jsonl').splitlines()
 runs = {k:suite(k) for k in ['reference','adapter','reference-ignored','adapter-ignored','dependent']}
+outcome=parity(runs,read)
 sources = {str(p.relative_to(root)):digest(p) for p in sorted((root/'engine/cost').rglob('*')) if p.is_file()}
 challenge=json.loads(read('challenge.json'))
 challenge['matched_panics']=[l for l in read('challenge.log').splitlines() if l.startswith('panic ')]
@@ -69,14 +75,19 @@ evidence = dict(
                native=build,wasm=wasm,wasm_bytes=(s/'cost.wasm').stat().st_size),
         2:dict(commands=['python3 oracle/host.py', 'python3 oracle/replay.py',
                          'laser build replay.lsrk --target=wasm32 --release --lean -o test.wasm',
-                         'node oracle/wasm.js test.wasm', 'laser test replay.lsrk',
+                         'node oracle/wasm.js test.wasm', 'laser test replay.lsrk --json','python3 oracle/validate.py','python3 oracle/profiles.py',
                          'python3 oracle/mutate.py', './oracle/km.sh *.lsrk', 'python3 oracle/workspace.py',
                          runs['reference']['command'], 'python3 oracle/observe.py reference',
                          'source oracle/adapter/stage.sh',runs['adapter']['command'],
                          'python3 oracle/observe.py adapter','python3 oracle/compare.py reference',
                          'python3 oracle/compare.py adapter','cmp oracle/host.jsonl host.jsonl',
-                         'python3 oracle/challenge.py'],
-               adapter_challenge=challenge,
+                         'python3 oracle/challenge.py','python3 oracle/cache_test.py','python3 oracle/parity_test.py'],
+               adapter_challenge=challenge, counter_profiles=json.loads(read('profiles.json')),
+               zero_sign_pairs=read('zeros.log').splitlines(),
+               targeted_reused=reused,
+               targeted_sha256=digest(s/'targeted.json'),
+               sweep_cache_sha256=digest(Path('oracle/sweeps.json')),
+               sweeps_reused=re.findall(r'^retained (\S+)',read('automatic.log'),re.M),
                vector_sha256={key:digest(Path('oracle',key+'.jsonl')) for key in ('vectors','host')},
                vectors=vectors,
                not_run=[] if platform.system()=='Darwin' else ['native measured drives require macOS process counters'],
@@ -87,7 +98,11 @@ evidence = dict(
                native_O3=tests,ASan_UBSan=tests,Pilot=tests,wasm=tests,
                mutants_refused=len(mutations),witnesses=mutations,
                kmutate=automatic, survivor_ledger_sha256=digest(Path('mutation-survivors.tsv'))),
-        3:dict(passed=all(runs[k]['exit']==0 for k in ['reference','adapter','dependent']),
+        3:dict(parity=outcome,passed=all(runs[k]['exit']==0 for k in ['reference','adapter','dependent']),
                ordinary_failed_cases_equal=runs['reference']['failures']==runs['adapter']['failures'],
                runs=runs)})
 Path('evidence.json').write_text(json.dumps(evidence, indent=2)+'\n')
+
+print('Stock-relative gate',outcome,'rung 3',evidence['rungs'][3]['passed'])
+if not all(outcome.values()):
+    raise SystemExit('Cargo results diverged or a suite did not complete')

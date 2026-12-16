@@ -4,7 +4,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
-  "sha256": "d5c1b54d4647b76a68b285759a64d043b5cdc50ac283fff98ce95432d9d25701",
+  "sha256": "3130c0d4640e6b61e81ab1eaf1a95169f69e8a9d8f6eaa61431e162fa1753634",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
@@ -283,5 +283,723 @@
     "wasm": 231,
     "plan_vectors": 2,
     "plan_wasm": 2
-  }
+  },
+  "rung3": {
+    "registry": {
+      "registry_sha256": "603da07c4abb130fb1b9864861ecdb7977214c7776902e0ad699d21b9f9bbcdc",
+      "connected_sha256": "d1da0fad290c85642071cf642dd238b780ae31f392a41debba080e32ff7a26b6",
+      "native64": {
+        "approved": 225,
+        "residual": 133
+      },
+      "wasm32": {
+        "approved": 225,
+        "residual": 133
+      },
+      "vectors": 18,
+      "private": 5,
+      "wasm": 23,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "rejected": [
+        [
+          "setup",
+          "completed==10",
+          "completed==11",
+          "setup"
+        ],
+        [
+          "reinstall",
+          "if not ok:",
+          "if ok:",
+          "restart_effects"
+        ],
+        [
+          "stop",
+          "if pid!=0",
+          "if pid==0",
+          "restart_effects"
+        ],
+        [
+          "read_row",
+          "key==6",
+          "key==5",
+          "read_row_0"
+        ],
+        [
+          "inputs",
+          "at==4294967296",
+          "at!=4294967296",
+          "captured"
+        ],
+        [
+          "check_input",
+          "if not regular:",
+          "if regular:",
+          "input_trace"
+        ]
+      ]
+    },
+    "commands": [
+      "$LASER verify $WORK/registry.lsrk --lean --target=native64 --json",
+      "$LASER verify $WORK/registry.lsrk --lean --target=wasm32 --json",
+      "$LASER build $WORK/connected.lsrk --lean --release --static-lib $WORK/libconnected.a --emit-abi $WORK",
+      "$LASER build $WORK/registry.lsrk --lean --release --target=wasm32 -o $WORK/registry.wasm",
+      "python3 -B oracle/rows.py",
+      "$LASER test $WORK/registry-suite.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build $WORK/registry-suite.lsrk --lean --release --target=wasm32 -o $WORK/registry-suite.wasm",
+      "node oracle/wasm.js $WORK/registry-suite.wasm",
+      "$LASER build $WORK/registry-faults.lsrk --lean --release --target=wasm32 -o $WORK/registry-faults.wasm",
+      "node oracle/refuse.js $WORK/registry-faults.wasm 6",
+      "(cd $WORK/workspace && cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --bin exact-session-ios)",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios lease $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9 extra",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9/missing",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --test navigation_forms -- --exact a_refused_publication_or_fixture_leaves_both_journeys_observable)",
+      "(cd $WORK/workspace && cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --bin exact-session-ios)",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios lease $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2 extra",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2/missing",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --no-fail-fast -- --test-threads=1 --skip unpresentable_app_source_plan_is_refused_before_build)",
+      "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-cli --lib --bin exact --test hosts --test arguments --test output --test render --test fix --test panic --no-fail-fast -- --test-threads=1)",
+      "python3 -B oracle/cli.py"
+    ],
+    "completed": {
+      "registry-suite.lsrk": 23
+    },
+    "stock_navigation": {
+      "exit": 101,
+      "stdout": "\nrunning 1 test\ntest a_refused_publication_or_fixture_leaves_both_journeys_observable ... FAILED\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.03s\n\n"
+    },
+    "unchanged_test_files": 56,
+    "lease_commands": 14,
+    "lease_trace": {
+      "ios_main": 86,
+      "ios_usage": 4,
+      "ios_lease_json": 15
+    },
+    "exact-session-ios": {
+      "passed": 73,
+      "failed": 2,
+      "ignored": 87,
+      "exit": 101,
+      "trace": {
+        "ios_authority": 122,
+        "ios_boot": 430,
+        "ios_boot_failure": 8,
+        "ios_change": 6,
+        "ios_check_input": 49,
+        "ios_clean": 308,
+        "ios_container": 6,
+        "ios_delete": 110,
+        "ios_fold": 4,
+        "ios_inputs": 1,
+        "ios_line": 2,
+        "ios_lock": 5,
+        "ios_pid": 8,
+        "ios_plan": 7,
+        "ios_prepare": 23,
+        "ios_rank": 28,
+        "ios_read_row": 260,
+        "ios_reap": 46,
+        "ios_receive": 1,
+        "ios_release": 142,
+        "ios_reserve": 118,
+        "ios_resource": 326,
+        "ios_response": 3,
+        "ios_row": 336,
+        "ios_setup": 6,
+        "ios_values": 3,
+        "ios_wait": 10,
+        "ios_watch": 2
+      },
+      "threads": [
+        "carrier::response_tests::inspect_decodes_native_turns",
+        "carrier::response_tests::seeded_inspect_response_names_the_call",
+        "design::tests::a_publication_folds_colours_and_the_inverse_without_lowering_logic",
+        "exchange_tests::a_late_reply_does_not_answer_the_next_request",
+        "ios_private_refusals",
+        "leased::pool::tests::a_booted_free_device_precedes_a_shutdown_device",
+        "leased::pool::tests::a_disposable_waiter_can_take_the_slot_released_by_a_cached_device",
+        "leased::pool::tests::a_pending_create_and_an_active_boot_count_toward_the_cap",
+        "leased::pool::tests::a_slow_boot_gets_another_wait_on_the_same_device",
+        "leased::pool::tests::a_stuck_record_lock_names_the_holder",
+        "leased::pool::tests::a_test_creation_intent_without_an_id_cannot_adopt_a_same_name_device",
+        "leased::pool::tests::abort_during_a_fresh_boot_releases_the_claim_and_creation_record",
+        "leased::pool::tests::an_unavailable_device_still_counts_toward_the_bound",
+        "leased::pool::tests::creation_uses_the_pin_without_an_existing_device_of_that_type",
+        "leased::pool::tests::device_delete_is_idempotent_after_lease_release",
+        "leased::pool::tests::last_close_recovers_an_interrupted_device_id_record",
+        "leased::pool::tests::pool_stage_acceptance_and_kept_boot_seed",
+        "leased::pool::tests::reap_idle_continues_reaping_remaining_rows_after_a_row_error",
+        "leased::pool::tests::second_release_after_reap_failure_does_not_overwrite_next_holder",
+        "leased::pool::tests::seeded_boot_wait_does_not_hold_the_pool_lock_or_reuse_the_failed_device",
+        "leased::pool::tests::seeded_dead_holder_is_reclaimed_by_process_identity",
+        "leased::pool::tests::seeded_duplicate_session_and_unbounded_pool_are_refused",
+        "leased::pool::tests::seeded_foreign_device_and_forged_container_are_never_touched",
+        "leased::pool::tests::seeded_idle_device_is_deleted_on_the_next_pool_operation",
+        "leased::pool::tests::seeded_previous_holder_data_is_removed_before_reuse",
+        "leased::pool::tests::seeded_second_boot_timeout_names_the_failed_device",
+        "leased::pool::tests::stale_owned_devices_are_replaced_without_touching_the_foreign_device",
+        "leased::pool::tests::waiting_retries_a_foreign_holder_but_refuses_its_own_holders",
+        "pool::tests::a_booted_free_device_precedes_a_shutdown_device",
+        "pool::tests::a_disposable_waiter_can_take_the_slot_released_by_a_cached_device",
+        "pool::tests::a_pending_create_and_an_active_boot_count_toward_the_cap",
+        "pool::tests::a_slow_boot_gets_another_wait_on_the_same_device",
+        "pool::tests::a_stuck_record_lock_names_the_holder",
+        "pool::tests::a_test_creation_intent_without_an_id_cannot_adopt_a_same_name_device",
+        "pool::tests::abort_during_a_fresh_boot_releases_the_claim_and_creation_record",
+        "pool::tests::an_unavailable_device_still_counts_toward_the_bound",
+        "pool::tests::creation_uses_the_pin_without_an_existing_device_of_that_type",
+        "pool::tests::device_delete_is_idempotent_after_lease_release",
+        "pool::tests::last_close_recovers_an_interrupted_device_id_record",
+        "pool::tests::pool_stage_acceptance_and_kept_boot_seed",
+        "pool::tests::reap_idle_continues_reaping_remaining_rows_after_a_row_error",
+        "pool::tests::second_release_after_reap_failure_does_not_overwrite_next_holder",
+        "pool::tests::seeded_boot_wait_does_not_hold_the_pool_lock_or_reuse_the_failed_device",
+        "pool::tests::seeded_dead_holder_is_reclaimed_by_process_identity",
+        "pool::tests::seeded_duplicate_session_and_unbounded_pool_are_refused",
+        "pool::tests::seeded_foreign_device_and_forged_container_are_never_touched",
+        "pool::tests::seeded_idle_device_is_deleted_on_the_next_pool_operation",
+        "pool::tests::seeded_previous_holder_data_is_removed_before_reuse",
+        "pool::tests::seeded_second_boot_timeout_names_the_failed_device",
+        "pool::tests::stale_owned_devices_are_replaced_without_touching_the_foreign_device",
+        "pool::tests::waiting_retries_a_foreign_holder_but_refuses_its_own_holders",
+        "resident_tests::resident_missing_design_names_the_operation_token_and_fix",
+        "resident_tests::style_preparation_accepts_held_design_and_the_import_spelling_it_reads"
+      ],
+      "by_test": {
+        "carrier::response_tests::inspect_decodes_native_turns": {
+          "ios_response": 2
+        },
+        "carrier::response_tests::seeded_inspect_response_names_the_call": {
+          "ios_response": 1
+        },
+        "design::tests::a_publication_folds_colours_and_the_inverse_without_lowering_logic": {
+          "ios_change": 5,
+          "ios_fold": 3,
+          "ios_plan": 5,
+          "ios_prepare": 19,
+          "ios_values": 2
+        },
+        "exchange_tests::a_late_reply_does_not_answer_the_next_request": {
+          "ios_line": 2,
+          "ios_receive": 1
+        },
+        "ios_private_refusals": {
+          "ios_setup": 6
+        },
+        "leased::pool::tests::a_booted_free_device_precedes_a_shutdown_device": {
+          "ios_authority": 4,
+          "ios_boot": 11,
+          "ios_clean": 8,
+          "ios_rank": 2,
+          "ios_read_row": 6,
+          "ios_reserve": 3,
+          "ios_resource": 6,
+          "ios_row": 8
+        },
+        "leased::pool::tests::a_disposable_waiter_can_take_the_slot_released_by_a_cached_device": {
+          "ios_authority": 4,
+          "ios_boot": 15,
+          "ios_clean": 9,
+          "ios_delete": 6,
+          "ios_rank": 1,
+          "ios_read_row": 11,
+          "ios_reap": 3,
+          "ios_release": 9,
+          "ios_reserve": 4,
+          "ios_resource": 14,
+          "ios_row": 11
+        },
+        "leased::pool::tests::a_pending_create_and_an_active_boot_count_toward_the_cap": {
+          "ios_boot": 10,
+          "ios_clean": 2,
+          "ios_read_row": 6,
+          "ios_reserve": 4,
+          "ios_resource": 11,
+          "ios_row": 6
+        },
+        "leased::pool::tests::a_slow_boot_gets_another_wait_on_the_same_device": {
+          "ios_watch": 1
+        },
+        "leased::pool::tests::a_stuck_record_lock_names_the_holder": {
+          "ios_lock": 3
+        },
+        "leased::pool::tests::a_test_creation_intent_without_an_id_cannot_adopt_a_same_name_device": {
+          "ios_authority": 3,
+          "ios_boot": 10,
+          "ios_clean": 8,
+          "ios_delete": 4,
+          "ios_read_row": 4,
+          "ios_reap": 1,
+          "ios_release": 5,
+          "ios_reserve": 3,
+          "ios_resource": 6,
+          "ios_row": 9
+        },
+        "leased::pool::tests::abort_during_a_fresh_boot_releases_the_claim_and_creation_record": {
+          "ios_authority": 2,
+          "ios_boot": 3,
+          "ios_boot_failure": 1,
+          "ios_delete": 3,
+          "ios_reserve": 1,
+          "ios_resource": 2,
+          "ios_row": 2
+        },
+        "leased::pool::tests::an_unavailable_device_still_counts_toward_the_bound": {
+          "ios_boot": 10,
+          "ios_clean": 2,
+          "ios_read_row": 6,
+          "ios_reserve": 3,
+          "ios_resource": 8,
+          "ios_row": 6
+        },
+        "leased::pool::tests::creation_uses_the_pin_without_an_existing_device_of_that_type": {
+          "ios_boot": 5,
+          "ios_clean": 1,
+          "ios_reserve": 1,
+          "ios_resource": 2,
+          "ios_row": 3
+        },
+        "leased::pool::tests::device_delete_is_idempotent_after_lease_release": {
+          "ios_authority": 4,
+          "ios_boot": 12,
+          "ios_clean": 21,
+          "ios_pid": 2,
+          "ios_rank": 2,
+          "ios_read_row": 13,
+          "ios_reap": 2,
+          "ios_release": 9,
+          "ios_reserve": 4,
+          "ios_resource": 13,
+          "ios_row": 13
+        },
+        "leased::pool::tests::last_close_recovers_an_interrupted_device_id_record": {
+          "ios_authority": 4,
+          "ios_boot": 10,
+          "ios_clean": 8,
+          "ios_delete": 6,
+          "ios_read_row": 7,
+          "ios_reap": 2,
+          "ios_release": 5,
+          "ios_reserve": 2,
+          "ios_resource": 7,
+          "ios_row": 9
+        },
+        "leased::pool::tests::pool_stage_acceptance_and_kept_boot_seed": {
+          "ios_authority": 8,
+          "ios_boot": 11,
+          "ios_clean": 15,
+          "ios_delete": 6,
+          "ios_rank": 2,
+          "ios_read_row": 13,
+          "ios_reap": 4,
+          "ios_release": 10,
+          "ios_reserve": 3,
+          "ios_resource": 10,
+          "ios_row": 12
+        },
+        "leased::pool::tests::reap_idle_continues_reaping_remaining_rows_after_a_row_error": {
+          "ios_authority": 8,
+          "ios_boot": 20,
+          "ios_clean": 28,
+          "ios_delete": 9,
+          "ios_pid": 2,
+          "ios_read_row": 24,
+          "ios_reap": 8,
+          "ios_release": 18,
+          "ios_reserve": 4,
+          "ios_resource": 17,
+          "ios_row": 20
+        },
+        "leased::pool::tests::second_release_after_reap_failure_does_not_overwrite_next_holder": {
+          "ios_authority": 2,
+          "ios_boot": 11,
+          "ios_clean": 9,
+          "ios_rank": 1,
+          "ios_read_row": 7,
+          "ios_release": 5,
+          "ios_reserve": 3,
+          "ios_resource": 8,
+          "ios_row": 9
+        },
+        "leased::pool::tests::seeded_boot_wait_does_not_hold_the_pool_lock_or_reuse_the_failed_device": {
+          "ios_authority": 4,
+          "ios_boot": 9,
+          "ios_boot_failure": 1,
+          "ios_clean": 7,
+          "ios_delete": 6,
+          "ios_read_row": 2,
+          "ios_reap": 1,
+          "ios_release": 5,
+          "ios_reserve": 2,
+          "ios_resource": 5,
+          "ios_row": 7
+        },
+        "leased::pool::tests::seeded_dead_holder_is_reclaimed_by_process_identity": {
+          "ios_authority": 2,
+          "ios_boot": 8,
+          "ios_clean": 2,
+          "ios_rank": 1,
+          "ios_read_row": 2,
+          "ios_reserve": 2,
+          "ios_resource": 5,
+          "ios_row": 5
+        },
+        "leased::pool::tests::seeded_duplicate_session_and_unbounded_pool_are_refused": {
+          "ios_authority": 2,
+          "ios_boot": 11,
+          "ios_clean": 8,
+          "ios_rank": 1,
+          "ios_read_row": 8,
+          "ios_reserve": 4,
+          "ios_resource": 11,
+          "ios_row": 8,
+          "ios_wait": 2
+        },
+        "leased::pool::tests::seeded_foreign_device_and_forged_container_are_never_touched": {
+          "ios_authority": 2,
+          "ios_boot": 5,
+          "ios_clean": 1,
+          "ios_container": 1,
+          "ios_read_row": 1,
+          "ios_reserve": 1,
+          "ios_resource": 3,
+          "ios_row": 4
+        },
+        "leased::pool::tests::seeded_idle_device_is_deleted_on_the_next_pool_operation": {
+          "ios_authority": 2,
+          "ios_boot": 15,
+          "ios_clean": 9,
+          "ios_delete": 3,
+          "ios_rank": 1,
+          "ios_read_row": 10,
+          "ios_reap": 2,
+          "ios_release": 5,
+          "ios_reserve": 4,
+          "ios_resource": 13,
+          "ios_row": 11
+        },
+        "leased::pool::tests::seeded_previous_holder_data_is_removed_before_reuse": {
+          "ios_authority": 2,
+          "ios_boot": 11,
+          "ios_clean": 12,
+          "ios_container": 2,
+          "ios_rank": 1,
+          "ios_read_row": 6,
+          "ios_reserve": 3,
+          "ios_resource": 8,
+          "ios_row": 9
+        },
+        "leased::pool::tests::seeded_second_boot_timeout_names_the_failed_device": {
+          "ios_authority": 4,
+          "ios_boot": 8,
+          "ios_boot_failure": 2,
+          "ios_delete": 6,
+          "ios_reserve": 2,
+          "ios_resource": 4,
+          "ios_row": 4
+        },
+        "leased::pool::tests::stale_owned_devices_are_replaced_without_touching_the_foreign_device": {
+          "ios_authority": 4,
+          "ios_boot": 20,
+          "ios_clean": 4,
+          "ios_delete": 6,
+          "ios_rank": 2,
+          "ios_read_row": 4,
+          "ios_reserve": 6,
+          "ios_resource": 10,
+          "ios_row": 12
+        },
+        "leased::pool::tests::waiting_retries_a_foreign_holder_but_refuses_its_own_holders": {
+          "ios_wait": 3
+        },
+        "pool::tests::a_booted_free_device_precedes_a_shutdown_device": {
+          "ios_authority": 4,
+          "ios_boot": 11,
+          "ios_clean": 8,
+          "ios_rank": 2,
+          "ios_read_row": 6,
+          "ios_reserve": 3,
+          "ios_resource": 6,
+          "ios_row": 8
+        },
+        "pool::tests::a_disposable_waiter_can_take_the_slot_released_by_a_cached_device": {
+          "ios_authority": 4,
+          "ios_boot": 15,
+          "ios_clean": 9,
+          "ios_delete": 6,
+          "ios_rank": 1,
+          "ios_read_row": 11,
+          "ios_reap": 3,
+          "ios_release": 9,
+          "ios_reserve": 4,
+          "ios_resource": 14,
+          "ios_row": 11
+        },
+        "pool::tests::a_pending_create_and_an_active_boot_count_toward_the_cap": {
+          "ios_boot": 10,
+          "ios_clean": 2,
+          "ios_read_row": 6,
+          "ios_reserve": 4,
+          "ios_resource": 11,
+          "ios_row": 6
+        },
+        "pool::tests::a_slow_boot_gets_another_wait_on_the_same_device": {
+          "ios_watch": 1
+        },
+        "pool::tests::a_stuck_record_lock_names_the_holder": {
+          "ios_lock": 2
+        },
+        "pool::tests::a_test_creation_intent_without_an_id_cannot_adopt_a_same_name_device": {
+          "ios_authority": 3,
+          "ios_boot": 10,
+          "ios_clean": 8,
+          "ios_delete": 4,
+          "ios_read_row": 4,
+          "ios_reap": 1,
+          "ios_release": 5,
+          "ios_reserve": 3,
+          "ios_resource": 6,
+          "ios_row": 9
+        },
+        "pool::tests::abort_during_a_fresh_boot_releases_the_claim_and_creation_record": {
+          "ios_authority": 2,
+          "ios_boot": 3,
+          "ios_boot_failure": 1,
+          "ios_delete": 3,
+          "ios_reserve": 1,
+          "ios_resource": 2,
+          "ios_row": 2
+        },
+        "pool::tests::an_unavailable_device_still_counts_toward_the_bound": {
+          "ios_boot": 10,
+          "ios_clean": 2,
+          "ios_read_row": 6,
+          "ios_reserve": 3,
+          "ios_resource": 8,
+          "ios_row": 6
+        },
+        "pool::tests::creation_uses_the_pin_without_an_existing_device_of_that_type": {
+          "ios_boot": 5,
+          "ios_clean": 1,
+          "ios_reserve": 1,
+          "ios_resource": 2,
+          "ios_row": 3
+        },
+        "pool::tests::device_delete_is_idempotent_after_lease_release": {
+          "ios_authority": 4,
+          "ios_boot": 12,
+          "ios_clean": 21,
+          "ios_pid": 2,
+          "ios_rank": 2,
+          "ios_read_row": 13,
+          "ios_reap": 2,
+          "ios_release": 9,
+          "ios_reserve": 4,
+          "ios_resource": 13,
+          "ios_row": 13
+        },
+        "pool::tests::last_close_recovers_an_interrupted_device_id_record": {
+          "ios_authority": 4,
+          "ios_boot": 10,
+          "ios_clean": 8,
+          "ios_delete": 6,
+          "ios_read_row": 7,
+          "ios_reap": 2,
+          "ios_release": 5,
+          "ios_reserve": 2,
+          "ios_resource": 7,
+          "ios_row": 9
+        },
+        "pool::tests::pool_stage_acceptance_and_kept_boot_seed": {
+          "ios_authority": 8,
+          "ios_boot": 11,
+          "ios_clean": 15,
+          "ios_delete": 6,
+          "ios_rank": 2,
+          "ios_read_row": 13,
+          "ios_reap": 4,
+          "ios_release": 10,
+          "ios_reserve": 3,
+          "ios_resource": 10,
+          "ios_row": 12
+        },
+        "pool::tests::reap_idle_continues_reaping_remaining_rows_after_a_row_error": {
+          "ios_authority": 8,
+          "ios_boot": 20,
+          "ios_clean": 28,
+          "ios_delete": 9,
+          "ios_pid": 2,
+          "ios_read_row": 24,
+          "ios_reap": 8,
+          "ios_release": 18,
+          "ios_reserve": 4,
+          "ios_resource": 17,
+          "ios_row": 20
+        },
+        "pool::tests::second_release_after_reap_failure_does_not_overwrite_next_holder": {
+          "ios_authority": 2,
+          "ios_boot": 11,
+          "ios_clean": 9,
+          "ios_rank": 1,
+          "ios_read_row": 7,
+          "ios_release": 5,
+          "ios_reserve": 3,
+          "ios_resource": 8,
+          "ios_row": 9
+        },
+        "pool::tests::seeded_boot_wait_does_not_hold_the_pool_lock_or_reuse_the_failed_device": {
+          "ios_authority": 4,
+          "ios_boot": 9,
+          "ios_boot_failure": 1,
+          "ios_clean": 7,
+          "ios_delete": 6,
+          "ios_read_row": 2,
+          "ios_reap": 1,
+          "ios_release": 5,
+          "ios_reserve": 2,
+          "ios_resource": 5,
+          "ios_row": 7
+        },
+        "pool::tests::seeded_dead_holder_is_reclaimed_by_process_identity": {
+          "ios_authority": 2,
+          "ios_boot": 8,
+          "ios_clean": 2,
+          "ios_rank": 1,
+          "ios_read_row": 2,
+          "ios_reserve": 2,
+          "ios_resource": 5,
+          "ios_row": 5
+        },
+        "pool::tests::seeded_duplicate_session_and_unbounded_pool_are_refused": {
+          "ios_authority": 2,
+          "ios_boot": 11,
+          "ios_clean": 8,
+          "ios_rank": 1,
+          "ios_read_row": 8,
+          "ios_reserve": 4,
+          "ios_resource": 11,
+          "ios_row": 8,
+          "ios_wait": 2
+        },
+        "pool::tests::seeded_foreign_device_and_forged_container_are_never_touched": {
+          "ios_authority": 2,
+          "ios_boot": 5,
+          "ios_clean": 1,
+          "ios_container": 1,
+          "ios_read_row": 1,
+          "ios_reserve": 1,
+          "ios_resource": 3,
+          "ios_row": 4
+        },
+        "pool::tests::seeded_idle_device_is_deleted_on_the_next_pool_operation": {
+          "ios_authority": 2,
+          "ios_boot": 15,
+          "ios_clean": 9,
+          "ios_delete": 3,
+          "ios_rank": 1,
+          "ios_read_row": 10,
+          "ios_reap": 2,
+          "ios_release": 5,
+          "ios_reserve": 4,
+          "ios_resource": 13,
+          "ios_row": 11
+        },
+        "pool::tests::seeded_previous_holder_data_is_removed_before_reuse": {
+          "ios_authority": 2,
+          "ios_boot": 11,
+          "ios_clean": 12,
+          "ios_container": 2,
+          "ios_rank": 1,
+          "ios_read_row": 6,
+          "ios_reserve": 3,
+          "ios_resource": 8,
+          "ios_row": 9
+        },
+        "pool::tests::seeded_second_boot_timeout_names_the_failed_device": {
+          "ios_authority": 4,
+          "ios_boot": 8,
+          "ios_boot_failure": 2,
+          "ios_delete": 6,
+          "ios_reserve": 2,
+          "ios_resource": 4,
+          "ios_row": 4
+        },
+        "pool::tests::stale_owned_devices_are_replaced_without_touching_the_foreign_device": {
+          "ios_authority": 4,
+          "ios_boot": 20,
+          "ios_clean": 4,
+          "ios_delete": 6,
+          "ios_rank": 2,
+          "ios_read_row": 4,
+          "ios_reserve": 6,
+          "ios_resource": 10,
+          "ios_row": 12
+        },
+        "pool::tests::waiting_retries_a_foreign_holder_but_refuses_its_own_holders": {
+          "ios_wait": 3
+        },
+        "resident_tests::resident_missing_design_names_the_operation_token_and_fix": {
+          "ios_prepare": 1
+        },
+        "resident_tests::style_preparation_accepts_held_design_and_the_import_spelling_it_reads": {
+          "ios_change": 1,
+          "ios_check_input": 49,
+          "ios_fold": 1,
+          "ios_inputs": 1,
+          "ios_plan": 2,
+          "ios_prepare": 3,
+          "ios_values": 1
+        }
+      },
+      "failure": "failures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (13631582) panicked at session/ios/src/resident_tests.rs:723:5:\n$TMPDIR/ex-ios-compile-replace-73030/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$TMPDIR/ex-ios-compile-replace-73030/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 44 passed; 1 failed; 38 ignored; 0 measured; 1 filtered out; finished in 34.60s\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+    },
+    "exact-cli": {
+      "passed": 69,
+      "failed": 0,
+      "ignored": 0,
+      "exit": 0,
+      "trace": {},
+      "threads": [],
+      "by_test": {}
+    },
+    "cli_probe": {
+      "exit": 2,
+      "close": 0,
+      "refused": true,
+      "trace": {
+        "ios_launch_at": 1,
+        "ios_setup": 3
+      }
+    }
+  },
+  "ok": false,
+  "error": "Cargo test failure, see rung3"
 }

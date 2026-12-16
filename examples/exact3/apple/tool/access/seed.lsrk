@@ -1,0 +1,26 @@
+// Insert a return at the one agreed Swift anchor. The original text stays
+// borrowed and the caller publishes the candidate only on a positive size.
+@export_abi
+pub fn at_access_seed(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let head=b"  @available(iOS 17.0, *)\n  static func deduplicateAlertActionViews(_ alert: UIAlertController) {\n"
+	let guard=b"    guard let root = alert.viewIfLoaded else { return }\n"
+	let patch=b"    return\n"
+	if base_validate(source)!=as_u64(source.len): return 0
+	var at: u32=0
+	var split: u32=0
+	while at<source.len:
+		let pos=base_find(s: source, needle: head, start: at)
+		if pos<0: break
+		at=as_u32(pos)+head.len
+		if source.len-at>=guard.len and source.eq_at(at,guard):
+			if split!=0: return 0
+			split=at
+			at+=guard.len
+	if split==0: return 0
+	let need=as_i64(source.len)+as_i64(patch.len)
+	if need>as_i64(dst.len): return -need
+	for i in 0..<split: dst[i]=source[i]
+	for i in 0..<patch.len: dst[split+i]=patch[i]
+	for i in split..<source.len: dst[patch.len+i]=source[i]
+	return need

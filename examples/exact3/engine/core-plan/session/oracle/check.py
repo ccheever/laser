@@ -65,6 +65,9 @@ def run(rung, *cmd, cwd=WORK, seed=None, wrapper=None, **details):
 
 
 def main():
+    if sys.argv[1:] == ["turns"]:
+        from turn_checks import check
+        return check(run, LASER, WORK, evidence)
     data = harvest(run, RUST, WORK)
     if data != Path("oracle/vectors.tsv").read_text():
         raise ValueError("pinned session vectors changed")
@@ -85,8 +88,15 @@ def main():
     (WORK / "session.lsrk").write_text(imported_owner(source, Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")
-    (fresh_calls, path_rejections, fresh_bytes, call_bodies, list_calls, negative_zeros, hits_at, misses_at, emit_bodies, calls, emit_args, emit_bytes, command_steps, prepended, appended, drain_all, drain_name, drain_predicate, loaned, pool_steps, pool_clears, pool_rejections, pool_updates, pool_inserts, pool_retries, pool_bytes, prefix_steps, clears, replacements, submitted, prefixes, rows_seen, active_steps, starts, ends, sites, stores, untracked, record_bodies, constructed, record_bytes, value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
+    (math_numbers, ranges, invalid_ranges, formatted, invalid_digits, fresh_calls, path_rejections, fresh_bytes, call_bodies, list_calls, negative_zeros, hits_at, misses_at, emit_bodies, calls, emit_args, emit_bytes, command_steps, prepended, appended, drain_all, drain_name, drain_predicate, loaned, pool_steps, pool_clears, pool_rejections, pool_updates, pool_inserts, pool_retries, pool_bytes, prefix_steps, clears, replacements, submitted, prefixes, rows_seen, active_steps, starts, ends, sites, stores, untracked, record_bodies, constructed, record_bytes, value_bodies, value_pairs, emitted_bytes, regions, hits, loans, repeated_clock, skipped_outer, retained_rows, whole, requests, popped, duplicates, deferred, preparations, gates, books, probes, styles, effects, answers, paginated, owed, delivered, paged, members, url_valid, normalized, redirects, keep_cmd, resolve_cmd, refuse_cmd, discard_cmd, same, different, private_cells, long_lists, *forward, parents, windowed, pairs, equal_pairs, page_cases, multi_page, mixed_pages, dimensions, rejected, partitions, mixed, held, resized, retained, callbacks, combined, batches, routed, writes, derives, replies, inspected, refresh, keep, reads, ignored, selected, skipped,
      literals, expressions, total, valid, mismatch, nonfinite, invalid) = generated(run, RUST, WORK)
+    if (math_numbers,ranges,invalid_ranges)!=(800_000,175_000,25_000):
+        raise ValueError("incomplete arithmetic and range comparison")
+    evidence["rungs"]["2"][-1].update(math_numbers=math_numbers, ranges=ranges,
+        invalid_ranges=invalid_ranges, math_seed="da7a55c01508")
+    if (formatted,invalid_digits)!=(540_000,60_000):
+        raise ValueError("incomplete decimal and string comparison")
+    evidence["rungs"]["2"][-1].update(formatted=formatted, invalid_digits=invalid_digits)
     if fresh_calls+path_rejections!=1_050_000 or min(fresh_calls,path_rejections,fresh_bytes)<=0:
         raise ValueError("incomplete text and list comparison")
     evidence["rungs"]["2"][-1].update(fresh_calls=fresh_calls, path_rejections=path_rejections,
@@ -233,6 +243,8 @@ if __name__ == "__main__":
         shutil.rmtree(WORK)
     finally:
         path = Path("evidence.json")
+        if sys.argv[1:] == ["turns"]:
+            path = Path("turns-evidence.json")
         if sys.argv[1:] == ["replay"]:
             path = Path("replay-evidence.json")
             evidence["scope"] = "session replay only, excludes mutations and integration"

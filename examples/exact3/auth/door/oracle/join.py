@@ -23,7 +23,7 @@ def prepare(folder):
     shutil.copyfile('types.lsrk',folder/'types.lsrk')
 
 def direct_tests():
-    tests = [Path('oracle/private.lsrk'),Path('oracle/packed.lsrk'),*sorted(Path('oracle/tests').glob('*.lsrk'))]
+    tests = [Path('oracle/private.lsrk'),Path('oracle/packed.lsrk'),Path('oracle/source_packet.lsrk'),*sorted(Path('oracle/tests').glob('*.lsrk'))]
     return '\n'.join(p.read_text() for p in tests)
 
 def join():

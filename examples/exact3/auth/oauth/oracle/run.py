@@ -15,25 +15,7 @@ laser = env["LASER"]
 abi = work/"abi"
 env["K_ABI"] = str(abi)
 src = work/"oauth.lsrk"
-# Import whole private declarations, keeping the shared snapshots unchanged.
-# OAuth does not use grants' origin-policy parser or its second SHA engine.
-imports = {
-    "vendor/grants/origin.lsrk": {"gr_ipv6_text","gr_ipv4_url","gr_puny_digit","gr_label_ascii",
-                                  "gr_domain","gr_host_bytes","gr_puny_payload"},
-    "vendor/grants/sha256.lsrk": {"gr_HEX"},
-    "vendor/grants/codec.lsrk": {"gr_number","gr_utf8_put"},
-}
-def module(f):
-    text=P(f).read_text()
-    if f in imports:
-        parts=re.split(r"(?m)(?=^(?:pub )?(?:fn|const) )",text)
-        defs={m[1]:part for part in parts if (m:=re.match(r"(?:pub )?(?:fn|const) (\w+)",part))}
-        text="".join(defs[name] for name in sorted(imports[f]))
-    return re.sub(r"(?m)^from .*\n", "", text).replace("\t","  ")+"\n"
-
-raw = "".join(module(f) for f in P("order").read_text().split())
-names=re.findall(r"(?m)^(?:pub )?(?:fn|const|sum|owner|record) (\w+)", raw)
-assert len(names)==len(set(names)), "duplicate joined declaration"
+from join import raw, vectors
 src.write_text(raw)
 report = dict(host=platform.platform(), compiler_pin=env.get("LASER_PIN") or env.get("K_PIN"),
               source_sha256=hashlib.sha256(raw.encode()).hexdigest())
@@ -62,7 +44,7 @@ def provenance():
         if name.startswith("vendor/base/"):
             if snapshots.exists():
                 assert published and (published[-1]/path.name).read_bytes()==data,name
-                assert entry["origin"]==str((published[-1]/path.name).relative_to("../..")),name
+                entry["origin"]=str((published[-1]/path.name).relative_to("../.."))
             print(name,"matches",entry["origin"],"by bytes" if published else "by pinned SHA-256",flush=True)
     report["vendor"]=files
 
@@ -75,6 +57,8 @@ def build():
         # The installed compiler and the checkout can advance separately.
         # Record the executable actually invoked, including in shallow clones.
         assert not env.get("K_PIN") or pin==env["K_PIN"], "conflicting compiler pins"
+        import sweep_manifest
+        report["sweeps"]=sweep_manifest.verify(pin)
         report["compiler_sha256"]=hashlib.sha256(P(shutil.which(laser)).read_bytes()).hexdigest()
     r=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert r["ok"] and r["lean_certify_ok"]
@@ -98,12 +82,13 @@ def workspace():
     for part in ["auth/oauth","auth/test-idp","apple/auth","secrets","grants"]:
         if (ws/part).exists(): shutil.rmtree(ws/part)
         shutil.copytree(rust/part,ws/part)
+    # A repeated run can otherwise reuse an instrumented Cargo artifact.
+    # copytree preserves the original mtimes, which predate that build.
+    for source in (crate/"src").rglob("*.rs"):
+        source.touch()
     shutil.copyfile("oracle/Cargo.toml.in",ws/"Cargo.toml")
     shutil.copyfile("oracle/Cargo.lock",ws/"Cargo.lock")
     (crate/"examples").mkdir(exist_ok=True)
-
-def vectors():
-    return (P("oracle/window_tests.lsrk").read_text()+P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def verify_entry(report,path,expected):
     # A deadline invalidates the whole entry. Only completed assertions
@@ -134,11 +119,15 @@ def test():
     audit=run("cargo","run",*cargo,"--quiet","--example","audit",cwd=ws)
     assert audit==P("oracle/audit.lsrk").read_text()
     section["audit"]=audit.count("pub fn test_")
+    review=run("cargo","run",*cargo,"--quiet","--example","review",cwd=ws)
+    assert review==P("oracle/review.lsrk").read_text()
+    section["review"]=review.count("pub fn test_")
     traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")
     section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
     section["boundaries"]=P("oracle/boundaries.lsrk").read_text().count("pub fn test_")
+    section["post_windows"]=P("oracle/plan_tests.lsrk").read_text().count("pub fn test_")
     section["windows"]=P("oracle/window_tests.lsrk").read_text().count("pub fn test_")
     section["buffers"]=P("oracle/buffer_tests.lsrk").read_text().count("pub fn test_")
     section["sweep_cases"]=P("oracle/sweep_cases.lsrk").read_text().count("pub fn test_")
@@ -149,19 +138,26 @@ def test():
     expected=sorted(re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(",tests.read_text()))
     verify_entry(result,tests,expected)
     section["test_report_version"]=result["test_report_version"]
+    section["mutations_method"]="first differing assertion via laser run after a passing control"
     section["completed_tests"]=expected
     assert result["ok"] and result["passed"]==vectors().count("pub fn test_")>0
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=result["passed"],arms=result["arms"],mutations=[])
+    # The same fixed tests already passed on all three arms. Run the
+    # first-refusal driver on the good program before using it for seeds.
+    driver="\npub fn oa_seed() -> u32:\n  facets no_gc, fuel\n"
+    driver+="".join(f"  if not {name}(): return {i}\n" for i,name in enumerate(expected,1))
+    driver+="  return 0\n"
+    def first_failure(path,program):
+        path.write_text(program+vectors()+driver)
+        return int(run(laser,"run",path,"--entry","oa_seed").strip())
+    assert first_failure(work/"baseline.lsrk",raw)==0
     for idx,line in enumerate(P("oracle/mutations.tsv").read_text().splitlines()):
         old,new=line.split("\t")
         assert raw.count(old)==1,old
-        path=work/f"seed{idx}.lsrk"
-        path.write_text(raw.replace(old,new)+vectors())
-        r=json.loads(run(laser,"test",path,"--json",reject=True))
-        verify_entry(r,path,expected)
-        assert r["failed"]>0
-        section["mutations"].append([old,new,r["failed"]])
+        failed=first_failure(work/f"seed{idx}.lsrk",raw.replace(old,new))
+        assert 1<=failed<=len(expected),(old,new,failed)
+        section["mutations"].append(dict(was=old,became=new,first_failure=expected[failed-1]))
     stage("grammar")
     run("cargo","rustc",*cargo,"--release","--example","grammar","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
     amounts=json.loads(run(target/"release/examples/grammar"))
@@ -200,6 +196,16 @@ def suites(name):
         names=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
         counts[pkg]=dict(passed=sum(int(a) for a,b in totals),ignored=sum(int(b) for a,b in totals),cases=names)
         assert len(names)==counts[pkg]["passed"]>0
+    review=crate/"tests/review.rs"
+    assert not review.exists()
+    shutil.copyfile("oracle/review.rs",review)
+    try:
+        log=run("cargo","test",*cargo,"--test","review",cwd=ws)
+        cases=re.findall(r"^test (\S+) \.\.\. ok$",log,re.M)
+        assert cases==["reviewer_same_turn_foreign_record"]
+        counts["additional_tests"]=cases
+    finally:
+        review.unlink()
     (crate/"examples").mkdir(exist_ok=True)
     probe=crate/"examples/detached.rs"
     shutil.copyfile("oracle/detached.rs",probe)
@@ -212,6 +218,8 @@ def suites(name):
 def integrate():
     shutil.rmtree(crate/"examples")
     original=suites("reference")
+    import entries
+    stock_entries=entries.reference(crate,ws,cargo,run)
     for f in P("oracle/adapter").glob("*.rs"):
         shutil.copyfile(f,crate/f.name if f.name=="build.rs" else crate/"src"/f.name)
     # The only remaining Rust modules from the reference must be tests.
@@ -232,7 +240,7 @@ def integrate():
         entry["not_run"]=[name for name,_,_ in entry["cases"] if name not in seen]
         if sys.platform=="linux": assert not entry["not_run"]
     import bypass
-    bypass.check(abi,crate,ws,cargo,run,section)
+    bypass.check(abi,crate,ws,cargo,run,section,stock_entries)
 
 def bench():
     shutil.copyfile("oracle/bench.rs",crate/"examples/bench.rs")

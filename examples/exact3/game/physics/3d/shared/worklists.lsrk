@@ -11,7 +11,8 @@ fn p3_work_lower(rows: Arena[P3WorkId], id: P3WorkId) -> u32:
 	facets fuel
 	var lo: u32=0
 	var hi=rows.len
-	while lo<hi:
+	for probe in 0..<32:
+		if lo>=hi: break
 		let i=lo+(hi-lo)/2
 		let old=rows.at(i)
 		if old.index<id.index or (old.index==id.index and old.generation<id.generation): lo=i+1

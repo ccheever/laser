@@ -1,0 +1,45 @@
+// The test owner has room for one cue and less than one descriptor.
+@export_abi
+pub fn test_gesture_cue_budget() -> bool:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	var ids: FixedArray[u64,2]=fixed_new()
+	var codes: FixedArray[u64,2]=fixed_new()
+	ids[0]=12
+	ids[1]=13
+	codes[0]=3
+	codes[1]=1
+	if not s.save_cues(ids: ids.as_slice(), codes: codes.as_slice(), count: 1): return false
+	if s.save_cues(ids: ids.as_slice(), codes: codes.as_slice(), count: 2): return false
+	return s.save_cues(ids: ids.as_slice(), codes: codes.as_slice(), count: 1)
+
+@export_abi
+pub fn test_gesture_descriptor_budget() -> bool:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var ops: FixedArray[u64,1]=fixed_new()
+	var words: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	ids[0]=12
+	ops[0]=0x100000000
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=0: return false
+	if s.append_commit(node: 12, byte_limit: 1, words: words.as_slice().take(7), text: b"x"): return false
+	return s.read_commit(index: 0, edit words: words.as_mut_slice(), edit text: bytes.as_mut_slice())== -1
+
+@export_abi
+pub fn test_gesture_staged_budget() -> bool:
+	facets no_gc
+	var s: AppleGestureStore=AppleGestureStore()
+	var fields: FixedArray[u64,12]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var ops: FixedArray[u64,1]=fixed_new()
+	ops[0]=0x100000000
+	if s.transfer(ids: ids.as_slice(), ops: ops.as_slice())!=0: return false
+	if s.stage_event(fields: fields.as_slice(), text: b"abc"): return false
+	if s.begin_events()!=0: return false
+	if not s.stage_event(fields: fields.as_slice(), text: b"ab"): return false
+	if s.append_batch(ops: ops.as_slice(), byte_limit: 2): return false
+	if s.begin_events()!=1: return false
+	if not s.stage_event(fields: fields.as_slice(), text: b"x"): return false
+	return not s.append_batch(ops: ops.as_slice(), byte_limit: 1)

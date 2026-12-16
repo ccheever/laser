@@ -1,0 +1,51 @@
+// A provider job borrows compiler 7 and takes the previous asset cache.
+// The real compiler has no K session adapter yet. The handles below
+// represent completed prepare calls and a staged output.
+fn xdw_web_attempt(mode: u32,edit st: Slice[u64],edit session: WebDevSession) -> bool:
+	let opts=WebBuild(app: 1,destination: 2,development: 1,fragment: 0)
+	if xcli_publish(op: 0,passed: false,count: 0,edit state: st)!=1: return false
+	let previous=session.assets
+	var job=web_build_observed(options: opts,edit dev: session)
+	if not job.observe or job.measure!=1 or job.compiler!=7: return false
+	if as_u64(job.generation)!=st[1] or job.assets!=previous or session.assets!=0: return false
+	if web_publication_close(edit job:,edit dev: session): return false
+	if mode==3:
+		if not web_publication_cancel(edit job:): return false
+	else:
+		var census=WebCensus(compile_session: 7,refusals: 0,additional_refusals: 0,expected: 0,emitted: 0,document_handlers: 0,emitted_handlers: 0,sites: 0,selections: 0,styles: 0,regions: 0,embed: 0,asset_cache: previous,activation_cache: 0,publication_work: 0,bindings: 0,controls: 0,routes: 0,paint: 0,scripts: 0,feature_flags: 0)
+		let draft=WebPrepared(regions: 0,reader_policies: 0,statuses: 0,files: 11,assets: 12,inputs_sha256: 13,app_data_wasm_sha256: 14,closure: 0,control_needs: 0,static_route_reasons: 0,long_list_hints: 0,warnings: 0,layout_warnings: 0,receipt: 0,enumerated_urls: 0,lowering_witness: 0)
+		let next=web_publication_finish(edit job:,edit census:,draft:,literal: false,failed: mode==1)
+		if mode==1:
+			if next!=4: return false
+		else:
+			if next!=2 or not web_publication_publish(edit job:,success: mode==0): return false
+	let passed=job.phase==WEB_PUBLICATION_DONE
+	if passed!=(mode==0): return false
+	if not web_publication_close(edit job:,edit dev: session): return false
+	if web_publication_close(edit job:,edit dev: session): return false
+	if passed and session.assets!=12: return false
+	if not passed and session.assets!=0: return false
+	var op: u32=1
+	for i in 0..<6:
+		op=xcli_publish(op:,passed:,count: 0,edit state: st)
+		if op==10: return st[0]==0
+	return false
+
+fn xdw_peer(mode: u32) -> bool:
+	var st: FixedArray[u64,8]=fixed_new()
+	var session=web_dev_session(compiler: 7)
+	if not xdw_web_attempt(mode: 0,edit st: st.as_mut_slice(),edit session:): return false
+	if not xdw_web_attempt(mode:,edit st: st.as_mut_slice(),edit session:): return false
+	if not xdw_web_attempt(mode: 0,edit st: st.as_mut_slice(),edit session:): return false
+	if st[2]!=3 or session.generation!=3: return false
+	if mode==0: return st[3]==2 and st[4]==1
+	return st[3]==1 and st[4]==0
+
+pub fn test_xcli_web_commit() -> bool:
+	return xdw_peer(mode: 0)
+pub fn test_xcli_web_prepare_refusal() -> bool:
+	return xdw_peer(mode: 1)
+pub fn test_xcli_web_output_refusal() -> bool:
+	return xdw_peer(mode: 2)
+pub fn test_xcli_web_cancel() -> bool:
+	return xdw_peer(mode: 3)

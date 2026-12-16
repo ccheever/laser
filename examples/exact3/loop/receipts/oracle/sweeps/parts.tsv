@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+parts.lsrk	10	1	pos+as_u64(s.len)<=as_u64(dst.len)	false	refused	37	if pos+as_u64(s.len)<=as_u64(dst.len):
+parts.lsrk	77	1	lo_receipts_partial(text.tail(lo_receipts_start(p)).take(lo_receipts_size(p)))	true	refused	65	if lo_receipts_partial(text.tail(lo_receipts_start(p)).take(lo_receipts_size(p))):
+parts.lsrk	99	1	order<0	false	SURVIVED	13	if order<0:
+parts.lsrk	124	1	<	<=	refused	1	for i in 0..<n:
+parts.lsrk	134	1	row[7]==LO_RECEIPTS_NONE	true	refused	63	if row[7]==LO_RECEIPTS_NONE: return LO_RECEIPTS_BAD
+parts.lsrk	139	1	false	true	refused	15	pos=lo_receipts_write(text:, word: path, edit dst:, at: pos, quoted: false)
+parts.lsrk	165	1	true	false	refused	37	pos=lo_receipts_write(text:, word: row[0], edit dst:, at: pos, quoted: true)
+parts.lsrk	167	1	true	false	refused	14	pos=lo_receipts_write(text:, word: row[7], edit dst:, at: pos, quoted: true)

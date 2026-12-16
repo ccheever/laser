@@ -51,10 +51,33 @@ for name in ['save.rs', 'save/autosave.rs', 'why.rs', 'sim.rs']:
         stop = s.index('outbox.digest = p.digest;', start) + len('outbox.digest = p.digest;')
         s = s[:start] + 'outbox.open(p.messages, p.cues, p.digest)?;' + s[stop:]
         s = s.replace('use crate::outbox::{Cue, Message};', '')
+        before = """w.section(|w| outbox.messages.encode(w));
+        w.section(|w| outbox.cues.encode(w));
+        w.u64(outbox.digest);"""
+        assert s.count(before) == 1
+        s = s.replace(before, """let (messages, cues, emitted) = outbox.checkpoint();
+        w.section(|w| w.raw(&messages));
+        w.section(|w| w.raw(&cues));
+        w.u64(emitted);""")
+    if name == 'save/autosave.rs':
+        s = s.replace('use crate::data::{Data, DecodeError,', 'use crate::data::{DecodeError,')
+        before = """let mut w_msg = Writer::new();
+        outbox.messages.encode(&mut w_msg);
+        let mut w_cues = Writer::new();
+        outbox.cues.encode(&mut w_cues);
+        let outbox_digest = outbox.digest;"""
+        assert s.count(before) == 1
+        s = s.replace(before, "let (messages, cues, outbox_digest) = outbox.checkpoint();")
+        s = s.replace("messages: w_msg.into_bytes(),", "messages,").replace("cues: w_cues.into_bytes(),", "cues,")
     s = s.replace('outbox.messages.', 'outbox.messages().').replace('outbox.cues.', 'outbox.cues().')
     s = s.replace('outbox.borrow().cues.clone()', 'outbox.borrow().cues()')
     s = s.replace('outbox.digest', 'outbox.digest()').replace('outbox.borrow().digest', 'outbox.borrow().digest()')
     path.write_text(s)
+checkpoints = src / 'checkpoints.rs'
+text = checkpoints.read_text()
+before = '*self.world.outbox.get_mut() = state.outbox.clone();'
+assert text.count(before) == 1
+checkpoints.write_text(text.replace(before, 'self.world.outbox.get_mut().clone_from(&state.outbox);'))
 for package in ['game/core', 'game/fixtures/drift']:
     for test in (root / package / 'tests').rglob('*.rs'):
         assert test.read_bytes() == (Path(os.environ['RUST_TREE']) / test.relative_to(root)).read_bytes()

@@ -1,0 +1,16 @@
+from "types.lsrk" import ScSource
+
+// Slot zero is the saved world. Later slots are Content::each entries.
+// The directory is independent of the width of an individual byte loan.
+@export_abi
+pub fn sc_stage_source(edit rows: Slice[ScSource], at: u32, request: u32, cursor,size: u64) -> bool:
+	if at>=rows.len: return false
+	var begin: u64=0
+	if at==0:
+		if request!=4 or cursor!=0: return false
+	else:
+		if request!=5 or cursor!=as_u64(at-1): return false
+		begin=rows[at-1].end
+	if size>18446744073709551615-begin: return false
+	rows[at]=ScSource(begin:,end: begin+size)
+	return true

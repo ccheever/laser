@@ -7,16 +7,16 @@ On refusal the caller discards the unpublished store and scratch.
 
 | Rust surface | K entry or type | Owner |
 |---|---|---|
-| TriMesh3D, Node | P3Mesh and eight-word bounds nodes | Sealed data in the shapes table |
+| TriMesh3D, Node | P3Mesh, P3MeshView, p3_mesh_directory and eight-word bounds nodes | Sealed data in the shapes table |
 | TriMesh3D::seal | p3_mesh_seal | K validates each input and builds normals, incidence, adjacency, planar clusters, feature masks, projection limits and bounds tree |
-| TriMesh3D::topology | p3_mesh_topology | The Rust lifetime borrows the vertex and triangle spans K publishes in saved order |
+| TriMesh3D::topology | p3_mesh_topology, p3_mesh_vectors | The Rust lifetime borrows the vertex and triangle spans K publishes in saved order |
 | TriMesh3D::triangle_clusters | p3_mesh_clusters | K writes cluster numbers into a caller loan in triangle order |
-| Data::{shape,encode,decode} | p3_mesh_shape, p3_mesh_encode, p3_mesh_decode | Schema and codec belong to the geometry layer. Decode must seal before publishing |
+| Data::{shape,encode,decode} | p3_mesh_shape, p3_mesh_write, p3_mesh_read, p3_mesh_encode, p3_mesh_decode | Schema and codec belong to the geometry layer. Decode must seal before publishing |
 | canonical, plane, support_plane | p3_mesh_canonical, p3_mesh_origin, p3_mesh_axis, p3_mesh_support_plane | Read the sealed cluster and representative |
-| intersects, covers | p3_geo_intersects, p3_geo_covers | Geometry borrows the placed frame and mesh store |
+| intersects, covers | p3_geo_intersects, p3_geo_covers, p3_mesh_shadows, p3_visit_axis | Geometry borrows the placed frame and mesh store |
 | regions | p3_sweep_scan, p3_region_offer, p3_mesh_pick, p3_region_visit | K enumerates and selects axes and witnesses. The caller owns the rank and visit callbacks |
-| query_triangles | p3_mesh_query_triangles, p3_mesh_query_corner | K walks the tree in order. The caller consumes a triangle before resuming |
-| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_admits, p3_owned_mesh_contact, p3_owned_source_contact | K owns per-query contact arenas and charges visits on success |
+| query_triangles | p3_mesh_next_leaf, p3_visit_triangle | K walks the tree in order. The caller consumes a triangle before resuming |
+| unit_normal, admits, contact | p3_mesh_normal, p3_mesh_resident, p3_mesh_incident_at, p3_owned_mesh_contact, p3_owned_source_contact | K owns per-query contact arenas and charges visits on success |
 
 The table is the contract. See coverage.csv for the current boundary.
 No private redefinition of P3Mesh. The join needs GMV3 and the wide
@@ -56,22 +56,34 @@ directory. The scripts run Cargo offline with the lock file.
 
 | Command | Work |
 |---|---|
-| `./check.sh` or `./check.sh integrated` | Rebuild, compare, run both Cargo trees and the runtime fault controls, then write evidence.json and integration.json. A failing full suite produces a failing exit even when it matches stock. |
+| `./check.sh` or `./check.sh integrated` | Rebuild, compare, run both Cargo trees and the runtime fault controls, then write evidence.json and integration.json. The gate requires matching test names, statuses, totals, diagnostics and fixture bytes. All focused and dependent runs must pass. |
 | `./check.sh verify` | Lean, Wasm, native, three-arm table and codec replay, generated decoder streams and a fresh Rust harvest. Writes verification.json. |
 | `./check.sh seeds` | Rerun the targeted K faults. The default check reuses the receipt only on matching production, harness, vectors and pins. |
-| `./check.sh sweep` | Run kmutate on the changed production files. |
+| `./check.sh sweep` | Check source, join, driver, vendor, compiler and vector hashes. Run kmutate only on changed files with a Wasm fast stage, at most 40 edits and two workers. |
 | `./check.sh bench` | Compare sealing and cluster enumeration and write raw samples to bench.json. |
 
 ## Query walk
 
 Pass the four placed binary64 vectors of the geometry frame to the
 mesh query. Start the walk at node zero. Each call to
-`p3_mesh_query_triangles` returns the next accepted leaf or the node
-count. Read its three corners with `p3_mesh_query_corner`, then resume
-at the next node. The tree skips disjoint subtrees and allocates no
-candidate list. P3MeshCrossing holds one projected endpoint through a
-sweep. Its local records and the query frame stay inside this module.
+`p3_mesh_next_leaf` returns three transformed corners and the next
+node. K passes the corners to p3_visit_triangle in winding order.
+The returned P3PartVisit carries the nine binary64 coordinates.
+An exhausted walk returns a false triangle flag and zero continuation.
+The same path feeds the mesh branch of p3_query_parts. The tree skips
+disjoint subtrees and allocates no candidate list.
 
+The shared P3MeshView references the full shape table. For vertex
+admission p3_mesh_resident reads absolute incident ordinals through
+p3_mesh_incident_at and checks support in the selected mesh range.
+Contact can also receive unpadded working tables. Those and transient
+source patches use the local K span when a full view cannot open.
+
+Coverage and sweep ranking use a single shadow walk. Each triangle
+edge and projected segment difference yields one P3ShadowAxis.
+Only edges of the other convex request two orientations from
+p3_visit_axis. Ranking preserves the emitted order and duplicates.
+Coverage stops on its first separating axis.
 
 ## Saved topology
 
@@ -86,16 +98,24 @@ unpublished loan. Encoding returns the cursor after the two lists or
 GD_NONE on insufficient space. The generated decoder check includes
 nonzero starting cursors, trailing bytes and malformed inputs.
 
+The integrated game/data Reader and Writer lend at most 4 KiB at a
+time. P3MeshInput records both list counts, outstanding words and
+the distinct error and consumption offsets. K checks each count
+against the remaining u64 byte length. On a short word the cursor
+stays before it and the error points to the end of input. The native
+decoder hands packed words to the same K seal as the public constructor.
+
 ## Integrated boundary
 
 The mesh-only join exposes the seal, codec and topology functions.
-The exchange files additionally require geometry and terrain. The
-[extension builder](oracle/exchange.py) resolves imports from shared/
+The exchange files and transfer.lsrk also require geometry and
+terrain. The [extension builder](oracle/transport.py) resolves imports from shared/
 once, using the lead's join for the private records and the existing
 rotation, convex, mesh, geometry, bodies, broad and terrain providers.
 No vendor code is forked.
 
-* `p3_mesh_publish` selects a shape by wide ordinal, opens the range,
+* `p3_mesh_directory` reads the table sizes once and fills the typed
+  P3MeshView slice in shape order. `p3_mesh_publish` selects a shape by wide ordinal, opens the range,
   checks cluster roots and binds the view. The external game/data
   handle keeps the immutable bytes alive across all callbacks.
 * `p3_mesh_placed_frame` borrows the selected frame. The K contact
@@ -107,8 +127,10 @@ No vendor code is forked.
   supplies its grant for each direction. K retains the selected
   rank across clipping retries and updates the visit bound across
   triangles. Rust delivers callbacks and resizes ABI loans.
-* Rust materializes Vec3 and index slices for topology, the normals
-  read by the compatibility test and the in-memory Data field names.
+* K writes GMV3 rows. Rust converts the vertex rows once for the public
+  borrowed slice of game/math Vec3. Production triangle triplets borrow
+  the word store directly. Only cfg(test) copies normals and indices for
+  private field access. Rust supplies the in-memory Data field names.
   It retains the game/data owner, byte reader, writer and World.
   No Rust mesh algorithm is linked into the integrated replacement.
   The older seal-only install helper remains available to provider
@@ -118,11 +140,19 @@ All original Cargo tests stay unchanged. [The overlay](oracle/overlay.py)
 replaces the entire mesh module in a disposable workspace. The recorder
 runs last, independently on each side. The runtime controls compile a
 second pair of copies with the same observer and modify only generated
-bindings for the negative runs. Scaffold counts are 684 lines of Rust
-observers and drivers and 253 lines of local Rust adapter sources,
-including the seal-only projection. There are also 388 K harness lines,
-98 JavaScript lines and 852 Python lines in oracle/. Borrowed provider
-adapters and generated ABI code are excluded.
+bindings for the negative runs. The runner derives the 28 calls from the
+installed adapter and requires an observable change when each is
+skipped or its output corrupted after the call. The stock observer
+serves as the Rust substitution control for each call.
+A Wasm ABI check calls p3_mesh_resident with a valid view and four
+invalid loans. It distinguishes a contract violation on an empty view
+from a bounds trap after entering the function.
 
-The native single-slice limit and the stock save failures keep the
-source partial. See [notes](NOTES.md) and [research](research.md).
+Scaffolding comprises 809 lines of Rust observers and drivers, 326
+lines of local Rust adapters including the seal-only projection, 664 K
+test lines, 136 JavaScript lines and 1,210 Python lines in oracle/.
+These counts exclude borrowed providers and generated bindings.
+
+The source is partial because the retained word loan has u32 positions.
+See [the reproducer](repro/mesh.lsrk), [notes](NOTES.md) and
+[research](research.md) for the limit and the two stock save failures.

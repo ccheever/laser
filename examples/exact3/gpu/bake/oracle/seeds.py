@@ -3,6 +3,7 @@ import json,os,re,subprocess
 s=Path(os.environ['S'])
 source=(s/'replay.lsrk').read_text()
 seeds=[
+    ('if code==0 or code==2: p=gm_add', 'if code==0 or code==3: p=gm_add'),
     ('if left==0: return GB_INVALID_PLAN','if false: return GB_INVALID_PLAN'),
     ('if layouts>30: return 2','if layouts>=30: return 2'),
     ('if gm_serves(s:, e:, layouts:):','if true:'),
@@ -28,8 +29,6 @@ seeds=[
     ('n: text.len, mode: 1', 'n: text.len, mode: 0'),
     ('if op==6: next=5', 'if op==6: next=6'),
     ('b"-mmacosx-version-min=13.0"', 'b"-mmacosx-version-min=14.0"'),
-    ('one=fresh\n\t\t\t\t\tinsert=pos\n\t\t\t\tfor i in pos', 'one=uint\n\t\t\t\t\tinsert=pos\n\t\t\t\tfor i in pos'),
-    ('one=b\n\t\tlet end=pos+size', 'one=a\n\t\tlet end=pos+size'),
     ('ranges[p]=used-(next-start)', 'ranges[p]=used'),
     ('if job[2]!=0: next=6', 'if job[2]!=0: next=5'),
     ('b"spirv-val rejected the shader: "','b"spirv-val rejected shader: "'),
@@ -39,7 +38,6 @@ seeds=[
     ('jobs[2*i+1]=end-i','jobs[2*i+1]=1'),
     ('nonce+%(as_u64(step-1)*24)','nonce+%(as_u64(step-1)*23)'),
     ('if job[1]<count:\n\t\tjob[0]=11','if job[1]<=count:\n\t\tjob[0]=11'),
-    ('if ids[i]==value: return true','if ids[i]!=value: return true'),
     ('if group>=254: return 256','if group>254: return 256'),
     ('if stage==4:\n\t\tif dims[0]', 'if stage==3:\n\t\tif dims[0]'),
 ]

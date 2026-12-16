@@ -229,3 +229,55 @@ tests, eight memory fixtures and three linked probes. The altered
 generator failed at seed zero, step zero. All 18 traces and eight
 million generated inputs matched. Both kinds of fault were detected
 at all 34 direct bindings.
+
+## Second independent audit
+
+The reviewer found no different answer on the generated schedules.
+The private reference still uses a packed u32-addressed memory store.
+A merged registry above 4,294,967,295 bytes can return Full. The
+adapter previously refused when just the upper estimate exceeded
+the limit. sc_loan now caps the estimate, letting sm_apply use the
+actual merged size. The replay straddles u32::MAX without requiring
+a four GiB allocation. A real registry of that size was not run.
+
+Key offsets are local to a byte and span loan. When sc_remember
+reports a short loan, the adapter retries on a new page. Earlier
+keys remain available in order. sc_visitor receives the full u64
+visit count. The linked loan_pages probe crosses the span and byte
+limits separately. It also checks a full row page, the first row
+on the next page, a third page and failure priority. One encoded
+row, with its nested reply, must still fit a u32 slice.
+
+The first sample found a changed result outside the calling driver's
+normal use. If a batch entry fails, writing cost.detail into credit
+can consume the remaining bytes. The driver discards the failed
+batch so the error status alone did not catch this. The shared
+test_model_loans now checks seven bytes of remaining credit, a refusal
+one byte above budget and a successful exact charge afterward. It
+also verifies an unchanged driver counter on a short loan. The
+unmodified replay passed. The original unconditional credit write
+and the reviewer's exact sc_view branch exchange both failed with
+exit 1 from the comparison binary. The revised shared test reaches
+all four files. The earlier sample is excluded from current counts.
+
+The final two-job sample on 3214567e rejected 154 of 160 edits in
+the file-specific replay. The remaining six also passed the full replay.
+Their equivalences are in mutation-survivors.tsv, including the equality
+case where either branch of sc_loan returns u32::MAX. No run timed out.
+Deliberate edits to the source, committed vectors, test code, replay
+script, vendored code, check.sh and results each invalidated the cache.
+The wrong compiler pin was rejected separately.
+
+The clean archive of 5853bba5ff passed 345 tests per native arm and
+345 Wasm cases, one extra guard, 66 mutations and six guard mutations.
+On both targets Lean approved 458 sites and kept 279 checks. This
+includes a residual overflow check on the guarded sc_loan sum.
+The linked Rust runs passed 29 ordinary, three ignored, 1,007 enabled
+file-host, eight memory and four linked tests. All 18 traces and eight
+million generated inputs matched. All 35 direct bindings had both
+bypass and changed-answer witnesses. The generator shift was rejected.
+
+The new nine paired samples in oracle/paired-audit2.csv give median
+schedule generation times of 11.897 ms Rust and 12.015 ms K. Requested
+bytes were 10,754,811 and 3,715,072. The checksum matched the earlier
+runs. These timings do not cover the paged visitor.

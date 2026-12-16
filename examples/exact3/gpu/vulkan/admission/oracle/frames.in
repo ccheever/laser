@@ -159,6 +159,10 @@ fn replay_frame(frame:&Frame,d:&GraphicsQueue<()>) {
 }
 
 fn reason(e:&str)->u32 {
+    if e=="validated pipeline" {return 41}
+    if e=="validated index buffer" {return 48}
+    if e.starts_with("ungranted BaseInstance") {return 46}
+    if e.starts_with("Vulkan shader buffer binding too small") {return 42}
     for (prefix,code) in [("Vulkan source",2),("Vulkan image limit",14),("Vulkan image exceeds",15),
         ("Vulkan scissor",23),("Vulkan pipeline set",30),("Vulkan pipeline layout",31),
         ("Vulkan buffer binding",32),("Vulkan buffer limit",1),("Vulkan buffer readback",6),
@@ -371,4 +375,32 @@ fn pipeline_boundaries(){
         }
         replay_frame(&f,&d);
     }
+}
+
+// Keep all twelve outcomes visible even if one comparison fails.
+#[test]
+fn audit_interface_locations(){
+    use exact_gpu_manifest::vulkan::{ScalarKind,Varying};
+    let varying=|location| Varying{location,kind:ScalarKind::Float,components:3};
+    let mut disagreements=vec![];
+    for loc in [0x3fffffff,0x40000000,0x40000001,u32::MAX] {
+        for route in 0..3 {
+            let result=std::panic::catch_unwind(||{
+                let mut d=fixture_queue();
+                let g=device_frames::frames().into_iter().find(|g|g.frame.commands.iter().any(|c|
+                    matches!(c,Command::CreateRenderPipeline(_,p) if p.vertices.iter().any(|v| !v.attributes.is_empty())))).unwrap();
+                let f=with_shader(g.frame,&mut d).unwrap();
+                let a=&mut Rc::get_mut(d.shaders.values_mut().next().unwrap()).unwrap().artifact;
+                a.interfaces[0].outputs=vec![varying(0)];
+                a.interfaces[1].inputs.clear();
+                a.interfaces[1].outputs=vec![varying(0)];
+                if route<2 {a.interfaces[0].outputs.push(varying(loc));}
+                if route==1 {a.interfaces[1].inputs.push(varying(loc));}
+                if route==2 {a.interfaces[1].outputs.push(varying(loc));}
+                replay_frame(&f,&d);
+            });
+            if result.is_err(){disagreements.push((loc,route));}
+        }
+    }
+    assert!(disagreements.is_empty(),"location/route disagreements {disagreements:?}");
 }

@@ -36,20 +36,24 @@ sets, tests the release library and runs the integration attempts. It
 writes [evidence.json](evidence.json). Exit zero certifies the differential
 gate. Check `integration.passed` for rung 3. Known host failures still appear
 with their exit codes. `./check.sh integrated` runs only the strict Cargo
-gate, writes integration.json and fails if any target fails.
+gate, writes integration.json and fails if any target fails or is unavailable.
+On macOS the pinned library excludes the Vulkan backend. The differential
+checks and fixture comparisons still run. The report lists each unavailable
+integration target and keeps `integration.passed` false.
 
 - `./check.sh test` rebuilds and checks the expanded vectors and lease tests.
 - `./check.sh record` refreshes the expanded capture from Rust.
 - `./check.sh sweep` forces the 480 mutation trials. The default checks the saved input hashes and reuses
   each unchanged campaign.
-- `./check.sh bench` measures ten alternating convert_ticks pairs. Linux
-  also reports process peak resident memory for idle, Rust and K runs.
+- `./check.sh bench` measures ten alternating convert_ticks pairs, then
+  table operations and sorted read lists at three sizes. Linux also
+  reports peak resident memory for idle, Rust and K conversion runs.
 
-To try the proposed integration in scratch, run `./check.sh test` here,
-then `python3 oracle/combined.py joined` in the parent directory and
-`python3 oracle/joined.py` here. This checks the expanded capture against
-the combined archive plus the six owner files. The extra check is separate
-from the group gate and requires the lead's combined sources.
+To check the combined archive, run `./check.sh test` here,
+then `python3 oracle/combined.py build` in the parent directory and
+`python3 oracle/joined.py` here. This separate comparison requires
+all group manifests to include their production files. See BLOCKERS.md
+for the current limits of the parent build.
 
 Each expanded export has three negative controls. One skips the call.
 One flips the returned status after K edits the output. The third returns
@@ -60,7 +64,9 @@ run checks every marked answer first. Substituting the identical unmarked
 Rust answer then fails the comparison for each entry. The marks are
 absent from ordinary captures and from the integrated application.
 
-The additional Rust fixture target compares both legacy encoders using
+The fixture target uses Cargo's `surface-tests` feature. Only its scratch
+manifest moves the web fixture to unconditional dev dependencies. The
+runner checks that dependency with Cargo metadata. It compares both legacy encoders using
 the same unmodified trace filters and a recording sink. It also compares
 both K timestamp paths against the original conversion using the exact
 binary32 period bits. For indirect draws, the original fixture constructors
@@ -72,18 +78,19 @@ reduced run. The group check also runs the small K inputs in repro/
 with the shared-record tests.
 
 The lead's linked and targeted checks use the original four exports and
-494 vectors. The expanded set includes those cases. Its 1,254 rows cover 32
+494 vectors. The expanded set includes those cases. Its 1,292 rows cover 32
 exports, including the private overlay, staging and query operations.
 The group library imports the published modules. Separate lease tests also check them together.
 All test and adapter sources are scaffolding. Excluding generated output
-and the lead's shared runner, the harness has 1,245 Rust lines including the
-benchmark, 628 Python lines, and 625 K guard and import test lines. The
-adapter has 1,056 Rust lines and 126 Python lines including qualification.
+and the lead's shared runner, the harness has 1,325 Rust lines including the
+benchmark, 655 Python lines, and 658 K guard and import test lines. The
+adapter has 1,056 Rust lines and 135 Python lines including qualification.
 
 ## Calling convention
 
-The lead joins the kernels in join.txt order. For the complete access library,
-use oracle/owners.py to add owner/order.txt and the sibling imports. Each
+The twelve production files appear in join.txt in dependency order.
+The standalone build hoists sibling imports with oracle/owners.py. The
+parent build imports the same declarations from its shared modules. Each
 export edits one caller-owned u64 slice. Layouts and function-specific
 return codes are by the declarations. Retain the output until the
 corresponding operation completes. On a short loan, grow it before retry.

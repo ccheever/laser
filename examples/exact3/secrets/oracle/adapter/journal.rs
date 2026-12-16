@@ -1,12 +1,25 @@
         let mut events = Vec::new();
-        let mut name = vec![0; text.len()];
-        let mut hash = vec![0; text.len()];
+        let mut name = Vec::new();
+        let mut hash = Vec::new();
         let mut result = [0; 3];
-        let mut at = 0;
-        loop {
-            at = k::sec_next(text.as_bytes(), at, &mut name, &mut hash, &mut result).map_err(trap)?;
-            match at {
-                0 => return Ok(events),
+        let mut remaining = text.as_bytes();
+        while !remaining.is_empty() {
+            let mut width = remaining.len().min(65536);
+            let n = loop {
+                let last = width == remaining.len();
+                let n = k::sec_line(&remaining[..width], last).map_err(trap)? as usize;
+                if n != 0 { break n; }
+                if last || width == u32::MAX as usize {
+                    return Err(trap("journal line exceeds ABI"));
+                }
+                width = width.saturating_mul(2).min(u32::MAX as usize).min(remaining.len());
+            };
+            let (row, rest) = remaining.split_at(n);
+            remaining = rest;
+            name.resize(n, 0);
+            hash.resize(n, 0);
+            match k::sec_next(row, 0, &mut name, &mut hash, &mut result).map_err(trap)? {
+                0 => continue,
                 u32::MAX => {
                     return Err(SecretStoreError::Corrupted {
                         reason: "corrupt fallback journal line: invalid event".into(),
@@ -20,3 +33,4 @@
                 }),
             }
         }
+        Ok(events)

@@ -1,0 +1,18 @@
+// In a separate scratch test target, the stock test module resolves
+// contract::compile through this observer. All assertions still run.
+mod contract {
+    pub use ::contract::{bake,CompileError};
+    pub fn compile(source:&str)->Result<exact_plan::Plan,CompileError>{
+        use std::io::Write;
+        let result=::contract::compile(source);
+        let answer=match &result {
+            Ok(_)=>serde_json::json!({"accepted":true}),
+            Err(e)=>serde_json::json!({"accepted":false,"id":e.id,"message":e.message,"line":e.span.line}),
+        };
+        let line=serde_json::json!([std::thread::current().name().unwrap(),source,answer]);
+        let mut file=std::fs::OpenOptions::new().append(true)
+            .open(std::env::var_os("CLI_VISUAL_TRACE").unwrap()).unwrap();
+        writeln!(&mut file,"{line}").unwrap();
+        result
+    }
+}

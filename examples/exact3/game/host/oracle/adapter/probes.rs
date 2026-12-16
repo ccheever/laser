@@ -114,9 +114,19 @@ fn stopped_run_keeps_release() {
     .unwrap();
     q.admit_released(HostTime(20), 42).unwrap();
     let counts = q
-        .run_until(HostTime(20), hz(), 2, |_, _| Ok(()), || true)
+        .run_until(
+            HostTime(20),
+            hz(),
+            2,
+            |_, batch| {
+                assert_eq!(batch, &[(HostTime(10), Message::Post("first".into()))]);
+                Ok(())
+            },
+            || true,
+        )
         .unwrap();
     assert_eq!(counts.admitted, 1);
+    assert_eq!(q.occupancy().entries, 1);
     q.run(HostTime(20), hz(), 1, |_, batch| {
         assert_eq!(
             batch,
@@ -211,7 +221,9 @@ fn public_conversions() {
         (h.kind, h.intensity, h.sharpness.to_bits()),
         (3, 0.3, (-0f32).to_bits())
     );
+    let mut requests = Vec::new();
     let (device, caps) = negotiate_capabilities(Capabilities(1), Capabilities(2), |c| {
+        requests.push(c.0);
         if c.0 == 1 {
             Ok(c.0)
         } else {
@@ -219,6 +231,7 @@ fn public_conversions() {
         }
     })
     .unwrap();
+    assert_eq!(requests, [3, 1]);
     assert_eq!((device, caps.0), (1, 1));
     let mut q = InputQueue::<()>::default();
     q.admit(Input::Post {
@@ -228,4 +241,108 @@ fn public_conversions() {
     .unwrap();
     assert!(!q.is_empty());
     assert_eq!(q.snapshot().unwrap(), [129, 1, 0, 0, 0, b'a']);
+}
+
+#[test]
+fn nul_origin() {
+    for (word, body) in [("\0", 10), ("", 9), ("\x02", 10), ("wake\0", 14)] {
+        let text = format!("\x01origin:{word}\x01tail");
+        assert_eq!(Origin::read(&text), (Origin::Device, &text[body..]));
+    }
+    let text = "\x01origin:\0";
+    assert_eq!(Origin::read(text), (Origin::App, text));
+}
+
+#[test]
+fn finite_edge() {
+    for bits in [0x7effffff, 0x7f000000, 0x7f7fffff, 0x7f800000, 0x7fc00000] {
+        let v = ViewFacts {
+            points: [12., 8.],
+            scale: 2.,
+            safe: [f32::from_bits(bits), 0., 0., 0.],
+        };
+        assert_eq!(v.pixels().ok(), (bits < 0x7f800000).then_some([24, 16]));
+    }
+    let mut m = [0.; 16];
+    for i in [0, 5, 10, 11] {
+        m[i] = 1.;
+    }
+    let a = project_world_anchor(7, [0., 0., f32::MAX], m, [1280., 800.]);
+    assert!(a.visible);
+    assert_eq!((a.screen_x, a.screen_y, a.depth), (640., 400., 1.));
+}
+
+#[test]
+fn spanning_origin() {
+    const SPAN: usize = 1 << 20;
+    let prefix = "\x01origin:";
+    let mut text = format!("{prefix}{}🦀", "x".repeat(SPAN - prefix.len() - 1));
+    text.push_str(&"y".repeat(SPAN));
+    text.push_str("\0\x01tail");
+    assert_eq!(Origin::read(&text), (Origin::Device, "tail"));
+    let open = &text[..text.len() - 5];
+    assert_eq!(Origin::read(open), (Origin::App, open));
+    assert_eq!(
+        Origin::read(&format!("{prefix}tool\x01{text}")),
+        (Origin::Tool, text.as_str())
+    );
+    let plain = "a".repeat(SPAN + 1);
+    assert_eq!(Origin::read(&plain), (Origin::App, plain.as_str()));
+}
+
+#[test]
+fn spanning_buffers() {
+    let count = (1 << 18) + 1;
+    let mut pixels = [1, 2, 3, 4].repeat(count);
+    pixels.push(5);
+    let before = pixels.clone();
+    assert!(rgba_readback(Format::Bgra8Unorm, &mut pixels).is_err());
+    assert_eq!(pixels, before);
+    pixels.pop();
+    rgba_readback(Format::Bgra8Unorm, &mut pixels).unwrap();
+    assert!(pixels.chunks_exact(4).all(|p| p == [3, 2, 1, 4]));
+    let name = "🦀".repeat(count);
+    let mut q = InputQueue::<()>::default();
+    assert_eq!(
+        q.admit(Input::Post {
+            at: HostTime(0),
+            text: &name
+        }),
+        Err(Refusal(
+            "post bytes full; shorten or retry after a tick".into()
+        ))
+    );
+    assert!(q.is_empty() && InputQueue::<()>::restore(name.as_bytes()).is_err());
+    let mut out = "keep".to_owned();
+    let mut r = Record::default();
+    let result = r.write(1, &name, &mut out, |w| w.write_str(&name));
+    assert_eq!(
+        result,
+        Err(Refusal(format!(
+            "{name} exceeds the record bound; shorten its value"
+        )))
+    );
+    assert_eq!(out, "keep");
+    assert_eq!(
+        r.write(1, &name, &mut out, |w| w.write_str("ok")),
+        Ok(Some(1))
+    );
+    assert_eq!(out, "ok");
+}
+
+#[test]
+fn spanning_anchor_table() {
+    let mut m = [0.; 16];
+    for i in [0, 5, 10, 15] {
+        m[i] = 1.;
+    }
+    for n in [4095, 4096, 4097] {
+        let items = (0..n).map(|id| (id, [0.; 3])).chain([(1, [1.; 3])]);
+        let table = AnchorTable::project_all(2, items, m, [20., 16.]);
+        assert_eq!(table.frame_index, 2);
+        assert_eq!(table.anchors.len(), (n + 1) as usize);
+        assert_eq!(table.get(1).unwrap().screen_x, 10.);
+        assert_eq!(table.get(n - 1).unwrap().id, n - 1);
+        assert!(table.get(n).is_none());
+    }
 }

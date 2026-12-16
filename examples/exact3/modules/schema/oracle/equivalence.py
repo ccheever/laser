@@ -12,6 +12,8 @@ def reason(row):
         change='p+5>=msg.len to p+5>msg.len'
     elif (site,change,row['source'].strip())==('toml.lsrk:79','end-at<2 to false','if end-at<2: return result'):
         change='end-at<2 to false'
+    elif (site,change,row['source'].strip())==('toml.lsrk:74','< to <=','while result<0 and result>=-4294967296:'):
+        change='result<0 to result<=0'
     else:
         return None
     with Path('mutation-survivors.tsv').open() as f:

@@ -1,9 +1,9 @@
 ## For the lead
 
-The lead's oracle/providers.py currently reports that shared/records.lsrk
-differs from game/data/shared/records.lsrk. The latter appends sort,
-order and field records. Content uses the existing fragment layouts.
-Please synchronize the additional records at the provider boundary.
+The wider oracle/providers.py now reports a mismatch at shared/lerp.lsrk
+against its upstream provider on 9103dc16d5. Please synchronize that
+projection. The shared records comparison now passes. Content does
+not import lerp.
 
 Content consumes the argument and payload interfaces from shared/join.
 The independent module check links the published files as sibling
@@ -12,7 +12,8 @@ The aggregate uses the same bodies through oracle/shared.py. Include
 the local production files in join order. History supplies the
 apply and restore-input declarations in the standalone adapter check.
 
-The closed Blob is a plain sequence of bytes. GcLiveSeal now retains
+GcLiveSeal imports GcBlobMaker, GcMakerInput and GcSealedSlot. Its one
+slot accepts the repeated-byte maker or an identity resolver and retains
 an immutable root across capture, open, restore, fork and release in
 a separate native owner. The portable replay uses a detached pool.
 The live Cargo adapter still needs the original type to satisfy
@@ -36,7 +37,13 @@ evolution and captured setup state. A list ID cannot distinguish
 Ordinary from a computed game that uses the same Blob declaration.
 Keep pending input and argument ranks paired in History.
 
-The authoring bridge now binds Ordinary using the originating list
+The authoring bridge now binds the lifecycle list's Blob and Seen to
+resourceinfo via explicit body keys 2 and 3. Shape, About, field and
+wire operations supply their nodes to the actual Description builder.
+The three published bodies do not cover content-test.Blob or the
+engine columns. Please add a per-list binding table for all compiled
+resources with field and default encoders and nested About children.
+The authoring bridge also binds Ordinary using the originating list
 module including its package prefix. K verifies the compiled IDs
 and member counts and writes the Args wire shape. Wire omits names.
 We still need the registration to expose the record and field names,
@@ -44,6 +51,27 @@ units, defaults, hints, resource Shape and About, tool entries and
 asset finalization for each compiled game. The typed bridge supplies
 the Ordinary spellings from Named and its compiled field. Other games
 still need an explicit binding to their own lists and game tag.
+
+The closed Style constructor uses shared/held and shared/values to
+build a sorted loan with canonical bytes. The presentation bridge
+retains a single conversion function for its concrete Rust type.
+Generic LookPart readers still require an authored declaration token
+per type, its exact decode and re-encode callbacks including side
+effects, arbitrary payload storage with Clone and drop, and retained
+directory loans across Rc clones. Two declarations can share a name
+or a wire width. Neither identifies a concrete type. Shared diagnostics
+now owns E0751 through E0754 text and typed receipts. Please expose the
+borrowed versus owned string distinction when projecting a receipt.
+
+Look reads now pass active or outside Look triples and the current
+faults through the published Reads recorder. K owns deduplication
+and the decision to append. Rust converts the new entry into the
+mixed dependency list owned by Frames. To retain that storage in K
+across callbacks we still need the same live recorder loan as Frames,
+with enter, leave and unwind integrated into the present driver.
+Please publish the registered LookRow conversion and bake operations
+per authored type, and the delivery hook for raising an owned Fragment.
+Release Wasm currently calls the existing panic bridge.
 
 ## Lending the stores
 
@@ -209,10 +237,31 @@ GDReader, so our import check uses two separate test entries.
 
 ## Diagnostic integration at aa4e82d684
 
-The Content join now ends with fragment.lsrk. It consumes GdsNotes,
+The Content join includes fragment.lsrk. It consumes GdsNotes,
 GdsFragment and their constructors from records.lsrk and diagnostics.lsrk
 through the lead's shared projection. The storage contains the sentence
 followed by the body of Refusal::write. Pairs are valid only on a
 nonzero return. Their text tag borrows the static name supplied by the
 caller. Delivery passes an empty development sentence. A byte-short
 attempt publishes no argument slots.
+
+
+## Load roots
+
+The updated join ends with seeds.lsrk after session.lsrk and content.lsrk.
+The new binding uses the existing GcContentQueued layout. It returns
+the live prefix length and leaves root indices relative to the original
+loan. The host can retire this metadata after pending edits are
+resolved. No new shared declaration is required.
+
+## Content at 31a620780c
+
+The production join adds resource.lsrk, style.lsrk, look_error.lsrk
+and tracking.lsrk. The group projection includes Reads via the lead's
+recording_provider generator with the existing GcEntity from types.
+In the aggregate use Reads directly, as for the other recording clients.
+GcLiveSeal is built separately. At 9de89d5fd3 the clean group check
+passed all 591 main K cases, ten direct import tests, 243 targeted
+faults and both controls on each of 68 adapter entries. Cargo reached
+62 entries. No partial source changed status. The remaining interfaces
+are listed at the top of this file.

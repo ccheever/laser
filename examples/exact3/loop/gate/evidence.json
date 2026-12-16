@@ -1,0 +1,687 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "commands": [
+    "rustc --version",
+    "laser --version",
+    "laser build gate.lsrk --release --lean --static-lib libgate.a --emit-abi abi --json",
+    "laser build gate.lsrk --release --lean --target=wasm32 -o gate.wasm --json",
+    "cargo test --offline --locked -p exact-loop --lib -- --exact gate::lo_gate_vectors gate::lo_gate_commands gate::lo_gate_policy gate::lo_gate_paths gate::lo_gate_answers",
+    "laser test replay.lsrk --json",
+    "rustc --edition=2021 ledger.rs -O -C overflow-checks=yes -C debug-assertions=no -L . -l static=gate -o ledger",
+    "./ledger 1000000",
+    "rustc --edition=2021 ledger.rs -O -C overflow-checks=no -C debug-assertions=yes -L . -l static=gate -o ledger",
+    "./ledger 20 record",
+    "./ledger 1000000",
+    "rustc --edition=2021 message.rs -O -L . -l static=gate -o message",
+    "./message 24 record",
+    "./message 1000000",
+    "laser build probe.lsrk --release --lean --target=wasm32 -o probe.wasm --json",
+    "node oracle/wasm.js probe.wasm",
+    "cargo test --offline --locked -p exact-loop --release --lib -- --nocapture --exact gate::lo_gate_generated",
+    "cargo metadata --offline --locked --no-deps --format-version 1",
+    "control cargo test --offline --locked -p exact-loop --lib -- --test-threads=1 --exact tests::an_hourly_path_selects_only_its_declaring_row tests::a_failing_test_fails_the_gate_and_earns_no_receipt tests::a_pass_is_reused_until_its_package_input_changes tests::a_unit_that_writes_into_the_tree_fails_the_run tests::a_revision_failure_does_not_stop_the_units tests::an_overrun_stops_the_group_and_writes_no_receipt tests::copy_tables_accept_measurements_and_refuse_a_check_without_a_tier tests::selection_follows_paths_and_widens_on_what_is_unknown tests::undeclared_rust_and_build_inputs_are_revision_findings tests::hourly_paths_cannot_silence_undeclared_input_for_blocking_units tests::the_cheapest_measured_unit_runs_first tests::hourly_runs_everything_and_records_each_exit tests::a_tree_change_stops_before_a_consumer_or_restorer_and_keeps_prior_receipts tests::index_flags_and_sparse_checkout_are_refused_with_fixes tests::staging_identical_inputs_invalidates_a_receipt_and_an_unmerged_index_refuses tests::hourly_prepare_exit_zero_cannot_skip_the_check tests::multiline_includes_report_the_macro_line tests::discovery_and_revision_helpers_are_outside_the_test_budget tests::discovery_uses_the_requested_allowance_with_a_floor_and_cap tests::even_an_empty_or_reused_run_cannot_pass_after_its_budget tests::signal_child_gate tests::interrupt_and_terminate_reap_the_active_group_without_receipts tests::a_gate_that_never_publishes_its_group_names_the_missing_event tests::a_private_index_sweep_keeps_its_lock_deadline_under_an_hour_allowance tests::discovery_sweeps_an_abandoned_index_with_no_live_lock tests::failing_prepare_reports_its_command_even_when_shared tests::budgets::a_spawn_at_the_open_file_limit_reports_a_machine_failure tests::budgets::a_test_spawn_at_the_open_file_limit_keeps_the_completed_build tests::budgets::a_build_timeout_names_the_shared_allowance_and_unreached_test_phase tests::budgets::a_build_that_never_publishes_readiness_names_the_missing_event tests::budgets::a_wall_bound_stop_retains_the_childs_last_line tests::budgets::hard_processor_miss_passes_on_confirmation_and_writes_a_receipt tests::budgets::two_hard_processor_readings_refuse_with_both_dependency_counts tests::budgets::real_processor_overrun_is_retried_after_the_other_units tests::budgets::identical_commands_share_one_confirmation_and_a_verdict tests::budgets::hourly::processor_confirmation_work_counts_only_commands_over_the_hard_bound tests::budgets::busy_budget_misses_pass_once_and_hard_bounds_and_test_failures_refuse_receipts tests::budgets::hourly_smallest_of_three_refuses_only_sustained_growth_and_never_masks_failure tests::budgets::one_path_over_budget_is_named_hourly_relief_passes_and_wide_is_only_reported tests::budgets::sleep_and_a_processor_budget_under_contention_pass tests::budgets::parallel_scheduling_declarations_are_refused tests::budgets::overlapping_non_package_paths_are_bounded_and_identical_commands_count_once tests::budgets::compound_tests_and_build_preparation_leave_only_execution_charged tests::budgets::measurements_bound_selections_and_explicit_rows_refuse_missing_readings tests::budgets::remeasurement_ignores_only_requested_receipts_and_records_the_over_budget_seed tests::budgets::a_prepare_miss_still_runs_the_declared_check_and_failure_never_earns_a_receipt tests::budgets::nested_copy_changes_bound_ancestors_and_reuse_the_same_projection tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage tests::budgets::failed_record_retention_removes_the_oldest_record tests::budgets::a_build_at_its_allowance_keeps_its_natural_status_and_charges_overshoot tests::budgets::a_receipt_write_failure_is_attributed_to_the_unit_that_ran tests::budgets::selection_cli_prices_and_renders_with_one_projection tests::budgets::linux_gate_records_a_mac_processor_overrun_without_refusing_the_unit tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged tests::build_directory::a_dependency_directory_keeps_its_lock_deadline_under_an_hour_allowance tests::build_directory::a_gate_reusing_every_pass_leaves_the_build_directory_alone tests::build_directory::cargo_dependency_cleanup_skips_foreign_hourly_entries tests::build_directory::deps_files_rechecks_count_and_absence_under_cargo_build_lock tests::build_directory::the_implementation_key_tracks_compiled_inputs tests::day_two::a_pass_before_an_overrun_is_kept_and_resubmission_resumes tests::day_two::a_slow_build_is_outside_the_fast_test_budget tests::day_two::compile_only_prepare_uses_the_shared_build_allowance tests::day_two::prepare_command_classification tests::day_two::compile_only_prepare_runs_unchanged_with_real_cargo tests::day_two::a_slow_test_still_exceeds_the_test_budget tests::day_two::a_failing_build_reports_its_output_and_earns_no_receipt tests::day_two::malformed_unit_tables_and_unselectable_hourly_rows_are_discovery_errors tests::day_two::nonzero_exit_and_tree_write_are_both_reported tests::day_two::an_empty_index_detects_same_stat_content_changes_and_tracked_ignored_files tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict tests::day_two::build_derivation_refuses_shell_programs_and_inserts_before_harness_arguments tests::day_two::build_deadline_refuses_a_slow_build_with_its_output tests::day_two::a_build_finishing_on_its_last_poll_leaves_a_unit_failure_and_final_tree_read tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared tests::day_two::requirements_are_present_absent_or_refused_on_blocking_units tests::day_two::a_completed_check_at_the_test_deadline_earns_no_receipt tests::day_two::explicit_doctest_rows_refuse_executable_and_compile_fail_mutations tests::seeded::unseedable_cargo_units_require_a_named_reason tests::seeded::an_exemption_survives_a_row_inserted_above_it tests::seeded::an_exemption_refuses_a_stale_or_positional_name tests::seeded::seeded_failure_fails_every_cargo_unit tests::seeded::census_refuses_another_seed_or_an_unrelated_failure tests::seeded::census_recognizes_a_failure_summary_after_the_progress_line_is_truncated",
+    "control cargo test --offline --locked -p exact-loop --test fixture_gate -- --test-threads=1",
+    "cargo test --offline --locked -p exact-loop --lib --no-run --message-format=json",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "target-adapter/debug/build/exact-loop/c824fd12b370c196/out/exact_loop-c824fd12b370c196 --exact gate::lo_gate_contract",
+    "adapter cargo test --offline --locked -p exact-loop --lib -- --test-threads=1 --exact tests::an_hourly_path_selects_only_its_declaring_row tests::a_failing_test_fails_the_gate_and_earns_no_receipt tests::a_pass_is_reused_until_its_package_input_changes tests::a_unit_that_writes_into_the_tree_fails_the_run tests::a_revision_failure_does_not_stop_the_units tests::an_overrun_stops_the_group_and_writes_no_receipt tests::copy_tables_accept_measurements_and_refuse_a_check_without_a_tier tests::selection_follows_paths_and_widens_on_what_is_unknown tests::undeclared_rust_and_build_inputs_are_revision_findings tests::hourly_paths_cannot_silence_undeclared_input_for_blocking_units tests::the_cheapest_measured_unit_runs_first tests::hourly_runs_everything_and_records_each_exit tests::a_tree_change_stops_before_a_consumer_or_restorer_and_keeps_prior_receipts tests::index_flags_and_sparse_checkout_are_refused_with_fixes tests::staging_identical_inputs_invalidates_a_receipt_and_an_unmerged_index_refuses tests::hourly_prepare_exit_zero_cannot_skip_the_check tests::multiline_includes_report_the_macro_line tests::discovery_and_revision_helpers_are_outside_the_test_budget tests::discovery_uses_the_requested_allowance_with_a_floor_and_cap tests::even_an_empty_or_reused_run_cannot_pass_after_its_budget tests::signal_child_gate tests::interrupt_and_terminate_reap_the_active_group_without_receipts tests::a_gate_that_never_publishes_its_group_names_the_missing_event tests::a_private_index_sweep_keeps_its_lock_deadline_under_an_hour_allowance tests::discovery_sweeps_an_abandoned_index_with_no_live_lock tests::failing_prepare_reports_its_command_even_when_shared tests::budgets::a_spawn_at_the_open_file_limit_reports_a_machine_failure tests::budgets::a_test_spawn_at_the_open_file_limit_keeps_the_completed_build tests::budgets::a_build_timeout_names_the_shared_allowance_and_unreached_test_phase tests::budgets::a_build_that_never_publishes_readiness_names_the_missing_event tests::budgets::a_wall_bound_stop_retains_the_childs_last_line tests::budgets::hard_processor_miss_passes_on_confirmation_and_writes_a_receipt tests::budgets::two_hard_processor_readings_refuse_with_both_dependency_counts tests::budgets::real_processor_overrun_is_retried_after_the_other_units tests::budgets::identical_commands_share_one_confirmation_and_a_verdict tests::budgets::hourly::processor_confirmation_work_counts_only_commands_over_the_hard_bound tests::budgets::busy_budget_misses_pass_once_and_hard_bounds_and_test_failures_refuse_receipts tests::budgets::hourly_smallest_of_three_refuses_only_sustained_growth_and_never_masks_failure tests::budgets::one_path_over_budget_is_named_hourly_relief_passes_and_wide_is_only_reported tests::budgets::sleep_and_a_processor_budget_under_contention_pass tests::budgets::parallel_scheduling_declarations_are_refused tests::budgets::overlapping_non_package_paths_are_bounded_and_identical_commands_count_once tests::budgets::compound_tests_and_build_preparation_leave_only_execution_charged tests::budgets::measurements_bound_selections_and_explicit_rows_refuse_missing_readings tests::budgets::remeasurement_ignores_only_requested_receipts_and_records_the_over_budget_seed tests::budgets::a_prepare_miss_still_runs_the_declared_check_and_failure_never_earns_a_receipt tests::budgets::nested_copy_changes_bound_ancestors_and_reuse_the_same_projection tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage tests::budgets::failed_record_retention_removes_the_oldest_record tests::budgets::a_build_at_its_allowance_keeps_its_natural_status_and_charges_overshoot tests::budgets::a_receipt_write_failure_is_attributed_to_the_unit_that_ran tests::budgets::selection_cli_prices_and_renders_with_one_projection tests::budgets::linux_gate_records_a_mac_processor_overrun_without_refusing_the_unit tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged tests::build_directory::a_dependency_directory_keeps_its_lock_deadline_under_an_hour_allowance tests::build_directory::a_gate_reusing_every_pass_leaves_the_build_directory_alone tests::build_directory::cargo_dependency_cleanup_skips_foreign_hourly_entries tests::build_directory::deps_files_rechecks_count_and_absence_under_cargo_build_lock tests::build_directory::the_implementation_key_tracks_compiled_inputs tests::day_two::a_pass_before_an_overrun_is_kept_and_resubmission_resumes tests::day_two::a_slow_build_is_outside_the_fast_test_budget tests::day_two::compile_only_prepare_uses_the_shared_build_allowance tests::day_two::prepare_command_classification tests::day_two::compile_only_prepare_runs_unchanged_with_real_cargo tests::day_two::a_slow_test_still_exceeds_the_test_budget tests::day_two::a_failing_build_reports_its_output_and_earns_no_receipt tests::day_two::malformed_unit_tables_and_unselectable_hourly_rows_are_discovery_errors tests::day_two::nonzero_exit_and_tree_write_are_both_reported tests::day_two::an_empty_index_detects_same_stat_content_changes_and_tracked_ignored_files tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict tests::day_two::build_derivation_refuses_shell_programs_and_inserts_before_harness_arguments tests::day_two::build_deadline_refuses_a_slow_build_with_its_output tests::day_two::a_build_finishing_on_its_last_poll_leaves_a_unit_failure_and_final_tree_read tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared tests::day_two::requirements_are_present_absent_or_refused_on_blocking_units tests::day_two::a_completed_check_at_the_test_deadline_earns_no_receipt tests::day_two::explicit_doctest_rows_refuse_executable_and_compile_fail_mutations tests::seeded::unseedable_cargo_units_require_a_named_reason tests::seeded::an_exemption_survives_a_row_inserted_above_it tests::seeded::an_exemption_refuses_a_stale_or_positional_name tests::seeded::seeded_failure_fails_every_cargo_unit tests::seeded::census_refuses_another_seed_or_an_unrelated_failure tests::seeded::census_recognizes_a_failure_summary_after_the_progress_line_is_truncated",
+    "adapter cargo test --offline --locked -p exact-loop --test fixture_gate -- --test-threads=1"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 514,
+      "residual": 326
+    },
+    "wasm32": {
+      "approved": 514,
+      "residual": 326
+    }
+  },
+  "rung2": {
+    "passed": 468,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "ledger": {
+      "checked": 1000000,
+      "checked_panics": 9901,
+      "wrapping": 1000000,
+      "unreported": 1000000,
+      "remove": 1000000
+    },
+    "message": {
+      "cases": 1000000,
+      "notes": 499998,
+      "failures": 750000
+    },
+    "wasm": 468,
+    "archived_mutants": {
+      "doc": 3,
+      "shell": 3,
+      "text": 82,
+      "strict": 13,
+      "default": 2,
+      "triple": 8,
+      "retention": 1,
+      "timeout": 1,
+      "recount": 4,
+      "sleep": 1,
+      "http": 1,
+      "redact": 44,
+      "discovery": 3,
+      "confirm": 2,
+      "failure": 1,
+      "receipt": 1,
+      "admission": 1,
+      "qualify": 1,
+      "abandoned-index": 2,
+      "pending-leader": 2,
+      "unit-order": 1,
+      "save": 1,
+      "load": 1
+    },
+    "generated": {
+      "builds": 46706,
+      "calls_each": 1000000,
+      "invalid_utf8": 99968,
+      "prepares": 166557
+    }
+  },
+  "sweep": {
+    "digest": "f5dc733f0e8197f4d1b7ca48dfb824c568efc40eff92957e4c384e4b14b96f06",
+    "files": {
+      "command.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "survived": []
+      },
+      "policy.lsrk": {
+        "seeded": 40,
+        "refused": 40,
+        "survived": []
+      },
+      "deps.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "survived": [
+          [
+            "deps.lsrk",
+            "30",
+            ">",
+            ">="
+          ]
+        ]
+      },
+      "diagnostic.lsrk": {
+        "seeded": 40,
+        "refused": 39,
+        "survived": [
+          [
+            "diagnostic.lsrk",
+            "55",
+            "false",
+            "true"
+          ]
+        ]
+      },
+      "pending.lsrk": {
+        "seeded": 40,
+        "refused": 31,
+        "survived": [
+          [
+            "pending.lsrk",
+            "13",
+            ">",
+            ">="
+          ],
+          [
+            "pending.lsrk",
+            "47",
+            "rows[3*prev]<rows[3*i]",
+            "false"
+          ],
+          [
+            "pending.lsrk",
+            "63",
+            ">",
+            ">="
+          ],
+          [
+            "pending.lsrk",
+            "63",
+            "<",
+            "<="
+          ],
+          [
+            "pending.lsrk",
+            "65",
+            "as_u64(q.len)!=lo_gate_queue_size(n)",
+            "false"
+          ],
+          [
+            "pending.lsrk",
+            "67",
+            "q[1]>q[2] or q[2]>as_u64(2*n)",
+            "false"
+          ],
+          [
+            "pending.lsrk",
+            "67",
+            ">",
+            ">="
+          ],
+          [
+            "pending.lsrk",
+            "83",
+            "leader>=q[0]",
+            "false"
+          ],
+          [
+            "pending.lsrk",
+            "100",
+            "or",
+            "and"
+          ]
+        ]
+      },
+      "index.lsrk": {
+        "seeded": 40,
+        "refused": 35,
+        "survived": [
+          [
+            "index.lsrk",
+            "36",
+            "reply[0]!=state[1] or reply[3]!=h or reply[4]!=state[3]",
+            "false"
+          ],
+          [
+            "index.lsrk",
+            "36",
+            "or",
+            "and"
+          ],
+          [
+            "index.lsrk",
+            "36",
+            "or",
+            "and"
+          ],
+          [
+            "index.lsrk",
+            "51",
+            "reply[1]==0",
+            "true"
+          ],
+          [
+            "index.lsrk",
+            "54",
+            ">",
+            ">="
+          ]
+        ]
+      }
+    },
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "ledger_sweep": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 35
+  },
+  "message_sweep": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 39
+  },
+  "ledger_supplement": {
+    "digest": {
+      "/Users/ccheever/k-port/lanes/loop-g-gate/laser/examples/exact3/loop/gate/oracle/recheck.py": "496648854a623d8642dfca4c6ad2015a906dad23f9e4f24fd6af64640bbd47cf",
+      "oracle/ledger-extra.lsrk": "0db8523d46e63b0f1fb82c2bf6300b57ec84906b15bfcbc3ae4b0348d713c7ee",
+      "oracle/ledger-result.txt": "b0ee0e0126acacad528f01d862f65124e8cf42355135df281562bc375364ce29"
+    },
+    "original": {
+      "passed": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "faults": [
+      [
+        "112",
+        "and",
+        "or",
+        1
+      ],
+      [
+        "127",
+        "magnitude>9218868437227405312",
+        "false",
+        1
+      ],
+      [
+        "137",
+        "cost[4]>120000",
+        "true",
+        2
+      ],
+      [
+        "137",
+        "cost[4]>120000",
+        "false",
+        1
+      ]
+    ]
+  },
+  "dependents": [],
+  "integration": {
+    "counts_each": {
+      "ok": 81,
+      "ignored": 4,
+      "FAILED": 3
+    },
+    "cases": {
+      "tests::a_failing_test_fails_the_gate_and_earns_no_receipt": "ok",
+      "tests::a_gate_that_never_publishes_its_group_names_the_missing_event": "ok",
+      "tests::a_pass_is_reused_until_its_package_input_changes": "ok",
+      "tests::a_private_index_sweep_keeps_its_lock_deadline_under_an_hour_allowance": "ok",
+      "tests::a_revision_failure_does_not_stop_the_units": "ok",
+      "tests::a_tree_change_stops_before_a_consumer_or_restorer_and_keeps_prior_receipts": "ok",
+      "tests::a_unit_that_writes_into_the_tree_fails_the_run": "ok",
+      "tests::an_hourly_path_selects_only_its_declaring_row": "ok",
+      "tests::an_overrun_stops_the_group_and_writes_no_receipt": "ok",
+      "tests::budgets::a_build_at_its_allowance_keeps_its_natural_status_and_charges_overshoot": "ok",
+      "tests::budgets::a_build_that_never_publishes_readiness_names_the_missing_event": "ok",
+      "tests::budgets::a_build_timeout_names_the_shared_allowance_and_unreached_test_phase": "ok",
+      "tests::budgets::a_prepare_miss_still_runs_the_declared_check_and_failure_never_earns_a_receipt": "ok",
+      "tests::budgets::a_receipt_write_failure_is_attributed_to_the_unit_that_ran": "ok",
+      "tests::budgets::a_spawn_at_the_open_file_limit_reports_a_machine_failure": "ok",
+      "tests::budgets::a_test_spawn_at_the_open_file_limit_keeps_the_completed_build": "ok",
+      "tests::budgets::a_wall_bound_stop_retains_the_childs_last_line": "ok",
+      "tests::budgets::busy_budget_misses_pass_once_and_hard_bounds_and_test_failures_refuse_receipts": "ok",
+      "tests::budgets::compound_tests_and_build_preparation_leave_only_execution_charged": "ok",
+      "tests::budgets::failed_record_retention_removes_the_oldest_record": "ok",
+      "tests::budgets::hard_processor_miss_passes_on_confirmation_and_writes_a_receipt": "ok",
+      "tests::budgets::hourly::processor_confirmation_work_counts_only_commands_over_the_hard_bound": "ok",
+      "tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage": "ok",
+      "tests::budgets::hourly_smallest_of_three_refuses_only_sustained_growth_and_never_masks_failure": "ok",
+      "tests::budgets::identical_commands_share_one_confirmation_and_a_verdict": "ok",
+      "tests::budgets::measurements_bound_selections_and_explicit_rows_refuse_missing_readings": "ok",
+      "tests::budgets::nested_copy_changes_bound_ancestors_and_reuse_the_same_projection": "ok",
+      "tests::budgets::one_path_over_budget_is_named_hourly_relief_passes_and_wide_is_only_reported": "ok",
+      "tests::budgets::overlapping_non_package_paths_are_bounded_and_identical_commands_count_once": "ok",
+      "tests::budgets::parallel_scheduling_declarations_are_refused": "ok",
+      "tests::budgets::real_processor_overrun_is_retried_after_the_other_units": "ignored",
+      "tests::budgets::remeasurement_ignores_only_requested_receipts_and_records_the_over_budget_seed": "ok",
+      "tests::budgets::selection_cli_prices_and_renders_with_one_projection": "ok",
+      "tests::budgets::sleep_and_a_processor_budget_under_contention_pass": "ok",
+      "tests::budgets::two_hard_processor_readings_refuse_with_both_dependency_counts": "ok",
+      "tests::build_directory::a_dependency_directory_keeps_its_lock_deadline_under_an_hour_allowance": "ok",
+      "tests::build_directory::a_gate_reusing_every_pass_leaves_the_build_directory_alone": "ok",
+      "tests::build_directory::cargo_dependency_cleanup_skips_foreign_hourly_entries": "ok",
+      "tests::build_directory::deps_files_rechecks_count_and_absence_under_cargo_build_lock": "ok",
+      "tests::build_directory::the_implementation_key_tracks_compiled_inputs": "ok",
+      "tests::build_directory::unread_dependency_files_leave_a_doctest_verdict_unchanged": "ignored",
+      "tests::copy_tables_accept_measurements_and_refuse_a_check_without_a_tier": "ok",
+      "tests::day_two::a_build_finishing_on_its_last_poll_leaves_a_unit_failure_and_final_tree_read": "ok",
+      "tests::day_two::a_completed_check_at_the_test_deadline_earns_no_receipt": "ok",
+      "tests::day_two::a_failing_build_reports_its_output_and_earns_no_receipt": "ok",
+      "tests::day_two::a_pass_before_an_overrun_is_kept_and_resubmission_resumes": "ok",
+      "tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict": "FAILED",
+      "tests::day_two::a_slow_build_is_outside_the_fast_test_budget": "ok",
+      "tests::day_two::a_slow_test_still_exceeds_the_test_budget": "ok",
+      "tests::day_two::an_empty_index_detects_same_stat_content_changes_and_tracked_ignored_files": "ok",
+      "tests::day_two::build_deadline_refuses_a_slow_build_with_its_output": "ok",
+      "tests::day_two::build_derivation_refuses_shell_programs_and_inserts_before_harness_arguments": "ok",
+      "tests::day_two::compile_only_prepare_runs_unchanged_with_real_cargo": "ok",
+      "tests::day_two::compile_only_prepare_uses_the_shared_build_allowance": "ok",
+      "tests::day_two::explicit_doctest_rows_refuse_executable_and_compile_fail_mutations": "ok",
+      "tests::day_two::malformed_unit_tables_and_unselectable_hourly_rows_are_discovery_errors": "ok",
+      "tests::day_two::nonzero_exit_and_tree_write_are_both_reported": "ok",
+      "tests::day_two::prepare_command_classification": "ok",
+      "tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared": "FAILED",
+      "tests::day_two::requirements_are_present_absent_or_refused_on_blocking_units": "ok",
+      "tests::discovery_and_revision_helpers_are_outside_the_test_budget": "ok",
+      "tests::discovery_sweeps_an_abandoned_index_with_no_live_lock": "ok",
+      "tests::discovery_uses_the_requested_allowance_with_a_floor_and_cap": "ok",
+      "tests::even_an_empty_or_reused_run_cannot_pass_after_its_budget": "ok",
+      "tests::failing_prepare_reports_its_command_even_when_shared": "ok",
+      "tests::hourly_paths_cannot_silence_undeclared_input_for_blocking_units": "ok",
+      "tests::hourly_prepare_exit_zero_cannot_skip_the_check": "ok",
+      "tests::hourly_runs_everything_and_records_each_exit": "ok",
+      "tests::index_flags_and_sparse_checkout_are_refused_with_fixes": "ok",
+      "tests::interrupt_and_terminate_reap_the_active_group_without_receipts": "ok",
+      "tests::multiline_includes_report_the_macro_line": "ok",
+      "tests::seeded::an_exemption_refuses_a_stale_or_positional_name": "ok",
+      "tests::seeded::an_exemption_survives_a_row_inserted_above_it": "ok",
+      "tests::seeded::census_recognizes_a_failure_summary_after_the_progress_line_is_truncated": "ok",
+      "tests::seeded::census_refuses_another_seed_or_an_unrelated_failure": "ok",
+      "tests::seeded::seeded_failure_fails_every_cargo_unit": "ignored",
+      "tests::seeded::unseedable_cargo_units_require_a_named_reason": "ok",
+      "tests::selection_follows_paths_and_widens_on_what_is_unknown": "ok",
+      "tests::signal_child_gate": "ignored",
+      "tests::staging_identical_inputs_invalidates_a_receipt_and_an_unmerged_index_refuses": "ok",
+      "tests::the_cheapest_measured_unit_runs_first": "ok",
+      "tests::undeclared_rust_and_build_inputs_are_revision_findings": "ok",
+      "a_game_binary_at_a_custom_path_passes_a_real_gate_by_its_own_selector": "ok",
+      "an_included_cargo_configuration_keys_receipts_and_a_change_during_a_run_records_no_pass": "ok",
+      "blocking_bun_rechecks_old_receipts_and_refuses_a_skipped_filter": "FAILED",
+      "caller_cargo_configuration_reruns_instead_of_reusing_a_receipt": "ok",
+      "measure_reads_an_unnamed_package_without_writing_a_declaration": "ok",
+      "real_cargo_refuses_each_override_the_blocking_scrub_removes": "ok"
+    },
+    "entries": 25,
+    "bypasses": {
+      "skipped": [
+        "lo_gate_build",
+        "lo_gate_debit",
+        "lo_gate_deps",
+        "lo_gate_discovery",
+        "lo_gate_index",
+        "lo_gate_interrupted",
+        "lo_gate_judge",
+        "lo_gate_keep",
+        "lo_gate_load",
+        "lo_gate_message",
+        "lo_gate_order",
+        "lo_gate_outcome",
+        "lo_gate_passed",
+        "lo_gate_prepare",
+        "lo_gate_profile",
+        "lo_gate_qualify",
+        "lo_gate_queue_size",
+        "lo_gate_reason",
+        "lo_gate_receipt",
+        "lo_gate_relative",
+        "lo_gate_remove",
+        "lo_gate_save",
+        "lo_gate_stale",
+        "lo_gate_text",
+        "lo_gate_unreported"
+      ],
+      "poisoned": [
+        "lo_gate_build",
+        "lo_gate_debit",
+        "lo_gate_deps",
+        "lo_gate_discovery",
+        "lo_gate_index",
+        "lo_gate_interrupted",
+        "lo_gate_judge",
+        "lo_gate_keep",
+        "lo_gate_load",
+        "lo_gate_message",
+        "lo_gate_order",
+        "lo_gate_outcome",
+        "lo_gate_passed",
+        "lo_gate_prepare",
+        "lo_gate_profile",
+        "lo_gate_qualify",
+        "lo_gate_queue_size",
+        "lo_gate_reason",
+        "lo_gate_receipt",
+        "lo_gate_relative",
+        "lo_gate_remove",
+        "lo_gate_save",
+        "lo_gate_stale",
+        "lo_gate_text",
+        "lo_gate_unreported"
+      ],
+      "masked_returns": [
+        "lo_gate_build",
+        "lo_gate_debit",
+        "lo_gate_deps",
+        "lo_gate_discovery",
+        "lo_gate_index",
+        "lo_gate_interrupted",
+        "lo_gate_judge",
+        "lo_gate_keep",
+        "lo_gate_load",
+        "lo_gate_message",
+        "lo_gate_order",
+        "lo_gate_outcome",
+        "lo_gate_passed",
+        "lo_gate_prepare",
+        "lo_gate_profile",
+        "lo_gate_qualify",
+        "lo_gate_queue_size",
+        "lo_gate_reason",
+        "lo_gate_receipt",
+        "lo_gate_relative",
+        "lo_gate_remove",
+        "lo_gate_save",
+        "lo_gate_stale",
+        "lo_gate_text",
+        "lo_gate_unreported"
+      ],
+      "stock_answers": {
+        "build": 19,
+        "discovery": 30000000000,
+        "interrupted": true,
+        "prepare": true,
+        "relative": 6,
+        "stale": true,
+        "text": 4
+      },
+      "protocol_answers": [
+        "debit",
+        "deps",
+        "index",
+        "judge",
+        "keep",
+        "load",
+        "message",
+        "order",
+        "outcome",
+        "passed",
+        "profile",
+        "qualify",
+        "queue_size",
+        "reason",
+        "receipt",
+        "remove",
+        "save",
+        "unreported"
+      ]
+    },
+    "dependent": null
+  },
+  "rung3": false,
+  "passed": true,
+  "supplement": {
+    "digest": "bac643cba44486c578b7b6d510f4c5dd98ddd08c489c958279d98ce5b3500d59",
+    "baseline": {
+      "passed": 18,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "refused": [
+      [
+        "index.lsrk",
+        "36",
+        "or",
+        "and",
+        [
+          1,
+          1
+        ]
+      ],
+      [
+        "index.lsrk",
+        "36",
+        "reply[0]!=state[1] or reply[3]!=h or reply[4]!=state[3]",
+        "false",
+        [
+          1
+        ]
+      ],
+      [
+        "index.lsrk",
+        "51",
+        "reply[1]==0",
+        "true",
+        [
+          1
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "100",
+        "or",
+        "and",
+        [
+          2,
+          2
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "13",
+        ">",
+        ">=",
+        [
+          2,
+          4
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "47",
+        "rows[3*prev]<rows[3*i]",
+        "false",
+        [
+          1
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "63",
+        "<",
+        "<=",
+        [
+          1
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "65",
+        "as_u64(q.len)!=lo_gate_queue_size(n)",
+        "false",
+        [
+          1
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "67",
+        ">",
+        ">=",
+        [
+          3,
+          1
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "67",
+        "q[1]>q[2] or q[2]>as_u64(2*n)",
+        "false",
+        [
+          1
+        ]
+      ],
+      [
+        "pending.lsrk",
+        "83",
+        "leader>=q[0]",
+        "false",
+        [
+          1
+        ]
+      ]
+    ]
+  }
+}

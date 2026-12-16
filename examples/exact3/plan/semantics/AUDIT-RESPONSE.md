@@ -1,4 +1,118 @@
-# Response to the independent audit
+# Response to the second independent audit
+
+The reviewer checked aa4e82d684. This response uses compiler 3214567e
+and Exact3 fa6a2bcc. The two rows remain at rung 3. The 244 lines of
+components.rs are complete. The 1,499 lines of lib.rs remain partial.
+
+## F1 · First-region errors
+
+The Rust driver now constructs a plan with a single self-owned Each
+region and arm zero. It checks SiteTooDeep at regions row zero before
+generating lent and owned K tests. It repeats the cycle after a node,
+then checks a mismatched parent arm and its correction. Direct checks
+select the site before, at and after the split. Replacing >= with >
+failed test_plan_validation_0. The full check also applies this fault.
+
+A10 dropped the guard for a sum of 2^32 sites. Format 7 caps each table
+at 24 bits. A K test now uses empty and synthetic over-limit descriptors.
+Removing the guard fails test_plan_site_overflow with u32 overflow.
+The random campaign also found the pre-push path length check uncovered.
+Child-first chains of 256 and 257 nodes now exercise that check. The
+original parent-first chains exercise the cached depth check on unwind.
+
+The reviewer already saw A1–A4 refused by the component vectors, A5 by
+the full-width owner test, A7–A9 and A11 by the source and path vectors,
+and A12–A13 by the package ordering and deduplication checks. Those
+cases remain in the full replay.
+
+## F2 · Pagination before validation
+
+The first new pagination case failed on the previous K implementation
+at test_plan_validation_4. For resources [0, 0, 0, 9, 1], Rust misses
+key 1 and K had selected row 4. K now follows the pinned Rust probe order
+2, 3, 3 and returns absence. The driver uses distinct max_pages to
+identify duplicate rows. It compares 40 public lookups on eight tables,
+including empty, sorted, repeated, unsorted and maximum keys. The stock
+and adapter builds of replay_validate must emit identical answers.
+
+One seeded change made the original loop continue at size one. It
+timed out after 240 seconds across both stages. That receipt was rejected.
+The final search bounds the number of probes by the width of the row count.
+Each step replaces the size with its ceiling half, so every nonempty
+u32-sized table reaches one within 32 steps.
+
+## F3 · Detecting a Rust fallback
+
+oracle/methods.py compares the overlay with stock Rust and independently
+requires each expected method and call site. In scratch, restoring each
+stock body separately failed this source check for all 40 lib.rs methods
+and all six components.rs methods. These 46 substitutions were source
+checks. The runtime controls build instrumented bindings and run each
+omission separately. PLAN_OMIT=plan_semantics_lookup:2 now tests
+module_named independently of fetch_named. The additional controls
+first exposed a missing persistable probe. The probes now include
+scalar and list results, both mutation-slot outcomes and frame hits
+and misses. The six imported Plan substitutions also call K and
+discard the answer in favor of the Rust body.
+
+## F4 · Validity of mutation receipts
+
+Nine previously archived results used an older compiler. All twelve
+lacked parts of the dependency key. The replacement key requires the
+compiler pin, implementation, compressed vectors, guards, scripts,
+actual joined K including the shared and vendored sources, test text
+and receipt digest. It includes the codec extraction scripts for
+redecode. A changed pin, types, schema rows, vendored text, replay
+scripts, guard, K implementation or receipt caused cache misses in a
+scratch checkout. A path-only guard change left the component and
+source receipts valid. The separately pinned shared Plan projection
+keeps its own staged providers, test driver and vectors.
+
+The campaign uses two jobs and at most 40 faults per file. Native
+replay runs first and the full command adds the three-arm test.
+Seed 57 hits line 9 of topology.lsrk. The remaining files use seed 1.
+All twelve final receipts matched in both the working tree and a
+separate copy of Plan. Of 442 faults, 435 were rejected, seven retained
+the same results and none timed out. The two topology survivors repeat
+work on an already completed acyclic subgraph or on the last search row.
+See oracle/mutations and mutation-survivors.tsv for the individual cases.
+The shared Plan projection retained its independently verified 38
+refusals and two redundant guards under this pin.
+
+## Verification
+
+The full check passed 750 tests per arm, including 320 validation
+cases, and rejected all 51 inline faults. The 60 runtime adapter
+controls cover 23 binding omissions, 29 individual dispatch omissions,
+six substitutions that discard K results and two original Rust test
+failures. The imported Plan operations have 14 additional controls.
+Both stock and overlay passed 164 exact-plan tests with three ignored
+and 28 exact-plan-analysis tests. The four replay drivers, 237 lines
+of public probes, 12 panic cases and eight ID cases matched. The
+generated workloads still compare a million inputs each.
+See evidence.json for the complete command and result record.
+
+## Ownership, integration and cost
+
+The lead's published rows support copies and edits during a K call.
+A caller can retain Rows::to_mut() and reallocate the Vec after return.
+The compiler still rejects repro/lend_rows.lsrk with LSR1002. Even a
+fixed loan would leave the resizable public vector and later changes
+unrepresented. Rust publishes the returned Plan, Cow, iterators and
+BTreeMap. The caller interface spans other lanes. NOTES.md records
+the dependency and the downstream refresh needed at integration.
+
+The lead composes aggregate.csv from group rows. Only this group lists
+these two files in coverage.csv. The nine different consumer copies in
+the audit are outside this group's directory. This group has no local
+vendored Base and the Plan dependency matches published snapshot 007.
+The reviewer's 32,000-view measurement was 4,872 ms for K and 13 ms for
+Rust. Package insertion and data deduplication can remain quadratic.
+Keep shipping Rust. The new paired measurements are in research.md.
+
+---
+
+# Earlier audit at 57ddbe47c
 
 The audit examined 57ddbe47c. The new checks target compiler 2f0700f0
 and Exact3 fa6a2bcc. The file statuses remain conservative. Only the

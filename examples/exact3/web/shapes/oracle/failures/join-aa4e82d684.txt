@@ -1,0 +1,59 @@
+First peer join attempts, ./check.sh joined
+webjoined.lsrk: K line 9781: [LSR0102] unknown identifier `WEB_HOOKS_COLD_PRESS`
+webjoined.lsrk: K line 9782: [LSR0102] unknown identifier `WEB_HOOKS_COLD_READER`
+webjoined.lsrk: K line 9783: [LSR0102] unknown identifier `WEB_HOOKS_COLD_SUBMIT`
+webjoined.lsrk: K line 9785: [LSR0102] unknown K function `web_hooks_actions`
+webjoined.lsrk: K line 9786: [LSR0102] unknown K function `web_hooks_ordered`
+First peer join attempts, ./check.sh joined
+webjoined.lsrk: K line 4813: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4814: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4815: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4816: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4817: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4820: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4821: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4822: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4823: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4824: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4825: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4829: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4830: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4831: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4835: [LSR0102] unknown K function `web_control_row_flags`
+webjoined.lsrk: K line 4845: [LSR0102] unknown K function `web_controls_state`
+webjoined.lsrk: K line 4846: [LSR0102] unknown K function `web_control_flags`
+webjoined.lsrk: K line 4849: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4850: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4852: [LSR0102] unknown K function `web_control_text_rows`
+webjoined.lsrk: K line 4854: [LSR0102] unknown K function `web_control_ordinary_rows`
+webjoined.lsrk: K line 4858: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4860: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4862: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4863: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4865: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4867: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4869: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4870: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4872: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4874: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4875: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4877: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4881: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4883: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4885: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4886: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4887: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4888: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4889: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4890: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4892: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 4894: [LSR0102] unknown K function `web_controls_put`
+webjoined.lsrk: K line 5052: [LSR0102] unknown K function `web_control_reader_join`
+Before adding web_shapes_segment to the dispatcher
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: operation 72
+
+-3 !== 1

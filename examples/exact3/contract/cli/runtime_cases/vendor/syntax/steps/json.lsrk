@@ -1,0 +1,222 @@
+fn cs_json_string(value: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cs_bytes(edit dst:, pos:, src: b"\x22")
+  let digits=b"0123456789abcdef"
+  for i in 0..<value.len:
+    let b=value[i]
+    if b<32:
+      n=cs_bytes(edit dst:, pos: n, src: b"\x5cu00")
+      if n>=dst.len or dst.len-n<2: return CS_NONE
+      dst[n]=digits[as_u32(b)>>4]
+      dst[n+1]=digits[as_u32(b)&15]
+      n+=2
+    else:
+      if b==34 or b==92: n=cs_bytes(edit dst:, pos: n, src: b"\x5c")
+      if n>=dst.len: return CS_NONE
+      dst[n]=b
+      n+=1
+  return cs_bytes(edit dst:, pos: n, src: b"\x22")
+
+fn cs_st_quoted(t: CsToken, text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  let rest=text.tail(t.text.start)
+  return cs_json_string(value: rest.take(t.text.end-t.text.start), pos:, edit dst:)
+
+fn cs_st_close(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], object: bool) -> bool:
+  if object: return cs_p_eat_punct(edit p:, tokens:, text:, word: b"}")
+  return cs_p_eat_punct(edit p:, tokens:, text:, word: b"]")
+
+fn cs_st_finish_text(edit s: CsSteps, edit ranges: Slice[u32], edit kinds: Slice[u8], edit buf: Slice[u8], msg: Slice[u8], n: u32) -> u32:
+  if n==CS_NONE:
+    cs_st_error(edit s:, code: CS_STACK_FULL, idx: 0, end: 0)
+    return CS_NONE
+  return cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: msg.take(n))
+
+// A depth slot holds the delimiter family. After a value, close all
+// completed containers before asking for the next comma and object key.
+fn cs_p_json_value(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], expected: bool) -> u32:
+  facets no_gc, fuel
+  var objects: FixedArray[u8,128]=fixed_new()
+  var depth: u32=0
+  var n: u32=0
+  while true:
+    let idx=p.pos
+    let token=cs_p_next(edit p:, tokens:)
+    let object=token.kind==CS_T_PUNCT and cs_token_word(t: token, text:, word: b"{")
+    var more=false
+    if object or (token.kind==CS_T_PUNCT and cs_token_word(t: token, text:, word: b"[")):
+      if depth>=128:
+        var message0: u32=0
+        message0=cs_bytes(edit dst: msg, pos: message0, src: b"a JSON value nests more than 128 levels deep")
+        cs_st_error(edit s:, code: 506, idx: idx, end: message0)
+        return CS_NONE
+      objects[depth]=as_u8(cs_st_bool(object))
+      depth+=1
+      n=cs_p_print_atom(t: token, text:, edit dst: msg, pos: n)
+      let skipped=cs_p_skip_newlines(edit p:, tokens:)
+      more=true
+    else if token.kind==CS_T_STR:
+      n=cs_st_quoted(t: token, text:, pos: n, edit dst: msg)
+    else if token.kind==CS_T_NUMBER:
+      if expected:
+        let r=cs_p_number_spelling(edit p:, src:, edit lines:, span: token.span)
+        if r.start==CS_NONE:
+          cs_st_error(edit s:, code: CS_STACK_FULL, idx: 0, end: 0)
+          return CS_NONE
+        let tail=src.tail(r.start)
+        n=cs_bytes(edit dst: msg, pos: n, src: tail.take(r.end-r.start))
+      else:
+        n=cs_p_print_atom(t: token, text:, edit dst: msg, pos: n)
+    else if token.kind==CS_T_PUNCT and cs_token_word(t: token, text:, word: b"-") and cs_p_peek_kind(p:, tokens:)==CS_T_NUMBER:
+      n=cs_bytes(edit dst: msg, pos: n, src: b"-")
+      continue
+    else if cs_st_in(t: token, text:, words: b"true false null"):
+      n=cs_p_print_atom(t: token, text:, edit dst: msg, pos: n)
+    else:
+      var message1: u32=0
+      message1=cs_bytes(edit dst: msg, pos: message1, src: b"a request's body is JSON (an object, a list, a string, a number, true, false or null), not ")
+      message1=cs_p_describe(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message1)
+      cs_st_error(edit s:, code: 501, idx: idx, end: message1)
+      return CS_NONE
+    while depth!=0:
+      let is_map=objects[depth-1]!=0
+      let spaces=cs_p_skip_newlines(edit p:, tokens:)
+      if not cs_st_close(edit p:, tokens:, text:, object: is_map): break
+      if is_map: n=cs_bytes(edit dst: msg, pos: n, src: b"}")
+      else: n=cs_bytes(edit dst: msg, pos: n, src: b"]")
+      depth-=1
+      more=false
+    if depth==0: return cs_st_finish_text(edit s:, edit ranges:, edit kinds:, edit buf:, msg:, n:)
+    if not more:
+      cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: true, word: b",")
+      if s.code!=0: return CS_NONE
+      n=cs_bytes(edit dst: msg, pos: n, src: b",")
+      let gap=cs_p_skip_newlines(edit p:, tokens:)
+    if objects[depth-1]!=0:
+      let key=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a key")
+      if s.code!=0: return CS_NONE
+      n=cs_st_quoted(t: cs_token_at(tokens:, idx: key), text:, pos: n, edit dst: msg)
+      cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: true, word: b":")
+      if s.code!=0: return CS_NONE
+      n=cs_bytes(edit dst: msg, pos: n, src: b":")
+      let after=cs_p_skip_newlines(edit p:, tokens:)
+  return CS_NONE
+
+fn cs_st_header_byte(b: u8) -> bool:
+  facets no_gc, fuel
+  if cs_alpha(b) or cs_digit(b): return true
+  let allowed=b"!#$%&'*+-.^_`|~"
+  for i in 0..<allowed.len:
+    if b==allowed[i]: return true
+  return false
+
+fn cs_p_answer_fetch(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  facets no_gc, fuel
+  cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: false, word: b"fetch")
+  if s.code!=0: return CS_NONE
+  let id=cs_p_launch_str(edit p:, edit s:, tokens:, text:, edit msg:, word: b"answer fetch", what: b"the URL prefix a fetch starts with")
+  if s.code!=0: return CS_NONE
+  let prefix=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: id)
+  if s.code!=0: return CS_NONE
+  var method=CS_NONE
+  if cs_st_eat(edit p:, tokens:, text:, word: b"method"):
+    let verb=cs_p_request_method(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    method=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: verb)
+    if s.code!=0: return CS_NONE
+  cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: false, word: b"with")
+  if s.code!=0: return CS_NONE
+  let n=cs_p_step_number(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a final HTTP response status")
+  if s.code!=0: return CS_NONE
+  if not cs_st_whole(n) or n<200.0 or n>599.0 or n==301.0 or n==302.0 or n==303.0 or n==307.0 or n==308.0:
+    var message2: u32=0
+    message2=cs_bytes(edit dst: msg, pos: message2, src: b"answer fetch needs a final status from 200 to 599 excluding redirects")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message2)
+    return CS_NONE
+  let status=as_u32(f64_to_i64_sat(n))
+  let start=s.top
+  var typed=false
+  while cs_st_eat(edit p:, tokens:, text:, word: b"header"):
+    let k=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"an HTTP header name")
+    if s.code!=0: return CS_NONE
+    let v=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"an HTTP header value")
+    if s.code!=0: return CS_NONE
+    let key=cs_token_at(tokens:, idx: k)
+    let val=cs_token_at(tokens:, idx: v)
+    let size=key.text.end-key.text.start
+    if size>msg.len:
+      cs_st_error(edit s:, code: CS_STACK_FULL, idx: 0, end: 0)
+      return CS_NONE
+    var valid=size>0
+    for i in 0..<size:
+      var c=text[key.text.start+i]
+      if not cs_st_header_byte(c): valid=false
+      if c>=65 and c<=90: c=c+32
+      msg[i]=c
+    let stop=val.text.end
+    for j in val.text.start..<stop:
+      let b=text[j]
+      if (b<32 and b!=9) or b==127: valid=false
+    if not valid:
+      var message3: u32=0
+      message3=cs_bytes(edit dst: msg, pos: message3, src: b"answer fetch needs a valid HTTP header name and value")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message3)
+      return CS_NONE
+    if size==12 and msg.eq_at(0,b"content-type"): typed=true
+    let name=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: msg.take(size))
+    if s.code!=0: return CS_NONE
+    let value=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: v)
+    if s.code!=0: return CS_NONE
+    var payload4: FixedArray[u64, 2]=fixed_new()
+    payload4[0]=as_u64(name)
+    payload4[1]=as_u64(value)
+    let entry=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, payload: payload4.as_slice())
+    if s.code!=0: return CS_NONE
+    cs_st_push(edit s:, edit stack:, id: entry)
+    if s.code!=0: return CS_NONE
+  var body=CS_NONE
+  var json=false
+  if cs_p_peek_kind(p:, tokens:)==CS_T_NEWLINE or cs_p_peek_kind(p:, tokens:)==CS_T_EOF:
+    body=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"")
+    if s.code!=0: return CS_NONE
+  else if cs_p_peek_kind(p:, tokens:)==CS_T_STR:
+    let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a response body")
+    if s.code!=0: return CS_NONE
+    body=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+    if s.code!=0: return CS_NONE
+  else:
+    json=true
+    body=cs_p_json_value(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, expected: true)
+    if s.code!=0: return CS_NONE
+  let r=cs_tree_range(id: body, ranges:)
+  if r.end-r.start>65536 or ((status==204 or status==205 or status==304) and r.start!=r.end):
+    var message5: u32=0
+    message5=cs_bytes(edit dst: msg, pos: message5, src: b"answer fetch takes a body of at most 64 KiB and an empty body for status 204, 205 or 304")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message5)
+    return CS_NONE
+  if not typed:
+    let key_id=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"content-type")
+    if s.code!=0: return CS_NONE
+    var mime=CS_NONE
+    if json:
+      mime=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"application/json")
+      if s.code!=0: return CS_NONE
+    else:
+      mime=cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: b"text/plain; charset=utf-8")
+      if s.code!=0: return CS_NONE
+    var payload6: FixedArray[u64, 2]=fixed_new()
+    payload6[0]=as_u64(key_id)
+    payload6[1]=as_u64(mime)
+    let default_header=cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, payload: payload6.as_slice())
+    if s.code!=0: return CS_NONE
+    cs_st_push(edit s:, edit stack:, id: default_header)
+    if s.code!=0: return CS_NONE
+  let headers=cs_st_list(edit s:, edit ranges:, edit kinds:, edit edges:, stack:, start: start)
+  if s.code!=0: return CS_NONE
+  var payload7: FixedArray[u64, 6]=fixed_new()
+  payload7[0]=as_u64(prefix)
+  payload7[1]=as_u64(method)
+  payload7[2]=as_u64(status)
+  payload7[3]=as_u64(headers)
+  payload7[4]=as_u64(body)
+  payload7[5]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 9, payload: payload7.as_slice())

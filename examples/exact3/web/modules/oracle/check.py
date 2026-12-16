@@ -63,7 +63,8 @@ def origin_comparison():
                 different=different,output=str(path))
 
 def entry_report(path,reject=False):
-    report=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000',reject=reject))
+    # The buffer sweeps of the depth 64 and 65 sends exceed Pilot's default fuel.
+    report=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000',reject=reject))
     assert report['test_report_version']==2 and not report['entry_errors']
     entry,=report['entries']
     assert P(entry['path']).resolve()==path.resolve() and entry['status']=='complete',entry['error']

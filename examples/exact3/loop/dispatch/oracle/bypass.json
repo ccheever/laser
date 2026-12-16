@@ -1,0 +1,152 @@
+{
+  "commands": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "commands"
+  },
+  "record_run": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "record"
+  },
+  "unit_for": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "associate"
+  },
+  "commands_in": {
+    "test": "subset_keeps_whole_commands_and_required_publishers",
+    "status": "refused",
+    "api": "commands"
+  },
+  "one_browser": {
+    "test": "a_record_from_before_the_browser_pool_reads",
+    "status": "refused",
+    "api": "one_browser"
+  },
+  "worker_count": {
+    "test": "missing_processor_queries_are_refused",
+    "status": "refused",
+    "api": "worker_error"
+  },
+  "from_counts": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "processor"
+  },
+  "hourly_on": {
+    "test": "subset_refuses_every_unheld_unit_before_dispatch",
+    "status": "refused",
+    "api": "step"
+  },
+  "live_targets": {
+    "test": "declared_unavailable_exit_is_skipped_and_other_nonzero_exits_fail",
+    "status": "refused",
+    "api": "targets"
+  },
+  "source_key": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "source"
+  },
+  "shared_preparation": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "preparation"
+  },
+  "admitted_preparation": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "preparation"
+  },
+  "record_error": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "error"
+  },
+  "parse": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "parse"
+  },
+  "name": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "text"
+  },
+  "records": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "text"
+  },
+  "record_stem": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "record_stem"
+  },
+  "runs": {
+    "test": "each_tier_selects_its_rows_and_a_selection_ignoring_the_tier_is_refused",
+    "status": "refused",
+    "api": "runs"
+  },
+  "label": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "text"
+  },
+  "record_directory": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "text"
+  },
+  "select": {
+    "test": "subset_keeps_whole_commands_and_required_publishers",
+    "status": "refused",
+    "api": "resolve"
+  },
+  "closure": {
+    "test": "closure_visits_only_requests",
+    "status": "refused",
+    "api": "closure"
+  },
+  "interrupted": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "error"
+  },
+  "from_string": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "error"
+  },
+  "record_failure": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "failure"
+  },
+  "failed_output": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "failure"
+  },
+  "for_dispatch": {
+    "test": "lo_dispatch_contract",
+    "status": "refused",
+    "api": "wrapper"
+  },
+  "for_row": {
+    "test": "hourly_limits_use_wall_readings",
+    "status": "refused",
+    "api": "allowance"
+  },
+  "announce": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "bound"
+  },
+  "setting": {
+    "test": "a_run_takes_only_its_tier_and_records_it",
+    "status": "refused",
+    "api": "option"
+  }
+}

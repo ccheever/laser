@@ -33,14 +33,14 @@ a number in K.
 | encode, frame, frame_with, report, arena_len, staged | effect, encode and stage. K reads projected commands, sets WebFrame fields and invokes the GPU K encoder. Host dispatches the post hook and publishes the byte loan |
 | hash, save, load, load_supplied, rebuild, state | effect, gd_hex16, reset, inspection, state and status. Session owns save, load and rebuild |
 | wants_frame, panicked, world, next_tick | wants and next plus session reads. Session owns poisoning |
-| adopt_staged, adopt_staged_supplied, probe_fork, forked_save, commit_staged, save_with_content, reconcile_actions, holding_actions | reload, reload_room, restart, adopt, diagnostic, adopted, budget, probe, actions and holding. Session retains staged game, fork and save |
+| adopt_staged, adopt_staged_supplied, probe_fork, forked_save, commit_staged, save_with_content, reconcile_actions, holding_actions | reload, header, lines, marker, piece, reload_room, restart, adopt, diagnostic, adopted, budget, probe, actions and holding. Session retains staged game, fork and save |
 | HostRecord, kind, name, payload | WebHost, store, row and refusal writers. Rust exposes the public Data type |
 | Bridge, new, history, omit, take, bridge_messages, bridge_holding | omit, take, batch, offer, drain, held, retain, message, reader and snapshot. K stores pending rows, edits credit and retry state, serializes packets and writes holding samples. Rust lends publication readers and deferred string handles |
 | devices::install, install_with_wheel, rebind, rebind_with_wheel, rows | bindings, wheel and binding. K orders flush, parse and install or rebind. Bindings owns conflicts and configuration |
 | devices::key, button, pointer, action, focus, lock, motion, wheel, wheel_scaled, canvas_wheel, virtual_motion | flag, signal, control, device and drive. K queues tagged requests. Session performs device calls |
 | devices::pad_join, pad_leave, pad_button, pad_axis, pad_resume, Physical, keys, actions, buttons, pads | sample, physical, control and buttons. K decodes Physical and expands pad masks into WebControl rows. Rust exposes the public Data declaration and session owns held controls |
 | panic::claim, panic_message, panic_len | hook, claim, receipt and sink. K selects atomic, lock and payload requests and bounds text and typed writes. Host installs the hook |
-| schema::render, print, Bridge, new, publication, message_in, message_out, render, print | table, validate, namespace, prefix, name, registry, visit, declare, index, payload, shape, page, part, export, scope, key, include, collision, reason and clash. K owns traversal, keyed positions, label escaping and assembly order. Host lends type information and strings and writes stdout |
+| schema::render, print, Bridge, new, publication, message_in, message_out, render, print | table, validate, namespace, prefix, name, registry, visit, declare, index, segment, seek, compare, payload, shape, page, part, export, scope, key, include, collision, reason and clash. K owns traversal, keyed positions, label escaping and assembly order. Host lends type information and strings and writes stdout |
 | calls!, export!, export_looks!, export_pipeline_warmup!, proof_exports!, export_bridge!, export_messages!, export_devices!, export_gamepad!, export_virtual_controls! | compile-time Rust ABI declarations. Session calls as above. start, warmup, message_slot, message_code, public and release choose startup, publication and poison behavior. Scenario owns proof exports |
 | canvas2d SEED, ACTIONS, SPRITE, Sprite (x, cell, score), Walk, Game and WebGame impls, replay, main, wasm exports | canvas, register, label, initial, sprite, world, walk, mode, demo and replay. K selects metadata, game and replay steps. Host projects Game and Sim, performs CLI effects and expands Wasm declarations |
 
@@ -62,6 +62,13 @@ a number in K.
 * The panic buffer has 1,024 bytes. The low 16 bits hold length and bit
   16 locks further writes after truncation. Typed overflow resets to
   E0002. The instance owns the hook and serializes access.
+* Reload and schema fields use 4,096-byte loans. K reads the length
+  and seed separately for large adoption inputs. The action scanner
+  returns absolute u64 ranges, preserving partial lines and CRLF.
+  K templates select the fields and punctuation for streamed output.
+  The host grows a single result and never passes the cumulative size
+  back as a slice length. Rust keeps the five diagnostic bytes for the
+  static lifetime of the public reload code.
 * The schema index permutes one-based handles into a borrowed table.
   An id collision compares names and asks the host for shape equality.
   K chooses refusal, reuse or completion of a previously bare entry.
@@ -108,45 +115,49 @@ The suite linker comes from the active rustc sysroot when available
 and otherwise from wasm-ld on PATH. The K-only command needs no Rust tree. It writes k-evidence.json in
 the same output directory.
 
-The full run includes one million seeded cases for each of 17 paths in
-[the generator](oracle/generated.rs). Its Rust reference functions are
-taken from the pinned source only in scratch. The integrated run then
-replays the native callers with one observed K binding at a time
-returning early. Each skip must fail a test or change a deterministic
-example result. The driver reports a missing binding even if every
-remaining call succeeds.
+The full run includes one million seeded cases per path for 23 paths
+in [the generator](oracle/generated.rs). Its Rust reference functions
+come from the pinned tree in scratch. After observing the native callers
+the driver replays each direct binding twice, once skipping K and once
+altering the successful return value or an edited field. An unchanged
+result across all callers fails the check. For reconciliation it also
+requires the exact stock output for a different player. See
+[the audit response](AUDIT-RESPONSE.md) for the discarded-answer probe.
 
-The benchmark prints nine raw paired stamp samples. The independent
-audit uses kmutate, verifies all outcomes against the survivor ledger
-and writes mutation-audit.tsv under `$CARGO_TARGET_DIR/web_audit`.
-The committed ledger records the compiler per source. Only changed
-implementations were swept again on 3214567e. The declaration-only
-rows.lsrk has no mutation sites. The default audit runs the selected
-vectors with laser test. For a checked native sweep set
-WEB_AUDIT_NATIVE=1. This emits the same
-assertions as callable functions and checks their status and result
-through the Lean-verified library. To examine one source with
-CARGO_TARGET_DIR set, run
-`bash oracle/audit.sh bytes.lsrk`. To replay the twelve specific changes
-from the review, run `python3 -B oracle/reviewer.py`. Each trial runs
-in scratch and leaves its log under `$CARGO_TARGET_DIR/web_reviewer`. See [research](research.md) for
-limitations and the survivor ledger.
+The benchmark prints nine raw paired stamp samples. The full check
+verifies the sweep fingerprints in [mutation-audit.tsv](mutation-audit.tsv).
+The separate audit command regenerates that ledger under
+`$CARGO_TARGET_DIR/web_audit`. It runs kmutate with at most 40 faults and
+two jobs per file, using the checked native replay first and laser test
+on survivors. The selection follows transitive calls from the committed
+tests. The hash includes the selected tests and K bodies, vector files,
+scripts, compiler, shared records and vendored sources. rows.lsrk
+contains only declarations.
+
+To refresh a changed source, run `bash oracle/audit.sh names.lsrk`
+with CARGO_TARGET_DIR set. Once all trials are present in that output
+directory, run `python3 -B oracle/review.py` to validate the results
+against mutation-survivors.tsv and write a fresh ledger. The command
+`python3 -B oracle/review.py --verify` checks the committed ledger without
+running faults. The earlier twelve review changes can be replayed with
+`python3 -B oracle/reviewer.py`. The current fourteen are included in
+the named faults in the main check.
 
 ## Scaffolding
 
-The 22 local implementation and declaration files total 1,736 K lines.
+The 22 local implementation and declaration files total 1,892 K lines.
 The 24 files under vendor are unchanged dependency snapshots.
 The following scaffolding is excluded from coverage.
 
 | Location | Lines | Role |
 |---|---:|---|
-| oracle/adapter/*.rs | 2,860 | Host bindings, projections, public types and consumer macros |
+| oracle/adapter/*.rs | 2,975 | Host bindings, projections, public types and consumer macros |
 | oracle/canvas/*.rs | 168 | Example adapter and generator for SEED, ACTIONS and SPRITE |
-| oracle/*.rs | 1,050 | Rust probes and benchmark |
-| oracle/*.py | 1,027 | Assembly, generation, replay, checks and mutation drivers |
+| oracle/*.rs | 1,204 | Rust probes and benchmark |
+| oracle/*.py | 1,139 | Assembly, generation, replay, checks and mutation drivers |
 | oracle/*.mjs and oracle/*.c | 59 and 27 | Node runners and invalid loan probes |
-| oracle/*.lsrk | 1,381 | Private tests, stamp vectors and standalone formatter |
-| check.sh and oracle/*.sh | 50 | Drivers and Wasm compiler flags |
+| oracle/*.lsrk | 1,457 | Private tests, stamp vectors and standalone formatter |
+| check.sh and oracle/*.sh | 51 | Drivers and Wasm compiler flags |
 
 Generated ABI bindings, projected GPU type declarations and generated
 tests are build outputs. Only the three Canvas2D constants use K values

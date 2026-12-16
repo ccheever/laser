@@ -116,7 +116,7 @@ fn cs_in_body_reply(edit a: Slice[u64], plan,index,reply: u32) -> u32:
     return 0
   let view=cs_in_ascribe_args(edit a:, nodes: cs_norm_get(a:, x: root, i: 16), types: cs_in_second(a:, x: plan))
   cs_norm_set(edit a:, x: c, i: 16, v: view)
-  cs_in_put_map(edit a:, map: cs_norm_get(a:, x: plan, i: 4), key: cs_in_first(a:, x: c), value: cs_norm_get(a:, x: reply, i: 2))
+  cs_in_assign(edit a:, table: cs_norm_get(a:, x: plan, i: 4), kind: 203, key: cs_in_first(a:, x: c), value: cs_norm_get(a:, x: reply, i: 2))
   return view
 
 fn cs_in_body_done(edit a: Slice[u64], plan: u32) -> u32:

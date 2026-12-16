@@ -1,29 +1,28 @@
+use super::projection;
 use contract_syntax::*;
 pub struct Doc {
     pub data: Vec<u8>,
     pub spans: Vec<Span>,
-    span_ids: std::collections::HashMap<Span,u32>,
+    span_ids: projection::SpanIds,
     parent: u32,
 }
 impl Doc {
     pub fn new() -> Self {
-        Self {
+        let mut d=Self {
             data: vec![0],
-            spans: vec![Span::point(1, 1)],
-            span_ids: std::collections::HashMap::from([(Span::point(1,1),0)]),
+            spans: vec![],
+            span_ids: projection::SpanIds::default(),
             parent: 0,
-        }
+        };
+        d.span_ids.id(Span::point(1,1), &mut d.spans);
+        d
     }
     pub fn open(&mut self, t: u8, s: &str, at: Span) {
         let end=self.data.len().checked_add(25).and_then(|v|v.checked_add(s.len()));
         assert!(matches!(end, Some(0..=0xffff_ffff)), "analysis document exceeds ABI limit");
         let offset = u32::try_from(self.data.len()).unwrap();
         // The vector retains first occurrence order, including the sentinel.
-        let id = *self.span_ids.entry(at).or_insert_with(|| {
-            let next = u32::try_from(self.spans.len()).expect("too many source spans");
-            self.spans.push(at);
-            next
-        });
+        let id = self.span_ids.id(at,&mut self.spans);
         self.data.push(t);
         for n in [
             self.parent,
@@ -51,8 +50,8 @@ impl Doc {
     pub fn expr(&mut self, e: &Expr) {
         let at = e.span();
         match e {
-            Expr::Number(n, _) => self.open(T_NUMBER, &n.to_string(), at),
-            Expr::Bool(n, _) => self.open(T_BOOL, &n.to_string(), at),
+            Expr::Number(n, _) => self.open(T_NUMBER, &projection::number(*n), at),
+            Expr::Bool(n, _) => self.open(T_BOOL, &projection::boolean(*n), at),
             Expr::Str(s, _) => self.open(T_STR, s, at),
             Expr::Ident(s, _) => self.open(T_IDENT, s, at),
             Expr::Member(_, s, _) => self.open(T_MEMBER, s, at),
@@ -63,7 +62,7 @@ impl Doc {
             Expr::Ternary(..) => self.open(T_TERNARY, "", at),
             Expr::List(..) => self.open(T_LIST, "", at),
             Expr::Template(..) => self.open(T_TEMPLATE, "", at),
-            Expr::Typed(_, ty, _) => self.open(T_TYPED, &ty.to_string(), at),
+            Expr::Typed(_, ty, _) => self.open(T_TYPED, &projection::syntax(&ty), at),
             Expr::Match { .. } => self.open(T_EXPR, "match", at),
             Expr::None(_) => self.open(T_EXPR, "None", at),
             Expr::Some(..) => self.open(T_EXPR, "Some", at),
@@ -87,7 +86,7 @@ impl Doc {
             }
             _ => self.open(T_EXPR, "", at),
         }
-        for (child, binds) in e.scoped_operands() {
+        for (child, binds) in super::scopes::operands(e) {
             if !binds.is_empty() {
                 self.open(T_SCOPE, "", at);
                 for n in binds.iter() {
@@ -188,7 +187,7 @@ impl Doc {
                     }
                     for arm in arms {
                         self.open(T_ARM, "", arm.span);
-                        for b in arm.pattern.bindings() {
+                        for b in super::scopes::bindings(&arm.pattern) {
                             self.leaf(T_BIND, &b, arm.span)
                         }
                         self.stmts(&arm.body);
@@ -208,7 +207,7 @@ impl Doc {
         for p in ps {
             self.open(T_PARAM, &p.name, p.span);
             if let Some(t) = &p.ty {
-                self.leaf(T_TYPE, &t.to_string(), p.span)
+                self.leaf(T_TYPE, &projection::syntax(&t), p.span)
             }
             self.close()
         }
@@ -303,7 +302,7 @@ impl Doc {
                     }
                     for arm in arms {
                         self.open(T_SCOPE, "", at);
-                        for b in arm.pattern.bindings() {
+                        for b in super::scopes::bindings(&arm.pattern) {
                             self.leaf(T_BIND, &b, at)
                         }
                         self.nodes(&arm.body);
@@ -339,7 +338,6 @@ impl Doc {
         }
     }
     pub fn checked(ck: &contract_types::Checked<'_>) -> Self {
-        use contract_types::Ty;
         let mut d = Self::expanded(ck.file, &ck.expanded);
         d.parent = 1;
         for ct in &ck.types.components {
@@ -353,25 +351,13 @@ impl Doc {
                 (T_MUTATION, &ct.mutations),
             ] {
                 for t in vec {
-                    let ty = t.to_string();
-                    d.leaf(
-                        tag,
-                        if matches!(t, Ty::Action(_)) {
-                            "action"
-                        } else if t == &Ty::Unknown {
-                            ""
-                        } else {
-                            &ty
-                        },
-                        at,
-                    )
+                    d.leaf(tag, &projection::checked(t,false), at)
                 }
             }
             for params in &ct.actions {
                 d.open(T_ACTION, "", at);
                 for t in params {
-                    let s = t.to_string();
-                    d.leaf(T_PARAM, if *t == Ty::Unknown { "" } else { &s }, at)
+                    d.leaf(T_PARAM, &projection::checked(t,true), at)
                 }
                 d.close()
             }
@@ -382,7 +368,7 @@ impl Doc {
             d.open(T_SHAPE, &shape.name, shape.span);
             for field in &shape.fields {
                 d.open(T_FIELD, &field.name, field.span);
-                d.leaf(T_TYPE, &field.ty.to_string(), field.span);
+                d.leaf(T_TYPE, &projection::syntax(&field.ty), field.span);
                 d.close();
             }
             d.close();
@@ -518,7 +504,7 @@ impl Doc {
             self.open(T_FUNCTION, &fun.name, fun.span);
             self.params(&fun.params);
             self.expr(&fun.body);
-            self.leaf(T_TYPE, &fun.ret.to_string(), fun.span);
+            self.leaf(T_TYPE, &projection::syntax(&fun.ret), fun.span);
             self.close()
         }
     }
@@ -583,7 +569,7 @@ impl Doc {
         d.close();
         d
     }
-    pub fn expanded(f: &File, e: &Expanded) -> Self {
+    pub fn supplied(f: &File, e: &Expanded) -> Self {
         let mut d = Self::start(f);
         d.component(T_ROOT, &e.root);
         for owner in &e.owners {
@@ -595,6 +581,12 @@ impl Doc {
             }, "", e.root.span);
             d.close()
         }
+        d.close();
+        d
+    }
+    pub fn expanded(f: &File, e: &Expanded) -> Self {
+        let mut d = Self::supplied(f,e);
+        d.parent=1;
         if !e.unexpanded.is_empty() {
             let (called, _) = contract_syntax::inline::calls::expand_file(f);
             for c in called.components.iter().skip(1) {
@@ -671,9 +663,9 @@ impl Doc {
     fn value(&mut self, v: &PropertyValue, at: Span) {
         use PropertyValue::*;
         match v {
-            Number(n) => self.leaf(T_NUMBER, &n.to_string(), at),
+            Number(n) => self.leaf(T_NUMBER, &projection::number(*n), at),
             String(n) => self.leaf(T_STR, n, at),
-            Bool(n) => self.leaf(T_BOOL, &n.to_string(), at),
+            Bool(n) => self.leaf(T_BOOL, &projection::boolean(*n), at),
             None => self.leaf(T_VALUE, "None", at),
             Some => self.leaf(T_VALUE, "Some", at),
             EmptyList => self.leaf(T_VALUE, "EmptyList", at),

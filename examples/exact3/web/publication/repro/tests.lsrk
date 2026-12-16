@@ -1,0 +1,11 @@
+// source_to_document_and_provenance uses the same apps/hello handle.
+// Both requests require compile_path_mapped_with_omissions before any
+// document and the /#0 source span can be supplied.
+pub fn test_web_publication_hello_boundary() -> bool:
+	let dev=web_build(WebBuild(app: 1, destination: 2, development: 1, fragment: 0))
+	let release=web_build(WebBuild(app: 1, destination: 3, development: 0, fragment: 0))
+	var job=dev
+	var draft=web_publication_test_draft()
+	draft.inputs_sha256=0
+	var census=web_publication_test_census(refused: 0, regions: 1)
+	return release.phase==1 and release.options.development==0 and job.options.development==1 and web_publication_finish(edit job:, edit census:, draft:, literal: false, failed: false)==0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+routes.lsrk	11	1	!=	==	refused	4	if rows.len%4!=0: return AT_WINDOWS_INVALID
+routes.lsrk	12	1	<	<=	refused	0	for i in 0..<rows.len/4:
+routes.lsrk	14	1	dst.len<rows.len	true	refused	4	if dst.len<rows.len: return -as_i64(rows.len)
+routes.lsrk	15	1	<	<=	refused	1	for i in 0..<rows.len:
+routes.lsrk	17	1	i%4==0	true	refused	4	if i%4==0: v=as_u32(as_u64(v)+1)
+routes.lsrk	24	1	==	!=	refused	4	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
+routes.lsrk	24	1	==	!=	refused	4	return c==44 or c==32 or c==9 or c==10 or c==12 or c==13
+routes.lsrk	31	1	<	<=	refused	12	while i<raw.len:
+routes.lsrk	31	1	i<raw.len	false	refused	4	while i<raw.len:
+routes.lsrk	34	1	not	(removed)	refused	3	if not base_whitespace(as_u32(scalar)):
+routes.lsrk	34	1	not base_whitespace(as_u32(scalar))	true	refused	4	if not base_whitespace(as_u32(scalar)):
+routes.lsrk	35	1	first==raw.len	true	refused	3	if first==raw.len: first=i
+routes.lsrk	35	1	first==raw.len	false	refused	3	if first==raw.len: first=i
+routes.lsrk	40	1	<	<=	refused	4	while i<end:
+routes.lsrk	45	1	i<end and not at_windows_separator(raw[i])	false	refused	11	while i<end and not at_windows_separator(raw[i]): i+=1
+routes.lsrk	45	1	<	<=	refused	4	while i<end and not at_windows_separator(raw[i]): i+=1
+routes.lsrk	46	1	==	!=	refused	4	if n==pos: n+=2
+routes.lsrk	51	1	emit and n!=pos	false	refused	3	if emit and n!=pos:
+routes.lsrk	67	1	>	>=	refused	4	if end<start or end>text.len: return AT_WINDOWS_INVALID
+routes.lsrk	67	1	or	and	refused	4	if end<start or end>text.len: return AT_WINDOWS_INVALID
+routes.lsrk	69	1	==	!=	refused	4	if phase==0 and base_validate(s: raw)!=as_u64(raw.len): return AT_WINDOWS_INVALID
+routes.lsrk	69	1	phase==0 and base_validate(s: raw)!=as_u64(raw.len)	false	refused	4	if phase==0 and base_validate(s: raw)!=as_u64(raw.len): return AT_WINDOWS_INVALID
+routes.lsrk	69	1	phase==0 and base_validate(s: raw)!=as_u64(raw.len)	true	refused	3	if phase==0 and base_validate(s: raw)!=as_u64(raw.len): return AT_WINDOWS_INVALID
+routes.lsrk	69	1	and	or	refused	3	if phase==0 and base_validate(s: raw)!=as_u64(raw.len): return AT_WINDOWS_INVALID
+routes.lsrk	69	1	!=	==	refused	4	if phase==0 and base_validate(s: raw)!=as_u64(raw.len): return AT_WINDOWS_INVALID
+routes.lsrk	72	1	start!=text.len	true	refused	3	if start!=text.len: return AT_WINDOWS_INVALID
+routes.lsrk	72	1	start!=text.len	false	refused	4	if start!=text.len: return AT_WINDOWS_INVALID
+routes.lsrk	73	1	pos>as_i64(dst.len)	false	refused	4	if pos>as_i64(dst.len): return -pos
+routes.lsrk	73	1	pos>as_i64(dst.len)	true	refused	4	if pos>as_i64(dst.len): return -pos
+routes.lsrk	80	1	rows.len-p<2	true	refused	4	if rows.len-p<2: return false
+routes.lsrk	80	1	<	<=	refused	4	if rows.len-p<2: return false
+routes.lsrk	84	1	<	<=	refused	1	for j in 0..<n:
+routes.lsrk	87	1	start>text.len or size>text.len-start	false	refused	3	if start>text.len or size>text.len-start: return false
+routes.lsrk	87	1	>	>=	refused	4	if start>text.len or size>text.len-start: return false
+routes.lsrk	88	1	false	true	refused	4	if base_validate(s: text.tail(start).take(size))!=as_u64(size): return false
+routes.lsrk	102	1	bits==0	false	refused	4	if bits==0: return at_windows_put(pos:, s: b"0e0", emit:, edit dst:)
+routes.lsrk	106	1	exp!=0	false	refused	4	if exp!=0:
+routes.lsrk	110	1	>	>=	SURVIVED	14	var k=base_shortest(m:, e:, narrow: exp>1 and m==0x10000000000000, json: false, edit buf: digits)
+routes.lsrk	113	1	>	>=	refused	4	if n>1:
+routes.lsrk	117	1	k<0	false	refused	4	if k<0:

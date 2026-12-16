@@ -1,7 +1,5 @@
 {
   "exact-web-routes-check": {
-    "reference": "../oracle/failures/stock-exact-web-routes-check.txt",
-    "sha256": "cd30a13adea3e2039918aca4cc235eb68a4e6efe5d4e0b414c08a4ba93d93eae",
     "same_name_and_location": [
       "awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
       "declared_split::declared_split_byte_record",
@@ -12,11 +10,20 @@
     ],
     "different_location": [],
     "only_adapter": [],
-    "only_control": []
+    "only_control": [],
+    "errors": [],
+    "ok": true,
+    "stock": {
+      "passed": 85,
+      "failed": 6,
+      "ignored": 21,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check"
+    },
+    "reference": "same-run stock dependent",
+    "failure_names_sha256": "db8555056ae2da1327a2db47cd37066f146d9195ac9ba9e2049468bd7b546498"
   },
   "exact-static-web": {
-    "reference": "../oracle/failures/stock-exact-static-web.txt",
-    "sha256": "0c858ea0c1181c339c06b9657f65268af223715c10e946b897f3e263c40fc447",
     "same_name_and_location": [
       "a_literal_popover_fits_its_byte_ceiling",
       "accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation",
@@ -67,13 +74,23 @@
     ],
     "different_location": [],
     "only_adapter": [
-      "every_mechanism_and_pair_publishes"
+      "paint_edit::tests::seeded_unbound_theme_misses_a_published_shadow_reader"
     ],
     "only_control": [
-      "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
-      "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
-      "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
-      "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact"
-    ]
+      "every_mechanism_and_pair_publishes"
+    ],
+    "errors": [
+      "adapter-only failure or panic site"
+    ],
+    "ok": false,
+    "stock": {
+      "passed": 1037,
+      "failed": 47,
+      "ignored": 250,
+      "exit": 101,
+      "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web"
+    },
+    "reference": "same-run stock web",
+    "failure_names_sha256": "789444d648fba6d7d1239fa4dee48231c973270b4658d57f0a3553c86cd28c9a"
   }
 }

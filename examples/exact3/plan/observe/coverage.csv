@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-plan/observe/src/lib.rs,387,src,complete,2,quote.lsrk codec.lsrk schema.lsrk,K owns observation. Both stock and overlay fail four contract-difftest cases
+plan/observe/src/lib.rs,387,src,complete,2,quote.lsrk codec.lsrk schema.lsrk,K owns observation. 6/6 entries refuse corrupted K. contract-difftest fails the same 4 by name in stock

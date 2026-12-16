@@ -196,3 +196,16 @@ pub fn test_route_empty_columns() -> bool:
   h[4]=248
   let rows=rtProject(t: 0, r: r, req: 0, edit h: h.as_mut_slice())
   return rows!=0 and h[4]==256 and h[5]==0
+
+// serde_json reserves the 128th nesting slot. The encoder can write one more.
+pub fn test_route_read_depth() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 2048]=fixed_new()
+  var src: FixedArray[u8, 256]=fixed_new()
+  for i in 0..<128:
+    src[i]=91
+    src[i+128]=93
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  if rtParse(src: src.as_slice().tail(1).take(254), edit h: h.as_mut_slice())==0: return false
+  if not rtInit(edit h: h.as_mut_slice()): return false
+  return rtParse(src: src.as_slice(), edit h: h.as_mut_slice())==0 and h[5]==0

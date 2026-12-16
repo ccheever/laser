@@ -169,3 +169,75 @@ then compares the batch, home actions and journey answers byte for byte.
 All 313 published files matched. The phase answering journeys exercises
 the Rust engine. Browser-observed history, focus and accepted DOM state
 remain unverified.
+
+## Audit round 2 on compiler 3214567e
+
+This section is the author's assessment. No independent review was
+run. The brief for this lane forbids other agents and reviewers, so
+the Astra, Fable and Neon seats were not asked.
+
+[observed] Sampled mutation under-counts unguarded code. The audit
+found 5 survivors among its 10 hand edits. The seed-7 sample (6 to
+12 edits a file) had passed. Trying every condition edit kmutate
+generates in the eight files edited this round turned up 58 survivors
+among 1,155 edits. They fell into three groups:
+
+* Guards on words only the adapter makes: counts that overflow the
+  word list, spans past the data, out-of-range parents. Unit tests in
+  oracle/extra.lsrk pin each refusal.
+* Output branches no fixture reached: route guards, two identity
+  queries, a policy repeated for one route, route names that need
+  inline-script escaping, an origin of slashes only, nested tab lists,
+  authored inert bindings, container units and a zero minimum width.
+  These came from Rust. Most of them came from cloning a compiled plan
+  and editing its rows, which reaches inputs that source cannot express.
+* Equivalent edits (40, each with a reason in mutation-survivors.tsv).
+  Most are a `<` that becomes `<=` against a value that is never zero,
+  or a check repeated by an earlier guard.
+
+[observed] A K slice length is a u32, while Rust strings are not
+bounded that way. Every writer whose input can reach 4 GiB needed a
+second, part-wise protocol (wide.lsrk, script_parts.lsrk; about 200
+lines of K and 150 lines of adapter). Each protocol carries scanner
+state across parts and holds back a possible match or UTF-8 scalar at
+each part boundary. The empty needle needed its own seek mode.
+[inferred] A u64 length, or a streamed slice type with a carry and
+lookahead contract checked by the compiler, would remove most of this
+code. Language change candidate.
+
+[observed] Rust's u32 addition in route_split.rs wraps or panics
+depending on overflow-checks. K offers `+%` (wrapping) and `+`
+(trapping), both fixed at compile time. K now receives the build's
+setting as a bit, refuses with -5, and the adapter performs the
+overflowing add itself so its own build decides. [inferred] An operator
+whose overflow follows a build-wide setting that the host passes at
+link time would express this directly. Language change candidate.
+
+[observed] Authoring friction this round: a `let` view holds its
+shared lock to the end of the function (LSR1003). An arena cannot be
+declared inside a loop body (LSR1005). `out` is reserved. A test
+helper with a loop that calls exports failed the Lean cutpoint check
+until its loop body moved into a helper that edits fixed state.
+Reproducers are in BLOCKERS.md.
+
+[observed] Correctness: no K answer differs from Rust on any committed
+vector, generated input or 2^32-byte input. The empty-needle refusal
+(-3 where Rust never returns) remains the only documented divergence.
+The split-sum panic is now a recorded Rust result that K reproduces.
+
+[observed] Cost: the first-acceptance measurement in baseline.txt is
+unchanged and was not repeated: K 68.48 ms, Rust 3.95 ms for 10,000
+insertions, with similar peak RSS. The streamed forms copy ranges in
+the adapter. Their cost was not measured. Rust stays in place: this
+round adds no evidence of parity.
+
+[observed] The host still lends the plan, bytecode reader, runtime
+snapshot, sibling services and typed return objects (README.md).
+
+Weak evidence: exhaustive sweeps cover only the condition class and
+only nine files (settings_shape at 40 of 326 edits). Arithmetic and
+constant edits are covered only by the seed-7 sample. Browser
+behaviour is unverified. One test, every_mechanism_and_pair_publishes,
+fails intermittently. Run alone today it failed 3 of 11 times linked
+and 0 of 11 times stock. In round 1, stock failed it 2 of 6 times.
+The cause is unresolved, so the gate reports it as a difference.

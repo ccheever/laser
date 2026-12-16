@@ -1,0 +1,32 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "key": "4a1cdd99327e2f786a051219c976b5f01ac91e81a6f9207391a5932c46aaf487",
+  "stage": "Wasm then three arms",
+  "rejected": [
+    "missing",
+    "report",
+    "hash",
+    "target",
+    "empty",
+    "identity",
+    "load",
+    "source",
+    "next",
+    "plain",
+    "format",
+    "repeat",
+    "equal",
+    "reloaded",
+    "detail-capacity",
+    "detail-text",
+    "unknown-code",
+    "accept-version-three",
+    "registration_tag",
+    "registration_count",
+    "registration_code",
+    "registration_identity",
+    "registration_list",
+    "continued_content",
+    "continued_logic"
+  ]
+}

@@ -1,6 +1,112 @@
 # Clocks audit response
 
-## Current independent review
+## Shared interfaces after review
+
+The lead published the three requested providers at 9103dc16d5.
+The live clock now imports shared/context.lsrk and
+shared/presentation.lsrk and uses the session's immutable page bank.
+Separate split offsets distinguish equal slash-delimited strings.
+The K cursor checks the slot generation and preserves failed replies.
+The [new binding sweep](bindings/sample.json) refused 12 changes and
+left four equivalent initializers recorded in mutation-survivors.tsv.
+The original production fragments and replay inputs are unchanged.
+
+The timer now calls shared/boot_error.lsrk with the core-eval writer.
+It matched all 112 typed errors, including every wire opcode and all
+combinations of reader and question frames in the session corpus.
+Each error was tested with an empty buffer, one byte short, exactly
+enough space and one extra byte. The generated stream checks raw
+malformed text and escaping as well. A nested error in the actual
+initialization path exceeds the initial 128-byte buffer. The extra
+entry brings the adapter controls to 18 in the current run.
+
+## Independent review of the 411-vector run
+
+The audit reported no wrong answers in its 2.59 million comparisons.
+The gaps were five mutations that the tests accepted and incomplete
+sample provenance. Both files remain partial at rung 2.
+
+### F1. Live calendar and offset transitions
+
+The Rust stage harness supplies the expectations in
+[oracle/vectors.tsv](oracle/vectors.tsv). Each replay checks display,
+reservation, duration shape, presence, deadline and mutation status.
+
+- M4, lines 184–186. Start a date-long clock at zero, repeat zero and
+  write only datetime 86,400,000. The repeat is unchanged. The final
+  display and reservation are January 2, 1970, with shape 2.
+- M6, lines 187–189. A time-short clock moves from NaN to offset 120
+  and back to NaN. It prints 12:00 AM, 2:00 AM and 12:00 AM. Other
+  vectors change the NaN payload alone.
+- M20, lines 190–193. Four consecutive dates have 26, 27, 29 and 28
+  bytes. Wednesday, September 27, 2023 requires all 29. This also
+  corrects the review's estimate of 28 bytes for the longest label.
+
+### F2. Countdown rewriting
+
+M1 fails on lines 194–197. A countdown starts one second from the
+deadline. The next turn writes span then time and moves the clock back
+an hour. The display widens to 1:00:00 and the reservation stays at
+65 bytes with shape 0. The paired timer grows to shape 1.
+`test_cp_clocks_countdown_rewrite` also checks the sole display effect
+directly in K.
+
+### F3. Change task admission
+
+M12 fails on the 1 ms initialization in lines 207–209. The Rust test
+in [timer_cases.rs](oracle/timer_cases.rs) authors keyed one-shot
+change rows with intervals 0, 1 and 2 ms and encodes them. The pinned
+wire decoder accepts only zero and replies TimerWait for both nonzero
+rows. The test checks those outcomes and passes all three Plan values
+directly to the original init. At 1,000 ms the armed deadlines are
+1,000, 1,001 and 1,002 ms. K must reproduce all three.
+
+### F4. Sample provenance and counts
+
+The old message counted just the two resampled files (80 faults).
+The old file included a third 40-fault result from an earlier compiler.
+The [new manifest](mutations.json) covers all 120 on 3214567e. Each
+sample records the actual changed-file digests, original file, vector
+and test inputs, scripts, schema, vendor files, pin and compiler binary
+digest. The main check verifies the pin and input hashes. Compiler binary
+digests describe the host that ran the sample. In a separate check
+I replaced each of the 31 hashes for each sample in memory. All 93
+stale records failed verification.
+
+The first pass exposed three additional test gaps. The updated tests
+exercise two checked rows with different overflow orders, distinguish
+numeric zero from Boolean false as a key and test the flags boundary at
+31 and 32. The final fast stage rejected 13 live, 19 timer and 38 format
+changes. Of all 120 faults, 113 failed an executable comparison, three
+created invalid range syntax and three stopped making progress. The
+10-second executable timeout was reproduced on each of the latter
+three changed sources after a passing control. One equivalent removal
+flag survived. See [mutation-survivors.tsv](mutation-survivors.tsv)
+for the explanation and the review's equivalent M5 and M10 edits.
+The [41 targeted faults](seeds.json) separately name each failed test,
+including all five audit edits and the three additional gaps.
+
+### Adapter and integration checks
+
+The original probe enumerated 17 entries. Each early return must change a Rust
+observation. Changing a successful K reply must also affect the answer.
+A separate build calls K from each selected original Rust entry and
+then returns the Rust result. Its trace confirms the discarded call.
+All 17 fail the dependence check as required. The long-context probe
+also caught an incorrectly assembled control during development. The
+final control uses the stock types and bodies.
+
+K now owns public context equality, the streaming cutoff, local timer
+boot errors and the first arithmetic fault. Rust supplies other nested
+Trap payloads and applies the native overflow policy. A 1.5 million
+input stream compares raw bytes for context equality and diagnostic
+assembly. The optimized driver independently toggles overflow checks
+and debug assertions. A caught stage panic leaves the previous clock
+observations unchanged. The integrated comparison uses complete stock
+and adapted suites, including the failing census. See [REPORT.md](REPORT.md)
+for counts, remaining providers and the stock failure.
+
+## Previous independent review
 
 - F1. The vendor check used to require snapshot 006 to be the newest.
   It now compares bytes under the existing paths with the newest
@@ -36,8 +142,8 @@ the absence of rearming for non-live, failed, one-shot or disarmed
 callbacks. Its first fixture used a zero beat counter and failed
 the unmodified implementation's slot validation. With a valid counter
 the unchanged control passed and all 40 timer changes were refused.
-Only live_time and timers were resampled. The format result in
-mutations.json retains its original compiler and command.
+Only live_time and timers were resampled. The format result in that
+earlier manifest retained its original compiler and command.
 
 ## Earlier reviews
 
@@ -112,15 +218,14 @@ failed a separate 0/1 test before the refresh.
 bindings log successful K returns after the FFI call. Each module has
 a required set of returns. A separate copy of the original Rust live
 module runs the identical probes, returns the same answers and must
-fail the missing-call check. All 16 early returns must independently
-change an answer. The integration stage restores the generated bindings
+fail the missing-call check. The 16 early returns in that run each changed an answer. The suite later added public context equality and the timer diagnostic. The integration stage restores the generated bindings
 and unmodified tests. Stock and adapted Cargo targets are isolated.
 See evidence.json for the actual traces and commands.
 
 The previous audit found host-owned backing buffers and a single
 combined locale and zone loan. The owner and paging changes above
 address those findings. Public carrier traits and callbacks remain
-with Rust, as does the Debug spelling used in the boot message.
+with Rust, as does the Debug spelling of other evaluator Trap payloads.
 
 ### Additional mutations
 
@@ -134,6 +239,6 @@ equivalences from the current sample. Only current sample rows can
 satisfy the exact-set comparison in oracle/survivors.py.
 
 The earlier run on 91ed8193 rejected all 120 sampled mutations.
-No mutation timed out. The five private guards and loan probes passed
-on the three test arms. See [mutations.json](mutations.json) and
-[the full report](REPORT.md) for the per-file pins and integration outcome.
+That run recorded no timeouts. Its five private guards and loan probes
+passed on all three test arms. The current sample and its three
+reproduced stalls are described under F4 above.

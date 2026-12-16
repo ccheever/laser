@@ -1,0 +1,50 @@
+from "types.lsrk" import AtSpan
+from "007/toml/reader.lsrk" import base_toml_sorted
+from "world/vendor/toml/diagnostic.lsrk" import base_toml_diagnostic
+from "shared/lock_projection.lsrk" import AtLockRecord, at_lock_project_common, at_lock_project_package, at_lock_document
+
+fn at_ci_lock_string(events: Slice[u32], node: u32) -> AtSpan:
+	if node==0: return AtSpan(start: 0,length: 0)
+	return AtSpan(start: events[node+5],length: events[node+7])
+
+// Slot zero holds the common document. Each complete child publishes
+// three decoded text spans and one document span. Keep the valid prefix
+// on a malformed child so an earlier duplicate still wins. A negative
+// return asks for a larger scratch, document or field loan respectively.
+@export_abi
+pub fn at_catalogue_project_lock(raw: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit docs: Slice[u8], edit fields: Slice[AtSpan]) -> i64:
+	facets fuel
+	if events.len<16: return -1
+	if fields.len==0: return -3
+	let size=base_toml_sorted(s: raw,edit events:,edit text:)
+	if size== -4294967297: return -1
+	if size<=0:
+		let width=base_toml_diagnostic(s: raw,events:,full: true,edit dst: docs)
+		if width>docs.len: return -2
+		fields[0]=AtSpan(start: 0,length: width)
+		return (as_i64(6)<<32)+1
+	let packages=at_lock_project_common(edit events:,text:)
+	if packages==0: return (as_i64(5)<<32)+1
+	let common=at_lock_document(events:,text:,node: 0,edit dst: docs)
+	if common<0: return 0
+	if common>as_i64(docs.len): return -2
+	var written=as_u32(common)
+	fields[0]=AtSpan(start: 0,length: written)
+	var child=events[packages+10]
+	var pos: u32=1
+	while child!=0:
+		if child>=events.len: return 0
+		if fields.len-pos<4: return -3
+		let row: AtLockRecord=at_lock_project_package(edit events:,text:,node: child)
+		if row.status!=0: return (as_i64(row.status)<<32)+as_i64(pos)
+		let count=at_lock_document(events:,text:,node: child,edit dst: docs.tail_mut(written))
+		if count<0: return 0
+		if count>as_i64(docs.len-written): return -2
+		fields[pos]=at_ci_lock_string(events:,node: row.name)
+		fields[pos+1]=at_ci_lock_string(events:,node: row.version)
+		fields[pos+2]=at_ci_lock_string(events:,node: row.source)
+		fields[pos+3]=AtSpan(start: written,length: as_u32(count))
+		written+=as_u32(count)
+		pos+=4
+		child=events[child+11]
+	return as_i64(pos)

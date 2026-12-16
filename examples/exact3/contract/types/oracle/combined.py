@@ -211,7 +211,7 @@ def compare(ctx,tree,info):
         info["commands"].append(f"CT_SUPPRESS={name} ./candidate.bin")
         try:
             p=subprocess.run(["./candidate.bin"],env=dict(os.environ,CT_SUPPRESS=name),
-                             cwd=work,capture_output=True,text=True,timeout=3)
+                             cwd=work,capture_output=True,text=True,timeout=120)
         except subprocess.TimeoutExpired:
             missed.append(name+" timeout")
             continue

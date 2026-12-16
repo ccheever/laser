@@ -2198,7 +2198,7 @@ original bytes and modification times through the checks.
 
 ## Caller-visible arithmetic on 3214567e
 
-[observed] The [additional comparison](oracle/arithmetic.json) builds
+[observed] The [earlier comparison](oracle/arithmetic-before-sizing.json) builds
 the original grid source and the published adapters side by side.
 The [probe](oracle/arithmetic.rs) fixes seed 6a09e667f3bcc909 and
 retains the caller's two slices across catch_unwind. The driver sets
@@ -2367,3 +2367,143 @@ drivers produced identical hashes for 287 provider source and runner
 files and the same named-line results. This comparison used the
 combined check's ordinary path. It did not exercise a new fixed pass
 or the coordinator's full freeze.
+
+## Whole production build on aa4e82d684
+
+[observed] The earlier build compiled the joined native library,
+then tested record imports and the job loan examples. The Wasm
+commands covered those examples. They never compiled the whole
+production source for that target. The first full Wasm attempt
+stopped at gd_baseline_store with `Wasm Arena, Pool and Handle
+values must stay inside a call`. Removing public visibility on that
+operation and gd_baseline_find in scratch fixed the boundary. The
+group files and the importable declarations remain unchanged.
+
+[observed] The first candidate also called the native owner builder.
+Denying access to rustc exposed `native K build: Rust binding failed
+to compile:`. The compiler checks generated Rust binding metadata
+before it publishes a session. Its owner mode also rejected a
+wasm32 target. The ordinary source build accepts all seven owner
+declarations in a single module. Native binding generation now
+belongs to the comparison path. The lane's BLOCKERS.md includes
+both short reproductions.
+
+[observed] The [build capture](oracle/build.json) identifies one
+12,735-line K source with 77 production files, the shared declarations
+and the required vendor code. All 49 owner methods enter the same
+join. Native and Wasm each reported 4,107 approvals out of 6,307
+sites. The earlier 3,970 out of 6,110 describes the core without
+the seven owners. Runtime checks remain on the residual sites.
+Inspecting the artifacts separately with nm and WebAssembly.Module
+found the same 210 function names, including all 205 explicit ABI
+exports. The Wasm binary had no imports. This does not expose a
+persistent owner session to a Wasm host.
+
+[observed] A clean local clone of port/exact3 at aa4e82d684 was
+fast-forwarded locally to the candidate. The checkout remained clean.
+With Cargo, rustc and Node unavailable and no Rust tree, the shell
+entry completed in 10 seconds on d229550d73 and again in 10 seconds
+on a294c7b232. An independent run of the Python build driver with
+empty target and compiler caches took 12 seconds. The joined source
+and Wasm bytes matched. These are individual wall times on the shared
+machine. They measure the compile command only.
+
+[observed] A third clean build on a7a57627e6 took 127 seconds.
+During the delay the shell, a native linker, a Rust test binary
+and Node showed no CPU time across repeated readings. They resumed.
+The guarded build and the full check produced identical grid.lsrk
+and grid.wasm bytes. Both native archives contained the same
+131,328-byte object, SHA-256
+`3fc8b4298e04e3feb5ce0488d68ce8775871ea942b1720d538a349a23c9d7325`.
+The symbol table names `__.SYMDEF SORTED` and `__.SYMDEF` accounted
+for the eight-byte difference in archive sizes.
+
+[observed] In scratch, simulated tool failures, negative JSON status,
+missing Lean verification, invalid site totals, absent files and
+bad headers each stopped both targets. The Wasm branch also rejected
+a different target and an incorrect byte count. The driver wrote no
+success report in any of the [14 cases](oracle/test_build.py).
+Two further controls caught a missing frame source and a duplicated
+names source. The ordinary
+combined path still runs the 30 record checks and 16 layout job cases.
+
+
+[observed] I compared the clean integration revision aa4e82d684 and
+a local fast-forward to 7deda19347 in the same clone. The Rust tree
+path was absent. Temporary programs on PATH recorded any calls to
+rustc, Cargo and Node and exited 85. On the integration revision
+Laser requested `rustc --edition=2024 --crate-name laser_owner
+--crate-type=lib --emit=metadata` for names.rs. The build failed
+before reaching the record tests. On the lane revision both builds
+passed in 12.61 seconds with an empty call log. The scratch build.json
+matched the [capture](oracle/build.json) byte for byte.
+
+The [regression test](oracle/test_build.py) now runs the real shell
+entry separately under these restrictions. It checks for attempted
+calls even if a parent ignores their exit status. It also checks both
+compiler commands, both artifact sizes and the absence of generated
+Rust files. No test runs inside the compile-only command.
+
+## Independent arithmetic after 9103dc16d5
+
+[observed] The [new run](oracle/arithmetic.json) compares the published
+adapters and one change to the tracks arithmetic switch. The published
+pair differs in two of four modes. Only the direct share probe differs.
+Sizing matches all 16,384 generated comparisons including 4,590 caught
+panics and every post-call row. The positioned edge matches in every
+mode. See the [earlier run](oracle/arithmetic-before-sizing.json) for
+the original three failures and the two stages of the proposed fix.
+
+[observed] The checked stop and wrapping retry preserve the distinctions
+between a returned result, an overflow during an edit and the state of
+the caller's slice after unwinding. Neither a successful default build
+nor a comparison of panics alone caught the earlier row differences.
+The [sizing ledger](sizing/coverage.csv) keeps the remaining ordering,
+diagnostic, API and capacity limits separate from this result.
+
+## Costs after the sizing change
+
+[observed] The [ten integrated comparisons](oracle/baselines/grid-seams/README.md)
+used the session libraries from the independent joined run at df61003789.
+The 150 pairs retain the earlier iteration counts, arm order and
+checksums. Rust had lower median time and peak RSS in every workload.
+The 16-child solve took 3.62 times as long. Its median process peak
+grew from 3,883,008 bytes to 4,276,224. Fixed and flexible sparse
+transactions cost about ten times the Rust durations. These comparisons
+include the host adapter. They do not isolate the cost of overflow checks.
+
+[observed] Fractional sizing ran twice on the same binaries. Median
+changes were +50.83% and +3.22%, with second Rust runs at +30.31% and
+−12.70%. Ranks 3 and 9 of the second set were −23.04% and +52.72%.
+Peak RSS was equal at 3,784,704 bytes in the first set and slightly
+lower for the overlay in the second. Both ran alongside group checks.
+
+[inferred] Host variation is large enough to prevent a section parity
+claim. All ten integrated rank 4 values exceed +100%. Keep shipping
+Rust. The previous allocation study and boundary call counts still
+point to reducing temporary storage and calls per transaction. A
+scratch optimization must preserve state after each yield and panic.
+
+## Inputs and fixed checks after 9103dc16d5
+
+[observed] The earlier sizing sample names exact source lines that
+moved when the owner changed. The audit verifies the old line, column,
+token and follow-up hashes against [the files that changed](oracle/sizing-sample-42c0827ad8.json.gz).
+It reads other inputs directly from the checkout. The 240 edits belong
+to the old implementation. The placement publication has the original
+280 edit identities and outcomes with new timings.
+
+[observed] The [new stage record](oracle/refusal-stages.tsv) covers
+all 147 eligible fixed edits. Each digest includes the seed's newline.
+Of the 40 placement and 107 sizing edits, the native witness caught
+143 at its first differing answer. The original negative test rejected
+four more. Two extent edits failed in the shared phase group limit
+test before the selected extent cases. The Linux comparison checks
+the same edits and positive failure counts. The macOS quick path does
+not count every failing test after finding the first.
+
+[observed] The 5 unmeasured witnesses are axis_11 and axis_56 in
+sizing/spread.lsrk, and axis_14, fraction_0 and fraction_4 in
+tracks/math.lsrk. Their files and their vectors were unchanged.
+The sizing join changed, so the old refusals cannot count for the
+new build. The audit verifies their exact target, corpus and seed.

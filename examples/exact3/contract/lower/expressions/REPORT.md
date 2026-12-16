@@ -11,16 +11,27 @@ not yet lower a whole application independently.
 | 2 | 1 | 1,352 | expr, with partial typed expression coverage |
 | Total | 7 | 2,942 | The lead counts an additional final empty segment per path |
 
-## Asm and Code
+## Checked and open expressions
 
-No row was raised. K now admits a complete checked body in one call
+The second review confirmed asserts, shape_types, static_data and
+tagged_enums. It credited the statement row from the earlier evidence,
+mutant L and the suites, without repeating the line-by-line inspection.
+The group interface still relies on expr for open assertion sides,
+statement arguments and enum payloads.
+
+No row was raised. The open visitor now uses K for unary operators,
+shared derive and local loads, calls, omitted numbers, length and
+record-update field reads, status instructions and template fragments.
+K admits a complete checked body in one call
 through cl_admit_pending. The open typed visitor, action writer and
 static derives pass unfinished bytes and patch lists to cl_expr_finish.
 Plan's K assembler resolves jump targets and appends Return. Both paths
 use the same indexed ranges for deduplication, including bodies that
 came from the other writer. The adapter applies K's returned range to
-the live Rust builder. Projecting the pool anew per body can cause
-quadratic work over a long series of distinct bodies.
+the live Rust builder. The projection reads
+all prior bytes and spans on each admission. Replaying 512 distinct
+ten-byte bodies required projecting 1,308,160 old bytes and 130,816
+spans. This cost is quadratic. See oracle/pool-bench.csv.
 
 The remaining blockers for expr.rs are the expanded and rewritten syntax
 with occurrence identities, the shared component and checker scope,
@@ -29,46 +40,58 @@ that selects specialized operations and places labels. That visitor needs
 access to origin, path, text and write sites and the builder's persistent
 string, type and writer stores. See NOTES.md and BLOCKERS.md.
 
-## Verification
+## Verification at integration 31a620780c
 
-* A clean archive of contract/lower, syntax, shared types and base
-  snapshots at `5c5dd6f0b5` passed `./check.sh`. All 4,197 file and link
-  entries matched before and after. The check used macOS arm64,
-  compiler `3214567e`, rustc 1.100.1 and Exact3 `fa6a2bcc`. Seven base
-  modules matched snapshot 007. All six syntax and type siblings matched
-  their upstream sources.
-* The full and Rust-free runs passed 120 tests each on native O3,
-  ASan/UBSan, Pilot and Wasm. The separate Rust-free JSON batch marked
-  both entries complete with 104 and 16 passes. The 24-module release
-  build certified 5,078 sites and retained 2,377 runtime checks.
-* The public comparison matched 285 records and rejected 71 bypasses.
-  Two additional runs detected replacements of the offset returned by
-  the checked and open body paths. The mixed comparison matched 310
-  records and rejected 72 bypasses.
+* A clean archive at `62448754be` passed `RUSTC=rustc ./check.sh full`.
+  All 4,567 file and link entries matched before and after. The check
+  used macOS arm64, compiler `3214567e`, rustc 1.100.1 and Exact3
+  `fa6a2bcc`. Seven base modules matched snapshot 007. The six syntax
+  and type siblings and the full num records matched upstream.
+* Both the full run and the separate K-only run with RUST_TREE unset
+  passed 104 replay and 16 service tests on native O3, ASan/UBSan,
+  Pilot and Wasm. The 24-module build certified 5,110 sites with
+  2,386 residual checks. Lean verification passed.
+* Rust reproduced all 298 harvested rows. The public comparison
+  matched 285 records and rejected 71 global bypasses plus both
+  corrupted Code offsets. All 219 records with adapter calls responded
+  to a local substitution. Of 1,260 record and binding pairs, 1,115
+  showed a visible dependency. The other 145 show routing only.
+  A split Rust/K control was distinguished on all 11 share inputs.
+  The mixed comparison matched 310 records and rejected 72 bypasses.
 * Cargo passed 205 ordinary contract-lower tests, all three ignored
   operand-limit tests run explicitly and 25 exact-core-eval tests.
   The suites reached 56, 28 and 24 public adapter entries respectively.
-* All 12 targeted faults were rejected. The decoder matched 399,236
-  accepted and 600,764 refused values.
-* The sweep of visits.lsrk rejected 43 of 44 mutations. The lead's
-  occurrence API independently rejects the invalid root parent in the
-  remaining case. The eleven unchanged samples from `e879b9dfc` on
-  compiler `335a4d45` rejected 477 of 484 edits. The driver checked
-  source, vector and test hashes before reuse. See mutation-survivors.tsv
-  for all eight equivalent changes and research.md for earlier failures.
+* The static decoder matched 399,236 accepted and 600,764 refused
+  values. All 12 signed f32 threshold comparisons matched Rust.
+  All 12 targeted faults were rejected.
+* Fresh samples on 3214567e rejected 520 of 528 mutations. None
+  timed out. Eight equivalent edits are listed in mutation-survivors.tsv.
+  All 24 sample logs matched the committed edit rows. Changing the
+  stored compiler or any of seven tested dependency digests made
+  the manifest check fail. See AUDIT-RESPONSE.md for findings F1–F6.
+* The parent inventory covered 186 paths. Its 636-input source join
+  included visits.lsrk. This checks composition only.
 
-The first repository check exceeded its 60-second budget. The four
-components then passed individually and `npm run check` passed in
-36.33 seconds. All 22 regression cases passed. Reference checking
-found zero errors and zero unchecked references out of 2,371.
+## Failures and limits
 
-At integration `aa4e82d684`, the parent inventory covered 186 paths.
-The parent source join included visits.lsrk in 589 inputs. A separate
-release build of this group with the flat shared services, foundation
-and Plan admission certified 3,606 of 5,242 sites.
+The original full run stopped at the syntax document assertion.
+The wrapper raised FileNotFoundError with bare rustc. Both faults
+were reproduced and fixed. The first sequence recorder failed with
+E0532 on a shadowed Some. Qualifying Option::Some fixed the build.
+The repository gate first timed out at 60.01 seconds. Each component
+passed separately, then `npm run check` passed in 48.22 seconds.
+All 22 regression cases passed. Reference checking found zero errors
+and zero unchecked references out of 2,475.
+
+Projection growth is capped at u32::MAX with three compile-time
+boundary checks. Larger projected planes remain outside this ABI.
+No multi-billion-element run was attempted. See BLOCKERS.md for
+the open visitor and storage requirements.
+
+## Timing
 
 The seven alternating pairs in oracle/bench-current.csv measured
-median times of 14.45 ms for Rust and 260.08 ms for K per 100,000
-playSound calls with ABI packing. Median peak RSS was 2,228,224 and
-2,506,752 bytes respectively. Other jobs were active. This workload
-does not measure the new pool conversion.
+median times of 5.32 ms for Rust and 78.88 ms for K per 100,000
+playSound calls including ABI packing. Median peak RSS was 2,228,224
+and 2,506,752 bytes respectively. Other jobs were active. The separate
+pool timing and the code to reproduce it are in research.md.

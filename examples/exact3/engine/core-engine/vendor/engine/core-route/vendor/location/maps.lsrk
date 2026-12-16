@@ -221,4 +221,4 @@ fn loc_limit(edit a: Slice[u32]) -> u32:
 
 fn loc_failed(a: Slice[u32]) -> bool:
   facets no_gc, fuel
-  return a[1]!=0 or a[2]!=0
+  return a[1]!=0 or a[2]!=0 or a[27]!=0
