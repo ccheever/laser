@@ -185,6 +185,8 @@ if mode==['integrate']:
 saved_mutations()
 report['integration']=integrated(tree,work,run)
 verify(work,report,run)
+report['fixture_replay']['wasm']=wasm(work/'fixtures.lsrk')
+assert report['fixture_replay']['wasm']==report['fixture_replay']['tests']
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 # A compatibility run is additional evidence. Preserve the upstream status.
 if report['integration']['canvas']['exit']:

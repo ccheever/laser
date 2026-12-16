@@ -59,9 +59,10 @@ copy for Cargo. It never edits the selected reference.
 - `./check.sh portable` also extracts the Rust functions into a deterministic
   byte-stream oracle, checks the stored TSVs, runs native generated
   comparisons, all three test arms, Wasm and the targeted mutations.
-- `./check.sh` includes the package tests, compares the captured replies
-  and writes evidence.json. The `integrate` mode resumes a portable run
-  with the same pins, host and source hashes.
+- `./check.sh` includes the package tests, compares the captured replies,
+  replays the exchanges on all three arms and Wasm, and writes evidence.json.
+  The `integrate` mode resumes a portable run with the same pins, host and
+  source hashes.
 - `python3 -B oracle/sweep.py` repeats the independent 40-fault sample
   on each K implementation file. Results under the target directory
   include equivalent changes. Compare them with mutation-survivors.tsv.
@@ -79,6 +80,6 @@ returns the original canvas status.
 At this revision the six local K sources have 583 lines. Scaffolding is
 separate. The Rust adapter including the build and temporary path helpers
 has 626 lines. The Rust oracle and client sources have 393 lines, the
-Python harness 585 lines, the JS drivers 22 lines and the private K
+Python harness 587 lines, the JS drivers 22 lines and the private K
 checks 265 lines. The shell entry point has nine lines. Stored vectors,
 generated bindings and dependency snapshots earn no port credit.
