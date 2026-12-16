@@ -27,8 +27,8 @@ pub(super) fn run(dir: &Path, plan: &[u8], mode: u32) -> Result<usize, Vec<Strin
         )
         .unwrap();
         if next == -1 {
-            temporary.resize(temporary.len() * 2, 0);
-            errors.resize(errors.len() * 2, 0);
+            grow(&mut temporary);
+            grow(&mut errors);
             continue;
         }
         op = next.try_into().unwrap();

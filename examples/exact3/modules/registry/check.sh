@@ -6,4 +6,8 @@ export CARGO_PROFILE_RELEASE_LTO=false PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$(dirname "$CARGO_TARGET_DIR")/registry-tmp"
 mkdir -p "$TMPDIR"
 if [ "$#" -eq 0 ]; then python3 -B oracle/seeded.py; fi
-exec python3 oracle/check.py "$@"
+python3 oracle/check.py "$@"
+if [ "$#" -eq 0 ]; then
+    python3 -B oracle/consumer.py
+    python3 -B oracle/controls.py
+fi

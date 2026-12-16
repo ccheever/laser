@@ -21,15 +21,20 @@ fn unpack<T: Take>(mut s: &[u8]) -> T {
     assert!(s.is_empty());
     result
 }
+pub fn grow(buf: &mut Vec<u8>) {
+    let next = buf.len().saturating_mul(2).min(u32::MAX as usize);
+    assert!(next > buf.len(), "registry loan exceeds slice ABI");
+    buf.resize(next, 0);
+}
 fn transfer(
     size: usize,
     mut call: impl FnMut(&mut [u8]) -> Result<i64, k::LaserError>,
 ) -> Result<Vec<u8>, String> {
-    let mut dst = vec![0; size];
+    let mut dst = vec![0; size.min(u32::MAX as usize)];
     loop {
         let n = call(&mut dst).expect("registry trap");
         match n {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -1 => grow(&mut dst),
             -2 => panic!("invalid registry loan"),
             _ => {
                 let len = if n < 0 { -3 - n } else { n };
@@ -176,7 +181,7 @@ pub fn sanitize_public_release_record(
         r.diagnostics,
     )
         .ms_bytes();
-    let bytes = transfer(loan.len() * 2, |dst| {
+    let bytes = transfer(loan.len().saturating_mul(2), |dst| {
         k::mr_sanitize(
             &loan,
             root.as_bytes(),

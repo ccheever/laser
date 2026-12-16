@@ -11,7 +11,7 @@ fn main() {
                     exact_module_registry::messages(write_declarations().err().unwrap_or_default());
                 finished = true;
             }
-            -2 => dst.resize(dst.len() * 2, 0),
+            -2 => exact_module_registry::grow(&mut dst),
             0 => return,
             n => {
                 eprint!("{}", std::str::from_utf8(&dst[..n as usize]).unwrap());
