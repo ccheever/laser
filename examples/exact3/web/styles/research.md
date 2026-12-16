@@ -12,7 +12,7 @@ This is a baseline on a shared host, insufficient for a shipping decision.
 ## Escaping
 
 The sink receives UTF-8 bytes and the context discriminant. K validates
-using base snapshot 006, quotes CSS or escapes the HTML characters and
+using text shared by base snapshots 006 and 007, quotes CSS or escapes the HTML characters and
 discards short writes. The local attribute writer implements the portion
 of projection::escape needed before the projection group lands. Its
 adapter lends slices only. The oracle also compiles the original Rust
@@ -47,9 +47,14 @@ Rust lends pool bytes, slot flags, restored indices and code extents.
 Frame names borrow spans in a lowered expression stream. Rust supplies
 lowering and view facts. K rejects irrelevant bindings, scans both arms
 and ignores conditions, uses the motion parser and falls back to all
-rules for a dynamic or malformed shorthand. Membership uses an arena
-with a linear scan, so large sets may cost more than the reference tree.
-Neither subsystem has a separate integrated timing comparison.
+rules for a dynamic or malformed shorthand. K appends spans to one arena, sorts them
+in place with a max heap, compacts equal neighbors and searches the
+sorted set by byte comparison. For n parsed occurrences and r rules
+this costs O(n log n + r log n) comparisons instead of the earlier
+O(n² + rn). Each comparison reads through the common prefix. Space is
+O(n), even for many repeated names. The parser still validates framing
+and UTF-8 after the first dynamic value and skips the sort in that case.
+Only the name index is sorted. Duplicate rules and source order survive.
 
 The option corpus exposed three mutation gaps in the first audit
 (37 of 40 refused). Injecting a one-byte arena, checking consecutive
@@ -174,8 +179,14 @@ harvest. Explicit linking in the reference fixture makes it deterministic.
 For the bypass checks, the reference build includes sibling copies of
 the adapters. Every public entry is probed first against the original
 and then with a single early return. A matching answer on the skipped
-path is a test failure. All 22 skips are detected. The linked suites
-use uninstrumented adapters.
+path is a test failure. The original probes missed the case where the
+adapter calls K, discards the mask and calls Rust. The new probe flips
+a low or high bit immediately after the K call and requires the complete
+return value to change for both ordinary text and inset references.
+The runner also substitutes the reviewer's Rust call and checks that
+the mask assertion fails. During the unperturbed comparisons a
+thread-local flag rejects calls into the 18 non-const original functions.
+The linked suites use uninstrumented adapters.
 
 ## Mutation and performance results
 
@@ -191,7 +202,7 @@ and unique anchor fixtures. It replays the original inputs and mutated
 CSS through the HTML and CSS writers. The verdict itself remains Rust.
 
 The seven paired samples in baseline.json have median elapsed times
-of 110.97 ms for Rust and 59.00 ms for K. Both median peak RSS values
+of 149.27 ms for Rust and 50.01 ms for K. Both median peak RSS values
 were 20,736 KiB. These are process measurements on a busy machine.
 They apply only to the 80,000-call escape workload.
 
@@ -202,6 +213,25 @@ K compares the selected node and property pairs, source lines, counts,
 theme entries and both predicates. This supplies separate K replay
 without changing the original test binary or claiming the upstream
 Contract compiler.
+
+### Keyframe scale check on 3214567e
+
+The same test in oracle/bypass.rs ran once against the library before
+the sort (e8e8008207) and once after (6a0ab8fa1f). Every fourth binding
+repeats a name. The rules are in descending order, every fourth name
+is unused and every sixteenth rule repeats. Each stylesheet matched
+stock Rust byte for byte. Timings cover one call with the Rust debug
+test host and the optimized native K library. The table shows both
+Rust controls because host load varied. These are observations only,
+with no speed threshold in the test.
+
+| Bindings | Distinct names used | Output bytes | Old linked ms | Old Rust ms | Sorted linked ms | New Rust ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 384 | 14976 | 12.42 | 13.51 | 5.27 | 6.91 |
+| 1024 | 768 | 29952 | 20.51 | 33.01 | 7.87 | 13.78 |
+| 2048 | 1536 | 59904 | 55.03 | 35.58 | 25.27 | 33.83 |
+| 4096 | 3072 | 119808 | 265.88 | 142.69 | 20.66 | 55.04 |
+| 8192 | 6144 | 239616 | 796.06 | 227.87 | 41.43 | 72.78 |
 
 ## Verification
 
@@ -223,16 +253,29 @@ The stock observer compares four missing-stack error strings.
 The copied-directory runner rebuilds a joined Wasm module with the
 edited implementation and its committed comparisons. Each invocation
 also requires the unchanged copy to pass. At seed 1055, kmutate tried
-439 edits in eleven files, rejecting 431 with no timeouts. Seven
+439 edits in eleven files, rejecting 433 with no timeouts. Seven
 initial length-reader survivors prompted additional probes for terminal
 hex and exponent cursors, malformed var fallbacks, newlines in strings,
 hashes and brackets. After the audit repair, four new survivors
 required cases for escaped URL delimiters, comments and variable
 names. The final length sample rejects all 40 edits.
 An empty first generic stack member distinguished a zero-length write
-from a failure. The eight equivalent changes are listed separately in
+from a failure. The six equivalent changes are listed separately in
 mutation-survivors.tsv, including the unused italic flag on the
 missing-font error path. This sample leaves untested edits possible.
+
+On the second audit, removing the redundant CDO condition changed the
+sample in lengths.lsrk. A surviving URL disjunction led to direct checks
+of quotes, controls, DEL, escaped punctuation and ordinary neighbors.
+The first sample of the new keyframe code missed a discarded scratch
+failure and parsing a condition as a name. The added probes compare
+zero and sufficient scratch on dynamic and static bindings and show
+that a rule matching only the condition stays hidden. Both revised
+files then rejected 40 of 40 edits on 3214567e. The other nine files
+retain the samples on 335a4d45. The input digest covers the exact
+module tested, including generated K cases, and the Wasm comparison
+driver and its vectors. Every replay also checks the log hash and the
+set of survivors.
 
 ## Integration controls
 
@@ -253,9 +296,9 @@ and oracle/failures/resolved-turn-correctness.txt. The current run
 records the last summary for each Cargo target, excluding nested reports.
 Rung 3 requires the unmodified suites to pass.
 
-## Shared-volume control on compiler update 6
+## Earlier shared-volume control on compiler update 6
 
-The final whole check ran out of temporary storage while publishing
+The check at f7fe64243e ran out of temporary storage while publishing
 control_slice artifacts. Eight tests passed and sixteen reported
 StorageFull or an explicit failure to create an artifact or staging
 directory. After space returned, I repeated the entire unmodified
@@ -263,3 +306,14 @@ target through the same linked adapter and offline Cargo harness.
 All 24 passed. The second log is oracle/failures/rerun-control-slice.txt.
 I also repeated the concurrent styles.lsrk mutation sample. All 40
 edit identities and outcomes matched, with no timeouts on either run.
+
+## Update 7 integration
+
+The new combined test report names every one of the 185 expected tests
+and marks the entry complete. The stricter report checks also passed
+for all seven expected failures. The full web run reached all 88 targets,
+including 24 of 24 passes in control_slice without a retry. The final
+summaries total 1,034 passes, 50 failures and 250 ignored tests. The
+51 unique failure names including nested tests match the stock log.
+The dependent has the same six failures as its stock log. The separate
+lead build and the larger join's images import failure are in NOTES.md.

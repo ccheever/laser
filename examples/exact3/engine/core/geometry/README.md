@@ -23,9 +23,12 @@ kmutate on the group implementations. Only a full run writes evidence.
 - `bindings.lsrk` keeps a sorted name index during inspection. K
   distinguishes a repeated static declaration from one involving a
   computed value, and orders the diagnostics within each binding.
-  Rust applies the box declarations and supplies style facts in
-  13-word rows. `eligibility.lsrk` owns the four passes over these
-  facts. The parent column belongs to the selected tree. Tree checks
+  `box_style.lsrk` holds each box's style as the crate's published
+  computed row (`../shared/style.lsrk`). It applies the declarations
+  as `ComputedStyle::apply_box` does and derives the 13 facts each box
+  gives the passes. It also answers the viewport and sized-image
+  predicates and makes the border-grid check. `eligibility.lsrk` owns
+  the four passes over these facts. The parent column belongs to the selected tree. Tree checks
   memoize depth and colour even for children listed before parents.
   Solver diagnostics precede the grid bounds reported in node order.
 
@@ -71,3 +74,20 @@ the codec cases that need Arena. A separate generated comparison checks
 the Rust and K loaders and execution traces under both opcode tables. A second stream checks the length of collapsed text after each UTF-8 fragment.
 The profile gate counts actual calls in each suite. Some group functions
 are exercised only by their differential vectors.
+
+`box_style.bin` replays 1,500 parent and child pairs through Rust's
+public `BoxStyle`. Each pair gets declaration sequences over the box
+properties: values of the property's own kind half the time, and
+otherwise any value, including the wrong kind, a NaN, negative zero, a
+width past the layout grid and a hairline. For each pair the record
+holds both boxes' predicates and what the solver, paint, caption and
+tree passes report of the pair. It also replays 1,500 inspected boxes:
+the border-grid gap, metadata display and predicates. K applies the
+same words to its rows, builds the facts and runs its own passes.
+
+The crate's tests read `BoxStyle::style` as a `ComputedStyle`. The
+adapter rebuilds it from K's row after each change, and no Rust logic
+reads it. A field that no pass or predicate reads, such as grow or
+overflow, is checked only by that conversion, the table test over every
+property and value kind, and the crate's tests. No suite calls
+`sized_image`. The replay and the hand tests are its only evidence.

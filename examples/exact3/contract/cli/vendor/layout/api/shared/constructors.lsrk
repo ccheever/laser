@@ -1,0 +1,16 @@
+// Include alongside the named constructors in the entry module. The
+// caller has reserved a directory handle and its matching payload slot.
+// A refused constructor must release any partial holds before returning.
+// Make receives the exact key, its state and a caller-owned staging loan.
+// 0 refused, 1 inserted, 2 replaced with old value in the loan, 3 hit.
+// A hit skips make and leaves the scratch loan and state untouched.
+fn la_page_make_with(edit slots: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, lo,hi: u64, fresh: bool, edit env: Slice[u64], edit value: Slice[u64], make: fn(lo: u64, hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool) -> u32:
+	facets fuel
+	if slot>=slots.len: return 0
+	let row=slots.at(slot)
+	if row.width!=value.len or as_u64(row.start)+as_u64(row.width)>as_u64(words.len): return 0
+	if row.live!=0:
+		if not la_value_find(slots:, slot:, lo:, hi:): return 0
+		if not fresh: return 3
+	if not make(lo:, hi:, edit env:, edit value:): return 0
+	return la_value_exchange(edit slots:, edit words:, slot:, lo:, hi:, take: false, edit value:)

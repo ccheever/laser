@@ -90,7 +90,7 @@ detail and output only when the operation succeeds, except for a stated
 error field. Slices are call-local. The dialog map owner keeps only the
 copy identifiers returned by web_nodes_copies, indexed by plan site.
 
-The oracle code outside the adapter has 1,410 lines including the K
+The oracle code outside the adapter has 1,428 lines including the K
 replay checks. Adapter sources have 925 lines including 201 lines of
 Python for scratch assembly and test execution. The two primary vector files
 hold 1,175 rows. early.tsv holds another seven pre-projection inputs. None of these counts toward production coverage.
@@ -122,3 +122,9 @@ time. locked.py supplies its one-entry lockfile and adds --offline and
 --locked to the nested build. The P2 test uses a literal /tmp prefix.
 tmp.mjs directs that single mkdtempSync call into TMPDIR. All files,
 builds, assertions and exit statuses are real. No Rust test edits.
+
+With compiler 3214567e the oracle checks the version 2 test report,
+including the identity and completion status of the requested file,
+every test result and all three arms. The primary projection and the
+upstream visitor are separate test files and run in separate commands.
+A rejected or invalidated entry fails the check.

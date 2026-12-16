@@ -1,0 +1,76 @@
+// Plan options omit the scene-only stamp seed. Zero means no session
+// request. Bit 5 keeps the default request distinct from absence.
+@export_abi
+pub fn ce_inspect_plan_options(seeds: u32, opened: bool) -> u32:
+	if not opened: return 0
+	return 32|(seeds&1)|((seeds&60)>>1)
+
+fn ce_inspect_le(edit dst: Slice[u8], pos: u32, value: u64, width: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<width: dst[pos+i]=as_u8(value>>(i*8))
+	return pos+width
+
+// The plan's opaque and boundary entries precede these events. The ABI
+// returns their stable tags in emission order, low byte first.
+@export_abi
+pub fn ce_canonical(seeds, width, height, font: u32, url: Slice[u8], posture, cols, rows: u8, separating, present: bool, keyboard: u32, rooted, back, opened: bool, session: Slice[u8], work: u64, generation: u32, turn: u64, native, acked, flight, stamp: bool, queue, intents, messages: u64, edit dst: Slice[u8], edit result: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if result.len<3: return 1
+	if base_validate(url)!=as_u64(url.len): return 2
+	if not opened and (session.len!=0 or work!=0): return 2
+	if work==18446744073709551615: return 2
+	let options=CeCanonicalCoreOptions(seeds:)
+	var total: u64=60+as_u64(url.len)+as_u64(session.len)
+	if (options.seeds&1)!=0: total+=12
+	if (options.seeds&2)==0: total+=3
+	if total>as_u64(dst.len): return 1
+	var p=ce_inspect_le(edit dst:,pos:0,value:0x31435845,width:4)
+	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(width),width:4)
+	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(height),width:4)
+	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(font),width:4)
+	p=ce_inspect_le(edit dst:,pos:p,value:as_u64(url.len),width:8)
+	for i in 0..<url.len: dst[p+i]=url[i]
+	p+=url.len
+	dst[p]=0
+	if cols>=2: dst[p]=1
+	dst[p+1]=posture
+	dst[p+2]=cols
+	dst[p+3]=rows
+	dst[p+4]=0
+	if separating: dst[p+4]=1
+	dst[p+5]=0
+	if present: dst[p+5]=1
+	p=ce_inspect_le(edit dst:,pos:p+6,value:as_u64(keyboard),width:4)
+	var flags: u8=0
+	if rooted: flags=1
+	if back: flags=flags|2
+	dst[p]=flags
+	dst[p+1]=0
+	if opened: dst[p+1]=1
+	p+=2
+	for i in 0..<session.len: dst[p+i]=session[i]
+	p+=session.len
+	if (options.seeds&1)!=0:
+		p=ce_inspect_le(edit dst:,pos:p,value:as_u64(generation),width:4)
+		p=ce_inspect_le(edit dst:,pos:p,value:turn,width:8)
+	var events: u64=0
+	if not native and flight: events=1
+	if (options.seeds&2)==0:
+		dst[p]=0
+		dst[p+1]=0
+		dst[p+2]=0
+		if not native and acked: dst[p]=1
+		if not native and flight: dst[p+1]=1
+		if not native and stamp: dst[p+2]=1
+		p+=3
+	p=ce_inspect_le(edit dst:,pos:p,value:queue,width:8)
+	if queue!=0:
+		if events==0: events=2
+		else: events=513
+	p=ce_inspect_le(edit dst:,pos:p,value:intents,width:8)
+	p=ce_inspect_le(edit dst:,pos:p,value:messages,width:8)
+	if native: events=events|196608
+	result[0]=as_u64(p)
+	result[1]=work+1
+	result[2]=events
+	return 0

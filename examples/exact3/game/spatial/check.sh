@@ -51,6 +51,7 @@ source oracle/examples.sh
 source oracle/rounds.sh
 source oracle/front.sh
 source oracle/policy.sh
+bash -eu -o pipefail oracle/contacts.sh
 source oracle/exact.sh
 source oracle/meter.sh
 bash -eu -o pipefail oracle/graph_store.sh
@@ -58,6 +59,7 @@ bash -eu -o pipefail oracle/table.sh
 source oracle/large.sh
 bash -eu -o pipefail oracle/fallback.sh
 bash -eu -o pipefail oracle/selection.sh
+bash -eu -o pipefail oracle/caller.sh
 source oracle/swarm.sh
 bash -eu -o pipefail oracle/runs.sh
 bash -eu -o pipefail oracle/run_native.sh

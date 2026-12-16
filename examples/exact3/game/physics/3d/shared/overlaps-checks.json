@@ -1,0 +1,67 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_overlaps.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_overlaps.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_overlaps.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_overlaps.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs overlaps",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "overlaps": {
+      "files": {
+        "shared/check_overlaps.lsrk": "eaeb3b7c830cbf459bb9191eda288045d1e8b4511af44af92e7b9520bfba6062",
+        "shared/overlaps.lsrk": "3af7a3e2d5fde70f439c7ab7e55cb98ee2207491631ce38a1007b23f5ca509d5"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 12,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 12,
+        "residual": 0
+      },
+      "refused_preconditions": [
+        "overlap_find",
+        "overlap_emit",
+        "overlap_mark"
+      ]
+    }
+  }
+}

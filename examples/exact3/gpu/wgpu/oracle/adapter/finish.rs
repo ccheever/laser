@@ -24,7 +24,7 @@ plan[3]=k::wg_queries(&tags,crate::execute::MAX_TIMESTAMP_PASSES as u32,timers,d
 let mut timestamps=(plan[3]>0).then(||{
     let oom=self.raw.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let val=self.raw.push_error_scope(wgpu::ErrorFilter::Validation);
-    let ts=crate::execute::FrameTimestamps::new(&self.raw,plan[3]);
+    let ts=crate::execute::FrameTimestamps::new(&self.raw,plan[3],k::wg_queries(&tags,u32::MAX,true,false).unwrap());
     self.errors.push((SubmissionId(self.state[3]),0,Box::pin(val.pop())));
     self.errors.push((SubmissionId(self.state[3]),0,Box::pin(oom.pop())));
     ts
@@ -48,7 +48,7 @@ loop {
                 Command::BeginRenderPass(p)=>p.pass,Command::BeginComputePass(p)=>p.pass,_=>unreachable!()
             };
             if let Some(ts)=&mut timestamps{
-                if plan[7]==u32::MAX{ts.overflow.push(id)}else{ts.passes.push(id)}
+                assert!(k::wg_record_pass(&mut ts.rows,&mut ts.counts,id,plan[7]).unwrap());
             }
             let query=timestamps.as_ref().and_then(|ts|(plan[7]!=u32::MAX).then_some((&ts.set,plan[7])));
             let commands=&frame.commands[i+1..end-1];

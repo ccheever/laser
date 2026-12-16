@@ -1,0 +1,335 @@
+use exact_diag::{ids, Applicability, Diagnostic, Fix, Id};
+use exact_engine_api::Mounted;
+use exact_op::{Arg, Request};
+use exact_session::api::selection::{
+    Absence, Place, Selected, Selection, Stale, StaleSelection, Target,
+};
+use exact_studio::api::{Bounds, Input, Op as BoardOp};
+use exact_style_api::{StyleOrigin, StyleRange, StyleTrace};
+use serde_json::json;
+use std::path::Path;
+
+include!("private.rs");
+include!("inspect.rs");
+
+fn request(verb: &'static str, host: Option<&'static str>, target: Option<&str>) -> Request {
+    Request {
+        verb,
+        host,
+        target: target.map(str::to_owned),
+        flags: Default::default(),
+        args: Default::default(),
+        argv: vec![],
+        cwd: std::env::current_dir().unwrap(),
+    }
+}
+
+fn query(host: Option<&'static str>, name: Option<&str>, point: Option<&str>, emit: bool) {
+    let mut r = request("select", host, name);
+    r.args.insert("point", point.map(|p| Arg::String(p.into())));
+    let (tag, x, y, error) = match target_query(&r) {
+        Ok((_, Target::TestId(id))) => {
+            assert_eq!(name, Some(id.as_str()));
+            (0, 0, 0, String::new())
+        }
+        Ok((_, Target::Node(n))) => (1, n as u64, 0, String::new()),
+        Ok((_, Target::Point([a, b]))) => (2, a.to_bits(), b.to_bits(), String::new()),
+        Err(e) => (
+            match e.message.as_str() {
+                s if s.starts_with("give one") => 3,
+                s if s.starts_with("give a current") => 4,
+                s if s.starts_with("points") => 5,
+                s if s.starts_with("give two") => 6,
+                s => panic!("{s}"),
+            },
+            0,
+            0,
+            e.message,
+        ),
+    };
+    let k = ffi::ses_select(
+        host.unwrap_or("").as_bytes(),
+        name.unwrap_or("").as_bytes(),
+        point.unwrap_or("").as_bytes(),
+        name.is_some(),
+        point.is_some(),
+    )
+    .unwrap();
+    assert_eq!(
+        (k.tag, k.x, k.y),
+        (tag, x, y),
+        "{host:?} {name:?} {point:?}"
+    );
+    if tag >= 3 {
+        let mut dst = [0; 128];
+        let n = ffi::ses_inspect_target_error(tag, &mut dst).unwrap();
+        assert_eq!(error.as_bytes(), &dst[..n as usize]);
+    }
+    if emit {
+        println!("{}", json!(["target", host, name, point, tag, x, y, error]));
+    }
+}
+
+fn fuzz() {
+    let mut x = 0xa82fe345u32;
+    let mut next = || {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        x
+    };
+    let parts = [
+        "",
+        ".",
+        "+",
+        "-",
+        "0",
+        "1e",
+        "9",
+        "00",
+        "inf",
+        "nan",
+        "E+",
+        "e-",
+        "1e999",
+        " ",
+        "\u{a0}",
+        ",",
+        "\n",
+        "\0",
+        "π",
+        "1.25",
+        "4294967295",
+    ];
+    let mut count = 0;
+    for i in 0..1_000_000 {
+        let mut s = String::new();
+        for j in 0..2 {
+            if j == 1 {
+                s.push(',');
+            }
+            for _ in 0..next() % 5 {
+                s.push_str(parts[next() as usize % parts.len()]);
+            }
+            if next() % 2 == 0 {
+                s += &next().to_string();
+            }
+        }
+        if i % 3 == 0 {
+            let suffix = s.split_once(',').unwrap().0;
+            query(None, Some(&format!("node {suffix}")), None, false);
+        } else {
+            query(Some("web"), None, Some(&s), false);
+        }
+        count += 1;
+    }
+    println!("{count}");
+}
+
+fn selections() {
+    for s in [
+        None,
+        Some(""),
+        Some("b"),
+        Some("node"),
+        Some("node "),
+        Some("node +1"),
+        Some("node 4294967295"),
+        Some("node 4294967296"),
+        Some("node -1"),
+        Some("node 0"),
+        Some("node 01"),
+        Some("node 11x"),
+    ] {
+        query(None, s, None, true);
+    }
+    for p in [
+        "",
+        "0",
+        ",1",
+        "1,",
+        "NaN,0",
+        "0,-inf",
+        "1e999,42",
+        "-.0,+1.",
+        "\u{2003}-1.5,\t+.5\r\n",
+        "1,2,3",
+        "1,2",
+        "1e-324,5e-324",
+        "-1.23e2,4e-1",
+        "1,2\0",
+        "01,0",
+        "1 2,3",
+    ] {
+        query(Some("web"), None, Some(p), true);
+    }
+    for h in [None, Some("web#x"), Some("ios")] {
+        query(h, None, Some("1,2"), true);
+    }
+    query(Some("web"), Some("a"), Some("1,2"), true);
+    for (i, reason) in [
+        Absence::Unselected,
+        Absence::NotMounted,
+        Absence::Ambiguous,
+        Absence::ForeignPublication,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let s = Selection::Absent { reason };
+        println!(
+            "{}",
+            json!(["describe", 1, i, 0, null, "", 0, 0, "", "", 0, describe(&s)])
+        );
+    }
+    for (i, reason) in [Stale::Declaration, Stale::ComponentUse]
+        .into_iter()
+        .enumerate()
+    {
+        let s = Selection::Stale(StaleSelection {
+            reason,
+            file: "x.contract".into(),
+            from_revision: "x".into(),
+            to_revision: "z".into(),
+        });
+        println!(
+            "{}",
+            json!([
+                "describe",
+                2,
+                i,
+                0,
+                null,
+                "x.contract",
+                0,
+                0,
+                "x",
+                "z",
+                0,
+                describe(&s)
+            ])
+        );
+    }
+    for (node, id) in [
+        (Some(3), Some("π")),
+        (Some(u32::MAX), None),
+        (None, None),
+        (Some(1), Some("")),
+    ] {
+        let s = Selection::Mounted(Selected {
+            place: Place {
+                file: "a".into(),
+                start: 10,
+                end: 12,
+            },
+            node: Mounted {
+                node,
+                site: 1,
+                use_id: None,
+                test_id: id.map(str::to_owned),
+                keys: Some(vec![]),
+            },
+            source_revision: "rev".into(),
+            presented_revision: u64::MAX,
+        });
+        println!(
+            "{}",
+            json!([
+                "describe",
+                0,
+                0,
+                node.unwrap_or(0),
+                id,
+                "a",
+                10,
+                12,
+                "rev",
+                "",
+                u64::MAX,
+                describe(&s)
+            ])
+        );
+    }
+}
+
+fn main() {
+    if std::env::args().nth(1).as_deref() == Some("fuzz") {
+        return fuzz();
+    }
+    selections();
+    studio_cases();
+}
+
+fn studio_cases() {
+    std::fs::write("scenarios.json", "[]").unwrap();
+    for verb in [
+        "studio declare",
+        "studio select",
+        "studio deselect",
+        "studio input",
+        "studio edit",
+        "studio tick",
+        "studio show",
+    ] {
+        for mask in 0..if verb == "studio input" { 20 } else { 4 } {
+            let action = ["press", "type", "back", "wrong", ""][mask / 4];
+            let mut r = request(verb, None, Some("scenarios.json"));
+            let id = mask & 1 != 0;
+            let has_text = mask & 2 != 0;
+            let strings = [
+                ("input", (!action.is_empty()).then_some(action)),
+                ("id", id.then_some("a")),
+                ("text", has_text.then_some("")),
+                ("value", None),
+            ];
+            for (k, v) in strings {
+                r.args.insert(k, v.map(|s| Arg::String(s.into())));
+            }
+            for (k, v) in [
+                ("live", id.then_some(8)),
+                ("refreshes", has_text.then_some(0)),
+                ("wait", id.then_some(-1)),
+            ] {
+                r.args.insert(k, v.map(Arg::Integer));
+            }
+            let (op, input, bounded, live, refreshes, wait, error) = match board(&r) {
+                Ok((op, b)) => {
+                    let (tag, i, wait) = match op {
+                        BoardOp::Declare(_) => (0, 0, 0),
+                        BoardOp::Select(_) => (1, 0, 0),
+                        BoardOp::Deselect(_) => (2, 0, 0),
+                        BoardOp::Input { input, .. } => (
+                            3,
+                            match input {
+                                Input::Press(_) => 0,
+                                Input::Type { .. } => 1,
+                                Input::Back => 2,
+                            },
+                            0,
+                        ),
+                        BoardOp::Edit { .. } => (4, 0, 0),
+                        BoardOp::Tick { wait_ms } => (5, 0, wait_ms),
+                        BoardOp::Read => (6, 0, 0),
+                    };
+                    (
+                        tag,
+                        i,
+                        b.is_some() as u32,
+                        b.map_or(0, |v| v.live),
+                        b.map_or(0, |v| v.refreshes),
+                        wait,
+                        String::new(),
+                    )
+                }
+                Err(e) => (8, 0, 0, 0, 0, 0, e.message),
+            };
+            println!(
+                "{}",
+                json!([
+                    "board", verb, action, id, has_text, op, input, bounded, live, refreshes, wait,
+                    error
+                ])
+            );
+        }
+    }
+}
