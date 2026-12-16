@@ -39,8 +39,15 @@ fn main() {
         }
         sum
     };
-    black_box(batch(1000));
+    let (warmup, rounds) = (1000, 20000);
+    black_box(batch(warmup));
     let now = Instant::now();
-    let sum = batch(20000);
-    println!("{} {sum}", now.elapsed().as_nanos());
+    let sum = batch(rounds);
+    let n = inputs.len();
+    println!(
+        "{} {sum} {n} {} {}",
+        now.elapsed().as_nanos(),
+        n * warmup,
+        n * rounds
+    );
 }

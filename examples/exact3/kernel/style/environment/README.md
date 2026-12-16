@@ -9,12 +9,18 @@ comparison pool, calc evaluator, CSS escape and numeric readers.
 
 Use the parent project's pinned environment with LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN, EXACT3_PIN,
-RUSTUP_TOOLCHAIN and RUST_TREE. The lane environment supplies a default
-Rust tree. Build output goes in the target directory. Set KS_FAULT_JOBS
-to 1 or 2. Run the following in this directory.
+RUSTUP_TOOLCHAIN and RUST_TREE. Set RUST_TREE to the pinned reference
+checkout for comparisons. Select a writable target and cache outside
+the checkout. Set KS_FAULT_JOBS to 1 or 2. The check disables release
+LTO on both Cargo arms and verifies the compiler's own version against
+K_PIN. It needs no Git metadata. Run the following in this directory.
+
+Fresh JSON reports go under `$CARGO_TARGET_DIR/environment-run`.
+The linked copies here record the last published run. Running the
+checks leaves these copies unchanged.
 
 - `./check.sh build` builds the joined native archive and Wasm module
-  with Lean. It needs no Rust source tree.
+  with Lean and records build.json. It runs with RUST_TREE unset.
 - `./check.sh` harvests Rust answers, checks the overlay byte for byte,
   runs the three-arm replay, executes Wasm in Node and runs a million
   generated cases. It compares the original style and SVG suites and
@@ -57,9 +63,11 @@ The Rust example and private accessors exercise unchanged reference
 bodies. The rounding oracle checks platform ceil against libm 0.2.16.
 The [float generator](oracle/float.rs) carries both zeros, both
 infinities, subnormals and NaNs with explicit payloads through every
-float argument. It compares binary output, including the callable
-SegmentVar::of method. A separate measurement records differences
-between its two optimized call sites. See [research](research.md).
+float argument. For both the inlined calls and the callable method,
+compare NaN results by class. Compare other values by bits, including
+the sign of zero. Save all raw NaN bit differences for inspection.
+The test records the ceil comparison count, differences and maximum
+ULP distance on each arm. See [research](research.md).
 
 [Entry controls](oracle/entries.py) discover the methods in each
 generated overlay and match them to the stock bodies. In a separate
@@ -90,10 +98,10 @@ snapshot at both requested bases. The adapter supplies no samples.
 Only the two assigned source modules are replaced. Results apply
 to the group and the crate-wide flag stays false.
 
-The local scaffolding comprises 709 Rust adapter lines, 1,495 Rust
-example, control, accessor, grammar and benchmark lines, 786 Python lines
-including the 71-line overlay generator, 1,016 K replay lines and
-17 shell lines. These exclude generated bindings and the parent
+The local scaffolding comprises 712 Rust adapter lines, 1,565 Rust
+example, control, accessor, grammar and benchmark lines, 869 Python lines
+including the 71-line overlay generator, 1,084 K replay lines and
+23 shell lines. These exclude generated bindings and the parent
 drivers, grammar runner, Wasm runner and calc projection reused
 from their owners. No scaffolding is counted as ported Rust.
 

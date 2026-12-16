@@ -1,5 +1,5 @@
 fn ks_env_float_eq(a,b: u32) -> bool:
-	return a==b
+	return a==b or ((a&0x7fffffff)>0x7f800000 and (b&0x7fffffff)>0x7f800000)
 
 fn ks_replay_environment(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -164,3 +164,18 @@ fn test_ks_env_nan_payload() -> bool:
 	if ks_segment_var_of(v: 5,r: s)!=0x7fc00011 or ks_segment_var_of(v: 4,r: s)!=0xffc000ab: return false
 	if ks_env_resolve_wide(v: 4,r: s)!=0xfff8001560000000: return false
 	return ks_env_resolve_wide(v: 5,r: s)==0x7ff8000220000000
+
+@export_abi
+fn test_ks_cells_ties() -> bool:
+	if not ks_env_float_eq(a: 0x7fc00001,b: 0xffc00030): return false
+	if ks_env_float_eq(a: 0x7f800000,b: 0x7fc00001): return false
+	if ks_env_float_eq(a: 0,b: 0x80000000): return false
+	for i in 0..<2:
+		let sign=i<<31
+		if ks_style_cells_space(px: sign|0x407fffff,cell: 0x41000000)!=0: return false
+		if ks_style_cells_space(px: sign|0x40800000,cell: 0x41000000)!=0: return false
+		if ks_style_cells_space(px: sign|0x40800001,cell: 0x41000000)!=(sign|0x41000000): return false
+		if ks_style_cells_space(px: sign|0x41400000,cell: 0x41000000)!=(sign|0x41000000): return false
+		if ks_style_cells_space(px: sign|0x41400001,cell: 0x41000000)!=(sign|0x41800000): return false
+		if not ks_env_float_eq(a: ks_style_cells_space(px: sign|1,cell: 0),b: 0x7fc00000): return false
+	return true

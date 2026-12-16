@@ -508,3 +508,40 @@ ks_env_new, ks_env_parse_term and ks_style_env_reads_local_region.
 The smaller binding set reflects the fused parse and projection.
 Skipping ks_env_new caused 207 failures. The offline repository
 check passed all 22 validation tests and the LLP reference scan.
+
+## Archive audit
+
+The initial extraction at da91ff8bfb failed before the Rust build.
+
+```text
+RuntimeError: git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}' returned 128
+fatal: not a git repository (or any parent up to mount point /var/cache)
+```
+
+The check now verifies the commit printed by laser --version
+against the environment pin. It writes the resulting identity,
+rustc --version, proof counts and observations in the target
+directory. The ordinary driver requires RUST_TREE for comparisons.
+The K build explicitly unsets it. Both Cargo arms disable LTO.
+The benchmark uses wait4 to measure each child and takes its
+workload size from the executed Rust example.
+
+SILENT-FINDINGS lists two false alarms for kernel/style and
+zero real, void or unchecked hits. The only binary32 zero literals
+in group code are now bound to typed locals. The cell calculation
+uses a binary64 half. K tests cover both signs of zero, adjacent
+subnormals, infinities, NaNs, cap boundaries and word offsets.
+The new cell vectors exercise the adjacent binary32 values around
+half a cell and one and a half cells. The 40 snapshot samples all
+failed the fast stage. Of 40 cell samples the fast stage rejected
+38 and the full replay rejected one more. The remaining change
+is equivalent at a bare two-byte suffix. The other ten units
+retain the samples and compiler pin from the previous manifest.
+
+The float comparison now follows the audit rule for NaNs. It
+requires NaNs on both sides, retains their raw bits in the report
+and requires bit equality for every other value. The deterministic
+K helper tests still pin intentional payload operations. The
+generator checks both the callable method and the inlined sites.
+The fixed cell example uses a single NaN representative per
+input sign. Signed zero always retains its exact bits.

@@ -1,4 +1,5 @@
-"""Measure both optimized call sites and compare the callable method by bits."""
+"""Compare numbers by bits except NaNs, and retain every raw difference."""
+from itertools import zip_longest
 import hashlib
 import struct
 import subprocess
@@ -15,6 +16,19 @@ def frames(data):
     assert p==len(data)
 
 
+def differences(i,stock,overlay):
+    assert stock is not None and overlay is not None,('truncated stream',i)
+    if stock==overlay: return []
+    assert stock[-1]==overlay[-1],('CSS',i,stock[-1],overlay[-1])
+    changes=[]
+    for j,(x,y) in enumerate(zip(stock[:-1],overlay[:-1])):
+        if x==y: continue
+        mask,inf=((0x7fffffffffffffff,0x7ff0000000000000) if j<6 else (0x7fffffff,0x7f800000))
+        assert x&mask>inf and y&mask>inf,('float mismatch',i,j,hex(x),hex(y))
+        changes.append(dict(case=i,word=j,stock=hex(x),overlay=hex(y)))
+    return changes
+
+
 def compare(c, here, env, count=16384):
     source=(here/'float.rs').read_text()
     # Taking the actual fn pointer keeps register allocation at the
@@ -24,6 +38,7 @@ def compare(c, here, env, count=16384):
         'env::link();','env::link(); let side=std::hint::black_box(SegmentVar::of as fn(SegmentVar,&Rect)->f32);')
     assert callable_method.count('side(v,')==2
     streams={'float':[], 'float_call':[]}
+    ceil={}
     for key in ('stock','integrated'):
         ex=c.work/key/'kernel/style/examples'
         (ex/'float.rs').write_text(source)
@@ -34,30 +49,22 @@ def compare(c, here, env, count=16384):
             exe=c.target/key/'release/examples'/name
             path=c.work/(key+'-'+name+'.bits')
             with path.open('wb') as stream:
-                subprocess.run([exe,str(count)],stdout=stream,check=True)
+                run=subprocess.run([exe,str(count)],stdout=stream,stderr=subprocess.PIPE)
+            if run.returncode:
+                raise RuntimeError((key,name,run.stderr.decode(errors='replace')))
+            label,n,changed,ulp=run.stderr.split()
+            assert label==b'ceil' and int(n)>0
+            ceil[key+'_'+name]=dict(cases=int(n),differences=int(changed),max_ulp=int(ulp))
             results.append(path.read_bytes())
-    a,b=streams['float_call']
-    if a!=b:
-        i=next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y),min(len(a),len(b)))
-        raise AssertionError(('float mismatch',i,a[i:i+12].hex(),b[i:i+12].hex()))
-    assert len(a)>count*400
-    differences=[]
-    for i,(stock,overlay,method) in enumerate(zip(*map(frames,streams['float']),frames(a),strict=True)):
-        assert overlay==method,(i,'adapter changed with inlining')
-        if stock==overlay: continue
-        for j,(x,y) in enumerate(zip(stock,overlay)):
-            if x==y: continue
-            # Keep each difference. The two stock sites operate on the
-            # same Rect. Both input NaNs must be visible in the results.
-            pair={15:111,16:114,111:15,114:16}
-            assert j in pair and stock[pair[j]]==y,(i,j,x,y)
-            origin=6 if j in (16,114) else 7
-            operands=[stock[origin],stock[origin+2]]
-            assert all((n&0x7fffffff)>0x7f800000 for n in operands)
-            assert {x,y}=={n|0x400000 for n in operands}
-            differences.append(dict(case=i,word=j,stock=hex(x),overlay=hex(y)))
-    assert i+1==count
-    result=dict(seed='5ba771813139278f',cases=count,bytes=len(a),sha256=hashlib.sha256(a).hexdigest(),
-                method_differences=0,inline_differences=differences)
-    print('float comparison',count,'method exact, inline differences',len(differences),flush=True)
-    return result
+    results={}
+    for name,(a,b) in streams.items():
+        changes=[]
+        cases=0
+        for i,(stock,overlay) in enumerate(zip_longest(frames(a),frames(b))):
+            changes.extend(differences(i,stock,overlay))
+            cases+=1
+        assert cases==count
+        results[name]=dict(cases=cases,bytes=len(a),stock_sha256=hashlib.sha256(a).hexdigest(),
+                           overlay_sha256=hashlib.sha256(b).hexdigest(),nan_bit_differences=changes)
+        print(name,cases,'cases, NaN bit differences',len(changes),flush=True)
+    return dict(ceil=ceil,seed='5ba771813139278f',comparison='NaNs by class, other values by bits',**results)

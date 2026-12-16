@@ -14,6 +14,7 @@ fn main() {
         0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc00001, 1, 0x80000001, 0x7f7fffff, 0x3f800000,
         0xbf800000,
     ];
+    let (mut measured, mut differing, mut worst) = (0u64, 0u64, 0u64);
     env::link();
     for i in 0..count {
         let mut next = |slot: usize| {
@@ -148,7 +149,26 @@ fn main() {
         let cell = values[59];
         let px = values[58];
         for (x, y) in [(px, cell), (px, 8.), (8., cell), (0., cell)] {
-            put(cells::space(x, y));
+            let argument = (f64::from(x) / f64::from(y)).abs() - 0.5;
+            let reference = libm::ceil(argument);
+            let host = argument.ceil();
+            measured += 1;
+            if host.to_bits() != reference.to_bits() && !(host.is_nan() && reference.is_nan()) {
+                differing += 1;
+                worst = worst.max(host.to_bits().abs_diff(reference.to_bits()));
+            }
+            let n = reference.max(0.);
+            let want = if n == 0. {
+                0.
+            } else {
+                ((n * f64::from(y)) as f32).copysign(x)
+            };
+            let actual = cells::space(x, y);
+            assert!(
+                want.to_bits() == actual.to_bits() || want.is_nan() && actual.is_nan(),
+                "libm space {i} {x:?} {y:?}"
+            );
+            put(actual);
             put(cells::gap(&e, x, y));
             let on = e.with_cell_spaces(true);
             put(cells::gap(&on, x, y));
@@ -158,8 +178,10 @@ fn main() {
         for n in words {
             dst.write_all(&n.to_le_bytes()).unwrap()
         }
-        dst.write_all(&(css.len() as u32).to_le_bytes()).unwrap();
+        dst.write_all(&u32::try_from(css.len()).unwrap().to_le_bytes())
+            .unwrap();
         dst.write_all(css.as_bytes()).unwrap();
     }
     dst.flush().unwrap();
+    eprintln!("ceil {measured} {differing} {worst}");
 }

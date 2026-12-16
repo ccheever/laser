@@ -13,8 +13,8 @@ fn unpack(t: k::KsEnvTerm) -> Result<Option<Dimension>, EnvRefusal> {
         0 => Dimension::Env(Edge::ALL[t.edge as usize], 0.),
         1 => Dimension::Segment(
             SegmentVar::ALL[t.variable as usize],
-            t.x as u8,
-            t.y as u8,
+            t.x.try_into().unwrap(),
+            t.y.try_into().unwrap(),
             0.,
         ),
         2 => Dimension::Region(
@@ -144,7 +144,7 @@ pub fn css(var: SegmentVar, x: u8, y: u8, plus: f32, out: &mut String) {
         )
         .unwrap();
         if n < -1 {
-            dst.resize((-2 - n) as usize, 0);
+            dst.resize(usize::try_from(-2 - n).unwrap(), 0);
             continue;
         }
         out.push_str(std::str::from_utf8(&dst[..usize::try_from(n).unwrap()]).unwrap());
@@ -192,7 +192,7 @@ fn misread(edge: Edge) {
         return;
     }
     let len = reply >> 40;
-    let s = std::str::from_utf8(&dst[..len as usize]).unwrap();
+    let s = std::str::from_utf8(&dst[..usize::try_from(len).unwrap()]).unwrap();
     if action == 2 {
         panic!("{}", s)
     }
@@ -200,7 +200,7 @@ fn misread(edge: Edge) {
 }
 fn label(group: u32, i: u32) -> &'static str {
     let mut dst = [0; 384];
-    let len = k::ks_env_label(group, i, &mut dst).unwrap() as usize;
+    let len = usize::try_from(k::ks_env_label(group, i, &mut dst).unwrap()).unwrap();
     LABELS
         .iter()
         .copied()
@@ -215,7 +215,7 @@ pub fn browser_css(c: super::Comparison, out: &mut String) {
     loop {
         let n = k::ks_style_env_browser_css(text.as_bytes(), &mut stack, &mut dst).unwrap();
         assert!(n < u64::MAX - 1);
-        let len = n as usize;
+        let len = usize::try_from(n).unwrap();
         if len <= dst.len() {
             out.push_str(std::str::from_utf8(&dst[..len]).unwrap());
             return;
@@ -238,7 +238,7 @@ fn grid_inputs(t: &super::grid::GridTracks) -> u32 {
     let mut add = |c: &super::Comparison| {
         let start = u32::try_from(pool.len()).unwrap();
         let data = tree(c);
-        pool.push(data.len() as u64);
+        pool.push(u64::try_from(data.len()).unwrap());
         pool.extend(data);
         start
     };

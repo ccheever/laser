@@ -62,16 +62,26 @@ def tests(only=None):
     text+='\n'+project+'\n'+typed+'\n'+resolved+'\n'+readers+'\n'+browser+'\n'+names+'\n'+(here/'replay.lsrk').read_text()
     if only=='env':
         text=(here/'replay.lsrk').read_text()
-        text=text[:text.index('fn ks_ec_value')]+text[text.index('// Raw words captured'):]
+        text=text[:text.index('fn ks_ec_value')]+text[text.index('// Raw words captured'):text.index('@export_abi\nfn test_ks_cells_ties')]
         text='\n'.join(line for line in text.splitlines() if 'ks_style_cells_' not in line and 'ks_dimension_spaced' not in line)+'\n'
         vectors=[v for v in vectors if v[0] in (0,2,4,5,6,7,8,9)]
         for start,end in ((1,2),(3,4),(11,7)):
             text=text[:text.index(f'\t\telse if tag=={start}:')]+text[text.index(f'\t\telse if tag=={end}:'):]
+    if only=='cells':
+        text=(here/'replay.lsrk').read_text()
+        vectors=[v for v in vectors if v[0] in (1,3,10,12)]
+        def section(start,end):
+            return text[text.index(start):text.index(end)]
+        text=(text[:text.index('\t\tif tag==0:')]+
+              section('\t\telse if tag==1:', '\t\telse if tag==2:').replace('else if','if',1)+
+              section('\t\telse if tag==3:', '\t\telse if tag==4:')+
+              section('\t\telse if tag==10:', '\t\telse if tag==7:')+
+              '\treturn p==data.len\n\n'+text[text.index('@export_abi\nfn test_ks_cells_ties'):])
     for i in range(0,len(vectors),80):
         raw=b''.join(vectors[i:i+80])
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_environment_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn ks_replay_environment(b"{word}")\n'
-    if only=='env': return text
+    if only in ('env','cells'): return text
     import re
     return text+'\n'+re.sub('^from .* import .*$','',(root/'shared/comparison_tests.lsrk').read_text(),flags=re.M).replace('pub fn test_', 'fn test_')
 

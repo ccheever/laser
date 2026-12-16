@@ -13,6 +13,16 @@ fn encode(term: Result<Option<Dimension>, env::EnvRefusal>, name: &str) -> u32 {
         other => panic!("{other:?}"),
     }
 }
+fn term_code(term: k::KsEnvTerm) -> u32 {
+    match term.tag {
+        0 => 0x05000000 | term.edge << 8,
+        1 => 0x07000000 | term.variable << 16 | term.y << 8 | term.x,
+        2 => 0x06000000 | term.region << 16 | term.edge << 8,
+        3 => 0x09000000 | term.variable << 16,
+        u32::MAX => term.region,
+        _ => panic!("invalid K term {term:?}"),
+    }
+}
 fn environment(rng: &mut Rng, i: u32, num: &str) {
     browser(i);
     if i == 500_000 {
@@ -92,14 +102,22 @@ fn environment(rng: &mut Rng, i: u32, num: &str) {
         "env {i} {value:?}"
     );
     let term = k::ks_env_term(expected, false).unwrap();
-    let projected = match term.tag {
-        0 => 0x05000000 | term.edge << 8,
-        1 => 0x07000000 | term.variable << 16 | term.y << 8 | term.x,
-        2 => 0x06000000 | term.region << 16 | term.edge << 8,
-        3 => 0x09000000 | term.variable << 16,
-        u32::MAX => term.region,
-        _ => panic!("term {i} {value:?}"),
-    };
+    let projected = term_code(term);
+    let state = u32::from(env::linked());
+    assert_eq!(
+        expected,
+        term_code(k::ks_env_parse_term(value.as_bytes(), state, false).unwrap()),
+        "optional term {i} {value:?}"
+    );
+    let required = encode(
+        exact_kernel_style::style::probe_term(&value).map(Some),
+        &name,
+    );
+    assert_eq!(
+        required,
+        term_code(k::ks_env_parse_term(value.as_bytes(), state, true).unwrap()),
+        "required term {i} {value:?}"
+    );
     assert_eq!(expected, projected, "term {i} {value:?}");
     assert_eq!(
         env::reads_local_region(&value),
@@ -160,6 +178,20 @@ fn extra(rng: &mut Rng, i: u32, name: &str, cell: &str) {
         )
         .unwrap(),
         "named {i} {name:?} {idx:?}"
+    );
+    assert_eq!(
+        answer,
+        term_code(
+            k::ks_env_named_term(
+                name.as_bytes(),
+                a.as_bytes(),
+                b.as_bytes(),
+                count,
+                u32::from(env::linked())
+            )
+            .unwrap()
+        ),
+        "named term {i} {name:?} {idx:?}"
     );
     let id = StyleId::ALL[(rng.word() as usize) % StyleId::ALL.len()];
     let mut buf = [0; 192];

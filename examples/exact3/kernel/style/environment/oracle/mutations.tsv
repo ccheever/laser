@@ -22,7 +22,7 @@ format	"word: b""calc("""	"word: b""Calc("""
 short	if n>as_u64(dst.len): return -2	if n>as_u64(dst.len)+64: return -2
 cell	scale: u32=0x41000000	scale: u32=0x41000001
 border	(side&1)==0	(side&1)!=0
-tie	a-0.5	a-0.49
+tie	a-half	a-0.49
 space	if not (n>0.0)	if not (n>1.0)
 gap	if not enabled: return px	if enabled: return px
 spaced	if tag==2: return as_u64	if tag==3: return as_u64
@@ -63,7 +63,7 @@ snap_region	if on: e.regions=0	if on: e.regions=1
 snap_title	if on: e.titlebarArea=22	if on: e.titlebarArea=21
 snap_update	e.leftBits=v[3]	e.leftBits=v[2]
 snap_axes	if axes!=3: return	if axes==3: return
-snap_offer	f32_from_bits(v[1])>=0.0	f32_from_bits(v[1])>0.0
+snap_offer	f32_from_bits(v[1])>=zero	f32_from_bits(v[1])>zero
 snap_capacity	if n>as_u64(dst.len): return n	if n>as_u64(dst.len): return 0
 snap_copy	dst[i]=old[i]	dst[i]=old[0]
 snap_base	rootFontSizeBits: 0x41800000	rootFontSizeBits: 0
@@ -73,7 +73,7 @@ snap_local	at: e.local,edge:	at: e.rootLocal,edge:
 snap_regions	edge: region*4+edge	edge: region*3+edge
 snap_finite	if bits==0 or bits>=0x7f800000	if bits==0 or bits>0x7f800000
 snap_range	words[first+i]&0x7fffffff	words[first]&0x7fffffff
-snap_negative	f32_from_bits(words[e.screen+1])<0.0	f32_from_bits(words[e.screen+1])<=0.0
+snap_negative	f32_from_bits(words[e.screen+1])<zero	f32_from_bits(words[e.screen+1])<=zero
 name_index	i<ks_segment_var_all()	i<=ks_segment_var_all()
 name_reason	pos: 0,s: KS_EN_REASON_2	pos: 0,s: KS_EN_REASON_1
 name_region	pos: 0,s: KS_EN_REGION_4	pos: 0,s: KS_EN_REGION_3
@@ -149,3 +149,7 @@ nan_payload	as_u64(bits&0x7fffff)<<29	as_u64(bits&0x7fffff)<<28
 nan_quiet	return a|0x400000	return a
 nan_priority	wide and not arm and	wide and arm and
 nan_sign	return 0xffc00000	return 0x7fc00000
+snap_offer_width	f32_from_bits(v[0])>=zero	f32_from_bits(v[0])>zero
+snap_screen_width	f32_from_bits(words[e.screen])<zero	f32_from_bits(words[e.screen])<=zero
+snap_title_limit	words.len-i<4 or v>=4	words.len-i<=4 or v>=4
+snap_quad_limit	words.len-at<=edge	words.len-at<edge
