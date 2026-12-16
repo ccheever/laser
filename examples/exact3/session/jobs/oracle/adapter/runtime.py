@@ -18,11 +18,13 @@ def instrument(src):
             replacement="u64::MAX"
         return head+f"""
     if !std::thread::panicking() && std::env::var("JOBS_SKIP").as_deref()==Ok("{name}") {{
+        eprintln!("JOBS_SKIP {name}");
         return Err(LaserError::ContractViolation);
     }}
 """+body+f"""
-    eprintln!("OBSERVED {name}");
+    if !std::thread::panicking() {{ eprintln!("OBSERVED {name}"); }}
     if !std::thread::panicking() && std::env::var("JOBS_REPLACE").as_deref()==Ok("{name}") {{
+        eprintln!("JOBS_REPLACE {name}");
         return Ok({replacement});
     }}
     Ok(out_ret)
@@ -79,7 +81,8 @@ def controls(run,tree,env,report):
         for name in names:
             for key in ("JOBS_SKIP","JOBS_REPLACE"):
                 p,called=exercise(cases[name],**{key:name})
-                refused=p.returncode!=0 and (name in called)==(key=="JOBS_REPLACE")
+                fired=f"{key} {name}" in p.stderr.splitlines()
+                refused=fired and p.returncode!=0 and (name in called)==(key=="JOBS_REPLACE")
                 checks.append(dict(entry=name,case=cases[name],fault=key,refused=refused))
                 if not refused:
                     print("survived",checks[-1],flush=True)

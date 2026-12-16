@@ -37,7 +37,7 @@ Use `./check.sh k-only` for both K targets or `./check.sh replay` for
 the three Laser test arms. The `portable` mode adds the native probe
 and mutation checks. The `bench` mode alternates Rust and K on the same
 host names. The harness has 1,222 lines of Rust and Python plus 256
-lines of K test sources. The adapter directory has 1,021 lines including
+lines of K test sources. The adapter directory has 1,024 lines including
 fault probes. None count as ported source.
 
 The key and wait loans use u32 lengths. An incomplete output string
