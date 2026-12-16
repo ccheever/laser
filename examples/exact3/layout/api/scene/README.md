@@ -89,6 +89,47 @@ The remaining oracle harness is 2,182 lines of Python, Rust, JavaScript
 and K. These counts exclude check.sh, generated bindings, vector data and
 the sample CSV. Only the five implementation files count as ported K.
 
+## Evidence
+
+[The stock harvest](oracle/trace.rs) compiles one caller against the
+unmodified Rust library and writes 509 vectors to oracle/vectors.xz. Each
+vector starts with a tag:
+
+| Tag | Count | Rust call | K entry |
+|---|---|---|---|
+| 0 | 123 | `canonicalize_fragment_tree`, `to_bytes` | `la_canonicalize_fragment_tree`, `la_canonical_tree_to_bytes` |
+| 1 | 154 | `ReceiptDiffJob` at budget 1, `LayoutReceipt::to_bytes` | `la_scene_poll`, `la_layout_receipt_to_bytes` |
+| 2 | 31 | `LineRecord::encode_into` | `la_line_record_encode_into` |
+| 3 | 46 | `ConstraintSpace` interner sequence | lists space owner |
+| 4 | 1 | interim publication | `la_interim_plan` and its cursor |
+| 5 | 22 | `fresh_walk` | `la_fresh_walk` |
+| 6 | 22 | `absolute_boxes` | `la_absolute_boxes` |
+| 7 | 44 | `apply_receipt`, including stale bases and the scene left by a panic | `la_apply_receipt` |
+| 8 | 66 | `Geometry::from` | `la_scene_geometry` |
+
+Generated vectors vary every fragment, space and line field and share
+children between trees. Each tag-1 vector with at most 2,000 rows also
+runs through the 25-word elastic protocol: every loan starts empty and
+grows only to the length K requests, under budgets that include zero, and
+a cold diff also takes the direct path. The K test build has 680 tests:
+the 464 vector traces, 152 elastic replays, the five root offers and
+59 hand-written tests in private.lsrk, fault.lsrk, regressions.lsrk,
+protocol.lsrk and replay.lsrk. protocol.lsrk pins each loan and size guard
+at its boundary. Its shortcut test checks that the diff's step shortcut
+agrees with la_scene_advance on crafted inputs.
+
+[The runtime audit](oracle/audit.rs) also runs 2,000 seeded rounds of
+generated arenas (trees and DAGs, shared chunks, repeated keys, extreme
+offsets) through stock Rust and the adapted crate and requires identical
+output lines: canonical bytes, absolute boxes, cold and warm diffs under
+random budgets, and apply_receipt including the scene after a panic.
+
+`./check.sh mutate` with `SCENE_MUTATION_MAX` above the fault count tries
+every kmutate fault of each implementation file against a quick subset
+(oracle/fault.py), then reruns each survivor against all vectors and tests
+(oracle/confirm.py). [The ledger](mutation-survivors.tsv) gives the reason
+for each fault that survives both stages. research.md records the sweep.
+
 ## Reproduction
 
 Run from this directory. The environment supplies LASER, LASER_LEAN_CHECK,
