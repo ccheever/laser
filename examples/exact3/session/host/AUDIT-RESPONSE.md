@@ -86,3 +86,17 @@ inputs are in commit cdea6a9d7c. The new samples used the K and replay
 inputs in 22c45d9e45. Later tests of remaining changes are identified
 in oracle/rechecks.tsv. The check never uses cached samples to skip
 its own mutation list.
+
+## Results
+
+The isolated rerun passed 365 cases on all three arms and Wasm, rejected
+110 listed mutations including HM2, and matched 9,000,000 generated
+inputs. The web file matched all 131,829 K bytes for 1,139 rows.
+Suppressing start or finish eliminated the trace. All eight early
+returns and all eight stock substitutions were detected.
+
+An earlier run sharing a Cargo target directory with a different
+workspace failed in the host-engine doctest step with E0463 for
+exact_session. With isolated output, both host tests, all 14 host-engine
+tests and the doctest step passed. The host check includes those steps
+without a retry or an exclusion.

@@ -128,11 +128,11 @@ several positions on one line. Each matching position was checked.
 |---|---:|
 | Rust oracle and generator, excluding bench | 1486 |
 | Benchmark | 39 |
-| Rust adapter | 679 |
-| Python adapter including embedded Rust | 391 |
-| Python harness, replay and entry probe | 359 |
+| Rust adapter | 681 |
+| Python adapter including embedded Rust | 471 |
+| Python harness, replay and entry probe | 383 |
 | Wasm runners | 27 |
-| K replay and private checks | 665 |
+| K replay and private checks | 672 |
 
 ## Recorded run
 
@@ -140,11 +140,11 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 315 Rust vectors and
-49 private cases through all three test arms
-and Wasm. All 109 hand-selected faults were refused.
+50 private cases through all three test arms
+and Wasm. All 110 hand-selected faults were refused.
 The separate kmutate runs refused 357 of 400 changes initially.
 Follow-up tests caught 36 more. The remaining 7 are equivalent.
-The negative controls detected 8 adapter bypasses.
+The negative controls detected 8 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|
@@ -162,6 +162,5 @@ The mutation samples for edit_timing.lsrk used the compiler above.
 The unchanged implementations retain their samples from
 91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
 mutation suite ran with the current compiler.
-The independent Wasm mutation replay also runs one supplemental check in
-oracle/guards.lsrk. The three-arm count excludes this probe.
-Stock and overlay token_edit_publications matched on 1,139 timing rows. Neither bypass produced a row.
+The independent Wasm mutation replay also runs 1 supplemental checks in oracle/guards.lsrk. These are excluded from the three-arm count.
+Stock and overlay token_edit_publications matched on 1139 timing rows. The overlay file matched all 131,829 K bytes. Neither bypass produced a row.

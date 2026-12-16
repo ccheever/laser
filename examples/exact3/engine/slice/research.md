@@ -115,7 +115,7 @@ errors. The public parse diagnostic still lacks Rust's source excerpt.
 
 [observed] A clean git archive ran the driver on macOS arm64.
 SHA-256 checks before and after found no changed file in the crate.
-Linux x86-64 was not available for this run. An additional check
+Only painted ran its generator on Linux x86-64. An additional check
 instrumented the entry of each function in a disposable unoptimized
 Wasm build with a fresh hit flag. The replay executed all 36
 functions defined in the local implementation files. This establishes
