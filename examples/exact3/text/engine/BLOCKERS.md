@@ -39,6 +39,17 @@ now give the following results.
 
 ### Repository gate on 3214567e
 
+In the inline integration run the wrapper completed the seven budget
+categories. The shared 60-second limit then expired.
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.10s.
+```
+
 The first wrapper attempt reached reference validation after passing
 budget, cap and issue checks. Its final diagnostic follows.
 
@@ -568,6 +579,14 @@ Selecting the entire declaration boundary fixed the join without edits
 to the vendor files.
 
 ## Flow limitations
+
+The first integrated retry counter assumed every build replaced
+Items. The isolated itemize build uses only its own adapter. Its
+observer stopped in oracle/runtime_calls.py at
+`assert growth == 4, growth` with `AssertionError: 0`. I stopped that
+failed parent run with exit 143 and corrected the lead probe. It
+requires zero requests on the isolated path and four on the integrated
+path. The isolated rerun passed.
 
 The inline fixture first failed with `LSR0002 expected binding name`
 on `out`, then `LSR0117` on a signed right shift. Naming the result

@@ -59,6 +59,25 @@ operation on a fresh loan. No borrowed pointer survives a call.
 | Walk | Candidate summaries, precision guard and tight-width search | Borrowed visitor, run lookup and measurement callbacks |
 | Edit | Styled splice, admission, offset shifts and convergence bounds | Restart state, rollback, suffix publication and release |
 
+## Reproducing the combined check
+
+Run `./check.sh` with the lane environment. Each group runs from a
+scratch copy in dependency order. The group scripts regenerate the
+Rust vectors and replay every positive suite. The check then builds
+the joined graph, the import probes and the staged Rust suites, and
+reruns the generated corpus and ABI fault controls.
+
+Only previously refused mutations are eligible for reuse. The
+[ledger](mutation-checks.json) binds each count to the exact mutant
+file, the ordered positive units that preceded it, the native test
+command and verifier, both compiler and source pins, host and every
+vendor byte. The generated units include the K, fixtures and vectors.
+The recorded command log labels a cache hit with its digest. A miss
+executes the three-arm test again. Set `ENGINE_REFRESH_FAULTS=1`
+for a complete fresh targeted sweep. The [sample check](sample-inputs.json)
+covers the new inline kmutate sample separately. Earlier sampled
+runs retain their historical results. They have no role in the cache.
+
 ## Public Rust surface
 
 Nested modules re-export into the module named in the table. Fields retain

@@ -70,7 +70,8 @@ def extra(run,stock,staged,only_engine):
             traces.append(match)
             if root == staged:
                 growth = log.count("TE_INLINE_GROW")
-                assert growth == 4, growth
+                # An isolated itemize build keeps the stock Items implementation.
+                assert growth == (0 if only_engine else 4), growth
         finally:
             lib.write_bytes(original)
     assert traces[0]==traces[1]

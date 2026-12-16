@@ -21,7 +21,8 @@ if [[ $# == 0 ]]; then
     python3 oracle/group_lean.py
     python3 oracle/window_replay.py
     python3 oracle/generated.py
-    exec python3 oracle/skip.py
+    python3 oracle/skip.py
+    exec python3 oracle/refusals.py
 elif [[ $# == 1 && $1 == seams ]]; then
     exec python3 oracle/seams.py
 elif [[ $# == 1 && $1 == generated ]]; then

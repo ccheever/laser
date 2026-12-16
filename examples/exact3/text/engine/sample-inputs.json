@@ -1,0 +1,18 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "host": "Darwin/arm64",
+    "vendor": "2923af99a34c9fafd34bc13c1b208584b7814bd4ec3c03cfc2f081120714e024",
+    "verifier": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
+    "command": "$LASER test {} --target=native64 --native-timeout-ms 3600000 --json"
+  },
+  "inline": {
+    "sample": "a55ea0bb341c91c244a99aa108fe59c6750b1dec7a8188f0d857a476e2711e35",
+    "faults": 12,
+    "source": "e6c7839589ca13520442f0a6dd9214a68a32d244e0edb92421b6d75fc792d863",
+    "command": "76794b4abea0d443f943cabf4b55a5d5724cbc4ebee5a13e4944ad2411f8e595",
+    "suite": "5c6a1f1b205fb927fa07dac32bdf52d664cdcbf259114506ba4fd3588e133e38",
+    "vectors": "c87818d3811e0e3ffbdfe0f23a534f10c5413ef53e819e7915efdfe569ece6e4"
+  }
+}

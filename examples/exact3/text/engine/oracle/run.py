@@ -91,10 +91,26 @@ def replay(source, counts):
     return tests
 
 
+prior = None
+
+
 def test(source, name, failure=False):
+    import refusals
+    global prior
+    if prior is None:
+        prior = refusals.load(pin, rust_pin)
     path = name + ".lsrk"
     (scratch / path).write_text(source)
+    if failure:
+        row = prior.previous(path, source.encode())
+        if row:
+            count, key = row
+            commands.append(f"{refusals.reused}{path} {key}")
+            print(name, count, "failures verified by input hash", flush=True)
+            return count
     result = checked(run, laser, path, failure=failure)
+    if not failure:
+        prior.control(path, source.encode())
     print(name, result["passed"], "passed", result["failed"], "failed", flush=True)
     return result["failed" if failure else "passed"]
 
