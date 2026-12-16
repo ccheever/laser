@@ -4,11 +4,13 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 ## Shared operations at 312292ba53
 
+The [combined check](evidence.json) with the witness and sweep checks at `8c80995371` passed in 24 minutes 9 seconds. This includes Rust compilation, integration and all omission probes. The separate K-only build took 92.62 seconds. All 2,520 checkpoint inputs matched the lead tree. The eight groups replayed 350 cases and caught all 700 individual omissions. All 33 shared tests passed on native, the sanitizer build, Pilot and Wasm. The independent group files stayed intact.
+
 I fetched the lead changes into a local clean clone of the integration branch at `31a620780c`. The build at `7701040cde` took 18.740 seconds. I fast-forwarded the same clean checkout to `b83a31c9c3` and ran with another empty cache. The build took 49.865 seconds under load. It joined 80 production files and six owners. Native64 produced 78,160 bytes and wasm32 produced 57,755 bytes. Lean approved 1,020 of 1,620 checks for each target and the other 600 remained checked at runtime. The guard recorded exactly the two Lean builds. A forced failure of either target stopped the command. The checkout stayed clean.
 
 [The shared operations](EXPORTS.md#component-identity-locations-and-watch-events) now bind a concrete type key to its declaration, intern and resolve source locations, select repeated watches and publish retained event bytes. The final change at `312292ba53` checks registry capacity before allocating a key. A cold clean build of this revision took 92.62 seconds with identical counts and sizes. Both forced target failures were detected again. The [native client](oracle/identity/client.rs) recovered two distinct declarations with matching public IDs and the two original static Location references. A direct import into the persistent owner failed. The [minimal pair](BLOCKERS.md#owner-imports-on-3214567e) shows why that client joins the functions. The host still owns concrete witnesses, typed references and arbitrary codecs. No file changes rung on this evidence.
 
-The initial repository check stopped at `caps tests: spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT`. Issue and reference checks then also timed out and the gate reported `4 check(s) failed in 60.30s.` The retry reached the same timeout in 60.46 seconds. See [the four individual sweep results](research.md#type-and-location-witnesses-on-3214567e). The [current sweep](shared/groups/operations-audit.json) detected 39 of 40 changes at the fast stage. The remaining comparison is equivalent on an empty suffix, as recorded in [the survivor ledger](mutation-survivors.tsv).
+The initial repository check stopped at `caps tests: spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT`. Issue and reference checks then also timed out and the gate reported `4 check(s) failed in 60.30s.` Two retries reached the same timeout in 60.46 and 60.31 seconds. Running the four component commands separately passed all seven budgets, 22 regression tests, the issue check and the reference check over 337 LLP documents and 2,475 references in 74,445 files. The regression tests alone took 153.12 seconds. With the regenerated evidence staged, the unmodified `npm run check` then passed in 45.31 seconds with all 22 tests and the same reference counts. See [the four individual sweep results](research.md#type-and-location-witnesses-on-3214567e). The [current sweep](shared/groups/operations-audit.json) detected 39 of 40 changes at the fast stage. The remaining comparison is equivalent on an empty suffix, as recorded in [the survivor ledger](mutation-survivors.tsv).
 
 ## Integration at 31a620780c
 
@@ -79,7 +81,7 @@ An initial omission in the wide shape test produced `AssertionError: ('wide', 's
 
 ## Shared callback publication
 
-[The 18 new operations](EXPORTS.md#remaining-store-callbacks) cover the remaining entries in the shared inventory. The source-level limits on generic calls, destructive cleanup and Rust loans still apply. The [provider](shared/groups/callbacks.lsrk) and its [client](shared/groups/callbacks_test.lsrk) use frozen record layouts. All 39 eligible original records and the 17 extensions crossed modules. The [remaining sum field](BLOCKERS.md#importing-the-complete-record-set-on-3214567e) still prevents importing GsProgress. The 12 tests of the two operation clients passed together both joined and imported. Lean approved 96 of 101 sites in the new callback client on each target. The remaining checks stay enabled. They overlap the 29 shared entries below.
+[The 18 new operations](EXPORTS.md#remaining-store-callbacks) cover the remaining entries in the shared inventory. The source-level limits on generic calls, destructive cleanup and Rust loans still apply. The [provider](shared/groups/callbacks.lsrk) and its [client](shared/groups/callbacks_test.lsrk) use frozen record layouts. All 39 eligible original records and the 17 extensions crossed modules. The [remaining sum field](BLOCKERS.md#importing-the-complete-record-set-on-3214567e) still prevents importing GsProgress. All 16 tests of the two operation clients passed on the three native and Pilot arms and in Wasm. The combined client passed the K check both joined and imported. Lean approved 96 of 101 sites in the new callback client on each target. The remaining checks stay enabled. They overlap the 33 shared entries below.
 
 The first callback sweep reported `40 seeded, 38 refused, 0 timed out, 2 SURVIVED`. Separate lengths for generations and reference counts and an empty span at the capacity limit exposed the two mistakes. The revised test includes the [stock Rust observation](oracle/callbacks.rs). The [new sweep](shared/groups/callbacks-audit.json) rejected 40 of 40 changes in its fast stage. Before the index update the main check verified 304 targeted rejection results by regenerating each program and checking its hash, compiler pin, test runner and vendors. It ran the native and Wasm suites and the Rust comparison again.
 
@@ -102,11 +104,11 @@ On compiler `3214567e` the [inventory](SEAMS.tsv) ranks outstanding shared work 
 | Check | Result |
 |---|---|
 | Portable replay | 9,806 vectors across 66 families with 66 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 95 main, 36 bounded and 29 shared client entries |
-| Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 131 exports including 29 dynamic owner tests, plus 56 record round trips and 29 shared client tests |
+| Optimized native, sanitizers and Pilot | 95 main, 36 bounded and 33 shared client entries |
+| Native owner sessions | Slab, directory, holds, work and the typed witness client passed |
+| Wasm in Node | 131 exports including 29 dynamic owner tests, plus 56 record round trips and 33 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 349 faults detected, including 293 reruns and 56 verified by input hash. Detected 164 skipped calls and 15 result replacements. |
+| Deliberate faults | Verified prior refusals by exact input hash for 302 portable faults and 47 owner faults. Detected 164 skipped calls and 15 result replacements in the current run. |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
 The joined native build compiled 558 declarations with 33 imports. Lean approved 594 of 815 sites in that entry and 534 of 720 on both portable targets. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
