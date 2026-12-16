@@ -1,4 +1,7 @@
-use exact_game_core::{data::{self, Reader, SavedField, Writer}, Data, Player, Tick};
+use exact_game_core::{
+    data::{self, Reader, SavedField, Writer},
+    Data, Player, Tick,
+};
 use std::collections::BTreeSet;
 
 fn record<T: Data + SavedField + PartialEq>(value: T, word: u64, player: bool) {
@@ -9,16 +12,25 @@ fn record<T: Data + SavedField + PartialEq>(value: T, word: u64, player: bool) {
     for n in 0..=bytes.len() {
         let mut reader = Reader::new(&bytes[..n]);
         let at = match T::decode(&mut reader) {
-            Ok(found) => { assert!(found == value); -1 },
+            Ok(found) => {
+                assert!(found == value);
+                -1
+            }
             Err(data::DecodeError::End { at }) => at as i64,
             _ => unreachable!(),
         };
-        println!("{player} {word} {} {} {hex} {n} {} {at}", shape.as_bytes()[0], T::INLINE, reader.position());
+        println!(
+            "{player} {word} {} {} {hex} {n} {} {at}",
+            shape.as_bytes()[0],
+            T::INLINE,
+            reader.position()
+        );
     }
 }
 
 fn main() {
-    let mut values = BTreeSet::from([0, 1, 255, 256, u32::MAX as u64, 1<<32, 1<<63, u64::MAX]);
+    std::fs::write("rust.wgsl", exact_game_core::TRACK_WGSL).unwrap();
+    let mut values = BTreeSet::from([0, 1, 255, 256, u32::MAX as u64, 1 << 32, 1 << 63, u64::MAX]);
     for event in exact_game_drift::script() {
         values.insert(event.at.0);
         values.insert(event.player.0.into());

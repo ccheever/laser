@@ -29,7 +29,20 @@ def digest(file):
 
 
 prelude = manifest(core/'base/join') + manifest(core/'base/data.join')
-source = prelude + manifest(here/'join')
+math = here/'vendor/math'
+for f in [math/'types.lsrk', math/'shader_fns.lsrk', math/'shaders/mix.def']:
+    assert f.read_bytes() == (core.parent/'math'/f.relative_to(math)).read_bytes()
+# Only the text operations. The floating-point min/max prelude needs
+# a target-specific tie rule and is not used by the shader compiler.
+shader = (math/'shader_fns.lsrk').read_text()
+(work/'compose.lsrk').write_text(prelude + (math/'types.lsrk').read_text()
+                                 + shader[shader.index('// Byte lengths'):]
+                                 + (here/'oracle/compose.lsrk').read_text())
+run(laser, 'build', 'compose.lsrk', '--lean', '--release', '--target=wasm32', '-o', 'compose.wasm')
+run('node', here/'oracle/compose.mjs')
+assert (work/'track.lsrk').read_bytes() == (here/'track.lsrk').read_bytes()
+# The lead's standalone adapter also routes chance and compact sections.
+source = prelude + (core/'delivery/loan.lsrk').read_text() + manifest(here/'join')
 (work/'integration.lsrk').write_text(source)
 pin = re.search(r'git=([a-f0-9]{40})', run(laser, '--version'))[1]
 proof = {}
@@ -53,12 +66,17 @@ flags = ['rustc', '--edition=2021', '-O', '-C', 'overflow-checks=yes']
 flags.extend('-Ldependency='+str(d) for d in sorted(dirs))
 for lib in ['exact_game_core', 'exact_game_drift']:
     flags.extend(['--extern', f'{lib}={target}/release/lib{lib}.rlib'])
+from native import probes, omissions
+fuzz = probes(work, flags, mode=='bench')
+if mode=='bench':
+    sys.exit()
 run(*flags, here/'oracle/vectors.rs', '-o', 'vectors')
 inputs = set()
 for name in ['games/mod', 'slice', 'measure_lists']:
     inputs.update(re.findall(r'(?:Tick|Player)\((\d+)\)', (game/f'core/tests/{name}.rs').read_text()))
 vectors = run('./vectors', *sorted(inputs))
 (work/'numbers.tsv').write_text(vectors)
+assert (work/'track.wgsl').read_bytes() == (work/'rust.wgsl').read_bytes() == (here/'oracle/track.wgsl').read_bytes()
 assert vectors == (here/'oracle/numbers.tsv').read_text()
 
 from replay import cases
@@ -73,7 +91,10 @@ evidence = dict(compiler_pin=pin, exact3_pin=os.environ['EXACT3_PIN'], host=plat
                     '1': dict(commands=['laser verify integration.lsrk --lean --target=TARGET --json',
                                         'laser build integration.lsrk --lean --release --target=TARGET'], **proof),
                     '2': dict(commands=[' '.join(cargo), 'laser test test.lsrk --json'],
-                              vectors=len(vectors.splitlines()), passed=report['passed'])})
+                              rejected_skips=omissions(work,flags), generated=fuzz, vectors=len(vectors.splitlines()), passed=report['passed'])})
+from sweep import sweep
+evidence['rungs']['2']['mutation_sweep'] = sweep(work,pin,prelude,tests)
+assert pin == re.search(r'git=([a-f0-9]{40})',run(laser,'--version'))[1]
 receipt = json.dumps(evidence, indent=2)+'\n'
 (work/'evidence.json').write_text(receipt)
 print(receipt)

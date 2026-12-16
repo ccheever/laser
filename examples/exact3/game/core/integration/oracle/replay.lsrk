@@ -24,3 +24,16 @@ pub fn test_gc_integration_short_writer() -> bool:
 	for i in 0..<7:
 		if bytes[i]!=0: return false
 	return gc_data_encode_player(value: GcPlayer(value: 1), edit dst: bytes.as_mut_slice().take_mut(0))==GD_NONE
+
+pub fn test_gc_integration_order() -> bool:
+	let zero=gc_integration_default_tick()
+	let high=GcTick(value: 0xffffffffffffffff)
+	let low=gc_integration_default_player()
+	let last=GcPlayer(value: 255)
+	if zero.value!=0 or low.value!=0: return false
+	if gc_integration_cmp_tick(a: high, b: zero)!=1: return false
+	if gc_integration_cmp_tick(a: zero, b: high)!=-1: return false
+	if gc_integration_cmp_tick(a: high, b: high)!=0: return false
+	if gc_integration_cmp_player(a: last, b: low)!=1: return false
+	if gc_integration_cmp_player(a: low, b: last)!=-1: return false
+	return gc_integration_cmp_player(a: low, b: low)==0

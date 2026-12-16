@@ -27,3 +27,23 @@ pub fn gc_data_decode_tick(src: Slice[u8]) -> GDReader:
 @export_abi
 pub fn gc_data_decode_player(src: Slice[u8]) -> GDReader:
 	return gd_inspect(src:, kind: gc_data_shape_player(), pos: 0)
+
+@export_abi
+pub fn gc_integration_cmp_tick(a, b: GcTick) -> i32:
+	if a.value<b.value: return -1
+	if a.value>b.value: return 1
+	return 0
+
+@export_abi
+pub fn gc_integration_cmp_player(a, b: GcPlayer) -> i32:
+	if a.value<b.value: return -1
+	if a.value>b.value: return 1
+	return 0
+
+@export_abi
+pub fn gc_integration_default_tick() -> GcTick:
+	return GcTick(value: 0)
+
+@export_abi
+pub fn gc_integration_default_player() -> GcPlayer:
+	return GcPlayer(value: 0)

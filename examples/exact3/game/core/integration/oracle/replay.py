@@ -16,3 +16,13 @@ def cases(folder):
                    f'inline_value: {inline}, expected: {literal(bytes.fromhex(blob))}, '
                    f'n: {n}, pos: {pos}, at: {at}): return false')
         yield '\treturn true'
+    wgsl = (folder/'track.wgsl').read_bytes()
+    yield f'''
+pub fn test_gc_integration_track() -> bool:
+	var buf: FixedArray[u8, {len(wgsl)}]=fixed_new()
+	let expected={literal(wgsl)}
+	if gc_integration_shader(edit dst: buf.as_mut_slice().take_mut({len(wgsl)-1}))!=GD_NONE: return false
+	if buf[0]!=0: return false
+	if gc_integration_shader(edit dst: buf.as_mut_slice())!=expected.len: return false
+	return buf.as_slice().eq_at(0, expected)
+'''
