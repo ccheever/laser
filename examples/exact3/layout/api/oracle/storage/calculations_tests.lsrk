@@ -1,3 +1,22 @@
+fn la_shared_calc_paged(rows: Slice[u32], current: LaCalcTable, id: u32, basis,expected: i32) -> bool:
+	facets fuel
+	// Serve one physical row at a time above the flat slice limit.
+	// The original absolute IDs still select the same Rust answers.
+	let base: u64=0xfffffff8
+	var w=la_calc_window(session: 319, revision: 1, count: base+11, id: as_u32(base)+id)
+	var prefix: FixedArray[u32, 28]=fixed_new()
+	for i in 0..<4:
+		if w.pending==0: break
+		let requested=la_calc_page_request(w)
+		if requested<=base or requested>base+11: return false
+		let first=requested-1
+		let page=rows.tail(as_u32(first-base)*7).take(7)
+		if not la_calc_page_read(edit window: w, session: 319, revision: 1, first:, page:, edit dst: prefix.as_mut_slice()): return false
+	if w.pending!=0: return false
+	let local=LaCalcTable(count: w.used, compare: current.compare)
+	let paged=la_calc_table_resolve(table: local, rows: prefix.as_slice().take(w.used*7), id: 0, basis:, round: LU_NEAREST)
+	return paged.diagnostic==0 and paged.raw==expected
+
 fn la_shared_calc_pair(edit store: LaCalculationStore, edit rows: Slice[u32], two: LaCalcBits, half: LaCalcBits) -> bool:
 	facets fuel
 	var binary: FixedArray[LaCalcInstruction, 3]=fixed_new()
@@ -43,4 +62,5 @@ fn la_shared_calc_trace(trace: Slice[i32]) -> bool:
 		let at=i*3
 		let resolved=la_calc_table_resolve(table: current, rows: rows.as_slice(), id: as_u32(trace[at]), basis: trace[at+1], round: LU_NEAREST)
 		if resolved.diagnostic!=0 or resolved.raw!=trace[at+2]: return false
+		if not la_shared_calc_paged(rows: rows.as_slice(), current:, id: as_u32(trace[at]), basis: trace[at+1], expected: trace[at+2]): return false
 	return trace.len!=0 and trace.len%3==0

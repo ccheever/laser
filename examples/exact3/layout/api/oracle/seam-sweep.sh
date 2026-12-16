@@ -129,6 +129,22 @@ elif [[ $1 = layout_callbacks || $1 = writes ]]; then
     cat "shared/$1.lsrk" "$testfile" > "$file"
     testfile=$file
 fi
+if [[ $1 = paged_calcs && ${2:-} = --fast ]]; then
+    file=$(mktemp shared/calc_pages_XXXXXXXX.lsrk)
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    cat >> "$file" <<'K'
+
+pub fn la_calc_page_probe() -> u32:
+	facets fuel
+	if not test_la_calc_page_crossing(): return 0
+	if not test_la_calc_page_limits(): return 0
+	return 1
+K
+    value=$("$LASER" run "$file" --entry la_calc_page_probe)
+    [[ $value = 1 ]]
+    exit
+fi
 if [[ $1 = node_journal && ${2:-} = --fast ]]; then
     cat >> "$testfile" <<'K'
 

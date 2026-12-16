@@ -1,0 +1,112 @@
+from "paged_calcs.lsrk" import LaCalcWindow, la_calc_window, la_calc_page_request, la_calc_page_read
+
+fn la_test_calc_header(edit row: Slice[u32], code: f64) -> void:
+	let bits=f64_to_bits(code)
+	row[0]=as_u32(bits)
+	row[1]=as_u32(bits>>32)
+	row[2]=0
+	row[3]=0x7ff00000
+
+pub fn test_la_calc_page_crossing() -> bool:
+	facets fuel
+	let owner: u64=0x200000003
+	let version: u64=0x100000004
+	let start: u64=0xffffffff
+	var w=la_calc_window(session: owner, revision: version, count: start+5, id: 0xffffffff)
+	var a: FixedArray[u32, 14]=fixed_new()
+	var b: FixedArray[u32, 28]=fixed_new()
+	var dst: FixedArray[u32, 36]=fixed_new()
+	let _=la_test_calc_header(edit row: a.as_mut_slice().tail_mut(7), code: 18.0)
+	let _=la_test_calc_header(edit row: b.as_mut_slice(), code: 20.0)
+	b[7]=19
+	b[13]=0xffffffff
+	b[14]=21
+	b[17]=0x80000000
+	b[19]=0x80000001
+	b[20]=37
+	b[21]=55
+	if w.id!=0xffffffff or w.count!=start+5 or w.used!=0 or w.pending!=1: return false
+	for i in 0..<6:
+		var ask=owner
+		var rev=version
+		var first=start-1
+		var length: u32=14
+		var space: u32=36
+		if i==0: ask=3
+		if i==1: rev=4
+		if i==2: first=start+1
+		if i==3: first=start-2
+		if i==4: length=13
+		if i==5: space=6
+		if la_calc_page_read(edit window: w, session: ask, revision: rev, first:, page: a.as_slice().take(length), edit dst: dst.as_mut_slice().take_mut(space)): return false
+		if w.used!=0 or w.pending!=1 or dst[1]!=0 or la_calc_page_request(w)!=start+1: return false
+	if not la_calc_page_read(edit window: w, session: owner, revision: version, first: start-1, page: a.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if w.used!=1 or w.pending!=2 or dst[1]!=a[8] or dst[3]!=0x7ff00000: return false
+	for i in 0..<3:
+		if la_calc_page_request(w)!=start+2+as_u64(i): return false
+		if not la_calc_page_read(edit window: w, session: owner, revision: version, first: start+1, page: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if w.pending!=3-i: return false
+	if w.used!=4 or la_calc_page_request(w)!=start+5: return false
+	if not la_calc_page_read(edit window: w, session: owner, revision: version, first: start+1, page: b.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if w.pending!=0 or w.used!=5 or la_calc_page_request(w)!=0: return false
+	if la_calc_page_read(edit window: w, session: owner, revision: version, first: 0, page: a.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<28:
+		if dst[7+i]!=b[i]: return false
+	return dst[35]==0
+
+pub fn test_la_calc_page_limits() -> bool:
+	facets fuel
+	var row: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 448]=fixed_new()
+	for i in 0..<9:
+		var code=17.0
+		if i==0: code=8.0
+		if i==1: code=1.0
+		if i==2: code=19.0
+		if i==3: code=28.0
+		if i==4: code=17.5
+		if i==5: code=513.0
+		if i==6: code=9.0
+		if i==7: code=27.0
+		if i==8: code=23.0
+		let _=la_test_calc_header(edit row: row.as_mut_slice(), code:)
+		var w=la_calc_window(session: 7, revision: 3, count: 70, id: 0)
+		let ok=la_calc_page_read(edit window: w, session: 7, revision: 3, first: 0, page: row.as_slice(), edit dst: dst.as_mut_slice())
+		if ok!=(i>=6): return false
+		if not ok and (w.used!=0 or w.pending!=1 or dst[3]!=0): return false
+		if ok and w.pending!=(as_u32(f64_to_i32_sat(code))>>3): return false
+	var short=la_calc_window(session: 7, revision: 3, count: 2, id: 0)
+	if la_calc_page_read(edit window: short, session: 7, revision: 3, first: 0, page: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+	// Only infinity (either sign) marks a header, even with code-like pixels.
+	for i in 0..<4:
+		let _=la_test_calc_header(edit row: row.as_mut_slice(), code: 17.0)
+		if i==0: row[3]=0x3fe00000
+		if i==1: row[2]=1
+		if i==2: row[3]=0x7ff80000
+		if i==3: row[3]=0xfff00000
+		var candidate=la_calc_window(session: 7, revision: 3, count: 3, id: 0)
+		if not la_calc_page_read(edit window: candidate, session: 7, revision: 3, first: 0, page: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if i<3 and candidate.pending!=0: return false
+		if i==3 and candidate.pending!=2: return false
+	var absent=la_calc_window(session: 7, revision: 3, count: 7, id: 7)
+	if la_calc_page_request(absent)!=0: return false
+	absent.id=0
+	absent.pending=65
+	if la_calc_page_request(absent)!=0: return false
+	absent.used=0xffffffff
+	absent.pending=2
+	absent.count=0x100000002
+	if la_calc_page_request(absent)!=0: return false
+	let _=la_test_calc_header(edit row: row.as_mut_slice(), code: 505.0)
+	var full=la_calc_window(session: 7, revision: 3, count: 65, id: 1)
+	if not la_calc_page_read(edit window: full, session: 7, revision: 3, first: 1, page: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if full.pending!=63: return false
+	let _=la_test_calc_header(edit row: row.as_mut_slice(), code: 9.0)
+	if la_calc_page_read(edit window: full, session: 7, revision: 3, first: 2, page: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+	row[1]=0x7ff80000
+	for i in 0..<63:
+		if not la_calc_page_read(edit window: full, session: 7, revision: 3, first: as_u64(i)+2, page: row.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if full.used!=64 or full.pending!=0 or la_calc_page_request(full)!=0: return false
+	full.pending=1
+	full.count=66
+	return la_calc_page_request(full)==0 and dst[442]==0x7ff80000
