@@ -385,3 +385,32 @@ KsDecorationSpan for named UTF-16 ranges and KsSpan for byte ranges.
 Shapes, timelines, svg, effects and gradients retain their own lists
 and their referenced records through serialization. Wire borrows all
 of these tables while its cursors run. Provider types remain in NEEDS.md.
+
+## Decisions at aa4e82d684 on compiler 3214567e
+
+I reviewed the available group notes. No request changes the frozen
+layout. The 142-record client and both joined library targets passed.
+These decisions apply to the combined build and to sibling imports.
+
+| Group | Decision |
+|---|---|
+| storage | Use the root ledger, keep the digest inputs unchanged and use the shared relative operations for copy, equality and resolved transfers. |
+| environment | Use KsEnv, KsRect and the separate pool and view in shared/records.lsrk. The joined run at 463ab86fdb covered the cells request. |
+| calc | Keep the preorder u64 pairs, operand counts and absent flag. The Comparison owner retains the same node order. |
+| shapes | Select svg_parse_d and the segment provider once with shapes/oracle/provider.py. |
+| timelines | Keep the five-word interface and retain the lent text for as long as the result is live. |
+| colors | Keep both five-word halves with all channel bits. Reuse the common num, color and SVG definitions. |
+| roles | Use the existing immutable schema ROM and color rows. Keep the two light and dark pairs distinct. |
+| grid | Retain eight-word placements and decode identifiers before token classification. Allocate scratch as described in grid/NOTES.md. |
+| svg | Use the shapes provider and the additional declarations from svg/oracle/inputs.py. Preserve borrowed fragment text. |
+| gradients | Keep gradients/oracle/inputs.py alongside the shapes provider for interpolation, lines and scalar math. |
+| effects | Select sc_rotation and base_read_decimal from the unchanged vendors once. Retain the environment and SVG prerequisites. |
+| properties_text | Keep the schema font and text selection. Supply the current column at each metric query. The property map keeps its value handles. |
+| lengths | Reuse the metric and ramp ROM. Import the relative module for ks_relative_copy, ks_relative_equal, ks_style_props_pixels and ks_style_props_set_resolved. Replace the retained-row loop and resolved copy decisions. |
+| wire | Keep the codec and relative wire digest inputs untouched. Use the existing motion declarations, ks_len_read and ks_len_encode. |
+| rows | Keep the ordering after wire. Use the row_json projection and the schema provider's sc_next and sc_has. Alter only forwarded.rs inside the disposable build. |
+| tree | Keep all graph prefixes together. Use the relative module to publish resolved values without replacing the authored unit. |
+
+The [relative protocol](EXPORTS.md#relative-rows-and-stylepropsset_resolved)
+applies to storage, lengths and tree. Use the original unit ordinals in
+KsRelativeEntry. The length parser's compact wire order is separate.
