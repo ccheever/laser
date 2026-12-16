@@ -12,7 +12,6 @@ root=Path(os.environ['KMUTATE_ROOT']).resolve()
 sys.path.insert(0,str(root/'oracle'))
 sys.path.insert(1,os.environ['LC_ORACLE'])
 import group
-group.verify=lambda *a,**kw:None
 import source
 source.folder=root/'oracle'
 suite=runpy.run_path(str(root/'oracle/run.py'))['suite']

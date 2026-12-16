@@ -20,7 +20,7 @@ def install(src,original):
     main.write_text(main.read_text()+'\n#[cfg(test)] mod lc_computed;\n')
     (src/'lc_computed.rs').write_text(adapter())
     s=(original/'computed.rs').read_text()
-    readers=',\n'.join(f'(|b,t| crate::lc_computed::engine(b,t).swap_remove({i})) as Read' for i in range(72))
+    readers=',\n'.join(f'(|b,t| crate::lc_computed::row({i},b,t)) as Read' for i in range(72))
     s=s[:s.index('fn length(')]+'''
 pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::LazyLock::new(|| {
     names().into_iter().zip(['''+readers+''']).collect()
@@ -29,7 +29,7 @@ pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::Lazy
     for name,call in {
         'names':'names()',
         'engine':'engine(style,text)',
-        'browser':'browser_value(values,i)',
+        'browser':'browser(values)',
         'agree':'agree(engine,browser)',
         'expand_repeats':'expand(value)',
         'percentage_failures':'percentage_failures(write,browser)',
@@ -37,7 +37,6 @@ pub static ROWS: std::sync::LazyLock<Vec<(&'static str,Read)>> = std::sync::Lazy
         'binary_fraction_percentage':'percentage(p,true)',
     }.items():
         body='crate::lc_computed::'+call
-        if name=='browser': body='(0..ROWS.len()).map(|i|'+body+').collect()'
         s=replace(s,name,body)
     (src/'computed.rs').write_text(s)
     s=(original/'observe.rs').read_text()

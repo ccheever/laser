@@ -159,3 +159,49 @@ pub fn test_lc_computed_track_edges() -> bool:
 	if lc_computed_field(row: 49, f: f.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!= -1: return false
 	if lc_computed_field(row: 49, f: f.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
 	return dst.as_slice().eq_at(0,b"auto auto")
+
+pub fn test_lc_computed_single() -> bool:
+	facets fuel
+	var boxes: FixedArray[u32, 57]=fixed_new()
+	var text: FixedArray[u32, 15]=fixed_new()
+	var data: FixedArray[u32, 7]=fixed_new()
+	var stack: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	data[0]=1
+	data[1]=2
+	boxes[7]=2
+	data[2]=4
+	data[3]=3
+	data[4]=1
+	data[6]=0xffffffec
+	if lc_computed_row(row: 0, boxes: boxes.as_slice(), text: text.as_slice(), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"block"): return false
+	if lc_computed_row(row: 8, boxes: boxes.as_slice(), text: text.as_slice(), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1003: return false
+	if lc_computed_row(row: 71, boxes: boxes.as_slice(), text: text.as_slice(), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if lc_computed_row(row: 72, boxes: boxes.as_slice(), text: text.as_slice(), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if lc_computed_row(row: 0, boxes: boxes.as_slice().take(56), text: text.as_slice(), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if lc_computed_row(row: 0, boxes: boxes.as_slice(), text: text.as_slice().take(14), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	if lc_computed_row(row: 8, boxes: boxes.as_slice(), text: text.as_slice(), data: data.as_slice().take(6), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	boxes[0]=7
+	return lc_computed_row(row: 0, boxes: boxes.as_slice(), text: text.as_slice(), data: data.as_slice(), debug: b"", edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())== -6
+
+pub fn test_lc_computed_batch() -> bool:
+	facets fuel
+	var spans: FixedArray[u32, 152]=fixed_new()
+	var ends: FixedArray[u32, 72]=fixed_new()
+	var dst: FixedArray[u8, 4]=fixed_new()
+	spans[45]=0xffffffff
+	spans[145]=4
+	spans[142]=4
+	spans[143]=1
+	if lc_computed_browser_rows(spans: spans.as_slice(), data: b"nonex", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if ends[21]!=0 or ends[22]!=3 or ends[71]!=4 or not dst.as_slice().eq_at(0,b"0pxx"): return false
+	if lc_computed_browser_rows(spans: spans.as_slice(), data: b"nonex", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if lc_computed_browser_rows(spans: spans.as_slice(), data: b"nonex", edit ends: ends.as_mut_slice().take_mut(71), edit dst: dst.as_mut_slice())!= -1: return false
+	if lc_computed_browser_rows(spans: spans.as_slice().take(150), data: b"nonex", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1075: return false
+	if lc_computed_browser_rows(spans: spans.as_slice().take(0), data: b"nonex", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1000: return false
+	spans[142]=5
+	if lc_computed_browser_rows(spans: spans.as_slice(), data: b"nonex", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!= -6: return false
+	spans[142]=6
+	spans[143]=0
+	return lc_computed_browser_rows(spans: spans.as_slice(), data: b"nonex", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())== -6

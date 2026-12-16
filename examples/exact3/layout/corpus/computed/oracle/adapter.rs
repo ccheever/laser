@@ -60,6 +60,30 @@ pub fn browser_value(values: &[Option<String>], row: usize) -> String {
         .unwrap()
     })
 }
+pub fn browser(values: &[Option<String>]) -> Vec<String> {
+    let mut spans = Vec::new();
+    let mut data = Vec::new();
+    for value in values.iter().take(76) {
+        spans.push(data.len().try_into().unwrap());
+        spans.push(
+            value
+                .as_ref()
+                .map_or(u32::MAX, |v| v.len().try_into().unwrap()),
+        );
+        if let Some(v) = value {
+            data.extend_from_slice(v.as_bytes());
+        }
+    }
+    let mut ends = [0; 72];
+    let bytes = text(512, |dst| {
+        let n = k::lc_computed_browser_rows(&spans, &data, &mut ends, dst).unwrap();
+        if n <= -1000 {
+            let _ = &values[(-1000 - n) as usize];
+        }
+        n
+    });
+    strings(bytes.as_bytes(), &ends)
+}
 pub fn difference(label: &str, i: usize, row: usize, a: &str, b: &str) -> String {
     text(label.len() + a.len() + b.len() + 96, |dst| {
         k::lc_observe_disagreements(
@@ -94,21 +118,40 @@ fn grow(n: usize) -> usize {
 }
 
 pub fn engine(style: &BoxStyle, text: &TextStyle) -> Vec<String> {
+    render(style, text, None)
+}
+pub fn row(index: u32, style: &BoxStyle, text: &TextStyle) -> String {
+    render(style, text, Some(index)).pop().unwrap()
+}
+fn render(style: &BoxStyle, text: &TextStyle, index: Option<u32>) -> Vec<String> {
     let f = pack(style, text);
     let mut stack = vec![0; f.data.len()];
     let mut ends = [0; 72];
     let mut buf = vec![0; 512];
     loop {
-        let n = k::lc_computed_engine(
-            &f.boxes,
-            &f.text,
-            &f.data,
-            f.ratio.as_bytes(),
-            &mut stack,
-            &mut ends,
-            &mut buf,
-        )
-        .unwrap();
+        let n = if let Some(i) = index {
+            k::lc_computed_row(
+                i,
+                &f.boxes,
+                &f.text,
+                &f.data,
+                f.ratio.as_bytes(),
+                &mut stack,
+                &mut buf,
+            )
+            .unwrap()
+        } else {
+            k::lc_computed_engine(
+                &f.boxes,
+                &f.text,
+                &f.data,
+                f.ratio.as_bytes(),
+                &mut stack,
+                &mut ends,
+                &mut buf,
+            )
+            .unwrap()
+        };
         match n {
             -1 => buf.resize(grow(buf.len()), 0),
             n if n <= -1000 => {
@@ -117,6 +160,11 @@ pub fn engine(style: &BoxStyle, text: &TextStyle) -> Vec<String> {
             }
             -8 => panic!("index out of bounds: the len is 0 but the index is 0"),
             -9 => panic!("index out of bounds: the len is 1 but the index is 1"),
+            n if index.is_some() => {
+                return vec![std::str::from_utf8(&buf[..usize::try_from(n).unwrap()])
+                    .unwrap()
+                    .to_owned()]
+            }
             _ => return strings(&buf[..usize::try_from(n).unwrap()], &ends),
         }
     }

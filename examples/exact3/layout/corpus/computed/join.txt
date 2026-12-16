@@ -15,3 +15,4 @@ projection.lsrk
 percentage.lsrk
 vendor/corpus/arena.lsrk
 controls.lsrk
+rows.lsrk

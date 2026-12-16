@@ -11,8 +11,8 @@ def differential():
     assert entries==arms,(entries,arms)
     replacements={
         'names':'dst[0]^=1','expand_repeats':'dst[0]^=1','agree':'out_ret=!out_ret',
-        'measurement':'dst[0]^=1','browser':'dst[0]^=1','disagreements':'dst[0]^=1',
-        'engine':'dst[0]^=1','percentage':'dst[1]^=1','percentage_failures':'dst[0]^=1',
+        'measurement':'dst[0]^=1','browser':'dst[0]^=1','browser_rows':'dst[0]^=1','disagreements':'dst[0]^=1',
+        'engine':'dst[0]^=1','row':'dst[0]^=1','percentage':'dst[1]^=1','percentage_failures':'dst[0]^=1',
         'engine_rows':'out_ret=0','compare':'dst[0]^=1','declared':'dst[7]+=1',
         'control':'dst[6]+=1','direction_control':'dst[0]^=1'
     }

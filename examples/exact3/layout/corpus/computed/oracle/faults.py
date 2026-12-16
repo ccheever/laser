@@ -34,6 +34,8 @@ def mutations(code,tests,data):
         ('preorder','start+children[id]-1-j','start+j','test_lc_observe_order'),
         ('zip','row: i%72','row: i%71','test_lc_observe_compare'),
         ('capacity','if row>=72: return -2','if row>72: return -2','test_lc_observe_limits'),
+        ('single reader','if row>=72 or boxes','if row>=71 or boxes','test_lc_computed_single'),
+        ('companion','let companion=lc_read_style(i)','let companion=lc_read_style(i+1)','test_lc_computed_batch'),
         ('truncated fr','if cursor>=f.len: return -6','if cursor>f.len: return -6','test_lc_computed_track_edges'),
         ('label utf8','as_u64(label.len) or base_validate(a)','as_u64(label.len) and base_validate(a)','test_lc_observe_limits'),
     ]

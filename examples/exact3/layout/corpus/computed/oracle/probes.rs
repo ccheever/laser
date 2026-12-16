@@ -51,12 +51,14 @@ pub fn adapter_cases(entry: &str, bypass: bool) {
         a::browser_value(&values, 53),
         c::browser(&values)[53].clone()
     );
+    compare!(browser, a::browser(&values), c::browser(&values));
     compare!(
         difference,
         a::difference("T", 0, 0, &actual[0][0], &normalized[0][0]),
         errors[0].clone()
     );
     compare!(engine, a::engine(&b, &t), c::engine(&b, &t));
+    compare!(row, a::row(0, &b, &t), c::ROWS[0].1(&b, &t));
     compare!(
         percentage,
         a::percentage(29, true).size[0],
@@ -141,6 +143,7 @@ pub fn style_cases() -> [usize; 4] {
             2 => t.vertical_align = VerticalAlign::Length(bad),
             _ => b.aspect_ratio = Some(AspectRatio::new(f32::NAN, 1.0)),
         }
+        assert_eq!(a::row(0, &b, &t), c::ROWS[0].1(&b, &t));
         let stock = c::probe_panic(|| c::engine(&b, &t).join(""));
         assert!(stock.is_err());
         assert_eq!(stock, c::probe_panic(|| a::engine(&b, &t).join("")));

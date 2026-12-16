@@ -156,6 +156,8 @@ pub fn lc_grammar() -> [usize; 9] {
         }
         let original = caught(|| browser(&values)[j].clone());
         let observed = caught(|| adapter::browser_value(&values, j));
+        let batch = caught(|| adapter::browser(&values)[j].clone());
+        assert_eq!(batch, original, "batch {i} row {j} {values:?}");
         assert_eq!(observed, original, "browser {i} row {j} {values:?}");
         stats[4 + original.is_ok() as usize] += 1;
         values[j] = None;

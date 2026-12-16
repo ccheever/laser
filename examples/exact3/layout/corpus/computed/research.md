@@ -75,3 +75,13 @@ sized warmup. Report the median of seven alternating pairs and process
 peak RSS for each. The process includes the Rust caller in both runs.
 Compiler flags follow the corpus recorder. This baseline does not
 estimate allocations in isolation or establish performance parity.
+
+## Single reads and browser batches
+
+A single reader must succeed when a different row would panic. A separate
+entry now selects one offset and renders only that value. K walks all
+browser inputs in order and resolves style companions on demand. A short
+array reports the first missing index. The tests include an invalid width
+beside a valid display, short slices, missing and empty strings, invalid
+offsets and a final nonempty row. The three-arm and Wasm replays passed
+1,064 checks.
