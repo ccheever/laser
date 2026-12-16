@@ -248,6 +248,8 @@ fn gdr_replay_pathname(v: Slice[u8]) -> bool:
 	var label: FixedArray[u8, 256]=fixed_new()
 	let t=tags.as_slice()
 	let size=gds_shape_path(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: s.shape, path: t.take(n), edit dst: label.as_mut_slice())
+	var room: FixedArray[u8, 1]=fixed_new()
+	if gds_shape_path(graph:, words: words.as_slice(), bytes: bytes.as_slice(), shape: s.shape, path: t.take(n), edit dst: room.as_mut_slice().take_mut(0))!=size: return false
 	return gd_view_matches(v: rest, text: label.as_slice(), pos: 4+4*n, len: size)
 
 fn gdr_replay_slot(v: Slice[u8]) -> bool:

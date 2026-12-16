@@ -76,7 +76,7 @@ entry per node: a `u32` length followed by the bytes. A default may be
 | gds_shape_plan | The wire plan for one saved record or variant node: written is 1 when a plan is needed, and read holds its entry count. Each entry is (saved tag, `u32::MAX` or the saved node index to skip). |
 | gds_shape_evolve | Reads one value through `Reader::evolving` and writes now's encoding, with now's defaults filling missing fields. offsets holds one word per saved node. |
 | gds_shape_convert | `Shape::convert` (mode 0) or `Shape::locate` (1, or 2 when every hole is required). Holes are sorted (id, path length, step offset) triples. placed holds a count followed by rows of (id, ordinal, output offset, input end, current node). |
-| gds_shape_path | `Shape::path_names` using the shape's own names. |
+| gds_shape_path | `Shape::path_names` using the shape's own names. Returns the text's length; dst holds the text when it fits, otherwise call again with that much room. u32::MAX for an invalid shape or a text past u32. |
 | gds_about | About as a value: 0 Plain, 1 Hint, 2 Capped, 3 Items, 4 Record, 5 Enum. The fields index the caller's tables. |
 
 Evidence: 576 Rust equality pairs over declared shapes. Each pair

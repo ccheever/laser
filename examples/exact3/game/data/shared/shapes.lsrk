@@ -570,10 +570,6 @@ fn gd_copy(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> u32:
 		dst[at+i]=src[i]
 	return at+src.len
 
-fn gd_text(edit dst: Slice[u8], at: u32, part: Slice[u8]) -> u32:
-	if not gd_utf8(part): return GD_NONE
-	return gd_copy(edit dst:, at:, src: part)
-
 fn gd_keyed(lo, hi: u64) -> GDSip:
 	facets no_gc
 	certify no_alloc, no_trap
@@ -1447,12 +1443,6 @@ fn gd_wire_plan(old, now: Slice[u64], mapping: Slice[u32], p: u32, edit entries:
 // Packed plans contain the type, field count, then (tag, skip) pairs.
 // Skip zero selects an active field. Nonzero handles index immutable
 // interned saved shapes. Only the prefix ending at r.written is live.
-fn gd_number(edit dst: Slice[u8], at: u32, x: u64) -> u32:
-	var digits: FixedArray[u8, 20]=fixed_new()
-	let n=gd_decimal(edit dst: digits.as_mut_slice(), n: x)
-	let bytes=digits.as_slice()
-	return gd_copy(edit dst:, at:, src: bytes.take(n))
-
 fn gd_partition(holes, steps: Slice[u32], lo, hi, depth, step: u32, upper: bool) -> u32:
 	var a=lo
 	var b=hi
@@ -1766,6 +1756,15 @@ fn gd_convert_walk(old, now, retired: Slice[u64], src, defaults: Slice[u8], hole
 		sp=gd_conv_frame(edit stack: frames, sp:, p: a, q: b, lo: left, hi: right, start: r.pos, base: r.written, first: placed[0])
 	return r
 // Boundaries of runs which Rust str Debug writes as Unicode escapes.
+fn gd_path_put(edit dst: Slice[u8], at: u32, part: Slice[u8]) -> u32:
+	if at==GD_NONE or part.len>=GD_NONE-at: return GD_NONE
+	if at<=dst.len and part.len<=dst.len-at:
+		for i in 0..<part.len:
+			dst[at+i]=part[i]
+	return at+part.len
+
+// The name sidecar supplies one length-prefixed UTF-8 name per node.
+// Empty labels fall back to numeric field or variant tags.
 fn gd_label(names: Slice[u8], node, tag, at: u32, edit dst: Slice[u8]) -> u32:
 	if node!=GD_NONE:
 		var p: u32=0
@@ -1774,15 +1773,22 @@ fn gd_label(names: Slice[u8], node, tag, at: u32, edit dst: Slice[u8]) -> u32:
 			if p>=names.len: break
 			let len=names.read_u32_le(p)
 			let body=names.tail(p+4)
-			if i==n-1 and len>0: return gd_text(edit dst:, at:, part: body.take(len))
+			if i==n-1 and len>0:
+				if not gd_utf8(body.take(len)): return GD_NONE
+				return gd_path_put(edit dst:, at:, part: body.take(len))
 			p+=4+len
-	return gd_number(edit dst:, at:, x: as_u64(tag))
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let k=gd_decimal(edit dst: digits.as_mut_slice(), n: as_u64(tag))
+	let shown=digits.as_slice()
+	return gd_path_put(edit dst:, at:, part: shown.take(k))
 
+// Shape::path_names. Returns the text's length; dst holds the text when
+// that length fits in it, and a caller with less room calls again.
 fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit dst: Slice[u8]) -> u32:
 	var p: u32=0
 	var at: u32=0
 	for i in 0..<path.len:
-		if i!=0: at=gd_copy(edit dst:, at:, src: b".")
+		if i!=0: at=gd_path_put(edit dst:, at:, part: b".")
 		for j in 0..<nodes.len/8:
 			if nodes[p]!=14: break
 			p+=8
@@ -1790,8 +1796,13 @@ fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit dst
 		if nodes[p]>=15:
 			q=gd_find_field(nodes:, p:, tag: path[i])
 			if q!=GD_NONE: p=q
+			// Rust's path_names takes a variant's payload for one step,
+			// found or not; on a miss the enum is current again.
+			else:
+				if nodes[p]==17: p=as_u32(nodes[p+6])
 		else:
 			if nodes[p]==12 or nodes[p]==13: p+=8
 		at=gd_label(names:, node: q, tag: path[i], at:, edit dst:)
+		if at==GD_NONE: return GD_NONE
 	return at
 

@@ -648,16 +648,38 @@ pub fn views() {
         &[6],
         &[9, 5],
     ] {
-        let mut w = Writer::new();
-        w.bytes(&shape_bytes(&tree));
-        w.section(|w| describe(&tree, w, ""));
-        w.len(path.len());
-        for t in path {
-            w.u32(*t);
-        }
-        w.str(&tree.path_names(path));
-        emit("pathname", w);
+        path_row(&tree, path);
     }
+    // E09: a miss inside a variant's payload uses the payload up, so the
+    // next step names a variant again.
+    let leaf = |tag, name| Field { tag, name, shape: Shape::Bool, default: None };
+    let choice = Shape::Enum(Enum {
+        id: 23,
+        name: "Choice",
+        variants: vec![
+            Variant { tag: 5, name: "V", fields: vec![leaf(6, "a")], retired: Retired::default(), planned: Planned(true) },
+            Variant { tag: 7, name: "", fields: vec![leaf(1, "")], retired: Retired::default(), planned: Planned(true) },
+        ],
+    });
+    let holder = Shape::Option(Box::new(Shape::Seq(Box::new(choice.clone()), Cap::NONE)));
+    for path in [&[5, 999, 5][..], &[5, 6, 5], &[5, 6], &[5, 999], &[5, 5, 6], &[999, 5, 6], &[7, 1, 7, 9], &[7, 7]] {
+        path_row(&choice, path);
+    }
+    for path in [&[0, 5, 999, 5][..], &[3, 5, 6, 1]] {
+        path_row(&holder, path);
+    }
+}
+
+fn path_row(s: &Shape, path: &[u32]) {
+    let mut w = Writer::new();
+    w.bytes(&shape_bytes(s));
+    w.section(|w| describe(s, w, ""));
+    w.len(path.len());
+    for t in path {
+        w.u32(*t);
+    }
+    w.str(&s.path_names(path));
+    emit("pathname", w);
 }
 
 pub fn migrations() {
