@@ -27,13 +27,20 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         emit_assembly(&module, &variants, "arm64", check, EmitOptions::default())?;
     }
     let read = leaf.read_bytes();
+    let f = module
+        .functions
+        .iter()
+        .find(|f| f.name == name)
+        .ok_or("no typed body for machine query")?;
+    let row = match f.ret_ty {
+        laser_ir::Ty::Record(id) => Some(
+            laser_ir::RecordDef::resolved(&module.records, id)
+                .ok_or("unresolved machine result")?,
+        ),
+        _ => None,
+    };
     let packet = if proof {
-        let f = module
-            .functions
-            .iter()
-            .find(|f| f.name == name)
-            .ok_or("no typed body for proof input")?;
-        portable::packet(f, read)?
+        portable::packet(f, read, row)?
     } else {
         String::new()
     };
@@ -43,7 +50,35 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         .iter()
         .map(|r| format!("x{r}:{kind}"))
         .collect::<Vec<_>>();
-    let output = leaf.output_register();
+    let output = if let Some(row) = row {
+        let fields = row
+            .fields
+            .iter()
+            .map(|field| {
+                let name = &field.name;
+                let r = leaf.field_register(name).ok_or("missing machine result")?;
+                Ok(if json {
+                    format!(r#"{{"field":"{name}","register":"x{r}","type":"u64"}}"#)
+                } else {
+                    format!("{name}=x{r}:u64")
+                })
+            })
+            .collect::<Result<Vec<_>, &str>>()?
+            .join(", ");
+        let ty = &row.name;
+        if json {
+            format!(r#""record":"{ty}","outputs":[{fields}]"#)
+        } else {
+            format!("{ty}({fields})")
+        }
+    } else {
+        let r = leaf.output_registers()[0];
+        if json {
+            format!(r#""output":"x{r}:u64""#)
+        } else {
+            format!("x{r}:u64")
+        }
+    };
     let inline = leaf.inline_requested();
     let code = leaf
         .code()
@@ -67,12 +102,12 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     let digest = laser_sunfish::blake3_hex(input.as_bytes());
     if json {
         Ok(format!(
-            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},"output":"x{output}:u64","inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]{packet}}}"#,
+            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"write_bytes":0,"stack_bytes":0,"pinned":{pinned},"code":[{}]{packet}}}"#,
             code.join(",")
         ))
     } else {
         Ok(format!(
-            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> x{output}:u64, inline requested {inline}, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes, expected {bytes} code bytes, pinned {pinned}\n{}",
+            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> {output}, inline requested {inline}, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes, expected {bytes} code bytes, pinned {pinned}\n{}",
             code.join("\n")
         ))
     }

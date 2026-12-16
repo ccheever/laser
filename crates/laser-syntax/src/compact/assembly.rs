@@ -29,11 +29,15 @@ pub struct AsmVariant {
     inputs: Vec<String>,
     instructions: Vec<Instruction>,
     fixed: Option<super::MachineLeaf>,
+    result_record: Option<String>,
 }
 
 impl AsmVariant {
     pub fn fixed(&self) -> Option<&super::MachineLeaf> {
         self.fixed.as_ref()
+    }
+    pub fn result_record(&self) -> Option<&str> {
+        self.result_record.as_deref()
     }
     pub fn line(&self) -> usize {
         self.line
@@ -61,20 +65,26 @@ impl AsmVariant {
         let ["fn", id, "(", params @ .., ")", "->", ty, ":"] = header else {
             return Err("expected a scalar function".into());
         };
+        let block = body.first() == Some(&"block");
+        let record = block && name(ty) && !matches!(*ty,
+            "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64"
+            | "f32" | "f64" | "bool" | "unit" | "usize" | "isize");
         let width = match *ty {
             "u32" => 32,
             "u64" => 64,
-            _ => return Err("assembly results require u32 or u64".into()),
+            _ if record => 64,
+            _ => return Err("assembly results require u32 or u64, or a named block result record".into()),
         };
-        let block = body.first() == Some(&"block");
         let fixed = body.strip_prefix(&[if block { "block" } else { "fixed" }]);
         let view = fixed.is_some() && matches!(params, [_, ":", "Slice", "[", "u8", "]"]);
+        let operand_type = if record { "u64" } else { *ty };
         let mut inputs = vec![];
         for part in params.split(|t| *t == ",") {
             let arg = match part {
                 [key, ..] if view => key,
                 [key] => key,
-                [key, ":", t] if t == ty => key,
+                [key, ":", t] if *t == operand_type => key,
+                _ if record => return Err("use u64 inputs or a single immutable byte view".into()),
                 _ => return Err("use by-value inputs of the result type".into()),
             };
             if !name(arg) || matches!(*arg, "out" | "tmp") || inputs.iter().any(|s| s == arg) {
@@ -96,12 +106,17 @@ impl AsmVariant {
             inputs,
             instructions: vec![],
             fixed: None,
+            result_record: record.then(|| ty.to_string()),
         };
         if let Some(ops) = fixed {
             if arch != "arm64" || width != 64 {
                 return Err("fixed leaves require arm64 and a u64 result".into());
             }
-            variant.fixed = Some(super::MachineLeaf::parse(ops, variant.inputs.len(), view, block)?);
+            let leaf = super::MachineLeaf::parse(ops, variant.inputs.len(), view, block)?;
+            if record != (leaf.output_registers().len() > 1) {
+                return Err("named outputs require a record result and vice versa".into());
+            }
+            variant.fixed = Some(leaf);
             return Ok(variant);
         }
         let mut defined = [false; 2];

@@ -14,7 +14,8 @@ pub struct MachineLeaf {
     block: bool,
     inline: bool,
     inputs: Vec<usize>,
-    output: usize,
+    outputs: Vec<usize>,
+    fields: Vec<String>,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]
@@ -285,8 +286,14 @@ impl MachineLeaf {
     pub fn input_registers(&self) -> &[usize] {
         &self.inputs
     }
-    pub fn output_register(&self) -> usize {
-        self.output
+    pub fn output_registers(&self) -> &[usize] {
+        &self.outputs
+    }
+    pub fn field_register(&self, name: &str) -> Option<usize> {
+        self.fields
+            .iter()
+            .position(|f| f == name)
+            .map(|i| self.outputs[i])
     }
     pub fn code(&self) -> &[(String, u32)] {
         &self.code
@@ -315,24 +322,64 @@ impl MachineLeaf {
         }
         let inline = block && body.first() == Some(&"inline");
         let body = &body[usize::from(inline)..];
-        let (inputs, output, body) = if let ["inputs", rest @ ..] = body {
+        let mut fields = Vec::new();
+        let (inputs, outputs, body) = if let ["inputs", rest @ ..] = body {
             if !block {
                 return Err("register maps require an Arm64 block".into());
             }
-            let Some((names, ["output", result, ops @ ..])) = rest.split_at_checked(inputs) else {
+            let Some((names, suffix)) = rest.split_at_checked(inputs) else {
                 return Err(format!("expected {inputs} input registers then output xN"));
             };
             let mut mapped = Vec::with_capacity(inputs);
             for name in names {
-                let r = reg(name, 'x', "")?;
+                let r = reg(name, 'x', "")
+                    .map_err(|e| format!("expected {inputs} input registers: {e}"))?;
                 if mapped.contains(&r) {
                     return Err(format!("duplicate input register x{r}"));
                 }
                 mapped.push(r);
             }
-            (mapped, reg(result, 'x', "")?, ops)
+            match suffix {
+                ["output", result, ops @ ..] => (mapped, vec![reg(result, 'x', "")?], ops),
+                ["outputs", pairs @ ..] => {
+                    let mut rest = pairs;
+                    // @ref LLP 0046.020#revision — a field may itself be
+                    // called words. Only seek pins after the first quote.
+                    let mut results = vec![];
+                    while let [field, register, ops @ ..] = rest {
+                        if field.starts_with('"') {
+                            break;
+                        }
+                        if results.len() == 6 {
+                            return Err("expected 2–6 named register outputs".into());
+                        }
+                        if register.starts_with('"') {
+                            return Err(format!("missing output register for {field}"));
+                        }
+                        if !super::expressions::name(field) || fields.iter().any(|f| f == *field) {
+                            return Err(format!("invalid or repeated result field {field}"));
+                        }
+                        let r = reg(register, 'x', "")?;
+                        if results.contains(&r) {
+                            return Err(format!("duplicate output register x{r}"));
+                        }
+                        fields.push(field.to_string());
+                        results.push(r);
+                        rest = ops;
+                    }
+                    if !(2..=6).contains(&results.len()) {
+                        return Err("expected 2–6 named register outputs".into());
+                    }
+                    (mapped, results, rest)
+                }
+                _ => {
+                    return Err(format!(
+                        "expected {inputs} input registers then output xN or outputs"
+                    ));
+                }
+            }
         } else {
-            ((0..inputs).collect(), 0, body)
+            ((0..inputs).collect(), vec![0], body)
         };
         let (ops, pins) = match body.iter().position(|t| *t == "words") {
             Some(i) => (&body[..i], Some(&body[i + 1..])),
@@ -356,7 +403,8 @@ impl MachineLeaf {
                 block,
                 inline,
                 inputs,
-                output,
+                outputs,
+                fields,
             },
         };
         if !view {
@@ -381,7 +429,7 @@ impl MachineLeaf {
                 _ => return Err("machine reads must cover a nonempty prefix without gaps".into()),
             };
         }
-        if !state.integer[output] {
+        if let Some(&output) = state.leaf.outputs.iter().find(|&&r| !state.integer[r]) {
             return Err(format!(
                 "fixed body must initialize x{output} and read its declared view"
             ));

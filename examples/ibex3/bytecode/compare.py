@@ -90,7 +90,15 @@ def run(args, work):
     if args.placement:
         import placement
         placement.build(source, work, laser)
-    mode = ["--force-all-checks"] if args.forced or args.placement else ["--lean"]
+    if args.parts:
+        if laser != (HERE.parents[2] / "target/release/laser").resolve():
+            raise ValueError("proof extraction requires the matching release compiler")
+        import results
+        source, flag, field_fn = results.prepare(source, work, args.parts)
+        mode = [flag]
+        subprocess.run([laser, "test", source], check=True)
+    else:
+        mode = ["--force-all-checks"] if args.forced or args.placement else ["--lean"]
     if args.inline:
         mode += ["--inline-record", "decode_inst"] if args.inline == "named" else ["--inline-records"]
     report = json.loads(subprocess.check_output([
@@ -130,7 +138,7 @@ placement = []
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-strip = {'"none"' if args.inline or args.placement else '"symbols"'}
+strip = {'"none"' if args.inline or args.placement or args.parts else '"symbols"'}
 panic = "abort"
 """)
     (work / "build.rs").write_text("""
@@ -179,6 +187,8 @@ fn main() {
             raise ValueError(f"unexpected linked record call count {calls}")
         print("linked", hashlib.sha256(exe.read_bytes()).hexdigest(), "calls", calls,
               "batch bytes", len(body.splitlines()) * 4, "entry", body.splitlines()[0])
+    if args.parts:
+        results.inspect(source, flag, field_fn, report, exe)
     if args.placement:
         placement.inspect(exe)
     subprocess.run([exe, "check", *apps], check=True)
@@ -198,6 +208,7 @@ if __name__ == "__main__":
     parser.add_argument("--laser", type=Path, default=HERE.parents[2] / "target/release/laser")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--inline", choices=["control", "named"])
+    selection.add_argument("--parts", choices=["portable", "early", "late-portable", "late", "replay", "late-replay"])
     selection.add_argument("--placement", action="store_true")
     parser.add_argument("--forced", action="store_true")
     parser.add_argument("--bench", action="store_true")

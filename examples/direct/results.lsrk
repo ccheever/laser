@@ -1,0 +1,74 @@
+// @ref LLP 0046.020#revision — register names apply only at the boundary.
+record Parts:
+  width: u64
+  shape: u64
+  opcode: u64
+
+fn parts(desc:u64) -> Parts:
+  unsafe asm arm64 block inline inputs x9 outputs opcode x9 width x10 shape x11 "ubfx x10, x9, #0, #4" "ubfx x11, x9, #4, #4" "ubfx x9, x9, #8, #8" words 0xd3400d2a 0xd3441d2b 0xd3483d29
+  facets no_gc
+  return Parts(width:desc&15,shape:(desc>>4)&15,opcode:(desc>>8)&255)
+
+record Fields:
+  shape: u64
+  opcode: u64
+
+fn fields(desc:u64) -> Fields:
+  unsafe asm arm64 block inline inputs x9 outputs shape x11 opcode x9 "ubfx x11, x9, #4, #4" "ubfx x9, x9, #8, #8" words 0xd3441d2b 0xd3483d29
+  facets no_gc
+  return Fields(shape:(desc>>4)&15,opcode:(desc>>8)&255)
+
+@export_abi
+pub fn decode(desc:u64) -> Parts:
+  facets no_gc
+  return parts(desc:)
+
+@export_abi
+pub fn late(desc:u64) -> Fields:
+  facets no_gc
+  return fields(desc:)
+
+@export_abi
+pub fn only_width(desc:u64) -> u64:
+  facets no_gc
+  let p=parts(desc:)
+  return p.width
+
+record Ends:
+  words: u64
+  last: u64
+
+@export_abi
+pub fn ends(data:Slice[u8]) -> Ends:
+  unsafe asm arm64 block inputs x12 outputs last x12 words x13 "ldr q3, [x12]" "umov w12, v3.b[15]" "umov w13, v3.b[0]"
+  facets no_gc
+  let a=data.read_u64_le(0)
+  let b=data.read_u64_le(8)
+  return Ends(last:b>>56,words:a&255)
+
+record Six:
+  p: u64
+  q: u64
+  r: u64
+  s: u64
+  t: u64
+  u: u64
+
+@export_abi
+pub fn pressure(a,b,c,d,e,f:u64) -> Six:
+  unsafe asm arm64 block inputs x12 x15 x7 x10 x9 x4 outputs p x15 q x7 r x10 s x9 t x4 u x12 "sub x15, x12, x15" "add x7, x7, x12" "eor x10, x10, x12" "sub x9, x9, x15" "mul x4, x4, x9"
+  facets no_gc
+  let first=a-%b
+  let fifth=e-%first
+  return Six(p:first,q:c+%a,r:d^a,s:fifth,t:f*%fifth,u:a)
+
+@export_abi
+pub fn mixed(a,b,c,d,e,f:u64) -> Fields:
+  unsafe asm arm64 block inputs x1 x10 x3 x8 x6 x12 outputs shape x10 opcode x5 "sub x10, x1, x10" "mul x8, x8, x6" "eor x10, x10, x8" "add x5, x3, x12" "sub x5, x5, x1"
+  facets no_gc
+  return Fields(shape:(a-%b)^(d*%e),opcode:(c+%f)-%a)
+
+pub fn test_fields() -> bool:
+  let p=decode(desc:0xab32)
+  let pair=ends(data:b"abcdefghijklmnop")
+  return p.width==2 and p.shape==3 and p.opcode==171 and pair.words==97 and pair.last==112

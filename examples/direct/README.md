@@ -164,3 +164,40 @@ The [Ibex experiment](../ibex3/bytecode/README.md#ascii-scanners)
 also tests the enclosing function against Rust. See
 [LLP 0046.019](../../llp/0046.019-machine-equivalence.rfc.md)
 for the evidence boundary.
+
+## Multiple results
+
+A block can return a record with two through six u64 fields. Pair
+each field name with a distinct final register. Specify the input
+registers first. The name order in `outputs` is independent of the
+record declaration and constructor.
+
+```text
+record Fields:
+  shape: u64
+  opcode: u64
+
+fn fields(desc:u64) -> Fields:
+  unsafe asm arm64 block inline inputs x9 outputs shape x11 opcode x9 "ubfx x11, x9, #4, #4" "ubfx x9, x9, #8, #8"
+  facets no_gc
+  return Fields(shape:(desc>>4)&15,opcode:(desc>>8)&255)
+```
+
+Every result sees the final state. Here `shape` reads the original
+input and `opcode` replaces it. An unchanged integer input can be an
+output too. A view base must first be overwritten with an integer.
+Return a record literal after any scalar bindings. The regular call
+ABI applies outside the block. The reference comparison checks every
+field before publishing any result, including fields a caller ignores.
+
+```sh
+target/release/laser query machine examples/direct/results.lsrk parts --proof-input
+python3 -B examples/direct/prove.py examples/direct/results.lsrk parts fields ends pressure mixed
+python3 -B examples/direct/register_results.py
+```
+
+For records the query reports `record` and `outputs` in declaration
+order and the proof input uses version 2. The driver separately queries
+the record layout at the same source revision. [The test driver](register_results.py)
+checks Rust comparisons, a wrong opcode, a changed result capture and
+the exact linked words. See [LLP 0046.020](../../llp/0046.020-register-results.rfc.md).

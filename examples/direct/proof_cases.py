@@ -74,7 +74,7 @@ def negative(p, high):
     # Compare the public conclusion with deliberately weaker predicates.
     model = MODEL.read_text()
     for old, new in (("agree (portable p) (machine p)", "True"),
-                     ("eval w k = eval w a", "eval w k = eval w k"),
+                     ("k.map (eval w) = a.map (eval w)", "k.map (eval w) = k.map (eval w)"),
                      ("| _, _ => False", "| _, _ => True")):
         require(old in model, "missing claim")
         src = script(model.replace(old, new, 1), [p])

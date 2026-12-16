@@ -1,6 +1,6 @@
 //! @ref LLP 0046.002#implementation — a separate validator for the fixed
 //! leaf. No inferred compatibility with the old template grammar.
-use crate::assembly::NativeBody;
+use crate::{assembly::NativeBody, names::c_field};
 use laser_ir::*;
 use laser_syntax::{
     BinOp, ParamMode,
@@ -61,12 +61,18 @@ fn result(stmt: &IrStmt) -> bool {
 
 // @ref LLP 0046.014#second-review — the prefix cannot return. A
 // selection has two total results and cannot guard a memory operation.
-fn has_total_exit(body: &[IrStmt]) -> bool {
+fn has_total_exit(body: &[IrStmt], row: Option<&RecordDef>) -> bool {
     let Some((last, prefix)) = body.split_last() else {
         return false;
     };
     if !prefix.iter().all(scalar) {
         return false;
+    }
+    if let Some(row) = row {
+        return matches!(last, IrStmt::Return {
+            value: Some(PureExpr::RecordLit { record, fields, .. }), ..
+        } if *record == row.id && fields.len() == row.fields.len()
+            && fields.iter().all(|e| e.ty() == Ty::Scalar(ScalarTy::U64) && total(e)));
     }
     match last {
         IrStmt::If {
@@ -121,7 +127,12 @@ fn reads(mut body: &[IrStmt], arg: LocalId, bytes: u8) -> Option<&[IrStmt]> {
     Some(body)
 }
 
-pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Result<(), String> {
+pub(super) fn validate<'a>(
+    m: &'a IrModule,
+    f: &IrFunction,
+    v: &AsmVariant,
+    leaf: &MachineLeaf,
+) -> Result<Option<&'a RecordDef>, String> {
     if leaf.inline_requested() && (f.export_abi || f.is_pub) {
         return Err(format!(
             "K line {}: inline blocks require a private K function",
@@ -130,6 +141,34 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
     }
     let view = leaf.read_bytes() != 0;
     let u64_ty = Ty::Scalar(ScalarTy::U64);
+    // @ref LLP 0046.020#revision — resolve the nominal record once,
+    // independently of binding order. Each field needs exactly one register.
+    let row = match (v.result_record(), f.ret_ty) {
+        (None, t) if t == u64_ty && leaf.output_registers().len() == 1 => None,
+        (Some(name), Ty::Record(id)) if leaf.block() => {
+            let row = RecordDef::resolved(&m.records, id)
+                .filter(|r| {
+                    r.name == name && r.defining_mod.is_none() && r.ownership == OwnershipKind::Copy
+                })
+                .ok_or_else(|| {
+                    format!("K line {}: expected a local copy record {name}", v.line())
+                })?;
+            for field in &row.fields {
+                if field.ty != u64_ty || leaf.field_register(&field.name).is_none() {
+                    return Err(format!(
+                        "K line {}: expected a u64 output for {name}.{}",
+                        v.line(),
+                        field.name
+                    ));
+                }
+            }
+            if row.fields.len() != leaf.output_registers().len() {
+                return Err(format!("K line {}: extra output for {name}", v.line()));
+            }
+            Some(row)
+        }
+        _ => return Err(format!("K line {}: fixed signature mismatch", v.line())),
+    };
     let ty = if view {
         Ty::Slice {
             elem: ScalarTy::U8,
@@ -143,7 +182,6 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
             (leaf.read_bytes(), f.params.len()),
             (16 | 32 | 48 | 64, 1) | (0, 1..=6)
         )
-        || f.ret_ty != u64_ty
         || f.params.len() != v.inputs().len()
         || !f.params.iter().zip(v.inputs()).all(|(id, name)| {
             let p = &f.locals[id.0 as usize];
@@ -167,14 +205,14 @@ pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Re
         || f.locals
             .iter()
             .any(|l| !(unsigned(l.ty) || view && l.id == f.params[0]))
-        || !has_total_exit(body)
+        || !has_total_exit(body, row)
     {
         return Err(format!(
-            "K line {}: fixed body needs total unsigned operations, constant shifts and one final return or two-arm selection, without contracts",
+            "K line {}: fixed body needs total unsigned operations, constant shifts and one final return (a literal for records) or scalar two-arm selection, without contracts",
             v.line()
         ));
     }
-    Ok(())
+    Ok(row)
 }
 
 // @ref LLP 0046.015#revision — a register can occur in exactly one
@@ -184,7 +222,7 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[Str
     let mut clobbers = leaf.writes().clone();
     let mut outputs = vec![];
     let mut inputs = vec![];
-    let result = leaf.output_register();
+    let results = leaf.output_registers();
     for (&i, arg) in leaf.input_registers().iter().zip(args) {
         let reg = format!("x{i}");
         let written = clobbers.remove(&reg);
@@ -193,13 +231,16 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[Str
             r#"    register uint64_t kr{i} __asm__("{reg}") = (uint64_t)(uintptr_t){arg};"#
         )
         .unwrap();
-        if written || i == result {
+        if written || results.contains(&i) {
             outputs.push(format!(r#""+&r"(kr{i})"#));
         } else {
             inputs.push(format!(r#""r"(kr{i})"#));
         }
     }
-    if !leaf.input_registers().contains(&result) {
+    for &result in results {
+        if leaf.input_registers().contains(&result) {
+            continue;
+        }
         let reg = format!("x{result}");
         clobbers.remove(&reg);
         writeln!(
@@ -232,12 +273,19 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[Str
         outputs.join(", ")
     )
     .unwrap();
-    writeln!(body, "    uint64_t result = kr{result};").unwrap();
+    if let [result] = results {
+        writeln!(body, "    uint64_t result = kr{result};").unwrap();
+    } else {
+        for r in results {
+            writeln!(body, "    uint64_t saved{r} = kr{r};").unwrap();
+        }
+    }
 }
 
 pub(super) fn render(
     f: &IrFunction,
     leaf: &MachineLeaf,
+    row: Option<&RecordDef>,
     reference: Option<String>,
     pfx: &str,
 ) -> NativeBody {
@@ -284,7 +332,12 @@ _Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
     let args = actual.join(", ");
     let mut body = String::new();
     if let Some(name) = &reference {
-        writeln!(body,"    uint64_t expected = 0;\n    uint32_t status = {pfx}{name}({args}, &expected);\n    if (status != LASER_OK) return status;").unwrap();
+        let init = if row.is_some() {
+            "__typeof__(*out_ret) expected = {0}"
+        } else {
+            "uint64_t expected = 0"
+        };
+        writeln!(body,"    {init};\n    uint32_t status = {pfx}{name}({args}, &expected);\n    if (status != LASER_OK) return status;").unwrap();
     }
     if view {
         writeln!(
@@ -296,6 +349,9 @@ _Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
         actual[0].push_str(".ptr");
     }
     if leaf.block() {
+        if row.is_some() {
+            body.push_str("    __typeof__(*out_ret) result = {0};\n");
+        }
         register_block(&mut body, leaf, &text, &actual);
     } else {
         writeln!(
@@ -305,7 +361,22 @@ _Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
         )
         .unwrap();
     }
-    if reference.is_some() {
+    if let Some(row) = row {
+        // @ref LLP 0046.020#revision — no aggregate writes between
+        // binding the physical registers and snapshotting all results.
+        for (i, field) in row.fields.iter().enumerate() {
+            let reg = leaf.field_register(&field.name).unwrap();
+            let member = c_field(row, i);
+            writeln!(body, "    result.{member} = saved{reg};").unwrap();
+            if reference.is_some() {
+                writeln!(
+                    body,
+                    "    if (result.{member} != expected.{member}) return LASER_TRAP_CONTRACT;"
+                )
+                .unwrap();
+            }
+        }
+    } else if reference.is_some() {
         body.push_str("    if (result != expected) return LASER_TRAP_CONTRACT;\n");
     }
     body.push_str("    *out_ret = result;\n    return LASER_OK;\n");

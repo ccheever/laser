@@ -143,3 +143,38 @@ for an intentionally incorrect reduction in the replay test. The
 [model proof](../../direct/README.md#proving-a-selected-result)
 covers the selected blocks on valid input. The loop, tails, argument
 passing and return status still need the Rust comparison.
+
+## Register results in the full decoder
+
+Run from this directory on Darwin Arm64 with the same tools as the
+scanner. [The experiment](results.py) generates temporary copies of
+`decode.lsrk` using the [register helpers](../../direct/results.lsrk).
+The compiler checks the selected instructions against current K in a
+separate offline proof and the harness locates them in the linked
+single-instruction decoder. The Rust comparison exercises the entire
+decoder, including the disassembler that consumes it.
+
+```sh
+python3 -B compare.py /path/to/3b2d0647 --forced --inline control --bench
+for mode in portable early late-portable late replay late-replay
+do
+  python3 -B compare.py /path/to/3b2d0647 --parts "$mode" --bench
+done
+```
+
+`early` extracts all three fields before testing width. `late` uses
+the original width test and extracts shape and opcode on success.
+`portable` and `late-portable` use the matching K helper. `replay` and
+`late-replay` also compare the results of both implementations on each
+call. All six alternatives retain runtime checks and omit the ordinary
+module's certification requests.
+
+[Process measurements](results.csv) cover the original and five
+alternatives on 3b2d0647. Late replay was a correctness run only.
+Times are per complete traversal in nanoseconds. `errors` exercises
+one-byte inputs rejected by the shipping decoder and runs just once
+per sample alongside the mini runtime. For each case, divide K time by
+Rust time for each pair and take the median per process (`p0` through
+`p8`). The table gives their median and the second and eighth ordered
+ratios. See [the assessment](../../../llp/0046-direct-control.research.md#register-result-measurements)
+for the comparison boundaries.

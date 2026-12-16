@@ -136,6 +136,7 @@ them. Pull one P2 check forward to make exactness falsifiable.
 - P1 [Place an exact block inside a K caller](0046.016-inline-blocks.rfc.md)
 - P1 [Schedule a bounded set of reads](0046.017-read-windows.rfc.md)
 - P1 [Combine and reduce byte vectors](0046.018-byte-vectors.rfc.md)
+- P1 [Return several register values](0046.020-register-results.rfc.md)
 - P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
 - P2 [Prove selected results against typed K](0046.019-machine-equivalence.rfc.md)
 
@@ -783,6 +784,99 @@ oracle and the separate observation of linked words. For the next
 Ibex section, measure the walk together with the first consumer of
 decoded operands. Check every result and error before interpreting
 the cost of materializing intermediate rows.
+
+## Returning several values
+
+[observed] [The decoder](../examples/ibex3/bytecode/decode.lsrk)
+reads a 16-bit descriptor. It needs a width before checking the
+payload length, and a shape and canonical opcode afterwards.
+The [existing experiment](#register-placement-in-ibex) selected only
+the width and did no better than ordinary K. The current
+[block convention](0046.015-block-registers.rfc.md) names one result,
+so an author cannot specify all three operations together and consume
+the results as distinct K fields.
+
+[inferred] Try returning a small record directly. A record also
+describes a quotient and remainder or several independent lanes.
+Making a caller unpack a chosen word would duplicate the original
+problem. An implicit multi-register calling convention would change
+unrelated calls. Keep the new choice inside an existing explicit
+block, with the public data layout and calling convention intact.
+Measure the cost of earlier computation, more live registers, and
+the record boundary in the typed decoder. See
+[the register results proposal](0046.020-register-results.rfc.md).
+
+## Register result measurements
+
+[observed] The [experiment](../examples/ibex3/bytecode/results.py)
+selects either three outputs on reading the descriptor or two outputs
+after checking the width. We tested the complete typed decoder and
+the unchanged disassembler against shipping Rust on Ibex3 at 59ad00ab
+and 3b2d0647. Both exact variants also passed with a comparison on
+every block. This includes 256 lead bytes, 444 interior cuts, 80
+payloads per wire at two PCs, overlapping windows in the standalone
+test, and the two app modules. The selected words matched in both
+linked decoders at byte offset 76 for early extraction or 244 for late.
+A match in a caller does not prove its data flow.
+
+[observed] [Measured ratios](../examples/ibex3/bytecode/results.csv)
+use 3b2d0647, all runtime checks retained, the existing release
+profile, Darwin Arm64 and Rust 1.99.1. Each cell is K time divided by
+Rust time, using nine process medians of twelve pairs. Brackets
+give the second and eighth ordered estimates. Builds are separate
+per row. Ratios across rows are indirect comparisons. The shipping
+typed walk and integrated disassembly have independent Rust references.
+
+| K variant | Mini walk | Dashboard walk | Mini disassembly | Dashboard disassembly |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 1.147 [1.136,1.155] | 1.153 [1.150,1.160] | 1.047 [1.032,1.053] | 1.058 [1.050,1.065] |
+| Early portable | 1.154 [1.146,1.195] | 1.159 [1.151,1.177] | 1.050 [1.034,1.088] | 1.043 [1.027,1.068] |
+| Early exact | 1.144 [1.139,1.153] | 1.147 [1.139,1.155] | 1.051 [1.043,1.055] | 1.035 [1.028,1.044] |
+| Late portable | 1.152 [1.146,1.186] | 1.151 [1.129,1.168] | 1.047 [1.033,1.055] | 1.043 [1.016,1.064] |
+| Late exact | 1.148 [1.127,1.155] | 1.164 [1.148,1.183] | 1.046 [1.041,1.068] | 1.048 [1.045,1.061] |
+
+[observed] A batch of rejected single-byte inputs took 2.234 times
+shipping Rust on the original, 2.224 for early exact and 2.231 for
+late exact. Whole rows against optimized Rust sharing the table
+took 1.395 to 1.481 times the inlined Rust reader for the two exact
+variants. Against a separately called Rust reader these ratios fell
+to 0.881 through 0.921. Table sharing and a different call boundary
+limit that comparison. No equal-cost Rust instruction variant was
+established. The [method](../examples/ibex3/bytecode/README.md#register-results-in-the-full-decoder)
+keeps each original typed value or error observable.
+
+[observed] The linked entries grew from 1,156 to 1,228 bytes with
+early extraction and from 1,148 to 1,240 with late extraction relative
+to their portable helpers. All four had zero calls and one observed
+stack reference. The Rust allocator recorded zero events for both
+walks. Disassembly on both sides recorded 346 allocations with
+196,791 peak additional bytes for the mini runtime, and 251 with
+196,792 for the dashboard. The table pass reused 85,040 and 84,880
+bytes per side. The allocator cannot observe every native allocation.
+The four `no_alloc` declarations remain in the original. Tests on
+temporary alternatives omit them. A single build trial took 320
+and 321 ms for the two exact archives, 6,448 and 6,456 bytes.
+Cache state and proof work differ across modes.
+
+[observed] Relative to 2e81bf43 the release compiler grew 3,056 bytes
+to 5,005,744. Across 240 alternating process pairs the median check
+changed from 13.94 to 14.32 ms, paired ratio 1.018 [0.991,1.036].
+The population query changed from 7.57 to 7.83 ms, ratio 1.004
+[0.977,1.030]. Intervals use 10,000 paired bootstrap resamples.
+The proof driver for five blocks took 8.01 s once and 1.17 to
+1.23 s on three repeats, with identical output. The 17,473 bytes of
+Lean replayed in 1.38 s, peak footprint 190,356,872 bytes. A separate
+six-result block with sixty dependent additions exhausted the default
+recursion limit. With a local depth of 4,096 it proved in 1.53 s,
+peak footprint 232,037,792 bytes. Proofs run offline with a Lean
+memory limit and a wall timeout. The workspace passed 576 tests
+and ignored seven.
+
+[inferred] Keep [the control](0046.020-register-results.rfc.md)
+and keep the simpler decoder. The main unanswered question is how
+to consume typed instructions without a separate call and temporary
+record for each one. Test that boundary in the next experiment.
+Do not select the exact helpers or replace the Rust implementation.
 
 ## Remaining work
 

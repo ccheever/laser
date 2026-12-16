@@ -254,11 +254,12 @@ pub fn emit_assembly(
             .iter()
             .find(|f| f.name == v.function())
             .ok_or("no matching assembly function")?;
-        if let Some(leaf) = v.fixed() {
-            crate::machine::validate(f, v, leaf)?;
+        let row = if let Some(leaf) = v.fixed() {
+            crate::machine::validate(m, f, v, leaf)?
         } else {
             validate(f, v)?;
-        }
+            None
+        };
         if v.arch() != arch {
             continue;
         }
@@ -274,7 +275,7 @@ pub fn emit_assembly(
             if m.functions.iter().any(|g| g.name == reserved) {
                 return Err("fixed symbol collision".into());
             }
-            crate::machine::render(f, leaf, reference, &opts.symbol_prefix)
+            crate::machine::render(f, leaf, row, reference, &opts.symbol_prefix)
         } else {
             native(f, v, reference, &opts.symbol_prefix)
         };

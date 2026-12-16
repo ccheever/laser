@@ -152,7 +152,8 @@ inductive Node where
 
 structure Program where
   registers : List Nat
-  output : Nat
+  arity : Nat
+  outputs : List Nat
   bytes : Nat
   xWrites : Nat
   vWrites : Nat
@@ -161,9 +162,10 @@ structure Program where
   leaf : Bool
   code : List Nat
   body : List Node
-  result : Nat
+  results : List Nat
 
-def portable (p : Program) : Option Value := do
+def portable (p : Program) : Option (List Value) := do
+  guard (1 ≤ p.arity && p.arity ≤ 6 && p.results.length == p.arity)
   let mut env : Array Value := #[]
   let mut used := 0
   for node in p.body do
@@ -185,7 +187,7 @@ def portable (p : Program) : Option Value := do
     if let .read _ := node then used := used + 8
     env := env.push v
   guard (used == p.bytes)
-  env[p.result]?
+  p.results.mapM fun i => env[i]?
 
 inductive VectorValue where
   | full (lo hi : Value)
@@ -287,8 +289,11 @@ def step (s : File) (w : Nat) : Option File := do
     | _ => none
   return s.put d (.binary kind a b)
 
-def machine (p : Program) : Option Value := do
-  guard (p.output < 16 && p.registers.all (· < 16) && p.registers != [])
+-- @ref LLP 0046.020#revision — all results come from the same final
+-- register state. Preserve the full declaration order, including aliases.
+def machine (p : Program) : Option (List Value) := do
+  guard (p.outputs.length == p.arity && p.outputs.all (· < 16) && decide p.outputs.Nodup)
+  guard (p.registers.all (· < 16) && p.registers != [])
   let mut s : File := {}
   if p.bytes == 0 then
     guard (p.registers.length ≤ 6)
@@ -301,6 +306,7 @@ def machine (p : Program) : Option Value := do
     s := {s with base := p.registers.head?}
   let mut code := p.code
   if p.leaf then
+    guard (p.outputs == [0])
     guard (code.getLast? == some 0xd65f03c0)
     code := code.dropLast
   guard (!p.code.isEmpty && p.code.length ≤ 64)
@@ -308,10 +314,10 @@ def machine (p : Program) : Option Value := do
   guard (out.loads == (1 <<< (p.bytes / 16)) - 1)
   guard (out.xWrites == p.xWrites && out.vWrites == p.vWrites &&
          out.readsFlags == p.readsFlags && out.flags.isSome == p.writesFlags)
-  out.x p.output
+  p.outputs.mapM out.x
 
-def agree : Option Value → Option Value → Prop
-  | some k, some a => ∀ w : Nat → Word, eval w k = eval w a
+def agree : Option (List Value) → Option (List Value) → Prop
+  | some k, some a => ∀ w : Nat → Word, k.map (eval w) = a.map (eval w)
   | _, _ => False
 
 def Equivalent (p : Program) : Prop := agree (portable p) (machine p)
@@ -323,7 +329,7 @@ def disagrees (p : Program) (ws : List Word) : Bool :=
     match portable p, machine p with
     | some k, some a =>
       let w := fun i => ws[i]?.getD 0
-      eval w k != eval w a
+      k.map (eval w) != a.map (eval w)
     | _, _ => false
 
 

@@ -348,6 +348,108 @@ fn private_inline_operands_drive_the_query_and_both_native_modes() {
 }
 
 #[test]
+fn named_register_outputs_are_total_and_compared_before_publication() {
+    const RESULTS: &str = include_str!("../../../../examples/direct/results.lsrk");
+    let t = Trial::new("named-registers");
+    let query = ["query", "machine", "multi.lsrk", "parts", "--proof-input"];
+    t.write("multi.lsrk", RESULTS);
+    let log = t.run(LASER, &query, true);
+    for item in [
+        r#""record":"Parts","outputs":[{"field":"width","register":"x10","type":"u64"}"#,
+        r#""field":"opcode","register":"x9""#,
+        r#""u64_fields":["width", "shape", "opcode"]"#,
+        r#""results":[2, 5, 8]"#,
+        r#""equivalence":"unverified""#,
+    ] {
+        assert!(log.contains(item), "{log}");
+    }
+    assert!(!log.contains(r#""output":"#));
+    let (beam, variants) = compact::lower_with_asm(RESULTS).unwrap();
+    let (m, _) = laser_ir::elaborate_k("multi", &beam, &[], None);
+    for check in [false, true] {
+        let code = laser_emit_c::emit_assembly(&m, &variants, "arm64", check, Default::default())
+            .unwrap()
+            .c_source;
+        for part in [
+            r#""+&r"(kr9), "=&r"(kr10), "=&r"(kr11)"#,
+            r#""+&r"(kr10), "+&r"(kr8), "=&r"(kr5) : "r"(kr1), "r"(kr3), "r"(kr6), "r"(kr12)"#,
+            r#""+&r"(kr12), "=&r"(kr13) : : "memory", "v3""#,
+            "result.width = saved10;",
+            "result.shape = saved11;",
+            "result.opcode = saved9;",
+        ] {
+            assert!(code.contains(part), "{part}");
+        }
+        let capture = code.split_once("uint64_t saved11 = kr11;").unwrap().1;
+        let (before, _) = capture.split_once("*out_ret = result;").unwrap();
+        assert!(before.contains("result.width = saved10;"));
+        for field in ["width", "shape", "opcode"] {
+            assert_eq!(
+                check,
+                before.contains(&format!("result.{field} != expected.{field}"))
+            );
+        }
+    }
+    for (old, new, why) in [
+        ("opcode x9 width", "shape x9 width", "repeated result"),
+        ("opcode x9 width", "opcode x10 width", "duplicate output"),
+        ("opcode x9 width", "other x9 width", "Parts.opcode"),
+        (
+            "shape x11 \"ubfx",
+            "shape x11 bad \"ubfx",
+            "missing output register",
+        ),
+        (
+            "outputs opcode",
+            "outputs extra x15 opcode",
+            "initialize x15",
+        ),
+        ("outputs p x15", "outputs extra x0 p x15", "2–6"),
+        ("fn parts(", "pub fn parts(", "private K function"),
+        ("opcode x9 width", "opcode x15 width", "initialize x15"),
+        ("opcode x9 width", "opcode x16 width", "number in 0..16"),
+        ("opcode x9 width", "width", "Parts.opcode"),
+        ("outputs opcode x9 width x10", "outputs", "2–6"),
+        (
+            "outputs opcode x9 width x10 shape x11",
+            "output x9",
+            "named outputs",
+        ),
+        ("umov w12", "umov w2", "initialize x12"),
+        (" -> Parts:", " -> u64:", "named outputs"),
+        (" -> Parts:", " -> u8:", "assembly results"),
+        (
+            "return Parts(width:desc&15,shape:(desc>>4)&15,opcode:(desc>>8)&255)",
+            "let p=Parts(width:desc&15,shape:(desc>>4)&15,opcode:(desc>>8)&255)\n  return p",
+            "literal",
+        ),
+    ] {
+        let src = RESULTS.replacen(old, new, 1);
+        assert_ne!(src, RESULTS);
+        t.write("multi.lsrk", &src);
+        let msg = t.run(LASER, &query, false);
+        assert!(msg.contains(why) && !msg.contains("panicked"), "{msg}");
+    }
+    let sample = r#"record Pair:
+  left: u64
+  right: u32
+
+fn parts(x:u64) -> Pair:
+  unsafe asm arm64 block inputs x0 outputs left x0 right x1 "add x1, x0, x0"
+  facets no_gc
+  return Pair(left:x,right:0)
+"#;
+    t.write("multi.lsrk", sample);
+    assert!(t.run(LASER, &query, false).contains("Pair.right"));
+    let extra = sample
+        .replace("right: u32", "right: u64")
+        .replace("left x0", "other x2 left x0")
+        .replace("\"add x1", "\"add x2, x0, x0\" \"add x1");
+    t.write("multi.lsrk", &extra);
+    assert!(t.run(LASER, &query, false).contains("extra output"));
+}
+
+#[test]
 fn machine_windows_cover_the_same_prefix_as_the_portable_body() {
     let t = Trial::new("window");
     let query = ["query", "machine", "window.lsrk", "high64", "--json"];

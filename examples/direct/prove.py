@@ -19,7 +19,7 @@ ALLOWED = {"propext", "Quot.sound", "Classical.choice"}
 CLAIM = """
 def claim (p : Program) : Prop :=
   match portable p, machine p with
-  | some k, some a => ∀ w : Nat → BitVec 64, eval w k = eval w a
+  | some k, some a => ∀ w : Nat → BitVec 64, k.map (eval w) = a.map (eval w)
   | _, _ => False
 
 theorem asClaim (p : Program) : Equivalent p ↔ claim p := by
@@ -64,9 +64,30 @@ def words(p):
     return values
 
 
+def results(p, ref):
+    if ref["version"] == 1:
+        r = reg(p["output"].removesuffix(":u64"), "x")
+        require(ref["returns"] == "u64" and "outputs" not in p and p["output"] == f"x{r}:u64",
+                "result type mismatch")
+        return [r], [ref["result"]]
+    # Ask the ordinary layout query separately for the declaration.
+    # Neither the result slots nor the map can define their own arity.
+    layout = p["declaration"]
+    fields = [field["name"] for field in layout["fields"]]
+    require(layout["kind"] == "record" and layout["name"] == p["record"]
+            and layout["revision"] == p["source_blake3"] and layout["ownership"] == "Copy"
+            and all(field["size"] == 8 for field in layout["fields"]), "record declaration mismatch")
+    require(ref["version"] == 2 and p["scope"] == "block" and "output" not in p
+            and fields == ref["u64_fields"] and p["record"] == ref["returns"] and 2 <= len(fields) <= 6
+            and len(fields) == len(set(fields)) == len(ref["results"])
+            and [out["field"] for out in p["outputs"]] == fields
+            and all(out["type"] == "u64" for out in p["outputs"]), "record outputs mismatch")
+    return [reg(out["register"], "x") for out in p["outputs"]], ref["results"]
+
+
 def literal(p):
     ref = p["proof_input"]
-    require(ref["version"] == 1 and p["target"] == "arm64" and p["scope"] in ("leaf", "block")
+    require(ref["version"] in (1, 2) and p["target"] == "arm64" and p["scope"] in ("leaf", "block")
             and p["write_bytes"] == p["stack_bytes"] == 0 and 1 <= len(ref["nodes"]) <= 256,
             "unsupported proof input")
     size = nat(p["read_bytes"], 65)
@@ -74,29 +95,29 @@ def literal(p):
     suffix = "base" if p["read_bytes"] else "u64"
     require(p["inputs"] == [f"x{r}:{suffix}" for r in registers], "input type mismatch")
     kind = "Slice[u8]" if p["read_bytes"] else "u64"
-    require(ref["params"] == [kind] * len(registers) and ref["returns"] == "u64",
-            "K signature mismatch")
-    result = reg(p["output"].removesuffix(":u64"), "x")
-    require(p["output"] == f"x{result}:u64", "result type mismatch")
+    require(ref["params"] == [kind] * len(registers), "K signature mismatch")
+    outputs, ids = results(p, ref)
     masks = {"x": 0, "v": 0}
     for name in p["register_writes"]:
         masks[name[0]] |= 1 << reg(name, name[0])
     require(all(type(p[k]) is bool for k in ["reads_nzcv", "writes_nzcv"]), "missing flag effects")
-    fields = [str(registers), str(result), size, str(masks["x"]), str(masks["v"]),
+    arity = 1 if ref["version"] == 1 else len(p["declaration"]["fields"])
+    fields = [str(registers), str(arity), str(outputs), size, str(masks["x"]), str(masks["v"]),
               str(p["reads_nzcv"]).lower(), str(p["writes_nzcv"]).lower(), str(p["scope"] == "leaf").lower(),
               "[" + ",".join(words(p)) + "]",
-              "[" + ",".join(map(node, ref["nodes"])) + "]", nat(ref["result"], 256)]
+              "[" + ",".join(map(node, ref["nodes"])) + "]", "[" + ",".join(nat(i, 256) for i in ids) + "]"]
     return "⟨" + ", ".join(fields) + "⟩"
 
 
 def theorem(p, index):
     return f"""
 def packet{index} : Program := {literal(p)}
+set_option maxRecDepth 4096 in
 set_option linter.unusedSimpArgs false in
 theorem result{index} : claim packet{index} := by
   apply (asClaim _).mp
   decode_closed
-  simp only [agree, eval, Rel.test, Op.apply, top, larger_lt, peak_lt]
+  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, Rel.test, Op.apply, top, larger_lt, peak_lt]
   all_goals try (intros; rfl)
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
   all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
@@ -110,6 +131,10 @@ def query(path, name):
     p = json.loads(subprocess.check_output([LASER, "query", "machine", path, name, "--proof-input"]))
     require(p["function"] == name and p["equivalence"] == "unverified" and not p["linked"],
             "unexpected source report")
+    if p["proof_input"]["version"] == 2:
+        raw = subprocess.check_output([LASER, "query", "layout", path, p["record"], "--json"],
+                                      stderr=subprocess.PIPE, timeout=15)
+        p["declaration"] = json.loads(raw)
     return p
 
 
@@ -153,7 +178,7 @@ def proof(packets, witness=None):
     model = MODEL.read_text()
     src = script(model, packets, witness)
     version = subprocess.check_output(["lean", "--version"], cwd=LEAN, text=True, timeout=15).strip()
-    out = subprocess.run(["lean", "-DwarningAsError=true", "--stdin"], input=src, text=True,
+    out = subprocess.run(["lean", "-M", "2048", "-DwarningAsError=true", "--stdin"], input=src, text=True,
                          capture_output=True, cwd=LEAN, timeout=60)
     if out.returncode:
         log = out.stderr + out.stdout

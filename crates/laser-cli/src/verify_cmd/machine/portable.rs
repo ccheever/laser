@@ -111,7 +111,11 @@ impl Body {
 
 // The caller validates both native modes before asking for the packet.
 // The syntax checker accepts a wider set than this proof translation.
-pub(super) fn packet(f: &IrFunction, bytes: u8) -> Result<String> {
+pub(super) fn packet(
+    f: &IrFunction,
+    bytes: u8,
+    row: Option<&laser_ir::RecordDef>,
+) -> Result<String> {
     let param = if bytes == 0 {
         WORD
     } else {
@@ -120,12 +124,12 @@ pub(super) fn packet(f: &IrFunction, bytes: u8) -> Result<String> {
             writable: false,
         }
     };
-    if f.ret_ty != WORD
+    if f.ret_ty != row.map_or(WORD, |r| Ty::Record(r.id))
         || f.params
             .iter()
             .any(|id| f.locals[id.0 as usize].ty != param)
     {
-        return Err("expected u64 parameters or one immutable byte view and a u64 result");
+        return Err("unexpected machine proof signature");
     }
     let mut body = Body {
         nodes: Vec::new(),
@@ -171,8 +175,37 @@ pub(super) fn packet(f: &IrFunction, bytes: u8) -> Result<String> {
     if offset != i128::from(bytes) {
         return Err("incomplete machine proof view");
     }
-    let result = body.finish(exit)?;
     let params = vec![if bytes == 0 { "u64" } else { "Slice[u8]" }; f.params.len()];
+    if let Some(row) = row {
+        let IrStmt::Return {
+            value: Some(PureExpr::RecordLit { record, fields, .. }),
+            ..
+        } = exit
+        else {
+            return Err("expected a record literal");
+        };
+        if *record != row.id
+            || fields.len() != row.fields.len()
+            || row.fields.iter().any(|f| f.ty != WORD)
+        {
+            return Err("machine proof record mismatch");
+        }
+        let results = fields
+            .iter()
+            .map(|v| body.expr(v))
+            .collect::<Result<Vec<_>>>()?;
+        let names = row
+            .fields
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>();
+        let ty = &row.name;
+        return Ok(format!(
+            r#","proof_input":{{"version":2,"params":{params:?},"returns":"{ty}","u64_fields":{names:?},"nodes":[{}],"results":{results:?}}}"#,
+            body.nodes.join(",")
+        ));
+    }
+    let result = body.finish(exit)?;
     Ok(format!(
         r#","proof_input":{{"version":1,"params":{params:?},"returns":"u64","nodes":[{}],"result":{result}}}"#,
         body.nodes.join(",")

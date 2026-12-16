@@ -64,6 +64,32 @@ pub fn run(action: &str, name: &str, m: &ModuleView<'_>) {
             black_box(disasm::disassemble_module(black_box(m)));
         },
     );
+    // Every unassigned lead and every single-byte truncation.
+    // Keep the exact error and PC observable in both implementations.
+    if name == "mini-react-runtime" {
+        let bad = (0..=u8::MAX)
+            .map(|b| [b])
+            .filter(|b| ibex_bc::decode_inst(b, 0).is_err())
+            .collect::<Vec<_>>();
+        for b in &bad {
+            assert_eq!(ibex_bc::decode_inst(b, 0), decode::decode_inst(b, 0));
+        }
+        pair(
+            action,
+            name,
+            "errors",
+            || {
+                for code in black_box(&bad) {
+                    black_box(ibex_bc::decode_inst(code, 0).unwrap_err());
+                }
+            },
+            || {
+                for code in black_box(&bad) {
+                    black_box(decode::decode_inst(code, 0).unwrap_err());
+                }
+            },
+        );
+    }
     let capacity = parts.iter().map(|c| c.len()).max().unwrap();
     if action == "memory" {
         println!(
