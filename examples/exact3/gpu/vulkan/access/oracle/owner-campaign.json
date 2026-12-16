@@ -45,7 +45,8 @@
         "seconds": "6",
         "source": "if old==live.len:"
       }
-    ]
+    ],
+    "stamp": "007bc74c131532515300a056b1121ebbdafd55b5edce56cce95b854bfa57e36f"
   },
   "dispatch.lsrk": {
     "inputs": "a40175ab42f339a529117848ccf61323744d333d29ad9e0bc937f44407659f63",
@@ -103,7 +104,8 @@
         "seconds": "1",
         "source": "if length>4294967295: length=4294967295"
       }
-    ]
+    ],
+    "stamp": "acaeeed9c2a24fabb37ca0952b48ff83dd2b174580b00b56aaa59391b0bbd812"
   },
   "retire.lsrk": {
     "inputs": "1bc968902bab85128b69640a1dccbc352c2aac348f16abbc0646270898160c41",
@@ -120,7 +122,8 @@
     ],
     "total": 40,
     "refused": 40,
-    "survivors": []
+    "survivors": [],
+    "stamp": "3ab2b37a9673b7eed34f4b331e5a4ba1aa598a450a45ead7a77a93a6bfcdbda6"
   },
   "staging.lsrk": {
     "inputs": "ee92b0703297477dbaf2cc6f9c0f24db670e730868a96bb336d99d2a403345e8",
@@ -148,7 +151,8 @@
         "seconds": "1",
         "source": "if q.len<9 or q[8]>=as_u64((q.len-9)/8): return 3"
       }
-    ]
+    ],
+    "stamp": "e99749e53d0664acd6c5b6d65ffc56ba7ada4b18374efd56e285f05e6ab64a47"
   },
   "pools.lsrk": {
     "inputs": "bf281bf4868c4609681a344a93394189cb47666b6a6af497c78a37510ffa9317",
@@ -176,7 +180,8 @@
         "seconds": "1",
         "source": "if n>2048: n=2048"
       }
-    ]
+    ],
+    "stamp": "5e69bd7f23f7a46e3b4548116864e536519a3750c50f6cb7c2631c306107f0ea"
   },
   "barriers.lsrk": {
     "inputs": "29d901f6d0078e0b8445cfbcd15faee58aa6b18781c894f1b95b4adfc910b9d1",
@@ -193,6 +198,7 @@
     ],
     "total": 40,
     "refused": 40,
-    "survivors": []
+    "survivors": [],
+    "stamp": "c3ce4f9506f7a15d6c58c874f59258b6e2cc75c31a178f3a013c9a42f526f939"
   }
 }

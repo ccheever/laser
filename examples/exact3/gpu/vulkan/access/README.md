@@ -63,7 +63,11 @@ absent from ordinary captures and from the integrated application.
 The additional Rust fixture target compares both legacy encoders using
 the same unmodified trace filters and a recording sink. It also compares
 both K timestamp paths against the original conversion using the exact
-binary32 period bits. Use `python3 oracle/support.py` after a build for a
+binary32 period bits. For indirect draws, the original fixture constructors
+supply direct and indirect pairs. The offline test compares the readback
+paths with known bytes in the mapped buffers and checks counter overflow
+with independent Rust overflow and debug settings. The live comparison
+needs actual rendered pixels from both executors. Use `python3 oracle/support.py` after a build for a
 reduced run. The group check also runs the small K inputs in repro/
 with the shared-record tests.
 
@@ -72,9 +76,9 @@ The lead's linked and targeted checks use the original four exports and
 exports, including the private overlay, staging and query operations.
 The group library imports the published modules. Separate lease tests also check them together.
 All test and adapter sources are scaffolding. Excluding generated output
-and the lead's shared runner, the harness has 1,114 Rust lines including the
-benchmark, 527 Python lines, and 597 K guard and import test lines. The
-adapter has 1,053 Rust lines and 126 Python lines including qualification.
+and the lead's shared runner, the harness has 1,245 Rust lines including the
+benchmark, 628 Python lines, and 625 K guard and import test lines. The
+adapter has 1,056 Rust lines and 126 Python lines including qualification.
 
 ## Calling convention
 
@@ -110,5 +114,8 @@ Query operation 5 projects metadata locally. Query operations 0 through
 4 correspond to 768 through 772. The Rust adapter runs queries and
 allocation synchronously. Ordinary buffer retirement still uses native
 drop. Barrier calls, zeroing and mapping use direct synchronous loans.
+For surface trace reads, gv_access_window returns a wrapped charge in word
+9 and changes word 8 from 1 to 3 on carry. The shim observes the host
+build's overflow policy before publishing that charge.
 The cancellation protocol is tested separately. The live queue has yet
 to adopt it. See [NOTES.md](NOTES.md) for the join constraints.

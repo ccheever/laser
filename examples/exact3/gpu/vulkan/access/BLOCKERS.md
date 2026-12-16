@@ -94,3 +94,15 @@ device at surfaces.rs:81 with the loader error above. The recording sink
 can compare emitted calls and seeded filtering, but it cannot supply
 acquisition and presentation events. This is a host prerequisite. No K
 compiler failure was observed for that input.
+
+## indirect_readback.rs, 170 lines
+
+The missing capability is an execution environment that can render the
+same shader corpus on Vulkan and wgpu. The first failing dependency is
+the pinned SPIR-V validator at bake_corpus.rs:37. The test then requires
+the same physical adapter on both APIs with indirect first instance,
+robustness2 and maintenance5. `repro/indirect_readback.lsrk` exercises
+a one-pixel reply descriptor. The group check also feeds the original
+fixture pairs through the real staging adapters using known bytes.
+These checks cannot establish what the two executors actually render.
+This is a device qualification gap. Both K witnesses compile and run.

@@ -17,7 +17,7 @@ kernel files for other callers.
 
 I tested that change in scratch using access/oracle/joined.py after
 the normal joined build. All 1,254 native rows matched byte for byte
-and all 149 wasm32 tests passed with the extra owners linked. The
+and all 150 wasm32 tests passed with the extra owners linked. The
 group README gives the commands.
 
 The live queue supplies one completion event at a time. At present the

@@ -370,3 +370,78 @@ durations and 645,442 absent values per path. The generator passes
 binary32 by bits, including signed zeros, both infinities, multiple NaNs
 and signed subnormals. The result is an optional integer. No floating
 min or max, parser, byte grammar or vendored base file is involved.
+
+## Indirect draws and the readback counter
+
+The fixture check uses the two original helpers and the original pair
+construction loop from indirect_readback.rs. The loop delivers both
+frames of each pair to a comparison closure in the Rust oracle. The
+closure uses their readback IDs, sizes and formats to exercise the
+original and adapted reserve, write, accept, finish and read operations.
+It supplies known bytes in place of device output. All 17 pairs and
+34 windows matched in 526,600 bytes. Skipping the read descriptor push,
+reply conversion or mapped range operation failed this comparison.
+This evidence covers staging. It cannot certify shader execution or
+the ignored cross-executor test.
+
+The first overflow experiment failed with the following output.
+
+    assertion `left == right` failed: charge 18446744073709551608 0 8
+      left: (true, 0)
+     right: (false, 18446744073709551608)
+
+The counter in the Rust surface trace wraps when overflow checks are
+disabled. The old K addition trapped. gv_access_window now returns both
+the wrapped total and the carry, with mode 3 indicating a carry. Before
+publishing, the Rust shim adds the carry to u64::MAX. This operation
+uses the current build's overflow checks directly. A checked panic leaves
+the previous charge visible. An unchecked read publishes the K total.
+The comparison covers 20 combinations of counter, offset and length in
+each of two builds. One enables overflow checks and disables debug
+assertions. The other does the reverse. It compares panic versus return
+and the resulting caller-visible counter, including out-of-range reads.
+
+Only transfer.lsrk changed among the production files. Its sweep tried
+40 faults with two jobs. The fast stage links a C replay object for the
+file's fixed Rust vectors. It refused 33. The full comparison ran on
+seven and refused six, with no timeouts. Both branches assign discard
+before use at line 113. Changing its initial value is equivalent.
+All other results retain their original compiler identities. The group
+check verifies the recorded kernel inputs, per-file vector and guard
+projections, shared sources, driver generator and sweep compiler pin.
+The timestamp and fixture runs supplement the fixed-vector campaigns.
+
+## Timing after the counter change
+
+The same optimized conversion workload and checksum were used for this
+repeat. Measurements include process startup for the separate memory
+runs and have shared-host noise.
+
+~~~
+convert_ticks 500000 pairs, 40-byte loan, rust_ns k_ns checksum
+8975723 6166115 4664883232730283245
+6674058 6135920 4664883232730283245
+8127459 8704155 4664883232730283245
+6598345 6079265 4664883232730283245
+6232215 5858755 4664883232730283245
+7009411 5942010 4664883232730283245
+6722421 5787778 4664883232730283245
+6724113 5904964 4664883232730283245
+7438876 5587337 4664883232730283245
+7932778 7310644 4664883232730283245
+
+idle 0 VmHWM:	    2204 kB
+rust 4664883232730283245 VmHWM:	    2256 kB
+k 4664883232730283245 VmHWM:	    2264 kB
+~~~
+
+## Current counts
+
+The updated library has 652/1151 Lean-approved sites. The replay has
+1610/2184 on wasm32, with 150 tests including the new carry guard.
+The shared consumer and the two minimal device requests passed six tests
+on all four builds, with 713/1220 on wasm32. The standard joined build
+approved 1842/2459 and reproduced the 494-row linked subset. With the six
+extra owners the scratch library approved 2045/2843 and reproduced 1,254
+native rows. Its wasm32 test program approved 3003/3876 and ran all 150
+tests. The earlier totals above describe the sources before this change.

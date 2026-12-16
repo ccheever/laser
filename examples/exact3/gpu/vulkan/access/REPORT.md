@@ -11,7 +11,16 @@ group reached rung 2. Live Vulkan qualification remains blocked.
 | 3 | 0 | 0 | blocked |
 | 4 | 0 | 0 | coordinator only |
 
-## Shared owner changes
+## Latest qualification
+
+No coverage row advanced in this follow-up. Both remaining rows are
+test support. PLAN.md keeps their fixtures in Rust. The new comparisons
+run the original trace filters and draw pairs through the access adapter.
+K now computes both the wrapped readback charge and the carry needed by
+the host's overflow setting. The two K files under repro/ show the
+requests at the live device boundary.
+
+## Earlier shared owner changes
 
 | Rust row | Decision | Group implementation |
 |---|---|---|
@@ -34,28 +43,33 @@ Its exit status covers the differential checks. See `integration.passed`
 in evidence.json for the strict result. `./check.sh integrated` runs the
 Cargo qualification alone and fails on a failed target.
 
-- Lean approved 650 of 1,150 sites with 500 residual in the group library.
+- Lean approved 652 of 1,151 sites with 499 residual in the group library.
 - Of 25 passing comparison cases, 24 reached K and one was a Rust control.
   All 32 skipped calls, 32 changed statuses and 32 Rust answer
-  substitutions produced differential failures. The 1,254 rows replayed in 149 tests. Four shared-record tests and
-  a barrier request passed. Both suites ran on native O3, ASan/UBSan, Pilot and wasm32.
+  substitutions produced differential failures. The 1,254 rows replayed
+  alongside guards in 150 tests. Four shared-record tests and two
+  device request cases passed. Both suites ran on native O3, ASan/UBSan,
+  Pilot and wasm32.
 - The trace comparison matched 7,168 inputs and 29,267 batches across
   seven seed settings. Both timestamp paths matched Rust on one million
   generated periods and counter pairs each.
-- Six unchanged kernel campaigns were retained. Six new owner campaigns
-  ran with 40 mutations apiece. In total 467 of 480 changes were refused.
-  The 13 equivalent changes are explained in mutation-survivors.tsv.
+- The 17 draw pairs supplied 34 readback windows. Staging matched on
+  526,600 known bytes. Twenty counter cases passed with overflow checks
+  on and debug assertions off, and again with the two settings reversed.
+- The transfer sweep rejected 39 of 40 faults. Eleven unchanged campaigns
+  were retained. In total 466 of 480 changes were refused. The 14
+  equivalent changes are explained in mutation-survivors.tsv.
 - The joined native and wasm32 kernel build passed. Its linked access
   comparison reproduced 494 rows in ten cases, a subset of the 1,254.
   A separate scratch build added the six owners to the combined library.
-  All 25 native cases, 1,254 captured rows and 149 wasm32 tests passed.
+  All 25 native cases, 1,254 captured rows and 150 wasm32 tests passed.
 - Stock and adapted Vulkan suites each passed 166, failed one and
   ignored 11. All six original access tests passed through the adapter.
   The adapted surface-tests library passed 118 and ignored 153.
   The Linux dependent exact-gpu-census passed 34 and ignored 13.
 - Ten alternating pairs of 500,000 convert_ticks calls produced equal
-  checksums. Peak process memory was 2,272 kB for Rust, 2,252 kB for K
-  and 2,208 kB idle. See research.md for samples and experimental costs.
+  checksums. Peak process memory was 2,256 kB for Rust, 2,264 kB for K
+  and 2,204 kB idle. See research.md for samples and experimental costs.
 
 ## Remaining work
 

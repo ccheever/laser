@@ -75,6 +75,9 @@ impl Buffer {
         let range = window(&mapped, &mut q);
         #[cfg(all(test, feature = "surface-tests"))]
         {
+            // The carry follows rustc's overflow-checks setting. If it
+            // panics, the caller still sees the previous counter.
+            let _ = u64::MAX + u64::from(q[8] == 3);
             self.memory.cx.trace.borrow_mut().readback_bytes = q[9];
         }
         if range == Err(4) {

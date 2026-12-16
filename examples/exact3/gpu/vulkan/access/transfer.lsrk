@@ -185,7 +185,12 @@ pub fn gv_access_window(edit q:Slice[u64]) -> u32:
 			q[5]=buffer.buffer
 			return 0
 		// Rust surface instrumentation charges a read before mapping.
-		if q[8]==1: q[9]=q[9]+q[3]
+		// Report the carry separately so the Rust build can apply its
+		// own overflow policy before publishing the wrapped total.
+		if q[8]==1:
+			let prior=q[9]
+			q[9]=prior+%q[3]
+			if q[9]<prior: q[8]=3
 	if q[4]==2: return 4
 	if q[4]==0: return 1
 	if q[2]>buffer.capacity or q[3]>buffer.capacity-q[2]: return 2
