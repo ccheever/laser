@@ -126,6 +126,20 @@
       "passed": 3,
       "failed": 0,
       "ignored": 0
+    },
+    "rebuild": {
+      "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_input_change_rebuilds_and_corruption_is_refused",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "specimen_resident_sources": {
+      "command": "$LINKED_SPECIMEN_RESIDENT_SOURCES --ignored --test-threads=1 --exact prebuilt_apps_share_code_and_refresh_their_plan",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
     }
   },
   "focused": {
@@ -224,6 +238,20 @@
       {
         "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_key_uses_resolved_tools_and_compiler_flags build::prebuilt::tests::resident_key_tracks_layout_and_device_recipe_files build::prebuilt::tests::swift_tool_calls_use_the_rows_module_cache",
         "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "status": 0
+      },
+      {
+        "command": "$LINKED_TEST --ignored --test-threads=1 --exact build::prebuilt::tests::prebuilt_input_change_rebuilds_and_corruption_is_refused",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "status": 0
+      },
+      {
+        "command": "$LINKED_SPECIMEN_RESIDENT_SOURCES --ignored --test-threads=1 --exact prebuilt_apps_share_code_and_refresh_their_plan",
+        "passed": 1,
         "failed": 0,
         "ignored": 0,
         "status": 0

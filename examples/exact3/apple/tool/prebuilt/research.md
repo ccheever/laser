@@ -127,3 +127,13 @@ and range −30.81 to +4.82 ns. The Rust repeat ranged from −24.17 to
 +22.55 ns. K minus shipping Rust had median −13.18 ns. The initial
 samples are in oracle/initial-bench.json. Control noise and the lack of
 integrated latency and memory results preclude adoption.
+
+[observed] After the ordinary run, the four ignored prebuilt cases
+also passed on the linked overlay. The real host test took 987.62 s.
+It exercised a cold build, reuse, a second key after a Swift edit,
+restoration of the original key and refusal after corruption. The
+scratch Swift input matched the pin after restoration. The linked
+bundle-sharing case passed with real stamps for the sample apps and
+a changed external plan. These are correctness checks. They include
+Rust compilation and signing work and have no paired timing control.
+See the SDK, rebuild and specimen entries in evidence.json.
