@@ -187,6 +187,14 @@ if short=='ja':
 if sys.argv[1:]!=['bench']:
     e['wasm32']=build_wasm(src,work/(short+'.wasm'))
     progress(e['wasm32'])
+if short=='jp' and sys.argv[1:]!=['bench']:
+    layout={'__name__':'layout'}
+    exec(Path("oracle/layout.py").read_text(),layout)
+    manual=work/'export.lsrk'
+    manual.write_text(layout['source']())
+    e['provider_layout']=build_counts(manual,'--target=native64','--emit-abi',work,
+                                     '--static-lib',work/'libexport.a')
+    e['layout_sha256']=sha(manual.read_bytes())
 if build_only:
     if short=='ja': owner_build()
     print(name,'K-only build',e['native64'],e['wasm32'],flush=True)
@@ -241,6 +249,9 @@ assert len(set(reference_traces))==len(reference_traces)
 if short=="jp":
     # Re-export provider records in scratch. Neither build consumes this copy.
     run("python3","oracle/freeze.py",ref)
+    run("rustc","--edition=2021","oracle/layout.rs","-L",work,"-l","static=export","-o",work/"export",
+        env=dict(os.environ,K_ABI=str(work/"export.rs")))
+    run(work/"export",cwd=ref)
     run("python3",root/"oracle/data.py",ref,cwd=work)
     e["provider_export"]={}
     for leaf in ["tables.lsrk","baked.lsrk"]:
