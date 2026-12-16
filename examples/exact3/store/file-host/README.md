@@ -132,7 +132,7 @@ The counts exclude fixtures, manifests, generated bindings and vendors.
 | K oracle | 877 |
 | K tests | 1,325 |
 | Python adapter | 846 |
-| Python oracle and checks | 2,487 |
+| Python oracle and checks | 2,679 |
 | Rust adapter | 1,518 |
 | Rust oracle and checks | 2,297 |
 | Shared declarations | 349 |
@@ -159,22 +159,45 @@ replaced decisions are claimed. Every other body remains Rust for
 that group's run. No serde adapter is involved.
 
 The bridge checks a thread-local marker written after the generated
-binding calls K. Its negative test omits each binding in turn and
-requires the matching assertion. The full integration captures the
-first invocation per entry on each test thread. The checker reruns
+binding calls K. One control omits each binding in turn and
+requires the matching assertion. Another inverts the result of each
+scalar call after a successful K dispatch. The normal Rust comparison
+must report a mismatch for that binding. The full integration captures
+the first invocation per entry on each test thread. The checker reruns
 distinct captured inputs against the pinned Rust fragments before
 replaying them on all three arms. Counts can vary with test scheduling
 and the host. No count of integrated cases proves full-file replay on
 its own. See the individual coverage notes.
 
-By default the root check runs every group again. For successive lead
-joins, `FH_RESUME=1 ./check.sh` checks the inventory, imports, Lean and
-native join again and reuses only locally validated group runs with
-unchanged program, harness, reference, compilers and evidence. It
-records every group reuse under joined.reused. Per-module proof reuse
-requires the same source, imported graph, tools and proof driver. A clean target has no stamps.
-Run `kmutate identity/ancestor.lsrk --root . --run 'python3 -B oracle/group.py identity mutant'`
-for the separate source mutation sweep, substituting the group and file.
+The default root check runs the groups in ledger order. Set
+`FH_JOBS=4` for up to four independent group runs using separate
+scratch targets. Two file locks limit concurrent mutation runs to
+two. The root collects evidence in ledger order and checks all group
+traces beyond core. Each group still runs its own Rust suites.
+
+The targeted K mutations use only the positive fixed vectors. The
+runner checks the compiler and checker digests, host, joined source,
+generated tests, mutation tables, stored vectors, scripts, imports,
+vendored K and result digest before accepting a previous sweep.
+`FH_FORCE_MUTATIONS=1 ./check.sh` repeats these edits even on identical
+inputs. `python3 -B checks/mutation_inputs.py` regenerates the source
+and tests and verifies the saved results without running Rust.
+
+For successive lead joins, `FH_RESUME=1 ./check.sh` checks the
+inventory, imports, Lean and native join again and reuses only locally
+validated group runs with unchanged program, harness, reference,
+compilers and evidence. It records every group reuse under
+joined.reused. Per-module proof reuse requires the same source,
+imported graph, tools and proof driver. A clean target has no stamps.
+
+For the separate independent mutation sweep, substitute the group
+and file in this command.
+
+```sh
+kmutate identity/ancestor.lsrk --root . --max 40 --jobs 2 \
+  --fast 'python3 -B checks/sample.py identity' \
+  --run 'python3 -B oracle/group.py identity mutant'
+```
 
 ## Running
 

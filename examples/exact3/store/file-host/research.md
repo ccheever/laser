@@ -1291,3 +1291,51 @@ The strict fill case called the bound branch in the observe suite.
 The [report](REPORT.md) gives the full counts, measured admission
 baseline, live Rust owners and host limitations. The file-host port
 remains experimental.
+
+## Checking the dispatch and the answer separately
+
+An entry marker proves that the generated binding was reached. A
+wrapper could still ignore its answer. In the scalar group comparisons
+the generated binding now also supports a separate negative trial.
+After K succeeds on the first recorded sample it inverts the returned
+boolean or integer. The ordinary bridge must forward that changed
+value. The Rust comparison must report a mismatch for that entry and
+input. A crash, an omitted-call assertion or a successful Rust fallback
+fails the trial. The omission and changed-answer cases run directly
+without replaying earlier generators on the way to the chosen sample.
+Neither switch is enabled in the positive comparisons or integrations.
+
+The first isolated store probe used a fresh scratch root. Creating
+its child failed with FileNotFoundError. The runner now creates the
+parent as well. With the root present, all ten altered store answers
+were caught. The new v2 checks inspect each test report for one
+complete entry at the specified path, including negative runs.
+
+## Fixed-vector mutation results
+
+A sweep uses the generated fixed tests after the unmodified program
+passes. It stops on the first surviving targeted edit. Only the
+positive comparison runs the seeded Rust generator. A group can reuse
+its targeted edit results when the source, vectors, scripts, test
+programs, vendor files, host, compiler pin and binaries match. The
+result digest also covers the counts by mutation name. The separate
+independent kmutate samples retain the pins of their original runs.
+
+A scratch test changed each of the source, imported K, vendor, vector,
+script, generated test and compiler inputs in isolation. Each change
+invalidated the result. Edits to the counts and digest also forced a
+fresh computation. Restoring the inputs allowed reuse. The explicit
+force flag overrode it. The group workers have separate Cargo targets.
+Two Unix file locks limit concurrent mutation runs within the root
+check. Its collection order is the order of GROUPS.tsv.
+
+## Repeating the admission comparison
+
+With the same 579 inputs and 592,896 admissions per arm the previous
+medians were 1,820,833 ns for Rust, 2,804,667 ns for K and 1,822,958 ns
+for Rust again. Both peaks were 2,260,992 bytes. On the latest run
+the three medians were 1,763,417 ns, 2,293,167 ns and 1,767,417 ns.
+The new peak measurements were 2,277,376 and 2,260,992 bytes for
+Rust and K respectively. There were long outliers on both sides.
+The admission code is unchanged. The variation across samples makes
+this a baseline for the shared host only.
