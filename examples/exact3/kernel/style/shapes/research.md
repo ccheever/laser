@@ -131,3 +131,31 @@ The runner uses the lead's workspace, pinned lock, snapshot check and
 provider hooks. Helpers for number conversion, geometry, SVG parsing
 and Unicode are unmodified parts of the parent vendor snapshot. No
 examples or provider code needed copying into this group.
+
+## Numeric boundaries
+
+[observed] The first four-pair signed-zero probe failed with the
+following output from the optimized stock crate.
+
+```text
+assertion `left == right` failed: zero tie 0.0 -0.0
+  left: 0
+ right: 2147483648
+```
+
+[observed] On x86-64 the pinned optimized Rust minimum returned the
+second operand on either zero tie. The original K took the first.
+The radius limit now chooses the second on that host. Both widths
+of signed zero select negative zero on the AArch64 branch. Clamping
+a dimension against positive zero now returns positive zero for a
+zero input. The generator probes all four pairs using black-box
+inputs and the original Rust function. This machine exercises the
+other rule through K vectors only.
+
+[observed] The first skipped-call audit compared all 24 binding names
+in the adapters with the observed calls and rejected each individual
+skip. The first hand mutation of the URL upper bound survived because
+the replay passed a scratch buffer larger than the ID. An exact-size
+view now follows the one-byte-short probe. The raw sweep and its cache
+are generated on the final join. A run in progress when the zero-tie
+difference was found was stopped and discarded.

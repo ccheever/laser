@@ -49,6 +49,20 @@ fn css(f: impl Fn(&mut [u8]) -> i64) -> String {
     }
 }
 fn main() {
+    for x in [0f32, -0.] {
+        for y in [0f32, -0.] {
+            let width = std::hint::black_box(x);
+            let height = std::hint::black_box(y);
+            let expected = exact_kernel_style::corner::apple_radius_limit(width, height);
+            let actual = k::ks_corner_apple_radius_limit(
+                width.to_bits(),
+                height.to_bits(),
+                cfg!(target_arch = "aarch64"),
+            )
+            .unwrap();
+            assert_eq!(actual, expected.to_bits(), "zero tie {x:?} {y:?}");
+        }
+    }
     let mut g = Rand(0xd2026121515);
     let mut shape = [0; 130];
     let mut rows = [0; 512];
@@ -113,6 +127,13 @@ fn main() {
         let mut out = [0; 4];
         let rc = k::ks_corner_shape_check(corner.as_bytes(), &mut out).unwrap();
         let stock = CornerShape::check(&corner);
+        let mut linked = [0; 4];
+        assert_eq!(
+            k::ks_corner_shape_parse(true, corner.as_bytes(), &mut linked).unwrap(),
+            stock.is_ok(),
+            "linked corner {i} {corner:?}"
+        );
+        assert_eq!(linked, out);
         let code = match &stock {
             Ok(_) => 0,
             Err(e) if e.contains("needs") => 1,
@@ -192,6 +213,15 @@ fn main() {
         let actual =
             (len > 0).then(|| css(|v| k::ks_css_shape_css(&shape[..len], true, v).unwrap()));
         assert_eq!(actual, orig, "shape {i} {s:?}");
+        let used = k::ks_shape_outside_parse(s.as_bytes(), &mut shape).unwrap() as usize;
+        assert_eq!(used, len, "outside {i} {s:?}");
+        if used > 0 {
+            assert_eq!(
+                Some(css(|b| k::ks_shape_outside_css(&shape[..used], b).unwrap())),
+                orig,
+                "outside css {i} {s:?}"
+            );
+        }
         counts[1] += u64::from(len > 0);
         let mut clip = match g.next() % 6 {
             0 | 1 => s.clone(),
@@ -245,6 +275,23 @@ fn main() {
             )
         });
         assert_eq!(actual, expected, "clip {i} {clip:?}");
+        let mut copied = [0; 128];
+        let saved = k::ks_clip_path_parse(
+            true,
+            clip.as_bytes(),
+            &mut shape,
+            &mut rows,
+            &mut commands,
+            &mut copied,
+        )
+        .unwrap();
+        assert_eq!(saved.tag, v.tag, "clip retention {i} {clip:?}");
+        if saved.tag == 1 {
+            assert_eq!(
+                &copied[..saved.commands as usize],
+                &clip.as_bytes()[v.url as usize..][..v.commands as usize]
+            );
+        }
         counts[2] += u64::from(v.tag < 4);
         if i < 256 && std::str::from_utf8(&[i as u8]).is_err() {
             let invalid = [i as u8];

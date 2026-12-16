@@ -1,11 +1,11 @@
 const KS_APPLE_EXTENT: f32=1.5286648
 
 fn ks_outline_min(x,y: f32) -> f32:
-	if y<x or x!=x: return y
+	if y<=x or x!=x: return y
 	return x
 
 fn ks_outline_positive(x: f32) -> f32:
-	if x>=0.0: return x
+	if x>0.0: return x
 	return 0.0
 
 @export_abi
@@ -166,7 +166,10 @@ fn ks_corner_apple_on_the_web() -> u64:
 	return as_u64(f32_to_bits(exponent))|(as_u64(f32_to_bits(scale))<<32)
 
 @export_abi
-fn ks_corner_apple_radius_limit(width,height: u32) -> u32:
+fn ks_corner_apple_radius_limit(width,height: u32,arm: bool) -> u32:
+	// On AArch64 numeric min selects -0 in either order. The sign of
+	// this limit matters to direct callers. Either zero collapses a path.
+	if arm and ((width|height)&0x7fffffff)==0: return width|height
 	return ks_apple_radius_limit(width:,height:)
 
 @export_abi

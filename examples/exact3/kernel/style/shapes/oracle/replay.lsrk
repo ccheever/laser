@@ -37,11 +37,11 @@ fn ks_shapes_payload(clip: KsClipPath,id,extra: Slice[u8],rows: Slice[u32],aux: 
 	var p: u32=0
 	for i in 0..<aux:
 		let code=ks_clip_command(rows[7*i])
-		let args=code>>16
-		if (code&255)!=extra.read_u32_le(p) or args!=extra.read_u32_le(p+4): return false
+		let args=code.count
+		if code.letter!=extra.read_u32_le(p) or args!=extra.read_u32_le(p+4): return false
 		p+=8
 		for j in 0..<args:
-			if rows[7*i+((code>>8)&255)+j]!=extra.read_u32_le(p): return false
+			if rows[7*i+code.first+j]!=extra.read_u32_le(p): return false
 			p+=4
 	return p==extra.len
 
@@ -51,7 +51,7 @@ fn ks_replay_outline(extra: Slice[u8],detail,aux,status: u32,corners: Slice[u64]
 	var rows: FixedArray[u32,2723]=fixed_new()
 	for i in 0..<16:
 		args[i]=extra.read_u32_le(i*4)
-	if ks_corner_apple_radius_limit(width: args[2],height: args[3])!=detail: return false
+	if ks_corner_apple_radius_limit(width: args[2],height: args[3],arm: false)!=detail: return false
 	var count: u32=0
 	if status==0: count=ks_corner_outline(data: args.as_slice(),corners:,edit rows: rows.as_mut_slice())
 	else: count=ks_corner_inner_outline(data: args.as_slice(),corners:,edit rows: rows.as_mut_slice())
@@ -274,9 +274,10 @@ fn test_ks_shape_publication() -> bool:
 	let r=ks_clip_path_parse(linked: true,s: t,edit shape: a.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: cmds.as_mut_slice(),edit id: id.as_mut_slice())
 	if r.tag!=1 or not id.as_slice().eq_at(0,b"abc"): return false
 	if ks_clip_path_url(clip: r,id: id.as_slice().take(2)).count!=0: return false
+	if ks_clip_path_url(clip: r,id: id.as_slice()).count!=3: return false
 	if ks_clip_capacity(0)!=144 or ks_clip_capacity(144)!=288 or ks_clip_capacity(143)!=144: return false
 	if ks_clip_capacity(0x7fffffff)!=0xfffffffe or ks_clip_capacity(0x80000000)!=0xffffffff: return false
-	return ks_clip_command(5)==0 and ks_corner_keywords(i: 7,edit dst: id.as_mut_slice())==KS_CORNER_BAD
+	return ks_clip_command(5).letter==0 and ks_corner_keywords(i: 7,edit dst: id.as_mut_slice())==KS_CORNER_BAD
 
 @export_abi
 fn test_ks_shape_invalid_storage() -> bool:
@@ -310,3 +311,36 @@ fn test_ks_shape_invalid_storage() -> bool:
 	if ks_clip_path_css(tag: 2,rule: 2,id: b"",shape: a.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!= -1: return false
 	let bad=KsClipPath(tag: 1,url: 0xffffffff,rule: 0,commands: 1,shape: 0)
 	return ks_clip_path_url(clip: bad,id: b"x").first==0xffffffff
+
+@export_abi
+fn test_ks_shape_views() -> bool:
+	facets fuel
+	var words: FixedArray[u64,130]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	if ks_corner_keywords(i: 7,edit dst: dst.as_mut_slice())!=KS_CORNER_BAD: return false
+	if ks_corner_apple_radius_limit(width: 0,height: 0x80000000,arm: false)!=0x80000000: return false
+	if ks_corner_apple_radius_limit(width: 0x80000000,height: 0,arm: false)!=0: return false
+	if f32_to_bits(ks_outline_positive(f32_from_bits(0x80000000)))!=0: return false
+	if ks_corner_apple_radius_limit(width: 0,height: 0x80000000,arm: true)!=0x80000000: return false
+	if ks_corner_apple_radius_limit(width: 0x80000000,height: 0,arm: true)!=0x80000000: return false
+	for i in 1..<5:
+		words[0]=as_u64(i)
+		var n: u32=6
+		if i==3: n=7
+		let v=ks_shape_outside_shape(words.as_slice().take(n))
+		if v.tag!=i: return false
+		if i<3 and (v.radius!=2 or v.x!=4 or v.y!=5): return false
+		if i==1 and v.radiusY!=0xffffffff: return false
+		if i==2 and v.radiusY!=3: return false
+		if i==3 and (v.first!=2 or v.count!=4 or v.radius!=6): return false
+		if i==4 and (v.first!=2 or v.count!=2 or v.evenodd!=0): return false
+	var other: FixedArray[u64,4]=fixed_new()
+	other[0]=4
+	other[2]=0x100000000
+	if ks_shape_equal(a: words.as_slice().take(4),b: other.as_slice()): return false
+	let none=KsClipPath(tag: 0,url: 0,rule: 1,commands: 0,shape: 0)
+	if ks_clip_path_rule(none)!=0: return false
+	let clip=KsClipPath(tag: 2,url: 0,rule: 1,commands: 1,shape: 0)
+	var rows: FixedArray[u32,7]=fixed_new()
+	if ks_clip_path_commands(clip:,rows: rows.as_slice().take(6))!=0: return false
+	return not ks_clip_equal(a: clip,b: clip,leftId: b"",rightId: b"",leftShape: words.as_slice(),rightShape: words.as_slice(),leftRows: rows.as_slice(),rightRows: rows.as_slice().take(6))

@@ -1,3 +1,5 @@
+from "types.lsrk" import KsBasicShape
+
 // Header words are shape kind and explicit-position/evenodd bit.
 // Lengths are packed (tag,binary32). Radius tags 2 and 3 are keywords.
 const KS_SHAPE_BAD: u64=0xffffffffffffffff

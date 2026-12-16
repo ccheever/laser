@@ -1,3 +1,6 @@
+from "types.lsrk" import KsClipPath, KsSpan
+from "records.lsrk" import KsClipCommand
+
 // A URL is a borrowed byte range. Paths are the provider's seven-word
 // segments and use nine scratch words per authored command. Tag 4
 // refuses the value and tag 5 asks the caller to grow both tables.
@@ -79,19 +82,15 @@ fn ks_clip_path_css(tag,rule: u32,id: Slice[u8],shape: Slice[u64],rows: Slice[u3
 		if rule==1: p=num_bytes(edit dst:,pos: p,s: b"evenodd, ")
 		p=num_byte(edit dst:,pos: p,c: 34)
 		let count=rows.len/7
-		let letters=b" MLCZ"
 		for i in 0..<count:
 			let start=7*i
-			let v=rows[start]
-			if v==0 or v>4: return -1
+			let cmd=ks_clip_command(rows[start])
+			if cmd.letter==0: return -1
 			if i!=0: p=num_byte(edit dst:,pos: p,c: 32)
-			p=num_byte(edit dst:,pos: p,c: as_u32(letters[v]))
-			if v==4: continue
-			var first: u32=5
-			if v==3: first=1
-			for j in first..<7:
+			p=num_byte(edit dst:,pos: p,c: cmd.letter)
+			for j in 0..<cmd.count:
 				p=num_byte(edit dst:,pos: p,c: 32)
-				p=num_float(edit dst:,pos: p,bits: as_u64(rows[start+j]),mode: 1,frac: 0)
+				p=num_float(edit dst:,pos: p,bits: as_u64(rows[start+cmd.first+j]),mode: 1,frac: 0)
 		p=num_bytes(edit dst:,pos: p,s: b"\")")
 	else: return -1
 	return ks_shape_size(p:,cap: dst.len)
@@ -129,12 +128,12 @@ fn ks_clip_path_commands(clip: KsClipPath,rows: Slice[u32]) -> u32:
 
 // Each command has a letter, a first argument offset and an arity.
 @export_abi
-fn ks_clip_command(verb: u32) -> u32:
-	if verb==1: return 0x02054d
-	if verb==2: return 0x02054c
-	if verb==3: return 0x060143
-	if verb==4: return 0x00075a
-	return 0
+fn ks_clip_command(verb: u32) -> KsClipCommand:
+	if verb==1: return KsClipCommand(letter: 77,first: 5,count: 2)
+	if verb==2: return KsClipCommand(letter: 76,first: 5,count: 2)
+	if verb==3: return KsClipCommand(letter: 67,first: 1,count: 6)
+	if verb==4: return KsClipCommand(letter: 90,first: 7,count: 0)
+	return KsClipCommand(letter: 0,first: 0,count: 0)
 
 @export_abi
 fn ks_clip_capacity(words: u32) -> u32:

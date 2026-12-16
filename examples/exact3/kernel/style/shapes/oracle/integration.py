@@ -1,6 +1,6 @@
 """Audit the real entry points in both Cargo suites and in the example."""
 from pathlib import Path
-import hashlib, json, os, re, subprocess
+import os, re, subprocess
 import overlay
 
 
@@ -20,9 +20,15 @@ def suites(c,folder,env):
         assert rows and all(a==b==d=="0" for _,a,b,d in rows),log
         result[package] = sum(int(n) for n,*_ in rows)
         assert result[package]
+        if package=="exact-kernel-style":
+            for case in c.stage["shape_tests"]:
+                assert case+" ... ok" in log, (case,log[-600:])
         if env:
             calls = sorted(set(trace.read_text().splitlines()))
             c.stage.setdefault("bindings",{})[package]=calls
+            assert "ks_clip_path_parse" in calls and "ks_shape_outside_parse" in calls
+            if package=="exact-kernel-style":
+                assert "ks_corner_outline" in calls and "ks_corner_inner_outline" in calls
             print(package,calls,flush=True)
         print(folder,package,result[package],flush=True)
     return result
@@ -56,6 +62,18 @@ def compare(g):
     c.stage=c.report["rung3"]
     integrated=g.prepare("integrated")
     overlay.apply(integrated)
+    stock=c.work/"stock"
+    cases=[]
+    for rel in ("corner/tests.rs","shape.rs","clip.rs"):
+        path=Path("kernel/style/src")/rel
+        source=(c.rust/path).read_text()
+        assert source==(stock/path).read_text()
+        cases_src=source if rel=="corner/tests.rs" else source[source.index("#[cfg(test)]"):]
+        assert (integrated/path).read_text().endswith(cases_src)
+        tests=re.findall(r"#\[test\]\s+fn (\w+)",cases_src)
+        assert tests
+        cases.extend(rel.split("/")[0].split(".")[0]+"::tests::"+test for test in tests)
+    c.stage["shape_tests"]=cases
     g.example("integrated",env)
     audit(c,g.here,env)
     c.stage["overlay"]=suites(c,"integrated",env)

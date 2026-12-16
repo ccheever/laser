@@ -101,9 +101,9 @@ impl ClipPath {
                 .chunks_exact(7)
                 .map(|r| {
                     let spec = k::ks_clip_command(r[0]).unwrap();
-                    let args = &r[((spec >> 8) & 255) as usize..][..(spec >> 16) as usize];
+                    let args = &r[spec.first as usize..][..spec.count as usize];
                     (
-                        spec as u8 as char,
+                        spec.letter as u8 as char,
                         args.iter().copied().map(f32::from_bits).collect(),
                     )
                 })

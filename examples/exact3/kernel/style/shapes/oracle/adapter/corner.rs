@@ -45,7 +45,14 @@ impl CornerShape {
     }
 }
 pub fn apple_radius_limit(width: f32, height: f32) -> f32 {
-    f32::from_bits(k::ks_corner_apple_radius_limit(width.to_bits(), height.to_bits()).unwrap())
+    f32::from_bits(
+        k::ks_corner_apple_radius_limit(
+            width.to_bits(),
+            height.to_bits(),
+            cfg!(target_arch = "aarch64"),
+        )
+        .unwrap(),
+    )
 }
 pub fn outline(rect: (f32, f32, f32, f32), radii: [(f32, f32); 4], shape: &CornerShape) -> Path {
     draw(rect, radii, None, shape)

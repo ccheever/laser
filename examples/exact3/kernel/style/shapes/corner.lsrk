@@ -1,3 +1,5 @@
+from "types.lsrk" import KsSpan
+
 // End of the trimmed UTF-8 slice, without allocating a folded copy.
 fn ks_shape_end(s: Slice[u8]) -> u32:
 	facets no_gc, fuel

@@ -4,7 +4,7 @@ Run `./check.sh` with the environment in [PORTING.md](../../../PORTING.md).
 Use `./check.sh build` for K alone and `./check.sh bench` for paired
 timing and peak RSS. The parent joins [SOURCES.txt](SOURCES.txt) in order.
 [NOTES.md](NOTES.md) specifies the table layouts and failure codes.
-The table below gives the target interface. [Coverage](coverage.csv)
+The table below gives the public interface. [Coverage](coverage.csv)
 records what has actually passed.
 
 | Rust item | K counterpart | State and lifetime |
@@ -31,8 +31,30 @@ Temporary buffers die on return. A failed parse publishes no value.
 The reference example redirects the platform math methods in the original
 corner and SVG path bodies to libm 0.2.16 and logs platform calls separately.
 The original sources and manifests are restored before the Cargo tests.
-The inherited examples and math probe contain 583 Rust lines and the
-adapters contain 269. Neither contributes to coverage.
+The example, generator and math probe contain 753 Rust lines and the
+benchmark 53. The [adapter](oracle/adapter) has 360 Rust lines.
+The group uses 493 Python lines for the overlay and check drivers.
+These counts exclude the lead's shared harness and generated bindings.
+None contributes to coverage.
+
+Run `./check.sh sweep` to recreate the recorded mutation checks when the
+K, vectors, provider files or compiler change. Each invocation of
+`./check.sh` verifies the input and result hashes. See
+[the raw results](oracle/sweeps.tsv) and [equivalences](mutation-survivors.tsv).
+The isolated check builds all landed groups together for name and type
+checking. It runs the original suites against only the shapes overlay.
+The parent check also consumes the group through its joined runner.
+
+The integrated Rust types expose their original signatures. The retained
+representations are K rows. Only callers borrowing Rust enums or command
+slices need the lazy typed projections. The corner constants stay available
+at Rust compile time. Their spelling, origin and numeric values are compared
+with K. The existing effects owner supplies the link decision when routing
+a clip. A Wasm caller supplies the session's current link bit to K.
+The Rust adapter uses OnceLock for the session switch and the lifetime
+of static errors. Storage crossing the ABI must fit u32 slice extents.
+The path provider needs nine scratch words per authored command and seven
+per emitted segment. No multi-gigabyte paths were allocated in the checks.
 
 The benchmark workload is ordered corner, shape and clip parsing,
 canonical serialization and release with both valid and invalid inputs.

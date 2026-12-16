@@ -1,7 +1,7 @@
 """Focused build using the lead's providers, workspace and report validation."""
 from pathlib import Path
 import hashlib, json, os, shutil, sys
-import run, maths
+import run, maths, integration, benchmark
 import check as c
 from snapshot import validate
 
@@ -48,6 +48,7 @@ def check():
     src.write_text(body)
     c.stage = report["rung1"]
     c.stage["sha256"] = hashlib.sha256(body.encode()).hexdigest()
+    c.stage["compiler_sha256"] = hashlib.sha256(Path(c.laser).read_bytes()).hexdigest()
     for arch in ["native64","wasm32"]:
         c.verify(src,arch)
     if abi.exists():
@@ -66,9 +67,15 @@ def check():
         c.bypass.instrument(abi/"shapes.rs")
     c.run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
           abi/"shapes.rs","-Lnative="+str(abi),"-lstatic=shapes","--out-dir",abi)
-    flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
-    env = dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+    env = integration.flags(abi)
+    report["setup"]["rust_inputs"] = {
+        str(path):hashlib.sha256((c.rust/path).read_bytes()).hexdigest()
+        for path in (Path("kernel/style/src")/rel for rel in ("corner.rs","corner/tests.rs","shape.rs","clip.rs"))
+    }
     stock = prepare("stock")
+    if c.bench:
+        benchmark.measure(sys.modules[__name__],env)
+        return
     with maths.reference(stock):
         example("stock")
         maths.generated(c.cargo,stock/"kernel/style/examples",c.stage,env)
@@ -84,6 +91,20 @@ def check():
     c.run(c.laser,"build",replay,"--release","--lean","--target=wasm32","-o",wasm,"--json")
     c.stage["tests"] = json.loads(c.run("node","oracle/wasm.mjs",wasm))
     assert len(c.stage["tests"])==result["passed"]
+    c.stage = report["rung1"]
+    # Check symbol resolution and type compatibility with all landed modules.
+    joined = c.production(c.prepare(work,{},False))
+    c.declared(joined)
+    candidate = work/"style_join.lsrk"
+    candidate.write_text(joined)
+    result = json.loads(c.run(c.laser,"check",candidate,"--json"))
+    assert result["ok"]
+    c.stage["style_join"] = dict(sha256=hashlib.sha256(joined.encode()).hexdigest(),ok=result["ok"])
+    integration.compare(sys.modules[__name__])
+    import sweep
+    c.stage = report["rung2"]
+    c.stage.update(sweep.validate(report["compiler_pin"]))
+    report["group_rung3"]=True
 
 
 if __name__=="__main__":
