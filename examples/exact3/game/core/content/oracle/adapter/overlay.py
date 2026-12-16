@@ -181,13 +181,13 @@ replace('content.rs','                queued: VecDeque::new(),','            Ok(
                 window:Default::default(),rows:Vec::new(),roots:Vec::new(),
             };
             let plan=hook_plan(schema);
-            let mut seeds=Vec::new();
-            for (i,v) in initial.iter().enumerate() {
-                let id=schema.resources[v.slot].id;
-                if k::gc_content_lookup_hook(&plan,id,true).unwrap()!=u32::MAX {
-                    seeds.push(k::GcContentQueued{tick:0,id,digest:v.digest,slot:v.slot.try_into().unwrap(),root:i.try_into().unwrap()});
-                }
-            }
+            let mut seeds=initial.iter().map(|v| k::GcContentQueued{
+                id:schema.resources[v.slot].id, digest:v.digest,
+                slot:v.slot.try_into().unwrap(), ..Default::default()
+            }).collect::<Vec<_>>();
+            let count=k::gc_content_seeds(&plan,&mut seeds).unwrap();
+            assert!(count as usize<=seeds.len());
+            seeds.truncate(count as usize);
             #[cfg(debug_assertions)]
             let duplicate=session.source.2;
             #[cfg(not(debug_assertions))]

@@ -1,0 +1,19 @@
+// Load may reuse only supplied roots. The original slice index, not
+// the compacted position, addresses the host's immutable typed value.
+// Latest searches the resulting prefix from the front. Reverse it to
+// preserve the last insertion for a repeated (id, digest) pair.
+@export_abi
+pub fn gc_content_seeds(plan: Slice[u64], edit rows: Slice[GcContentQueued]) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE: continue
+		rows[count]=GcContentQueued(tick: 0, id: row.id, digest: row.digest, slot: row.slot, root: i)
+		count+=1
+	for j in 0..<count/2:
+		let other=count-1-j
+		let first=rows[j]
+		rows[j]=rows[other]
+		rows[other]=first
+	return count

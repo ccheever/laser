@@ -1,6 +1,11 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1
+if (( ${SAMPLE_SIZE:-6} > 40 || ${SAMPLE_JOBS:-2} > 2 )); then
+    echo "Use at most 40 faults and two workers" >&2
+    exit 2
+fi
 work=$(mktemp -d "$CARGO_TARGET_DIR/content-sample.XXXXXXXX")
 export TMPDIR="$work"
 echo "$work"
@@ -30,13 +35,18 @@ from pathlib import Path
 import hashlib, os, sys
 files = [Path('join'), *map(Path, Path('join').read_text().splitlines()),
          Path('native_owner.lsrk'), Path('providers'), Path('providers.lsrk')]
-files += [p for p in Path('oracle').rglob('*') if p.is_file() and p.suffix != '.tsv']
+files += [p for p in Path('oracle').rglob('*') if p.is_file() and p.suffix not in ('.tsv', '.pyc')]
 h = hashlib.sha256()
 for path in sorted(files):
     h.update(str(path).encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
 pin = os.environ.get('K_PIN') or os.environ['LASER_PIN']
 Path(sys.argv[2]).write_text(f'{sys.argv[1]}\t{pin}\t{h.hexdigest()}\n')
 PY
-    kmutate "$file" --root . --run "$driver" --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
+    fast=()
+    case "$file" in
+        seeds.lsrk|command_value.lsrk|display.lsrk)
+            fast=(--fast "python3 oracle/fast.py $file") ;;
+    esac
+    kmutate "$file" --root . "${fast[@]+"${fast[@]}"}" --run "$driver" --seed "${SAMPLE_SEED:-1}" --max "${SAMPLE_SIZE:-6}" --jobs "${SAMPLE_JOBS:-2}" --out "$work/$file.tsv" || status=$?
 done
 exit "$status"

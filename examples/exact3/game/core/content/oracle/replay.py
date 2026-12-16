@@ -95,6 +95,8 @@ tests += edge_tests
 import fragments
 tests += fragments.replay(vectors.splitlines(), literal)
 tests.append((group/"oracle/print.lsrk").read_text())
+tests.append((group/"oracle/seeds.lsrk").read_text())
+tests.append(lifecycle.seed_reuse(vectors.splitlines()))
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])

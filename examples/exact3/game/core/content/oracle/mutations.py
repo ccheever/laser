@@ -327,3 +327,11 @@ faults.extend([
     ([command, edge], '>as_u64(members.len/2)', '>=as_u64(members.len/2)', 511 + 47),  # M8
     ([command, edge], 'limit=i+1\n\t\t\t\t\t\tbreak', 'limit=i+1', 511 + 43),  # M16
 ])
+
+seeds = 'gc_content_seeds'
+faults.extend([
+    ([seeds], 'supplied: true', 'supplied: false', 576),
+    ([seeds], 'root: i', 'root: count', 576),
+    ([seeds], 'slot: row.slot', 'slot: i', 576),
+    ([seeds], 'let other=count-1-j', 'let other=j', 576),
+])

@@ -32,3 +32,34 @@ def replay(lines):
             continue
         tests.append(f'pub fn test_gc_content_{op}_{len(tests)}() -> bool:\n\t{body}\n')
     return tests
+
+
+def seed_reuse(lines):
+    # The stock replay restores the initial Blob then queues b,a,b,a.
+    _, _, resource, first, second, *_ = next(l.split() for l in lines if l.startswith('life 8 '))
+    _, a, b, reused, duplicate = next(l.split() for l in lines if l.startswith('reuse '))
+    assert (a, b) == (first, second)
+    return f'''fn gc_content_reuse_count(duplicate: bool) -> u32:
+	var plan: FixedArray[u64, 6]=fixed_new()
+	plan[0]={resource}
+	plan[2]=1
+	var initial: FixedArray[GcContentQueued, 1]=fixed_new()
+	initial[0]=GcContentQueued(tick: 0, id: {resource}, digest: {a}, slot: 1, root: 99)
+	let count=gc_content_seeds(plan: plan.as_slice(), edit rows: initial.as_mut_slice())
+	if count!=1: return 0
+	var rows: FixedArray[GcContentQueued, 4]=fixed_new()
+	for j in 0..<4:
+		var value: u64={b}
+		if j%2!=0: value={a}
+		rows[j]=GcContentQueued(tick: 0, id: {resource}, digest: value, slot: 1, root: j)
+	var n: u32=1
+	for i in 0..<4:
+		var digest: u64={b}
+		if i%2!=0: digest={a}
+		let loan=gc_content_latest(q: GcContentWindow(first: 0, end: i), rows: rows.as_slice(), initial: initial.as_slice(), id: {resource}, digest:, duplicate:)
+		if loan.kind==0: n+=1
+	return n
+
+pub fn test_gc_content_initial_reuse() -> bool:
+	return gc_content_reuse_count(false)=={reused} and gc_content_reuse_count(true)=={duplicate}
+'''
