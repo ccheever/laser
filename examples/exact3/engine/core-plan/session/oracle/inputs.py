@@ -16,6 +16,10 @@ def fixtures(rust, work):
         run(&plan,0,&[Value::str("after")]);
     }
 }""")
+    state_pin = (Path(os.environ["RUST_TREE"]) / "engine/core-plan/src/state.rs").read_text()
+    start = state_pin.index("            let mut combined = Vec::with_capacity(ua.curried.len")
+    stop = state_pin.index("            action = ua.target;", start)
+    (work / "curry_reference.rs").write_text("{\n" + state_pin[start:stop] + "}\n")
     # Keep both pending-failure filters and the live position in their
     # original order. Integer tokens stand in for the borrowed payloads.
     original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
@@ -733,7 +737,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

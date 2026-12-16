@@ -314,3 +314,24 @@ def check_scope(log, expected, item):
     if len(calls) != 32 or calls != wanted:
         raise RuntimeError(f"mounted scope attribution differs {calls}")
     item.update(hook_positions=len(calls), largest_hook_position=max(int(pc) for pc, _ in calls))
+
+
+def curry_faults(work, env, records):
+    """The framed action calls choose("bound", "beta") through its caller."""
+    for variant, reason in [("control", None), ("skip", "Malformed { pc: 0 }"),
+                            ("reply", 'Some("beta:bound")')]:
+        result = subprocess.run(["./harvest", "--curry-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_CURRY_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_CURRY_FAULT-{variant}.log").write_text(result.stderr)
+        if reason is None:
+            ok = result.returncode == 0 and result.stdout.count("forward_bound\t95\t") == 13
+        else:
+            ok = result.returncode != 0 and reason in result.stderr
+        entry = dict(command="./harvest --curry-check", fault_variable="CP_CURRY_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if reason is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"curried argument probe {variant} failed\n{result.stderr[-700:]}")

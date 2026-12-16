@@ -823,7 +823,8 @@ def integrated(work, rust, target, records):
         write_faults(work, dest, env, records)
         state_faults(work, dest, env, records)
         hook_faults(work, env, records)
-        from faults import mixed_faults
+        from faults import mixed_faults, curry_faults
+        curry_faults(work, env, records)
         mixed_faults(work, env, records)
         from faults import door_faults
         door_faults(work, dest, env, records)

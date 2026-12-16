@@ -299,3 +299,57 @@ pub fn test_cp_data_query_cursor() -> bool:
 	if cp_session_data_answer(request: 5, reply: 2, cell: 0, edit cursor: c.as_mut_slice())!=0: return false
 	if cp_session_data_answer(request: 5, reply: 3, cell: 0x100000000, edit cursor: c.as_mut_slice())!=0: return false
 	return cp_session_data_answer(request: 5, reply: 2, cell: 0x100000000, edit cursor: c.as_mut_slice())==10
+
+fn cp_curry_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var seq: FixedArray[u64,21]=fixed_new()
+	var loans: FixedArray[u64,8]=fixed_new()
+	var calls: u64=0
+	var count: u32=0
+	if msg[0]>=64 or msg[1]>2: return 8
+	for frame in 0..<3:
+		let size=(msg[0]>>(frame*2))&3
+		if size==3: return 8
+		var op=cp_session_curry(op: 0, arg: as_u64(1+2*frame), value: size, edit seq: seq.as_mut_slice())
+		while op==1 or op==2:
+			let arg=seq[1]
+			let ok=arg!=msg[2] or as_u64(op)!=msg[3]
+			calls=calls*10+as_u64(op)
+			if op==2 and ok:
+				if count>=6: return 8
+				loans[count]=arg
+				count+=1
+			op=cp_session_curry(op:, arg:, value: as_u64(ok), edit seq: seq.as_mut_slice())
+		if op==3 or op==4:
+			msg[0]=as_u64(op)
+			msg[1]=0
+			msg[2]=calls
+			return 0
+		if op!=0 or seq[3]!=as_u64(count): return 8
+	let payload=msg[1]
+	for i in 0..<as_u32(payload): loans[count+i]=as_u64(7+i)
+	var result: u64=0
+	for i in 0..<count+as_u32(payload):
+		let loan=cp_session_curry_loan(index: as_u64(i), payload:, seq: seq.as_slice())
+		if loan==0 or loan>8: return 8
+		result=result*10+loans[as_u32(loan-1)]
+	msg[0]=0
+	msg[1]=result
+	msg[2]=calls
+	return 0
+
+pub fn test_cp_curry_limits() -> bool:
+	facets no_gc, fuel
+	var seq: FixedArray[u64,21]=fixed_new()
+	if cp_session_curry(op: 0, arg: 0xffffffff, value: 2, edit seq: seq.as_mut_slice())!=8: return false
+	for i in 0..<16:
+		if cp_session_curry(op: 0, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=1: return false
+		if cp_session_curry_loan(index: 0, payload: 1, seq: seq.as_slice())!=0: return false
+		if cp_session_curry(op: 1, arg: 18, value: 1, edit seq: seq.as_mut_slice())!=8: return false
+		if cp_session_curry(op: 2, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=8: return false
+		if cp_session_curry(op: 1, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=2: return false
+		if cp_session_curry(op: 2, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=0: return false
+	if cp_session_curry(op: 0, arg: 0, value: 1, edit seq: seq.as_mut_slice())!=8: return false
+	for i in 0..<16:
+		if cp_session_curry_loan(index: as_u64(i), payload: 1, seq: seq.as_slice())!=as_u64(16-i): return false
+	return cp_session_curry_loan(index: 17, payload: 1, seq: seq.as_slice())==0

@@ -175,11 +175,13 @@ include!("urls.rs");
 include!("answers.rs");
 include!("door.rs");
 include!("data_reads.rs");
+include!("curry.rs");
 include!("effects.rs");
 include!("agenda.rs");
 include!("region_work.rs");
 include!("values.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--curry-check") { return forward_cases(); }
     if std::env::args().nth(1).as_deref() == Some("--scope-check") { return scope_turns(); }
     if std::env::args().nth(1).as_deref() == Some("--mixed-check") { return mixed_turns(); }
     if std::env::args().nth(1).as_deref() == Some("--hook-check") { return marked_turns(); }
@@ -200,6 +202,7 @@ fn main() {
     reply_order::cases();
     reply_door::cases();
     data_reads::cases();
+    curry::cases();
     effect_cases::cases();
     finish_cases::cases();
     named_root_turns();

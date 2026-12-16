@@ -965,3 +965,12 @@ EDITS.update({
     'bank_copy': ('key[j]=names.at(j)', 'key[j]=names.at(0)'),
     'bank_head': ('meta[3]=span', 'meta[3]=0'),
 })
+
+EDITS.update({
+    'curry_depth': ('if seq[4]==16 or arg>', 'if seq[4]==15 or arg>'),
+    'curry_trap': ('seq[0]=as_u64(op)+2', 'seq[0]=as_u64(op)+1'),
+    'curry_start': ('seq[1]=arg\n\t\tseq[2]=arg+value', 'seq[1]=arg+1\n\t\tseq[2]=arg+value'),
+    'curry_loan': ('return start+offset+1', 'return offset+1'),
+    'curry_payload': ('if index-seq[3]>=payload:', 'if index-seq[3]>payload:'),
+    'curry_answer': ('op>2 or seq[1]!=arg', 'op>2 or seq[1]==arg'),
+})

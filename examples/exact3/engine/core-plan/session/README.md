@@ -1224,3 +1224,19 @@ and validates the total, index and width of later loans. Only the
 head holds the compact presentation table. A clone shares the
 sealed bank. Speculative failure drops the whole candidate. See
 EXPORTS.md for ops 5 through 7.
+
+## Curried component arguments
+
+After cp_session_forward supplies a target and range, lend a
+zeroed 21-word buffer to cp_session_curry. Keep the buffer for
+the entire invocation. Start each range with request zero, the
+first argument id and the width. Status 1 requests lowering.
+Status 2 requests evaluation in the caller's context. Respond
+with that status, the id in word 1 and one on success or zero
+on failure. Status 3 reports malformed lowering, 4 propagates
+the evaluator trap and 8 rejects an invalid transition. Status
+zero finishes a range. Append successful loans in evaluation
+order, then append the initial event payload. For each output
+position use cp_session_curry_loan with the original payload
+size. Results are one-based. Zero refuses an invalid selection.
+Oracle op 159 checks the failure, output order and provider calls.

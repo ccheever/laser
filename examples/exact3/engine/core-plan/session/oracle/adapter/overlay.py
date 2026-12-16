@@ -980,7 +980,10 @@ def install_boot_order(path):
 def install_forward(state, directory):
     shutil.copyfile(Path(__file__).with_name("forward.rs"), directory / "forward.rs")
     replace(state, "mod port;", "\n", "mod port;\nmod forward;")
-    replace(state, "        // Resolve framed component action-prop", "                let code = self.plan.code(self.plan.arg(arg_id).expr);", """        let (tables, defs, uses) = forward::frame_bytes(&self.plan);
+    shutil.copyfile(Path(__file__).with_name("curry.rs"), directory / "curry.rs")
+    replace(state, "mod forward;", "\n", 'mod forward;\ninclude!("state/curry.rs");')
+    replace(state, "        // Resolve framed component action-prop", "        Ok((action, args, snapshot.context))", """        let (tables, defs, uses) = forward::frame_bytes(&self.plan);
+        let mut curried = Curried::default();
         let mut depth = 0;
         loop {
             let mut msg = [defs, uses, u64::from(action.0), depth, 0, 0];
@@ -1005,11 +1008,11 @@ def install_forward(state, directory):
             depth = msg[1];
             if msg[0] == 2 { continue; }
             assert_eq!(msg[0], 3);
-            let curried = exact_plan::ArgsRange { start: msg[3] as u32, len: msg[4] as u32 };
-            let mut combined = Vec::with_capacity(curried.len as usize + args.len());
-            for arg_id in curried.iter() {
+            curried.bind(&self.plan, &mut snapshot, msg[3], msg[4])?;
+            action = ActionsId(msg[2] as u32);
+        }
+        args = curried.finish(args);
 """)
-    replace(state, "            action = ua.target;", "\n", "            action = ActionsId(msg[2] as u32);")
 
 
 def install_urls(state, directory):

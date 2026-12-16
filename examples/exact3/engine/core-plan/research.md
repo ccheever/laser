@@ -2051,3 +2051,16 @@ libraries linked. Only the probe adds cases. The new locale puts
 the first byte of é or ê at the end of one page. A changed
 second byte, an unchanged pair, a slash suffix and a return to
 compact storage exercise retained names across settlement.
+
+## Curried action frames
+
+The original action loop prepends each caller's arguments to
+a growing vector. One dispatch can walk sixteen component uses.
+K now keeps the end of each nonempty group on a fixed stack.
+It issues the lower and evaluator requests in the original order
+and projects outer groups first, with each group's local order
+preserved. The provider holds typed Values and moves each one
+once into the final result. The pin's combination loop runs with
+instrumented lower and eval providers for 27 arrangements of
+three ranges, three payload widths and thirteen failure choices.
+The mounted forward_bound case checks the actual evaluator.

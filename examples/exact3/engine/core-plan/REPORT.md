@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,121 production K lines. The index handoff preserves 1,770
+with 4,175 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -1837,3 +1837,14 @@ matching 29/29 observations including two-page UTF-8 and changes
 after replacing the public context. The combined Rust metadata
 check passed with 12 warnings. The new integration harness
 repeats the comparison using Cargo's dependency manifest.
+
+## Component callers
+
+The clock pages build passed 461/461 on native three-arm and
+wasm32, with 8,146/11,105 sites LEAN certified. Six focused
+mutations of the page code were refused. The new curried call
+probe adds 1,053 cases to 22,482. Stock Rust supplied 23,445
+ordinary and 90 AppKit observations. Both focused native tests
+passed and six seeded changes failed as intended. The adapter
+type-checked with 12 warnings before adding fault injection.
+Full replay and integrated probes are pending.
