@@ -7,12 +7,15 @@ record GcSchemaCapture:
 	digest: u64
 	revision: u64
 
+fn gc_schema_capture_fits(old, current: u32) -> bool:
+	return current<=4294967295-old
+
 @export_abi
 pub fn gc_schema_capture(schema, id, revision: u64, content, hashed: bool, digest: u64, old, current: Slice[u8], edit restored, edit displaced: Slice[u8]) -> GcSchemaCapture:
 	facets no_gc, fuel
 	let bad=GcSchemaCapture(ok: false, hashed: false, digest: 0, revision: 0)
 	if old.len!=restored.len or current.len!=displaced.len: return bad
-	if current.len>4294967295-old.len: return bad
+	if not gc_schema_capture_fits(old: old.len, current: current.len): return bad
 	var pool=gc_payload_pool(old.len+current.len)
 	var cells: Arena[GcPayloadCell]=arena_new(0)
 	var bytes: Arena[u8]=arena_new(0)

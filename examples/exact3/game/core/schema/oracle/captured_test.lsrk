@@ -22,8 +22,11 @@ pub fn test_gc_schema_whole_capture() -> bool:
 		if i==7:
 			a=0
 			b=0
+		old[0]=255
+		now[0]=255
 		let r=gc_schema_capture(schema:, id: 33, revision: 42, content: i!=0, hashed: i!=1, digest:, old: before.take(a), current: after.take(b), edit restored: old.as_mut_slice().take_mut(n), edit displaced: now.as_mut_slice().take_mut(m))
 		if i>=4 and i<=6:
+			if old[0]!=255 or now[0]!=255: return false
 			if r.ok or r.hashed or r.digest!=0 or r.revision!=0: return false
 		else:
 			if not r.ok or r.revision!=42 or r.hashed!=(i>=2): return false
@@ -31,3 +34,8 @@ pub fn test_gc_schema_whole_capture() -> bool:
 			if i<2 and r.digest!=0: return false
 			if not old.as_slice().eq_at(0,before.take(a)) or not now.as_slice().eq_at(0,after.take(b)): return false
 	return true
+
+pub fn test_gc_schema_capture_capacity() -> bool:
+	if not gc_schema_capture_fits(old: 4294967295, current: 0): return false
+	if not gc_schema_capture_fits(old: 1, current: 4294967294): return false
+	return not gc_schema_capture_fits(old: 1, current: 4294967295)
