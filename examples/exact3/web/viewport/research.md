@@ -460,3 +460,30 @@ also allocates a heap. Neither peak resident memory nor integrated
 latency has been measured. Retain Rust. A separate performance pass
 should measure lending each table once per plan generation and batching
 visibility reads against optimized Rust at the publication boundary.
+
+[observed] The 42-group source join at 03cc742837 with dabe319ae0
+verified on native64. The lead held motion out of that join. Lean
+approved 43,699 of 62,795 sites. This is a joined verification only.
+The viewport library has separate native64 and wasm32 results in
+evidence.json. See oracle/audit/seams/join.json.
+
+[observed] The seed-1 sample covered the four changed implementations
+only. The first 160 trials rejected 145 changes, missed 14 and timed
+out on a reversed iterator comparison. A valid Refresh now comes before
+the malformed-input probes so a reversed loop fails on its first input.
+All 40 action trials then failed as intended. The first trials remain
+in oracle/audit/seams and the repeat is in its repeat subdirectory.
+Boundary cases exercise every changed arm of the length checks. In
+particular an extra owner word on an empty plan must be rejected before
+clearing it. That case distinguishes the second Boolean operator on
+line 90 of viewport_visibility.lsrk from a later independent rejection.
+
+[observed] After replaying every ambiguous position in surviving
+changes, 159 of 160 mutations were refused. The rows.lsrk line 127
+comparison is equivalent because a successful comparison has already
+emitted nonempty bytes. See mutation-survivors.tsv. The separate
+seed-1879 run rejected all 12 changes. All 38 explicit error-tag
+changes failed runtime assertions. The private suite passed 52 cases
+on optimized native, sanitizer, Pilot and Wasm builds. The evidence for
+the other eight implementations remains on 335a4d45. peers.lsrk holds
+imports only. No additional sweep was run on unchanged files.
