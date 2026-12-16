@@ -2799,3 +2799,14 @@ against all 2,814 old controls while that exact file is present.
 A refreshed provider file is compared to the whole stream. Changing
 one byte in each of schema, gdssort and gdsfields refused the input
 in three independent probes. The replay still uses the full harvest.
+
+The 273-source build at c30eaaa681 passed on both targets, with
+8,592/15,738 sites approved, 7,146 residual and 881 Wasm exports.
+Its 43 clients ran 140 tests on all three native arms and Wasm.
+
+At 9ef23ce215 the expanded Data projection passed 48 tests per
+target, including 22 altered cases and 26 pages of 2,319 Rust
+vectors across 12 families. The Wasm replay approved 2,400/5,443
+sites. The independent import drivers passed 151 tests across 45
+clients on three native arms and Wasm. Of those, 22 exercise the
+Data modules. This is separate from the full joined Core build.

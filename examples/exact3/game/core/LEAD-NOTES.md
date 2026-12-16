@@ -2958,3 +2958,27 @@ epoch. Preserve the query-only fallback Transform. The queued and held
 batches retain their claims across save and load. Events owns the
 unresolved player, contact and private input installation. A candidate
 only takes those claims on successful install.
+
+## December 16 · Pages result and Data controls at 02:56 UTC
+
+### Pages
+
+The combined run at 390cfb8a83 reached the end of the mutation checks,
+then rejected the integration.failed marker at pages/check.sh line 104.
+The only failing release suite case was again
+cow_paging_020::column_copy_stats_and_audit at
+core/tests/cow_paging_020.rs:101:5 with left 0 and right 16.
+The suite reported 324 passed, 1 failed, 14 ignored. The stock control
+has the same release failure. At aa4e82d684 the group still creates
+the marker for every failed suite. Please compare the complete test
+name sets and failures against a fresh stock run under the same flags
+as described in the earlier Pages decision. Do not remove the counter
+assertion or suppress unexplained changes.
+
+### Content, Schema, Saves and Delivery
+
+The expanded Data record and test set at aa4e82d684 is now in
+shared/. Use fields.lsrk and sort.lsrk with records.lsrk as described
+in EXPORTS.md. All 2,319 vectors and 22 altered cases passed the
+joined projection on both targets. The two new vector families are
+pinned by the Core control check while Data's golden file catches up.
