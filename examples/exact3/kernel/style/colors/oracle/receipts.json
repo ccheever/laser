@@ -1,9 +1,14 @@
 {
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "compiler_source": "d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
   "vendor": "ffbc94305792ead126f6e8bb3f9156a8a696ded1ee20b5cc590beebc4c533732",
-  "shared": "bc1018173d9c8e29ef7fab95b3a5449bf4536b3659839419cf04fef8139e3bdc",
-  "scripts": "e2a43500bc38ff9d533b4f0bfa4af0471cfa51a1098012eb73cd21b1090cb9db",
+  "shared": "2bf8e664ce08393286152bc1e2b69c96dd050258c281c3860062d6b01cb4f7d3",
+  "scripts": "d144d19bd117196aa6e47747b9e15cb6532b326c5d23112009db6cd5cbfeef3e",
   "units": {
     "color_parse.lsrk": {
       "source": "9330320a863924cd74561d15252714f930dc8d3dba209abfee5d6647f0d7a012",
@@ -89,10 +94,16 @@
       "trace": "3047d475270323ac41eb2669fe0ec63216c0223563332a7e1c07d0d33b66f35f",
       "tests": "e17ee5abd9dee57513d939b1b5a7b91f7392ec82619f842473bef3dc25c730f8",
       "script": "11577ec9b161c79acd721ca05af61479893019311bacc14de398f21469e7db62"
+    },
+    "window.lsrk": {
+      "source": "e30be1c68b06cf9a73d3d219a46f3fe7df1131d0073182468f7102f927468f96",
+      "trace": "3a59221d2e5d6428ff96e035fe16dc1267e21704ba7eba0c9b5b397a41508688",
+      "tests": "f57be1b353339e8d236931472ddcf3c4fe7c01aadcbf78435642c85aa1d99dd8",
+      "script": "11577ec9b161c79acd721ca05af61479893019311bacc14de398f21469e7db62"
     }
   },
-  "aggregate": "17cdcb0d1bc99f1e8fc99bc8a7f781d925e63e3706869ae4b882cbeb237e7a0f",
-  "trials": 564,
-  "refused": 554,
-  "equivalent": 10
+  "aggregate": "fa5d8247f070410c77669e1f8223f6bea16c067d880af7f858168608628813e3",
+  "trials": 604,
+  "refused": 593,
+  "equivalent": 11
 }

@@ -60,11 +60,14 @@ impl Table {
     }
     fn hold(&mut self, event: u32, id: u64, thread: u64, mark: &[u64]) -> u64 {
         let room = k::ks_wide_room(event, 0, &self.state).unwrap();
-        self.holds.resize(room.holds as usize, 0);
+        let Ok(words) = u32::try_from(room.holds) else {
+            return u64::MAX;
+        };
+        self.holds.resize(words as usize, 0);
         k::ks_wide_hold(event, id, thread, mark, &mut self.state, &mut self.holds).unwrap()
     }
     pub(in crate::style) fn intern(&mut self, text: &str, v: &[u64]) -> Option<u16> {
-        let room = k::ks_wide_room(8, text.len().try_into().unwrap(), &self.state).unwrap();
+        let room = k::ks_wide_room(8, u32::try_from(text.len()).ok()?, &self.state).unwrap();
         self.bytes
             .resize(room.bytes.min(u32::MAX.into()) as usize, 0);
         self.slots.resize(room.words as usize, 0);
@@ -110,7 +113,7 @@ fn message(kind: u32, id: u16, mark: &[u64], text: &str) -> String {
     let mut dst = vec![0; text.len() + 160];
     let n = k::ks_wide_message(kind, id.into(), mark, text.as_bytes(), &mut dst).unwrap();
     assert!(n > 0 && n <= dst.len() as u64);
-    dst.truncate(n as usize);
+    dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap()
 }
 impl std::fmt::Debug for WideMark {

@@ -9,3 +9,4 @@ handoff.lsrk	14	c changes from 0 to 1	ks_color_pack reads c only for motion tag 
 handoff.lsrk	14	d changes from 0 to 1	ks_color_pack reads d only for motion tag 5, which the wire guard excludes.
 handoff.lsrk	21	requires and becomes or	The only preceding operation is pure border selection. ks_color_set unconditionally checks the identical two conditions before any write. The ABI still returns ContractViolation for each malformed shape.
 handoff.lsrk	27	requires and becomes or	The first operation is ks_color_get with identical arguments and both original requirements. The ABI still returns ContractViolation for each malformed shape.
+window.lsrk	14	initial lo changes from 0 to 1	Both arms overwrite lo before the first read. The CSS arm uses color_skip and the Unicode arm takes span.first.

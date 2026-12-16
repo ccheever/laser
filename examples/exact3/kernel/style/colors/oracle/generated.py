@@ -10,6 +10,7 @@ def generated(cargo,ex,stage,env):
     count,linear,clips,counts=data.split(' ',3)
     n=int(count)
     assert int(linear)>n and int(clips)>0
+    stage["segmented_trim"]=dict(unicode=n,css=n)
     stage["float_bits"]=dict(linear=int(linear),clip=int(clips))
     good=json.loads(counts)
     names=["legacy","hex","wide","written","profiled"]

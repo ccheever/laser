@@ -8,6 +8,10 @@ fn main() {
     let name = std::env::args().nth(1).unwrap();
     let mut mark = w::WideMark::default();
     match name.as_str() {
+        "ks_color_window" => {
+            let text = "\u{2003}".repeat(349_526) + "red";
+            println!("{:?}", Color::parse(&text))
+        }
         "ks_color_parse" => println!("{:?}", Color::parse("red")),
         "ks_color_parse_hex" => println!("{:?}", Color::parse_hex("#0123")),
         "ks_color_from_linear_srgb" => println!("{:?}", probe_linear([0.125, 0.4, 0.25], 0.5)),

@@ -13,3 +13,4 @@ traversal.lsrk
 declarations.lsrk
 scopes.lsrk
 handoff.lsrk
+window.lsrk

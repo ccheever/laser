@@ -29,9 +29,12 @@ pub fn declarations<'a>(
 ) -> DeclarationScope {
     let mut next = Loans::default();
     for (name, src, intent) in rows {
-        next.names.resize(next.names.len() + 4 + name.len(), 0);
-        next.files
-            .resize(next.files.len() + src.len() + intent.len(), 0);
+        let name_end = next.names.len() + 4 + name.len();
+        let files_end = next.files.len() + src.len() + intent.len();
+        u32::try_from(name_end).expect("profile names exceed the ABI extent");
+        u32::try_from(files_end).expect("profile data exceeds the ABI extent");
+        next.names.resize(name_end, 0);
+        next.files.resize(files_end, 0);
         next.bindings.push(Default::default());
         assert!(k::ks_declare(
             name.as_bytes(),
@@ -52,10 +55,9 @@ pub fn declarations<'a>(
                 rows,
             } = session;
             // At most one new row per live scope, plus the empty scope.
-            pool.resize(
-                (cursors[1] as usize + next.names.len() + next.files.len()).min(u32::MAX as usize),
-                0,
-            );
+            let end = cursors[1] as usize + next.names.len() + next.files.len();
+            u32::try_from(end).expect("declaration scopes exceed the ABI extent");
+            pool.resize(end, 0);
             rows.resize(
                 cursors[2] as usize + next.bindings.len(),
                 Default::default(),
@@ -129,6 +131,7 @@ pub fn profiled(id: u16) -> Option<Arc<ProfiledValue>> {
 }
 
 pub fn parse_profiled(text: &str) -> Option<ColorValue> {
+    let text = super::Color::k_input(text, true)?;
     let mut tmp = vec![0; text.len()];
     let mut v = [0; 7];
     DECLARED.with_borrow(|scope| {
