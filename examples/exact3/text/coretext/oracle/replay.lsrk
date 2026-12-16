@@ -1198,11 +1198,19 @@ pub fn test_ct_owner_refusals() -> bool:
 	if bank.ct_read(a: 7,b: 8,c: 9,scalar: true,target: 1,edit dst: d.as_mut_slice())!=0xffffffff: return false
 	r[1]=2
 	r[7]=1
+	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(0),raw:) or bank.ct_recent()!=0: return false
 	if bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(7),raw:): return false
 	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r,raw:): return false
+	if bank.ct_select_run(needle: "ac",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
 	if bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 4,size: 0,rtl: 0,edit info:): return false
 	if bank.ct_select_run(needle: "a",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
 	if not bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	if bank.ct_fetch_run(info: info.take(9),target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[4]=2
+	info[5]=2
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[4]=0
+	info[5]=1
 	info[0]=1
 	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
 	info[0]=0
