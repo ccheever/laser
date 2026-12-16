@@ -516,3 +516,45 @@ pub fn test_scrub_wrap() -> bool:
 	let f=fs_ring_write(edit ticks: ticks.as_mut_slice(),head: e.head,count: e.count,capacity: 3,tick: 4)
 	let last=fs_ring_find(ticks: ticks.as_slice(),head: f.head,target: 8)
 	return f.head==0 and last.slot==2 and ticks[2]==4 and ticks[1]==6 and ticks[0]==8
+
+pub fn test_fs_candidate_width() -> bool:
+	let exact=fs_plan(candidates: 0xffffffff,limit: 0xffffffff,horizon: 0,threads: 2)
+	if exact.branches!=0xffffffff or exact.truncated!=0: return false
+	let over=fs_plan(candidates: 0x100000000,limit: 0xffffffff,horizon: 0,threads: 2)
+	if over.branches!=0xffffffff or over.truncated!=1 or over.workers!=2: return false
+	let small=fs_plan(candidates: 0xffffffffffffffff,limit: 3,horizon: 0,threads: 1)
+	return small.branches==3 and small.truncated==1 and small.workers==1
+
+pub fn test_fs_jobs() -> bool:
+	if fs_next_job(index: 1,workers: 2,count: 5)!=3: return false
+	if fs_next_job(index: 3,workers: 2,count: 5)!=0xffffffff: return false
+	if fs_next_job(index: 0,workers: 0,count: 5)!=0xffffffff: return false
+	if fs_next_job(index: 0xfffffffc,workers: 2,count: 0xffffffff)!=0xfffffffe: return false
+	return fs_next_job(index: 0xfffffffe,workers: 2,count: 0xffffffff)==0xffffffff
+
+pub fn test_fs_observation_completion() -> bool:
+	// Page counters saturate on subtraction, including a reset.
+	if fs_charge(prior: 7,before: 4,now: 3)!=7: return false
+	if fs_charge(prior: 7,before: 4,now: 4)!=7: return false
+	if fs_charge(prior: 7,before: 4,now: 5)!=8: return false
+	var state: FixedArray[u64,10]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	state[6]=1
+	state[7]=1
+	state[8]=2
+	// A missing observation advances the tick but consumes no sample.
+	state[0]=3
+	if fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: 2,ok: false)!=4: return false
+	if state[1]!=1 or state[3]!=0: return false
+	// A final sample may fill both budgets exactly without truncating.
+	state[0]=3
+	state[1]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: 2,ok: true)!=4: return false
+	if state[1]!=1 or state[3]!=1: return false
+	// One page more cuts the branch even at the end of the horizon.
+	state[0]=3
+	state[1]=0
+	state[3]=0
+	if fs_resume(edit state: state.as_mut_slice(),offsets: none,order: none,now: 3,ok: false)!=5: return false
+	return state[1]==1 and state[3]==0
