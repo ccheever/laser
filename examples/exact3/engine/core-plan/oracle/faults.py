@@ -291,3 +291,10 @@ def mixed_faults(work, env, records):
         print(entry, flush=True)
         if not ok:
             raise RuntimeError(f"mixed hook probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def door_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::door_tests::every_capability_entry_refuses_misuse_and_leaves_every_record",
+             "CP_DOOR_FAULT", dict(skip="Err(MissingRouter)", reply="Err(Core(ResourceExhausted))"),
+             location="state/door_tests.rs")

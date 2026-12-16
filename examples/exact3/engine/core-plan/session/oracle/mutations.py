@@ -919,3 +919,13 @@ EDITS.update({
     'mixed_slot': ('key=as_u64(extra[i])', 'key=0'),
     'mixed_notes': ('n=notes\n\t\tfor i', 'n=0\n\t\tfor i'),
 })
+
+EDITS.update({
+    'door_offer': ('if data: cursor[1]=offer', 'if not data: cursor[1]=offer'),
+    'door_identity': ('else if answer==1: cursor[0]=11','else if answer==1: cursor[0]=10'),
+    'door_reserve': ('if answer!=0: cursor[0]=13', 'if answer!=0: cursor[0]=12'),
+    'door_type': ('if answer==4: cursor[0]=12','if answer==4: cursor[0]=11'),
+    'door_failure': ('if cursor[1]==2: cursor[0]=5','if cursor[1]==1: cursor[0]=5'),
+    'door_route': ('cursor[2]=answer+13','cursor[2]=answer+12'),
+    'door_account': ('if source.len==12 and source.eq_at(0,b"exactAccount")', 'if source.len>=12 and source.eq_at(0,b"exactAccount")'),
+})

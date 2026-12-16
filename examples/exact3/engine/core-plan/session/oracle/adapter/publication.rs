@@ -280,3 +280,48 @@ pub(super) fn boundary(
         tag => panic!("action fault {tag}"),
     }
 }
+
+// No target or typed payload outlives the borrowed turn. A terminal
+// reply is either the requested destination or the exact refusal.
+pub(super) struct ReplyDoor([u32; 4]);
+
+impl ReplyDoor {
+    pub(super) fn new(selection: u32, data: bool, offer: u32) -> Result<Self, super::ActionError> {
+        let mut cursor = Self([0; 4]);
+        let request = native::ffi::cp_session_door(selection, data, offer, &mut cursor.0).unwrap();
+        cursor.accept(request)?;
+        Ok(cursor)
+    }
+
+    pub(super) fn step(&self) -> u32 { self.0[0] }
+    pub(super) fn account(&self) -> bool { self.0[3] != 0 }
+
+    pub(super) fn answer(&mut self, answer: u32, source: &[u8]) -> Result<(), super::ActionError> {
+        let op = self.step();
+        #[cfg(test)]
+        if op == 4 && std::env::var("CP_DOOR_FAULT").as_deref() == Ok("skip") {
+            return Err(super::ActionError::MissingRouter);
+        }
+        let request = native::ffi::cp_session_door_reply(op, answer, source, &mut self.0).unwrap();
+        #[cfg(test)]
+        if op == 4 && std::env::var("CP_DOOR_FAULT").as_deref() == Ok("reply") {
+            self.0[0] = 13;
+            return self.accept(13);
+        }
+        self.accept(request)
+    }
+
+    fn accept(&self, request: u32) -> Result<(), super::ActionError> {
+        use super::{ActionError, CoreVerdict};
+        use exact_core::door::DoorVerdict;
+        assert_eq!(request, self.step());
+        match request {
+            1..=6 | 14..=17 => Ok(()),
+            10 => Err(ActionError::MissingRouter),
+            11 => Err(ActionError::Core(CoreVerdict::Door(DoorVerdict::InvalidIdentity))),
+            12 => Err(ActionError::Core(CoreVerdict::Door(DoorVerdict::WrongClass))),
+            13 => Err(ActionError::Core(CoreVerdict::ResourceExhausted)),
+            other => panic!("invalid reply cursor {other}"),
+        }
+    }
+}

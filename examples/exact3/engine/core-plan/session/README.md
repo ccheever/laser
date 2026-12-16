@@ -1144,3 +1144,27 @@ K appends hook loans to the same arena before sealing the batch.
 Returned tags 6 and 7 index the hook's values and strings. They
 follow all ordinary writes and ordinary journal entries respectively.
 A failed callback publishes neither list.
+
+## Completion preflight
+
+Call `cp_session_door` with the selection, DATA flag, offer tag
+and a private four-word cursor. Keep the typed answer until the
+destination or error arrives. Reply with `cp_session_door_reply`
+only for the current request. Operation 153 replays destinations,
+account notification and the provider call sequence from the pin.
+
+| Request | Provider answer |
+|---|---|
+| 1 | Mounted state absent or present |
+| 2 | No data book, unknown identity, mutation, resource or member (0 through 4) |
+| 3 | Resolve the target's type, reply 0 |
+| 4 | Type check status 0 or 4 |
+| 5 | Reserve failure storage, 0 on success |
+| 6 | Resource source bytes |
+
+Statuses 10 through 13 report missing router, invalid identity,
+wrong class and exhausted capacity. Status 14 drops the offer.
+Statuses 15 through 17 route the accepted answer to mutations,
+resources or members. Word 3 enables account publication after a
+successful turn. A failed answer obtains its type and skips value
+checking. It still needs a reservation.

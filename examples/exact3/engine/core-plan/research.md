@@ -1975,3 +1975,16 @@ last public slot. A refusal line and an extra journal line expose
 ordering. A trap after both writes must leave the session unchanged.
 The stock probe also records the number of marker queries and the
 length passed to an installed provider returning an empty slice.
+
+## Reply preflight
+
+The stock harness extracts the state and DATA gates, target lookup,
+type and reservation block, account match and destination split
+from settlement.rs. It lends a book with controlled replies and
+records the exact order of provider visits. The 972 traces cover
+missing state, absent data, invalid identity, all three destinations,
+failed answers, typed and rejected values, failure reservation and
+near matches for the case-sensitive account source. The adapter
+passes actual book loans, counts debug table visits and passes
+the original value to the K type checker. The book provider still
+owns the ticket and its reserved storage.

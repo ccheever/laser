@@ -814,6 +814,8 @@ def integrated(work, rust, target, records):
         hook_faults(work, env, records)
         from faults import mixed_faults
         mixed_faults(work, env, records)
+        from faults import door_faults
+        door_faults(work, dest, env, records)
         from faults import before_faults
         before_faults(work, dest, env, records)
         from faults import install_faults, output_faults

@@ -201,6 +201,8 @@ def install(root):
     install_value_checks(directory / "settlement.rs")
     install_fold(state, directory / "settlement.rs")
     install_spend(directory / "settlement.rs")
+    from .door_overlay import install_door
+    install_door(directory / "settlement.rs", replace)
     install_guard(directory / "settlement.rs")
     install_urls(state, directory)
     install_answers(directory)
@@ -670,13 +672,6 @@ def install_value_checks(path):
     source = path.read_text()
     for before, after, count in [
         ("        let mut next_size = None;", "        let checker = port::TypeCheck::default();\n        let mut next_size = None;", 1),
-        ("match (cap, delivered::door(&reply, &self.core))", "match (cap, reply.as_ref())", 1),
-        ("is_ok_and(|v| !v.conforms(&self.plan, ty))", """is_ok_and(|v| {
-                    let refused = checker.check(&self.plan, 3, ty, v) == 4;
-                    #[cfg(debug_assertions)]
-                    self.core.table_work().count(|c| c.rows_visited += u64::from(checker.1.get()));
-                    refused
-                })""", 1),
         ("check_value(&self.plan, row.ty, &value, false)", "checker.write(&self.plan, row.ty, &value)", 1),
         ("if !v.conforms(&self.plan, ty) {", "if let code @ 1..=2 = checker.check(&self.plan, 2, ty, &v) {", 2),
         ("let cause = if v.typed(&self.plan, ty)", "let cause = if code == 2", 2),

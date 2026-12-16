@@ -19,6 +19,29 @@ def fixtures(rust, work):
     # Keep both pending-failure filters and the live position in their
     # original order. Integer tokens stand in for the borrowed payloads.
     original = (Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/settlement.rs").read_text()
+    # Preserve the pin's control flow and error construction. The
+    # providers in door.rs return controlled observations and track calls.
+    def span(start, end):
+        a = original.index(start)
+        return original[a:original.index(end, a)]
+    state = span("        if SELECT & crate::STATEFUL == 0", "        let mut next_size")
+    state = state.replace("self.state.parts_mut()", "self.state.as_mut().map(|s| (s, ()))")
+    state = state.replace("let (state, font)", "self.plan.trace.note(1); let (state, _font)")
+    door = span("        let (cap, reply) = if DATA", "        let reply_outcome")
+    door = door.replace("delivered::door(&reply, &self.core)", "reply.as_ref()")
+    door = door.replace("let data = state.data", "self.plan.trace.note(2); let data = state.data")
+    account = span("        let account_landed = match", "        let operation =")
+    routes = span("            let (reply, mutation_reply, member_reply)", "            let mutation_changes")
+    body = (state + door + account + routes).replace("SELECT", "select").replace("DATA", "data_on")
+    body = body.replace("crate::STATEFUL", "exact_core_plan::STATEFUL").replace("crate::WorkTarget", "WorkTarget")
+    (work / "door_reference.rs").write_text("{\n" + body + """
+        let route = match (reply.is_some(),mutation_reply.is_some(),member_reply.is_some()) {
+            (false,false,false)=>14, (false,true,false)=>15, (true,false,false)=>16, (false,false,true)=>17,
+            _=>panic!("multiple targets"),
+        };
+        Ok((route,account_landed.is_some()))
+    }
+""")
     def condition(prefix):
         return original.split(prefix,1)[1].split(" {\n",1)[0].strip()
     prepare = condition("if reads_changed || !locals")
@@ -683,7 +706,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "effects.rs","agenda.rs","region_work.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

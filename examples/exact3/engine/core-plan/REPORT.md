@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 3,882 production K lines. The index handoff preserves 1,770
+with 3,939 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,574 production lines.
 Ten collaborator directories have landed through 03cc742837. The
@@ -1743,6 +1743,17 @@ The stock harness returned 13,862 vectors including 90 AppKit
 cases and 56 new observations. The new cases cover 40 calls over
 one to eight roots. Native three-arm and wasm32 passed 431/431
 tests. Wasm32 LEAN certified 7,863/10,754 sites. The adapter
-type-checked with rustc. Full mounted verification and six new
-mutation checks remain pending. The typed scope and general linked
+type-checked with rustc. All six seeded mutations failed their
+native tests. Full mounted verification is pending. The typed scope and general linked
 evaluator still use Rust. The action row remains partial.
+
+## Reply preflight
+
+Native three-arm and wasm32 passed 433/433 on 14,834 vectors.
+Wasm32 LEAN certified 7,920/10,824 sites. The disposable adapter
+type-checked with rustc. The first fixture build missed the new
+door.rs copy and failed with `couldn't find file`. Adding the file
+to the fixture list fixed the build. The new 972 traces use the
+pin's control flow with recording providers. The data book, turn
+and settlement staging remain partial. The integration and seven
+new mutation checks are pending.

@@ -173,6 +173,7 @@ include!("forward_cases.rs");
 include!("changes.rs");
 include!("urls.rs");
 include!("answers.rs");
+include!("door.rs");
 include!("effects.rs");
 include!("agenda.rs");
 include!("region_work.rs");
@@ -195,6 +196,7 @@ fn main() {
     changed_slots();
     window_commands();
     reply_order::cases();
+    reply_door::cases();
     effect_cases::cases();
     named_root_turns();
     timer_views();
