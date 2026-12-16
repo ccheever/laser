@@ -1681,3 +1681,28 @@ with `stage_frame_names(work, service_source())` in oracle/shared.py.
   publishes the name and property mask. Keep names through end and
   decls through three times count for cl_svg_motion. cl_motion_find
   returns the property mask or all ones for an unknown name.
+
+## Motion substitution and sites
+
+Use shared/timing_sites.lsrk with types, the syntax document, the
+shared syntax index and occurrences. Generate timing_ops.lsrk with
+`stage_timing_sites(work, service_source())` from oracle/shared.py.
+
+* cl_timing_begin takes the published syntax lease, builder ID and
+  byte size of the immutable timing table. Start three empty arenas
+  for ClTimingEdit, ClMotionSite and token offset words.
+* Call cl_timing_visit in source order for each ClSyntaxUse attribute.
+  Lend the same entries, cells, ranges, edges and text used to build
+  that index. A component name string ID denotes a read-only argument
+  with variable names already resolved. Otherwise pass 4294967295.
+  Lend one offset word plus the number of timing tokens and output
+  space for all rewritten text, including temporary argument text.
+* A failed visit restores all three arena lengths and the committed
+  byte bound. Each edit addresses its occurrence and either the
+  template part node or 4294967295 for a string. The edit borrows
+  the half-open byte range start to end. A site's tokens field points
+  at its count, followed by that many pair offsets in the timing table.
+* Bind cl_timing_publish to the admitted plan and original lease
+  before releasing the source revision. Publish replacement bodies
+  through the params edit batch. Keep the original site, span and
+  token tables alive while consumers read the plan.

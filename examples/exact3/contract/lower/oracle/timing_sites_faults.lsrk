@@ -1,0 +1,45 @@
+from "types.lsrk" import ClMotionSite
+from "document.lsrk" import CsAstLease, CsAstEntry, cs_ast_empty
+from "syntax_index.lsrk" import ClSyntaxUse
+from "timing_sites.lsrk" import ClTimingJob, ClTimingEdit, cl_timing_begin, cl_timing_visit, cl_timing_publish
+from "timing_sites_test.lsrk" import cl_timing_fixture
+
+@export_abi
+pub fn cl_timing_sites_guard(op, value: u32) -> bool:
+  facets fuel
+  var builder: u32=6
+  if op==0: builder=value
+  var lease=cs_ast_empty()
+  lease.generation=7
+  var job=cl_timing_begin(lease:, builder:, size: 0)
+  if op==0: return job.builder==builder and job.plan==4294967295
+  if op==1: return cl_timing_publish(edit job:, lease:, builder:, plan: value)
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var edits: Arena[ClTimingEdit]=arena_new(0)
+  var sites: Arena[ClMotionSite]=arena_new(0)
+  var names: Arena[u32]=arena_new(0)
+  var cells: FixedArray[u64,1]=fixed_new()
+  var rows: FixedArray[u32,1]=fixed_new()
+  var offsets: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  return not cl_timing_visit(edit job:, lease:, entries:, uses:, attr: value, component: 0, cells: cells.as_slice(), ranges: rows.as_slice(), edges: rows.as_slice(), text: b"", tokens: b"", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice(), edit edits:, edit names:, edit sites:)
+
+@export_abi
+pub fn cl_timing_sites_capacity() -> bool:
+  facets fuel
+  // The third literal fails between a template and the final limb.
+  if not cl_timing_fixture(mode: 12, span: 34): return false
+  if not cl_timing_fixture(mode: 12, span: 35): return false
+  var lease=cs_ast_empty()
+  var job=cl_timing_begin(lease:, builder: 6, size: 0)
+  if cl_timing_publish(edit job:, lease:, builder: 6, plan: 1): return false
+  lease.generation=5
+  job=cl_timing_begin(lease:, builder: 6, size: 9)
+  for i in 0..<3:
+    var other=lease
+    if i==0: other.generation=4
+    if i==1: other.revision+=1
+    if i==2: other.root=2
+    if cl_timing_publish(edit job:, lease: other, builder: 6, plan: 9): return false
+  return job.plan==4294967295

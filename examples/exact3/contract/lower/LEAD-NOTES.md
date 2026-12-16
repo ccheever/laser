@@ -2624,3 +2624,22 @@ This replaces the map reconstruction and string copies in
 graphics/oracle/adapter/frames.rs. See EXPORTS.md for cancellation
 and retries. The checked fold producer and per-parent expression
 projection are still outstanding.
+
+## Motion substitution and sites at 31a620780c
+
+### params, graphics, styles and sites
+
+Use shared/timing_sites.lsrk with the existing ClSyntaxUse index,
+the frozen ClMotionSite, the timing names from shared/frame_names.lsrk
+and the params motion scanner. cl_timing_visit replaces the Rust
+motion_visit recursion, pending order and named site storage. Pass
+each style attribute, keyframe attribute, element attribute and
+component argument occurrence in traversal order. Use the original
+component name handle only for an argument, after its read-only
+variable pass. A component argument yields sites without edits.
+The site carries the authored span and attr name, component or none,
+and a count followed by the first-use token offsets. The quoted hole
+case publishes inner sites first. See EXPORTS.md for staging.
+This uses a checked syntax lease. The caller still supplies the
+per-parent lists and publishes the selected syntax replacements.
+The motion payload is separate from the CLI link kinds.

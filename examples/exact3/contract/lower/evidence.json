@@ -54224,6 +54224,89 @@
       "initial_guard_sha256": "6103e8f2bb4cb50bf3c2517aeaa9dd25eaa13c7c086060126eee1f0263dba6b8",
       "initial_service_faults_sha256": "7a9caa944db321cd37b051e043caf76098a9ebef6906da2a41a4dadce46b5c6a",
       "fast_refused": 25
+    },
+    "frame_names": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "892f19b4079d052062aebb6ca3d7c0c71b106db54e4584d0d1d27252f5d77672",
+      "tests_sha256": "12025c1f1c7e1adc893122b3901b24139835f71a9ca4b431e26f7d9d996e7eb1",
+      "seeded": 40,
+      "refused": 34,
+      "extra_refused": 5,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          28,
+          "82",
+          ">=",
+          ">"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 2,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate frame_names.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py frame_names for eleven survivors. Six replays with a short declaration table, short names, an empty reservation and invalid CSS. The error mask equality is handled before validation.",
+      "guard_refusals": [
+        [
+          29,
+          "82",
+          ">=",
+          ">"
+        ],
+        [
+          32,
+          "83",
+          ">",
+          ">="
+        ],
+        [
+          33,
+          "83",
+          "or",
+          "and"
+        ],
+        [
+          34,
+          "83",
+          "job.pending>names.len or job.end>job.pending",
+          "false"
+        ],
+        [
+          36,
+          "86",
+          "not cl_text(css)",
+          "false"
+        ]
+      ],
+      "guard_sha256": "ca5953a79908fb26645c0346ad3c139ab4b8e038b2f8b185fd7229482e70f2ec",
+      "results": [
+        "3-arm parity test frame_names_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 18867.72 ms",
+        "built suite (wasm32 freestanding, -O3, 34727 bytes, 5752.64 ms, elided=761, emitted=765, LEAN 1866/2796)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "frame_names 2 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/frame_names.lsrk": "892f19b4079d052062aebb6ca3d7c0c71b106db54e4584d0d1d27252f5d77672",
+        "shared/frame_names_test.lsrk": "12025c1f1c7e1adc893122b3901b24139835f71a9ca4b431e26f7d9d996e7eb1",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "oracle/frame_names_faults.lsrk": "ca5953a79908fb26645c0346ad3c139ab4b8e038b2f8b185fd7229482e70f2ec",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "94a69d8c8aa8d40f982a75ac832be4474807395dd5a7c3eb62b9532ed56f899e",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "motion_name_ops.lsrk": "0c9439e6d6aabf28ab5e52d90b454329c1d106d7b940090dfa849a0b565d7eec",
+        "builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
+        "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+        "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "c927296fdca357828b9d075fd7ace9a03fa98a4ea0dd9a7406a4b65681d4a254",
+      "initial_guard_sha256": "6af74ae491d41aee70eb150c1b52cdb2e3eb64dd1aa3dc1009e5a0ff9f17531d",
+      "initial_service_faults_sha256": "e571885035e6895e17c33277854178be99daa985716c72477845d18304a5c278",
+      "fast_refused": 29
     }
   },
   "foundation_3214567e": {

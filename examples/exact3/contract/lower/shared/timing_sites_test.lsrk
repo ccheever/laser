@@ -1,0 +1,130 @@
+from "types.lsrk" import ClMotionSite
+from "document.lsrk" import CsAstLease, CsAstEntry, cs_ast_empty
+from "syntax_index.lsrk" import ClSyntaxUse
+from "timing_sites.lsrk" import ClTimingJob, ClTimingEdit, cl_timing_begin, cl_timing_visit, cl_timing_publish
+
+// One ternary. Ignore its subject. A five-part template quotes one
+// hole and visits the other. The last expression has two operands.
+pub fn cl_timing_fixture(mode, span: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let tokens=b"\x07\x00\x00\x00\x05\x00\x00\x00delay.s150ms\x06\x00\x00\x00\x06\x00\x00\x00ease.xlinear"
+  let text=b"animationCarddelay.sease.xdelay.s '' ease.x  delay.sother"
+  var lease=cs_ast_empty()
+  lease.generation=7
+  lease.revision=1
+  lease.root=14
+  lease.rows=15
+  lease.cells=7
+  lease.ranges=9
+  lease.edges=5
+  lease.bytes=text.len
+  var ranges: FixedArray[u32,18]=fixed_new()
+  let stops=b"\x00\x09\x0d\x14\x1a\x23\x2c\x34"
+  for i in 0..<7:
+    ranges[i*2]=as_u32(stops[i])
+    ranges[i*2+1]=as_u32(stops[i+1])
+  ranges[15]=5
+  ranges[16]=52
+  ranges[17]=text.len
+  var edges: FixedArray[u32,5]=fixed_new()
+  var cells: FixedArray[u64,7]=fixed_new()
+  cells[0]=7
+  if mode==4: cells[1]=1
+  cells[2]=4
+  cells[3]=4
+  cells[4]=5
+  cells[5]=5
+  cells[6]=6
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  for i in 0..<9:
+    var tag: u32=1
+    var end=i+1
+    var parent: u32=1
+    var name: u32=2
+    var start: u32=0
+    var kind: u32=58
+    if i==0:
+      kind=55
+      tag=0
+      parent=none
+      end=9
+      name=0
+      if mode==1 or mode==2: name=8
+    if i==1:
+      parent=0
+      end=9
+      tag=14
+      if mode==3: tag=15
+    if i==3:
+      tag=2
+      end=6
+    if i==4 or i==5: parent=3
+    if i==6:
+      tag=13
+      start=1
+      end=9
+      if mode==5: tag=22
+    if i>=7: parent=6
+    if i==8: name=3
+    if not entries.push(CsAstEntry(kind:, tag:, start:, end: start+1, first: 0, count: 0, site: span+i, body: i, staged: none)): return false
+    if not uses.push(ClSyntaxUse(generation: 7, revision: 1, root: 14, node: i, depth: 1, parent:, end:, body: i, span: span+i, name:, value: none, written: 1, attr: i==0)): return false
+  for i in 0..<5:
+    edges[i]=9+i
+    if not entries.push(CsAstEntry(kind: 59, tag: i%2, start: 2+i, end: 3+i, first: 0, count: 0, site: 7, body: i+9, staged: none)): return false
+  var job=cl_timing_begin(lease:, builder: 6, size: tokens.len)
+  var edits: Arena[ClTimingEdit]=arena_new(0)
+  var sites: Arena[ClMotionSite]=arena_new(0)
+  var names: Arena[u32]=arena_new(0)
+  var offsets: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,80]=fixed_new()
+  var component=none
+  if mode==1: component=1
+  var size: u32=80
+  if mode==6: size=23
+  if mode==7: lease.revision=2
+  if mode==8: component=9
+  if mode==9: lease.bytes+=1
+  if mode==10: job.size-=1
+  if mode==11: job.plan=0
+  let ok=cl_timing_visit(edit job:, lease:, entries:, uses:, attr: 0, component:, cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), text:, tokens:, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(size), edit edits:, edit names:, edit sites:)
+  if mode>=6:
+    return not ok and job.end==0 and sites.len==0 and edits.len==0 and names.len==0
+  if not ok or job.edits!=edits.len or job.sites!=sites.len or job.names!=names.len: return false
+  if mode==2: return job.end==0 and job.sites==0 and job.edits==0 and job.names==0
+  if mode==4: return job.sites==2 and job.edits==4 and job.names==5
+  if sites.len!=4 or names.len!=9: return false
+  if sites.at(0).span!=span+5 or sites.at(1).span!=span+3 or sites.at(2).span!=span+7 or sites.at(3).span!=span+8: return false
+  let expected=b"\x01\x00\x02\x00\x14\x01\x00\x01\x14"
+  for i in 0..<9:
+    if names.at(i)!=as_u32(expected[i]): return false
+  if sites.at(0).tokens!=0 or sites.at(1).tokens!=2 or sites.at(2).tokens!=5 or sites.at(3).tokens!=7: return false
+  for i in 0..<4:
+    if sites.at(i).component!=component: return false
+    if mode==1 and sites.at(i).attr!=8: return false
+    if mode!=1 and sites.at(i).attr!=0: return false
+  if mode==1:
+    if job.end!=0 or job.edits!=0: return false
+  else:
+    let output=b"150ms '' linear 150ms 150ms150mslinear"
+    if job.end!=output.len or not dst.as_slice().eq_at(0,output): return false
+    if edits.len!=6 or edits.at(0).part!=9 or edits.at(1).part!=11 or edits.at(2).part!=none or edits.at(3).part!=13: return false
+    if edits.at(2).occurrence!=5 or edits.at(0).start!=0 or edits.at(5).end!=job.end: return false
+  if cl_timing_publish(edit job:, lease:, builder: 7, plan: 1): return false
+  if not cl_timing_publish(edit job:, lease:, builder: 6, plan: 1): return false
+  return job.plan==1 and not cl_timing_publish(edit job:, lease:, builder: 6, plan: 1)
+
+pub fn test_cl_timing_rows() -> bool:
+  facets fuel
+  return cl_timing_fixture(mode: 0, span: 7) and cl_timing_fixture(mode: 3, span: 7) and cl_timing_fixture(mode: 4, span: 7) and cl_timing_fixture(mode: 5, span: 7)
+
+pub fn test_cl_timing_args() -> bool:
+  facets fuel
+  return cl_timing_fixture(mode: 1, span: 7) and cl_timing_fixture(mode: 2, span: 7)
+
+pub fn test_cl_timing_invalid() -> bool:
+  facets fuel
+  for i in 6..<12:
+    if not cl_timing_fixture(mode: i, span: 7): return false
+  return true
