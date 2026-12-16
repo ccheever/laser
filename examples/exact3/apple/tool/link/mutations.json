@@ -1,26 +1,4 @@
 {
-  "paths.lsrk": {
-    "sha256": "2346dc57d5fbaf2e282e9843e0f6c49df198f1e8d260dcbe2ec1781862ea5d20",
-    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "rows": [
-      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
-      "paths.lsrk\t22\t1\tn<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n)))\tfalse\trefused\t4\tif n<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n))): return 0",
-      "paths.lsrk\t30\t1\tfalse\ttrue\trefused\t4\tif not at_link_add(edit b:, s: path) or not at_link_add(edit b:, s: suffix): return false",
-      "paths.lsrk\t57\t1\tstep==0\tfalse\trefused\t4\tif step==0: return at_ordering_publish(s: b\"data/page-1.json\", edit dst:)",
-      "paths.lsrk\t86\t1\tnot at_link_fixture(edit b:, body: e, index: 3, edit scratch:)\tfalse\trefused\t4\tif not at_link_fixture(edit b:, body: e, index: 3, edit scratch:): return 0"
-    ]
-  },
-  "sdk.lsrk": {
-    "sha256": "ef3009a88375d2b9e951b550295c18d0561787678a355786b566965eab39faed",
-    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "rows": [
-      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
-      "sdk.lsrk\t30\t1\t>\t>=\trefused\t4\tif a>27 or (a==27 and minor>=1): return 2",
-      "sdk.lsrk\t74\t1\tcode==16\tfalse\trefused\t3\tif code==16: return at_link_add(edit b:, s: b\"EOF while parsing a list\")",
-      "sdk.lsrk\t90\t1\tcode==33\tfalse\trefused\t4\tif code==33: return at_link_add(edit b:, s: b\"trailing characters\")",
-      "sdk.lsrk\t90\t1\t==\t!=\trefused\t4\tif code==33: return at_link_add(edit b:, s: b\"trailing characters\")"
-    ]
-  },
   "entitle.lsrk": {
     "sha256": "419130b91865cefad15055fca5a4f83016c7c8456ef103b7e8a35d6d4288473a",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -29,6 +7,94 @@
       "entitle.lsrk\t5\t1\tand\tor\trefused\t1\treturn simulator and native_views and not has_account_origin",
       "entitle.lsrk\t5\t1\tnot\t(removed)\trefused\t1\treturn simulator and native_views and not has_account_origin",
       "entitle.lsrk\t5\t1\tand\tor\trefused\t1\treturn simulator and native_views and not has_account_origin"
+    ]
+  },
+  "paths.lsrk": {
+    "sha256": "3247d420e083d938a62e4b7590c83089ad6f462570adab67cfd3c15d51c7b8c6",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "paths.lsrk\t22\t1\tn<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n)))\tfalse\trefused\t6\tif n<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n))): return 0",
+      "paths.lsrk\t30\t1\tfalse\ttrue\trefused\t6\tif not at_link_add(edit b:, s: path) or not at_link_add(edit b:, s: suffix): return false",
+      "paths.lsrk\t57\t1\tstep==0\tfalse\trefused\t8\tif step==0: return at_ordering_publish(s: b\"data/page-1.json\", edit dst:)",
+      "paths.lsrk\t86\t1\tnot at_link_fixture(edit b:, body: e, index: 3, edit scratch:)\tfalse\trefused\t9\tif not at_link_fixture(edit b:, body: e, index: 3, edit scratch:): return 0"
+    ]
+  },
+  "sdk.lsrk": {
+    "sha256": "fbd7fd17c814e092756da774b56f2f3763e138de069bc61a1b04992b3e8fb41b",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "sdk.lsrk\t30\t1\t>\t>=\trefused\t6\tif a>27 or (a==27 and minor>=1): return 2",
+      "sdk.lsrk\t74\t1\tcode==16\tfalse\trefused\t7\tif code==16: return at_link_add(edit b:, s: b\"EOF while parsing a list\")",
+      "sdk.lsrk\t90\t1\tcode==33\tfalse\trefused\t5\tif code==33: return at_link_add(edit b:, s: b\"trailing characters\")",
+      "sdk.lsrk\t90\t1\t==\t!=\trefused\t7\tif code==33: return at_link_add(edit b:, s: b\"trailing characters\")"
+    ]
+  },
+  "hooks.lsrk": {
+    "sha256": "1f2bcc34e073bcb804df7388435a3c2b4d7e3694bba7d880d09e5167922a479e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "hooks.lsrk\t50\t1\tnot at_link_source(edit b:, path: b\"apple/swift/TextMeasureLabel.swift\")\ttrue\trefused\t2\tif not at_link_source(edit b:, path: b\"apple/swift/TextMeasureLabel.swift\"): return -1",
+      "hooks.lsrk\t76\t1\tnot\t(removed)\trefused\t4\tif not at_link_add(edit b:, s: b\"stamp.invalid-version: invalid MinimumOSVersion \"): return 0",
+      "hooks.lsrk\t80\t1\tnot\t(removed)\trefused\t5\tif not at_link_add(edit b:, s: b\"stamp.minimum-os-too-low: host.ios.minimumOS \"): return 0",
+      "hooks.lsrk\t82\t1\tnot at_link_add(edit b:, s: b\" < host minimum 16.0\")\tfalse\trefused\t5\tif not at_link_add(edit b:, s: b\" < host minimum 16.0\"): return 0"
+    ]
+  },
+  "minimum.lsrk": {
+    "sha256": "31bc45c76a6c5579e27d901da2d41fcf86e24db72355a2e7e29ef6b57a4a7d30",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "minimum.lsrk\t9\t1\tor\tand\trefused\t4\tif empty or dots==2: return false",
+      "minimum.lsrk\t15\t1\tnot\t(removed)\trefused\t5\treturn not empty",
+      "minimum.lsrk\t30\t1\tand\tor\trefused\t5\tif first and c==43:",
+      "minimum.lsrk\t44\t1\tnot\t(removed)\trefused\t5\tif not has_floor: return 3"
+    ]
+  },
+  "hosts.lsrk": {
+    "sha256": "430928ecb9e0a7c55e27d33e8afc0e94dfbc88e4b5b53369deae802f78c36977",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "hosts.lsrk\t7\t1\tor\tand\trefused\t5\tif stage>4 or flags.len==0: return -1",
+      "hosts.lsrk\t16\t1\tnot at_link_source(edit b:, path: b\"apple/video/VideoView.swift\")\tfalse\trefused\t3\tif not at_link_source(edit b:, path: b\"apple/video/VideoView.swift\"): return -1",
+      "hosts.lsrk\t36\t1\tnot at_link_add(edit b:, s: b\"plans combining Canvas and pull-to-refresh are not yet supported on Apple\")\tfalse\trefused\t4\tif not at_link_add(edit b:, s: b\"plans combining Canvas and pull-to-refresh are not yet supported on Apple\"): return -1",
+      "hosts.lsrk\t51\t1\tn>=0\tfalse\trefused\t4\tif n>=0: flags[0]=bits"
+    ]
+  },
+  "verify.lsrk": {
+    "sha256": "54ca7423c30e205497c4c6d20efb2f6da9464e33176bbb8b0294941938d02fda",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "verify.lsrk\t7\t1\tand\tor\trefused\t4\treturn hits.push(34) and at_link_add(edit b: hits, s: word) and hits.push(34)",
+      "verify.lsrk\t45\t1\tnot at_link_root(s: symbols, word: b\"AVQueuePlayer\", edit hits:)\tfalse\trefused\t5\tif not at_link_root(s: symbols, word: b\"AVQueuePlayer\", edit hits:): return -1",
+      "verify.lsrk\t63\t1\t(enabled&1024)==0\tfalse\trefused\t3\tif (enabled&1024)==0:",
+      "verify.lsrk\t85\t1\t>\t>=\trefused\t4\tif hits.len>0: return at_link_failure(prefix: b\"an app without keyboard resize reaches \", suffix: b\"; select KeyboardHost.swift only by use\", hits: hits.as_slice(), edit dst:)"
+    ]
+  },
+  "progress.lsrk": {
+    "sha256": "a4d42765b1a52222c2040d3ed312d594e69c81e2e437c55f4fc7872a7716fb21",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "progress.lsrk\t21\t1\tor\tand\trefused\t3\tif job.len!=4 or stage>3 or job[0]!=stage or job[3]!=0: return 0",
+      "progress.lsrk\t26\t1\tand\tor\trefused\t3\tif success and (publish or compile) and end!=tape.len: return 0",
+      "progress.lsrk\t29\t1\tnot success\ttrue\trefused\t4\tif not success:",
+      "progress.lsrk\t29\t1\tnot\t(removed)\trefused\t2\tif not success:"
+    ]
+  },
+  "link.lsrk": {
+    "sha256": "1c54a269442d5b3ef1892c14b4885589eeb59c8a4c1efa06ca5a78fd9b3d80f2",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "link.lsrk\t143\t1\tfalse\ttrue\trefused\t5\tif (f[at_link_draws_bit]!=0) and not at_link_add(edit b:, s: b\"@draws\\x00\"): return false",
+      "link.lsrk\t151\t1\tnot\t(removed)\trefused\t6\tif (f[at_link_heading_bit]!=0) and not at_link_add(edit b:, s: b\"-D\\x00HEADING\\x00\"): return false",
+      "link.lsrk\t172\t1\t!=\t==\trefused\t5\tif (f[at_link_viewport_bit]!=0) and not at_link_add(edit b:, s: b\"-D\\x00VIEWPORT\\x00\"): return false",
+      "link.lsrk\t178\t1\t(f[at_link_development_bit]!=0) and at_link_equal(s: app, t: b\"apple-tabs\") and not at_link_add(edit b:, s: b\"-D\\x00TABS_ACCEPTANCE\\x00\")\ttrue\trefused\t5\tif (f[at_link_development_bit]!=0) and at_link_equal(s: app, t: b\"apple-tabs\") and not at_link_add(edit b:, s: b\"-D\\x00TABS_ACCEPTANCE\\x00\"): return false"
     ]
   }
 }

@@ -867,5 +867,23 @@
     false,
     "apple/selection/SelectableParagraph.swift\u0000apple/swift/TextSelection.swift\u0000apple/swift/TextSelectionLayout.swift\u0000apple/gradient/NativeGradient.swift\u0000apple/gradient/UIKitGradient.swift\u0000apple/shadow/BoxShadowHost.swift\u0000apple/transform/TransformHost.swift\u0000apple/transform/TransitionTiming.swift\u0000apple/scroll-edge/ScrollEdgeHost.swift\u0000apple/motion/KeyframeTracks.swift\u0000apple/motion/MotionHost.swift\u0000apple/motion/MotionKeyframes.swift",
     "apple/video/VideoView.swift\u0000apple/video/PlaybackControls.swift\u0000apple/swift/Select.swift\u0000apple/swift/Slider.swift\u0000apple/swift/Switch.swift\u0000apple/swift/DatePicker.swift\u0000apple/glass/GlassHost.swift\u0000apple/selection/SelectableParagraph.swift\u0000apple/swift/TextSelection.swift\u0000apple/swift/TextSelectionLayout.swift\u0000apple/gradient/NativeGradient.swift\u0000apple/gradient/UIKitGradient.swift\u0000apple/shadow/BoxShadowHost.swift\u0000apple/transform/TransformHost.swift\u0000apple/transform/TransitionTiming.swift\u0000apple/scroll-edge/ScrollEdgeHost.swift\u0000apple/motion/KeyframeTracks.swift\u0000apple/motion/MotionHost.swift\u0000apple/motion/MotionKeyframes.swift\u0000apple/refresh/RefreshHost.swift\u0000apple/tabs/TabBarHost.swift\u0000apple/fonts/FontsHost.swift"
+  ],
+  [
+    "guard",
+    "unguarded-selection",
+    false,
+    false
+  ],
+  [
+    "guard",
+    "guarded-selection",
+    false,
+    true
+  ],
+  [
+    "guard",
+    "apple-navigation",
+    false,
+    true
   ]
 ]

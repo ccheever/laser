@@ -15,6 +15,16 @@ def writer(call,want,extra="",check=""):
 
 def case(kind,v,want):
     a=list(map(lit,v)) if kind!="fixtures" else list(map(lit,v[0]))
+    if kind=="guard":
+        return f"""facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	f[at_link_dialog_commands_bit]={int(v[1])}
+	f[at_link_back_guards_bit]={int(want)}
+	var b: Arena[u8]=arena_new(0)
+	if not at_link_defines(f: f.as_slice(), app: {a[0]}, probe: b"", separate: false, ordinary: false, edit b:): return false
+	let guards=base_find(s: b.as_slice(), needle: b"-D\\x00BACK_GUARDS\\x00", start: 0)>=0
+	let commands=base_find(s: b.as_slice(), needle: b"-D\\x00DIALOG_COMMANDS\\x00", start: 0)>=0
+	return guards=={lit(want)} and commands=={a[1]}"""
     if kind=="entitle":
         return f"return at_link_entitle(simulator: {a[0]}, native_views: {a[1]}, has_account_origin: {a[2]})=={lit(want)}"
     if kind=="source":

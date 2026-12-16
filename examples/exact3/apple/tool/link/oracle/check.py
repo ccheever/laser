@@ -24,7 +24,10 @@ def run(*cmd, cwd=work, env=None, expect=0):
 
 def harvest():
     rust=Path(os.environ["RUST_TREE"]).resolve()
-    if tree.exists() and (tree/"apple/tool").is_dir() and (work/"owned").exists():
+    if tree==rust or tree in rust.parents or tree.is_symlink(): raise ValueError(tree)
+    if tree.exists() and (tree/"apple/tool").is_dir() and (work/"owned").exists() and (work/"rust.pin").exists() and (work/"rust.pin").read_text()==os.environ["EXACT3_PIN"]:
+        import integrate
+        integrate.restore()
         shutil.copyfile(rust/"apple/tool/src/build/swift_link.rs",tree/"apple/tool/src/build/swift_link.rs")
         return collect()
     if tree.exists():
@@ -36,6 +39,7 @@ def harvest():
         return set()
     shutil.copytree(rust,tree,symlinks=True,ignore=ignore)
     run("git","init","-q",cwd=tree)
+    (work/"rust.pin").write_text(os.environ["EXACT3_PIN"])
     collect()
 
 def collect(overlay=False):
@@ -54,6 +58,7 @@ def collect(overlay=False):
         source.write_bytes(before)
 
 from replay import test_cases
+import sections
 
 def replay(body, name="replay", bad=False):
     path=name+".lsrk"
@@ -66,13 +71,35 @@ def replay(body, name="replay", bad=False):
     assert sorted(t["name"] for t in entry["tests"])==sorted(re.findall(r'^pub fn (test_\w+)',body,re.M))
     return result["failed" if bad else "passed"]
 
+def identity(body):
+    compiler=run(laser,"--version")
+    pin=re.search("git=([0-9a-f]+)",compiler)[1]
+    assert pin[:12] in (work/"abi/link.rs").read_text().splitlines()[0]
+    return dict(host=platform.platform(),compiler_pin=pin,exact3_pin=os.environ["EXACT3_PIN"],
+        rustc=run("rustc","--version").strip(),source_sha256=hashlib.sha256(body.encode()).hexdigest(),
+        compiler=compiler.strip(),commands=commands)
+
 def main():
     if mode==["capture"]: return harvest()
+    assert mode[0] in ("all","bench","build","adapter","syntax","replay","differential","sweep")
+    stamp=Path("vendor/stamp/plist.lsrk").read_text()
+    projected=Path("minimum.lsrk").read_text().split("\n",1)[1].replace("at_link_stamp_","ast_")
+    assert projected in stamp
+    for path in Path("vendor/base").glob("*.lsrk"):
+        assert path.read_bytes()==(Path("../../../base/snapshot/007")/path.name).read_bytes()
     body="\n".join(re.sub(r'^from .*$',"",Path(p).read_text(),flags=re.M) for p in Path("order").read_text().splitlines())+"\n"
     body=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),body,flags=re.M)
     (work/"link.lsrk").write_text(body)
+    if mode==["sweep"]:
+        import units,survey
+        return survey.sweep(work,os.environ["K_PIN"],units.units())
     if mode==["syntax"]: return print(run(laser,"check","link.lsrk"))
     tests="\n".join(test_cases())+Path("oracle/private.lsrk").read_text()
+    tests+="\n"+"\n".join(sections.cases())+Path("oracle/job.lsrk").read_text()
+    tests+=Path("oracle/minimum.lsrk").read_text()+Path("oracle/host_refusal.lsrk").read_text()
+    tests+=Path("oracle/progress.lsrk").read_text()
+    if mode==["replay"]:
+        return print(replay(body+tests,"wide"))
     (work/"link.lsrk").write_text(body)
     build=run(laser,"build","link.lsrk","--release","--lean","--static-lib","liblink.a","--emit-abi","abi")
     print(build[:280])
@@ -93,19 +120,31 @@ def main():
         finally: restore()
         return
     harvest()
-    rejected=replay(body.replace("not has_account_origin","has_account_origin")+tests,"fault",True)
-    pin=re.search("git=([0-9a-f]+)",run(laser,"--version"))[1]
-    from survey import sweep
-    units={}
-    for file in ("paths.lsrk","sdk.lsrk","entitle.lsrk"):
-        first,last=body.split(Path(file).read_text(),1)
-        if file=="entitle.lsrk": units[file]=("", "\n"+"\n".join(test_cases(["entitle"])))
-        else: units[file]=(first,last+tests)
-    results=sweep(work,pin,units)
-    evidence=dict(host=platform.platform(),compiler_pin=pin,exact3_pin=os.environ["EXACT3_PIN"],
-        rustc=run("rustc","--version").strip(),source_sha256=hashlib.sha256(body.encode()).hexdigest(),
-        rung1=dict(approved=ok,residual=total-ok),rung2=dict(passed_per_arm=count,wasm=count,mutation_failures=rejected,sweep={k:len(v["rows"])-1 for k,v in results.items()}),
-        rung3=dict(claimed=False),commands=commands)
+    reduced=sections.sections(work,run,False)
+    shutil.copyfile("oracle/generated.rs",work/"generated.rs")
+    run("rustc","--edition=2021","-O","generated.rs","-L",".","-lstatic=link","-o","generated")
+    generated=int(run("./generated"))
+    assert generated==1_000_000
+    evidence=identity(body)
+    import units,survey
+    results=survey.sweep(work,evidence["compiler_pin"],units.units())
+    sweep={}
+    for key,value in results.items():
+        rows=[s.split("\t") for s in value["rows"][1:]]
+        sweep[key]={"refused":sum(row[5]=="refused" for row in rows),"sampled":len(rows)}
+    evidence.update(rung1=dict(approved=ok,residual=total-ok),
+        rung2=dict(passed_per_arm=count,wasm=count,native_version_comparisons=generated,crate_vectors=len(list(test_cases())),projected_vectors=reduced,
+                   private=count-len(list(test_cases()))-reduced,sweep=sweep,arms=["native-o3","native-asan-ubsan","pilot"],
+                   mutation_command="kmutate FILE --root . --jobs 1 --max 4 --seed 1 --out $WORK/FILE.tsv --run 'python3 -B survey.py FILE'"),
+        rung3=dict(claimed=False,excluded="PID 1 termination case",tests={}))
+    if mode==["all"]:
+        import integrate
+        evidence["rung3"]["tests"]=integrate.integrated(collect)
+    else:
+        print(json.dumps(evidence["rung2"]))
+        return
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    if any(row["status"] or not row["suites"] for row in evidence["rung3"]["tests"].values()): sys.exit(1)
+    if any(row["refused"]!=row["sampled"] for row in sweep.values()): sys.exit(1)
 
 if __name__=="__main__": main()

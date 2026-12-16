@@ -30,7 +30,8 @@ def suite(name,pkg,args,filters):
     print(name,row,flush=True)
     if code or not summaries:
         excerpt=text[text.rfind("---- "):] if "---- " in text else text[-2400:]
-        row["output"]=excerpt.replace(str(work),"$WORK").replace(str(source),"$RUST_TREE/apple/tool")
+        row["output"]=excerpt[-3400:].replace(str(work),"$WORK").replace(str(source),"$RUST_TREE/apple/tool").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(str(Path.home()),"$HOME")
+        row["failures"]=re.findall(r"^test ([\w:]+) \.\.\. FAILED$",text,re.M)
         print(row["output"][-1400:],flush=True)
     return row
 
@@ -43,6 +44,9 @@ def install():
     text=text[:text.index("impl CapturedInputs")]
     text=text[:text.index("impl swift_hooks::SwiftHooks")] + Path("oracle/adapter/hooks.rs").read_text()+"\n"+text[text.index("#[derive(Default)]"):]
     text=text[:text.rindex("pub(super) fn select_opt_in_hosts")] + text[text.index("pub(super) struct SwiftLinkInputs"):]
+    for name in ["facts.rs","verify.rs"]:
+        shutil.copyfile("oracle/adapter/"+name,work/name)
+    text=text[:text.index("pub(super) fn compile_and_link")] + Path("oracle/adapter/driver.rs").read_text()+"\n"+text[text.index("/// Embed Simulator"):]
     original="if simulator && native_views && !has_account_origin {"
     assert text.count(original)==1
     text=text.replace(original,"if k::at_link_entitle(simulator, native_views, has_account_origin).unwrap() {")
@@ -55,20 +59,25 @@ def restore():
         shutil.copyfile(source/path,tool/path)
     (tool/"build.rs").unlink(missing_ok=True)
 
-def integrated():
+def integrated(collect):
     pkg="exact-apple-tool"
     tests={}
     try:
         install()
         for path in ["src/build/guard_selection_tests.rs","src/build/swift_link_tests.rs","tests/product_paths.rs"]:
             assert (tool/path).read_bytes()==(source/path).read_bytes()
+        collect(True)
         tests["assigned"]=suite("assigned",pkg,["--lib"],["swift_link::tests::","guard_selection::","fold_source_matches_the_selected_sdk"])
         tests["paths"]=suite("products",pkg,["--test","product_paths"],[])
+        tests["guard"]=suite("guard",pkg,["--lib"],["--ignored","guard_selection::"])
+        tests["alternate_checkout"]=suite("alternate",pkg,["--test","product_paths"],["--ignored","device_products_"])
         tests["library"]=suite("library",pkg,["--lib"],["--skip",skip])
         if sys.platform=="darwin": tests["dependent"]=suite("mac","exact-macos",["--no-fail-fast"],[])
         else: tests["dependent"]=suite("ios","exact-session-ios",["--lib"],[])
     finally:
         restore()
     if tests["library"]["status"]:
-        tests["reference"]=suite("reference",pkg,["--lib"],["--skip",skip])
+        failed=re.findall(r"^test ([\w:]+) \.\.\. FAILED$", (work/"library.log").read_text(),re.M)
+        if failed:
+            tests["reference"]=suite("reference",pkg,["--lib"],["--exact",*failed])
     return tests

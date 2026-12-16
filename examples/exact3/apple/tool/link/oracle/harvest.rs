@@ -293,6 +293,35 @@ fn harvest_link() {
             ]));
         }
     }
+    let raw = include_str!("guard_selection_tests.rs");
+    let source = raw
+        .split_once("const SOURCE: &str = r#\"")
+        .unwrap()
+        .1
+        .split_once("\"#;")
+        .unwrap()
+        .0;
+    for (name, body) in [
+        (
+            "unguarded-selection",
+            source.replacen(" navigationBack=\"back\"", "", 1),
+        ),
+        ("guarded-selection", source.to_owned()),
+        (
+            "apple-navigation",
+            fs::read_to_string(root().join("apps/apple-navigation/app.contract")).unwrap(),
+        ),
+    ] {
+        let plan = contract::compile(&body).unwrap();
+        let flags = captured_inputs::DialogEntries::for_plan(
+            &plan,
+            false,
+            false,
+            name == "apple-navigation",
+        )
+        .map_or((false, false), |d| (d.commands, d.guards));
+        cases.push(json!(["guard", name, flags.0, flags.1]));
+    }
     fs::write(
         std::env::var("LINK_VECTORS").unwrap(),
         serde_json::to_vec_pretty(&cases).unwrap(),

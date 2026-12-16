@@ -77,3 +77,38 @@ writer's existing debug escaping. Plan, package and motion calls stay
 with their respective owners. This workload adds two unbounded private
 append buffers on the blur and deployment paths. No timing conclusion
 from the isolated predicate extends to those calls.
+
+## Link and executable checks
+
+[observed] The differential runs 146 crate cases, 167 private Rust
+block cases and 17 K checks. Three guard plans feed the Swift defines,
+including both sides of the unguarded control. The flags and archive
+cases project values into the original decision blocks. The symbol
+probe runs the original image root query and refusal block, including
+all enabled, disabled, repeated and co-occurring roots. The reduced
+Rust structures stand in for the caller. No catalogue is built by
+these probes. The wider comparison runs one million ASCII version
+cases through a finite SDK JSON grammar against Rust integer parsing.
+This last run is optimized native only. It establishes nothing about
+arbitrary malformed JSON.
+
+[observed] Three flag probes failed in the first 320-case run. A
+substitution during authoring also changed the literal apple-vectors,
+making a 13-byte suffix guard too short. Pilot reported a bounds trap
+on a 33-byte comparison, and both native builds failed the same cases.
+Restoring the literal fixed the suite. The first dispatcher build
+returned E0308 at @run because run_swift also returns stdout. Discard
+stdout on success, propagate failure. A separate reader holds the
+symbol text. More probes refused initial mutation survivors on minimum
+version parsing, invalid host stages, refresh rejection, allocation
+failure for resident flags and the completion word count.
+
+[inferred] Command spans and issued-end checks let K keep one pending
+operation per job. A direct K consumer would avoid rebuilding the flags
+at the Rust boundary. The current adapter retains Vec storage, source
+partitioning, provider calls, file reads and writes, marker construction,
+plist overlays and cleanup. Swift and core do not yet have landed
+group sources in this checkout. The selection predicates, package graph,
+motion effects, origin, catalogue reads and publication remain outside
+the measured K jobs. A separate integrated profiling pass needs working
+product builds. Keep Rust. No language revision or sub-RFC proposed.

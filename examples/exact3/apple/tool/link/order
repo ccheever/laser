@@ -16,3 +16,6 @@ sdk.lsrk
 minimum.lsrk
 hooks.lsrk
 hosts.lsrk
+verify.lsrk
+link.lsrk
+progress.lsrk
