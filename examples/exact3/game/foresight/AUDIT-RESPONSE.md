@@ -20,7 +20,7 @@ The [game manifest](oracle/game.json) covers every file in vendor/game, includin
 
 ### Audit evidence and earlier F-D
 
-The [sample manifest](oracle/sweeps.json) binds 80 new trials to the compiler pin, joined sources, imports, all vendor files, scripts, private tests, vectors and result ledgers. The fast and full commands operate in the mutated copy. Replay refused 80 trials. The [equivalence table](mutation-survivors.tsv) accounts for the other 0. No timeout counted. Earlier pins remain historical. The [source gate](oracle/adapter/witness.py) refused 51 omitted calls and the [substitution control](oracle/adapter/substitutions.py) refused 51 Rust-answer candidates before compilation. The positive native tests entered all 37 distinct targets. The separately compiled bypass failed 1 Rust tests.
+The [sample manifest](oracle/sweeps.json) binds 80 new trials to the compiler pin, joined sources, imports, all vendor files, scripts, private tests, vectors and result ledgers. The fast and full commands operate in the mutated copy. Replay refused all 80 trials. No timeout counted. Earlier pins remain historical. The [source gate](oracle/adapter/witness.py) refused 51 omitted calls and the [substitution control](oracle/adapter/substitutions.py) refused 51 Rust-answer candidates before compilation. The positive native tests entered all 37 distinct targets. The separately compiled bypass failed one Rust test.
 
 ## Prior rounds
 
