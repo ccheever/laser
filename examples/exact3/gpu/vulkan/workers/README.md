@@ -1,6 +1,6 @@
 # Vulkan compile workers and pipeline cache
 
-The lead owns this group. Only the coverage ledger records implemented
+This group owns the nine rows in coverage.csv. Only the coverage ledger records implemented
 claims. The target division of responsibility is below. All exchange
 records come from ../shared.lsrk.
 
@@ -14,6 +14,23 @@ records come from ../shared.lsrk.
 | read_saved_pipeline_cache | gv_cache_read | The caller retains the file. K directs metadata, limited reads and a one-byte probe at the limit. |
 | key, seal and open | gv_cache_seal and gv_cache_open | K writes the device key and digest and admits only matching records and driver headers. |
 | PipelineCacheReport and warm | GvCacheReport and gv_cache_warm | Queue holds the counters. K decides warmth from loaded bytes and whole-pipeline hits. |
+
+## Interface detail for the native overlay
+
+These are the target interfaces. The ledger reports the evidence to date.
+The names below include crate-private and test-only APIs.
+
+| Rust owner and items | K implementation and publication boundary |
+|---|---|
+| Kept::grow, count, warming, whole, run, leave, end, end_by, wait_for_closure, tally, refuse_join_spawn, Drop and Tally::read | gv_workers_step owns counters, FIFO offsets, cancellation and pending starts. Atomic views publish the five counters. The join fault goes through gv_join_step. |
+| ThreadJoin::new, refuse_spawn and collect | Zeroed join state and gv_join_step. A timeout retains the helper receiver. A start failure restores the handle. |
+| Launch::open, warm, registered, keep, end, abandon, kept and kit | gv_launch_step owns the registration threshold, displaced kit mask, join and abandonment decisions. Rust binds each requested object to its native owner. |
+| Kit::new, job, task and Prepared::warm | gv_launch_step, gv_warming_words, gv_warming_job and gv_pipeline_step. Only the generation owns the shader handles. Tasks borrow them through collection. |
+| Compiler::new, create, warm, live, turn and Made::drop | gv_pipeline_step and GvWorkersCompiler own dispatch, ordered partial releases, loss, counters and the turn barrier. Rust holds the device entry points and Arc lifetime. |
+| Dealt (fault, panics, feedback, turn), Turn, Returned::drop, Context::compiler, deal_pipeline and spawn_fault | The test trace supplies scripted values. The K compiler starts each batch, directs injection, waits and signals. Rust supplies unwind and yield primitives. |
+| Calls::begin and end, meet, made, Call (thread, nanos, cpus, beside, warm), cpu, Context::pipeline_calls, pipeline_call_ms, meet_pipeline_calls | The compiler owner records calls in completion order and counts overlap and frame time. Rust supplies opaque thread identities, CPU observations and monotonic clock readings. |
+| Context::warming_lost, deal_warming, warming_calls, live_pipelines, own_pipeline, released_pipeline and cache_data | Compiler deals and gv_pipeline_step own loss, count, transfer, release and buffer size decisions. Rust dispatches the requested Vulkan operation. |
+| too_long_to_save, refused_by_driver, PipelineCacheReport::{loaded, refusal, created, reported, hits, stage_hits, warm} | gv_cache_message and gv_cache_warm. The report is the queue's value. The queue and objects groups update feedback outside this module. |
 
 ## Calling the worker owners
 

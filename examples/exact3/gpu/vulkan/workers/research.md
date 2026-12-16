@@ -107,3 +107,13 @@ byte for byte. This extra run used the same inputs as the regular suite
 and contributes no new vectors or test cases. The default combined check
 uses the joined archive in the thread suite and the instrumented worker
 archive in the other comparisons.
+
+## Worker follow-up
+
+The existing end-to-end slice, cache reader and scripted compiler comparisons
+are the starting point. The next comparison uses the same inputs through
+real Rust-facing adapters, including a second end after a collected pool.
+For a baseline, measure seven alternating optimized Rust and K runs of
+the same cache envelope seal and open sequence. Check all returned bytes
+and record elapsed nanoseconds and process peak resident memory. Neither
+time nor resident size is a replacement gate in this lane.
