@@ -56,13 +56,13 @@ fn gr_payload_error(src: Slice[u8], start: u32, reader: GcEventsReader, state: G
 // byte following the last published event. The final window must consume
 // the whole frame. A zero-capacity loan preserves a nonempty cursor.
 @export_abi
-pub fn gr_payload(src: Slice[u8], offset, count: u32, contacts: bool, edit rows: Slice[GrEventRow]) -> GrBatch:
+pub fn gr_payload(src: Slice[u8], offset, count: u32, contacts, check_count: bool, edit rows: Slice[GrEventRow]) -> GrBatch:
 	var state=GrBatch(at: offset, left: count, written: 0, code: 0, ty: 0, tag: 0)
 	if offset>src.len:
 		state.code=1
 		state.at=src.len
 		return state
-	if offset==12 and count>src.len-offset:
+	if check_count and offset==12 and count>src.len-offset:
 		state.code=9
 		state.at=8
 		return state

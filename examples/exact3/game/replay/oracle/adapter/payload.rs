@@ -63,19 +63,37 @@ fn project_event(bytes: &[u8], e: &grbindings::ffi::GrEventRow) -> InputEvent {
     }
 }
 
-fn frame_body(bytes: &[u8], f: grbindings::ffi::GrFrame) -> Result<FrameData, data::DecodeError> {
+fn frame_body(
+    bytes: &[u8],
+    f: grbindings::ffi::GrFrame,
+    list: bool,
+) -> Result<FrameData, data::DecodeError> {
     use data::DecodeError;
     use grbindings::ffi::{gr_payload, GrEventRow};
     if f.code == 901 {
         return Err(DecodeError::End { at: f.at as usize });
     }
     let mut rows = [GrEventRow::default(); 32];
-    let mut events = Vec::new();
+    // FrameData via Data checks a list count in K. The capsule reader
+    // already checked LEAST_EVENT, except for the deliberate debug seed
+    // that allocates against an untrusted count before reading any event.
+    let mut events = if list {
+        Vec::new()
+    } else {
+        Vec::with_capacity(f.events as usize)
+    };
     let mut pos = 12;
     let mut count = f.events;
     loop {
-        let batch =
-            gr_payload(bytes, pos, count, cfg!(exact_game_two_contacts), &mut rows).unwrap();
+        let batch = gr_payload(
+            bytes,
+            pos,
+            count,
+            cfg!(exact_game_two_contacts),
+            list,
+            &mut rows,
+        )
+        .unwrap();
         let at = batch.at as usize;
         match batch.code {
             0 => {}
@@ -116,5 +134,5 @@ fn frame_body(bytes: &[u8], f: grbindings::ffi::GrFrame) -> Result<FrameData, da
 // enforces its stricter minimum-size rule before materializing any row.
 pub(crate) fn decoded_frame(bytes: &[u8]) -> Result<FrameData, data::DecodeError> {
     let f = grbindings::ffi::gr_frame_open(bytes, true).unwrap();
-    frame_body(bytes, f)
+    frame_body(bytes, f, true)
 }

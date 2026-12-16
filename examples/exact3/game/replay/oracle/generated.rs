@@ -316,7 +316,7 @@ fn direct_readers() {
         }
         samples.push(event);
     }
-    let empty = grbindings::ffi::gr_payload(&[0; 17], 12, 1, false, &mut []).unwrap();
+    let empty = grbindings::ffi::gr_payload(&[0; 17], 12, 1, false, true, &mut []).unwrap();
     assert_eq!(
         (empty.at, empty.written, empty.left, empty.code),
         (12, 0, 1, 0)

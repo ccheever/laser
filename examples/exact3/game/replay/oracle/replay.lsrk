@@ -1330,17 +1330,24 @@ fn gr_payload_fields(e: GrEventRow, p: u32, kind: u32) -> bool:
 fn gr_check_payload(row: Slice[u8]) -> bool:
 	var rows: FixedArray[GrEventRow, 2]=fixed_new()
 	let contact=b"\x4d\x00\x00\x00\x00\x00\x00\x00\x09\x07\x00\x00\x00\x01\x00\x00\x00\x0b\x00\x00\x00\x0c\x00\x00\x00\x0d\x00\x00\x00\x0e\x00\x00\x00\x0f\x00\x00\x00\x02\x00\x00\x00\x00"
-	let ok=gr_payload(src: contact, offset: 0, count: 1, contacts: true, edit rows: rows.as_mut_slice())
+	let ok=gr_payload(src: contact, offset: 0, count: 1, contacts: true, check_count: true, edit rows: rows.as_mut_slice())
 	if ok.code!=0 or ok.at!=contact.len or ok.written!=1 or rows[0].slot!=1 or not gr_payload_fields(e: rows[0], p: 0, kind: 7): return false
-	let bad=gr_payload(src: b"123456789\x07\x00\x00\x00\x02\x00\x00\x00", offset: 0, count: 1, contacts: true, edit rows: rows.as_mut_slice())
+	let bad=gr_payload(src: b"123456789\x07\x00\x00\x00\x02\x00\x00\x00", offset: 0, count: 1, contacts: true, check_count: true, edit rows: rows.as_mut_slice())
 	if bad.code!=5 or bad.ty!=17533732182600729999 or bad.tag!=2 or bad.at!=13: return false
-	let beyond=gr_payload(src: contact, offset: contact.len+1, count: 0, contacts: true, edit rows: rows.as_mut_slice())
+	let beyond=gr_payload(src: contact, offset: contact.len+1, count: 0, contacts: true, check_count: true, edit rows: rows.as_mut_slice())
 	if beyond.code!=1 or beyond.at!=contact.len: return false
+	// A debug frame trusts the count and fails at the missing event.
+	// A derived list rejects the same input at its count field.
+	let short=b"12345678\x01\x00\x00\x00"
+	let trusted=gr_payload(src: short, offset: 12, count: 1, contacts: false, check_count: false, edit rows: rows.as_mut_slice())
+	if trusted.code!=1 or trusted.at!=12: return false
+	let checked=gr_payload(src: short, offset: 12, count: 1, contacts: false, check_count: true, edit rows: rows.as_mut_slice())
+	if checked.code!=9 or checked.at!=8: return false
 	let src=row.tail(20)
 	var offset: u32=12
 	var count=src.read_u32_le(8)
 	for step in 0..<3:
-		let q=gr_payload(src:, offset:, count:, contacts: false, edit rows: rows.as_mut_slice())
+		let q=gr_payload(src:, offset:, count:, contacts: false, check_count: true, edit rows: rows.as_mut_slice())
 		if q.code!=0:
 			return q.code==row.read_u32_le(0) and q.at==row.read_u32_le(4) and q.ty==row.read_u64_le(8) and q.tag==row.read_u32_le(16)
 		if q.written>count or q.left!=count-q.written: return false

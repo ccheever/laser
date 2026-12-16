@@ -403,7 +403,7 @@ def apply(src):
     if f.code==929 {
         return Err(refusal::count(f.events as usize,f.at as usize,bytes.len()-12));
     }
-    frame_body(bytes,f).map_err(malformed)""")
+    frame_body(bytes,f,false).map_err(malformed)""")
     with (src/'codec.rs').open('a') as f:
         f.write('\n'+shim('payload'))
     swap('codec','if all.last().map(|p| p.tag) != Some(255) && !crate::fault!(_options, TrailingParts) {',
