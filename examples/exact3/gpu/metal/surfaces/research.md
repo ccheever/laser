@@ -185,3 +185,9 @@ access and retained objects are still blocked as detailed in NOTES.md.
 The first five private slot tests passed all three arms. Rebuilding
 the joined graph and running the unmodified library and surface suites
 passed 135 with one ignored. The separate snapshot probe passed once.
+
+The window adapter now stores a completed GmWindowSize beside its
+diagnostic, with weak ownership and synchronization on the native side.
+The single-use transition refuses both callbacks after cancellation and
+a second completion after delivery. Two new K cases exercise those
+paths and GmSession classification on all three arms.

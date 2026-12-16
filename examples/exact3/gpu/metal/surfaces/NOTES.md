@@ -52,3 +52,18 @@ uses gm_restore_layer. These changes leave the following dependencies.
   completion internally. Native must own tags 0 and 2 and expose their
   lifetime and completion. The surfaces callback can consume tag 1.
   A second local claim or completion owner would race those callbacks.
+
+### window.rs after the shared handoff
+
+GmWindowSize now carries the actual completion state through the weak
+queue handoff. The OnceLock stores that completed row beside the
+optional SDK error text. GmSession goes through the same K visibility
+policy as the Rust fragment vectors. The shared arena operations cover
+replacement within one invocation. A queued request outlives that
+invocation. Please provide an owning weak ticket in the main-queue
+provider, with cancellation on release, a retained layer slot and
+a loan for error text. The GmWindowSize.completion integer alone
+cannot keep the Rust target or the SDK layer alive. Likewise the
+GmLayer.hosted flag is true for both pre-existing and newly installed
+layers. A window owner needs a separate installed flag for removal.
+The AppKit and CoreGraphics projections still belong to native.

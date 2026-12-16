@@ -12,7 +12,8 @@ def overlay(tree):
             binding("surfaces")+Path("surfaces/oracle/adapter/host.rs").read_text())
     section(root/"window.rs", "    pub fn unseen(self)", "impl MetalDevice {", """
     pub fn unseen(self) -> Option<&'static str> {
-        match gm_surfaces::gm_surfaces_unseen(self.present,self.on_console,self.asleep).unwrap() {
+        let session=gm_surface_slots::GmSession{present:self.present as u32,on_console:self.on_console as u32,asleep:self.asleep as u32};
+        match gm_surface_slots::gm_surfaces_session(session).unwrap() {
             0 => None,
             1 => Some("no window server session"),
             2 => Some("the session is not on the console"),
@@ -78,10 +79,8 @@ def overlay(tree):
     section(w,"            matches!(\n                s.source,", "        })", """
             let (tag,supplied)=s.drawable_loan();
             gm_surfaces::gm_surfaces_holds(tag,supplied.is_some()).unwrap()""")
-    replace(w,"if let Some(main) = objc2::MainThreadMarker::new() {","""let main=objc2::MainThreadMarker::new();
-        if gm_callbacks::gm_on_main(main.is_some()).unwrap()==1 {
-            let main=main.unwrap();""")
-    w.write_text(w.read_text()+binding("callbacks"))
+    section(w,"pub(super) struct WindowSize(", "/// What a process may read",adapter("layout"))
+    w.write_text(w.read_text()+binding("callbacks")+binding("surface_slots"))
     replace(p,"    fn drawable_loan(","    pub(super) fn drawable_loan(")
     section(p,"        if self.layers.contains_key", "        self.layers.insert(",adapter("attach"))
     section(p,"        let hosted_extent =", "    /// Attaches a session-owned",adapter("resize"))
@@ -135,14 +134,6 @@ def overlay(tree):
             """if gm_view::gm_surfaces_enable_timeout(self.layer.raw().is_some(),self.state.timeout).unwrap() {
             let raw=self.layer.raw().unwrap();""")
     replace(w,"let installed = !layer.pre_existing();","let installed=gm_view::gm_surfaces_remove(layer.pre_existing()).unwrap();")
-    replace(w,"if let Some(result) = pending.upgrade() {","""let result=pending.upgrade();
-                if gm_view::gm_surfaces_window(result.is_some(),false,false).unwrap()==1 {
-                    let result=result.unwrap();""")
-    section(w,"        match self.0.get() {","    }\n}", """        let slot=self.0.get();
-        if gm_view::gm_surfaces_window(true,slot.is_some(),slot.is_some_and(Result::is_err)).unwrap()==2 {
-            return slot.unwrap().clone()
-        }
-        Ok(())""")
 
 
 def bypass(tree,cargo,run):
@@ -156,7 +147,7 @@ def bypass(tree,cargo,run):
         ("surface.rs","        gm_surface::gm_surface_missing","        return true;","surface","unrelated_writes_and_known_missing_drawables_take_no_snapshot")
     ])+controls(tree,cargo,run,"surfaces",[
         ("host.rs","        match Self::reservation(host, false)",'        return Err("skip claim".into());',"lib","another_host_device_is_refused_before_claiming_its_layer"),
-        ("window.rs","        match gm_surfaces::gm_surfaces_unseen", "        return None;","lib","a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"),
+        ("window.rs","        match gm_surface_slots::gm_surfaces_session", "        return None;","lib","a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"),
         ("surface.rs","        if !gm_surfaces::gm_surfaces_extent",'        return Err("skip extent".into());',"surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        if !gm_surfaces::gm_surfaces_present","        return Ok(());","surface","scaled_present_preserves_layer_drawable_size_and_refuses_oversized"),
         ("surface.rs","        let action=gm_surface::gm_surface_observe","        return Ok(None);","surface","layer_presents_on_the_frame_command_buffer"),

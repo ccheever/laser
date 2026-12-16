@@ -1,6 +1,7 @@
-from "gm_surface_slots.lsrk" import gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
-from "shared.lsrk" import GmObject, GmSnapshotSink, GmPending
-from "rows.lsrk" import GmPaced, GmExecutorSlot, GmPresentationLog
+from "arena_ops.lsrk" import gm_window_size_append, gm_window_size_exchange, gm_window_size_get, gm_session_append, gm_session_get, gm_session_exchange
+from "gm_surface_slots.lsrk" import gm_surfaces_issue, gm_surfaces_complete, gm_surfaces_failure, gm_surfaces_session, gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
+from "shared.lsrk" import GmSession, GmObject, GmSnapshotSink, GmPending
+from "rows.lsrk" import GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
 from "gm_callbacks.lsrk" import GmSignal
 
 pub fn test_gm_surfaces_texture_loan() -> bool:
@@ -64,3 +65,36 @@ pub fn test_gm_surfaces_front() -> bool:
 	for i in 0..<600:
 		if gm_surfaces_log(edit log:)!=1 or log.count!=600 or log.head!=(i+1)%600: return false
 	return true
+
+pub fn test_gm_surfaces_queued_size() -> bool:
+	facets fuel
+	var rows: Arena[GmWindowSize]=arena_new(0)
+	var row=GmWindowSize(completion: 7,state: 0,error: 0)
+	if not gm_window_size_append(edit rows:,value: row): return false
+	if gm_surfaces_complete(edit row:,error: 7): return false
+	if gm_surfaces_issue(edit row:,upgraded: false) or row.state!=4: return false
+	if gm_surfaces_issue(edit row:,upgraded: true): return false
+	if gm_surfaces_complete(edit row:,error: 1) or gm_surfaces_failure(row:)!=0: return false
+	for i in 0..<2:
+		row=gm_window_size_get(rows:,at: 0)
+		if not gm_surfaces_issue(edit row:,upgraded: true) or row.state!=1: return false
+		if gm_surfaces_issue(edit row:,upgraded: true) or gm_surfaces_failure(row:)!=0: return false
+		if not gm_surfaces_complete(edit row:,error: i): return false
+		if row.state!=2+i or row.completion!=7 or gm_surfaces_failure(row:)!=i: return false
+		if gm_surfaces_complete(edit row:,error: 2): return false
+	let old=gm_window_size_exchange(edit rows:,at: 0,value: row)
+	return old.state==0 and gm_surfaces_failure(gm_window_size_get(rows:,at: 0))==1
+
+pub fn test_gm_surfaces_session_rows() -> bool:
+	facets fuel
+	var rows: Arena[GmSession]=arena_new(0)
+	var s=GmSession(present: 0,on_console: 0,asleep: 1)
+	if not gm_session_append(edit rows:,value: s): return false
+	if gm_surfaces_session(gm_session_get(rows:,at: 0))!=1: return false
+	s.present=1
+	if gm_surfaces_session(s)!=2: return false
+	s.on_console=1
+	if gm_surfaces_session(s)!=3: return false
+	s.asleep=0
+	let old=gm_session_exchange(edit rows:,at: 0,value: s)
+	return gm_surfaces_session(old)==1 and gm_surfaces_session(s)==0

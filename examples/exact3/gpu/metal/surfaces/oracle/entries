@@ -29,9 +29,9 @@ surface.check_present_texture gm_surfaces_texture gm_surfaces_present
 surface.drive gm_surfaces_begin gm_surfaces_step
 window.from_window gm_surfaces_remove surface::drive
 window.same gm_surfaces_same
-window.request gm_on_main gm_surfaces_window
-window.check gm_surfaces_window
-window.unseen gm_surfaces_unseen
+window.request gm_on_main gm_surfaces_issue gm_surfaces_complete
+window.check gm_surfaces_failure
+window.unseen gm_surfaces_session
 window.attach_window surface::drive
 window.acquire_drawable surface::drive
 window.holds_drawable gm_surfaces_holds
