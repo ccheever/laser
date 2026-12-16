@@ -422,3 +422,41 @@ and 3,063,808 for the control. The median paired slowdown was
 36.85%, spanning 10.79% to 69.59%. The control moved 4.12%,
 spanning -15.01% to 23.69%. These ranges are sample extremes.
 The shared machine was busy. Keep the Rust implementation.
+
+## Results on the shared contracts
+
+[observed] The [overlay replay](evidence.json) matched 1,651 fixed
+rows, five million seeded parser comparisons, 1,000,032 linear pixel
+conversions, 576 clips and 16,384 generated transitions. It compared
+the exact diagnostic lines for a stale read and a full table. Each
+of O3, ASan with UBSan, Pilot and Wasm passed 114 tests. The production
+build approved 1,626 sites and retained 845 checks per target.
+All 32 base files matched snapshot 007. The four overflow and debug
+configurations each passed four stock tick comparisons.
+
+The stock and overlay workspaces each passed 153 exact-kernel-style
+tests and 30 exact-svg-file tests. The suites reached twelve and two
+bindings respectively. Separate probes exercised all 30. Skipping
+each binding or erasing its return and edits changed the comparison.
+Each per-binding consumer lost sensitivity when it replaced the
+observation with the stock answer. All 50 targeted faults failed.
+The three legacy methods additionally have [direct replacements](direct.json)
+compiled into the real adapter, each selecting Rust after a real K
+call. The group driver and the new direct stage were run separately
+on the same library. The public probes for the remaining 27 do not
+prove a literal in-method substitution for private records.
+
+[observed] ABI guards checked room arithmetic and unchanged refused
+frames at 2^31, 2^32-2 and 2^32-1 using numeric extents. These cases
+do not allocate a string of that length. The native length conversion
+still rejects a field of 2^32 bytes before K can see it. General CSS
+input segmentation, a segmented text store, the full token cycle,
+foreign identity, host cleanup and open trait dispatch remain open.
+The four partial files stay partial. The existing legacy coverage
+is for the portable slice domain. There is no adoption claim.
+
+[observed] The repository gate passed budgets, 22 caps tests and
+issue formatting. It reported `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
+standalone checker passed 337 LLP documents and 2,549 references
+in 83,050 files with zero errors and zero unchecked.

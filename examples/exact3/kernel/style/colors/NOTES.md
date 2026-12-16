@@ -2,7 +2,7 @@
 
 ## For the lead
 
-At integration 2eb275736a, running shared/vendor.py with projection,
+At integrations 2eb275736a and 6af607bf61, running shared/vendor.py with projection,
 paint, wide_values and borders hit `AssertionError: storage` at
 oracle/groups.py:25. GROUPS.tsv includes twelve paths absent from
 storage/coverage.csv. Reconcile the storage and root ledgers. The
@@ -13,12 +13,12 @@ For wide/reclaim.rs the shared types supply numeric positions but
 no owner for a foreign Arc, no mutex or TLS teardown operation and
 no mapping from a holder mark to its backing. This group uses a
 68-word row with mark first at row base plus three and count 64.
-The last
-word is KsWideThread.hasBatch. Keep those units when reading this
-column. KsWideSlot.value is
-one-based here and the invalid handle is u32::MAX. Consumers using
-a parallel value array should reserve index zero.
-
+Word 67 is KsWideThread.hasBatch. KsWideSlot.value is one-based
+here and the invalid handle is u32::MAX. Reserve index zero in a
+parallel value array. KsWideTable has handle fields but no shared
+handle allocator or backing table. The local projection uses
+extents within the locked backing. Define an owner and a mapping
+before passing these handles to another registry.
 
 The unchanged color, num and SVG provider declarations are joined
 once. The provider selector in shapes reads colors/oracle/inputs.py

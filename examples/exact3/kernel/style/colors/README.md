@@ -76,9 +76,9 @@ also builds each [replacement](direct.json) inside the actual adapter
 and verifies that the unmodified Rust result masks a fault only in
 that build. Six malformed table calls check the native contracts.
 
-The differential harness has 790 Rust lines including access, probes
+The differential harness has 808 Rust lines including access, probes
 and helpers. The benchmark has 36 more. The Rust adapter has 822 lines.
-The Python harness has 815 lines and K test fixtures have 1,197 lines.
+The Python harness has 816 lines and K test fixtures have 1,197 lines.
 The overlay retains Rust types, trait projections and host methods.
 No scaffold is counted as ported code.
 

@@ -33,7 +33,8 @@ def receipt():
     shared=hash_bytes(code().encode())
     common=combine([root/"shapes/oracle/provider.py",root/"oracle/focus.py",root/"oracle/test_report.py",
                     here/"inputs.py",here/"run.py",here/"counter_fault.py",here/"counters.py",
-                    here/"overflow.inc",here/"scope_empty.rs",here/"grammar.rs"])
+                    here/"overflow.inc",here/"scope_empty.rs",here/"grammar.rs",
+                    here/"contracts.inc",here/"contracts.py",here/"contract_fault.py"])
     traces=list(csv.DictReader((here/"mutation-traces.tsv").open(),delimiter="\t"))
     summary=list(csv.DictReader((here/"sweeps.tsv").open(),delimiter="\t"))
     sources=(group/"SOURCES.txt").read_text().splitlines()

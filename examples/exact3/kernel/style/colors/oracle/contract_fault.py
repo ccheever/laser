@@ -5,7 +5,7 @@ import os,subprocess
 from pathlib import Path
 d=Path(os.environ["TMPDIR"])/"handoff-abi"
 d.mkdir(exist_ok=True)
-body=assemble("handoff")
+body=assemble("handoff",full=True)
 p=d/"style.lsrk"
 source=Path("handoff.lsrk").read_text().splitlines()
 for line in (0,10,21,27):

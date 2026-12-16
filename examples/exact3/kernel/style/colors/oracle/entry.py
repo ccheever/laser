@@ -30,7 +30,7 @@ def challenge(c,env,required):
         assert stock[0]==0 and stock[1] and stock==answer,(key,stock,answer)
         assert poisoned!=stock,(key,poisoned)
         exe=c.work/"substitution"
-        c.run("rustc","--edition=2021",here/"substitute.inc","-o",exe,env=dict(KS_ENTRY=key))
+        c.run("rustc","--edition=2021",os.path.relpath(here/"substitute.inc"),"-o",exe,env=dict(KS_ENTRY=key))
         def result(fault,route):
             r=subprocess.run([exe,programs["integrated"],programs["stock"],fault,route],capture_output=True,timeout=30)
             return r.returncode,r.stdout,r.stderr

@@ -6,7 +6,7 @@ def probe(abi,work):
     out=work/"contracts"
     subprocess.run(["rustc","--edition=2021",path,"--extern","style="+str(abi/"liblaser_style.rlib"),"-o",out],check=True)
     subprocess.run([out],check=True)
-    print("6 authored table contract violations rejected",flush=True)
+    print("Near-limit arithmetic passed and malformed table loans were rejected",flush=True)
 
 if __name__=="__main__":
     work=Path(os.environ["CARGO_TARGET_DIR"])/"ks-build"
