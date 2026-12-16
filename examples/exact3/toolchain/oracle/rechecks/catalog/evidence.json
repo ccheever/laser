@@ -13,7 +13,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "19f5f292ae1daf02d3204128d1044a0b27505143723115d449f119ce1519ca1e",
+  "source_sha256": "9af180910194441fb5fa27bbd42ce3db9aa35687243935f525dce870caeab776",
   "rungs": {
     "1": {
       "commands": [
@@ -565,7 +565,7 @@
           "seed": 106
         }
       ],
-      "approved": 591,
+      "approved": 581,
       "residual": 359
     },
     "2": {
@@ -1373,9 +1373,8 @@
       "seeds_sha256": "23cb697318a985b47d008f155d98b2870b7c444eb3207578f6b4f9b29316d516",
       "witnesses_sha256": "4061a5ab13832ee7dfd27ef552b0e3c815c8b6246d648edd7deb2c871ddf685b",
       "targeted_assertions": 63,
-      "mutation_inputs_sha256": "56ffcdc9f0e0f079f193a709bc8c47f3344aa6ba45549cb8882cff62a4dce789",
-      "mutation_commands_sha256": "2de3a403c0beba64b7d38fef7d2a77f43833428a1f3b35929ad45246f941f05a",
-      "cached_mutations": 107
+      "mutation_inputs_sha256": "ee370466f2d873f2b38e8b1ce930b2232f957b241ac9178e48e2523e0b236b17",
+      "mutation_commands_sha256": "2de3a403c0beba64b7d38fef7d2a77f43833428a1f3b35929ad45246f941f05a"
     },
     "3": {
       "commands": [],

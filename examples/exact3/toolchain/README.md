@@ -23,7 +23,11 @@ passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
 and [current stock comparisons](evidence.json). The 25 missing calls
-keep the integration check red. The CLI failure set matches stock.
+keep the integration check red. The original suite reached 140 of 165
+required bindings. The CLI failure set matches stock. Transport's
+first dependent builds exhausted the shared disk. Its [separate retry](oracle/rechecks/transport/integration-retry.json)
+and the final root run completed both comparisons. The original
+failure remains in [the transport report](oracle/rechecks/transport/evidence.json).
 An additional run missed the first part's cache publication in the
 [shared deadline test](oracle/deadline-failure.txt). Five isolated
 pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).

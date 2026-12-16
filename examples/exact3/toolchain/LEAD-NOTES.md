@@ -108,6 +108,13 @@ or xtc_roots_text. Connect release decoding, read refusals and
 certificate-root diagnostics to the original fetch and release paths.
 Identify absent live fixtures separately from bypassed code.
 
+Your original audit stopped both CLI builds with OS error 28. The
+lead now frees the stock target before linking the dependent overlay.
+The [integration retry](oracle/rechecks/transport/integration-retry.json)
+matched stock on both suites and still returned 1. The original
+toolchain cases logged 11,913 transport calls. The three entries
+above remain uncalled. Keep those checks in the contract.
+
 ### client
 
 The suite never called xtc_client_confirm, xtc_client_step,

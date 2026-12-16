@@ -3,17 +3,22 @@
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_complete.lsrk": "23e21e812474168ab5af13653d68e489e52d103156882ae58f0a4529df551c77",
+    "xtc_index.lsrk": "6f0ca38fe06693eac71d46dfb22c896d1c4c0f7fd713e0050765905eee291e4d",
+    "xtc_parent.lsrk": "1d639d419f88305a635bd01d321d77bc40b6f3e53517e1d9ee2383d10fea5bfb",
     "xtc_places.lsrk": "7e38387a754f65af6e37388cf2c3f219840dd2b1bb3242e9a1d0a82550ecbca9"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "2a6275445a7e01d6fd7a0de3623eef75c4812f718702301a0f007053a365587d",
+  "source_sha256": "8c7b8baa9a9e71df64f3aedf893915fd1d4276122b884946d6b3271aa5b25669",
   "rungs": {
     "1": {
       "commands": [
@@ -393,15 +398,150 @@
           "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
           "exit": 0,
           "seed": 72
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 73
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 74
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 75
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 76
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 77
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 78
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 79
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 80
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 81
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 82
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 83
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 84
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 85
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 86
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 87
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 88
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 89
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 90
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 91
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 92
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 93
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 94
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 95
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 96
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 97
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 98
+        },
+        {
+          "command": "$LASER build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+          "exit": 0,
+          "seed": 99
         }
       ],
-      "approved": 1638,
-      "residual": 816
+      "approved": 1846,
+      "residual": 1055
     },
     "2": {
       "commands": [
         {
-          "command": "$CARGO_TARGET_DIR/xtc/review/storage/examples/exact3/toolchain/shared/places/check.sh",
+          "command": "$CARGO_TARGET_DIR/xtc/review/storage/examples/exact3/toolchain/shared/places/check.sh --mutate",
           "exit": 0
         },
         {
@@ -893,6 +1033,168 @@
           "exit": 1,
           "expected": "storage assertion",
           "seed": 72
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 73
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 74
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 75
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 76
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 77
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 78
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 79
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 80
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 81
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 82
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 83
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 84
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 85
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 86
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 87
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 88
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 89
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 90
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 91
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 92
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 93
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 94
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 95
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 96
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 97
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 98
+        },
+        {
+          "command": "node run.js",
+          "exit": 1,
+          "expected": "storage assertion",
+          "seed": 99
         }
       ],
       "walk_pairs": 25,
@@ -951,23 +1253,524 @@
           "seed": 7881706628464140081
         }
       ],
-      "vectors": 324,
+      "vectors": 462,
       "private_tests": 1,
-      "sha256": "1eff49f30cd0a4941f1bb1837ad74712e40e7111877a5c14ec88bb89eea0fc57",
-      "three_arm": 324,
-      "wasm32": 324,
-      "refused": 73,
-      "seeds_sha256": "961a9e101891a1b6748669335dfcc5e066ab764e7132b8b750f138a6e6b90051",
-      "mutation_inputs_sha256": "c6acb0192a058a4475f741923a4e8b1b8448ab9f9b895759c03eb93f84bf41c2",
-      "mutation_commands_sha256": "33d85fca88669a005cea4327f864c5bc2cdc3268b09422ebb876bae2d3776c44",
-      "cached_mutations": 73
+      "sha256": "a60840da07c005227ec2394e2272c8d7d66fe5b27524e3d727d89dd70c387f90",
+      "three_arm": 462,
+      "wasm32": 462,
+      "refused": 100,
+      "seeds_sha256": "b577215398df9d2255e6348970e91614f2adf29eab322bb7026170943b714d86",
+      "mutation_inputs_sha256": "e5d50166d948f06eea05ef5abbfb538c163d88a69d806c8f60fe794d2f01c468",
+      "mutation_commands_sha256": "736d22e338a1fc025d6627b85adf72cbe550864d803cf71ca0b5776f623dd0c6"
     },
     "3": {
-      "commands": [],
-      "status": "see the combined overlay"
+      "commands": [
+        {
+          "leg": "stock",
+          "package": "exact-toolchain",
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-toolchain",
+          "exit": 0,
+          "passed": 96,
+          "failed": 0,
+          "ignored": 0,
+          "failures": [],
+          "cases_sha256": "4a70df621fc373dc20c7e8c82538e29854f76e9d00638007fc99336540bceaa0",
+          "build_errors": []
+        },
+        {
+          "leg": "stock",
+          "package": "exact-cli",
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+          "exit": 101,
+          "passed": 166,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "cases_sha256": "7ab31ddb1c36d02b777c244c8106bcc0711e28e31f2f972cf025b7b8bddd77d9",
+          "build_errors": [],
+          "output": [
+            "test every_cli_id_is_produced_by_its_fixture ... FAILED",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (41952518) panicked at cli/tests/fixtures.rs:237:5:",
+            "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+            "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+            "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+            "error: 1 target failed:"
+          ]
+        },
+        {
+          "leg": "overlay",
+          "package": "exact-toolchain",
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-toolchain",
+          "exit": 0,
+          "passed": 96,
+          "failed": 0,
+          "ignored": 0,
+          "failures": [],
+          "cases_sha256": "4a70df621fc373dc20c7e8c82538e29854f76e9d00638007fc99336540bceaa0",
+          "build_errors": [],
+          "artifact_sha256": "f864bbf34a44f75012a4558603f76c442300b0af19d9dd5d7a8b0475645e6ff1",
+          "symbols": {
+            "xtc_apart_step": 277,
+            "xtc_cache_difference": 5,
+            "xtc_cache_digest": 26,
+            "xtc_cache_fast": 23,
+            "xtc_cache_install": 671,
+            "xtc_cache_listed": 8,
+            "xtc_cache_names": 24,
+            "xtc_cache_pack": 74,
+            "xtc_cache_payload": 8,
+            "xtc_cache_stage_name": 27,
+            "xtc_cache_tree": 187,
+            "xtc_cache_walk": 1142,
+            "xtc_entered_step": 16472,
+            "xtc_keep_name": 274,
+            "xtc_keep_step": 326,
+            "xtc_local_checked": 19,
+            "xtc_local_located": 163,
+            "xtc_local_overlap": 209,
+            "xtc_local_reason": 42,
+            "xtc_local_record": 27,
+            "xtc_local_record_bound": 46,
+            "xtc_local_require_origin": 40,
+            "xtc_marker_bound": 32,
+            "xtc_marker_decode": 30,
+            "xtc_marker_encode": 32,
+            "xtc_marker_read": 99,
+            "xtc_marker_slots": 30,
+            "xtc_place_add": 313,
+            "xtc_place_chain": 313,
+            "xtc_place_get": 142,
+            "xtc_place_step": 2609,
+            "xtc_recheck_step": 14,
+            "xtc_resolve_reason": 12,
+            "xtc_resolve_step": 2571,
+            "xtc_storage_step": 19961
+          },
+          "unreached": [
+            "xtc_admit_step"
+          ],
+          "controls": 37
+        },
+        {
+          "leg": "overlay",
+          "package": "exact-cli",
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+          "exit": 101,
+          "passed": 166,
+          "failed": 1,
+          "ignored": 0,
+          "failures": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "cases_sha256": "7ab31ddb1c36d02b777c244c8106bcc0711e28e31f2f972cf025b7b8bddd77d9",
+          "build_errors": [],
+          "output": [
+            "test every_cli_id_is_produced_by_its_fixture ... FAILED",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (42014466) panicked at cli/tests/fixtures.rs:237:5:",
+            "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+            "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
+            "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
+            "error: 1 target failed:"
+          ],
+          "artifact_sha256": "f864bbf34a44f75012a4558603f76c442300b0af19d9dd5d7a8b0475645e6ff1",
+          "symbols": {
+            "xtc_storage_step": 4
+          },
+          "unreached": [
+            "xtc_admit_step",
+            "xtc_apart_step",
+            "xtc_cache_difference",
+            "xtc_cache_digest",
+            "xtc_cache_fast",
+            "xtc_cache_install",
+            "xtc_cache_listed",
+            "xtc_cache_names",
+            "xtc_cache_pack",
+            "xtc_cache_payload",
+            "xtc_cache_stage_name",
+            "xtc_cache_tree",
+            "xtc_cache_walk",
+            "xtc_entered_step",
+            "xtc_keep_name",
+            "xtc_keep_step",
+            "xtc_local_checked",
+            "xtc_local_located",
+            "xtc_local_overlap",
+            "xtc_local_reason",
+            "xtc_local_record",
+            "xtc_local_record_bound",
+            "xtc_local_require_origin",
+            "xtc_marker_bound",
+            "xtc_marker_decode",
+            "xtc_marker_encode",
+            "xtc_marker_read",
+            "xtc_marker_slots",
+            "xtc_place_add",
+            "xtc_place_chain",
+            "xtc_place_get",
+            "xtc_place_step",
+            "xtc_recheck_step",
+            "xtc_resolve_reason",
+            "xtc_resolve_step"
+          ],
+          "controls": 37
+        }
+      ],
+      "status": "blocked by stock test failures",
+      "binding_controls": {
+        "build": "rustc --edition=2021 control.rs -L .. -l static=xtc -o control",
+        "stale_artifacts": 1,
+        "positive": 36,
+        "single_omissions": 36,
+        "all_skipped": 1
+      },
+      "unreached": [
+        "xtc_admit_step"
+      ],
+      "qualified": false
     }
   },
+  "base_snapshot": "007",
   "places_sha256": "721290648b93cb9ed7a6ca7a3578ae04dfae68ce3d4c851adfe3baafd8e7e066",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "passed": true
+  "replay_sha256": "01a83dce2fda079d097bf80a582fc2865c7fffc1393d68f525ea00012e5959aa",
+  "passed": true,
+  "mutation_samples": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "9187798352389ff479be1b8975ecf0158d6cc3d3c6c935c858786dfce5cf146c",
+    "refused": 231,
+    "equivalent": 3,
+    "samples": {
+      "local": 6,
+      "leases": 6,
+      "confined": 6,
+      "cache": 6,
+      "record": 6,
+      "keep": 6,
+      "install": 6,
+      "resolution": 6,
+      "places": 6,
+      "marker": 6,
+      "marker_read": 6,
+      "walk": 6,
+      "windows": 6,
+      "admission": 6,
+      "tree": 6,
+      "recheck": 6,
+      "winwrite": 6,
+      "locations": 6,
+      "winpath": 6,
+      "ancestry": 40,
+      "ntcache": 40,
+      "projection": 40
+    }
+  },
+  "nt_portable": {
+    "pairs": {
+      "parents": 1331,
+      "roots": 1332
+    },
+    "source": "af33eafef77af39b6dc99132acf27ec335a665cad77065bcc831777bcc35df8b"
+  },
+  "answer_controls": {
+    "command": "rustc --edition=2021 answers.rs -L .. -l static=storage -o answers",
+    "entries": 45,
+    "refused": [
+      "skip xtc_admit_step",
+      "replace xtc_admit_step",
+      "skip xtc_apart_step",
+      "replace xtc_apart_step",
+      "skip xtc_cache_difference",
+      "replace xtc_cache_difference",
+      "skip xtc_cache_digest",
+      "replace xtc_cache_digest",
+      "skip xtc_cache_fast",
+      "replace xtc_cache_fast",
+      "skip xtc_cache_install",
+      "replace xtc_cache_install",
+      "skip xtc_cache_listed",
+      "replace xtc_cache_listed",
+      "skip xtc_cache_names",
+      "replace xtc_cache_names",
+      "skip xtc_cache_pack",
+      "replace xtc_cache_pack",
+      "skip xtc_cache_payload",
+      "replace xtc_cache_payload",
+      "skip xtc_cache_stage_name",
+      "replace xtc_cache_stage_name",
+      "skip xtc_cache_tree",
+      "replace xtc_cache_tree",
+      "skip xtc_cache_walk",
+      "replace xtc_cache_walk",
+      "skip xtc_entered_step",
+      "replace xtc_entered_step",
+      "skip xtc_keep_name",
+      "replace xtc_keep_name",
+      "skip xtc_keep_step",
+      "replace xtc_keep_step",
+      "skip xtc_local_checked",
+      "replace xtc_local_checked",
+      "skip xtc_local_located",
+      "replace xtc_local_located",
+      "skip xtc_local_overlap",
+      "replace xtc_local_overlap",
+      "skip xtc_local_reason",
+      "replace xtc_local_reason",
+      "skip xtc_local_record",
+      "replace xtc_local_record",
+      "skip xtc_local_record_bound",
+      "replace xtc_local_record_bound",
+      "skip xtc_local_require_origin",
+      "replace xtc_local_require_origin",
+      "skip xtc_marker_bound",
+      "replace xtc_marker_bound",
+      "skip xtc_marker_decode",
+      "replace xtc_marker_decode",
+      "skip xtc_marker_encode",
+      "replace xtc_marker_encode",
+      "skip xtc_marker_read",
+      "replace xtc_marker_read",
+      "skip xtc_marker_slots",
+      "replace xtc_marker_slots",
+      "skip xtc_place_add",
+      "replace xtc_place_add",
+      "skip xtc_place_chain",
+      "replace xtc_place_chain",
+      "skip xtc_place_get",
+      "replace xtc_place_get",
+      "skip xtc_place_step",
+      "replace xtc_place_step",
+      "skip xtc_recheck_step",
+      "replace xtc_recheck_step",
+      "skip xtc_resolve_reason",
+      "replace xtc_resolve_reason",
+      "skip xtc_resolve_step",
+      "replace xtc_resolve_step",
+      "skip xtc_storage_step",
+      "replace xtc_storage_step",
+      "skip xtc_win_complete",
+      "replace xtc_win_complete",
+      "skip xtc_win_entered_step",
+      "replace xtc_win_entered_step",
+      "skip xtc_win_entry",
+      "replace xtc_win_entry",
+      "skip xtc_win_open_invalid",
+      "replace xtc_win_open_invalid",
+      "skip xtc_win_parent",
+      "replace xtc_win_parent",
+      "skip xtc_win_root_allowed",
+      "replace xtc_win_root_allowed",
+      "skip xtc_win_stamp",
+      "replace xtc_win_stamp",
+      "skip xtc_win_step",
+      "replace xtc_win_step",
+      "skip xtc_winwrite_step",
+      "replace xtc_winwrite_step"
+    ],
+    "adapter_entries": 36,
+    "masked_returns_rejected": [
+      "xtc_admit_step",
+      "xtc_apart_step",
+      "xtc_cache_difference",
+      "xtc_cache_digest",
+      "xtc_cache_fast",
+      "xtc_cache_install",
+      "xtc_cache_listed",
+      "xtc_cache_names",
+      "xtc_cache_pack",
+      "xtc_cache_payload",
+      "xtc_cache_stage_name",
+      "xtc_cache_tree",
+      "xtc_cache_walk",
+      "xtc_entered_step",
+      "xtc_keep_name",
+      "xtc_keep_step",
+      "xtc_local_checked",
+      "xtc_local_located",
+      "xtc_local_overlap",
+      "xtc_local_reason",
+      "xtc_local_record",
+      "xtc_local_record_bound",
+      "xtc_local_require_origin",
+      "xtc_marker_bound",
+      "xtc_marker_decode",
+      "xtc_marker_encode",
+      "xtc_marker_read",
+      "xtc_marker_slots",
+      "xtc_place_add",
+      "xtc_place_chain",
+      "xtc_place_get",
+      "xtc_place_step",
+      "xtc_recheck_step",
+      "xtc_resolve_reason",
+      "xtc_resolve_step",
+      "xtc_storage_step"
+    ],
+    "sha256": "c3eb17772cd7fd929047329b3b2eda89f7c08c5f53e3f071d4601e77934c9b38"
+  },
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "boundary_probes": {
+    "modules": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+      "xtc_complete.lsrk": "23e21e812474168ab5af13653d68e489e52d103156882ae58f0a4529df551c77",
+      "xtc_index.lsrk": "6f0ca38fe06693eac71d46dfb22c896d1c4c0f7fd713e0050765905eee291e4d",
+      "xtc_parent.lsrk": "1d639d419f88305a635bd01d321d77bc40b6f3e53517e1d9ee2383d10fea5bfb",
+      "xtc_places.lsrk": "7e38387a754f65af6e37388cf2c3f219840dd2b1bb3242e9a1d0a82550ecbca9"
+    },
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "source_sha256": "8c7b8baa9a9e71df64f3aedf893915fd1d4276122b884946d6b3271aa5b25669",
+    "rungs": {
+      "1": {
+        "commands": [
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          },
+          {
+            "command": "$LASER build cases.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=131072 -o cases.wasm",
+            "exit": 0
+          }
+        ]
+      },
+      "2": {
+        "commands": [
+          {
+            "command": "$LASER test edges.lsrk",
+            "exit": 0
+          },
+          {
+            "command": "node run.js",
+            "exit": 0
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          },
+          {
+            "command": "node run.js",
+            "exit": 1,
+            "expected": "storage assertion"
+          }
+        ]
+      },
+      "3": {
+        "commands": [],
+        "qualified": false
+      }
+    },
+    "three_arm": 1,
+    "wasm32": 1,
+    "refused": 12,
+    "tests_sha256": "76ca183c9f528b86023e171664c73a13a51b593943e277425cee25b06dcfa0bf",
+    "seeds_sha256": "a0d6b53adb94907f343e39addbec390183104fab771487631e855c1cc0e431a4",
+    "passed": true
+  }
 }

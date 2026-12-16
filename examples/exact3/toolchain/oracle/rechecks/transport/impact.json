@@ -1,0 +1,644 @@
+{
+  "modules": {
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+    "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "policy.lsrk": "98787ba2849960d178fc1844aaafdf29d38194662f52a18117c8a4d401234f86",
+    "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
+    "xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
+    "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "xtc_download.lsrk": "f4e7a38cf644db715d2c780f884a2418835148a9458c90867ecd931523115613",
+    "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
+    "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
+    "xtc_transfer.lsrk": "2ae93863c8a682a8ca9ec5ade9369dc5124dbb9a3284a51e9dd88e3cccbcf1b6",
+    "xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1"
+  },
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "80e58407b3be8c96e72e99851aaecf6c649278331b2e5c07734c1e35e17063e5",
+  "rungs": {
+    "1": {
+      "commands": [
+        {
+          "command": "$LASER --version",
+          "exit": 0
+        },
+        {
+          "command": "$LASER verify xtc.lsrk --lean",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build xtc.lsrk --release --lean --static-lib libtransport.a --emit-abi .",
+          "exit": 0
+        }
+      ],
+      "approved": 2749,
+      "residual": 1354
+    },
+    "2": {
+      "commands": [
+        {
+          "command": "rustc --version",
+          "exit": 0
+        },
+        {
+          "command": "cargo rustc --lib --offline --locked --release",
+          "exit": 0
+        }
+      ],
+      "adapter_entries": [
+        "xtc_bundle_reason",
+        "xtc_bundle_step",
+        "xtc_http_attempt",
+        "xtc_http_error",
+        "xtc_http_reason",
+        "xtc_http_step",
+        "xtc_http_validate_origin_url",
+        "xtc_pem_certificates",
+        "xtc_pem_error",
+        "xtc_release_archives_step",
+        "xtc_release_decode",
+        "xtc_release_is_valid_semver_label",
+        "xtc_release_observe",
+        "xtc_release_parse_record",
+        "xtc_release_pin",
+        "xtc_release_read_reason",
+        "xtc_release_read_step",
+        "xtc_release_signature_hex",
+        "xtc_release_signed_message",
+        "xtc_release_stage",
+        "xtc_release_time",
+        "xtc_release_verify_head",
+        "xtc_roots_step",
+        "xtc_roots_text",
+        "xtc_transport_ca",
+        "xtc_transport_name",
+        "xtc_transport_policy",
+        "xtc_transport_remaining",
+        "xtc_transport_route",
+        "xtc_transport_step",
+        "xtc_transport_timeout",
+        "xtc_transport_url"
+      ],
+      "impact": {
+        "skip xtc_bundle_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_bundle_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_bundle_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_bundle_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_bundle_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_bundle_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_http_attempt": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_http_attempt": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_http_attempt": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_http_error": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_http_error": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_http_error": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_http_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_http_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_http_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_http_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_http_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_http_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_http_validate_origin_url": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_http_validate_origin_url": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_http_validate_origin_url": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_pem_certificates": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_pem_certificates": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_pem_certificates": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_pem_error": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_pem_error": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_pem_error": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_archives_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_archives_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_archives_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_decode": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_decode": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_decode": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_is_valid_semver_label": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_is_valid_semver_label": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_is_valid_semver_label": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_observe": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_observe": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_observe": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_parse_record": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_parse_record": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_parse_record": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_pin": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_pin": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_pin": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_read_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_read_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_read_reason": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_read_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_read_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_read_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_signature_hex": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_signature_hex": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_signature_hex": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_signed_message": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_signed_message": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_signed_message": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_stage": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_stage": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_stage": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_time": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_time": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_time": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_release_verify_head": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_release_verify_head": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_release_verify_head": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_roots_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_roots_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_roots_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_roots_text": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_roots_text": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_roots_text": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_ca": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_ca": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_ca": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_name": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_name": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_name": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_policy": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_policy": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_policy": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_remaining": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_remaining": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_remaining": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_route": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_route": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_route": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_step": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_timeout": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_timeout": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_timeout": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "skip xtc_transport_url": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "change xtc_transport_url": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "probe xtc_transport_url": {
+          "exit": 101,
+          "result": "panic"
+        },
+        "stock xtc_bundle_reason": {
+          "answer": 30,
+          "build_sha256": "dbe6ba25cbba902dd3cd7ce0213560a45a013f04b58864045aa3d04b27dbce25",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_bundle_step": {
+          "answer": 1,
+          "build_sha256": "2a98d38d1a964d3a198bc1b43faf65da1373937da5c641cd2b2d628d19aa034d",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_http_attempt": {
+          "answer": 1,
+          "build_sha256": "1d0d73ec216e63c4aa93920cb532229d97d7e60310ce93543cbbafcf1afdaec2",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_http_error": {
+          "answer": 8,
+          "build_sha256": "b7b36ec0689c7b61b2c44787968c02c36983b1ab64f4d043806d0d61b45be84e",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_http_reason": {
+          "answer": 60,
+          "build_sha256": "07486ea9461da122d14c510a180ed235dd7d1ed9be196b4de00d2a94641600db",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_http_step": {
+          "answer": 1,
+          "build_sha256": "b27c07dc7bfb42a8810e362ff41283c0ecbcbb1a01841373bc2d602211410a94",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_http_validate_origin_url": {
+          "answer": 0,
+          "build_sha256": "cd90a9cc3317a7f1ec9116e34b30cd502377d6644c2d2257138a8799fdf15ed4",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_pem_certificates": {
+          "answer": 0,
+          "build_sha256": "c090dbfe47c7c88e44af3f1b7042a38e0f72ae007f5a3499f51b1799d2d98824",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_pem_error": {
+          "answer": 81,
+          "build_sha256": "5de0dfa69951aec4b11b475e2e5fa7a864c1ba72a260f26b3c6789d4ce2b6b94",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_archives_step": {
+          "answer": 7,
+          "build_sha256": "2601ba7a825316d4eeac217b44f127b80ad41428af3dab153dc30c4bcb592474",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_decode": {
+          "answer": 1,
+          "build_sha256": "ae262c1f4eb8ad6647d73353e946ca33e953924656fc736482e7051a16795bd9",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_is_valid_semver_label": {
+          "answer": 0,
+          "build_sha256": "7647baa4094e48378840c01c239425093404179b314410f44d7e70325aa02f14",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_observe": {
+          "answer": 0,
+          "build_sha256": "edfe09624da7037a90eafc54cc507ae2c73099118441b78f47b4339db93e188b",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_parse_record": {
+          "answer": 1,
+          "build_sha256": "cdb4cf24808e542c6639aa4b377dc13af6cccdbb891d86cc9c93b03907cf5de7",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_pin": {
+          "answer": 44,
+          "build_sha256": "a697de4eddee1f00d4bfa9540e4869a74ac1f792002d8a40cb986c705331f1c4",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_read_reason": {
+          "answer": 40,
+          "build_sha256": "ad732286125b38aede6e2f5cb9dbfbe304b45d087fdb805c48e7965232cda131",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_read_step": {
+          "answer": 8,
+          "build_sha256": "da00cd048814a8c69fa9f057c4bba4738ef1eceb9125f60f8d7a57064a0a8aa0",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_signature_hex": {
+          "answer": 1,
+          "build_sha256": "93329b5b23e82b613ebf47273674d89e506edb0f3b8e140d8d08ae9e14204c80",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_signed_message": {
+          "answer": 200,
+          "build_sha256": "c1f62579f6db3151d39a2bf257544e9e52b997521981019b1975fc98d708fa14",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_stage": {
+          "answer": 1,
+          "build_sha256": "010ad7e5e3035627a7bc930b1753197ad510a1524685916750507c122cc18389",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_time": {
+          "answer": 0,
+          "build_sha256": "44f0ad2865268289bc38eb7419dcbbfcd61cf03cb71ce84471da24b4465a62ed",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_release_verify_head": {
+          "answer": 0,
+          "build_sha256": "a07abf38c5bf6856e320259c4c021956cd9a8fa2c12c7f342405cbdaa058035e",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_roots_step": {
+          "answer": 2,
+          "build_sha256": "eb6fa94687dae97212f24c1e939304840b86989a2d829aa4640564983535fb65",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_roots_text": {
+          "answer": 1,
+          "build_sha256": "d1bcfeb8c1fab299ffde6f697ec7f5a025ad05c8c0950e06c789b13ec06035b3",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_ca": {
+          "answer": 1,
+          "build_sha256": "a53c45727f45780f39c4a659d74bcbc7d9393d845c24da85f3c2013b4e470a65",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_name": {
+          "answer": 9,
+          "build_sha256": "1fd1be00118391459bc0618380fec6894617c4ee39045bf2d56dceb9c7d4fe5b",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_policy": {
+          "answer": 7,
+          "build_sha256": "8c3ab265bdfa3ffa3228fbe9bf77bc9b6de53df497d8fd1078836bc709cf20e7",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_remaining": {
+          "answer": 1,
+          "build_sha256": "bebda3dd3f34b6c881526520464037729e302f8635e42e4e8c9959b5089b98e4",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_route": {
+          "answer": 1,
+          "build_sha256": "21b31b1142a60e9eeaef0e06144ae17d4cd5b79e64598b156668a5d35c8764a1",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_step": {
+          "answer": 0,
+          "build_sha256": "4f4b20307b05210aa2f95aab047907812f493be2f19ed1d9334d38a9b2fdbbb1",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_timeout": {
+          "answer": 60000,
+          "build_sha256": "e104e54c0de6e26789a3f77ad1bdbe15f83ac58c3365205bf5dff1e19f8c2c4a",
+          "result": "refused: changed K reply lost impact"
+        },
+        "stock xtc_transport_url": {
+          "answer": 23,
+          "build_sha256": "3405312637b5dd73ade936837c3c0aa1a9e7327df04b06cc3e5fa4be285dc316",
+          "result": "refused: changed K reply lost impact"
+        }
+      }
+    },
+    "3": {
+      "commands": []
+    }
+  },
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "passed": true
+}

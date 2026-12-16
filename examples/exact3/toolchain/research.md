@@ -2644,3 +2644,82 @@ isolated assembled files, all vendor K, scripts, vectors and verdicts
 before recording that stage explicitly. A change to a different
 group no longer invalidates these isolated results. No retrospective
 claim covers an edit that reached the slow stage.
+
+### Second clean build and the first joined audit
+
+[observed] The toolchain tree at 31a620780c and 9103dc16d5 was
+37b9deacd0988c59c47dcfef4d7b0520045470c3. A clean checkout of the
+newer integration revision reproduced the missing xtc_download.lsrk
+exception. After a local fast-forward to 2d45ee53a4, the same build
+with empty caches, empty targets and RUST_TREE unset took 162.93
+seconds under load. The source, bindings, native library and Wasm
+matched the earlier 22.198 second build byte for byte. Both targets
+reported 6,949 approvals and 3,407 residual checks. The coordinator
+must integrate the lead changes for the fleet checkout to see them.
+
+[observed] Storage compared 462 fixed transcripts, eight million
+generated cases, 1,198 filesystem cases and 2,663 portable NT
+comparisons. It rejected all 100 targeted faults. Its 36 Unix
+bindings rejected masked answers, and 45 native entries including
+modeled NT requests rejected skips and changed answers. The storage
+overlay logged 46,248 K calls in 96 tests. The only uncalled storage
+binding was xtc_admit_step. The stock and adapted CLI each passed
+166 cases and failed the diagnostic fixture.
+
+[observed] Transport compared 869 transcripts, one private protocol
+test and 12 million generated cases. It refused 210 targeted edits
+and checked skip, change, probe and stock substitution at all 32
+entries. Its own joined audit used the production graph with active
+callers, with 6,905 approvals and 3,395 residual checks. Both stock
+and overlay passed all 96 original tests. Of 93,705 completed K
+calls, 11,913 were in transport. The audit reached 140 of 165
+bindings. The three new storage entries ran 313, 74 and eight times.
+The remaining 25 gaps are listed in [the lead notes](LEAD-NOTES.md).
+
+The transport audit's dependent build ran out of space on the shared
+disk. Stock failed compiling phf_macros and exact-core. The overlay
+could not write the fingerprint for exact-engine-origin-development.
+Neither failure counts as a test. The two outputs remain in the
+transport recheck. The adapter now releases the private stock target
+after the last reference run and before linking the dependent overlay.
+It retains both logs, names and refusal sets.
+
+The saved-report review checks transport's failed exit separately
+from its successful differential. I altered the witness, exit status,
+impact digest, command digest and input digest one at a time in
+scratch. Review rejected each change and verified all 210 original
+builds and refusals. Removing either a storage refusal or a rejected
+stock substitution also failed review.
+
+### Completed integration retry and root check
+
+[observed] I reran `./transport/check.sh integration` in a disposable
+copy with a fresh target. The [retry](oracle/rechecks/transport/integration-retry.json)
+and the final [root run](evidence.json) used the same adapter artifact,
+ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006.
+Both stock and adapted runs passed 96 original toolchain cases.
+Both CLI runs passed 166 and failed only
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The retry reached 29 of 32 transport bindings in 11,913 calls in the
+toolchain suite and one transport call in the CLI. The 25 missing
+bindings still failed both audits. The disk failure remains in
+[the initial receipt](oracle/rechecks/transport/evidence.json).
+
+The full check took 75 minutes 55 seconds. The [combined report](combined.json)
+records the two failing exits, group-transport and joined. All nine
+production differentials passed 8,459 fixed cases on three arms and
+Wasm and 104 million generated cases. The four changed graphs ran
+614 targeted edits afresh. The other five verified 870 saved refusals.
+The joined graph also rejected the same 35 payload edits directly.
+Rotation compared 433 fixed and 433 live traces, with seven original
+tests on both builds and seven rejected mutations. The 45 shared suites
+passed 66 three-arm tests and rejected 282 contract violations.
+
+The root toolchain overlay recorded 93,747 calls. All 96 cases ran
+separately in 17 suites and reached the same 140 entries in 93,765
+calls. Those runs added nine xtc_bundle_step calls, six xtc_transport_step
+and three xtc_transport_remaining. The CLI logged 31 calls across nine
+bindings. The stock comparison matched both suites. The saved-report
+review verified the group and joined results and returned 1. No
+coverage rung changed. All 94 vendor K files matched their upstream
+sources, including the base modules at snapshot 007.

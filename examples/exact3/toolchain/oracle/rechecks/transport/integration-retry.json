@@ -1,0 +1,246 @@
+{
+  "modules": {
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+    "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "policy.lsrk": "98787ba2849960d178fc1844aaafdf29d38194662f52a18117c8a4d401234f86",
+    "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
+    "xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
+    "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "xtc_download.lsrk": "f4e7a38cf644db715d2c780f884a2418835148a9458c90867ecd931523115613",
+    "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
+    "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
+    "xtc_transfer.lsrk": "2ae93863c8a682a8ca9ec5ade9369dc5124dbb9a3284a51e9dd88e3cccbcf1b6",
+    "xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1"
+  },
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "80e58407b3be8c96e72e99851aaecf6c649278331b2e5c07734c1e35e17063e5",
+  "rungs": {
+    "1": {
+      "commands": []
+    },
+    "2": {
+      "commands": []
+    },
+    "3": {
+      "commands": [
+        {
+          "command": "$LASER verify xtc.lsrk --lean",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build xtc.lsrk --release --lean --emit-abi . --static-lib libxtc.a",
+          "exit": 0
+        },
+        {
+          "command": "git init -q",
+          "exit": 0
+        },
+        {
+          "command": "git add -f .",
+          "exit": 0
+        },
+        {
+          "command": "cargo test --offline --locked --no-run -p exact-toolchain --test archive --message-format=json",
+          "exit": 0
+        },
+        {
+          "command": "python3 -B $CRATE/oracle/adapter/run.py exact-cli",
+          "exit": 1,
+          "adapter_sha256": "71a15f9d16b00d8420e6a9f75f470e276f417403219acfd0693c3e74ca680fe3"
+        }
+      ],
+      "status": "failed",
+      "passed": false,
+      "source_sha256": "a4bde34af7e7eee80fbdc6a493af4bff3096148a3e453fde9bc7d19ee3c8d7d9",
+      "approved": 6905,
+      "residual": 3395,
+      "scratch_index": true,
+      "stock_manifest_checked": true,
+      "exact-toolchain": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-toolchain",
+        "exit": 0,
+        "passed": 96,
+        "failed": 0,
+        "ignored": 0,
+        "artifact_sha256": "ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006",
+        "stock": {
+          "exit": 0,
+          "passed": 96,
+          "failed": 0,
+          "ignored": 0,
+          "suites": 12,
+          "failures": [],
+          "complete": true
+        },
+        "matches_stock": true,
+        "failed_names": [],
+        "transport_calls": {
+          "xtc_bundle_reason": 1,
+          "xtc_bundle_step": 58,
+          "xtc_http_attempt": 487,
+          "xtc_http_error": 1,
+          "xtc_http_reason": 24,
+          "xtc_http_step": 313,
+          "xtc_http_validate_origin_url": 146,
+          "xtc_pem_certificates": 1,
+          "xtc_pem_error": 1,
+          "xtc_release_archives_step": 20,
+          "xtc_release_is_valid_semver_label": 882,
+          "xtc_release_observe": 400,
+          "xtc_release_parse_record": 215,
+          "xtc_release_pin": 6,
+          "xtc_release_read_step": 613,
+          "xtc_release_signature_hex": 1686,
+          "xtc_release_signed_message": 215,
+          "xtc_release_stage": 3885,
+          "xtc_release_time": 12,
+          "xtc_release_verify_head": 3,
+          "xtc_roots_step": 69,
+          "xtc_transport_ca": 176,
+          "xtc_transport_name": 193,
+          "xtc_transport_policy": 131,
+          "xtc_transport_remaining": 492,
+          "xtc_transport_route": 234,
+          "xtc_transport_step": 1507,
+          "xtc_transport_timeout": 80,
+          "xtc_transport_url": 62
+        },
+        "stock_call_bytes": 0,
+        "unreached": [
+          "xtc_release_decode",
+          "xtc_release_read_reason",
+          "xtc_roots_text"
+        ]
+      },
+      "joined_unreached": [
+        "xtc_admit_step",
+        "xtc_client_confirm",
+        "xtc_client_step",
+        "xtc_ledger_accept",
+        "xtc_ledger_line",
+        "xtc_publish_durable",
+        "xtc_publish_frame",
+        "xtc_publish_held",
+        "xtc_publish_lookup",
+        "xtc_publish_main",
+        "xtc_publish_name",
+        "xtc_publish_record_hash",
+        "xtc_publish_record_of",
+        "xtc_publish_stage",
+        "xtc_publish_staged",
+        "xtc_record_path",
+        "xtc_release_decode",
+        "xtc_release_read_reason",
+        "xtc_roots_text",
+        "xtc_signer_load",
+        "xtc_signer_name",
+        "xtc_stage_text",
+        "xtc_update_age",
+        "xtc_update_receipt",
+        "xtc_update_text"
+      ],
+      "joined_reached": 140,
+      "fetch_test": {
+        "xtc_http_attempt": 35,
+        "xtc_http_step": 25,
+        "xtc_http_validate_origin_url": 6,
+        "xtc_release_observe": 10,
+        "xtc_roots_step": 5,
+        "xtc_transport_ca": 5,
+        "xtc_transport_name": 6,
+        "xtc_transport_remaining": 15,
+        "xtc_transport_route": 10,
+        "xtc_transport_step": 42,
+        "xtc_transport_url": 5
+      },
+      "binding_controls": {
+        "build": "rustc --edition=2021 control.rs -L .. -l static=xtc -o control",
+        "stale_artifacts": 1,
+        "positive": 165,
+        "single_omissions": 165,
+        "all_skipped": 1
+      },
+      "exact-cli": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-cli",
+        "exit": 101,
+        "passed": 166,
+        "failed": 1,
+        "ignored": 0,
+        "artifact_sha256": "ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006",
+        "stock": {
+          "exit": 101,
+          "passed": 166,
+          "failed": 1,
+          "ignored": 0,
+          "suites": 21,
+          "failures": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "complete": true
+        },
+        "matches_stock": true,
+        "failed_names": [
+          "every_cli_id_is_produced_by_its_fixture"
+        ],
+        "transport_calls": {
+          "xtc_release_time": 1
+        },
+        "stock_call_bytes": 0,
+        "output": [
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (43339291) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+        ],
+        "output.stock": [
+          "\nthread 'every_cli_id_is_produced_by_its_fixture' (43132399) panicked at cli/tests/fixtures.rs:237:5:\n\npush.evolution-refused: the CLI produces\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\nbut record.json holds\n{\n  \"id\": \"push.evolution-refused\",\n  \"class\": \"finding\",\n  \"severity\": \"error\",\n  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",\n  \"range\": null,\n  \"lost\": null,\n  \"expected\": null,\n  \"actual\": null,\n  \"related\": [],\n  \"host_fact\": null,\n  \"fixes\": [\n    {\n      \"title\": \"Show OTA check options\",\n      \"applicability\": \"none\",\n      \"action\": {\n        \"kind\": \"command\",\n        \"argv\": [\n          \"exact\",\n          \"help\",\n          \"push\"\n        ]\n      }\n    }\n  ],\n  \"doc\": \"diag/REFERENCE.md#push.evolution-refused\",\n  \"consequences\": []\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+        ]
+      },
+      "matches_stock": true
+    }
+  },
+  "vendor": {
+    "base": "007",
+    "files": {
+      "vendor/api/android_sdk.lsrk": "2c9fd2c2086e5c7c98580b74f62e07156a17d9d6226bde5327a88e5d73f8957e",
+      "vendor/api/codec_tests.lsrk": "01858feacc22f4ff92d11f059945006ecd8b8d8f5608e2d792f0156e77916a99",
+      "vendor/api/cohort.lsrk": "dcaed4b52549cf82e4dfaddafecb22ad4f2c5c49d63cc98d04079673c54020dd",
+      "vendor/api/core.lsrk": "b9452907cf4acbb6cd8f0e9cba60f4b6c8d1ed6c6d586fba3dab02fc4b372180",
+      "vendor/api/json.lsrk": "dea2d021ac140fe07b0714b0d7036d5ad99a1fbb117cd0ce82c09e90f1f083a6",
+      "vendor/api/names.lsrk": "3d1d28ee82761acc171b253a4c3f16dbeea355d541ccd4a9a405f0005f20a01b",
+      "vendor/api/release.lsrk": "8dd869504bfd01517188920b733cced033e0472fcf9fcd788a1595f1586580f2",
+      "vendor/api/schema.lsrk": "b6e461877a2df9e390d98961f0d5181d127eec266709ad5006de81cc6ad89424",
+      "vendor/api/toolchain.lsrk": "cd6c4c132aadb57e4421607ab93fed38bcead8dfdc08cd7ca284a933b600a92a",
+      "vendor/api/types.lsrk": "577e2ece0f2200f2066c769d976d09a034e5be1493b56f1148e3b761a8fb1c32",
+      "vendor/api/unicode.lsrk": "e0ea8c7c406f47b99f1957e3fe273ad4de024e36312125d1c2e38eb48668fc0e",
+      "vendor/api/update.lsrk": "6323d64e1309e0d1bb803e58217ddb450da032a25d1529b439106b084c15bda7",
+      "vendor/api/writer.lsrk": "96272235c0afa387b8112993e59592903e058ee90a7f7e40ba92f46af5797105",
+      "vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+      "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/crypto/sha512.lsrk": "83d616be568ad3dd5886c5c85f42bc8bcdd6d534ba55a43659f12e9efb8815a8",
+      "vendor/trust/ed25519.lsrk": "0f8009c00b37d6bc97ad260cecb62e5d9a64d9de823fc1df0e998c4238857bb9",
+      "vendor/trust/field.lsrk": "2066a4a9843b3cc44dcbf5ac5cf37d0cfe76bf493c2843437ba79ffaacb2634b",
+      "vendor/trust/origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac"
+    }
+  },
+  "passed": false,
+  "error": "joined audit failed\n"
+}
