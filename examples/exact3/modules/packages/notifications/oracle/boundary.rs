@@ -102,3 +102,12 @@ fn last_binding_capacity() {
     assert_eq!(crate::store::grow(1 << 31), u32::MAX as usize);
     assert_eq!(crate::store::grow(u32::MAX as usize - 1), u32::MAX as usize);
 }
+
+#[test]
+fn invalid_channel_diagnostic() {
+    let mut core = crate::NotificationCenterCore::default();
+    let error = core.upsert_channel("", "Name", 0, None, false).unwrap_err();
+    assert!(
+        matches!(error, crate::NotificationError::InvalidChannel(s) if s == "channel requires non-empty id/name and importance 0..=5")
+    );
+}
