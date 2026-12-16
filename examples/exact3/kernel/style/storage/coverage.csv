@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+kernel/style/build.rs,451,build,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/build/codec.rs,284,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/build/cold.rs,313,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/build/rare.rs,115,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/build/validate.rs,52,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/src/error.rs,422,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/src/generated.rs,31,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/src/lib.rs,66,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/src/position_try.rs,117,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/src/ratio.rs,164,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/src/style/viewport.rs,78,src,untouched,0,,Pending independent run of the existing crate sources
+kernel/style/tests/grammar_and_recursion.rs,138,test,untouched,0,,Pending independent run of the existing crate sources
