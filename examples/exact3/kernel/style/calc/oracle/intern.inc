@@ -46,21 +46,16 @@ impl<K: Clone + Eq + Hash, V> Table<K, V> {
                 return v;
             }
         }
-        let id = k::ks_calc_next(t.next as u64, usize::BITS == 64).unwrap();
-        assert_ne!(id, 0, "calculation handle space");
-        let mut slot = k::ks_calc_index(&mut t.ids, 3, hash, id, 0).unwrap();
-        if slot == 0 {
-            let count = t.keys.len().max(4) * 2;
-            t.ids.resize(count * 6, 0);
-            t.keys.resize_with(count, || None);
-            assert_eq!(
-                k::ks_calc_index(&mut t.ids, 0, 0, 0, 0).unwrap(),
-                count as u32 - 1
-            );
-            slot = k::ks_calc_index(&mut t.ids, 3, hash, id, 0).unwrap();
-            assert_ne!(slot, 0);
-        }
-        t.next = id as usize;
+        let last=t.next as u64;
+        let slot=loop {
+            let result=k::ks_calc_publish(&mut t.ids,hash,last,usize::BITS==64).unwrap();
+            assert_ne!(result,0,"calculation handle space");
+            let count=(result>>32) as usize;
+            if count==0 {break result as u32;}
+            t.ids.resize(count*6,0);
+            t.keys.resize_with(count,||None);
+        };
+        t.next=t.ids[3] as usize;
         let item = Arc::new(Value {
             id: t.next,
             key: key.clone(),
@@ -108,20 +103,12 @@ pub struct Value<K: Clone + Eq + Hash + 'static, V: 'static> {
 impl<K: Clone + Eq + Hash, V> Drop for Value<K, V> {
     fn drop(&mut self) {
         let mut t = self.table.lock().unwrap_or_else(|e| e.into_inner());
-        let current = t
-            .locate(Table::<K, V>::digest(&self.key), &self.key)
-            .unwrap();
-        let flags = k::ks_calc_unlink(current.into(), self.slot.into()).unwrap();
-        if flags & 1 != 0 {
-            assert_eq!(
-                k::ks_calc_index(&mut t.ids, 4, 0, self.id as u64, self.slot).unwrap(),
-                self.slot
-            );
-            t.keys[self.slot as usize] = None;
-        }
-        if k::ks_calc_index(&mut t.ids, 5, 0, 0, 0).unwrap()==1 {
-            t.keys.clear();
-            t.ids.clear();
+        let status=k::ks_calc_retire(&mut t.ids,self.id as u64,self.slot).unwrap();
+        assert_ne!(status,0);
+        t.keys[self.slot as usize]=None;
+        if status==2 {
+            t.keys=Vec::new();
+            t.ids=Vec::new();
         }
     }
 }

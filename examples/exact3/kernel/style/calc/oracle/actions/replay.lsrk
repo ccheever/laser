@@ -133,3 +133,20 @@ fn test_ks_actions_sub_dimension() -> bool:
 	d.aBits=0x3f800000
 	if ks_calc_sub_dimension(value: d,tree: tree.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
 	return stack[0]==0x4008000000000000
+
+@export_abi
+fn test_ks_actions_table() -> bool:
+	var a: FixedArray[u64,24]=fixed_new()
+	if ks_calc_publish(edit a: a.as_mut_slice().take_mut(0),hash: 4,last: 0,wide: false)!=34359738368: return false
+	if ks_calc_publish(edit a: a.as_mut_slice().take_mut(11),hash: 4,last: 0,wide: false)!=0: return false
+	if ks_calc_publish(edit a: a.as_mut_slice().take_mut(13),hash: 4,last: 0,wide: false)!=0: return false
+	if ks_calc_publish(edit a: a.as_mut_slice().take_mut(12),hash: 4,last: 0,wide: false)!=1: return false
+	if ks_calc_publish(edit a: a.as_mut_slice().take_mut(12),hash: 4,last: 1,wide: false)!=17179869184: return false
+	if ks_calc_publish(edit a: a.as_mut_slice(),hash: 4,last: 1,wide: false)!=2: return false
+	if ks_calc_retire(edit a: a.as_mut_slice(),id: 1,slot: 0)!=0: return false
+	if ks_calc_retire(edit a: a.as_mut_slice(),id: 1,slot: 2)!=0: return false
+	if ks_calc_retire(edit a: a.as_mut_slice(),id: 1,slot: 1)!=1: return false
+	if ks_calc_lookup(a: a.as_slice(),key: 4,id: 0,cursor: 0)!=2: return false
+	if ks_calc_retire(edit a: a.as_mut_slice(),id: 2,slot: 2)!=2: return false
+	if ks_calc_publish(edit a: a.as_mut_slice(),hash: 4,last: 0x1fffffff,wide: false)!=0: return false
+	return ks_calc_publish(edit a: a.as_mut_slice(),hash: 4,last: 0x1ffffffe,wide: false)!=0

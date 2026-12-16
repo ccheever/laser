@@ -210,3 +210,31 @@ fn ks_calc_sub_dimension(value: KsDimension,tree,ctx: Slice[u64],fields: Slice[u
 		points=ks_calc_op(a: leaf[1],b: a,multiply: false,arm:)
 	stack[0]=ks_calc_wide_bits(ks_style_calc_narrow(points))
 	return 1
+
+// Hash, equality and weak upgrades are host events. K chooses the
+// growth size, checks exhaustion and publishes the ID and both chains.
+// An upper word requests that many slots including the metadata row.
+@export_abi
+fn ks_calc_publish(edit a: Slice[u64],hash,last: u64,wide: bool) -> u64:
+	let id=ks_calc_next(last:,wide:)
+	if id==0: return 0
+	if a.len==0: return 34359738368
+	if a.len<12 or a.len%6!=0: return 0
+	let rows=a.len/6
+	if a[0]!=as_u64(rows-1):
+		if ks_calc_index(edit a:,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
+	if a[1]==a[0]:
+		let limit: u32=715827882
+		if rows>=limit: return 0
+		if rows>limit/2: return as_u64(limit)<<32
+		return as_u64(rows*2)<<32
+	return as_u64(ks_calc_index(edit a:,op: 3,key: hash,id:,cursor: 0))
+
+// Retire exactly the notified registration, including an old allocation
+// shadowed by a new equal key. A stale ID cannot retire a reused slot.
+@export_abi
+fn ks_calc_retire(edit a: Slice[u64],id: u64,slot: u32) -> u32:
+	if slot==0: return 0
+	if ks_calc_index(edit a:,op: 4,key: 0,id:,cursor: slot)!=slot: return 0
+	if ks_calc_index(edit a:,op: 5,key: 0,id: 0,cursor: 0)==1: return 2
+	return 1

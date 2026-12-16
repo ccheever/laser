@@ -281,7 +281,12 @@ fn main() {
     let key: Arc<[u8]> = Arc::from(&b"abc"[..]);
     let a = Table::intern(&TABLE, key.clone(), ());
     let id = a.id;
+    let same=Table::intern(&TABLE,key.clone(),());
+    assert!(Arc::ptr_eq(&a,&same));
+    assert!(Arc::ptr_eq(&a,&TABLE.lock().unwrap().get(id).unwrap()));
+    drop(same);
     drop(a);
+    assert!(TABLE.lock().unwrap().get(id).is_none());
     let count = Arc::strong_count(&key);
     let b = Table::intern(&TABLE, key.clone(), ());
     emit(6, &[], &[], &[id as u64, b.id as u64, count as u64]);
