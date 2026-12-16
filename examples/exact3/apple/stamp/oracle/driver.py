@@ -5,7 +5,7 @@ from collections import Counter
 env=os.environ
 for key in ('CARGO_TARGET_DIR','LASER_CACHE_DIR','RUST_TREE'):
     if env.get(key): env[key]=str(Path(env[key]).resolve())
-for control in ['AST_CASE','AST_FOCUS','AST_WATCH','AST_SKIP']:
+for control in ['AST_CASE','AST_FOCUS','AST_WATCH','AST_SKIP','AST_REPLACE']:
     env.pop(control,None)
 root=Path(__file__).resolve().parents[1]
 work=Path(env['CARGO_TARGET_DIR']).resolve()/'ast_work'
@@ -18,6 +18,9 @@ if mode!='replay':
     env.pop('AST_ONLY',None)
 evidence=dict(compiler=env['K_PIN'],reference=env['EXACT3_PIN'],host=platform.platform(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),checks=[])
+if mode=='check':
+    from mutation_inputs import verify
+    evidence['mutation_history']=verify(root,env['K_PIN'])
 snapshots=sorted((root.parent.parent/'base/snapshot').glob('[0-9][0-9][0-9]'))
 assert snapshots  # check.sh verifies file contents against the newest published snapshot.
 evidence['base']=dict(snapshot=snapshots[-1].name,files=sorted(p.name for p in (root/'vendor/base').glob('*.lsrk')))
@@ -218,6 +221,8 @@ if mode=='check':
     del env['AST_WATCH']
     calls=witnesses(watch)
     require(calls,entries())
+    from bypass import audit_callers
+    evidence['integration']['inventory']=audit_callers(overlay/'apple/stamp/src')
     evidence['integration']['witnesses']=calls
     from generated import compare
     evidence['generated']=compare(work,rust_libs,rust_deps)
