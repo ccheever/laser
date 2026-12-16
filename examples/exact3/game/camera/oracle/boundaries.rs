@@ -201,6 +201,26 @@ pub fn frame_orbit_edges() {
     f.step(&w, &square);
     // The saved state holds the outside count at word 55.
     row(1, &q, 0, 55, &[f.outside_count() as u32]);
+    // Under FrameBreaksLimit the near plane can set both the camera distance
+    // and the minimum (one point, near 2, distance capped at 1): the fit does
+    // not hold at equality, so the point on the near plane is counted.
+    let lone = Sim::new::<Stage>(StageArgs { scripted: false }, 7, Identity::default()).unwrap();
+    let w = lone.world();
+    let near = Lens::perspective(1., 2.);
+    let mut f = Frame::new::<Focus>(near)
+        .limits(0.5, 1.)
+        .seeded(CameraFault::FrameBreaksLimit);
+    new(3, near);
+    set(22, &[b(0.5), b(1.)]);
+    set(8, &[7]);
+    let mut q = args(square);
+    row(1, &q, 13, 0, &[]);
+    q.resize(50, 0);
+    for (e, _) in w.query::<&Focus>().iter() {
+        q.extend(v(w.admit_world_pose(e, &w.get::<WorldPose>(e).unwrap()).translation));
+    }
+    f.step(&w, &square);
+    row(1, &q, 0, 55, &[f.outside_count() as u32]);
     println!();
     let aim = Aim {
         yaw: 0.5,

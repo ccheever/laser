@@ -19,16 +19,16 @@
   "rung2": {
     "command": "cargo build --offline --locked -p exact-game-camera -p exact-game-render-core; python3 oracle/record.py; cmp; laser test; node oracle/wasm.mjs; python3 oracle/faults.py",
     "safe_rect": 142,
-    "rig_calls": 1155,
-    "tests": 89,
+    "rig_calls": 1169,
+    "tests": 92,
     "builds": [
       "Native -O3",
       "ASan/UBSan",
       "Pilot"
     ],
-    "wasm_rows": 1297,
+    "wasm_rows": 1311,
     "wasm_texts": 334,
-    "mutants_refused": 67,
+    "mutants_refused": 71,
     "faults": [
       "half_limit",
       "margin",
@@ -78,6 +78,10 @@
       "zone_edge_y",
       "arc_flag",
       "tame_subnormal",
+      "fit_equal",
+      "shared_transition",
+      "end_hook",
+      "scale_word",
       "saturation",
       "state",
       "debug_small",

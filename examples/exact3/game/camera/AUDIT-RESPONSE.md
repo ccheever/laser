@@ -1,3 +1,92 @@
+# Response to the audit of 912b4d553a (second refutation)
+
+Audit: `$LANE_ROOT/AUDIT.md` (model astra, 2026-12-16), compiler 335a4d45.
+This response: compiler 3214567e (`$K_PIN`, update 7), rustc 1.100.1,
+Linux x86-64; `origin/port/exact3` merged. Counts are from the committed
+`evidence.json`. Every reproducer in the report is now a Rust-recorded
+vector (`oracle/continuations.rs`) that the K replay runs on three builds
+and wasm32, and that the adapter replays at rung 3.
+
+The findings share one cause. A Rust panic keeps every field a rig
+wrote before it; the adapter discarded K's state on a refusal, and K
+wrote some fields in a different order from Rust. Both are changed:
+
+- **Protocol.** On a refusal `cam_call` saves the state as K has written
+  it, with the operation ended, and writes the refusal fields over the
+  reply (words 183-189). The adapter commits that state for a rig
+  operation, and the world and targets a step had sampled, and discards
+  it for a builder, which Rust consumes. Before each host request that
+  may panic (a child, a caller's callback) the adapter also keeps K's
+  state with the operation ended, as Rust keeps what a wrapper wrote
+  before calling its child.
+- **Order.** K now writes what Rust writes before each refusal point and
+  nothing after: Follow, Shake, Blend, Frame and Orbit take the pending
+  cut where Rust takes it; Frame and Follow build and refuse the camera
+  before recording focus, height, outside count or tracking; a Frame or
+  Director projection is recorded only once it succeeds; a Shake step
+  caches its trauma after the camera; Orbit records its arm after the
+  camera; Director steps every child before it switches, as
+  `step_inner` does; a child slot validates a projection before keeping
+  it.
+- **Generator.** `oracle/fuzz.rs` no longer ends a scenario at a panic:
+  the same rig continues, so every later call compares what each side
+  kept. It also uses views with an infinite shift and callers' rigs with
+  invalid lenses. 200,000 scenarios (7,638,012 lines, 210,700 panics)
+  were identical before the final changes; the check runs 20,000.
+
+### F1. Director projects the destination before the frozen source
+
+`director.lsrk` now shifts and validates the frozen source in the
+projection path before it asks for the destination (Rust's
+`reframe_fixed` in `mixed`). Vector: the auditor's five-tick transition,
+interrupted with choices 0, 1, 0 and projected at an infinite shift,
+refuses `shift.x=inf` with no child request. It fails with the old
+order.
+
+### F2. A refused step loses progress Rust has already written
+
+All five reproducers are vectors that continue on the same rig after
+the refusal: the two-step Blend (the next step ends the transition and
+shows B), the two-tick Director (live stays 1; the next step forwards
+the destination), Follow (the next step has no cut), Frame (one target
+read is kept) and Shake (the retry has no cut). Follow and Shake fail
+with the old order; Blend, Director and Frame fail with the old adapter,
+which discarded the state.
+
+### F3. Orbit reads the pivot and aim before building its lens
+
+A projection now validates `cam_lens(s.lens)` before it asks for the
+pivot (`orbit.rs` builds `safe_lens` first). Vectors: a fresh Orbit at
+an infinite shift with an ordinary aim, with an aim of NaN, and with a
+despawned target all refuse `shift.x=inf`. They fail with the old order.
+
+### F4. Interrupted blends overflow the adapter stack
+
+`Machine::run` keeps its words on the heap, writes K's output into a
+reused buffer and keeps the refusal path out of line; a child step runs
+before its slot's K call, so each nesting level passes through one call
+loop instead of two. `oracle/depth.rs` nests 1,024, 2,048, 4,096 and
+8,192 interruptions on an 8 MiB thread and requires stock and adapter to
+answer alike, with the adapter built as the stock crate is (Cargo's dev
+profile, opt-level 1) and with `-O`. Measured limits on 8 MiB: stock
+about 19,900, adapter about 12,600 (it aborted before 1,024 when
+audited). The remaining gap is the adapter's frames; it is named in
+`coverage.csv` for blend.rs.
+
+### F5. Every caught refusal leaks
+
+The adapter keeps each distinct text K renders once (codes, subjects,
+argument-free templates: a finite set) and reuses it. `oracle/alloc.rs`
+counts live heap bytes around 10,000 caught refusals of three kinds,
+ordinary and typed, for stock and adapter; the check requires zero
+growth in all twelve.
+
+### Mutations
+
+MUTATIONS2
+
+---
+
 # Response to the audit of f871cbfb (verdict REFUTED)
 
 Audit: `$LANE_ROOT/AUDIT.md`, compiler 2f0700f0, rustc 1.100.1.

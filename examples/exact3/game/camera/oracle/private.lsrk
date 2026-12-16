@@ -10,6 +10,7 @@ pub fn cam_private() -> u32:
 	if not test_cam_ops(): return 94
 	if not test_cam_pose_words(): return 95
 	if not test_cam_private_blend(): return 96
+	if not test_cam_shared_transition(): return 97
 	var words: FixedArray[u32, 200]=fixed_new()
 	words[198]=1
 	let load=cam_load(words.as_slice())
@@ -323,4 +324,22 @@ pub fn test_cam_private_blend() -> bool:
 		let got=cam_load(dst.as_slice())
 		if not gm_v3_eq(a: got.last.pose.t, b: want.pose.t): return false
 		if f32_to_bits(got.last.pose.q.z)!=f32_to_bits(want.pose.q.z) or f32_to_bits(got.last.pose.q.w)!=f32_to_bits(want.pose.q.w): return false
+	return true
+
+// CloneSharesMotion shares what Rust's Motion holds. For Blend and Director
+// that includes the running transition's elapsed, length and curve
+// (Director's Mix::Blend carries them); words 136-138 in the state.
+pub fn test_cam_shared_transition() -> bool:
+	var mine: FixedArray[u32, 200]=fixed_new()
+	var shared: FixedArray[u32, 200]=fixed_new()
+	var dst: FixedArray[u32, 200]=fixed_new()
+	var a: FixedArray[u32, 50]=fixed_new()
+	for kind in 5..<7:
+		mine[0]=kind
+		shared[0]=kind
+		shared[136]=7
+		shared[137]=9
+		shared[138]=3
+		if cam_call(state: mine.as_slice(), edit dst: dst.as_mut_slice(), op: 34, a: a.as_slice(), points: shared.as_slice())!=0: return false
+		if dst[136]!=7 or dst[137]!=9 or dst[138]!=3: return false
 	return true
