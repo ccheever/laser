@@ -21,6 +21,8 @@ def trial(name,tmp):
         return
     if name=='generations':
         text=Path('generations.lsrk').read_text()+replay(Path('oracle/vectors.txt').read_text())
+    elif name=='scroll':
+        text=source.source()+harvest.scroll_suite()
     elif name=='zeroes':
         text=source.zero_source()+harvest.zero_suite()
     elif name in ('bands','providers'):

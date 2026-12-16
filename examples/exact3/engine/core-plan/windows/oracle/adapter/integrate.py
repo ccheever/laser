@@ -11,7 +11,7 @@ def copy(rust,work):
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('target','.git','node_modules'))
     return tree
 
-def execute(rust,work,entries):
+def execute(rust,work,entries,abi):
     outcomes=[]
     tables=[]
     for mode in ['stock','adapted']:
@@ -20,7 +20,7 @@ def execute(rust,work,entries):
         table.unlink(missing_ok=True)
         env=dict(os.environ,EXACT_CORE_PLAN_CENSUS_OUTPUT=str(table))
         if mode=='adapted':
-            env.update(CP_WINDOWS_ABI=str(work/'abi'),CARGO_TARGET_DIR=str(work/'target'),CARGO_PROFILE_TEST_DEBUG='0')
+            env.update(CP_WINDOWS_ABI=str(abi),CARGO_TARGET_DIR=str(work/'target'),CARGO_PROFILE_TEST_DEBUG='0')
         log=work/(mode+'.log')
         with log.open('w') as output:
             result=sp.run(cmd,cwd=tree,env=env,stdout=output,stderr=sp.STDOUT)

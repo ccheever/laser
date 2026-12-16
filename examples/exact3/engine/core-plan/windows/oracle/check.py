@@ -9,7 +9,7 @@ mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 laser = Path(os.environ['LASER']).resolve()
 rust = Path(os.environ['RUST_TREE']).resolve()
 src = rust/'engine/core-plan/src/state'
-work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cp_windows'
+work = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cp_windows'/'replay'
 work.mkdir(parents=True,exist_ok=True)
 os.environ['TMPDIR']=str(work)
 identity = pins(rust,laser)
@@ -109,6 +109,7 @@ def main():
     (work/'zero.lsrk').write_text(zero+Path('zero_owner.lsrk').read_text())
     run(1,laser,'build','zero.lsrk','--owner','CpWindowsZeroes','--symbol-prefix','cp_CpWindowsZeroes_','--release','--lean','--emit-abi','abi','--static-lib','abi/libzero.a')
     harvest.zeroes(src,work,mode,run,rungs)
+    harvest.scroll(src,work,mode,run,rungs)
     bypass.audit(work,rungs['2'])
     harvest.cases(src,work,rust,mode,run,rungs)
     shutil.copy('oracle/probe.rs',work)
@@ -117,7 +118,7 @@ def main():
     tests=replay(oracle())+harvest.suite(False)+Path('oracle/private.lsrk').read_text()
     bands=index_source()
     geometry=harvest.suite(True)
-    for name,content in [('suite',source+tests),('bands',bands+geometry),('zero_suite',zero+harvest.zero_suite())]:
+    for name,content in [('suite',source+tests),('bands',bands+geometry),('zero_suite',zero+harvest.zero_suite()),('scroll_suite',source+harvest.scroll_suite())]:
         path=name+'.lsrk'
         (work/path).write_text(content)
         run(1,laser,'verify',path,'--lean')
@@ -130,6 +131,7 @@ def main():
     if mode=='harvest': return
     for before,after in [
         ('if op==3: value=1','if op==3: value=2'),('roots[0]=saved','roots[0]=current'),
+        ('distance>height','distance<height'), ('and first==0','and first!=0'),
         ('if payload==0','if payload!=0'),
         ('candidate==0','candidate==1'),('children.len-1-i','i'),('tag==0 and','tag==1 and'),
         ('if bytes>limit','if bytes>=limit'),('i<prefix','i<=prefix'),
@@ -143,6 +145,8 @@ def main():
         ('if needed<=slots: return 0\n\tvar compact','if needed<=slots: return 6\n\tvar compact')]:
         if before in ('if op==3: value=1','roots[0]=saved'):
             body,suite=zero,harvest.zero_suite()
+        elif before.startswith(('distance','and first')):
+            body,suite=source,harvest.scroll_suite()
         elif before.startswith(('if needed','if payload')):
             body,suite=bands,geometry
         else:
@@ -153,7 +157,7 @@ def main():
 
     if mode=='all':
         from adapter.integrate import execute
-        execute(rust,work,rungs['3'])
+        execute(rust,work.parent,rungs['3'],work/'abi')
 
 if __name__=='__main__':
     try: main()

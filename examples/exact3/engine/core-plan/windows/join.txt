@@ -5,6 +5,7 @@ list.lsrk
 render.lsrk
 nodes.lsrk
 feedback.lsrk
+scroll.lsrk
 bands.lsrk
 providers.lsrk
 owner.lsrk

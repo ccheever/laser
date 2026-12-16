@@ -51,4 +51,9 @@ fn main() {
         cp_window_feedback(3, true, true, true, true, true, 1., 2., 3., 4., 2., 4., &mut dst),
         Ok(22)
     );
+    let mut leads = [1.0f64.to_bits(); 2];
+    assert_eq!(
+        cp_windows_scroll(0., 100., 1000., 5., 5., 1., 1., 0, 100, 200, 0, 0., 0., &mut leads),
+        Ok(2)
+    );
 }

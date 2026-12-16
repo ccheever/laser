@@ -160,6 +160,7 @@ def overlay(src,change):
     feedback=path/'feedback.rs'
     body(feedback,'physical_max','abi::cp_windows_physical(index.total_height(),port.padding[0] as f64,port.padding[2] as f64,port.height as f64).unwrap()')
     body(feedback,'row_width','abi::cp_windows_width(port.width as f64,port.padding[1] as f64,port.padding[3] as f64).unwrap()')
+    body(feedback,'appkit_scroll_lead',(here/'scroll.rs').read_text())
     body(feedback,'row_window',(here/'row_window.rs').read_text())
     edit(feedback,'                let target = match block','\n            };','''
                 let tag=match block {"center"=>1,"end"=>2,"nearest"=>3,_=>0};
