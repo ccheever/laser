@@ -1918,3 +1918,13 @@ an older version. All three staged 006 files matched identical bytes
 in 007, 9 and 10. Changed upstream bytes, a missing upstream file,
 an empty latest directory and a changed local copy each failed.
 The offline manifest and the current 007 directory both passed.
+
+## Adopting model work
+
+The [model-only check](shared/checks/model_work.json) ran the code
+from 44d704a78 with the base 007 paths from 4ffbdc46e8 and provider
+files from 909cbbf41b. Both targets verified 4,847 sites and retained
+3,755 checks. All 368 batches passed. The suite caught 1,517 directed
+edits, 441 native early returns and three substitutions in the original
+stand-in test. All 173 version 2 entries completed. Four rows with
+2,568 lines are complete, including the animated catalogue.
