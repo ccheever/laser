@@ -152,3 +152,59 @@ pub fn ee_compile_error(app, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
 	dst[start+1]=32
 	let wrote=ee_copy(edit dst: dst.tail_mut(start+2), text: detail)
 	return n
+
+// Resolve an immutable K string against the static backing bytes required
+// by the public Rust lifetime. No lookup table or host-side search.
+@export_abi
+pub fn ee_source_span(app: u32, storage: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var source: FixedArray[u8, 4096]=fixed_new()
+	let n=ee_source(app:, edit dst: source.as_mut_slice())
+	if n==0 or n>4096: return 0
+	let p=base_find(s: storage, needle: source.as_slice().take(n), start: 0)
+	if p<0: return 0
+	return (as_u64(p)<<32)|as_u64(n)
+
+@export_abi
+pub fn ee_fixture_error(app: u32, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var name: FixedArray[u8, 32]=fixed_new()
+	let table=b"Counter|RetiredReply|MutationRefetch|Overlap|Subscription|Timer|Durable|RefusedCommit|Unrecoverable|DurableOrdered|"
+	let n=ee_label(table:, tag: app, edit dst: name.as_mut_slice())
+	if n==0: return 0
+	return ee_compile_error(app: name.as_slice().take(n), detail:, edit dst:)
+
+// Return one complete retained case, with byte offsets and a policy tag.
+// End and retry are distinct. The immutable catalogue contains no empty name.
+@export_abi
+pub fn ee_replay_row(row: u32, edit fields: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len<4: return 1
+	let name=ee_catalogue(row:, field: 0, edit dst:)
+	if name==0: return 0
+	if name>dst.len: return 1
+	let policy=ee_catalogue(row:, field: 1, edit dst: dst.tail_mut(name))
+	if policy>dst.len-name: return 1
+	let tag=ee_policy(dst.tail(name).take(policy))
+	if tag>=2: return 3
+	let a=ee_catalogue(row:, field: 2, edit dst: dst.tail_mut(name))
+	if a>dst.len-name: return 1
+	let b=ee_catalogue(row:, field: 3, edit dst: dst.tail_mut(name+a))
+	if b>dst.len-name-a: return 1
+	fields[0]=tag
+	fields[1]=name
+	fields[2]=name+a
+	fields[3]=name+a+b
+	return 2
+
+// Skip setup only once. A nonzero cursor addresses a packed command list.
+@export_abi
+pub fn ee_schedule_span(histories: Slice[u64], cursor: u32) -> u64:
+	var p=cursor
+	if p==0:
+		if histories.len==0 or histories[0]>as_u64((histories.len-1)/6): return 0
+		p=1+as_u32(histories[0])*6
+	if p>=histories.len or histories[p]>as_u64((histories.len-p-1)/6): return 0
+	let start=p+1
+	let end=start+6*as_u32(histories[p])
+	return (as_u64(start)<<32)|as_u64(end)
+

@@ -1,0 +1,42 @@
+from "types.lsrk" import ClThemeOrigin
+from "source_map.lsrk" import ClSourceMap, cl_source_map_open, cl_source_map_span, cl_source_map_line
+
+@export_abi
+pub fn cl_source_map_guard(op, value: u32) -> bool:
+  var args: FixedArray[u32,2]=fixed_new()
+  if op>=2: return false
+  args[op]=value
+  let map=cl_source_map_open(generation: 2, tag: args[0], payload: args[1], packages: 0, defaults: 0, lines: 0)
+  return map.generation==2
+
+@export_abi
+pub fn cl_source_map_capacity() -> bool:
+  facets fuel
+  var map=cl_source_map_open(generation: 2, tag: 1, payload: 11, packages: 1, defaults: 1, lines: 1)
+  var words: FixedArray[u32,7]=fixed_new()
+  var output: FixedArray[u32,5]=fixed_new()
+  var short: FixedArray[u32,4]=fixed_new()
+  let bad: u64=0xffffffffffffffff
+  if cl_source_map_span(map:, generation: 2, sources: words.as_slice().take(1), defaults: words.as_slice().take(6), lines: words.as_slice().take(6), line: 1, col: 3, edit dst: short.as_mut_slice())!=bad: return false
+  if cl_source_map_line(map:, generation: 2, package: 1, line: 12)!=4294967295: return false
+  if cl_source_map_line(map:, generation: 2, package: 0, line: 4294967295)!=4294967295: return false
+  for i in 0..<8:
+    for j in 0..<5: output[j]=77
+    var g: u64=2
+    var n: u32=1
+    var p: u32=6
+    var m: u32=6
+    if i==0: g=1
+    if i==1: n=0
+    if i==2: p=0
+    if i==3: p=7
+    if i==4: m=0
+    if i==5: m=7
+    if i==6: words[0]=4294967295
+    if i==7:
+      words[0]=0
+      map=ClSourceMap(generation: 2, origin: ClThemeOrigin(tag: 2, payload: 0), packages: 1, defaults: 1, lines: 1)
+    if cl_source_map_span(map:, generation: g, sources: words.as_slice().take(n), defaults: words.as_slice().take(p), lines: words.as_slice().take(m), line: 1, col: 2, edit dst: output.as_mut_slice())!=bad: return false
+    for j in 0..<5:
+      if output[j]!=77: return false
+  return true

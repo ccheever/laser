@@ -6,7 +6,7 @@ fn same_item(a:&Item,b:&Item)->bool{
     k::ce_publish_node_equal(&node_words(&a.node),&node_words(&b.node),&a.children,&b.children).unwrap()
 }
 fn same_tables(a:&Tables,b:&Tables)->bool{
-    a.roots==b.roots && a.items.len()==b.items.len() &&
+    k::ce_publish_roots(&a.roots,&b.roots,a.items.len() as _,b.items.len() as _).unwrap() &&
         a.items.iter().zip(&b.items).all(|(old,new)|same_item(old,new)) && a.sides==b.sides
 }
 fn matches(node:bool,old:&[u64],new:&[u64])->(Vec<u32>,Vec<u32>){
@@ -15,13 +15,17 @@ fn matches(node:bool,old:&[u64],new:&[u64])->(Vec<u32>,Vec<u32>){
     assert!(k::ce_publish_compare(node,old,new,&mut pairs,&mut gone).unwrap());
     (pairs,gone)
 }
-fn edges(t:&Tables)->Vec<u64>{
-    t.items.iter().flat_map(|i|i.children.iter().map(move |&c| u64::from(c)|(u64::from(i.node.node)<<32))).collect()
+fn edges(t:&Tables,keys:&[u64])->Vec<u64>{
+    let counts:Vec<_>=t.items.iter().map(|i|u32::try_from(i.children.len()).unwrap()).collect();
+    let children:Vec<_>=t.items.iter().flat_map(|i|i.children.iter().copied()).collect();
+    let mut pairs=vec![0;children.len()];
+    assert!(k::ce_publish_edges(keys,&counts,&children,&mut pairs).unwrap());
+    pairs
 }
 fn compare<'a>(held:&Tables,tables:&'a Tables)->Change<'a>{
     let keys=|t:&Tables| t.items.iter().map(|i|i.node.key()).collect::<Vec<_>>();
     let (old,new)=(keys(held),keys(tables));
-    let (before,after)=(edges(held),edges(tables));
+    let (before,after)=(edges(held,&old),edges(tables,&new));
     let same_edges=k::ce_publish_same_edges(&before,&after).unwrap();
     let (indices,gone)=matches(true,&old,&new);
     let mut wiped=Vec::new();

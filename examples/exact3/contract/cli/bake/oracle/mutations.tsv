@@ -39,3 +39,5 @@ turn	p=pa_word(edit d:, p:, v: session.root_font_size)	p=pa_word(edit d:, p:, v:
 live	v: answer.live)	v: live)
 projection	v: cli_view_site_get(sites:, view: key)	v: cli_view_site_get(sites:, view: 0)
 batch	v: as_u32(node>>32))	v: as_u32(node>>31))
+leases	v: payload.len)	v: payload.len+1)
+flags	d[4*key+column]=value	d[4*key+column]=0

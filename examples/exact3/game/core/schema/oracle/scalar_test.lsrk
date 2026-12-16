@@ -1,0 +1,49 @@
+fn gc_schema_argument_error(tag: u32, src, expected: Slice[u8], code, at, why: u32) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let r=gc_schema_decode_args(tag:, src:, edit reason: dst.as_mut_slice().take_mut(expected.len))
+	if r.code!=code or r.bits!=0 or r.at!=at or r.why!=why or r.written!=expected.len: return false
+	for i in 0..<expected.len:
+		if dst[i]!=expected[i]: return false
+	let short=gc_schema_decode_args(tag:, src:, edit reason: dst.as_mut_slice().take_mut(expected.len-1))
+	return short.code==8 and short.at==0 and short.why==0 and short.written==0 and short.bits==0
+
+pub fn test_gc_schema_scalar_refusals() -> bool:
+	facets no_gc, fuel
+	if not gc_schema_argument_error(tag: 1, src: b"\x02", expected: b"offset 0 does not hold a bool", code: 2, at: 0, why: 1): return false
+	if not gc_schema_argument_error(tag: 2, src: b"xy", expected: b"the bytes end at offset 2, inside a value", code: 1, at: 2, why: 0): return false
+	if not gc_schema_argument_error(tag: 0, src: b"z", expected: b"offset 0 does not hold the end of the value", code: 2, at: 0, why: 5): return false
+	if not gc_schema_argument_error(tag: 3, src: b"123456789", expected: b"offset 8 does not hold the end of the value", code: 2, at: 8, why: 5): return false
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let bad=gc_schema_decode_args(tag: 6, src: b"", edit reason: dst.as_mut_slice())
+	if bad.code!=8 or bad.written!=0 or bad.at!=0 or bad.why!=0 or bad.bits!=0: return false
+	if gc_schema_encode_args(tag: 6, bits: 0, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_schema_encode_args(tag: 0, bits: 1, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_schema_encode_args(tag: 1, bits: 2, edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_schema_encode_args(tag: 2, bits: 4294967296, edit dst: dst.as_mut_slice())!=4294967295: return false
+	return gc_schema_encode_args(tag: 5, bits: 0, edit dst: dst.as_mut_slice().take_mut(7))==4294967295
+
+pub fn test_gc_schema_scalar_roundtrip() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var msg: FixedArray[u8, 1]=fixed_new()
+	for tag in 0..<6:
+		var bits: u64=0
+		var size: u32=0
+		if tag==1:
+			bits=1
+			size=1
+		if tag==2 or tag==4:
+			bits=2147483648
+			size=4
+		if tag==3 or tag==5:
+			bits=9223372036854775808
+			size=8
+		let n=gc_schema_encode_args(tag:, bits:, edit dst: dst.as_mut_slice().take_mut(size))
+		if n!=size: return false
+		let answer=gc_schema_decode_args(tag:, src: dst.as_slice().take(n), edit reason: msg.as_mut_slice())
+		if answer.bits!=bits or answer.code!=0 or answer.at!=0 or answer.why!=0 or answer.written!=0: return false
+	let raw=gc_schema_decode_args(tag: 4, src: b"\x01\x00\xa0\x7f", edit reason: msg.as_mut_slice())
+	if raw.bits!=0x7fa00001: return false
+	if gc_schema_encode_args(tag: 4, bits: raw.bits, edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().read_u32_le(0)==0x7fc00000

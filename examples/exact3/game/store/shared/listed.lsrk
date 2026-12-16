@@ -1,0 +1,56 @@
+// The schema owner assigns a fresh identity and one nonzero key per
+// concrete type. Component and list IDs are the macro's public hashes.
+pub record GsListed:
+	schema: u64
+	type_key: u64
+	list: u64
+	id: u64
+	index: u32
+	class: u32
+
+pub record GsListedQuery:
+	member: GsListed
+	slot: u32
+
+// Alternating list and widened base. The first match wins, as for
+// listed_slot. Missing and arithmetic overflow have distinct results.
+pub fn gs_listed_lookup(bases: Slice[u64], list: u64, index: u32) -> u64:
+	if (bases.len&1)!=0: return 4294967297
+	let n=bases.len/2
+	for i in 0..<n:
+		let at=i*2
+		if bases[at]==list:
+			let base=bases[at+1]
+			if base>4294967295-as_u64(index): return 4294967297
+			return base+as_u64(index)
+	return 4294967296
+
+// Saved and derived share a column space. The macro numbers looks
+// separately. Supply the base table for the declaration's space.
+pub fn gs_listed_register(edit rows: Arena[GsListedQuery], member: GsListed, bases: Slice[u64]) -> bool:
+	if member.schema==0 or member.type_key==0 or member.class>2: return false
+	let at=gs_listed_lookup(bases:, list: member.list, index: member.index)
+	if at>4294967295: return false
+	let slot=as_u32(at)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let prior=row.member
+		if prior.schema!=member.schema or prior.type_key==member.type_key or prior.id==member.id: return false
+		if (prior.class==2)==(member.class==2):
+			if row.slot==slot: return false
+			if prior.list==member.list and row.slot-prior.index!=slot-member.index: return false
+	return rows.push(GsListedQuery(member:, slot:))
+
+// Bind only an exact declaration. Leave the last good query untouched
+// on failure. The registry is immutable after schema publication.
+pub fn gs_listed_query(edit rows: Arena[GsListedQuery], schema: u64, member: GsListed, edit bound: GsListedQuery) -> bool:
+	if member.schema!=schema: return false
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let prior=row.member
+		if prior.type_key==member.type_key:
+			if prior.schema!=schema or prior.id!=member.id or prior.list!=member.list: return false
+			if prior.index!=member.index or prior.class!=member.class: return false
+			bound=row
+			return true
+	return false

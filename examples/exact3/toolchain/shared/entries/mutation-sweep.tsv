@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/entries/xtc_entries.lsrk	15	1	names.len-id<4	true	refused	1	if names.len-id<4: return false
+shared/entries/xtc_entries.lsrk	15	1	<	<=	refused	1	if names.len-id<4: return false
+shared/entries/xtc_entries.lsrk	24	1	old>as_u64(names.len)	true	refused	1	if old>as_u64(names.len): return false
+shared/entries/xtc_entries.lsrk	26	1	names.len-at<4	false	refused	1	if names.len-at<4: return false
+shared/entries/xtc_entries.lsrk	33	1	path[j]!=key[j]	false	refused	1	if path[j]!=key[j]:
+shared/entries/xtc_entries.lsrk	36	1	less	true	refused	1	if less: hi=mid

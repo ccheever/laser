@@ -7,6 +7,9 @@ is the interface plan. Coverage records which parts have executable evidence.
 |---|---|---|
 | collection::check_collection_port | cl_check_collection_port | Borrow the first two declarations, return the first refusal with a complete diagnostic. |
 | collection::check_reveal, row_list | cl_check_reveal, cl_row_list | Borrow view and literal projections during the call. K tracks row ancestry and matches targets. |
+| File.fns, Attr and Expr | cl_col_document | Project one file or ordered slice. K builds the use index, visits the selected body, tracks authored flags and reads literal bits. |
+| Scope, Ty and Checked | cl_col_lookup, cl_col_key, cl_col_shape, cl_col_coerce | K resolves names across frames, decodes item types and checked fields and selects the argument conversion. |
+| Lowerer and builder | cl_col_body, cl_col_commit | A checked region lends its pending body to the builder. The returned code ID and the eight receipt words complete the same request. |
 | Lowerer::bind_keep_mounted, check_collection | cl_bind_keep_mounted, cl_col_publish, cl_check_collection, cl_col_refusal | Borrow types, attributes, expanded children and style resolutions. K selects the property, flow constraint and earliest failing span. |
 | origin::FinalizeAccount | ClRequest op 7 and ClCompletion | Entry lends the mutable candidate to the finalizer once. K owns request identity, cancellation and publication. |
 | origin::Origin, state, finalize_account | ClCollectionOrigin.state, .finalize_account | One job owns the descriptor and optional pending operation until return. |
@@ -66,9 +69,17 @@ bindings. Each origin write gets ordered field visits. The assembler
 appends K leaf instructions in that order. Only complete bodies are
 interned. See [the handoff](NOTES.md) for lifetimes and open interfaces.
 
-The hosted adapter allocates typed Rust storage, projects syntax and
-type facts, partitions inherited attributes, pairs conditional arms,
-looks up scopes, executes kernel style calls,
+The syntax reader indexes expressions and attributes using the shared
+file lease. A standalone attribute slice is projected through one style.
+Function selection uses the body's node in the file projection. K reads
+lexical bindings under the active scope, follows optional and bounded
+item types, finds fields in declaration order, and chooses the directed
+ID conversion for each write. K validates the builder's pending body,
+generation and completion before returning its type.
+
+The hosted adapter allocates typed Rust storage, projects syntax, lexical
+frames and type facts, partitions inherited attributes, pairs conditional
+arms, performs composite inference and folding, executes kernel style calls,
 prints type names and the remaining reveal, margin and origin errors,
 and uses the expression visitor for unprojected AST constructors.
 The builder owns interning and typed Plan rows. It also executes the existing account callback. The Plan
@@ -120,12 +131,14 @@ evidence.json it also provides a copy for the parent driver.
   in that test. It does not imply every input reached every stage.
   Names starting with ct_ record upstream checks. The group join for
   standalone testing adds these definitions from contract-types. Only
-  the thirteen production files listed in sources.txt go to the parent.
+  the sixteen production files listed in sources.txt go to the parent.
 
 The seeded input check covers reach lengths, GraphQL root names, served
 fetches, field pointers, duplicate declarations, draft cache operations
 and subject membership, plus diagnostic bytes, name interning,
-theme tuples, complete expression bodies and instruction fragments. The index tests compare with Rust HashMap and
+theme tuples, complete expression bodies, instruction fragments, field
+ordinals, conversions, key types and lexical lookups. The index tests
+compare with Rust HashMap and
 HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
 `python3 -B oracle/theme.py BUILD` in the main check compares complete
 theme expressions and aliases with the private Rust function. It uses
@@ -152,11 +165,12 @@ while read -r file; do
 done < sources.txt
 ```
 
-The default check also runs `python3 -B oracle/refused.py`. This extra
-test forces the first occurrence append to fail in a scratch copy of
-the shared service. Both callers must reject, including an empty
-write. Removing either caller's parent check must fail its own test.
-The two tests are separate from parity with the unmodified provider.
+The default check also runs `python3 -B oracle/refused.py`. It replays
+field and document boundaries and then forces the first occurrence
+append to fail in a scratch copy of the shared service. Margin lookup,
+an empty write and function selection must each reject. Removing a
+guard must fail the corresponding test. These fault injections run
+separately from parity with the unmodified provider.
 
 The compiler and source hash of each recorded sample are in
 [mutation-pins.tsv](oracle/mutation-pins.tsv). The focused probe retains the functions reached by the selected vectors
@@ -164,10 +178,10 @@ and private tests. The ordinary parity test includes the whole join.
 
 ## Size
 
-The thirteen production K files total 1,897 physical lines. The adapter,
+The sixteen production K files total 2,121 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 2,489 lines. The remaining oracle programs and check scripts
-total 3,504 lines including 1,543 in the K tests. The reproducers add
+contains 2,948 lines. The remaining oracle programs and check scripts
+total 3,934 lines including 1,848 in the K tests. The reproducers add
 75 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. Only production K counts toward the port. The four Rust
 integration files and the original work test module run from the reference tree.

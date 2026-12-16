@@ -77,6 +77,41 @@ the ninth call. The sorted owner search and physical hint probes run in
 K. The wasm32 report includes the fresh vector flag and read count.
 The replay uses no host-issued tokens.
 
+### Presentation callbacks and scoped keys
+
+For src/present.rs the fixed Field root runs setup, tick and present
+against the same values. The previous word is visible through changed,
+including a previous zero. The declaration path performs the typed
+downcast before dispatch. A mismatched type never reaches equality.
+The closed owner keeps separate staged and live claims. Adjacent
+instance comparisons in the linked publication path now lend both
+full scopes and byte slices to K.
+
+The uncovered calls are each, each_always and global with a caller
+closure and a revision-pinned World and Reads loan. The published
+Field prefix has no member removal, generation replacement, outside
+read recorder or arbitrary closure dispatch. Downcast supplies an
+immutable word only. A heterogeneous producer still needs its concrete
+registration, conversion and drop body. The linked Owner::Instance
+interface in Looks stores Rc<[u8]> and cannot hold a GcInstanceKey.
+Please expose a session-owned key pool shared by the staging and
+published directories, with an ordered teardown after the final reader,
+so the same handle can span calls and cross the Looks boundary.
+
+For tests/present_fixes.rs the writer bytes and scope now come from
+the original Conflicting instance. Both declaring groups use the same
+(0, 0) owner. The shared store handles cancellation and handoff, and
+MixedInstance rejects two different Look types on one owner. Outside
+route 6 removes and recreates its slot with a fresh birth.
+
+The shared presentation selector has no body for Outside, Duplicates,
+Conflicting, MixedInstance, Panics or Carried. Only Field emits rows.
+Binding these games to Field would silently discard their conditional
+membership and outside reads. Please supply the revision-pinned group
+and dependency recorder across callbacks, with caught and escaping
+failure states, proof snapshots, type and call-site names, and actual
+page and row probe charges. The fixed prefix is used only for Field.
+
 ## Session loans
 
 The immutable u64 token specialization now calls Reads and Looks.

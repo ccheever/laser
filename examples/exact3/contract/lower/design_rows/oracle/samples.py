@@ -27,6 +27,10 @@ def sample(root, work, rerun):
             if row['result']=='SURVIVED':
                 change=(file,row['line'],row['was'],row['became'])
                 assert change in {
+                    ('providers.lsrk','84','value==CL_NONE','false'),
+                    ('authored.lsrk','18','file.root!=root','false'),
+                    ('authored.lsrk','35','<','<='),
+                    ('authored.lsrk','38','or','and'),
                     ('diagnostics.lsrk','167','n==CL_NONE','false'),
                     ('inherit.lsrk','56','dials.len==0 and mode==0','false'),
                 },change

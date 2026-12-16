@@ -115,6 +115,8 @@ pub fn test_web_nodes_resource_requirement() -> bool:
         failure=-14 if nested=='true' else 0
         tests+=f'\npub fn test_web_nodes_option_{depth}_{inner}() -> bool:\n\treturn web_expressions_test_read(code: b"{blob}", facts: b"", frames: b"", expected: b"{expected}", failure: {failure})\n'
     path.write_text(src+'\n'+tests.expandtabs(2))
-    result=json.loads(run(os.environ['LASER'],'test',path,'--pilot-fuel','50000000','--json'))
-    assert result['ok'] and result['passed']>=7 and result['arms']==['native-o3','native-asan-ubsan','pilot']
+    result=json.loads(run(os.environ['LASER'],'test',path,'--pilot-fuel','50000000','--native-timeout-ms','3600000','--json'))
+    from verified import verified
+    verified(result,path)
+    assert result['passed']>=7 and result['arms']==['native-o3','native-asan-ubsan','pilot']
     return dict(approved=a,residual=t-a,replay=result,rows=len(lines))

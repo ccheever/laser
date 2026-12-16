@@ -24,6 +24,7 @@ pub(crate) fn screens(routes:&RoutesDecl,view:&[Node])->Option<Vec<Node>>{
             let parsed=crate::parse(d.text(request[1])).ok().map_or(NIL,|f|f.pack(&mut d));
             let original=d.field(request[0],5);
             let node=scope_ffi::cs_notfound_reply(request,parsed,start,&d.rows,&mut d.cells,&mut d.ranges,&d.edges,&d.bytes).unwrap();
+            assert_ne!(node,NIL-1,"screen search exhausted storage");
             if node==NIL{continue;}
             let replacement=d.field(request[0],5);
             assert_eq!(d.items(replacement),[node]);
