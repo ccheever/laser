@@ -72,6 +72,7 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
                     '-o',work/'libderives_k.rlib'],check=True)
     leaf=(original/'leaf_updates.rs').read_text()
     leaf=leaf.replace('use crate::{active,','use crate::{derives_active as active,')
+    leaf=leaf.replace('plan::Plan, projection::props','plan::Plan').replace('BindingKind, NodesId, Opcode','BindingKind, Opcode')
     hooks=leaf[leaf.index('const HOOKS'):leaf.index('pub(crate) fn turn')]
     hooks+='#[cfg(test)]\n'+leaf[leaf.index('const WORK'):leaf.index('fn instrument')]
     (src/'leaf_updates.rs').write_text(leaf[:leaf.index('pub(crate) fn flat_controls')]+

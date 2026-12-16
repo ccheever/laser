@@ -15,7 +15,7 @@ crate-visible Rust item, including the items still waiting for an owner.
 | page_view, scalar_page_item, length_input | web_derives_view, web_derives_length | K checks the length suffix and prints the view. Rust resolves types, lexical frames and scalar items |
 | resource_input | web_derives_resource | K prints selected resource and mutation fields. Rust supplies pagination |
 | inputs | web_derives_pending, web_derives_input, web_derives_parameter, web_derives_project, web_derives_inputs | K schedules unseen bodies, chooses parameter, nested body or call, prints projections and deduplicates by byte order. Rust lends storage and resolves lexical values |
-| dependencies | web_active_walk | Active collects transitive reads in K. Rust materializes the set |
+| dependencies | web_active_walk | K expands the shared code rows with web_derives_resources and collects transitive reads. Rust materializes the set |
 | BodyChecks, read_may_refuse | web_derives_checks | K decides read risk. Rust retains the read and candidate cells for each body |
 | call | web_derives_call, web_derives_definition | K prints calls and definitions. Rust resolves owner, capture and lowering, and retains definitions |
 | validation | web_derives_validation | K writes the validation map, ranks and edit lists. Rust selects rows and requests helpers |
@@ -27,7 +27,7 @@ crate-visible Rust item, including the items still waiting for an owner.
 
 | Rust in leaf_updates.rs | K entry | Responsibility |
 |---|---|---|
-| flat_controls, slots, enabled | web_derives_flat, web_derives_shape_code, web_derives_leaves, web_derives_enabled | K walks arm ancestry and filters slots. K walks writable inputs. Rust supplies use sites and node facts, and caches the result |
+| flat_controls, slots, enabled | web_derives_flat, web_derives_shape_code, web_derives_leaves, web_derives_enabled | K walks arm ancestry and filters slots. K builds the active input ranges, walks writable inputs, and filters children and regions from the shared plan view. Rust supplies control projections and caches the result |
 | indices | web_derives_leaf_reads, web_derives_indices | K unions unordered active reads, intersects with selected slots and translates to resource order. Active walks the code in K. Rust marshals access rows |
 | turn, wire, runtime | web_leaf_updates_emit, web_derives_hook_error | K emits the template and applies exact hook counts, instrumentation and journal edits. Rust supplies selections |
 
@@ -37,7 +37,7 @@ crate-visible Rust item, including the items still waiting for an owner.
 |---|---|---|
 | Excluded, indices | web_derives_seeds, web_derives_excluded_indices | Rust caches exclusions including failure. K seeds the graph from handler parameters and writes and selects reached positions |
 | first_sensitive_field | web_derives_field, web_derives_first_sensitive | K classifies input tokens. The linked adapter feeds K a typed row for each alternative during Rust's finite walk. Rust resolves the site and property and stops on the first match |
-| addresses | web_visit_writes, web_derives_sinks | K owns the operand stack, callback and branch joins, value edges, graph closure and per-site sink ordering and deduplication. K selects address seeds and emits attachment requests. Rust retains vertex identities, resolves requests and supplies ordered sites |
+| addresses | web_visit_writes, web_derives_sinks | K owns the operand stack, callback and branch joins, value edges, graph closure and per-site sink ordering and deduplication. K selects address seeds and emits attachment requests. K assigns action frames. Rust retains capture identities, resolves requests and supplies ordered sites |
 
 All calls are synchronous. K borrows immutable facts and exclusive output
 buffers. Private arenas end with the call. Only a nonnegative writer
@@ -47,6 +47,22 @@ admitted plan. Its assertions and unwraps do not provide a general host
 error boundary. [NOTES.md](NOTES.md) gives the slice contracts and the
 remaining cross-group requests. [Minimal probes](repro/README.md) show
 the missing owner tables and affected portions of each file.
+
+The [linked sources](order) use shared/plan_view.lsrk, the lead's
+host converter and the active walk. The group join imports the actual
+modules. The guard checks in [linked.mjs](oracle/linked.mjs) skip and
+replace each of the six new answers in turn. [Shared trials](oracle/shared.rs)
+compare five table operations against independent Rust expectations,
+one million trials per entry. The [new mutation records](oracle/sweeps/shared.json)
+list every file hash and count. To repeat one from the group directory,
+run the following with TMPDIR set to a writable scratch directory.
+
+```sh
+export DERIVES_ROOT="$PWD"
+cd linked
+kmutate children.lsrk --root . --seed 11 --max 100000 \
+  --run 'python3 -B "$DERIVES_ROOT/oracle/peer.py" children' --out "$TMPDIR/children.tsv"
+```
 
 The [audit response](AUDIT-RESPONSE.md) describes the regression tests.
 The routine mutation pass runs both original seed 1 and the audit seed 11.
@@ -90,8 +106,7 @@ the check for its call. [Bypass exits](oracle/bypass-cases.json)
 record what happened for each observed test and function pair. The adapter still contains Rust orchestration. None of the rows has
 passed the integrated gate.
 
-Only the nine production K files contribute to the group's
-implementation count. Test generators, adapter code, vendored helpers,
+The implementation includes nine core K sources and three linked files. Test generators, adapter code, vendored helpers,
 the test-only refusal image and linked peers are excluded.
 
 ## Measurement protocol

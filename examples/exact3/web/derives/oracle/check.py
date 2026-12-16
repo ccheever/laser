@@ -252,6 +252,16 @@ def joined():
     stage['shared_calls']=json.loads(run('node','oracle/linked.mjs',path.with_suffix('.wasm')))
 
 
+def shared_trials():
+    lib=w/'combined'
+    run('rustc','--edition=2021','-O','oracle/shared.rs','-L',lib,'-lstatic=webjoined',
+        '-o',w/'shared-test',env=dict(env,JOINED_ABI=str(lib/'webjoined.rs')))
+    missing,literal,dynamic,short=map(int,run(w/'shared-test').split())
+    assert missing+literal+dynamic==1_000_000 and min(missing,literal,dynamic,short)>0
+    stage['shared_generated']=dict(missing=missing,literal=literal,dynamic=dynamic,short_frames=short,
+        per_entry=1_000_000,entries=['property','handler','frames','resources','children'])
+
+
 def main():
     global stage
     assert mode in ('k','harvest','check','bench','replay','mutate','publication')
@@ -290,6 +300,7 @@ def main():
     mutations()
     stage=data['joined']=dict(commands=[])
     joined()
+    shared_trials()
     failures=[]
     if mode=='check':
         (w/'stages.json').write_text(json.dumps(data,indent=2)+'\n')

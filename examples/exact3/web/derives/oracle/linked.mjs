@@ -90,7 +90,37 @@ function visits(){
     }
     assert.equal(run('failure',[3,Buffer.alloc(64)]),-3)
 }
-const tests={resources,visits}
+function children(){
+    const none=0xffffffff
+    const node=(p,a,start=0,len=0)=>[0,p,a,0,start,len,0,0]
+    const region=(p,a,start=0,n=0)=>[0,p,a,0,0,0,0,0,start,n]
+    const rows=u(...node(none,none),...node(0,none,0,1),...node(1,none),...node(0,1))
+    const roots=u(...region(1,none),...region(2,none))
+    const props=u(0,12,0,0,0)
+    const args=[rows,props,roots,u(),u(none,none),b(1,0),b(8,24,0,8),12]
+    function test(args,n,want){
+        const out=new Uint32Array(n).fill(0xdeadbeef)
+        const code=run('children',[...args,out])
+        if(Array.isArray(want)){
+            assert.equal(code,want.length/3)
+            assert.deepEqual([...out],want)
+        }else assert.equal(code,want)
+    }
+    test(args,12,[0,0,10,1,0,27,2,0,4,1,2,8])
+    test(args,11,-1)
+    test([u(),u(),u(),u(),u(),b(),b(),12],0,[])
+    test([u(...node(1,none)),u(),u(),u(),u(),b(),b(0),12],3,-3)
+    for(const [at,value] of [[4,u(none)],[5,b(0)],[6,b(8,0,0)]]){
+        const bad=args.slice()
+        bad[at]=value
+        test(bad,13,-3)
+    }
+    for(const [arm,ordinal,mask] of [[0,0,6],[1,0,0],[0,1,0],[1,1,6],[1,none,6]]){
+        test([u(...node(none,arm),...node(0,arm)),u(),u(...region(none,none,0,2),...region(0,arm)),u(0,0),u(ordinal,none),b(0,0),b(0,0),12],6,[0,arm+1,mask,1,arm+1,0])
+    }
+    test([u(...node(none,none),...node(0,0)),u(),u(...region(0,none)),u(0),u(none),b(0),b(0,0),12],6,[0,0,4,1,1,0])
+}
+const tests={resources,visits,children}
 for(const [name,test] of Object.entries(tests))if(!process.argv[3]||name===process.argv[3])test()
 assert(count>0)
 const normal=count

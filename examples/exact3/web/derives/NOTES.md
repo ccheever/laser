@@ -32,8 +32,18 @@ source label or trailing newline. In the meantime web_derives_failure
 emits the three literal refusals, including the facts attachment failure.
 Rust still forwards the other providers' error strings.
 
-Use the published order file. The only imported names are WebSpan, base_validate
-and base_compare. The expressions join in oracle/join.py includes the
+**leaf_updates.rs (338 lines).** The K join now derives resource spans
+and end offsets with web_active_resource_inputs, consumes the packed
+code in web_active_walk, and selects child nodes, virtualized bindings
+and regions using the shared view. For the remaining row, please expose
+a publication-scoped owner for the writable and selected masks, a walk
+of the expanded binding and drawing codes keyed by site, the release's
+component-use and reply action roots, and the control provider's
+needs_control result for each site. The current raw tables omit
+those publication facts.
+
+Use the published order file. The standalone core imports WebSpan, base_validate
+and base_compare. The linked sources also use the published plan view. The expressions join in oracle/join.py includes the
 same base comparison declaration when the byte reader already provides
 the other text routines. Keep one copy in the combined module.
 
