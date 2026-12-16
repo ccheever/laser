@@ -136,8 +136,7 @@ IEEE signed-zero extrema. x86-64 and wasm32 choose the second
 operand on ties. The [Wasm comparison](oracle/target.mjs) runs 24
 inputs through the real K and stock Rust exports, checking the Rust
 answers against [committed bit patterns](oracle/target-vectors.json).
-The
-[edge comparisons](oracle/edges.rs) exercise 28,561 quaternion inputs,
+The [edge comparisons](oracle/edges.rs) exercise 28,561 quaternion inputs,
 a million requests and 20,000
 batch sequences, including reuse and duplicate indices. The
 [audit regressions](oracle/audit-regressions.tsv) replay specific edits in
@@ -146,10 +145,10 @@ addition to the sampled faults.
 The gate uses `kmutate` on PATH for changed modules, with up to 40
 faults per local module and seed 1. It keeps the recorded compiler
 pin and result for an unchanged module. The [input digest](oracle/audit_inputs.py)
-covers its source, replay driver, selected K tests and vector calls.
-A missing receipt or changed input causes a new sweep. To reproduce
-all sweeps independently, omit `oracle/audit.json` from an isolated
-copy before running the gate. Each copy joins the K sources and runs
+covers the active compiler pin, source, all vendors, scripts and the exact
+reachable K replay programs, including the selected tests and vectors.
+A missing receipt or changed input causes a new sweep. The fast stage uses `laser run` and the slower stage tests survivors.
+Each copy joins the K sources and runs
 the relevant committed vectors and private tests. Unexplained
 survivors fail the check. [Equivalences](mutation-survivors.tsv)
 identify the exact file, line and substitution. [The audit](oracle/audit.json)
@@ -171,8 +170,12 @@ to be reached. For the five multiplexed exports it also requires every
 opcode or layout ID from a dedicated group of public Rust calls. It then
 replays one test per observed entry and operation, returning
 an error before the K call. The replay must log that exact bypass and
-fail. Six further probes flip a sign bit after a successful K call and
-require a public assertion to fail. The ordinary build has no bypass hooks. The two private terminal
+fail. The [return probes](oracle/controls.py) also alter one successful
+result for each of the 290 entries. Each dispatch operation must fail
+its public test. Other calls must cause a test failure or a reproducible
+change in later K inputs. The report distinguishes these outcomes.
+A seeded Rust replacement of `lanes::low` must fail this gate. The
+ordinary build has no bypass hooks. The two private terminal
 clock calls have separate probe coverage. Only the filter constant and
 static registration declarations are generated ahead of time.
 
@@ -214,14 +217,20 @@ packed buffer must fit separately. The host cannot project every native
 the same restriction. Recording many distinct stages also incurs quadratic
 insertion time in the flat sorted directory. These four rows remain
 partial at rung 3 for the operations in [the ledger](coverage.csv).
+The direct records for Owed and impacts also need to fit a u32 byte
+window. A larger suffix after a short record does not enter the ABI.
+The profile comparison tests invalid indices, time and work overflow and
+the state after a caught panic in four builds. Both Cargo profiles of
+the game workspace enable overflow checks. A custom wrapping build
+also needs `--cfg pc_wrapping` when using `-Coverflow-checks=no`.
 See [the audit response](AUDIT-RESPONSE.md) for the defects and their tests.
 
 ## Scaffolding
 
-The 3,548 implementation lines exclude vendor files and scaffolding.
+The 3,567 implementation lines exclude vendor files and scaffolding.
 Counting physical lines including blanks, the Rust oracle and smoke
-programs use 1,947 lines. The adapter uses 599 Rust and 996 Python
-lines. Build, traversal and evidence scripts add 1,228 Python lines.
-The checks use 1,552 K lines including shape fixtures, 56 lines of
+programs use 2,117 lines. The adapter uses 609 Rust and 996 Python
+lines. Build, traversal and evidence scripts add 1,522 Python lines.
+The checks use 1,587 K lines including shape fixtures, 56 lines of
 JavaScript and 20 of shell. The vector list, emitted ABI, temporary
 overlay sources and logs are excluded.

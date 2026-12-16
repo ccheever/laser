@@ -1,5 +1,7 @@
 # Physics core observations
 
+See [the latest verification](#latest-verification-after-the-independent-audit) for the current compiler, timings and limitations. The earlier sections record successive experiments.
+
 The baseline is 500,000 scratch charges with the same bounded counts,
 successes and capacity refusals. Alternate order for eight pairs and
 compare elapsed nanoseconds after round zero, including conversion of
@@ -657,7 +659,7 @@ all matched. Each tier passed seven release allocation cases. This
 run took 2.08 s for Rust and 26.74 s for the adapter in 2D, and 9.67 s
 and 153.63 s respectively in 3D. The adapter is slower on this workload.
 
-## Current verification on 3214567e
+## Previous verification on 3214567e before the last review
 
 The integration tree at e8e8008207 supplied 325 game sources and the
 four base inputs from snapshot 007. The snapshot change affected the
@@ -675,7 +677,7 @@ now select their rules independently. On this machine the native source
 digest begins a3e17c58 and the wasm32 source digest begins 17d8d28b.
 The [target comparison](oracle/target.mjs) runs both Wasm libraries and
 checks every result word against the committed Rust vectors. There were
-no differences. I did not run Linux x86-64 on this machine.
+no differences. This earlier run did not exercise Linux x86-64.
 
 For quaternion canonicalization the sign of the first nonzero coordinate
 decides whether to negate the whole row. The previous test corpus did
@@ -754,3 +756,79 @@ test is counted as a pass. The ledger credits 36 test files and leaves 29
 uncredited. The blockers include the four portable buffer limits, two
 constant or metadata projections, two typed map and change interfaces,
 and six private solver or tier operations.
+
+## Latest verification after the independent audit
+
+Both archives use e9976314de with Laser 3214567e and Rust 1.100.1
+at Exact3 fa6a2bcc. The integration tree aa4e82d684 supplied 430 game
+modules. All four base dependencies match snapshot 007 by bytes,
+including number and text. An edit to order failed the detached lock.
+The detached K-only build with both Rust roots unset and the ordinary
+gate passed. Lean approved 1,092 of 1,730 sites on each target. The
+remaining 638 checks stay active. Native arm64 source starts with
+digest 8ea446f6 and the wasm32 and x86-64 source with ee74d94b.
+
+### Runtime zeros and replay inputs
+
+On x86-64 the literal Rust expression for the smallest subnormal
+contact-bias case folded to positive zero. Both live implementations
+return negative zero. Passing the tuple through black_box preserved the
+runtime operation in an optimized build. I ran the x86-64 Linux binaries
+under Rosetta for Linux in a local arm64 VM. [The original and corrected
+results](oracle/linux-edges.json) include all four min and max pairs.
+For equal zeros with different signs, the optimized x86-64 probe chose
+the second operand in either order. ARM chose negative zero for min and
+positive zero for max. The complete checks ran on macOS. The Linux run
+covered the edge suite alone.
+
+At the chord boundary a negative speed with zero distance, zero spin and
+two negative radii yields a sum of negative zeros. Using a positive zero
+seed used to pass. The additional [vectors](oracle/vectors.txt) expose
+the lost sign and distinguish a zero speed and a positive radius.
+The full set now has 2,626 rows. It passed native optimized, native
+ASan and UBSan, Pilot and Wasm. These targets also passed 25 boundary
+checks and three full manifest tests. All 24 paired Wasm inputs,
+36 million decoder cases, 2,224,128 Unicode mappings, 20,000 batch
+sequences, one million requests and 28,561 quaternions agreed with Rust.
+
+### Negative controls and observable state
+
+The [audit response](AUDIT-RESPONSE.md) describes the successful-return
+controls and the seeded Rust replacement for low. Each of 290 individual
+skips failed a test. The 290 altered successful returns produced 265
+failing tests, including all 113 numbered operations. In 25 other cases
+the adapter passed different data to subsequent K calls in two repeated
+pairs. This detects a dependency without guaranteeing a different final
+answer. The binding ignores inputs before the changed call, the marker
+itself and any return payload when constructing the trace digest.
+
+The 26 [sweep receipts](oracle/audit.json) now share compiler 3214567e.
+A pin-only change invalidated all 26 inputs in a dry comparison.
+After adding the profile checks, only that module needed another sweep.
+The final 951 edits yielded 935 refusals and 16 documented equivalents,
+with no timeouts. The 107 targeted edits and 20 audit edits all failed.
+Each targeted receipt records a passing original and a failing row or
+trap. The two clean builds reused these results.
+
+The profile experiment compares the pair, stage, histogram and call
+counters after an unwind. K previously returned failure on an invalid
+patch count without first publishing a reading. The new order matches
+the stock state. All seven cases agreed under each combination of
+overflow checks and debug assertions. Custom wrapping builds of the
+profile adapter must set pc_wrapping with -Coverflow-checks=no. The
+workspace enables overflow checks in development and release.
+
+The ordinary build passed 37 core, two dependent source, 143 selected
+2D and 222 selected 3D tests, plus two profile and terminal probes.
+All 600 state hashes per dimension matched. The observed build passed
+157 selected tests per dimension, including three extra private probes
+per tier. Its 13 public probes also passed against stock. The execution
+groups overlap. The ledger still has 36 fully replayed test files.
+The 29 others include reference-only judges, private tier fixtures,
+incomplete generator runs, pure dependency tests and known failures.
+
+The [eight timing pairs](oracle/bench.txt) all had the same checksum.
+Over the last seven pairs, 500,000 scratch charges took a median 606,166 ns
+in Rust and 985,459 ns in K. Peak child RSS was 2,015,232 bytes. The
+K timing includes conversion at the call boundary. This small workload
+cannot predict solver throughput on the shared host.
