@@ -511,6 +511,14 @@ fn main() {
         "https://क.example",
         "https://हिन्दी.भारत",
         "https://مثال.عربي",
+        "https://xn--z.example",
+        "https://ا-.example",
+        "https://ءa.example",
+        "https://¤.example",
+        "https://08",
+        "https://07",
+        "https://127.0.08.1",
+        "https://127.0.07.1",
     ] {
         println!(
             "{}",

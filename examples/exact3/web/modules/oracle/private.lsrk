@@ -578,3 +578,20 @@ pub fn test_web_modules_preview_files() -> bool:
 	if web_preview_files(prior: b"", head_size: 1, live: 1, edit dst: dst.as_mut_slice().take_mut(3732))!= -1: return false
 	if web_preview_files(prior: b"", head_size: 1, live: 1, edit dst: dst.as_mut_slice())!=3733: return false
 	return dst.as_slice().eq_at(4,b"exact-preview.mjs") and dst.as_slice().eq_at(25,b"const origins = new Set(")
+
+pub fn test_web_modules_preview_limits() -> bool:
+	facets fuel
+	if not web_preview_managed(webview: 1, handlers: 0, literal: 1, sandbox: b"\tallow-same-origin\n"): return false
+	if web_preview_managed(webview: 1, handlers: 0, literal: 1, sandbox: b"allow-scripts"): return false
+	if web_modules_tokens(b" allow-scripts\tallow-forms\nallow-same-origin ")!=7: return false
+	if web_modules_tokens(b"allow-scriptsX")!=8: return false
+	if web_modules_decimal(s: b"9", maximum: 9)!=9: return false
+	if web_modules_decimal(s: b":", maximum: 65535)!=0xffffffff: return false
+	if web_modules_decimal(s: b"/", maximum: 65535)!=0xffffffff: return false
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	let data=b"https://a"
+	ends[0]=data.len
+	if web_preview_document_head(data:, ends: ends.as_slice(), literals: 1, bound: 0, live: 1, edit order: order.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	return web_preview_document_head(data:, ends: ends.as_slice(), literals: 1, bound: 0, live: 1, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())>0
