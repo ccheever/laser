@@ -444,3 +444,23 @@ fn test_ks_shape_shared_values() -> bool:
 	if ks_shape_radius_at(values: b.as_slice(),index: 2).tag!=3: return false
 	b[2]=0x7f800000
 	return ks_shape_length_at(values: b.as_slice(),index: 2).tag==2
+
+@export_abi
+fn test_ks_shared_corner_session() -> bool:
+	facets fuel
+	var a: FixedArray[u64,5]=fixed_new()
+	let blank=KsGrammar(flags: 2)
+	if ks_corner_dispatch(state: blank,web: true,s: b"round",edit values: a.as_mut_slice()): return false
+	if not ks_corner_dispatch(state: blank,web: false,s: b"round",edit values: a.as_mut_slice()): return false
+	let enabled=ks_corner_register(blank)
+	if enabled.flags!=18 or ks_corner_register(enabled).flags!=18: return false
+	if not ks_corner_dispatch(state: enabled,web: true,s: b"scoop round bevel -exact-continuous",edit values: a.as_mut_slice()): return false
+	let v=ks_corner_view(a.as_slice())
+	if v.tl!=0 or v.tr!=1 or v.br!=2 or v.bl!=3: return false
+	if ks_corner_at(values: a.as_slice(),index: v.tl).exponentBits!=0xbf800000: return false
+	if ks_corner_at(values: a.as_slice(),index: v.bl).tag!=1: return false
+	if ks_corner_at(values: a.as_slice(),index: 4).tag!=2: return false
+	if ks_corner_at(values: a.as_slice().take(3),index: 3).tag!=2: return false
+	if ks_corner_view(a.as_slice().take(3)).tl!=0xffffffff: return false
+	a[3]=KS_CORNER_APPLE+1
+	return ks_corner_view(a.as_slice()).tl==0xffffffff and ks_corner_at(values: a.as_slice(),index: 3).tag==2

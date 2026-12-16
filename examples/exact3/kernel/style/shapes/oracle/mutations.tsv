@@ -25,7 +25,7 @@ path	if not path.whole or path.segments==0	if path.whole or path.segments==0
 pathquote	if not ks_is_quote(rest[0]):	if ks_is_quote(rest[0]):
 table	if path.full:	if not path.full:
 curve	letter: 67,first: 1,count: 6	letter: 67,first: 5,count: 2
-linked	return linked and ks_corner_shape_check	return not linked and ks_corner_shape_check
+linked	if linked: state=ks_corner_register(state)	if not linked: state=ks_corner_register(state)
 default	values[i]=ks_corner_code(0)	values[i]=ks_corner_code(1)
 attribution	exact LLP 1077	exact LLP 1078
 error	superellipse( needs its )	superellipse( needs its ]
@@ -40,3 +40,7 @@ url	clip.commands>id.len-clip.url	clip.commands>=id.len-clip.url
 clip_equal	leftId.eq_at(0,rightId)	leftId.eq_at(0,leftId)
 length_tag	KsShapeLength(tag: as_u32(v>>32),valueBits: as_u32(v))	KsShapeLength(tag: 0,valueBits: as_u32(v))
 radius_index	KsShapeRadius(tag: 0,length: index)	KsShapeRadius(tag: 0,length: 0)
+corner_order	KsCornerShape(tl: 0,tr: 1,br: 2,bl: 3)	KsCornerShape(tl: 0,tr: 1,br: 3,bl: 2)
+corner_bits	exponentBits: as_u32(values[index])	exponentBits: 0
+corner_session	ks_css_link(group: 4,web: true	ks_css_link(group: 3,web: true
+corner_source	if entry.origin==1:	if entry.origin==0:

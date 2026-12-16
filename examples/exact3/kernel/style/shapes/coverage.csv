@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 kernel/style/src/clip.rs,218,src,complete,3,shapes/clip.lsrk shapes/shape.lsrk shared/records.lsrk vendor/svg-parse,K owns admission and retained URL and command rows and CSS. Effects routes the link. K saturates growth and refuses exhausted u32 buffers.
-kernel/style/src/corner.rs,324,src,complete,3,shapes/corner.lsrk shapes/outline.lsrk vendor/base/snapshot/007/libm,K owns keyword triples and link decision and errors and outlines. Caller supplies the session bit and target zero rule.
+kernel/style/src/corner.rs,324,src,complete,3,shapes/corner.lsrk shapes/outline.lsrk shared/types.lsrk shared/records.lsrk shared/linked/entry_parsers.lsrk vendor/base/snapshot/007/libm,K owns keyword records and ordered corners and session registration and dispatch. Rust synchronizes the shared record and exports K constants.
 kernel/style/src/corner/tests.rs,135,test,replayed,3,shapes/corner.lsrk shapes/outline.lsrk shapes/oracle/replay.lsrk,All seven unchanged corner tests run against K and their inputs are replayed.
 kernel/style/src/shape.rs,431,src,complete,3,shapes/shape.lsrk shapes/corner.lsrk shared/types.lsrk,K owns geometry and typed length and radius views and polygon storage with checked u32 lengths. Rust lends the projected public enum.

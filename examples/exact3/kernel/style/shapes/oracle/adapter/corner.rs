@@ -19,20 +19,21 @@ impl CornerShape {
             .get_or_init(|| crate::shape::text(|dst| k::ks_corner_error(code, dst).unwrap())))
     }
     fn unpack(words: [u64; 4]) -> Self {
-        Self(words.map(|v| match v >> 32 {
-            0 => Corner::Superellipse(f32::from_bits(v as u32)),
-            1 => Corner::AppleContinuous,
-            _ => unreachable!(),
+        let order = k::ks_corner_view(&words).unwrap();
+        Self([order.tl, order.tr, order.br, order.bl].map(|index| {
+            let item = k::ks_corner_at(&words, index).unwrap();
+            match item.tag {
+                0 => Corner::Superellipse(f32::from_bits(item.exponentBits)),
+                1 => Corner::AppleContinuous,
+                _ => unreachable!(),
+            }
         }))
     }
     pub fn parse(css: &str) -> Option<Self> {
         u32::try_from(css.len()).ok()?;
-        #[cfg(target_arch = "wasm32")]
-        let linked = LINKED.get().copied().unwrap_or_default();
-        #[cfg(not(target_arch = "wasm32"))]
-        let linked = true;
+        let state = *SESSION.lock().unwrap();
         let mut words = [0; 4];
-        k::ks_corner_shape_parse(linked, css.as_bytes(), &mut words)
+        k::ks_corner_dispatch(&state, cfg!(target_arch = "wasm32"), css.as_bytes(), &mut words)
             .unwrap()
             .then(|| Self::unpack(words))
     }
@@ -103,15 +104,13 @@ fn draw(
     )
 }
 
-#[cfg(target_arch = "wasm32")]
-static LINKED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+pub(crate) static SESSION: std::sync::Mutex<k::KsGrammar> =
+    std::sync::Mutex::new(k::KsGrammar { flags: 0 });
 
 pub fn link() {
-    let linked = k::ks_corner_link().unwrap();
-    #[cfg(target_arch = "wasm32")]
-    let _ = LINKED.set(linked);
-    #[cfg(not(target_arch = "wasm32"))]
-    assert!(linked);
+    let mut state = SESSION.lock().unwrap();
+    *state = k::ks_corner_register(&state).unwrap();
+    assert_ne!(state.flags, 0);
 }
 
 impl Default for CornerShape {
