@@ -130,6 +130,12 @@ fn fixture(case: u32) -> AgentManifest {
             m.app_id.clear();
             t.name.clear();
         }
+        21 | 22 => {
+            t.name = "é".repeat(if case == 21 { 128 } else { 129 });
+            t.description = if case == 21 { "\u{200b}" } else { "\u{205f}" }.into();
+            t.input_schema = json!({"digest":{},"nested":{"digest":[]}});
+            t.doors.push("web".into());
+        }
         14..=20 => {
             t.input_schema = match case {
                 14 => json!({"title":"A","tide":"object"}),
@@ -224,7 +230,7 @@ fn main() {
         Value::Null,
         &Value::Array(reference::mcp_progressive_tools()),
     );
-    for case in 0..21 {
+    for case in 0..23 {
         let m = fixture(case);
         let v = manifest(&m);
         row(0, v.clone(), &Value::Array(reference::project_webmcp(&m)));
@@ -238,7 +244,7 @@ fn main() {
             v.clone(),
             &Value::Array(reference::project_android_appfunctions(&m)),
         );
-        if case < 2 {
+        if case < 2 || case >= 21 {
             row(4, v.clone(), &reference::project_mcp_progressive(&m));
         }
         row(5, v.clone(), &m.to_json());
