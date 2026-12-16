@@ -1,0 +1,2 @@
+file	line	was	became	reason
+host.lsrk	61	<	<=	A zero terminator offset decodes to an empty name with no output writes on either path.

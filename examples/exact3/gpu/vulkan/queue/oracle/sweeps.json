@@ -1,0 +1,118 @@
+{
+  "generation": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "generation.lsrk": "779c66701d9699e6de8ca8650fafcd723539b5cc606bff8b779a2612ba276c86",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": "ab75156357a2b5b9cce1206976e0828670043a237c8a116a8b31d7dbcaaf6330",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "generation.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix generation.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix generation.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "ecbe86272d7e6ee4d96991cb7d4a51e0cd484359665aeb8ecc59b65136fb976d",
+    "seeded": 40,
+    "refused": 40,
+    "fast_refused": 40,
+    "full_runs": 0,
+    "equivalent": []
+  },
+  "bundle": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "host.lsrk": "9ecb197a2d6fcf99418f7ed3f41f1a611292b8984ce1f387c39f1757a2aa99de",
+      "prefix": "d2bcc67926b8a1893e31dfc596cc3ed98af993679a6bfd5589516e55470879a4",
+      "tests": "d2eb9f0b8120a6b4dce5922283a390d88edde77c76222d56e72f391422f4ebae",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "host.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix host.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix host.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "6c0af859a6d074b835f957e5c1e089407aa41d732155a567f772e13f9479d27c",
+    "seeded": 40,
+    "refused": 39,
+    "fast_refused": 39,
+    "full_runs": 1,
+    "equivalent": [
+      {
+        "file": "host.lsrk",
+        "line": "61",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "seconds": "10",
+        "source": "if end<0: return 0"
+      }
+    ]
+  },
+  "poll": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "poll.lsrk": "c167ad453952f23293e07311a4df511558de8bef634a45194f3d7d4b99eb42e2",
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": "ff689eec89902bd261fbba9c7da0eaee4adca4c8f7d8ba0a3591b729b82b6a9e",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "poll.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix poll.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix poll.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "caf1fc854d9ea48f29ac3e5e9cd2d4e1de01d79f8684971a7023b8f1351d680f",
+    "seeded": 40,
+    "refused": 40,
+    "fast_refused": 40,
+    "full_runs": 0,
+    "equivalent": []
+  }
+}

@@ -1,0 +1,10 @@
+pub fn test_gv_queue_seals() -> bool:
+	let seals=GV_QUEUE_SEALS
+	for i in 0..<16:
+		if not gv_queue_known(known: seals, seal: seals.tail(i*64).take(64)): return false
+	return not gv_queue_known(known: seals, seal: b"0000000000000000000000000000000000000000000000000000000000000000")
+
+pub fn test_gv_queue_capacity() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	if gv_queue_name(s: b"\xff\x00", edit dst: dst.as_mut_slice())!=GM_SPACE: return false
+	return gv_queue_manifest(pinned: 0, pin: b"", s: b"", edit dst: dst.as_mut_slice())==GM_SPACE

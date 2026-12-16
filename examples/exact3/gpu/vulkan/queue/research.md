@@ -30,3 +30,30 @@ these short prefixes. Measure batching only when a caller can preserve
 inspection order. This comparator is equivalent optimized slice Rust.
 The shipping VecDeque, driver waits, release effects and integrated queue
 remain unmeasured. Keep Rust. The indexed loops need no syntax change.
+
+## Admission and generation
+
+[observed] The manifest graph reuses the lead's manifest and device
+snapshots. No separate parser, hashing primitive or UTF-8 implementation
+was needed. The [bundle harness](oracle/bundle.in) runs the pinned
+manifest crate and the Rust host functions on synthetic sealed modules,
+broken identities, header errors and seeded byte edits. Its success test
+for a nonempty census injects an allowed seal in private K. The fixed
+production census never changes. No real game bake was available.
+One unresolved performance question is the cost of rewalking verified
+records for their seals. K holds a 64-byte hex buffer and a 32-byte hash
+plus the output loan and decoder scratch. It publishes no pointer.
+
+[observed] The [generation oracle](oracle/generation.in) keeps Rust's
+closure, retry and recovery decisions. Doubles log effects and emulate
+time, sleep, context, surface and worker responses. An observer records
+the release argument. Both normal and interrupted runs compare operation
+order, targets, replies completed, ownership counts and progress. Guards
+check ticket exhaustion and stale completions. The close and recovery
+rows occupy 168 and 120 bytes. A late failed finish consumes earlier
+completed work. The compare does not time native waits or allocator costs.
+
+[inferred] Keep the explicit request protocol. Using a bounded scalar loop
+for the name decoder also bounds a deliberately damaged progress step.
+The fixed record widths fit the existing K surface. No language change
+is proposed. The timing gap on the real subsystem remains open.

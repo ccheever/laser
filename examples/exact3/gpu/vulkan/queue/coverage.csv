@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/lib.rs,981,src,partial,2,queue.lsrk,"K determines the completed prefix and retirement counts. Rust retains driver polling and effects, registration, transactional submit and object lifetime."
-gpu/vulkan/src/generation.rs,357,src,partial,2,queue.lsrk,"K determines the ordered fault prefix. Rust retains reasons, reply construction, generation closure and recovery."
-gpu/vulkan/src/host.rs,132,src,partial,2,queue.lsrk,"K checks offscreen admission and preserves a refused target. Rust still owns diagnostics, names, manifests and table storage."
+gpu/vulkan/src/lib.rs,981,src,partial,2,queue.lsrk poll.lsrk,"K advances flight and retirement prefixes and publishes ordered reply spans. Rust retains driver effects, registration, submit and object lifetime."
+gpu/vulkan/src/generation.rs,357,src,partial,2,queue.lsrk generation.lsrk poll.lsrk,"Fault ordering, loss and closure evidence, retry and candidate recovery decisions. Rust retains native owners, wait execution, abandonment and diagnostics."
+gpu/vulkan/src/host.rs,132,src,partial,2,queue.lsrk poll.lsrk bundle/host.lsrk,"K owns sorted targets and pending lookup, decodes names and verifies manifests and provenance. Rust owns live registration, teardown and device-table attachment."
 gpu/vulkan/tests/support/qualification.rs,673,test,untouched,0,,Qualification needs a live supported device and real queue.
 gpu/vulkan/tests/support/second_frame.rs,176,test,untouched,0,,Second-frame observations need device-backed resources and completed submissions.
 gpu/vulkan/tests/support/surface_failures.rs,722,test,untouched,0,,Failure injection suite needs an integrated queue with live surfaces.
