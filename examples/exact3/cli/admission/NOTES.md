@@ -16,7 +16,13 @@ result but does not produce it. The link and platform providers still
 supply the actual plan, map, admission and refusal events. Keep these
 dependencies open.
 
+Module uses XcliInspectionReceipt after link selection and XcliManifestError
+with an XcliParseFailure offset on parser failure. The release handle needs
+an inspection provider and a codec for the full release including grants
+and protocol routes. The shared record alone cannot supply those bytes.
+A manifest backend rejection without a pull-parser error tag has no
+equivalent serde diagnostic. The adapter refuses publication in that case.
+
 The other open rows need BufferSet and Buffer alternate sequence/object
-forms with serde error offsets, formatter results with the original
-path and span or failure, and module inspection and receipt projections
-with exact JSON errors. Please keep these SEAMS.tsv entries open.
+forms with serde error offsets and formatter results with the original
+path and span or failure.

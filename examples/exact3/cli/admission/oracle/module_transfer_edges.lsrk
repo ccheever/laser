@@ -1,0 +1,33 @@
+pub fn test_xcli_receipt() -> bool:
+	facets fuel
+	let b=b"....\x03\x00\x00\x00ios\x01\x00\x00\x00\x13\x00\x00\x00\x07\x00\x00\x00local/x\x00\x00\x00\x00\x03\x00\x00\x00web"
+	var row=XcliInspectionReceipt(target: 4,release: 1,linked: 11,output: 0)
+	if xcli_inspection_receipt(row:,b:)!=1: return false
+	row.output=30
+	for n in 0..<34:
+		if xcli_inspection_receipt(row:,b: b.take(n))!=0: return false
+	if xcli_inspection_receipt(row:,b: b.take(34))!=2: return false
+	row.target=34
+	if xcli_inspection_receipt(row:,b:)!=0: return false
+	row.output=0
+	if xcli_inspection_receipt(row:,b:)!=1: return false
+	row.release=0
+	return xcli_inspection_receipt(row:,b:)==0
+
+pub fn test_xcli_manifest_error() -> bool:
+	facets fuel
+	let b=b"....\x01\x00\x00\x00a\x04\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00"
+	var row=XcliManifestError(message: 4,location: 9,operation: 1)
+	for n in 0..<b.len:
+		if xcli_manifest_error(row:,b: b.take(n),size: 2)!=0: return false
+	if xcli_manifest_error(row:,b:,size: 2)!=1 or xcli_manifest_error(row:,b:,size: 1)!=0: return false
+	row.operation=2
+	if xcli_manifest_error(row:,b:,size: 2)!=4: return false
+	row.operation=3
+	if xcli_manifest_error(row:,b:,size: 2)!=0: return false
+	var at: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	if xcli_module_syntax(s: b"{}",edit location: at.as_mut_slice(),edit d: d.as_mut_slice())!=0: return false
+	let want=b"trailing characters at line 2 column 4"
+	let n=xcli_module_syntax(s: b"\n{} !",edit location: at.as_mut_slice(),edit d: d.as_mut_slice())
+	return n==as_i64(want.len) and at[0]==5 and d.as_slice().eq_at(0,want)

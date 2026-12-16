@@ -57,7 +57,19 @@ fn main() {
         if i % 29 == 0 {
             raw.push('!')
         }
+        if i % 31 == 0 {
+            raw.insert_str(0, " \n\t\r\n");
+        }
         let result = manifest(raw.as_bytes(), &package);
+        let syntax = k::xcli_module_syntax(raw.as_bytes(), &mut [0], &mut out).unwrap();
+        match &result {
+            Err(msg) if msg.starts_with("app.json: ") => {
+                let detail = &msg.as_bytes()[10..];
+                assert_eq!(syntax, detail.len() as i64, "{i}: {raw}");
+                assert_eq!(&out[..detail.len()], detail, "{i}: {raw}");
+            }
+            _ => assert_eq!(syntax, 0, "{i}: {raw}"),
+        }
         let (kind, expected) = match result {
             Ok(s) => (1, s),
             Err(s) if s.starts_with("app.json: ") => (0, String::new()),

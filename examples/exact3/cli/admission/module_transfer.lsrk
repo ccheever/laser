@@ -1,0 +1,66 @@
+from "cli_transfers.lsrk" import XcliInspectionReceipt, XcliManifestError, XcliParseFailure
+from "text.lsrk" import base_validate
+from "pull.lsrk" import base_pull
+
+// Only the result of a successful inspection can authorize publication.
+// Preserve the ordered local links in the same loan as the output name.
+@export_abi
+pub fn xcli_inspection_receipt(row: XcliInspectionReceipt, b: Slice[u8]) -> u32:
+	facets fuel
+	if row.release!=1 or not xcli_loan_text(b:,at: row.target): return 0
+	let n=xcli_loan_list(b:,at: row.linked)
+	if n==~0: return 0
+	for i in 0..<n:
+		let at=b.read_u32_le(row.linked+4+4*i)
+		if not xcli_loan_text(b:,at:) or b.read_u32_le(at)<6 or not b.eq_at(at+4,b"local/"): return 0
+	if row.output==0: return 1
+	if not xcli_loan_text(b:,at: row.output): return 0
+	if b.read_u32_le(row.target)==3 and b.eq_at(row.target+4,b"web"): return 0
+	return 2
+
+// Map a provider failure to the existing inspection or creation protocol.
+// Creation reply 4 routes the detail through the app.json prefix.
+@export_abi
+pub fn xcli_manifest_error(row: XcliManifestError, b: Slice[u8], size: u32) -> u32:
+	facets fuel
+	if not xcli_loan_text(b:,at: row.message): return 0
+	let at=row.location
+	if at!=0:
+		if not xcli_loan_has(b:,at:,n: 16): return 0
+		let loc=XcliParseFailure(subject: b.read_u32_le(at),message: b.read_u32_le(at+4),first: b.read_u32_le(at+8),end: b.read_u32_le(at+12))
+		if loc.message!=row.message or not xcli_loan_text(b:,at: loc.subject): return 0
+		if loc.first!=~0 or loc.end!=~0:
+			if loc.first>loc.end or loc.end>size: return 0
+	if row.operation==1: return 1
+	if row.operation==2: return 4
+	return 0
+
+// The manifest reader accepts a serde_json Value. Revisit a rejected
+// loan with the shared reader to recover its first error and byte offset.
+@export_abi
+pub fn xcli_module_syntax(s: Slice[u8], edit location: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var tag: u32=0
+	while true:
+		tag=base_pull(s:,edit state: st.as_mut_slice())
+		if tag==0: return 0
+		if tag>=16: break
+	if tag>35 or st[0]>s.len: return -2
+	let end=st[0]
+	if location.len<1: return -1
+	location[0]=end
+	var line: u64=1
+	var start: u32=0
+	for i in 0..<end:
+		if s[i]==10:
+			line+=1
+			start=i+1
+	var p: u32=0
+	xcli_f_syntax(tag:,edit d:,edit p:)
+	xcli_p_b(edit d:,edit p:,s: b" at line ")
+	xcli_p_decimal(edit d:,edit p:,bits: line)
+	xcli_p_b(edit d:,edit p:,s: b" column ")
+	xcli_p_decimal(edit d:,edit p:,bits: as_u64(end-start))
+	if p>d.len: return -1
+	return as_i64(p)

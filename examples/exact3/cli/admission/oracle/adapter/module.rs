@@ -9,10 +9,12 @@ fn refused(mut r: Reader<'_>) -> Outcome {
     let title = r.text();
     let argv = [r.text(), r.text(), r.text()];
     assert!(r.0.is_empty());
-    Outcome::refused(vec![Diagnostic::new(ids::CLI_ARGUMENT_MALFORMED, message)
-        .lost(lost)
-        .expected(expected)
-        .fix(Fix::command(title, Applicability::None, argv))])
+    Outcome::refused(vec![
+        Diagnostic::new(ids::CLI_ARGUMENT_MALFORMED, message)
+            .lost(lost)
+            .expected(expected)
+            .fix(Fix::command(title, Applicability::None, argv)),
+    ])
 }
 
 fn failure(inspect: bool, kind: u32, subject: &str, reason: &str) -> Outcome {
@@ -72,6 +74,29 @@ pub fn run(request: &Request) -> Outcome {
         .unwrap_or_else(|e| failure(true, 0, "", &e))
 }
 
+fn syntax_error(raw: &[u8], operation: u32) -> (u32, String) {
+    let mut at = [0];
+    let mut dst = [0; 160];
+    let n = k::xcli_module_syntax(raw, &mut at, &mut dst).unwrap();
+    let mut b = Loan::new();
+    let subject = b.string("app.json");
+    let (detail, location) = if n > 0 {
+        let msg = b.string(std::str::from_utf8(&dst[..n as usize]).unwrap());
+        (msg, b.words(&[subject, msg, at[0], at[0]]))
+    } else {
+        // A manifest backend refusal without a shared syntax tag has no
+        // source span. It must still stop publication and release the lock.
+        (b.string("Invalid app.json"), 0)
+    };
+    let row = k::XcliManifestError {
+        message: detail,
+        location,
+        operation,
+    };
+    let reply = k::xcli_manifest_error(row, &b.0, raw.len().try_into().unwrap()).unwrap();
+    (reply, b.text(detail.into()))
+}
+
 fn manifest(original: &[u8], package: &str) -> Result<Vec<u8>, (u32, String)> {
     let mut size = 128 + original.len() + package.len();
     loop {
@@ -90,14 +115,7 @@ fn manifest(original: &[u8], package: &str) -> Result<Vec<u8>, (u32, String)> {
         .unwrap()
         {
             -1 => size *= 2,
-            0 => {
-                return Err((
-                    4,
-                    serde_json::from_slice::<Value>(original)
-                        .unwrap_err()
-                        .to_string(),
-                ))
-            }
+            0 => return Err(syntax_error(original, 2)),
             n => {
                 let mut r = Reader(&dst[..usize::try_from(n).unwrap()]);
                 return match r.num() {
@@ -307,9 +325,9 @@ fn inspect(app: &Path, name: &str, request: &Request, target: Target) -> Result<
         {
             -1 => size *= 2,
             0 => {
-                return Err(serde_json::from_slice::<Value>(&raw)
-                    .unwrap_err()
-                    .to_string())
+                let (reply, detail) = syntax_error(&raw, 1);
+                assert_eq!(reply, 1);
+                return Err(detail);
             }
             n => {
                 dst.truncate(usize::try_from(n).unwrap());
@@ -322,9 +340,24 @@ fn inspect(app: &Path, name: &str, request: &Request, target: Target) -> Result<
     if mode == 0 {
         return Ok(refused(r));
     }
-    let value = serde_json::from_str(&r.text()).unwrap();
+    let value: Value = serde_json::from_str(&r.text()).unwrap();
     let text = r.text();
-    if mode == 2 {
+    let mut b = Loan::new();
+    let links: Vec<_> = value["link"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|link| b.string(link.as_str().unwrap()))
+        .collect();
+    let row = k::XcliInspectionReceipt {
+        target: b.string(name),
+        release: 1,
+        linked: b.list(&links),
+        output: receipt.map_or(0, |s| b.string(s)),
+    };
+    let action = k::xcli_inspection_receipt(row, &b.0).unwrap();
+    assert_eq!(action as usize, mode);
+    if action == 2 {
         let (mut reply, mut count) = (0, 0);
         let mut st = [0; 3];
         let mut file = None;
