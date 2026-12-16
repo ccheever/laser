@@ -868,6 +868,14 @@ use exact_core_plan::AdmissionSite;
     method=hooks[start:hooks.index("\n    }",start)+6].replace("crate::vocab","exact_core_plan::vocab")
     (work/"original_read_step.rs").write_text(original+"impl<const DATA:bool> Session<DATA> {\n"+method+"\n}\n")
     shutil.copy(Path(__file__).with_name("read_step.rs"),work)
+    methods=[]
+    for name in ("component_prop","derive"):
+        start=hooks.index("    fn "+name+"(",hooks.index("impl<S: Scope> Scope for FailureObserver"))
+        methods.append(hooks[start:hooks.index("\n    }",start)+6])
+    start=hooks.index("fn eval_reads_failure<")
+    (work/"original_observer_step.rs").write_text("impl<const D:bool> FailureObserver<'_,D> {\n"
+        +"\n".join(methods)+"\n}\n"+hooks[start:hooks.index("\n}",start)+2])
+    shutil.copy(Path(__file__).with_name("observer_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

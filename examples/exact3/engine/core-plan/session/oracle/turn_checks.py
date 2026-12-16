@@ -41,6 +41,7 @@ CASES = {
     220: ("failure_step", ("failure_step_invalid",)),
     221: ("book_step", ("book_step_invalid",)),
     222: ("read_step", ("read_step_invalid",)),
+    223: ("observer_step", ("observer_step_invalid",)),
 }
 
 

@@ -2602,3 +2602,16 @@ resource calls, mutation addresses, missing occurrences and
 evaluation order for direct bindings and conditional subjects.
 Typed code, values, contexts and evaluator errors stay in the
 adapter. The real component cases also exercise op 68.
+
+## Nested failure observation
+
+A component argument lowers before entering. A derive consumes
+its budget before lowering even if it then uses the inner scope.
+The delegate's result can replace a successful evaluation only
+for settled derives. A refusal from that delegate preserves the
+evaluated value. The probe borrows all three original methods,
+observes the chain and budget seen in the evaluator and simulates
+a child consuming one more step. The caller regains the chain
+and depth while retaining that budget charge. The outer query
+maps depth and iteration errors to the original bound error and
+other errors to a miss.

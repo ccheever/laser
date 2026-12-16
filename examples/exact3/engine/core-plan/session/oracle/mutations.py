@@ -1401,3 +1401,15 @@ EDITS.update({
     "read_step_result": ("if reply==2: next=6\n\t\t\telse if reply==3: next=7", "if reply==2: next=7\n\t\t\telse if reply==3: next=6"),
     "read_step_next": ("else if visit[0]!=0: next=4\n\t\tif next==0:", "else if visit[0]!=0: next=0\n\t\tif next==0:"),
 })
+
+EDITS.update({
+    "observer_step_budget": ("cursor[2]=65536", "cursor[2]=65535"),
+    "observer_step_comp": ("if pick==0: next=3", "if pick==0: next=1"),
+    "observer_step_hit": ("if reply==2 and hit: next=13", "if reply==2 and not hit: next=13"),
+    "observer_step_bound": ("if reply==3: next=14", "if reply==3: next=12"),
+    "observer_step_chain": ("if mode==1: cursor[3]=(pick>>32)-1", "if mode==1: cursor[3]=(pick>>32)"),
+    "observer_step_restore": ("cursor[3]=cursor[4]\n\t\t\tnext=7", "cursor[3]=0\n\t\t\tnext=7"),
+    "observer_step_select": ("mode==2 and reply==2 and not unsettled", "mode==2 and reply==2 and unsettled"),
+    "observer_step_fallback": ("if reply==1 and phase==4: next=7", "if reply==2 and phase==4: next=7"),
+    "observer_step_derive": ("present: mode==1 or present", "present: mode==1 or not present"),
+})

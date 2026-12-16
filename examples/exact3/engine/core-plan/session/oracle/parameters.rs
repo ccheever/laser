@@ -161,6 +161,7 @@ mod snapshot_step;
 mod failure_step;
 mod book_step;
 mod read_step;
+mod observer_step;
 use design_turn::field;
 use exact_core_plan::lists;
 mod route_gate;
@@ -185,6 +186,7 @@ fn fold_cases() {
     failure_step::cases();
     book_step::cases();
     read_step::cases();
+    observer_step::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

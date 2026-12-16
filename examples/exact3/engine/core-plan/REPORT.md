@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,755 production K lines. The index handoff preserves 1,770
+with 5,808 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2704,3 +2704,11 @@ and 90 AppKit. Focused native passed 21/21 and refused 8/8 faults.
 Both full traces passed 1,092/1,092. Three-arm native took 113,206
 ms. The wasm32 build took 72,965 ms with LEAN 11,038/15,318.
 Rust metadata compiled with 15 warnings.
+
+## Nested failure observation
+
+Op 223 added 6,144 stock cases, reaching 80,134 default and
+90 AppKit. Focused native passed 25/25 and rejected 9/9 faults.
+Both full traces passed 1,117/1,117. Three-arm native took
+103,122 ms. The wasm32 build took 70,119 ms with LEAN
+11,115/15,417. The adapter compiled with 15 warnings.

@@ -1749,3 +1749,16 @@ Reply 0 starts the scan. Use 1 for absent or false, 2 for present
 or true and 3 for evaluator error. Results 0, 6, 7 and 8 mean
 miss, match, propagate the error and invalid continuation.
 Op 222 checks the visited slots, addresses, expressions and exits.
+
+## Restore nested failure contexts and track the evaluator budget in K
+
+cp_session_observer_step takes mode 0 for the outer query, 1 for
+a component prop and 2 for a derive. The cursor holds the request,
+depth, remaining evaluations, active and original chain lengths
+and entry verdict. Reply 0 starts the operation. Use 1 for an
+error, 2 for success and 3 for a bound error at the outer level.
+Requests 1 and 2 lower and run code. Request 3 delegates a read
+and 4 asks for the settled value with the evaluated value as
+fallback. Returns 7 and 8 select the evaluated or delegated result,
+9 to 11 are entry traps, 12 to 14 select miss, hit or bound error,
+and 15 rejects an invalid reply. Op 223 tests all three modes.
