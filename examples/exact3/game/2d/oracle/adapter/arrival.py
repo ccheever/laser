@@ -93,7 +93,7 @@ fn hash_export() {
                 assert {'g2_arrival_next','g2_arrival_end','g2_frame_packet','g2_packet_size'}<=arrivals
             else:
                 assert not arrivals
-            assert {'g2_picture_page','g2_picture_boot','g2_picture_next','g2_picture_result'}<=by_test['arrival']
+            assert {'g2_picture_page','g2_picture_assets','g2_picture_boot','g2_picture_next','g2_picture_result'}<=by_test['arrival']
             visited=sorted(set.union(*by_test.values()))
             assert {'g2_hud_base','g2_dimensions','g2_colour','g2_sprite'}<=set(visited)
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited
