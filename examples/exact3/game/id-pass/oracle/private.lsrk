@@ -482,3 +482,19 @@ fn audit_layout() -> bool:
 	var skip: FixedArray[IdpMesh, 1]=fixed_new()
 	if idp_layout(initial: s, edit meshes: skip.as_mut_slice(), edit ops: ops.as_mut_slice()).commands!=18: return false
 	return skip[0].at==0 and skip[0].draw.uniform==0
+
+fn audit_image() -> bool:
+	let limit: u64=18446744073709551615
+	let same=idp_image(width: 3, height: 2, stride: 16, actual: 33, limit:, loan: 32, padded: true)
+	if same.area.w!=3 or same.area.h!=2 or same.size.packed!=24 or same.size.expected!=32 or same.windowed: return false
+	let big=idp_image(width: 1, height: 2, stride: 4294967296, actual: 8589934592, limit:, loan: 4294967295, padded: true)
+	if not big.windowed or big.size.status!=0 or big.size.packed!=8: return false
+	var op=IdpAudit(request: 1, index: 4294967295, found: 0, extent: 0)
+	op=idp_audit(state: op, seen: 4294967297, rejected: 4294967297, matched: false, extent: 0)
+	if op.index!=4294967296 or op.request!=1: return false
+	op=idp_audit(state: op, seen: 4294967297, rejected: 4294967297, matched: false, extent: 0)
+	if op.index!=0 or op.request!=3: return false
+	op.index=4294967295
+	op=idp_audit(state: op, seen: 0, rejected: 4294967297, matched: false, extent: 0)
+	if op.index!=4294967296 or op.request!=3: return false
+	return idp_audit(state: op, seen: 0, rejected: 4294967297, matched: false, extent: 0).request==6

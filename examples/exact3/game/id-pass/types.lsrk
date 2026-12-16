@@ -1,9 +1,9 @@
-record IdpSize:
+pub record IdpSize:
 	status: u32
 	expected: u64
 	packed: u64
 
-record IdpRegion:
+pub record IdpRegion:
 	x: u32
 	y: u32
 	w: u32
@@ -69,9 +69,9 @@ record IdpPredicate:
 	request: u32
 	slot: u32
 
-record IdpAudit:
+pub record IdpAudit:
 	request: u32
-	index: u32
+	index: u64
 	found: u32
 	extent: u32
 
@@ -111,3 +111,8 @@ pub record IdpMesh:
 	at: u32
 	end: u32
 	draw: IdpDraw
+
+pub record IdpImage:
+	area: IdpRegion
+	size: IdpSize
+	windowed: bool

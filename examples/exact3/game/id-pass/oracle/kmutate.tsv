@@ -1,44 +1,4 @@
 file	line	class	was	became	result	seconds	source	compiler
-buffer.lsrk	4	1	width==0 or height==0	false	refused	2	if width==0 or height==0: return r	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	9	1	stride<row	true	refused	3	if stride<row: return IdpSize(status: 2, expected: row, packed: 0)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	17	1	>	>=	refused	2	if r.expected>limit: return r	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	20	1	!=	==	refused	3	if actual<r.expected or (not padded and actual!=r.expected): r.status=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	20	1	not	(removed)	refused	3	if actual<r.expected or (not padded and actual!=r.expected): r.status=3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	27	1	>	>=	refused	2	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	27	1	!=	==	refused	2	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	39	1	rows.at(slot*4+1)==0	true	refused	2	if rows.at(slot*4+1)==0: return 0x800000000|code	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	66	1	hit>0xffffffff	true	refused	3	if hit>0xffffffff: return hit	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	76	1	>=	>	refused	2	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	93	1	true	false	refused	2	return true	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	104	1	true	false	refused	3	return true	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	108	1	<	<=	refused	1	for i in 0..<half:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	130	1	idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0	false	refused	3	if idp_compare(rows:, keys:, a: as_u32(bins.at(dst)), b: as_u32(bins.at(src)))==0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	133	1	bins.at(src+k)<bins.at(dst+k)	true	refused	2	if bins.at(src+k)<bins.at(dst+k): bins[dst+k]=bins.at(src+k)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	134	1	>	>=	SURVIVED	3	if bins.at(src+k+2)>bins.at(dst+k+2): bins[dst+k+2]=bins.at(src+k+2)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	139	1	by_count	true	refused	3	if by_count: return idp_sort(rows:, keys:, edit bins:, size: used, by_count: true)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	154	1	not (x>v_idp_zero)	false	refused	2	if not (x>v_idp_zero): return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	154	1	not (x>v_idp_zero)	true	refused	3	if not (x>v_idp_zero): return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	156	1	n>=as_i64(limit)	false	refused	2	if n>=as_i64(limit): return limit	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	157	1	and	or	refused	2	if ceil and idp_float(as_u32(n))<x: return as_u32(n)+1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	164	1	not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t	false	refused	3	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	165	1	or	and	refused	2	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	165	1	>=	>	refused	3	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	176	1	<	<=	refused	2	if extent<2: return extent	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	177	1	visible	false	refused	2	if visible: return 2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	187	1	not	(removed)	refused	3	if not present: return 1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	198	1	matched	true	refused	3	if matched:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	198	1	matched	false	refused	3	if matched:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	205	1	>	>=	SURVIVED	3	if extent>r.extent: r.extent=extent	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	206	1	==	!=	refused	2	if extent==2:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	210	1	r.index<seen	true	refused	2	if r.index<seen:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	213	1	r.found!=0	false	refused	2	if r.found!=0:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	223	1	>	>=	refused	3	if records>715827882: return 0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	236	1	as_u32(keys.at(start+1+j))!=((a>>shift)&255)	true	refused	3	if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	246	1	r.total==0	true	refused	2	if r.total==0: r.tag=1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	247	1	<	<=	refused	3	if r.tag<2: return r	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	250	1	<	<=	refused	1	for j in 0..<records:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	256	1	false	true	refused	3	var found=false	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
-buffer.lsrk	263	1	==	!=	refused	2	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 descriptors.lsrk	10	1	op==1	false	refused	1	if op==1:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 descriptors.lsrk	23	1	op==3	true	refused	1	if op==3:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 descriptors.lsrk	23	1	op==3	false	refused	1	if op==3:	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
@@ -319,3 +279,43 @@ layout.lsrk	13	3	0	1	refused	1	if next.status!=0: return next	3214567e49a7c269f3
 layout.lsrk	14	1	next.prepared!=state.prepared	true	refused	1	if next.prepared!=state.prepared:	3214567e49a7c269f30b969994aa3e2fde1541a2
 layout.lsrk	14	1	!=	==	refused	1	if next.prepared!=state.prepared:	3214567e49a7c269f30b969994aa3e2fde1541a2
 layout.lsrk	14	1	next.prepared!=state.prepared	false	refused	1	if next.prepared!=state.prepared:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	15	1	high>0xffffffff or (low>>32)>0xffffffff-high	false	refused	2	if high>0xffffffff or (low>>32)>0xffffffff-high: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	17	1	>	>=	refused	2	if r.expected>limit: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	17	1	r.expected>limit	true	refused	2	if r.expected>limit: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	20	1	!=	==	refused	1	if actual<r.expected or (not padded and actual!=r.expected): r.status=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	27	1	>	>=	refused	1	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	27	1	!=	==	refused	1	if pitch<row or dst.len%row!=0 or as_u64(dst.len/row)*as_u64(pitch)>as_u64(raw.len): return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	39	1	rows.at(slot*4+1)==0	true	refused	1	if rows.at(slot*4+1)==0: return 0x800000000|code	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	61	1	mask.len>0	true	refused	2	if mask.len>0:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	62	1	mask.read_u32_le((row*width+col)*4)==0	false	refused	1	if mask.read_u32_le((row*width+col)*4)==0: continue	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	66	1	hit>0xffffffff	true	refused	2	if hit>0xffffffff: return hit	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	76	1	>=	>	refused	1	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	76	1	as_u64(x)>=bins.at(at+4)	true	refused	1	if as_u64(x)>=bins.at(at+4): bins[at+4]=as_u64(x)+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	93	1	true	false	refused	2	return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	100	1	and	or	refused	1	if child+1<size and idp_less(rows:, keys:, bins:, a: child, b: child+1, by_count:): child+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	108	1	<	<=	refused	0	for i in 0..<half:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	134	1	>	>=	SURVIVED	1	if bins.at(src+k+2)>bins.at(dst+k+2): bins[dst+k+2]=bins.at(src+k+2)	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	139	1	by_count	true	refused	2	if by_count: return idp_sort(rows:, keys:, edit bins:, size: used, by_count: true)	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	156	1	n>=as_i64(limit)	false	refused	1	if n>=as_i64(limit): return limit	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	164	1	not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t	true	refused	1	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	164	1	not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t	false	refused	2	if not idp_finite(l) or not idp_finite(t) or not idp_finite(r) or not idp_finite(b) or r<=l or b<=t: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	165	1	or	and	refused	1	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	165	1	or	and	refused	2	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	165	1	>=	>	refused	2	if r<=v_idp_zero or b<=v_idp_zero or l>=idp_float(width) or t>=idp_float(height): return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	176	1	<	<=	refused	1	if extent<2: return extent	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	178	1	translucent and not blocked	false	refused	1	if translucent and not blocked: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	178	1	not	(removed)	refused	1	if translucent and not blocked: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	187	1	not present	false	refused	1	if not present: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	198	1	matched	false	refused	1	if matched:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	205	1	>	>=	SURVIVED	3	if extent>r.extent: r.extent=extent	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	206	1	==	!=	refused	1	if extent==2:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	210	1	r.index<seen	true	refused	1	if r.index<seen:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	223	1	>	>=	refused	2	if records>715827882: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	236	1	as_u32(keys.at(start+1+j))!=((a>>shift)&255)	true	refused	2	if as_u32(keys.at(start+1+j))!=((a>>shift)&255): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	237	1	as_u32(keys.at(start+5+j))!=((b>>shift)&255)	true	refused	2	if as_u32(keys.at(start+5+j))!=((b>>shift)&255): return false	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	246	1	r.total==0	true	refused	2	if r.total==0: r.tag=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	247	1	<	<=	refused	2	if r.tag<2: return r	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	248	1	not	(removed)	refused	1	if not geometry:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	248	1	not geometry	false	refused	3	if not geometry:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	250	1	<	<=	refused	1	for j in 0..<records:	3214567e49a7c269f30b969994aa3e2fde1541a2
+buffer.lsrk	263	1	==	!=	refused	1	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)	3214567e49a7c269f30b969994aa3e2fde1541a2

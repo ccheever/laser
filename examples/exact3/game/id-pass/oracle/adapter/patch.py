@@ -8,6 +8,7 @@ for module,end in [('table','#[derive(Clone, Debug)]\nstruct Range'),('buffer','
     prefix=(base/'src'/path).read_text().split(end)[0]
     prefix=prefix.replace('use exact_game_data::KeyMap;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, IdError','IdError').replace('IdError, MAX_OBJECT_ID','IdError')
     if module=='buffer':
+        prefix=prefix.replace('    width: u32,\n    height: u32,\n    rgba: Vec<u8>,','    image:k::IdpImage,\n    rgba: Vec<u8>,')
         prefix=replace(prefix,'fn matches(','''        let (kind,a,b,key)=match *self {
             Self::Entity(e)=>(0,e.index,e.generation,&[][..]),
             Self::Instance{scope,key}=>(1,scope.0,scope.1,key)
