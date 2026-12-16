@@ -1,8 +1,8 @@
 # Apple tool native packages
 
 Keep shipping Rust. The scoped port covers 12 files at Exact3 fa6a2bcc
-on Laser 3214567e. The shared build and simulator work below still
-prevent crate-wide rung 3. See [the audit response](AUDIT-RESPONSE.md) for F1 through F5.
+on Laser 3214567e. Resolver, publication and simulator dependencies
+still prevent crate-wide rung 3. See [the audit response](AUDIT-RESPONSE.md) for F1 through F5.
 
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
@@ -22,11 +22,10 @@ affected file. [The examples](repro/proof.json) pass on this compiler.
 They show missing shared inputs or services. The compiler accepted all
 three examples. See [the lead requests](NOTES.md).
 
-* **local.rs** (1,017) needs a live plan and provider loan with validated
-  grants and release receipts. K now owns provider rows, target conflicts,
-  sources, requested view checks and ordered compile requests. Rust
-  still loads schemas, checks commands and handles access, release and receipt data. The lead owns
-  the shared types. See [resolve.lsrk](repro/resolve.lsrk).
+* **local.rs** (1,017) needs live extension, node and binding resolution,
+  grants, provider loading and release receipts. K owns the package column projection, provider rows,
+  target and subscription checks, ordered maps and command preparation. Rust
+  still loads schemas, checks commands and handles access, release and receipt data. See the [resolver request](NOTES.md) for the missing inputs. See [resolve.lsrk](repro/resolve.lsrk).
 * **frameworks.rs** (296) needs the resident owner's recursive directory
   copy with canonical containment checks. K stores images, checks the
   dependency order and schedules copying, aliases, cleanup and thinning.
@@ -43,82 +42,78 @@ three examples. See [the lead requests](NOTES.md).
   passed. The nine UI cases remain unverified. See
   [simulator.lsrk](repro/simulator.lsrk).
 
-## Verification after the independent audit
+## Shared loans
 
-[The clean check](evidence.json) ran on macOS arm64 from archived
-revision bdc5b216b2 with Xcode and a warm offline Cargo target.
-A separate release build with the Rust tree variables unset produced
-the same K input digest and Lean counts. The four private base files
-match snapshot 007. The seven schema files match the integrated sources.
+No row changed status. The native_views.rs and reuse.rs rows remain
+complete at rung 2. The three partial production files still need the
+services listed above. The 19 published entries now feed K decisions through
+the group order. No shared file was modified. The five row commits in
+descending line order are a6bd21200d, 4cfde3afe3, 36c7383343, 79db9695d2
+and de3006ea8b. [The interface table](README.md) lists the owners.
 
-| Lean build | Approved | Residual |
+## Checks on the combined package implementation
+
+The [full run](evidence.json) used Xcode and offline Cargo on macOS arm64. Both Rust harvest probes passed. The four replay
+arms each passed 984 recorded cases and 25 private checks.
+The arms were optimized native, native ASan with UBSan, Pilot and Wasm. All 69 deliberate faults failed named cases. The generated
+comparison covered 16 million cases and [the linked route probe](route-probe.json)
+compared another million map sets. The 12 plans matched byte for byte.
+
+| Target | Passed | Ignored |
 | --- | ---: | ---: |
-| Packages release | 1,666 | 1,042 |
-| Packages and symbols | 2,208 | 1,337 |
-| Wasm tests | 10,971 | 1,134 |
+| Native view library | 12 | 5 |
+| Swift registrations and host tests | 5 | 0 |
+| Native view integration | 2 | 9 |
+| Native input links | 1 | 1 |
+| exact-macos dependent | 128 | 77 |
 
-* The Rust harvest passed both probes. Each replay arm passed 804
-  recorded comparisons and 20 private checks. The arms were optimized
-  native, native ASan with UBSan, Pilot and Wasm. All 59 deliberate
-  mutations failed named cases. These include m7 and m8 and separate
-  m10 checks for the two writers.
-* Twelve million generated comparisons matched the Rust reference.
-  Five million covered compiler jobs. Seven million covered discovery,
-  admission, provider rows, requested views, staging, SDK storage and
-  SwiftPM. [Another million map sets](route-probe.json) were each
-  compared for route generation and URL schemes. Counts include repeats.
-* The [sampled mutations](oracle/audit-samples.json) on nine files
-  yielded 43 refusals and two equivalent changes. Earlier runs are
-  archived by pin. The historical timeouts earn no credit.
-* The audit checked 8 unchanged Rust test sources or sections
-  and 32 named forwarding requirements. All 39 required ABI returns
-  were observed. All 39 compiled binding bypass variants failed
-  their scalar challenges. Six byte challenges reached actual host
-  outputs. The source pins rejected 49 call-site edits and
-  9 original file replacements. See [scope](AUDIT-RESPONSE.md).
-* The linked run passed 148 tests across five stages, including
-  12 library tests and probes, 5 Swift tests,
-  2 views tests, 1 active input-link test and
-  128 exact-macos cases. The dependent ignored 77.
-  All 12 paired fixture plan outputs were byte-identical.
+The five stages passed 148 tests. The five ignored library cases ran
+separately in the Swift stage. The harvest probes are counted separately.
+The [source audit](adapter-audit.json) preserved eight test files or
+sections and checked 33 named calls. All 40 required ABI returns were
+observed. All 40 normal controls passed and all 40 variants replacing
+the binding result failed. Six byte changes reached host assertions.
+The source pins rejected 50 skipped-call edits and 9 original body replacements.
+The [audit response](AUDIT-RESPONSE.md) and [prior run](audit-evidence.json)
+record the earlier F1 through F5 evidence.
 
-## Scaling and remaining costs
+[The new sweeps](oracle/seam-samples/README.md) covered just the eight
+edited implementation files. Of 40 sampled changes, 36 failed and none
+timed out. The remaining four were reproduced and rejected by new cases.
+The current manifest retains older samples for unchanged files. The
+first full run loaded the provider cases before the two short-buffer
+assertions were added and failed to reject a case writer mutation.
+The successful rerun includes both assertions. Initial compiler and sweep
+diagnostics appear in [the check log](gate-seams.json).
 
-The [first rerun](scale-first.json) at 3,000 files took 197.33 ms in K
-and 213.97 ms in Rust. The reviewer had measured
-1,415,263 ms in K. The final nine-pair comparisons follow. The
-machine was shared. See [research.md](research.md) for memory, noise
-and the two additional workloads.
+| Build | Lean approvals | Residual sites |
+| --- | ---: | ---: |
+| Package release | 1,887 | 1,225 |
+| Linked package and symbols | 2,429 | 1,520 |
+| Wasm replay | 13,017 | 1,317 |
+| Full native and Wasm join, each | 16,884 | 9,731 |
 
-| Workload | Size | K ms | Rust ms | Median paired K/Rust (95% interval) |
-| --- | ---: | ---: | ---: | ---: |
-| discovery | 200 | 10.56 | 86.29 | 0.18× (0.10–0.93) |
-| discovery | 1,000 | 70.45 | 86.78 | 0.75× (0.45–1.11) |
-| discovery | 3,000 | 146.24 | 177.52 | 0.85× (0.74–1.09) |
-| entries | 200 | 1.71 | 1.61 | 1.19× (0.77–2.06) |
-| entries | 1,000 | 7.53 | 74.10 | 0.42× (0.09–1.02) |
-| entries | 3,000 | 99.66 | 188.28 | 0.55× (0.40–0.93) |
+The release with both Rust tree variables unset matched the package
+source digest and counts. The [lead join](joined-seams.json) at 31a620780c
+built all 503 files from 14 groups on both targets. It made five Wasm
+smoke calls. The [six-group build](joined-seams-subset.json) also passed.
+The earlier duplicate declarations in [the old join](joined-audit.json)
+are resolved.
 
-* [The SDK graph](sdk-baseline.json) cost 9.16× (7.64–9.55)
-  against Rust at 48 inputs. [The pump writer](baseline.json) cost
-  2.50× (2.41–3.06) against reserved Rust and
-  1.10× (0.91–1.50) against shipping Rust. Peak output capacities
-  were 2,048, 2,048 and 2,422 bytes for K, reserved Rust and shipping
-  Rust. [The requested-view check](costs.json) took 5.62 times
-  Rust's time for one matching tag and 0.17 times for 48. The
-  3,000-file discovery run peaked at 611,781 bytes of host allocator
-  requests in K and 611,552 in Rust. End-to-end timing and peak
-  memory remain unmeasured.
-* The [13-group join](joined-audit.json) at aa4e82d684 failed with
-  duplicate decimal declarations from canvas and the vendored engine
-  bundle. The [six-group subset](joined-audit-subset.json) built 276
-  sources with 10,083 approvals and 6,089 residual sites. The two-group
-  archive above runs all the linked package checks. See [NOTES.md](NOTES.md).
-* [npm run check](gate-audit.json) reached its 60-second limit.
-  The retry passed seven budget categories, 22 cap tests and issue
-  format before the deadline expired during reference checking.
-  All four components passed separately. The final standalone check
-  verified 2,371 references across 337 LLP documents in 66,371 files.
+The repository command [npm run check](gate-seams.json) exceeded its
+60-second budget. The individual checks passed seven budget categories,
+22 cap tests, issue format and 2,475 references across 337 LLP documents.
+
+## Costs and decision
+
+Keep Rust in production. The [paired measurements](research.md#published-package-loans-on-3214567e)
+include memory accounting and uncertainty. At 48 providers the median
+[map publication](map-baseline.json) time was 7.19× (6.54–8.04)
+relative to Rust. For 48 [SDK insertions](sdk-baseline.json) the ratio
+was 17.89× (16.24–20.50). The [pump](baseline.json) and
+[view and directory costs](costs.json) also leave parity unresolved.
+Host allocation counts exclude private native allocations. End-to-end
+latency and peak process memory remain unmeasured.
 
 ## Supplemental tests with the 335a4d45 archive
 

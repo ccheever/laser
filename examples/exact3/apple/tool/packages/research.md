@@ -758,3 +758,64 @@ would avoid duplicating the length comparison. There was no need for
 a new declaration layout. The remaining Rust boundary is the live
 plan, schema and resident file services and the process launching them.
 The lane rules exclude additional agents or a review panel here.
+
+## Published package loans on 3214567e
+
+These measurements use a shared arm64 host. Time ratios are medians
+of paired times with 95% percentile bootstrap intervals, 4,000 draws
+at seed 1024. A ratio below one favors K. Concurrent work and the
+widths of the intervals limit performance claims. The meter runs in
+a separate executable. Its peak counts additional requested bytes
+through the Rust allocator, including the adapter. It excludes K's
+private native allocations, allocator overhead and process RSS.
+
+| Workload | K / Rust time (95% interval) | K peak bytes | Rust peak bytes |
+| --- | ---: | ---: | ---: |
+| Swift files 200 | 1.47× (0.60–2.76) | 109,500 | 40,992 |
+| Swift files 1000 | 0.73× (0.45–1.36) | 413,240 | 182,944 |
+| Swift files 3000 | 0.62× (0.58–0.94) | 904,856 | 611,552 |
+| SDK entries 200 | 1.28× (0.18–10.59) | 109,189 | 50,544 |
+| SDK entries 1000 | 1.10× (0.33–4.57) | 412,929 | 246,576 |
+| SDK entries 3000 | 0.97× (0.35–1.39) | 904,545 | 764,304 |
+| Deep walk 1 | 0.99× (0.32–6.19) | 76,802 | 180,777 |
+| Interface bytes 16384 | 0.62× (0.31–1.64) | 49,559 | 33,158 |
+| Interface bytes 4194304 | 2.05× (1.69–2.59) | 6,324,352 | 8,388,998 |
+| Map providers 1 | 5.52× (5.22–6.19) | 1,519 | 2,015 |
+| Map providers 12 | 5.21× (5.02–5.67) | 12,730 | 13,226 |
+| Map providers 48 | 7.19× (6.54–8.04) | 47,856 | 48,352 |
+| SDK inserts 3 | 5.97× (5.81–6.59) | 473 | 1,754 |
+| SDK inserts 12 | 11.24× (10.82–11.86) | 1,865 | 2,120 |
+| SDK inserts 48 | 17.89× (16.24–20.50) | 7,433 | 7,136 |
+| View match 1 | 5.35× (5.13–5.90) | 166 | 54 |
+| View match 48 | 0.20× (0.18–0.21) | 6,500 | 54 |
+| View miss 1 | 4.75× (3.63–5.91) | 316 | 102 |
+| View miss 48 | 0.32× (0.29–0.36) | 6,500 | 102 |
+
+The [walk pairs](evidence.json) include filesystem work and the K
+path page index. The [SDK build](sdk-baseline.json) includes all
+insertions, checks three ordered maps and compares with shipping
+Rust and a repeated Rust run. The [view and memory probes](costs.json)
+use the installed framing code. The [pump](baseline.json) took
+2.50× (2.37–2.62) against reserved Rust and 1.09× (1.03–1.16) against
+shipping Rust. These are separate workloads.
+
+The [package snapshot](map-baseline.json) starts from the same
+owned grants and routes, with repeated purpose keys and overlapping
+schemes. Both arms include input cloning and destruction. The Rust
+arm uses the two original extend calls and retain predicate. K includes
+the installed adapter's encoding, measured write, second call and
+decoding. The harness compares the complete result before the 17
+alternating timing pairs. Each batch executes 12,000 divided by the
+provider count snapshots. This isolates publication. It does not
+exercise contract resolution or Xcode. Run python3 -B oracle/map_bench.py
+on the same target after the linked check.
+
+Retain shipping Rust. Rebuilding framed maps copies previous data
+and K reconstructs ordered rows on both output passes. Profile those
+copies in the integrated job before considering an alternative
+representation. A useful language change to evaluate is a read-only
+reborrow of an editable record slice. The SDK reader currently returns
+to a fixed-array owner to produce a compatible view. Arena-backed
+source IDs would also benefit from typed slice loans. Both operations
+must prevent writes or growth through aliases while the loan is live.
+The brief excludes external review in this lane.

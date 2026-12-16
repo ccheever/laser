@@ -83,12 +83,68 @@
       0
     ],
     [
-      "node ./oracle/wasm.js packages.wasm 824",
+      "node ./oracle/wasm.js packages.wasm 1009",
       0
     ],
     [
       "laser build linked/packages.lsrk --release --lean --static-lib libpackages.a --emit-abi abi",
       0
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 24",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 24",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 24",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 180",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 180",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 180",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 180",
+      1
     ],
     [
       "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
@@ -311,7 +367,7 @@
       0
     ],
     [
-      "node oracle/wasm.js bad.wasm 19",
+      "node oracle/wasm.js bad.wasm 24",
       1
     ],
     [
@@ -399,7 +455,7 @@
       0
     ],
     [
-      "node oracle/wasm.js bad.wasm 45",
+      "node oracle/wasm.js bad.wasm 24",
       1
     ],
     [
@@ -440,6 +496,22 @@
     ],
     [
       "node oracle/wasm.js bad.wasm 45",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 45",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 24",
       1
     ],
     [
@@ -535,7 +607,7 @@
       0
     ],
     [
-      "node oracle/wasm.js bad.wasm 19",
+      "node oracle/wasm.js bad.wasm 24",
       1
     ],
     [
@@ -543,7 +615,7 @@
       0
     ],
     [
-      "node oracle/wasm.js bad.wasm 19",
+      "node oracle/wasm.js bad.wasm 24",
       1
     ],
     [
@@ -551,7 +623,7 @@
       0
     ],
     [
-      "node oracle/wasm.js bad.wasm 19",
+      "node oracle/wasm.js bad.wasm 24",
       1
     ],
     [
@@ -559,7 +631,15 @@
       0
     ],
     [
-      "node oracle/wasm.js bad.wasm 19",
+      "node oracle/wasm.js bad.wasm 24",
+      1
+    ],
+    [
+      "laser build bad.lsrk --target=wasm32 --release --lean -o bad.wasm",
+      0
+    ],
+    [
+      "node oracle/wasm.js bad.wasm 24",
       1
     ]
   ],
@@ -571,13 +651,13 @@
   },
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
-  "source_sha256": "46207b7601c77326cdae7504623ecb6f042cd6a03d6827afc67d3b75ee12ac8a",
-  "vectors_sha256": "7ba4424a30ed7fa0653ff375e03509437bf1c4f5c9051d565c76021ffc651c68",
+  "source_sha256": "e7045873a3c800f3692f72e4e73d3c99b9de1120087011cb4788b721ac12ac54",
+  "vectors_sha256": "cccf550d3634519c9376ddec895916cff503e7f1019cdcc1baa0ce5d0efe23c3",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 1666,
-    "residual": 1042
+    "approved": 1887,
+    "residual": 1225
   },
   "generated": {
     "compiler_jobs": 5000000,
@@ -586,6 +666,7 @@
     "discovery": 1000000,
     "native": 1000000,
     "stage": 1000000,
+    "package_jobs": 4000000,
     "requested": 1000000,
     "providers": 1000000
   },
@@ -599,148 +680,148 @@
         "200": {
           "pairs_ns": [
             [
-              11553208,
-              91900334
+              63407958,
+              20463375
             ],
             [
-              5612167,
-              10821792
+              22861583,
+              8285959
             ],
             [
-              5739958,
-              7780917
+              15266375,
+              25473209
             ],
             [
-              15296208,
-              86290208
+              6054709,
+              39653250
             ],
             [
-              9531208,
-              114076750
+              11872417,
+              8090333
             ],
             [
-              108443084,
-              9972125
+              16823500,
+              6351083
             ],
             [
-              7532125,
-              8080417
+              15929125,
+              6722041
             ],
             [
-              10563834,
-              105369042
+              6262375,
+              7300875
             ],
             [
-              12069083,
-              108072042
+              13857833,
+              17590625
             ]
           ],
           "medians_ns": [
-            10563834,
-            86290208
+            15266375,
+            8285959
           ],
           "ratio": [
-            0.10025557601634073,
-            0.17726470192307336,
-            0.9321455811005793
+            0.5993110251637318,
+            1.4674818700293302,
+            2.7590750811101046
           ]
         },
         "1000": {
           "pairs_ns": [
             [
-              29082667,
-              142033000
+              202289333,
+              174530750
             ],
             [
-              269984541,
-              214352417
+              277258917,
+              170713542
             ],
             [
-              46861500,
-              66521875
+              131396416,
+              232631083
             ],
             [
-              93815917,
-              84530750
+              201766292,
+              151622583
             ],
             [
-              35895916,
-              73798458
+              71044791,
+              156727125
             ],
             [
-              26019208,
-              57297125
+              129484417,
+              95559834
             ],
             [
-              81189166,
-              86776792
+              60838125,
+              180411208
             ],
             [
-              70454459,
-              94418458
+              60175584,
+              109242292
             ],
             [
-              93995834,
-              88664791
+              103689834,
+              141630084
             ]
           ],
           "medians_ns": [
-            70454459,
-            86776792
+            129484417,
+            156727125
           ],
           "ratio": [
-            0.4541101844115215,
-            0.7461937050486463,
-            1.1098436604430932
+            0.4533024580142078,
+            0.7321172950797656,
+            1.3550088105008637
           ]
         },
         "3000": {
           "pairs_ns": [
             [
-              329015958,
-              315979417
+              634456208,
+              1097132542
             ],
             [
-              170294500,
-              155581625
+              619731542,
+              833307292
             ],
             [
-              146244625,
-              177515500
+              623112417,
+              999988625
             ],
             [
-              113381333,
-              125143917
+              392658167,
+              722907458
             ],
             [
-              106043917,
-              259386542
+              545292417,
+              350703042
             ],
             [
-              103421250,
-              139130833
+              331016209,
+              558047292
             ],
             [
-              151226458,
-              188138667
+              468439125,
+              500785542
             ],
             [
-              112369083,
-              100074125
+              274346166,
+              340431333
             ],
             [
-              160077416,
-              187813417
+              64321500,
+              149366000
             ]
           ],
           "medians_ns": [
-            146244625,
-            177515500
+            468439125,
+            558047292
           ],
           "ratio": [
-            0.7433381068019624,
-            0.8523215143889321,
-            1.0945669194546592
+            0.5782858348576813,
+            0.6231195049843692,
+            0.9354086444452504
           ]
         }
       },
@@ -748,148 +829,148 @@
         "200": {
           "pairs_ns": [
             [
-              3078500,
-              3242291
+              799542,
+              554084
             ],
             [
-              2248875,
-              2928000
+              4159167,
+              3245125
             ],
             [
-              2502458,
-              2055916
+              6366042,
+              601250
             ],
             [
-              1481750,
-              1991666
+              8649875,
+              706292
             ],
             [
-              1564042,
-              1607792
+              13173000,
+              4165000
             ],
             [
-              1664625,
-              1402250
+              1671041,
+              5283167
             ],
             [
-              8668208,
-              1455458
+              1414084,
+              7917958
             ],
             [
-              1712250,
-              831666
+              531625,
+              730709
             ],
             [
-              1440708,
-              1158958
+              803167,
+              6528792
             ]
           ],
           "medians_ns": [
-            1712250,
-            1607792
+            1671041,
+            3245125
           ],
           "ratio": [
-            0.7680584016393442,
-            1.187110001782849,
-            2.058819285626682
+            0.17859200566610733,
+            1.2816661915950849,
+            10.588011642411642
           ]
         },
         "1000": {
           "pairs_ns": [
             [
-              7529125,
-              80225750
+              26256750,
+              39725500
             ],
             [
-              4174166,
-              5977208
+              6175292,
+              19505458
             ],
             [
-              3002833,
-              4259250
+              45020416,
+              30512208
             ],
             [
-              4242375,
-              4146250
+              17947666,
+              53809417
             ],
             [
-              5453458,
-              90095333
+              10757084,
+              12425792
             ],
             [
-              7570458,
-              80232500
+              42843375,
+              9368375
             ],
             [
-              13697000,
-              77692417
+              10806292,
+              6884125
             ],
             [
-              23085416,
-              54906875
+              22727417,
+              20727875
             ],
             [
-              76137834,
-              74095625
+              87460500,
+              13335667
             ]
           ],
           "medians_ns": [
-            7529125,
-            74095625
+            22727417,
+            19505458
           ],
           "ratio": [
-            0.09384923169929854,
-            0.42044672912089787,
-            1.0231835996382272
+            0.3335413576400577,
+            1.0964663285551461,
+            4.5731917221503195
           ]
         },
         "3000": {
           "pairs_ns": [
             [
-              96025458,
-              267768708
+              41771083,
+              176267125
             ],
             [
-              102790125,
-              188276917
+              26262834,
+              41088959
             ],
             [
-              102587458,
-              188154125
+              84016125,
+              80339125
             ],
             [
-              81627167,
-              203856084
+              48275250,
+              138830958
             ],
             [
-              91293709,
-              173462417
+              106362292,
+              113161083
             ],
             [
-              93205042,
-              100457917
+              79905000,
+              82121459
             ],
             [
-              107647417,
-              210973792
+              91548625,
+              65796000
             ],
             [
-              118614292,
-              194078000
+              148791792,
+              44672250
             ],
             [
-              99660542,
-              84646750
+              70342750,
+              69842625
             ]
           ],
           "medians_ns": [
-            99660542,
-            188276917
+            79905000,
+            80339125
           ],
           "ratio": [
-            0.4004156530349126,
-            0.5452309801871206,
-            0.9278018575678809
+            0.34772683769854845,
+            0.9730099899954286,
+            1.391401073013557
           ]
         }
       },
@@ -897,26 +978,26 @@
         "1": {
           "pairs_ns": [
             [
-              627520959,
-              552345583
+              70269750,
+              222739000
             ],
             [
-              597429708,
-              342364959
+              441780416,
+              445428000
             ],
             [
-              612224042,
-              672510458
+              395919459,
+              63969750
             ]
           ],
           "medians_ns": [
-            612224042,
-            552345583
+            395919459,
+            222739000
           ],
           "ratio": [
-            0.910356165792146,
-            1.1361020678244476,
-            1.745008337725357
+            0.31548022573505313,
+            0.9918110581283619,
+            6.189166895290352
           ]
         }
       },
@@ -924,199 +1005,199 @@
         "0": {
           "pairs_ns": [
             [
-              117125,
-              89583
+              89709,
+              103375
             ],
             [
-              92208,
-              71292
+              76667,
+              94458
             ],
             [
-              70875,
-              113583
+              115625,
+              109417
             ],
             [
-              137292,
-              103500
+              79083,
+              116709
             ],
             [
-              224375,
-              208292
+              86292,
+              107542
             ]
           ],
           "medians_ns": [
-            117125,
-            103500
+            86292,
+            107542
           ],
           "ratio": [
-            0.6239930271255382,
-            1.293384952028278,
-            1.3264927536231883
+            0.6776084106624167,
+            0.8116517393974041,
+            1.0567370701079357
           ]
         },
         "16383": {
           "pairs_ns": [
             [
-              300250,
-              121084
+              335709,
+              215416
             ],
             [
-              170500,
-              128000
+              134250,
+              127166
             ],
             [
-              114083,
-              97708
+              250625,
+              339250
             ],
             [
-              108875,
-              92916
+              260125,
+              551333
             ],
             [
-              129041,
-              105167
+              198167,
+              206542
             ]
           ],
           "medians_ns": [
-            129041,
-            105167
+            250625,
+            215416
           ],
           "ratio": [
-            1.1675911900765545,
-            1.2270103739766276,
-            2.4796835254864393
+            0.4718110470441639,
+            0.9594513464573792,
+            1.5584218442455529
           ]
         },
         "16384": {
           "pairs_ns": [
             [
-              255833,
-              229708
+              121083,
+              213000
             ],
             [
-              698125,
-              536083
+              115959,
+              70583
             ],
             [
-              15774958,
-              313000
+              81958,
+              102417
             ],
             [
-              230166,
-              245584
+              89084,
+              142917
             ],
             [
-              321250,
-              299833
+              96709,
+              314667
             ]
           ],
           "medians_ns": [
-            321250,
-            299833
+            96709,
+            142917
           ],
           "ratio": [
-            0.937219037070819,
-            1.1137313458825988,
-            50.3992268370607
+            0.307337598159324,
+            0.6233268260598809,
+            1.6428743465140332
           ]
         },
         "16385": {
           "pairs_ns": [
             [
-              204916,
-              186292
+              148416,
+              280208
             ],
             [
-              101292,
-              98709
+              242000,
+              236375
             ],
             [
-              149500,
-              128750
+              181833,
+              249875
             ],
             [
-              208125,
-              136042
+              108417,
+              100375
             ],
             [
-              133625,
-              103625
+              101458,
+              210709
             ]
           ],
           "medians_ns": [
-            149500,
-            128750
+            148416,
+            236375
           ],
           "ratio": [
-            1.0261678266419476,
-            1.1611650485436893,
-            1.5298584260743007
+            0.48150767171786685,
+            0.727695847923962,
+            1.0801195516811954
           ]
         },
         "1048576": {
           "pairs_ns": [
             [
-              1496500,
-              780125
+              1543000,
+              1031792
             ],
             [
-              1082000,
-              735875
+              1056208,
+              888625
             ],
             [
-              1351291,
-              786375
+              1378750,
+              1125750
             ],
             [
-              1706542,
-              755875
+              1009250,
+              620292
             ],
             [
-              1657000,
-              757667
+              1585666,
+              1187708
             ]
           ],
           "medians_ns": [
-            1496500,
-            757667
+            1378750,
+            1031792
           ],
           "ratio": [
-            1.470358416850688,
-            1.9182823265502322,
-            2.2577039854473293
+            1.1885868617245745,
+            1.335063837239456,
+            1.6270562896184377
           ]
         },
         "4194304": {
           "pairs_ns": [
             [
-              4048584,
-              3105792
+              3948125,
+              2333959
             ],
             [
-              5067000,
-              2562833
+              4766625,
+              2215625
             ],
             [
-              5713250,
-              2483750
+              5876958,
+              2862542
             ],
             [
-              4616542,
-              2075833
+              5542917,
+              2139333
             ],
             [
-              5760000,
-              2871958
+              4226334,
+              2075458
             ]
           ],
           "medians_ns": [
-            5067000,
-            2562833
+            4766625,
+            2215625
           ],
           "ratio": [
-            1.3035592853610287,
-            2.005600360450954,
-            2.3002516356316054
+            1.6915999809765296,
+            2.053055640755664,
+            2.5909556857207363
           ]
         }
       }
@@ -1144,6 +1225,7 @@
     "host": 12,
     "image": 26,
     "interfaces": 11,
+    "job": 180,
     "manifest": 10,
     "native": 45,
     "providers": 45,
@@ -1165,56 +1247,9 @@
     "views": 5,
     "walk": 45
   },
-  "mutation_samples": {
-    "requested": {
-      "sample_sha256": "5aaf004ff4f3b6b42e1a12efc1cffefee89f5c296751e70fc24391f241ed947b",
-      "refused": 5,
-      "count": 5
-    },
-    "reuse": {
-      "sample_sha256": "798c35aad40066e8001345a531d76e386034257f7db313be858ed6a91340eb79",
-      "refused": 5,
-      "count": 5
-    },
-    "directory": {
-      "sample_sha256": "de639d3c8af1a6d62d94f753c966559e7ce6f204007881f1efa70404ebec29aa",
-      "refused": 5,
-      "count": 5
-    },
-    "layout": {
-      "sample_sha256": "3f2a58026ca616a0a1138c798490d91a85bdca80afbdaaf1e575e4a47991bb72",
-      "refused": 5,
-      "count": 5
-    },
-    "interfaces": {
-      "sample_sha256": "4314d14b750126199262f3133c014c7155d85544cd78a0cc09af2b190620a7c9",
-      "refused": 5,
-      "count": 5
-    },
-    "routes": {
-      "sample_sha256": "8839d8d1208a40a8504dc161f059fb138f18f40747d1973e775e08f0632c10ea",
-      "refused": 5,
-      "count": 5
-    },
-    "schema": {
-      "sample_sha256": "6923d09841f06fdab4e3a78be613113c7236691715355ed0c963330c745c99d9",
-      "refused": 3,
-      "count": 5
-    },
-    "sdk": {
-      "sample_sha256": "ab03e03e38420b8f2b0fd59e2377b997b133f0e1622a19b2231a939ba911ccb4",
-      "refused": 5,
-      "count": 5
-    },
-    "provider": {
-      "sample_sha256": "fd6200a36599207b792813058c9a94cc327092769099c87263ac36dcae8bee82",
-      "refused": 5,
-      "count": 5
-    }
-  },
   "replay": {
     "ok": true,
-    "passed": 824,
+    "passed": 1009,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -1224,7 +1259,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 17296.764,
+    "elapsed_ms": 24200.183,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -4453,6 +4488,726 @@
             "status": "passed"
           },
           {
+            "name": "test_at_804",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_805",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_806",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_807",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_808",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_809",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_810",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_811",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_812",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_813",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_814",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_815",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_816",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_817",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_818",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_819",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_820",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_821",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_822",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_823",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_824",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_825",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_826",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_827",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_828",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_829",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_830",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_831",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_832",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_833",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_834",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_835",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_836",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_837",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_838",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_839",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_840",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_841",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_842",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_843",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_844",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_845",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_846",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_847",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_848",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_849",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_850",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_851",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_852",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_853",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_854",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_855",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_856",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_857",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_858",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_859",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_860",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_861",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_862",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_863",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_864",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_865",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_866",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_867",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_868",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_869",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_870",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_871",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_872",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_873",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_874",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_875",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_876",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_877",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_878",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_879",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_880",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_881",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_882",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_883",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_884",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_885",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_886",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_887",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_888",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_889",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_890",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_891",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_892",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_893",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_894",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_895",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_896",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_897",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_898",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_899",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_900",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_901",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_902",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_903",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_904",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_905",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_906",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_907",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_908",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_909",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_910",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_911",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_912",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_913",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_914",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_915",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_916",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_917",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_918",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_919",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_920",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_921",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_922",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_923",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_924",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_925",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_926",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_927",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_928",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_929",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_930",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_931",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_932",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_933",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_934",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_935",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_936",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_937",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_938",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_939",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_940",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_941",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_942",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_943",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_944",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_945",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_946",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_947",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_948",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_949",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_950",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_951",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_952",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_953",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_954",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_955",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_956",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_957",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_958",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_959",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_960",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_961",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_962",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_963",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_964",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_965",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_966",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_967",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_968",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_969",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_970",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_971",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_972",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_973",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_974",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_975",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_976",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_977",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_978",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_979",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_980",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_981",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_982",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_983",
+            "status": "passed"
+          },
+          {
             "name": "test_at_unknown",
             "status": "passed"
           },
@@ -4489,6 +5244,10 @@
             "status": "passed"
           },
           {
+            "name": "test_at_provider_module_utf8",
+            "status": "passed"
+          },
+          {
             "name": "test_at_native_bounds",
             "status": "passed"
           },
@@ -4498,6 +5257,10 @@
           },
           {
             "name": "test_at_reuse_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_swift_argv",
             "status": "passed"
           },
           {
@@ -4525,7 +5288,19 @@
             "status": "passed"
           },
           {
+            "name": "test_at_path_page",
+            "status": "passed"
+          },
+          {
             "name": "test_at_requested_bounds",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_job_short",
+            "status": "passed"
+          },
+          {
+            "name": "test_at_orphan_purpose",
             "status": "passed"
           }
         ],
@@ -4536,9 +5311,9 @@
     ]
   },
   "wasm": {
-    "approved": 10971,
-    "residual": 1134,
-    "passed": 824
+    "approved": 13017,
+    "residual": 1317,
+    "passed": 1009
   },
   "linked": {
     "route_comparison": {
@@ -4546,13 +5321,13 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
       "source_sha256": "ba3babd4097c3713c9623a7bfa72a2ad4e149fc2434a8bddcd742f8d2a561fff",
-      "archive_source_sha256": "182f6ac68bc0302205a35896ae628e63d3d75dd21422e6ec91a1d0614dd03e05",
+      "archive_source_sha256": "d386df4e7957c498a3d023cdb132a00bfe3331e528418c8c382aad2314309850",
       "route_source": 1000000,
       "url_schemes": 1000000
     },
-    "approved": 2208,
-    "residual": 1337,
-    "source_sha256": "182f6ac68bc0302205a35896ae628e63d3d75dd21422e6ec91a1d0614dd03e05",
+    "approved": 2429,
+    "residual": 1520,
+    "source_sha256": "d386df4e7957c498a3d023cdb132a00bfe3331e528418c8c382aad2314309850",
     "sources": [
       "symbols/vendor/base/text.lsrk",
       "symbols/vendor/base/radix.lsrk",
@@ -4568,6 +5343,28 @@
       "symbols/files.lsrk",
       "packages/vendor/modules/schema/wire.lsrk",
       "packages/vendor/modules/schema/codegen.lsrk",
+      "vendor/plan/types.lsrk",
+      "vendor/plan/schema/wire.lsrk",
+      "vendor/plan/schema/rows.lsrk",
+      "vendor/plan/pool.lsrk",
+      "vendor/plan/generated/typed.lsrk",
+      "shared/discovery_bytes.lsrk",
+      "shared/input_names.lsrk",
+      "shared/package_rows.lsrk",
+      "shared/package_build.lsrk",
+      "shared/package_graph.lsrk",
+      "shared/package_operation.lsrk",
+      "shared/package_plan.lsrk",
+      "shared/package_target.lsrk",
+      "shared/package_schema.lsrk",
+      "shared/native_provider.lsrk",
+      "shared/package_callbacks.lsrk",
+      "shared/package_purposes.lsrk",
+      "shared/package_routes.lsrk",
+      "shared/swift_paths.lsrk",
+      "shared/sdk_framework.lsrk",
+      "shared/swift_arguments.lsrk",
+      "shared/sdk_maps.lsrk",
       "packages/hooks.lsrk",
       "packages/writer.lsrk",
       "packages/routes.lsrk",
@@ -4600,7 +5397,8 @@
       "packages/compiler_job.lsrk",
       "packages/sdk_store.lsrk",
       "packages/swiftpm.lsrk",
-      "packages/requested.lsrk"
+      "packages/requested.lsrk",
+      "packages/package_job.lsrk"
     ],
     "groups": [
       "symbols",
@@ -4608,6 +5406,13 @@
     ]
   },
   "refused": [
+    "case_prefix",
+    "short_header",
+    "orphan_purpose",
+    "plan_columns",
+    "subscription",
+    "callbacks",
+    "app_flags",
     "fragment",
     "pump",
     "routes",
@@ -4646,12 +5451,14 @@
     "probe",
     "path_bytes",
     "staging",
+    "provider_text",
     "provider_claim",
     "provider_files",
     "admission",
     "module_root",
     "image_files",
     "image_order",
+    "swift_argv",
     "compiler_cache",
     "compiler_clock",
     "sdk_store",
@@ -4663,73 +5470,105 @@
     "audit_m10_views",
     "audit_m10",
     "json_controls",
+    "live_path",
     "live_top",
     "stream_equal",
     "index_collision",
     "capacity_growth"
   ],
   "fault_modules": [
-    "80eeccb89b4c66518d1c920aaf34e3644bfa6a71342c4c65a3295f244592e813",
-    "1bd1cc0197d1280c6d16e97561072f910b506370766604d788971a10896a8577",
-    "d36a9ea907709dca6bd48695c9a4cd76d6e0d038a94c74823f45924ae369a712",
-    "6796d9d9b73d457d316a40254cf2b442d339afd59a8896c2bd4a2754acaa5599",
-    "e3b69fc6389134ed0548ce8ff734353820b5741479f4916c37628bb9ebd7d1c5",
-    "b63e3efe2c684034d56b345160dff93c1784207ac50ad414555ba0920ddf93c1",
-    "d390cdcde402f6b3f8f26c7a06a9192888e6ab586ac7105f563463dbca1c0078",
-    "c2244686f74293c654911ea02a05b3c3dfe6b8f388bf23f27a3b5dd2c0f19a61",
-    "08a6406ec98eb2a44c26bb8ae135a1bd6c7b1047cd666fa288f6d5a6820d8e17",
-    "ae943f134fb236270886e3d1d684320edb1ed27883a3ed4b41edfdf92ff9666c",
-    "0a6e5a5a475947d4628b35a7f80a33d5247cfa25e20b5eb715f5ecabd2bbc2c8",
-    "a277f66d644c36ba4e6ae1369a88c41c4bffcaba8752dcb59db5d15022d500d5",
-    "d68e197328827230abd16b1377de79e566ac79fd008e88fc9d98d83edb33cad7",
-    "36293bbd3c9138cac305e2e4e64dc2c7aeb9f28f90742dbeaa9cdbf01a377b38",
-    "75a3fd34d29f91d6a64754b5b8eb1702ee845fa73b5147c4190d3c8533bd7060",
-    "bafd4a8b3103437a872f1075d07f53529609a84496a35210953d8510386ae172",
-    "b299a46b0f9593505a26b2ca642cae38e00e15a765fed237b4cd5c4ef697897d",
-    "dc8c1d3271b2c79947ec7c0e665ddba46552cba22d813ff948f8d6fd92871867",
-    "92bab55298570ae5d94a0b53e212275034ede80289b602a11140e979f76be94a",
-    "cd8be0fff4f70668e42fe237cb5146953e19726b4931ea1a6499d656db50b26f",
-    "c7661a1ba2748e02de27fdd8a5382b7a5f8bbf665331c8fe6e2aa5fb57584c29",
-    "bfd3f92d234bdff9b742fa7f6ce61c20fd28dc2d4e8877c859a6bd6cd7ef3a96",
-    "ce62496670e7f69770fcbfd3ff2b785456226045dcb1914ce1011ad3bc5a31d2",
-    "c7c9bb9e24ac74e193a4466e091f880aca0c8d77ca3dbefa8fa6cd0ca1d11a67",
-    "ea07c9ddf3582dd1898482adcdd86afe9ce898cb9b01c6d231c9b61ed04c026c",
-    "1ffe08d8a37cff1ef0afd472d7a9d311c4172b06346a50d19be7e46aa3c521b7",
-    "a2ec82bc50fd1ff3a4a5a39218285b34e9b97c1a7a9a099a970d12b7be60dcf6",
-    "58e6591c112e6013c4dbb8721d77726b78092ebdf72e2109eca12e537211950a",
-    "12ffa99dd282b31fb3bc6a18c7ad9d8fcbd90940a26d1e6084f7377bdf295d06",
-    "bc8d24d1c383e005062a69aa1c8ba53487f6378cb1024b65d935a1d17388b850",
-    "38da9dda024e20e33b613ddafb6ca1ca8397637c11daf5fdf7dd2be195af2959",
-    "7e46e7ab58e1f4ca69eeaed2a59a7fc64174d59b216d5c2933c5a361812f4081",
-    "9d0d8c29fe86c73905252ef99825a66f76cab03ad971f0f70a11e99f8befd5c6",
-    "32982304a7a87e5274ae81551b9298b25980a87c970429089131c6e1b0417e17",
-    "f8be37a1337034a394c6769c2a5c518b64a2c404eeb39380fddbccdc4cc8af60",
-    "2a2ef2f8586c4294380996c502eb1e85c86ea6ec8fe4fba2aa0663ec8226c866",
-    "76d9b689fd44981631904c9bc68d3740196d1176f7e6ad927b079b66cda541d3",
-    "615913d309487d8b9eee4f9f6f752a5f8fc1243286603619aef16b5f72ecd623",
-    "03f2303d410df4a3f2cf9b1caec18ad33c6de4f0645ba3aa25bedfee8ca1eeae",
-    "7f14fb566ca9b9efe2169b786ea7764a4505884fe9de325f41e08b3c5f121b35",
-    "76b654191819a6f4773d3423fa2f01eff97b5fb5f7cf44f06cdf07a5bed63a95",
-    "49af7bebcade4e2606cd3ff51aa0d7a60ec739d48324374550b0915eb9a6cc08",
-    "314fdf4393ef273aeecfc84211dd010d1acdba35c9de03d04e058de3e42ed842",
-    "1725f9f5d20f20d92d4dd7bb86251eabc63d5efa549db640742339ab1260c66f",
-    "6dcfbac121570fc1294222c323dc9cbd6db6b12ec3b8f3036b73982b419a2dcc",
-    "7ca31e65e0479fdee1ed0502bc782920c3edc461205df5740161416d048b026b",
-    "16dc5661c7dccd4a3fbcee750305c317dec14c0dbcba316b00c61a7126154ac5",
-    "95f60dfb8032ed1204ffaf50d30808c3306d1df026c83850352fa2171a230611",
-    "1c6f0c441055f97905df472b0778f24ee4ab4c4229a5c5596cbc8af9b824c7a3",
-    "fa543ce5aa17cf7aa7b7fd83e7c4fc72bb5914f54539c20aaff424158f4f91a8",
-    "a72e0b9f13df1ec989f797060366408c53e67caaf112a74a74774151c65b3bdb",
-    "20d43118cad41cd074a2fc55ad48d6265c77971306537e50bb269969a34237e7",
-    "f026772690084f2e401b27ea835fba3fb28560eb2d70ed7200b4d40342afc126",
-    "12015a77867edf80da89608ac59ad3077602a16924ed9f683859c76017218262",
-    "1fb7e9bd37b0ce4f60066daf06e9f75a473d669da6ea0ca9eaefedb5e5f48bf9",
-    "c69ade64a59f2a4d6d193df226e398177b2222d6a63e67db0d1a2fb4d219ba69",
-    "d7d9d413ce5fd9258ace484792cb8c33a6b5a16aa77ecfddb128b6418bf6252d",
-    "c01af1dfc30913ecb248c5956cc79d67357bdd917fefda791e33835943cbcd15",
-    "9725f90fdf05aa8c21f3f0698348876737b2022b94ad395c06d568fc4b1dd2c0"
+    "2153ec3e729ec8d02291fc7affcfc561c924b1ef71e733227e132a1f3dbd47cb",
+    "bd2608245dd550abe04ee4244e75c254d3ffe586453eff88cd2e83bea083cfe7",
+    "a7b1d13da4400337f97e474a0f7a6804cc9f8aa13179576fdd29652cb74482d2",
+    "c6857f1611f45931b5408c8297bccc19c426fdc2c8410342c1fc091b4f4a0e05",
+    "522b7813fda2d29900650f73527bbb5e3b8bc42ca49eefc9a35e227bc39e0892",
+    "8503a86e594f1f5a7d747b05195b23f1f263a0f0f582d2052c8dc1416aaa4a4b",
+    "34e6da374ca17ddaaaeb539315ef826fc7ad08dc93522942fd6436d1a46d824e",
+    "8e5479fa31b51e16a0a93b3ca690c8542383c43c7ededa667326d419b2ec1f3e",
+    "570607a9b26fb18a0d547986588371b3012d0bf1d413ebdadbe80204b2c14386",
+    "8ac881920b0e035e9ab40683e07ee56ea7f489a9da287d3954874cd7853721c2",
+    "393fd50ef23e40de79e4a84992623deb28785d688f65302e0a02507da867566a",
+    "61c0fe8b811d33d71442a147f858a6a3c06d0ee6364cc34a56b8c0e2ee494bd0",
+    "fee7a1f1a09c5089565e6f732e4d6723630fd7d25c7219e7a6bc2321b5b24206",
+    "6937dd074523fb15b814a5edc4cb86fedfcb059aa0dee6de5e44789087c1163d",
+    "41ee9a617fbd1894a0ed6dbe95078bd29ca88b15de571a95ae7042f9386ef888",
+    "42fc055e4974f039d4482131b9662bf12c7f6d68c241ee6f96f078dcc2e195ac",
+    "2ed47c4f117ef33fc8519ab97d6d856e160d5ee7dbe56309c35381448e2bdd65",
+    "bd5b110a6292089ea7ee5f20cb0f8cf9e3f86b75f14b0f3a0d3514da5edc2d6f",
+    "1cffe35beaaba9fe31cc1cb2499dd4a7ea546198afb55d3a6020cad807e8c62f",
+    "72c0ed9c42c2f68a529e99df13daf106a4829a64f61dfd2eb455556dccc66e87",
+    "2757f96303f2dfefe772aed7f3031517ef1aad2d17902c9c13ac96e50fabd483",
+    "1ff7d82a70783189d48f51a374ce0db3c03e73a44c32992ed7352ad576cac335",
+    "91be12a310cc9ba3c443d935689a1db0f420948c75453640ada3e0a17f33b037",
+    "31eae0712dcd1bb91cfd09254a79ff826f1d27346db16ca3744d8df51b748e62",
+    "e46789b64efe279f5b695b8039fa9fae3cafa30a29e6d10d2f582ab002143fad",
+    "074476c8a86612cb7726d217d2e9378682302d5b83851f36ddc4661881933103",
+    "99cf618d6478868d71b7cd1017620d60bc4acf83c4fd6753a49b8b7a19bf036f",
+    "a76e43ea8df93e35687a0c75b8b83b9b55a581b127d10b8dfdb26ada73324d36",
+    "3be5466f82da5e648f30d9c2112a56aecd4465943ef11409867512cab9dfde55",
+    "5d1c3e335657b79e175db8a84fbfddae09ee9da0d0dcc7c79265f7b3ca599e02",
+    "13ef380d0dfeacd25ab88fb7265acca4d8571421f9589f71eb17e52eb4671026",
+    "c6fa3cce801fee04795d760507a9aa0cf7854ace605e86966db8b1214de4ca27",
+    "2beab7601fa4fa23f9f3673775384bcbdef70550a4c008a3e4c76fd4f6b1e23b",
+    "4ac4c30fa47eef9e912b5e209907b3e168627abf18f93025f1bf76f63c05d696",
+    "a1b7fa6fa264e75660471de047bba73fb56a88d29beee781ddbb2caa8edd9686",
+    "b63e3aa1bcbb04542dc88593d0172ed3d32bb89bcb0e1921887ef20ee5677938",
+    "6843131dd925d85e9711bf87eaf7ecd2b4a6ecdf7a0081182de3330c140046ae",
+    "36fdd9f23d869210c1f050545d0f880a689e53c1d0fbdb31ad8b14c9ccc8c992",
+    "4e7c9ff7b4e67cb3240317f91ea08de4ca00b503bc385c583cf797b072712984",
+    "5ee37b18a862e1942b68cd4ef5277af2f0e3a3e08302ca3742c1588b7aa5aca4",
+    "c7c081e61892541bb84cce8022945305e73107168d3860271c3f79dc9afd9e98",
+    "06364f379574ddd1faa315299423cc4fc641f5f819a80b45ccfdd926b915128c",
+    "5e12090ec6b466d31fc8d4b0a6031e9978c6ce95642b711c2d13e35c0e86729d",
+    "1d76374638ead3424fdf6a8e31910595374911251589de21442954368e96cb95",
+    "b5041c26a4eec467e13e2d925f68fd331b329a84263ab4cb4433b387f1f4d767",
+    "c0ec29755f01e4c85a2bbd12c8dab5cd5700a27958e19260f33e343b21623aa3",
+    "865e74f86bf96a5f5778fa5abfd355817ff37ea78054d409300cbb7402fdb9a3",
+    "fcbe47b3bd26fa0fb82a25071bd495eda0771ad3a4d2bc9abec4b49b9b00e01c",
+    "bdd1c4bd25f4d2ac2cca1bf293e2102e6b3443f666d5e0a56fff6742a41a5b6b",
+    "d37201a48b5eb13491eb51bd814b88aac0c06bf27675a4a3adb37b22692529ec",
+    "4fc271059824af3d3294263730318b09065a2b6fa3d07f92e6d254525600af40",
+    "a04b5d8c4a9527efbfbc9e64fe1ef3c0b4de556fe93422790ecdec918f8a7e51",
+    "90aabe9eae006d7349cf255864363bd99563ac77610f6d819995a745910fea70",
+    "d115366c7e90f121ceef7cbb02c31fd996f49ea72909c541e3f82ffa9b3f7b67",
+    "50a40758b38041bfffe9da220470359b8da0822f30f91137ed0676d48c1d4c27",
+    "db7ac42b4c06feb395bb056f9f005452a5845bbbff8fe2b582d0c9069817e85d",
+    "ec0da8cdf852506f1db302dae9c52b7b14c24819cf2ad19fc202f4f56fb8b126",
+    "c9aef8b96717ad25edb6b083ec46d139d4faa6b95d9898a4d0f9a64886124add",
+    "260aa750f2fe460cab96ae16241a411910979ab8ccfdae8c276041cd697d0fe0",
+    "753cebca4fc5fa05fbad95c79ff18a628fc054434fe4970cf9f456d73f15f0c6",
+    "b4b33566b1799858bc099381ff7d350a7e63a2fa1cd6b835a44ff153208a391f",
+    "0db73e4344b79554ce9d67939204c1621bfe4b16b361beb98e4b4c6b225967c2",
+    "6747f2a99f6d1086fade6c96902853a0c27716e75d83d0a4b5b9cb6ab53488e1",
+    "d2b0c35b534f80c95b925c8ebd8d3482465fd7bd380df5183f2c6cb6402bf292",
+    "48e536a2c81dafdc64c21557628b04df6052b30c6432fc4448f2333d8dbc0d7f",
+    "e740c6ac7c5aa58b0fdb13bc324a23dfa4cfcab4789789b4035d5c676ecd6dbc",
+    "b5f81d348c19a22fdfb3c1581b67636e79caa4e8c580627bdd4d7809ec87e270",
+    "d5295be8698e6187200b0e96400361357668e925abd75e1d571a08589e9edeed",
+    "b56498cf3133d650091a6b3d80c06c5e2d3c02c6a86f7b80167c40d145f84cac"
   ],
   "fault_tests": [
+    [
+      "test_at_sources_fit"
+    ],
+    [
+      "test_at_sources_fit"
+    ],
+    [
+      "test_at_orphan_purpose"
+    ],
+    [
+      "test_at_425"
+    ],
+    [
+      "test_at_402"
+    ],
+    [
+      "test_at_416"
+    ],
+    [
+      "test_at_403"
+    ],
     [
       "test_at_8"
     ],
@@ -4845,46 +5684,52 @@
       "test_at_118"
     ],
     [
-      "test_at_440"
+      "test_at_provider_module_utf8"
     ],
     [
-      "test_at_431"
+      "test_at_460"
     ],
     [
-      "test_at_592"
+      "test_at_447"
+    ],
+    [
+      "test_at_684"
     ],
     [
       "test_at_400"
     ],
     [
-      "test_at_407"
+      "test_at_411"
+    ],
+    [
+      "test_at_411"
+    ],
+    [
+      "test_at_swift_argv"
+    ],
+    [
+      "test_at_445"
+    ],
+    [
+      "test_at_432"
+    ],
+    [
+      "test_at_530"
     ],
     [
       "test_at_407"
     ],
     [
-      "test_at_429"
-    ],
-    [
-      "test_at_420"
-    ],
-    [
-      "test_at_410"
-    ],
-    [
-      "test_at_403"
-    ],
-    [
-      "test_at_553"
+      "test_at_629"
     ],
     [
       "test_at_297"
     ],
     [
-      "test_at_531"
+      "test_at_595"
     ],
     [
-      "test_at_409"
+      "test_at_417"
     ],
     [
       "test_at_122"
@@ -4894,6 +5739,9 @@
     ],
     [
       "test_at_86"
+    ],
+    [
+      "test_at_path_page"
     ],
     [
       "test_at_live_walk"
@@ -4945,19 +5793,96 @@
       "ignored": 77
     }
   ],
+  "mutation_samples": {
+    "package_job": {
+      "sample_sha256": "8dbe829cdfa99178126c999f457e09a544df4506901026add8e7d2217f55686a",
+      "refused": 4,
+      "count": 5
+    },
+    "providers": {
+      "sample_sha256": "39ec2cb30a5a8fc0831fad00cecbfab1b02d11b49c1c5319e8261fc8fdb0f3ef",
+      "refused": 4,
+      "count": 5
+    },
+    "registry": {
+      "sample_sha256": "f8203779f8b78a9cc48f335bea45b32ba04fe68dec720e1295c24fc315b7acf9",
+      "refused": 5,
+      "count": 5
+    },
+    "staging": {
+      "sample_sha256": "689db3dbf338587996f1ae3cca503283971f0aa0ade93470c138b45336bc7b37",
+      "refused": 5,
+      "count": 5
+    },
+    "compiler_job": {
+      "sample_sha256": "e405bef9750787a1713f9724a1bb17461caa44f845d87536bdb66b818e0cc6fb",
+      "refused": 5,
+      "count": 5
+    },
+    "sdk_store": {
+      "sample_sha256": "b44743f6d8a117eb29967987e1c8a72188374fb5c9d66c47283a9dd09fb505f3",
+      "refused": 5,
+      "count": 5
+    },
+    "requested": {
+      "sample_sha256": "5aaf004ff4f3b6b42e1a12efc1cffefee89f5c296751e70fc24391f241ed947b",
+      "refused": 5,
+      "count": 5
+    },
+    "reuse": {
+      "sample_sha256": "798c35aad40066e8001345a531d76e386034257f7db313be858ed6a91340eb79",
+      "refused": 5,
+      "count": 5
+    },
+    "directory": {
+      "sample_sha256": "7fcf8bf106cac643f1a7d6f2b671de5647c9d610a477aea57703f87271c98977",
+      "refused": 5,
+      "count": 5
+    },
+    "layout": {
+      "sample_sha256": "3f2a58026ca616a0a1138c798490d91a85bdca80afbdaaf1e575e4a47991bb72",
+      "refused": 5,
+      "count": 5
+    },
+    "interfaces": {
+      "sample_sha256": "4314d14b750126199262f3133c014c7155d85544cd78a0cc09af2b190620a7c9",
+      "refused": 5,
+      "count": 5
+    },
+    "routes": {
+      "sample_sha256": "8839d8d1208a40a8504dc161f059fb138f18f40747d1973e775e08f0632c10ea",
+      "refused": 5,
+      "count": 5
+    },
+    "schema": {
+      "sample_sha256": "6923d09841f06fdab4e3a78be613113c7236691715355ed0c963330c745c99d9",
+      "refused": 3,
+      "count": 5
+    },
+    "sdk": {
+      "sample_sha256": "ab03e03e38420b8f2b0fd59e2377b997b133f0e1622a19b2231a939ba911ccb4",
+      "refused": 5,
+      "count": 5
+    },
+    "provider": {
+      "sample_sha256": "f57b631df9e40edad0fedbf329b51046ef88bf19fdc7e9c98c96c171b9de678f",
+      "refused": 3,
+      "count": 5
+    }
+  },
   "fixture_plans": {
-    "clip": "c58e38cd9fe7db5b564a06b7666b2b1a5272d35b1bd92da96dcbb55af58a0b17",
-    "ios-document": "c9aee36dc5db6c4c1ab3e8c67c7806513b3522adfe6c3ec61c3ebcb874539a7c",
-    "ios-panels": "b73c69b1e83c3b779660b51216284360e0272c67fca113eb848da8880002494b",
-    "ios-protocol": "a61633755c4b46a0fde38d91fa01c7a7d7698af183454e12e0f4695f15afd74a",
-    "macos-document": "c9aee36dc5db6c4c1ab3e8c67c7806513b3522adfe6c3ec61c3ebcb874539a7c",
-    "macos-panels": "b73c69b1e83c3b779660b51216284360e0272c67fca113eb848da8880002494b",
-    "macos-protocol": "03a02b0fd3d2fc4411b1b50f73abd355f19c90e7e04d099c89da8e5198e11bba",
-    "map": "e78e983f8eeb7f4742561ab33bbd679bc396c285c90a602cc806768ef72e5faa",
-    "panel": "2678e86646035b010d6908af873c037fd50861a0acae6ac830a5eab4ea4a2f0d",
-    "plain-map": "e78e983f8eeb7f4742561ab33bbd679bc396c285c90a602cc806768ef72e5faa",
-    "shop": "b73c69b1e83c3b779660b51216284360e0272c67fca113eb848da8880002494b",
-    "size": "ae8d1100f21e0c15c1ed58b17926a8b11a26c0de5c2e21c46ed086d592082338"
+    "clip": "23b7ab15a33eac31ec2f547bbfc814279df5cebac18fa874b3eddb47e24e4c0d",
+    "ios-document": "c292826068410b045d593e7ddc0f1de9aa4d36486803f4c9424a7e2b74f43b6e",
+    "ios-panels": "9519b6ddcd044753b2d195dee1a57dfb59952acd1d1f28fd3fa7683a2a5f1c85",
+    "ios-protocol": "984d99d43c205bdafe4b7368dfd31228add40a04fcaf3ddf227ff20e65f1efaa",
+    "macos-document": "c292826068410b045d593e7ddc0f1de9aa4d36486803f4c9424a7e2b74f43b6e",
+    "macos-panels": "9519b6ddcd044753b2d195dee1a57dfb59952acd1d1f28fd3fa7683a2a5f1c85",
+    "macos-protocol": "6f6cc99f1c6c851c98c858635acb041fdc5380ed548aa2a3fe559b03506aeb54",
+    "map": "24b96cc219d94da11edb8b77a41b51a8a4102e85631d6034265723a03bd356b6",
+    "panel": "ef1187acd5d419437aed509a70ac3c64d3df5b746b758149d948c1979009ff15",
+    "plain-map": "24b96cc219d94da11edb8b77a41b51a8a4102e85631d6034265723a03bd356b6",
+    "shop": "9519b6ddcd044753b2d195dee1a57dfb59952acd1d1f28fd3fa7683a2a5f1c85",
+    "size": "a6842c0b3b92eaf34e7a94c95a13fba6a4abb458532940535b4f128e1d0bfee8"
   },
   "adapter": {
     "binding_controls": {
@@ -4977,6 +5902,7 @@
         "at_packages_has_local",
         "at_packages_image",
         "at_packages_interfaces",
+        "at_packages_job",
         "at_packages_link",
         "at_packages_local_views",
         "at_packages_native",
@@ -5002,9 +5928,9 @@
         "at_packages_visit",
         "at_sign_frameworks"
       ],
-      "normal": 39,
-      "refused": 39,
-      "source_sha256": "1b80839292d1eb9b09aeb4a589689235f0e32a958b0ca3f03261d5ad30106f88"
+      "normal": 40,
+      "refused": 40,
+      "source_sha256": "a884574491b79fa352d621bb0e9b645509528f979e717ac12fe91c80dfbcf46c"
     },
     "challenged": [
       "at_packages_route_source",
@@ -5030,6 +5956,7 @@
       "at_packages_has_local",
       "at_packages_image",
       "at_packages_interfaces",
+      "at_packages_job",
       "at_packages_link",
       "at_packages_local_views",
       "at_packages_native",
@@ -5071,6 +5998,7 @@
       "at_packages_has_local",
       "at_packages_image",
       "at_packages_interfaces",
+      "at_packages_job",
       "at_packages_link",
       "at_packages_local_views",
       "at_packages_native",
@@ -5096,7 +6024,7 @@
       "at_packages_visit",
       "at_sign_frameworks"
     ],
-    "skipped_calls_rejected": 49,
+    "skipped_calls_rejected": 50,
     "rust_bodies_rejected": 9
   }
 }
