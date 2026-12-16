@@ -149,3 +149,9 @@ plan_profile_builder.lsrk	18	1	wide	false	refused	3	if wide: return cl_assets_wi
 plan_profile_builder.lsrk	29	1	==	!=	refused	2	if intent==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
 plan_profile_builder.lsrk	29	1	intent==3	true	refused	2	if intent==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
 plan_profile_builder.lsrk	34	1	id>=t.rows	false	refused	3	if id>=t.rows: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+windows.lsrk	10	1	offset>length	false	refused	1	if offset>length: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+windows.lsrk	13	1	cl_window_issue(edit state: loan,capacity: bytes.len)!=1	false	refused	1	if cl_window_issue(edit state: loan,capacity: bytes.len)!=1: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+windows.lsrk	17	1	cl_window_offer(edit state: loan,reply:,bytes:,words: words.as_slice().take(0),cancel: false)!=2	true	refused	1	if cl_window_offer(edit state: loan,reply:,bytes:,words: words.as_slice().take(0),cancel: false)!=2: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+windows.lsrk	17	1	false	true	refused	1	if cl_window_offer(edit state: loan,reply:,bytes:,words: words.as_slice().take(0),cancel: false)!=2: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+windows.lsrk	20	1	next!=0 and next!=3	false	SURVIVED	1	if next!=0 and next!=3: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+windows.lsrk	20	1	!=	==	refused	1	if next!=0 and next!=3: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2

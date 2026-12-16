@@ -1,0 +1,21 @@
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+from "types.lsrk" import ClCompletion
+
+// A synchronous offer borrows one page of an immutable host string.
+// The backing bytes stay private until the whole result is accepted.
+// The returned count is a byte prefix, never the end of a split scalar.
+@export_abi
+pub fn cl_assets_text_page(bytes: Slice[u8], length,offset,serial: u64) -> u32:
+  facets fuel
+  if offset>length: return CL_NONE
+  var loan=cl_window_begin(generation: 1,serial:,handle: 0,length:,start: offset,size: length-offset,stride: 0,text: true)
+  if loan.phase==3 and bytes.len==0: return 0
+  if cl_window_issue(edit state: loan,capacity: bytes.len)!=1: return CL_NONE
+  let q=loan.request
+  var words: FixedArray[u32,1]=fixed_new()
+  let reply=ClCompletion(generation: q.generation,serial: q.serial,error: 0,handle: q.handle,count: bytes.len,data: 0)
+  if cl_window_offer(edit state: loan,reply:,bytes:,words: words.as_slice().take(0),cancel: false)!=2: return CL_NONE
+  let used=loan.used
+  let next=cl_window_release(edit state: loan,generation: q.generation,serial: q.serial,data: 0,cancel: false)
+  if next!=0 and next!=3: return CL_NONE
+  return used

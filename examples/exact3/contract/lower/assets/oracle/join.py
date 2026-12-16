@@ -29,6 +29,7 @@ def read(p):
     if p.startswith('../shared/'): return body.replace('pub fn cl_', 'fn cl_')
     return body
 
+shared.append('../shared/asset_windows.lsrk')
 shared.append('../plan-imports')
 
 def check_base():

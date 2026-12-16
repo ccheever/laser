@@ -18,6 +18,15 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Asset windows at 9103dc16d5.** SVG result strings now pass through
+ClAssetWindow using released scalar-aligned prefixes. The remaining
+limit is svg_xml's single source, decoded bytes, event rows and absolute
+u32 offsets. Please expose resumable XML events with u64 source ranges,
+a retained element stack and paged decoded text, path and diagnostic
+sinks. The SVG parser has no target or used-name state. Its caller
+publishes identities after parsing.
+
+
 **Plan at aa4e82d684, compiler 3214567e.** The flat lower join already
 includes Plan's row readers and records. `oracle/shared.py:builder_sources`
 currently selects roots only from `shared/admission.lsrk`. Please include

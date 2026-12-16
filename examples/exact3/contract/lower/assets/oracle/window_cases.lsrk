@@ -1,0 +1,17 @@
+@export_abi
+pub fn test_cl_assets_text_pages() -> bool:
+  facets fuel
+  let start: u64=4294967294
+  let end=start+8
+  let sample=b"cat\xf0\x9f\x90\x88!"
+  for i in 4..<7:
+    if cl_assets_text_page(bytes: sample.take(i),length: end,offset: start,serial: 0)!=3: return false
+  if cl_assets_text_page(bytes: b"\xf0\x9f\x90\x88!",length: end,offset: start+3,serial: 1)!=5: return false
+  if cl_assets_text_page(bytes: b"",length: end,offset: end,serial: 1)!=0: return false
+  if cl_assets_text_page(bytes: b"",length: end,offset: end+1,serial: 1)!=CL_NONE: return false
+  if cl_assets_text_page(bytes: b"a",length: end,offset: end,serial: 1)!=CL_NONE: return false
+  if cl_assets_text_page(bytes: b"a",length: 1,offset: 0,serial: 0xffffffffffffffff)!=CL_NONE: return false
+  if cl_assets_text_page(bytes: b"cat",length: end,offset: start,serial: 0)!=CL_NONE: return false
+  if cl_assets_text_page(bytes: b"abcd",length: 3,offset: 0,serial: 0)!=CL_NONE: return false
+  if cl_assets_text_page(bytes: b"x\xff",length: 2,offset: 0,serial: 0)!=CL_NONE: return false
+  return cl_assets_text_page(bytes: b"cat\xf0",length: 4,offset: 0,serial: 0)==CL_NONE
