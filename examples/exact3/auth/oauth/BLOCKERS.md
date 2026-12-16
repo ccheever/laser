@@ -93,7 +93,7 @@ record Session:
 
 ```text
 [LSR1001] Error line 1:1 (0..15): record `Session` field `bytes` stores a second-class view type (violates Law 1/2)
-hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+hint: Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.
 ```
 
 AuthSessionController holds variable-length config, records and pending
@@ -101,8 +101,8 @@ data across calls. A portable owned byte bank with a generated Rust ABI
 would avoid host backing allocations. K uses packed cursor/length values
 and controls each live span. The host lends and grows the vectors and
 presents the borrowed snapshot. K record imports cannot import private
-helpers or change the rule above. The exported ABI still uses borrowed slices for this
-owner. Compiler update 4 supports local arenas on Wasm. A bank and its scratch must each fit u32.
+helpers or change the rule above. The update 7 ABI still uses borrowed
+slices for this owner. The bank and its scratch must each fit u32.
 There is no claim of parity on multi-gigabyte inputs or allocator failure.
 
 ## Host work after the port
