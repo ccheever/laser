@@ -91,6 +91,23 @@ def oracle():
     return run("rung2", d.parent / "release/rows-vectors")
 
 
+def generated():
+    result = {}
+    exe = d / "generated"
+    for checks, debug in [("yes", "no"), ("no", "yes")]:
+        cfg = ["--cfg", "checked_overflow"] if checks == "yes" else []
+        run("rung3", "rustc", "--edition=2021", "--test", "-O", "oracle/adapter/generated.rs",
+            "-Coverflow-checks="+checks, "-Cdebug-assertions="+debug, *cfg,
+            "-Lnative="+str(d), "-lstatic=rows", "-o", exe)
+        output = run("rung3", exe, "--nocapture", "--test-threads=1")
+        n = int(re.search(r"compared (\d+) generations", output)[1])
+        passed = re.findall(r"^test (\w+) \.\.\.", output, re.M)
+        assert n >= 1_000_000 and set(passed) == {"generated", "refusals", "overflow_policy"}
+        result[checks] = dict(generations=n, debug_assertions=debug, passed=passed)
+        print("Overflow checks", checks, result[checks], flush=True)
+    return result
+
+
 def inventory():
     with Path("coverage.csv").open() as f:
         rows = list(csv.DictReader(f))
@@ -147,6 +164,7 @@ def check():
     if k_only:
         print("K-only replay from committed vectors", flush=True)
         return
+    proof["rung3"]["overflow_checks"] = generated()
     proof["rung3"].update(integrated(tree, d, run, env))
     proof["rung2"]["history"] = comparison(tree, d, run, env)
     proof["rung3"].update(controls(d, run, env))

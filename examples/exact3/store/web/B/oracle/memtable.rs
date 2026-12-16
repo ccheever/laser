@@ -41,13 +41,13 @@ fn ordered(i: usize, items: Vec<Edit>) {
     let mut edits = Vec::new();
     let mut prefix = Vec::new();
     for (key, value) in items {
-        offsets.insert(key.clone(), data.len() as u32);
-        edits.extend((data.len() as u32).to_le_bytes());
-        edits.extend((key.len() as u32).to_le_bytes());
+        offsets.insert(key.clone(), u32::try_from(data.len()).unwrap());
+        edits.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
+        edits.extend(u32::try_from(key.len()).unwrap().to_le_bytes());
         edits.extend(
             value
                 .as_ref()
-                .map_or(u32::MAX, |v| v.len() as u32)
+                .map_or(u32::MAX, |v| u32::try_from(v.len()).unwrap())
                 .to_le_bytes(),
         );
         let mut first = [0; 8];
@@ -136,9 +136,9 @@ fn puts() {
         let prior = rows
             .get(&key)
             .flatten()
-            .map_or(u32::MAX, |v| v.len() as u32);
+            .map_or(u32::MAX, |v| u32::try_from(v.len()).unwrap());
         let bytes = value.map(|n| vec![11; n]);
-        let val = value.map_or(u32::MAX, |n| n as u32);
+        let val = value.map_or(u32::MAX, |n| u32::try_from(n).unwrap());
         rows.apply(&key, bytes.as_deref());
         println!(
             "\ttotal=sw_rows_put_bytes(before: total, key: {k}, prior: {prior}, value: {val})"
@@ -229,7 +229,7 @@ fn probes() {
         for q in 0..=2 * n {
             rows.work[2].set(0);
             let hit = rows.get(&[q]).is_some();
-            expected.push(rows.work[2].get() as u8);
+            expected.push(u8::try_from(rows.work[2].get()).unwrap());
             expected.push(hit as u8);
         }
         codecs::case("probes", n.into());

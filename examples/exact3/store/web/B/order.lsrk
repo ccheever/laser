@@ -8,7 +8,8 @@ fn sw_rows_compare(edit s: Slice[u32], src: Slice[u32], i, j: u32, a, b: Slice[u
 	if s[12]!=0:
 		s[12]=0
 		return sa_compare(a:, b:)
-	s[10]+=1
+	s[10]=s[10]+%1
+	if s[10]==0: s[14]+=1
 	let x=6*i
 	let y=6*j
 	if src[x+4]<src[y+4]: return -1
@@ -49,7 +50,8 @@ fn sw_rows_pair(edit s: Slice[u32], edit runs: Slice[u32]) -> u32:
 		runs[s[2]-1]=s[15]
 		if s[2]<=2: return 0
 	if pair+1>=s[2]:
-		s[11]+=s[15]
+		if s[11]>SW_NONE-s[15]: s[14]+=65536
+		s[11]=s[11]+%s[15]
 		s[15]=s[7]
 		s[7]=0
 		s[2]=s[2]/2+1
@@ -95,9 +97,18 @@ fn sw_rows_combine(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], ed
 	s[0]=2
 	return 5
 
+// Even at the maximum six-word slice length, a pass visits at most
+// 715827882 handles and the merge needs at most 30 passes. Pack both
+// high halves in the spare cursor word without changing the loan.
+@export_abi
+pub fn sw_rows_work(s: Slice[u32], moves: bool) -> u64:
+	if s.len!=16: return 0
+	if moves: return (as_u64(s[14]>>16)<<32)|as_u64(s[11])
+	return (as_u64(s[14]&65535)<<32)|as_u64(s[10])
+
 // 1 resize directory, 2 reserve destination and last boundary,
 // 3 swap arrays, 4 lend the keys at positions 8 and 9, 0 done.
-// The final live length is word 15. Work totals are at 10 and 11.
+// The final live length is word 15. Work totals use words 10, 11 and 14.
 @export_abi
 pub fn sw_rows_merge(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], edit runs: Slice[u32], a, b: Slice[u8], stale: bool) -> u32:
 	facets no_gc, fuel
@@ -157,6 +168,7 @@ pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Sli
 @export_abi
 pub fn sw_rows_histogram(src: Slice[u32], edit counts: Slice[u32]) -> u32:
 	facets no_gc, fuel
+	if src.len%6!=0: return SW_NONE
 	var n: u32=0
 	let entries=src.len/6
 	for i in 0..<entries:

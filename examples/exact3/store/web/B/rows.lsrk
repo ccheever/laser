@@ -6,7 +6,17 @@ const SW_B_BUFFER: u64=262144
 
 @export_abi
 pub fn sw_rows_count(before, amount: u64) -> u64:
-	return before+amount
+	return before+%amount
+
+// Refuse before converting a host count. Stride is the number of words
+// per element in the resulting loan. A put must not alias a tombstone.
+@export_abi
+pub fn sw_rows_narrow(length: u64, stride: u32, put: bool, edit result: Slice[u32]) -> bool:
+	if result.len==0 or stride==0: return false
+	if length>as_u64(SW_NONE/stride): return false
+	if put and length==4294967295: return false
+	result[0]=as_u32(length)
+	return true
 
 // Bound tags follow the loan, 0 unbounded, 1 included, 2 excluded.
 // Return a fixed end (0 or 1) or request lower/upper partition (2 or 3).
@@ -25,7 +35,7 @@ pub fn sw_rows_size(key, value: u32) -> u64:
 
 @export_abi
 pub fn sw_rows_room(edit state: Slice[u64], size, count, available: u32) -> u32:
-	if state.len<3: return SW_NONE
+	if state.len<3 or count==SW_NONE: return SW_NONE
 	state[2]=0
 	if state[1]<as_u64(count) and size<=available: return as_u32(state[1])
 	var full=state[0]
@@ -53,13 +63,25 @@ pub fn sw_rows_handle(edit stats: Slice[u64], buffer, end, key, value: u32, edit
 	if value!=SW_NONE:
 		if value>pos: return false
 		pos-=value
-	stats[0]+=1
+	stats[0]=stats[0]+%1
 	if stats[1]<as_u64(key): stats[1]=as_u64(key)
 	row[0]=buffer
 	row[1]=pos
 	row[2]=key&65535
 	row[3]=value
 	return true
+
+// Rust records history before indexing the replay buffer. A malformed
+// tail or a projected key shorter than the requested prefix panics there.
+// Leave the unpublished handle private on refusal.
+@export_abi
+pub fn sw_rows_replay(edit stats: Slice[u64], present: bool, buffer, end, key, value: u32, edit row: Slice[u32]) -> bool:
+	if stats.len<2 or row.len<6: return false
+	if present and sw_rows_handle(edit stats:, buffer:, end:, key:, value:, edit row:):
+		return key<8 or row[2]>=8
+	stats[0]=stats[0]+%1
+	if stats[1]<as_u64(key): stats[1]=as_u64(key)
+	return false
 
 // A value may be empty. Only the sentinel denotes a tombstone.
 fn sw_rows_edit(row: Slice[u32]) -> SwEdit:
@@ -97,7 +119,7 @@ fn sw_rows_charge(key, value: u32) -> u64:
 
 @export_abi
 pub fn sw_rows_put_bytes(before: u64, key, prior, value: u32) -> u64:
-	return before-sw_rows_charge(key:, value: prior)+sw_rows_charge(key:, value:)
+	return before-%sw_rows_charge(key:, value: prior)+%sw_rows_charge(key:, value:)
 
 // Return the live length of the per-key-length histogram. A caller
 // extends its loan on demand, retaining capacity when the end retreats.
@@ -107,7 +129,8 @@ pub fn sw_rows_puts(edit counts: Slice[u32], key, prior, value: u32) -> u32:
 	if (prior==SW_NONE)==(value==SW_NONE): return counts.len
 	if counts.len<=key: return SW_NONE
 	if prior==SW_NONE:
-		counts[key]+=1
+		if counts[key]==SW_NONE: counts[key]=0
+		else: counts[key]+=1
 	else:
 		counts[key]=counts[key]-%1
 	var n=counts.len
@@ -127,7 +150,7 @@ pub fn sw_rows_at(leaves: Slice[u32], leaf, place: u32) -> u32:
 @export_abi
 pub fn sw_rows_seek(edit cursor: Slice[u32], leaves: Slice[u32], key, found: Slice[u8], after: bool) -> u32:
 	facets no_gc, fuel
-	if cursor.len!=6 or leaves.len==0: return SW_NONE
+	if cursor.len!=6 or leaves.len==0 or leaves.len%2!=0: return SW_NONE
 	var phase=cursor[0]
 	var low=cursor[1]
 	var width=cursor[2]
@@ -202,7 +225,7 @@ fn sw_rows_move(edit handles: Slice[u32], src, dst: u32) -> bool:
 // appended to at its end keeps all 256 handles. Others are bisected.
 @export_abi
 pub fn sw_rows_plan(edit p: Slice[u32], leaves: Slice[u32], leaf, place: u32, same: bool) -> u32:
-	if p.len!=6: return SW_NONE
+	if p.len!=6 or leaves.len%2!=0: return SW_NONE
 	let count=leaves.len/2
 	p[0]=leaf
 	p[1]=place
@@ -245,7 +268,7 @@ fn sw_rows_split(edit p: Slice[u32], edit leaves: Slice[u32], edit handles: Slic
 @export_abi
 pub fn sw_rows_link(edit p: Slice[u32], edit leaves: Slice[u32], edit handles: Slice[u32], row: Slice[u32], same, lose: bool) -> bool:
 	facets no_gc, fuel
-	if p.len!=6 or row.len<4 or leaves.len!=2*p[3] or handles.len%1024!=0 or handles.len/1024!=p[3]: return false
+	if p.len!=6 or row.len<4 or leaves.len%2!=0 or leaves.len/2!=p[3] or handles.len%1024!=0 or handles.len/1024!=p[3]: return false
 	if same:
 		let index=sw_rows_at(leaves:, leaf: p[0], place: p[1])
 		p[4]=handles[4*index+3]

@@ -10,6 +10,31 @@ pub(crate) const CARRIED: usize = 4;
 pub(crate) type Edit<'a> = (&'a [u8], Option<&'a [u8]>);
 type Place = (u32, u32);
 
+// Strides count words in a flattened K loan. Check before growing it.
+fn width(length: usize, stride: u32, put: bool) -> u32 {
+    let mut result = [0];
+    assert!(
+        k::sw_rows_narrow(u64::try_from(length).unwrap(), stride, put, &mut result).unwrap(),
+        "row loan exceeds K width"
+    );
+    result[0]
+}
+
+fn word(n: usize) -> u32 {
+    width(n, 1, false)
+}
+
+fn value_word(value: Option<usize>) -> u32 {
+    value.map_or(u32::MAX, |v| width(v, 1, true))
+}
+
+// K reports wrap via the reduced total. Use Rust's active overflow
+// policy for the panic, before publishing any part of the update.
+fn publish(previous: u64, total: u64) -> u64 {
+    let _ = 0u64 - u64::from(total < previous);
+    total
+}
+
 #[derive(Default)]
 pub(crate) struct Rows {
     pub(crate) buffers: Vec<Vec<u8>>,
@@ -30,7 +55,11 @@ pub(crate) struct Rows {
 impl Rows {
     pub(crate) fn count(&self, _kind: usize, _n: usize) {
         #[cfg(test)]
-        self.work[_kind].set(k::sw_rows_count(self.work[_kind].get(), _n as u64).unwrap());
+        {
+            let before = self.work[_kind].get();
+            let after = k::sw_rows_count(before, u64::try_from(_n).unwrap()).unwrap();
+            self.work[_kind].set(publish(before, after));
+        }
     }
     fn seed(&self) -> u8 {
         #[cfg(test)]
@@ -39,7 +68,7 @@ impl Rows {
         return 0;
     }
     pub(crate) fn max_key(&self) -> usize {
-        k::sw_rows_max_key(self.key_lengths.len() as u32).unwrap() as usize
+        k::sw_rows_max_key(word(self.key_lengths.len())).unwrap() as usize
     }
     fn edit(&self, h: &[u32]) -> Edit<'_> {
         let mut span = [0; 4];
@@ -71,56 +100,72 @@ impl Rows {
         k::sw_rows_get(key, found).unwrap().then_some(value)
     }
     pub(crate) fn room(&mut self, size: usize) -> usize {
-        let open = self.room_state[1] as usize;
+        let open = usize::try_from(self.room_state[1]).unwrap();
         let available = self.buffers.get(open).map_or(0, |b| b.capacity() - b.len());
         let index = k::sw_rows_room(
             &mut self.room_state,
-            size as u32,
-            self.buffers.len() as u32,
-            available as u32,
+            word(size),
+            word(self.buffers.len()),
+            word(available),
         )
         .unwrap();
+        assert_ne!(index, u32::MAX);
         if index as usize == self.buffers.len() {
-            self.buffers
-                .push(Vec::with_capacity(self.room_state[2] as usize));
+            self.buffers.push(Vec::with_capacity(
+                usize::try_from(self.room_state[2]).unwrap(),
+            ));
         }
         index as usize
     }
-    fn handle(&mut self, index: usize, key: usize, value: Option<usize>) -> [u32; 6] {
+    fn handle(&mut self, index: usize, key: usize, value: Option<usize>, replay: bool) -> [u32; 6] {
         let mut row = [0; 6];
-        let mut stats = [self.entries, self.longest as u64];
-        assert!(k::sw_rows_handle(
-            &mut stats,
-            index as u32,
-            self.buffers[index].len() as u32,
-            key as u32,
-            value.map_or(u32::MAX, |n| n as u32),
-            &mut row
-        )
-        .unwrap());
-        self.entries = stats[0];
-        self.longest = stats[1] as usize;
+        let mut stats = [self.entries, u64::try_from(self.longest).unwrap()];
+        let buffer = self.buffers.get(index);
+        let end = word(buffer.map_or(0, Vec::len));
+        let (index, key, value) = (word(index), word(key), value_word(value));
+        let ok = if replay {
+            k::sw_rows_replay(
+                &mut stats,
+                buffer.is_some(),
+                index,
+                end,
+                key,
+                value,
+                &mut row,
+            )
+        } else {
+            k::sw_rows_handle(&mut stats, index, end, key, value, &mut row)
+        }
+        .unwrap();
+        self.entries = publish(self.entries, stats[0]);
+        self.longest = usize::try_from(stats[1]).unwrap();
+        assert!(ok, "invalid row buffer or tail");
         row
     }
     pub(crate) fn apply(&mut self, key: &[u8], value: Option<&[u8]>) {
-        let size = k::sw_rows_size(key.len() as u32, value.map_or(u32::MAX, |v| v.len() as u32))
-            .unwrap() as usize;
+        let size = usize::try_from(
+            k::sw_rows_size(word(key.len()), value_word(value.map(<[u8]>::len))).unwrap(),
+        )
+        .unwrap();
         let index = self.room(size);
         let b = &mut self.buffers[index];
         let pos = b.len();
-        b.resize(pos + size, 0);
+        let end = pos.checked_add(size).unwrap();
+        word(end);
+        b.resize(end, 0);
         assert!(k::sw_rows_apply(key, value.unwrap_or_default(), &mut b[pos..]).unwrap());
-        let h = self.handle(index, key.len(), value.map(|v| v.len()));
+        let h = self.handle(index, key.len(), value.map(|v| v.len()), false);
         self.link(h);
     }
     pub(crate) fn gather(&mut self, index: usize, key: usize, value: Option<usize>) {
-        let mut h = self.handle(index, key, value);
+        let mut h = self.handle(index, key, value, true);
         if self.seed() == 3 {
             return self.link(h);
         }
         let stored = self.edit(&h).0;
         assert!(k::sw_rows_gather(stored, &mut h).unwrap());
         self.count(MOVES, 1);
+        width(self.gathered.len().checked_add(1).unwrap(), 6, false);
         self.gathered.push([0; 6]);
         assert!(k::sw_rows_stage(&h, self.gathered.last_mut().unwrap()).unwrap());
     }
@@ -133,6 +178,7 @@ impl Rows {
         let mut p = [0; 6];
         let n = k::sw_rows_plan(&mut p, self.leaves.as_flattened(), place.0, place.1, same).unwrap()
             as usize;
+        width(n, 1024, false);
         self.leaves.resize(n, [0; 2]);
         self.handles.resize(n * 256, [0; 4]);
         let lose = self.seed() == 1;
@@ -153,6 +199,7 @@ impl Rows {
             self.key_lengths.resize(h[2] as usize + 1, 0);
             n = update(&mut self.key_lengths);
         }
+        assert_ne!(n, u32::MAX);
         self.key_lengths.truncate(n as usize);
     }
     pub(crate) fn merged(&mut self) -> Vec<[u32; 6]> {
@@ -191,8 +238,14 @@ impl Rows {
                 _ => unreachable!(),
             }
         }
-        self.count(COMPARES, s[10] as usize);
-        self.count(MOVES, s[11] as usize);
+        self.count(
+            COMPARES,
+            usize::try_from(k::sw_rows_work(&s, false).unwrap()).unwrap(),
+        );
+        self.count(
+            MOVES,
+            usize::try_from(k::sw_rows_work(&s, true).unwrap()).unwrap(),
+        );
         src.truncate(s[15] as usize);
         src
     }
@@ -201,7 +254,8 @@ impl Rows {
             return;
         }
         let src = self.merged();
-        let count = k::sw_rows_leaf_count(src.len() as u32).unwrap() as usize;
+        let count = k::sw_rows_leaf_count(width(src.len(), 6, false)).unwrap() as usize;
+        width(count, 1024, false);
         self.leaves.reserve_exact(count);
         self.handles.reserve_exact(256 * count);
         self.leaves.resize(count, [0; 2]);
@@ -215,9 +269,11 @@ impl Rows {
         )
         .unwrap());
         self.put_bytes = stats[0];
-        self.count(MOVES, stats[2] as usize);
-        self.key_lengths.resize(stats[1] as usize, 0);
+        self.count(MOVES, usize::try_from(stats[2]).unwrap());
+        self.key_lengths
+            .resize(usize::try_from(stats[1]).unwrap(), 0);
         let n = k::sw_rows_histogram(src.as_flattened(), &mut self.key_lengths).unwrap();
+        assert_ne!(n, u32::MAX);
         self.key_lengths.truncate(n as usize);
         #[cfg(test)]
         if self.seed() == 5 {
@@ -233,7 +289,7 @@ impl Rows {
             };
             match k::sw_rows_bound(tag, upper).unwrap() {
                 0 => (0, 0),
-                1 => (self.leaves.len() as u32, 0),
+                1 => (word(self.leaves.len()), 0),
                 op => self.seek(key, op == 3),
             }
         };
