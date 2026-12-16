@@ -60,7 +60,7 @@ def witness(binding,unit="owner",source=None):
         return match[1]+'''
         static CHECK: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
         let check=*CHECK.get_or_init(||match std::env::var("RC_CHECK_CALL").as_deref(){
-            Ok("trace")=>1, Ok("ENTRY")=>2, _=>0
+            Ok("trace")=>1, Ok("ENTRY")=>2, Ok("replace_ENTRY")=>3, _=>0
         });
         if check==2 {
             eprintln!("BYPASSED ENTRY");
@@ -70,8 +70,16 @@ def witness(binding,unit="owner",source=None):
             std::thread_local!(static SEEN:std::cell::Cell<bool>=const{std::cell::Cell::new(false)});
             if !SEEN.replace(true) { eprintln!("ENTERED ENTRY"); }
         }
+        let result=(||{
+'''.replace('ENTRY',entry)+match[3]+'''
+        })();
+        if check==3 && result.is_ok() {
+            eprintln!("REPLACED ENTRY");
+            return Ok(Default::default());
+        }
+        result
 '''.replace('ENTRY',entry)
-    result,n=re.subn(r'^(    pub fn r#(\w+)\([^\n]+\{\n)',instrument,binding.read_text(),flags=re.M)
+    result,n=re.subn(r'^(    pub fn r#(\w+)\([^\n]+\{\n)((?:        [^\n]*\n)+)',instrument,binding.read_text(),flags=re.M)
     assert n and n==len(re.findall(r'^\tfn ',source or (group/'native/owner.lsrk').read_text(),re.M))
     path=binding.parent/'traced.rs'
     path.write_text(result)

@@ -158,3 +158,18 @@ million edits and two million reads. The private tests include one full
 failed growth and an incorrect suffix index that survived earlier tests.
 The renderer remains partial because externally installed producers and
 their captured state are open-ended. See repro/producer.lsrk.
+
+## Shared registration at 2eb275736a
+
+The merged storage adapter changes the pose directory, including the
+taken-owner loan. The live registry imports the published registration
+module. It admits one immutable selector row per dense slot and records
+whether any producer wants logical poses or orders by pose. The bridge
+publishes only after validation, and routes pose tracking through the
+checked renderer and slot lookup. The generated registry test compares
+one million publications and two million reads to a Rust flag and
+listener model. This model checks the private interface. It is distinct
+from the unmodified programs that exercise real registrations. The
+fixed tests reject wrong renderers, holes, unknown fields, a full
+arena and a failed registration that would incorrectly set the latch.
+All 40 mutations were refused by the fast replay.

@@ -93,7 +93,10 @@ assert extras<=observed,extras-observed
 print('Native session methods reached by suite',len(observed),'probe only', sorted(methods-observed),flush=True)
 assert observed, "no native session method traces"
 entries.update(observed)
-entries.update(['rc_slot_find','rc_slot_bind','rc_slots_new','rc_slot_commit'])
+for path in join.sources(root/'shared'):
+    api=set(re.findall(r'@export_abi\s+pub fn (rc_\w+)',path.read_text()))
+    entries.update(api & set(re.findall(r'ENTERED (rc_\w+)',trace)))
+assert {'rc_slot_find','rc_slot_bind','rc_slots_new','rc_slot_commit','rc_registration_new','rc_registration_has','rc_hook_pending','rc_deadline_admit','rc_uniform_publish','rc_device_restore','rc_payload_issue'}<=entries
 passed = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
 calls = {}
 for case,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
@@ -116,8 +119,23 @@ for entry in sorted(entries):
             probes[entry] = case
             break
 assert set(probes)==entries, entries-set(probes)
+replaced={}
+for entry in sorted(extras | {'rc_slot_find','rc_deadline_admit','rc_uniform_publish'}):
+    candidates=sorted((case for case,hit in calls.items() if entry in hit),
+                      key=lambda s: ('seeded' in s,len(calls[s]),s))
+    for case in candidates:
+        try:
+            output=run(suite,'--exact',case,'--test-threads=1',cwd=cwd,
+                       label='replace-'+entry+'.log',mode='replace_'+entry,refuse=True)
+        except SystemExit:
+            continue
+        if 'REPLACED '+entry in output and 'test result: FAILED' in output:
+            replaced[entry]=case
+            break
+    assert entry in replaced,entry
+print('Rejected substituted answers',len(replaced),flush=True)
 report = json.loads((group/'evidence.json').read_text())
 report['rungs']['3'] = dict(archive_sha256=archive, joined=joined['sha256'], commands=commands,
-                            programs=programs, packages=packages, cases=cases, native_probe_only=sorted(methods-observed), refused_bypasses=probes)
+                            programs=programs, packages=packages, cases=cases, native_probe_only=sorted(methods-observed), refused_bypasses=probes, refused_replacements=replaced)
 (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Sync',sum(map(len,cases.values())),'cases and',len(probes),'bypasses refused')

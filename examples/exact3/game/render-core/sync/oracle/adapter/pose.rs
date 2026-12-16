@@ -10,12 +10,17 @@ use std::cell::RefCell;
 pub(super) type NotifyPose =
     fn(&PoseMap, (u32, bool), &Pose, &mut [Slot], &mut RenderCounters, u128);
 
-pub(crate) struct PoseMap(RefCell<Session>);
+pub(crate) struct PoseMap(
+    RefCell<Session>,
+    RefCell<super::registry_host::host::Session>,
+);
 impl Default for PoseMap {
     fn default() -> Self {
         let mut session = Session::new(1).unwrap();
         session.create(0).unwrap();
-        Self(RefCell::new(session))
+        let mut registry = super::registry_host::host::Session::new(1).unwrap();
+        registry.create(0).unwrap();
+        Self(RefCell::new(session), RefCell::new(registry))
     }
 }
 
@@ -24,6 +29,29 @@ fn scope_key(scope: Scope) -> u64 {
 }
 
 impl PoseMap {
+    pub(super) fn register(&mut self, row: crate::rc_native::RcRegistrationState, ordered: bool) {
+        assert!(self
+            .1
+            .get_mut()
+            .admit(0, row.renderer, row.owner, row.flags, ordered)
+            .unwrap());
+    }
+    pub(super) fn policy(&self, row: crate::rc_native::RcRegistrationState, field: u32) -> bool {
+        self.selector(row.renderer, row.owner, field)
+    }
+    pub(super) fn selector(&self, renderer: u64, slot: u32, field: u32) -> bool {
+        match self
+            .1
+            .borrow_mut()
+            .policy(0, renderer, slot, field)
+            .unwrap()
+        {
+            1 => false,
+            2 => true,
+            _ => panic!("stale renderer registration"),
+        }
+    }
+
     pub(crate) fn used(&self, slot: u32) -> bool {
         let mut header = [0; 3];
         let head = self.0.borrow_mut().headers(0, slot, &mut header).unwrap();

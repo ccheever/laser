@@ -66,3 +66,22 @@ Please expose the registered producer and order evaluator as typed scoped
 requests, and a lifetime-bound LookChange and Store loan for those requests.
 The cross-group KeySet<ScopeKey> in Records and Geometry also needs a
 shared K scope accumulator so those providers can lend one owner to sync.
+
+### Shared interface review at 2eb275736a
+
+The following dependencies refer to the names in SEAMS.tsv. I used
+the published registration, callback, slot, binding, lease, epoch,
+instance, seat and pass contracts. The live registration lookup uses
+the exact RcRegistrationState module through state/registry.lsrk.
+Please publish these remaining interfaces under shared/ so the four
+renderer files can give up the corresponding Rust fields.
+
+| Interface | What the renderer still needs |
+|---|---|
+| producer::Registered and producer::Registrar | A publication operation for name, declaration ranges, bindings, shader key, geometry, initial payload and callback handles. RcRegistrationState covers identity and the five flag selectors. RcPipelineBook is a pipeline declaration writer owned by the registrar. It cannot lend a completed registration. |
+| producer::Producer and renderer::Slot | A slot-owned opaque producer and matching Store handle with scoped register, sync, until, retire and forget requests, including a typed callback failure and abort path. RcProducerCalls covers pending and deadline selection. RcSlotTable routes ids and admits a dense slot. Neither table contains producer bodies. |
+| records::Store | A borrowed owner-change cursor and record/seam observer operations keyed by a checked store generation, plus a scope wake accumulator shared with Geometry. RcPayloadLease provides extent and generation, without the typed records or observers. |
+| gpu::Gpu | A capability and handle loan for the current device, including format, samples, retained objects and rebuild operations. RcDeviceEpoch supplies current, newest and next id. |
+| renderer::Seat | A view payload loan bound to the reservation generation for world cursor, settings, camera pair, schedule, frame stamp, pixel state and presentation lifetime. RcSeatSlot owns the transaction and visibility. |
+| post::PostHooks and layers::LayerHooks | Give RcPassHooks an installed producer id and dispatch requests for filter, check, schedule, forget, layer admission and device replay. Hook eligibility and installation already execute in K. |
+| time::Uniform, arrival::Pending, producer::Deadline and renderer::producer_of | The closed decisions already use the published APIs. Keep the live producer and Records arguments with their existing owners until the scoped request interface lands. |

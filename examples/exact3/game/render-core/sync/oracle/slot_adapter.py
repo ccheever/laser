@@ -35,3 +35,4 @@ def install(src):
     sys.path.insert(0,str(Path(__file__).parent))
     runpy.run_path(str(Path(__file__).parent/'state.py'))['install'](src)
     runpy.run_path(str(Path(__file__).parent/'adapter/session.py'))['install'](src)
+    runpy.run_path(str(Path(__file__).parent/'adapter/registration.py'))['install'](src)

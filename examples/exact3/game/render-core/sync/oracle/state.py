@@ -17,11 +17,16 @@ def units():
 def stage(name):
     body=(state/(name+'.lsrk')).read_text()
     prefix=''
-    # --owner requires all functions in one entry. Import just the exact
-    # record declaration from the lead, whose module also has functions.
-    for path,record in re.findall(r'^from "(\w+.lsrk)" import (\w+)$',body,re.M):
+    # Assemble dependencies straight from the published modules. Functions
+    # in an owner translation unit have internal linkage.
+    for path,names in re.findall(r'^from "(\w+.lsrk)" import (.+)$',body,re.M):
         source=(root/'shared'/path).read_text()
-        prefix+=re.search('^pub record '+record+r':\n(?:\t[^\n]*\n)+',source,re.M)[0]+'\n'
+        for item in names.split(', '):
+            assert re.search(r'^pub (record|fn) '+item+r'\b',source,re.M),item
+        if ',' in names:
+            prefix+=source.replace('@export_abi\n','').replace('pub fn ','fn ')+'\n'
+        else:
+            prefix+=re.search('^pub record '+names+r':\n(?:\t[^\n]*\n)+',source,re.M)[0]+'\n'
     body=re.sub(r'^from .*\n','',body,flags=re.M)
     return {'prefix':prefix,'mutant.lsrk':body,
             'suffix':(oracle/'state'/(name+'_test.lsrk')).read_text(),
