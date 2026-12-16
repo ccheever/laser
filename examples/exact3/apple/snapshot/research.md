@@ -290,3 +290,33 @@ reported 1,110 Lean approvals and 1,121 residual sites. The branch
 owner reported 31 approvals and 41 residual sites. The render sweep
 rejected all 12 faults at the Wasm stage. The combined 17-file ledger
 contains 193 refused and four equivalent changes in 197 trials.
+
+## Independent audit at 31a620780c
+
+The old vendor copy failed before Cargo. I verified the mismatch, replaced
+it with the scene provider's sorted grid implementation and left the byte
+comparison in place. The reference still owns the exact_scene catalogue.
+See [the response](AUDIT-RESPONSE.md) for the fault-to-test mapping.
+
+The high unsigned integer case needs two rounding steps. The first f32
+midpoint past 2^63 is 2^63 + 2^39. Adjacent doubles in that bin differ by
+2,048. The midpoint plus 1,024 rounds down in the f64 conversion. Adding
+one more unit crosses the tie. The lost sticky bit would have hidden that
+unit. The Rust generator now samples offsets of 0, 1,023, 1,024 and 1,025
+on either side of midpoints in both odd and even f32 bins.
+
+I stopped two nonterminating Wasm children in an exploratory sweep and
+discarded both samples. One mutation ignored the parser's terminal event.
+The isolated test now bounds the number of pulls by the input length plus
+one. The other followed a root's absent parent back to node zero. The
+forest replay checks that lookup directly before traversing the tree.
+An initial short prior-geometry case had too little space for the held
+row itself, so the provider refused it independently. The new fixture
+has a complete held row and omits only the geometry loan. The two other
+unreachable edits in that family are explained in the survivor list.
+
+The separate hash check reconstructs the archived grid and driver
+digests, and checks the current checkout independently. The paint sample
+keeps the exact fast-driver digest from before the forest and parser
+specializations changed. Its paint test and generated K stayed the same.
+Only the four changed families were resampled during the audit pass.

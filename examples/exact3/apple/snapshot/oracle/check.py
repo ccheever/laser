@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
-import json, os, platform, shutil, subprocess, sys, time
+import hashlib, json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import branches, extra, render, points, sweeps, document, full, fixtures, program, replay, overlay, re, faults, bypass
+import regressions, branches, extra, render, points, sweeps, document, full, fixtures, program, replay, overlay, re, faults, bypass
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -41,6 +41,8 @@ def build():
     assert record['compiler']==os.environ['K_PIN'],version
     record['base']=program.verify_providers()
     print("Base snapshot",record['base'],flush=True)
+    record['vendor_sha256']={str(p):hashlib.sha256(p.read_bytes()).hexdigest()
+                             for p in sorted(Path('vendor').glob('*/*.lsrk'))}
     program.stage(work)
     shutil.copyfile(here/'probe.lsrk',work/'probe.lsrk')
     (work/'shot.lsrk').write_text(observed_source()+'\n'+Path('pixel.lsrk').read_text()+'\n'+Path('response.lsrk').read_text())
@@ -105,16 +107,17 @@ def generated():
     path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/offsets.rs').read_text().replace('1_000_000',str(count)))
     run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_offsets'],tree)
     counts=run([target/'debug/examples/shot_offsets'],tree).split()
-    total,accepted,refused=map(int,counts)
+    total,accepted,refused,boundaries=map(int,counts)
     assert total==count and accepted+refused==total and accepted and refused
-    record['offset_documents']=dict(total=total,accepted=accepted,refused=refused)
+    assert boundaries==1+total//16
+    record['offset_documents']=dict(total=total+boundaries,accepted=accepted+boundaries,refused=refused,rounding=boundaries)
     print(record['offset_documents'],flush=True)
 
 def exercise():
     path=here/'oracle/vectors.txt'
     owner=extra.branches()
     imports,core=owner.split('// The arena',1)
-    text=imports.splitlines()[1]+'\n'+observed_source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)+'\n'+render.tests()
+    text=imports.splitlines()[1]+'\n'+observed_source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)+'\n'+render.tests()+'\n'+regressions.all_tests()
     (work/'exercise.lsrk').write_text(text)
     native=json.loads(run([laser,'test','exercise.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
@@ -169,6 +172,8 @@ def main():
     if mode[:1]==['mutate']:
         return subprocess.run([sys.executable,'-B','oracle/mutate.py',*mode[1:]],check=True)
     assert mode in ([],['bench'],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
+    if mode in ([],['native'],['adapter'],['refresh']):
+        bypass.preflight(here,src,work,record)
     build()
     if mode==['build']: return
     if mode==['bench']:
@@ -194,7 +199,7 @@ def main():
             if mode in ([],['refresh']):
                 adapted=full.suites(tree,work,run,record,'adapted')
                 assert adapted==stock and record['stock_full']==record['adapted_full']
-                record['rung3']=False
+                record['rung3']=all(record[p+'_full']['exit']==0 for p in ('stock','adapted'))
             generated()
             bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record,selected)
         finally: restore()

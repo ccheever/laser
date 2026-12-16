@@ -79,7 +79,10 @@ def pixel(join=True):
     body=Path('pixel.lsrk').read_text()
     if join:
         grid=Path('vendor/scene/pixel_grid.lsrk').read_text()
-        body=grid.split('fn scene_origin(')[0]+grid[grid.index('fn scene_grid_slot('):grid.index('// Forest contains')]+body
+        body=grid.split('fn scene_origin(')[0]+grid[grid.index('fn scene_grid_search('):grid.index('// Forest contains')]+body
+    if join:
+        import regressions
+        body+='\n'+regressions.tests('pixel')
     test='''
 @export_abi
 pub fn test_apple_pixels() -> bool:

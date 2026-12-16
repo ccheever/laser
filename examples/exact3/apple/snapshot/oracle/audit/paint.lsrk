@@ -1,0 +1,31 @@
+// Delta slot order [3,9,5] differs from preorder [9,5,3]. The first
+// physical row must contribute to the second child's computed rank.
+@export_abi
+pub fn test_apple_first_sibling() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,32]=fixed_new()
+	var scratch: FixedArray[u32,32]=fixed_new()
+	var ranks: FixedArray[i64,3]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	rows[5]=3
+	rows[7]=1
+	rows[8]=3
+	rows[11]=9
+	rows[12]=1
+	rows[13]=1
+	rows[16]=9
+	rows[24]=5
+	rows[27]=9
+	rows[29]=1
+	ranks[0]=-7
+	ranks[2]=3
+	if not apple_snapshot_paint(rows: rows.as_slice(), ranks: ranks.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=9 or dst[1]!=3 or dst[2]!=5 or scratch[28]!=1 or rows[28]!=0: return false
+	ranks[0]=3
+	if not apple_snapshot_paint(rows: rows.as_slice(), ranks: ranks.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[1]!=5 or dst[2]!=3 or scratch[12]!=1: return false
+	var short: FixedArray[u32,2]=fixed_new()
+	var small: FixedArray[u32,31]=fixed_new()
+	if apple_snapshot_paint(rows: rows.as_slice(), ranks: ranks.as_slice().take(2), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
+	if apple_snapshot_paint(rows: rows.as_slice(), ranks: ranks.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: short.as_mut_slice()): return false
+	return not apple_snapshot_paint(rows: rows.as_slice(), ranks: ranks.as_slice(), edit scratch: small.as_mut_slice(), edit dst: dst.as_mut_slice())

@@ -42,3 +42,14 @@ role and tier bytes. K resolves observation names and interaction state.
 For the C name accessor the missing lifetime is still the interval from
 one name call to the next name or apply. The observer needs the role
 catalogue's from_content attribute with each resolved role.
+
+## Audit integration
+
+The scene grid now uses the provider's sorted sparse index. The group
+build checks its bytes before either archive is linked. The check also
+requires the two native branch methods and the named default and native
+functions to be present in the installed adapter. It rejects a stock
+Rust parent body before running Cargo. The default comparison uses
+seven focused tests. The native comparison includes all eight original
+snapshot cases and the image ABI consumer. Keep full-suite failures
+separate from those focused results.

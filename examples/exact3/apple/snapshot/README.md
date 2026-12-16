@@ -33,7 +33,8 @@ presentation, formats refusals, retains modal roles and handles grid
 changes. AppleBranches owns a sorted AppleBranch arena for the current
 revision. K writes child spans, grid coordinates and a counted forest
 into the same loans that back the C reader and the grid update. K selects
-parents, children, preorder, place, scroll extents and table masks. The
+parents, children, preorder, place and scroll extents. It folds table IDs
+into masks and excludes RowTemplate. The
 shared AppleHeld record controls cache lookup, the required capacity
 and publication of lazy lists. K validates the physical revision loan
 against the staged header and orders the root IDs before install. Entries sort by
@@ -61,7 +62,12 @@ fixture deserialization, whole revision production, drawing update,
 side records and string storage, title bytes, the catalogue and the
 independent C name accessor, raw effect fields, target eligibility,
 the canvas link symbol and final pointers. It backs the retained arrays
-and performs the foreign callback.
+and performs the foreign callback. Rust Visit uses scene.row to decide
+which tables contain a node. The observation adapter supplies the resolved
+scene.role and the computed UIKit scene.tier. Rust serializes generated
+Sides with serde_json. The native entry still depends on the K stage
+succeeding for every Rust-accepted scene. A single ABI loan has a u32
+length and the observation writer caps capacity at that boundary.
 K does not replace the whole opaque consumer. The private order_ready and
 all_ready booleans mirror AppleHeld for the unchanged Rust assertions.
 The original observation expects valid JSON. The K offsets function
@@ -69,14 +75,21 @@ also returns a status on malformed input. Neither source row is complete.
 
 ## Reproduce
 
-Run `./check.sh all` to run the default, native, benchmark and recorded mutation
-checks in sequence. For the default gate alone run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
-CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE from the lane
-environment. In a lane RUST_TREE defaults to the local Rust copy.
+Use a checkout with the Apple shared files, scene and base providers.
+Set LASER, LASER_LEAN_CHECK, K_PIN and EXACT3_PIN to the pinned tools and
+revisions. Set RUST_TREE to a local Exact3 source checkout for the Rust
+comparisons. EXACT3_BASE is a fallback. CARGO_TARGET_DIR and LASER_CACHE_DIR
+are optional. The gate uses the local Cargo cache in offline mode.
+Run `./check.sh all` for the default, native and benchmark commands.
+The default gate runs 26 live seeded faults including M1 through M9 and
+checks the recorded sweep hashes separately. It does not repeat kmutate.
+Run `./check.sh faults` for those live faults alone.
+
 The default gate compares the stock and adapted tests of exact-apple-session
 and exact-apple-origin by name, keeps both stock contract failures
 visible, compares the stock and adapted traces, runs one million generated
 cases each for offsets, extents, pixel rectangles and observed frames,
+adds 62,501 large integer rounding cases,
 and checks native O3, ASan/UBSan, Pilot, Wasm and focused faults. A matched red suite still leaves rung 3 open.
 
 Run `./check.sh native` for all eight original snapshot tests, the lazy
@@ -84,10 +97,13 @@ title and session tests, and exact-apple-images' reorder ABI. This uses
 exact_native, exact_typography and exact_scene_admission. The Apple root
 check separately pairs the snapshot and gesture K adapters. The group
 check alone uses the original gesture consumer. Run `./check.sh build`
-for the release archives alone, `./check.sh bench` for paired place lookup
+for the release archives without an Exact3 source tree, `./check.sh bench` for paired place lookup
 samples and `./check.sh mutate branches` to refresh one seed-1 sample.
 The default gate verifies per-file digests and compiler pins in oracle/sweeps.json.
-Historical entries also record the original source revision and input digest.
+Historical entries keep their original revision and input digest. The
+manifest distinguishes previous samples from current trials. Every
+surviving trial must match an explanation in mutation-survivors.tsv.
+See [the audit response](AUDIT-RESPONSE.md) for the changed cases.
 Use `./check.sh adapter` for reduced 4,096-input iterations. All staging
 is under the caller's target directory. The lead receives both archive
 paths through APPLE_LIBRARIES when set.
@@ -106,11 +122,12 @@ None of these lines count toward Rust coverage.
 
 | Files under oracle | Lines | Purpose |
 |---|---:|---|
-| adapter.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 255 | ABI, staging, projection and typed side loans |
-| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs, points.rs | 601 | Harvest, comparison, negative controls and timing |
+| adapter.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 256 | ABI, staging, projection and typed side loans |
+| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs, points.rs | 628 | Harvest, comparison, negative controls and timing |
 | overlay.py | 83 | Install the adapter in scratch only |
-| Other Python scripts | 1055 | Stage sources, derive cases, run suites and seed faults |
+| Other Python scripts | 1211 | Stage sources, derive cases, run suites and seed faults |
 | private.lsrk | 280 | Check private state, invalid loans and resource limits |
+| audit/*.lsrk | 167 | Audit regression cases |
 
 [Default evidence](evidence.json) includes both pin identities, the Lean
 counts, compared Cargo outcomes, native and Wasm counts and focused

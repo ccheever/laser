@@ -3,8 +3,8 @@ use serde_json::Value;
 use exact_apple_session::exact_snapshot_create;
 
 fn compare(src: &[u8]) -> bool {
-    let ids = [0, 9, u32::MAX];
-    let mut words = [u32::MAX; 9];
+    let ids = [0, 1, 9, u32::MAX];
+    let mut words = [u32::MAX; 12];
     let status = shot::ffi::apple_snapshot_offsets(src, &ids, &mut words).unwrap();
     let Ok(v) = serde_json::from_slice::<Value>(src) else {
         assert_ne!(status, 0, "{src:?}");
@@ -61,5 +61,19 @@ fn main() {
         good += compare(&bytes) as usize;
         total += 1;
     }
-    println!("{total} {good} {}", total-good);
+    // For 2^63 <= v < 2^64 adjacent f32 words differ by 2^40.
+    // A half f64 step is 1024. Exercise either side of the tie on
+    // both even and odd f32 significands, without truncating the grammar.
+    let mut boundaries=0;
+    assert!(compare(br#"{"1":[9223372586610590721,0]}"#));
+    boundaries+=1;
+    for i in 0..total/16 {
+        let bin=((next() as u64)&0x7ffffe)|(i as u64&1);
+        let mid=(1u64<<63)+(bin<<40)+(1u64<<39);
+        let delta=[1023,1024,1025,0][(i/2)%4];
+        let (x,y)=(mid-delta,mid+delta);
+        assert!(compare(format!("{{\"1\":[{x},{y}]}}").as_bytes()));
+        boundaries+=1;
+    }
+    println!("{total} {good} {} {boundaries}", total-good);
 }

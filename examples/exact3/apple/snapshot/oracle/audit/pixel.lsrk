@@ -1,0 +1,44 @@
+// The exact quiet word is a property of the K integer codec. The Rust
+// differential compares floating NaN results only by class.
+@export_abi
+pub fn test_apple_pixel_boundary() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,3]=fixed_new()
+	var grid: FixedArray[f64,9]=fixed_new()
+	var rect: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	keys[0]=3
+	keys[2]=4294967295
+	grid[0]=1.0
+	grid[3]=1.0
+	grid[6]=1.0
+	grid[7]=0.25
+	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 0)!=1: return false
+	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 123)!=0: return false
+	if scene_grid_slot(keys: keys.as_slice(), grid: grid.as_slice(), id: 4294967295)!=2: return false
+	rect[0]=0xff8fffffffffffff
+	rect[1]=0xff90000000000000
+	if not apple_snapshot_pixels(keys: keys.as_slice(), grid: grid.as_slice(), present: false, parent: 0, rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	return dst[0]==rect[0] and dst[1]==0xfff8000000000000
+
+// An absent parent ignores its numeric ID, even when zero is live.
+// Distinct nonfinite results also check both coordinate indices.
+@export_abi
+pub fn test_apple_pixel_parent_presence() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,2]=fixed_new()
+	var grid: FixedArray[f64,6]=fixed_new()
+	var rect: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	keys[0]=2
+	grid[0]=1.0
+	grid[3]=1.0
+	grid[4]=f64_from_bits(0xff90000000000000)
+	grid[5]=f64_from_bits(0xff90000000000000)
+	if not apple_snapshot_pixels(keys: keys.as_slice(), grid: grid.as_slice(), present: false, parent: 0, rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<4:
+		if dst[i]!=0: return false
+	if not apple_snapshot_pixels(keys: keys.as_slice(), grid: grid.as_slice(), present: true, parent: 0, rect: rect.as_slice(), edit dst: dst.as_mut_slice()): return false
+	for i in 0..<4:
+		if dst[i]!=0xfff8000000000000: return false
+	return true
