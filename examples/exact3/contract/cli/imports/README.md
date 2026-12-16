@@ -69,7 +69,7 @@ workspace path comparator. All libraries use the generated Rust ABI.
 | entry_file | Root containment, canonical before raw overlay, policy dispatch and each child or leaf request | Opening and canonicalizing, missing-parent fallback, host handles, read errors and payloads |
 | helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
 | home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
-| library | Private design admission, self subpaths, relative eligibility and deepest owner | Parse cache, re-export recursion, alias search, ordering and publication |
+| library | Private design admission, JSON exports, self subpaths, deepest owner, cache lookup, alias selection and ordering | File reads, syntax payloads and re-export recursion |
 | members | Host grouping, name IDs, action membership, relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, collecting declarations, moving typed payloads and some diagnostic text |
 | packages | JSON metadata, design selection, namespace, first root and manifest, containment | Ancestor discovery, host reads, digesting, source IDs and watcher effects |
 | refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
@@ -83,8 +83,8 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 568 lines of Rust and 1253 lines of Python outside
-the adapter. The adapter has 334 Rust lines and 255 Python lines,
+The test harness has 568 lines of Rust and 1254 lines of Python outside
+the adapter. The adapter has 348 Rust lines and 285 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,
 the shell entry point and all K. None count toward port coverage.

@@ -255,3 +255,15 @@ stock formatter. The check compares this output, then requires failure
 on bypass of format, drive, layout and token comparison. The Rust
 parser remains a provider. This closes the test-input replay row
 without claiming a complete import operation or a clean crate suite.
+
+## library.rs on Update 7
+
+[observed] The adapter lends the manifest text directly to the paths
+group's cli_package_json for the entry and subpath. K selects the
+private flag and package name. First-equivalent path indices address
+the cache and visited sequence. K also selects component and alias
+matches, then returns the sorted distinct component and file indices.
+The adapter keeps the parsed Arc payloads and the recursive Rust call
+stack. Rebuilding a sorted table for each lookup is a performance
+risk, particularly for many re-exports. There is no evidence of
+parity for that workload.

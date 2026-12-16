@@ -5,6 +5,7 @@ from group_runner import work, oracle, evidence, run
 # Scalar projections of small Rust cases at the ABI. Out buffers are
 # checked separately by the ordinary replay and differential tests.
 cases={
+    'cli_package_json':('2,b"{}",b"",&mut [0;14],&mut [0;2],&mut [0;130]','"index.contract".len() as i64'),
     'cli_inspect_manifest':('3,br#"{"name":"lib"}"#,b"",b"/p",&mut [0;128],&mut [0;160],&mut [0;160],&mut [0;160],&mut [0;160],&mut [0;3]','"/p/lib.forma".len() as i64'),
     'cli_namespace':('b"@a/lib"','3i64'),
     'cli_import_metadata':('b"{}",&mut [0;2],&mut [0;5]','0i64'),

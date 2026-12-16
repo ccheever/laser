@@ -155,7 +155,37 @@ pub(super) fn render(name:&str,rest:&str,named:bool)->String{
 save('home',s)
 
 s=original('library')
-s=s.replace('json["private"] != serde_json::Value::Bool(true) || !ships','!cli_k::cli_library_read(json["private"]==serde_json::Value::Bool(true),ships).unwrap()')
+s=s.replace('package_design, package_entry, package_subpath, Origin','Origin')
+s=s.replace('use std::collections::HashMap;','use super::members::key_rows;\nuse super::packages::{import_metadata,package_design};')
+s=s.replace('HashMap<PathBuf, Option<Arc<contract_syntax::File>>>','Vec<(PathBuf,Option<Arc<contract_syntax::File>>)>').replace('HashMap::new()','Vec::new()')
+s=cut(s,'        let Some(json)','        let ships =','''        let Ok(json)=std::fs::read_to_string(&p.manifest) else {continue};
+        let Some((name,_,private))=import_metadata(&json) else {continue};
+''')
+s=s.replace('json["private"] != serde_json::Value::Bool(true) || !ships','!cli_k::cli_library_read(private,ships).unwrap()')
+s=s.replace('json["name"].as_str().unwrap_or(&p.name).to_owned()','name.unwrap_or_else(||p.name.clone())')
+s=s.replace('package_entry(&json)','target_file(2,&json,"").unwrap()')
+s=s.replace('package_subpath(self.manifest, sub)','target_file(3,self.manifest,sub)')
+s=s.replace("manifest: &'a serde_json::Value","manifest: &'a str")
+s=cut(s,'    out.components.sort();','    out\n}',"""
+    let (_,names)=key_rows(false,out.components.iter().map(String::as_bytes));
+    out.components=names.into_iter().map(|i|out.components[i as usize].clone()).collect();
+    let (_,paths)=key_rows(true,out.read.iter().map(|p|p.as_os_str().as_encoded_bytes()));
+    out.read=paths.into_iter().map(|i|out.read[i as usize].clone()).collect();
+""")
+s=cut(s,'    if let Some(entry) = cache.get(path)','    let parsed =',"""
+    let ordinal=lookup(true,cache.iter().map(|p|p.0.as_os_str().as_encoded_bytes()),
+                       path.as_os_str().as_encoded_bytes());
+    if let Some(row)=cache.get(ordinal) {return row.1.clone()}
+""")
+s=s.replace('cache.insert(path.to_path_buf(), parsed.clone());','cache.push((path.to_path_buf(),parsed.clone()));')
+s=s.replace('seen.contains(&target)','lookup(true,seen.iter().map(|p|p.as_os_str().as_encoded_bytes()),target.as_os_str().as_encoded_bytes())<seen.len()')
+s=s.replace('file.components.iter().any(|c| c.name == name)','lookup(false,file.components.iter().map(|c|c.name.as_bytes()),name.as_bytes())<file.components.len()')
+s=cut(s,'            u.names','                .and_then(|n| self.declared',"""
+            let index=lookup(false,u.names.iter().map(|n|n.alias.as_deref().unwrap_or(&n.name).as_bytes()),name.as_bytes());
+            u.names.get(index)
+""")
+s+='\n'+fragment('library')
+assert all(t not in s for t in ('serde_json','HashMap','seen.contains','.sort()','.dedup()'))
 s=cut(s,'        let base = match','            Some(sub) =>',"""
         let at=cli_k::cli_library_target(self.name.as_bytes(),used.as_bytes()).unwrap();
         let base=match (at>=0).then(||&used[at as usize..]) {

@@ -27,6 +27,11 @@ and digests as u32 store IDs. Please expose consulted as the mutable
 consultation list ID. Record each read and optional absence before
 a later failure. Publish source IDs and digests only on success.
 
+For [library](repro/library.lsrk), let a CliLoadedUnit.syntax_root
+expose ordered components, uses and per-use name and alias IDs, tied to
+the same syntax_lease. It must distinguish failed parses from misses
+and keep the published rows live across recursive re-exports.
+
 ## Join and remaining dependencies
 
 Import the packed input routines in [order](order) and the separate
