@@ -53,10 +53,12 @@ pub fn forma_edit_is_dial(kind: u32) -> bool:
 	return kind!=FORMA_SHORT
 
 @export_abi
-pub fn forma_edit_declare(name, value: Slice[u8], kind, ranged: u32, edit err: Slice[u8]) -> u32:
+// The value is lent by its first bytes and its length: only `inherit`
+// is read, and a value of any size reaches K.
+pub fn forma_edit_declare(name, head: Slice[u8], size: u64, kind, ranged: u32, edit err: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if not forma_edit_is_dial(kind): return 1
-	if ranged==0 and kind!=0 and not forma_equal(a: value, b: b"inherit"):
+	if ranged==0 and kind!=0 and not (size==7 and forma_equal(a: head, b: b"inherit")):
 		return forma_edit_error(edit err:, line: 1, a: b"`", b: name, c: b"` needs a closed range. Declare `in low..high` in app.forma before authoring this dial.")
 	return 0
 
@@ -67,7 +69,7 @@ fn forma_edit_location(edit dst: Slice[u8], pos: u32, dial: bool, name: Slice[u8
 	else: n=forma_add(edit dst:, pos: n, s: b"token `token:")
 	n=forma_add(edit dst:, pos: n, s: name)
 	n=forma_add(edit dst:, pos: n, s: b"` at line ")
-	return forma_edit_number(edit dst:, pos: n, value: line)
+	return forma_edit_number(edit dst:, pos: n, value: as_u64(line))
 
 // Low word is a declaration ID on success. Errors carry the wire size.
 @export_abi
@@ -108,21 +110,21 @@ pub fn forma_edit_resolve(t, roles, name: Slice[u8], heads, rows: Slice[u32], ed
 			else: n=forma_add(edit dst: err, pos: n, s: b" and ")
 			n=forma_edit_location(edit dst: err, pos: n, dial:, name: authored, line: rows[i+1])
 			count+=1
+	return forma_edit_resolved(edit err:, n:, count:, first:, name:, extra: 0)
+
+// One declaration answers. None is refused by name, several by the
+// list written after the header; `extra` counts name bytes past `name`.
+fn forma_edit_resolved(edit err: Slice[u8], n, count, first: u32, name: Slice[u8], extra: u64) -> u64:
+	facets no_gc, fuel
 	if count==1: return as_u64(first)
+	var end=n
 	if count==0:
-		n=forma_edit_error(edit err:, line: 1, a: b"no token or dial `", b: name, c: b"`; use its declared name")
+		end=forma_edit_wide_error(edit err:, a: FORMA_EDIT_NO_DECLARATION, b: name, extra:, c: FORMA_EDIT_DECLARED)
 	else:
-		n=forma_add(edit dst: err, pos: n, s: b". Use a qualified declaration name.")
-		if n!=FORMA_SHORT and n>1040:
-			var cut: u32=976
-			while cut>16 and (err[cut]&192)==128: cut-=1
-			let total=n-16
-			n=forma_add(edit dst: err, pos: cut, s: b"\xe2\x80\xa6 (")
-			n=forma_edit_number(edit dst: err, pos: n, value: total)
-			n=forma_add(edit dst: err, pos: n, s: b" bytes in all)")
-		let size=forma_write(edit dst: err, pos: 0, v: n)
-	if n==FORMA_SHORT: return 0x200000000
-	return 0x100000000|as_u64(n)
+		end=forma_add(edit dst: err, pos: end, s: b". Use a qualified declaration name.")
+		end=forma_edit_cut(edit err:, n: end, extra:)
+	if end==FORMA_SHORT: return 0x200000000
+	return 0x100000000|as_u64(end)
 
 // Import has a Design without source. It lends just its token names.
 @export_abi
@@ -139,4 +141,4 @@ pub fn forma_edit_lookup(names, roles, name: Slice[u8], edit err: Slice[u8]) -> 
 		i+=1
 		at+=s.len+4
 	if fallback!=FORMA_SHORT: return as_u64(fallback)
-	return 0x100000000|as_u64(forma_edit_error(edit err:, line: 1, a: b"no token `", b: name, c: b"`"))
+	return 0x100000000|as_u64(forma_edit_error(edit err:, line: 1, a: FORMA_EDIT_NO_TOKEN, b: name, c: b"`"))
