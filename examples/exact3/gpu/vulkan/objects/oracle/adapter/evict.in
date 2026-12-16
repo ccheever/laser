@@ -1,0 +1,10 @@
+    let mut evicted = Vec::new();
+    loop {
+        let mut q = vec![completed];
+        q.extend(map.values().map(|entry| entry.1));
+        let ordinal = gv_objects_bridge::gv_objects_evict(&mut q).unwrap();
+        if ordinal == 0 { return evicted; }
+        let key = map.keys().nth(ordinal as usize-1).unwrap().clone();
+        map.remove(&key);
+        evicted.push(key);
+    }

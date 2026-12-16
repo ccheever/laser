@@ -36,3 +36,18 @@ order. It compares all four words of every dispatch on 28 cases. The
 first sweep missed acceptance at the largest u32 descriptor coordinates
 and overwriting a live handle. Added width and occupancy controls. The
 suballocation algorithm, host mappings and Vulkan loader remain external.
+
+## Runtime overlay
+
+The test-only shim bypasses hash updates, mip dimensions, Feedback::read,
+eviction decisions and lazy memory selection at runtime. The unmodified
+crate ran 166 passing cases, 11 ignored and the same single failure on
+both sides. The ASTC test reported ERROR_LAYER_NOT_PRESENT at
+tests/astc_zero_init.rs:83. The transient heap test reached K. Of the real
+dependent's cases 34 passed and 13 were ignored on both sides, with no
+observed object call. The unmodified corpus build failed at
+tests/support/bake_corpus.rs:37 with “provide the pinned validator with
+EXACT_SPIRV_VAL”. All three gaps prevent rung 3. Earlier staging failures
+came from mixed stdout and stderr and from applying a workspace-only
+wrapper to a dependency outside that workspace. Separate the streams and
+pass the generated crate when compiling Vulkan in either graph.

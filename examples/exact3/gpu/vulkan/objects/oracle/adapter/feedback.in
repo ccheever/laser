@@ -1,0 +1,4 @@
+        let mut q = vec![whole.as_raw() as u64,0];
+        q.extend(stages.iter().map(|f| f.as_raw() as u64));
+        assert_eq!(gv_objects_bridge::gv_objects_feedback(&mut q).unwrap(), 0);
+        Self { reported:q[1]&1!=0, whole:q[1]&2!=0, stages:q[1]&4!=0 }

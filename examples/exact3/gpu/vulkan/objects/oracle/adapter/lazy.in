@@ -1,0 +1,10 @@
+    let mut q = [0u64;34];
+    q[0] = props.memory_type_count.into();
+    q[1] = type_bits.into();
+    for (i, ty) in props.memory_types.iter().enumerate() {
+        q[i+2] = ty.property_flags.as_raw().into();
+    }
+    match gv_objects_bridge::gv_objects_lazy(&mut q).unwrap() {
+        32 => None,
+        i => Some(i),
+    }

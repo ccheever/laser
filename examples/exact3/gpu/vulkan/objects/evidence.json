@@ -375,5 +375,57 @@
         "equivalent": []
       }
     }
+  },
+  "integration": {
+    "commands": [
+      {
+        "command": "$LASER build $S/integration/overlay.lsrk --release --lean --emit-abi $S/integration/abi --static-lib $S/integration/liboverlay.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --crate-type=rlib --crate-name gv_objects_bridge $S/integration/bridge.rs -L $S/integration -lstatic=overlay -o $S/integration/libgv_objects_bridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --release --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $RUST_TREE/gpu/Cargo.toml",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --release --offline --locked --no-fail-fast -p exact-gpu-vulkan --manifest-path $S/integration/tree/gpu/Cargo.toml",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --release --offline --locked --no-fail-fast -p exact-gpu-census --manifest-path $RUST_TREE/game/Cargo.toml",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --release --offline --locked --no-fail-fast -p exact-gpu-census --manifest-path $S/integration/tree/game/Cargo.toml",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --release --offline --locked -p exact-gpu-vulkan --features corpus --lib --manifest-path $RUST_TREE/gpu/Cargo.toml",
+        "exit": 101
+      }
+    ],
+    "results": {
+      "exact-gpu-vulkan": {
+        "passed_per_side": 166,
+        "failed_per_side": 1,
+        "ignored_per_side": 11,
+        "observed": [
+          "ffi::transient::tests::transient_memory_selection_requires_lazily_allocated_without_device_local_fallback gv_objects_lazy"
+        ]
+      },
+      "exact-gpu-census": {
+        "passed_per_side": 34,
+        "failed_per_side": 0,
+        "ignored_per_side": 13,
+        "observed": []
+      },
+      "failure": "vulkan_astc_negotiation_and_compressed_zero_init_pass_validation failed on both sides with ERROR_LAYER_NOT_PRESENT",
+      "corpus": "build.rs failed at tests/support/bake_corpus.rs:37:32, provide the pinned validator with EXACT_SPIRV_VAL"
+    },
+    "rung3": false,
+    "source_sha256": "017ae9af682525dc0aee8bc396b93c4aa0d50a8c0f10d9cac918beebf801b402"
   }
 }
