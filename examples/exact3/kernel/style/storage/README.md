@@ -108,22 +108,56 @@ borrowed-argument responsibilities. See [integration notes](NOTES.md).
 
 ## Reproduction
 
-Set RUST_TREE to the pinned reference and use the pinned tool environment
-including EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN. A normal run rebuilds
-the stock fixtures, tests the foundational K, joins all published groups,
-checks both Cargo suites and the adapter, runs stress comparisons and
-executes focused K and Wasm tests. It rewrites evidence.json after the
-checks pass. Use a private CARGO_TARGET_DIR for each simultaneous run.
-The build subcommand requires no Rust source. The root writer invokes
-the shorter KS_JOINED_CHECK=1 path inside a disposable copy for local
-mutation tests. The full group run also tests two schema exports using
-the generated library. Release Cargo tests and timing disable LTO.
+Run from the group directory with LASER, LASER_LEAN_CHECK,
+LASER_CACHE_DIR, CARGO_TARGET_DIR and K_PIN set. The normal check and
+benchmark also use RUST_TREE, EXACT3_PIN and RUSTUP_TOOLCHAIN. Use
+absolute paths for environment directories and separate build roots
+for simultaneous invocations. The check reads the compiler commit
+from `$LASER --version` and verifies it against K_PIN. An archive
+works without Git metadata.
+
+| Command | Result under CARGO_TARGET_DIR/ks-build |
+|---|---|
+| `./check.sh` | evidence.json after the complete Rust, Lean, K, Wasm, fault and integration checks |
+| `env -u RUST_TREE ./check.sh build` | abi/libstyle.a and style.wasm without a Rust checkout |
+| `./check.sh bench` | baseline.json with the nine timing samples |
+
+These commands leave tracked files unchanged. The committed evidence
+and baseline are snapshots copied from completed runs. The lead runs
+KS_JOINED_CHECK=1 in a disposable copy for a smaller group replay.
+Release Cargo tests and timing disable LTO. Cargo resolves dependencies
+offline from the lock file.
+
+The signed-zero probe compiles with rustc -O and checks both orders of
+each pair for min and max. K tests both target policies. Floating-point
+results compare by NaN class and otherwise by bits, including signed
+zeros. Tests for internal storage also check the raw sign and quiet
+payload when transporting a NaN. Raw Vec2 and relative components
+cross the interface without arithmetic.
+
+The driver verifies the current [sweep inputs](oracle/sweep-inputs.json)
+including the vendor content and all joined storage sources. The
+[sweep table](oracle/sweeps.tsv) distinguishes new runs from retained
+results for unchanged modules. Recheck a changed module from the style
+root. For example, the field replay uses the following command.
+
+```sh
+kmutate storage/fields.lsrk --root . --max 40 --jobs 2 \
+  --fast 'python3 -B storage/oracle/fast.py fields' \
+  --run 'python3 -B storage/oracle/run.py' \
+  --out "$CARGO_TARGET_DIR/fields.tsv"
+```
+
+Record survivors and their tests or equivalence before refreshing the
+manifest with `python3 -B storage/oracle/footprint.py`. The two recent
+sweeps used the field and viewport fixtures. The remaining records
+retain their original compiler pin and source identity.
 
 ## Scaffolding
 
-The group has 403 lines of Rust adapter fragments including the code
-that assembles them, 521 lines of Rust oracle code, 422 lines of K
-fixture code, 791 lines of Python, 142 lines of JavaScript and 22 lines
+The group has 414 lines of Rust adapter fragments including the code
+that assembles them, 544 lines of Rust oracle code, 438 lines of K
+fixture code, 921 lines of Python, 143 lines of JavaScript and 22 lines
 of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
 oracle has 1,216 lines in adapter/, another 2,771 lines of Rust and
 includes, 1,318 lines of Python and 1,201 lines of K fixtures. Other

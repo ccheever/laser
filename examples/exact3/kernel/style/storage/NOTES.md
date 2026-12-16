@@ -5,6 +5,16 @@ storage/coverage.csv as the storage replacement when collecting results.
 Do not add its rows to the root total. In oracle/groups.py the owner of
 the storage ledger currently resolves to ".". Switch that branch to
 Path(name) when retiring the root copy. The published records are in use.
+All twelve root counts exceed wc -l by one at aa4e82d684. The group
+ledger counts 2,231 lines. Keep only the group rows when switching the
+collector. The group runner checks the actual newline counts.
+
+Use the checked build sizes in storage/oracle/space.inc before allocating
+the schema image. At a source length of 429,496,728 the image still
+fits the binding. At 429,496,729 it requires 4,294,967,300 bytes.
+Provide a segmented image, including a way to resolve offsets across
+segments, before accepting larger schemas. The storage adapter now
+refuses that request before allocating or narrowing a column length.
 
 ### src/generated.rs
 
@@ -25,6 +35,8 @@ The following operations are still needed to retire the Rust owners.
   with the relative and kept-color owners before publishing either mask.
   Specify the mutable borrow and commit scope for the with_rows FnOnce callback.
   The shared snapshot has no callback or lifetime protocol.
+  Update 6 permits a named, module-local K operation. It cannot
+  capture a Rust closure or its borrowed environment.
 * InheritedStyle needs typed_equality and retain/release for the 20
   inherited child values. A row ID can refer to different values in
   two source styles. Copying that ID does not keep either value alive.
