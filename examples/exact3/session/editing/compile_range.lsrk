@@ -6,11 +6,11 @@ fn ses_edit_span_range(text: Slice[u8], line, col, last, end_col: u32, edit posi
 	let first=ses_edit_offset(text:,line:,col:)
 	let end=ses_edit_offset(text:,line: last,col: end_col)
 	if first<0 or end<0: return false
-	let range=dg_range(s: text,start: as_u64(first),end: as_u64(end))
-	position[0]=as_u64(range.start)
-	position[1]=as_u64(range.end)
-	position[2]=range.line
-	position[3]=range.column
+	let location=dg_range(s: text,start: as_u64(first),end: as_u64(end))
+	position[0]=as_u64(location.start)
+	position[1]=as_u64(location.end)
+	position[2]=location.line
+	position[3]=location.column
 	return true
 
 @export_abi

@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/files.lsrk	15	1	<	<=	refused	1	for i in 0..<data.len/3:
+editing/files.lsrk	17	1	start>paths.len or data[3*i+1]>paths.len-start	true	refused	3	if start>paths.len or data[3*i+1]>paths.len-start: return false
+editing/files.lsrk	17	1	or	and	refused	3	if start>paths.len or data[3*i+1]>paths.len-start: return false
+editing/files.lsrk	17	1	false	true	refused	3	if start>paths.len or data[3*i+1]>paths.len-start: return false
+editing/files.lsrk	17	1	>	>=	refused	3	if start>paths.len or data[3*i+1]>paths.len-start: return false
+editing/files.lsrk	19	1	>	>=	refused	3	while j>0:
+editing/files.lsrk	19	1	j>0	false	refused	3	while j>0:
+editing/files.lsrk	21	1	ses_edit_file_cmp(data:,paths:,i: prev,j: i)<=0	false	refused	3	if ses_edit_file_cmp(data:,paths:,i: prev,j: i)<=0: break
+editing/files.lsrk	34	1	!=	==	refused	3	if data.len%3!=0: return -2
+editing/files.lsrk	34	1	data.len%3!=0	true	refused	3	if data.len%3!=0: return -2
+editing/files.lsrk	35	1	<	<=	refused	3	if dst.len/3<n: return -1
+editing/files.lsrk	36	1	not ses_edit_file_order(data:,paths:,edit order: dst)	true	refused	3	if not ses_edit_file_order(data:,paths:,edit order: dst): return -2
+editing/files.lsrk	36	1	not	(removed)	refused	3	if not ses_edit_file_order(data:,paths:,edit order: dst): return -2
+editing/files.lsrk	40	1	<	<=	refused	1	for i in 0..<n:
+editing/files.lsrk	42	1	i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0	true	refused	3	if i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0:
+editing/files.lsrk	42	1	==	!=	refused	3	if i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0:
+editing/files.lsrk	42	1	i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0	false	refused	3	if i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0:
+editing/files.lsrk	42	1	or	and	refused	3	if i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0:
+editing/files.lsrk	47	1	not ses_files_bind(edit files:,rank:,tree: tree+1,start: 0,size:,capacity: size)	true	refused	3	if not ses_files_bind(edit files:,rank:,tree: tree+1,start: 0,size:,capacity: size): return -1
+editing/files.lsrk	48	1	<	<=	refused	1	for i in 0..<files.len:

@@ -29,6 +29,8 @@ def install(tree):
     edited=edited[:edited.index("fn nodes(")]+walk+edited[edited.index("struct Target {"):]
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
+    start=edited.index("type SourceFiles")
+    edited=edited[:start]+Path("oracle/adapter/files.rs").read_text()+edited[edited.index("\n",start):]
     edited=edited[:edited.index("pub fn restored_token_value(")]+Path("oracle/adapter/restore.rs").read_text()+edited[edited.index("/// Keep the compiler's repair."):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
             +edited[edited.index('#[path = "edit_stage.rs"]'):])
@@ -91,8 +93,11 @@ def prepare_calls(tree):
     helpers+="#[cfg(not(adapted))]\n"+parent[parent.index("fn nodes("):parent.index("struct Target {")]
     helpers+="#[cfg(adapted)]\n"+Path("oracle/adapter/walk.rs").read_text()
     helpers+=Path("oracle/walk_cases.rs").read_text()
-    helpers+=Path("oracle/rank_cases.rs").read_text()
-    helpers+=parent[parent.index("type SourceFiles"):parent.index("fn apply_to(")]
+    insertion=next(line.strip() for line in parent.splitlines() if "files.insert(path.to_owned(), (before, file))" in line)
+    helpers+=Path("oracle/rank_cases.rs").read_text().replace("// SOURCE_INSERT",insertion)
+    helpers+="#[cfg(not(adapted))]\n"+parent[parent.index("type SourceFiles"):parent.index("fn apply_to(")]
+    helpers+='#[cfg(adapted)]\ninclude!("source_loans.rs");\n'
+    (examples/"source_loans.rs").write_text(Path("oracle/adapter/files.rs").read_text())
     helpers+="fn fixture(count:usize)->String {\n"
     helpers+=source[source.index("            let mut source ="):source.index("            std::fs::write(&path,")]
     helpers+="    source\n}\n"
@@ -191,7 +196,9 @@ def prepare_calls(tree):
     (examples/"check_cases.rs").write_text(Path("oracle/check_cases.rs").read_text())
     (examples/"stock_locate.rs").write_text(parent[parent.index("fn locate_in_with<'"):parent.index("fn declaration_at(")])
     (examples/"locate_adapter.rs").write_text(Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text())
-    locate=Path("oracle/locate_cases.rs").read_text()+"fn location_cases(){\n"
+    outside=parent[parent.index("    if !path.starts_with(&app) {"):parent.index("    let (_, file) = files.get(&path).expect(")]
+    locate=Path("oracle/locate_cases.rs").read_text().replace("// STOCK_OUTSIDE",outside)
+    locate+="fn location_cases(){\n    outside_cases();\n"
     locate+=first[first.index("    let text ="):first.index("    let result =")]
     locate+='    location_case(text,"target","opacity","0.5","duplicate");\n'
     section=tests[tests.index("fn insertion_and_replacement_preserve_the_authored_header()"):]

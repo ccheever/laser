@@ -676,3 +676,66 @@ comparison and both conjunction changes failed. A one-byte string
 whose field claims 4,294,967,297 bytes exposed the missed length
 check before narrowing the field to u32. These observations refer to
 the [original samples](oracle/history/1195-samples.json).
+
+## Parsed source index
+
+ses_edit_files consumes input triples of path offset, path byte count
+and source byte count. The first third of the output is sorting space.
+A stable sort uses the same component comparison as ses_edit_rank.
+ses_files_bind enters each one-based tree handle at that rank. For
+equivalent paths, the first path spelling stays visible and the final
+tree replaces the previous one. The remaining output pairs identify
+those two input rows. The storage driver moves just those path and tree
+loans into K order. All lookups, including extraction of the final
+tree for editing, use the K path index.
+
+The first differential used Rust's bulk collect operation. It returned
+the final key spelling on equal paths. The original source inserts
+one tree at a time and retains the first spelling, so the oracle now
+extracts that exact insertion from edit.rs. Twenty-six ordered answers
+exercise empty inputs, roots, non-UTF-8 paths, dot components and
+replacement across equivalent spellings.
+
+## What stays in the adapter
+
+The installed modules still need the exact-session Rust signatures.
+The audit in oracle/adapter/audit.py compares the unmodified declarations
+and bodies with those installed in the scratch tree. Fifteen forwarding
+or construction functions remain verbatim. These include the conversion
+from a test ID to an unqualified target, forwarding the optional capture
+or design and returning a message from a WriteError. The byte range
+constructor calls the two K offsets. The one-call commit wrapper runs
+the K staging and commit drivers. No component function is unchanged.
+The audit also compares the test modules byte for byte and confirms
+that all calls in the adapter sources are present in the installed code.
+
+Rust supplies owned return values at the crate boundary and mutable
+storage for projections. It retains objects that belong to external
+providers, including Contract syntax, source graph and compiler objects,
+the Plan, development maps, style state and lease handles. It executes
+the selected parser, removal, metric, dynamic style, timing, compilation
+and file operations. A single projection is limited to u32 elements.
+
+## Additional refusal checks
+
+The opener now rejects a truncated job, an overlay after the final
+slot, reentry after completion and early graph publication. The focused
+rerun rejected all six previously missed faults. The new CSS cases
+reject malformed depth, invalid row and cursor bounds and changes to
+the excluded codecs. Graph tests exercise mismatched component counts,
+a location beyond the root and a quoting size above u32::MAX. The
+terminal component scan no longer needs a conditional skip.
+
+The 1,301-answer sample rejected all 40 faults in before.lsrk and
+files.lsrk. One change to timing.lsrk rejected exact capacity. Every
+timing capture now repeats the call with the name and work slices
+limited to the two observed lengths. Each of the two capacity checks
+has a separate seeded fault.
+
+oracle/witness.tsv gives earlier failing test names for unchanged
+seeds. The runner resolves each name against the current graph. It
+runs the unmodified test before trying the mutation. A missing hint
+keeps the original set of relevant tests. A surviving mutation or a
+rejected entry requires the full replay. No saved result is used for
+a different input. A staged-image control imports the nested
+SesSourcePath layout even if the body only reads the image's fields.

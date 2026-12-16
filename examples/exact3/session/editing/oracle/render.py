@@ -350,6 +350,7 @@ pub fn test_ses_edit_timing_{i}() -> bool:
 	var work: FixedArray[u8,64]=fixed_new()
 	if ses_edit_timing(kind: {kind},start: true,enabled: {b(enabled)},accepted: false,size: 0,edit stage: name.as_mut_slice(),edit work: work.as_mut_slice())!={int(enabled)}: return false
 	if ses_edit_timing(kind: {kind},start: false,enabled: {b(enabled)},accepted: {b(ok)},size: {size},edit stage: name.as_mut_slice(),edit work: work.as_mut_slice())!={ans}: return false
+	if ses_edit_timing(kind: {kind},start: false,enabled: {b(enabled)},accepted: {b(ok)},size: {size},edit stage: name.as_mut_slice().take_mut({len(stage)}),edit work: work.as_mut_slice().take_mut({len(work)}))!={ans}: return false
 	return name.as_slice().eq_at(0,{lit(stage)}) and work.as_slice().eq_at(0,{lit(work)})
 """
             continue
@@ -408,6 +409,36 @@ pub fn test_ses_edit_open_{i}() -> bool:
                 s+=request(None,None,None,result[0],4 if result[0] else 6,len(keys),[])
             s+="\treturn true\n"
             continue
+        if row[0]=="outside":
+            _,file,name,line,col,msg=row
+            s+=f"""
+pub fn test_ses_edit_graph_outside_{i}() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let expected={lit(msg)}
+	let n=ses_edit_location_text(code: -9,file: {lit(file)},id: {lit(name)},detail: b"",argument: false,first: {line},end: {col},edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+"""
+            continue
+        if row[0]=="files":
+            _,keys,observed=row
+            names=bytearray()
+            spans=bytearray()
+            for at,key in enumerate(keys):
+                for value in (len(names),len(key),len(str(at))):
+                    spans.extend(value.to_bytes(4,"little"))
+                names.extend(key)
+            s+=f"""
+pub fn test_ses_edit_files_{i}() -> bool:
+	var data: FixedArray[u32,36]=fixed_new()
+	var dst: FixedArray[u32,36]=fixed_new()
+	let packed={lit(spans)}
+	for i in 0..<packed.len/4: data[i]=packed.read_u32_le(i*4)
+	if ses_edit_files(data: data.as_slice().take(packed.len/4),paths: {lit(names)},edit dst: dst.as_mut_slice().take_mut(packed.len/4))!={len(observed)//2}: return false
+"""
+            for at,value in enumerate(observed):
+                s+=f"\tif dst[{len(keys)+at}]!={value}: return false\n"
+            s+="\treturn true\n"
+            continue
         if row[0]=="rank":
             _,keys,query,rank=row
             names=bytearray()
@@ -450,6 +481,12 @@ pub fn test_ses_edit_mounted_range_{i}() -> bool:
 	var position: FixedArray[u64,4]=fixed_new()
 	if not ses_edit_argument_range(text: {lit(source)},line: {line},col: {col},last: {last},stop: {stop},edit position: position.as_mut_slice()): return false
 	return position[0]=={start} and position[1]=={end} and position[2]=={ln} and position[3]=={column}
+
+pub fn test_ses_edit_spelling_location_{i}() -> bool:
+	var place: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if ses_edit_expectation(file: b"app.contract",text: {lit(source)},first: {start},end: {end},edit position: place.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	return place[0]=={start} and place[1]=={end} and place[2]=={ln} and place[3]=={column}
 """
             continue
         if row[0]=="arg":

@@ -991,3 +991,19 @@ and missed the type import, producing LSR0203 followed by invalid
 assignment targets. An explicit type on the variable makes the consumer
 import the frozen layout. Keep the two modules aware of the original
 plan pair so no consumer needs a second representation.
+
+### Parsed source bindings and diagnostic columns
+
+Bulk construction from an iterator changed which path spelling was
+observable for repeated equivalent keys. The new reference extracts
+the actual insertion statement. The K table keeps the first path and
+last tree at each rank. Twenty original editing tests requested this
+table in the linked session. The Rust side retains indexed loans to the
+parsed documents and transfers the selected tree by ordinal.
+
+A seed intended to perturb diagnostic columns matched spelling before
+compiler ranges. The dedicated spelling test had line and column both
+one. The random binding comparison checked the whole diagnostic, but
+that comparison had run with the intact library. Reusing the three
+mounted Rust spans makes both coordinate substitutions observable in
+the K replay. The compiler assignment now has a distinct seed.

@@ -101,6 +101,7 @@ vendor/forma/core/grammar.lsrk
 vendor/forma/core/conditions.lsrk
 vendor/forma/edit/roles.lsrk
 vendor/forma/edit/declarations.lsrk
+vendor/forma/edit/wide.lsrk
 vendor/forma/edit/packet.lsrk
 restore.lsrk
 compile_range.lsrk
@@ -114,3 +115,4 @@ publish.lsrk
 structure.lsrk
 timing.lsrk
 before.lsrk
+files.lsrk

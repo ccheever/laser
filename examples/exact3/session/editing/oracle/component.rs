@@ -118,6 +118,7 @@ fn numbers() {
 pub fn cases() {
     walk_cases();
     rank_cases();
+    file_cases();
     mapped_records();
     domain_cases();
     style_cases();

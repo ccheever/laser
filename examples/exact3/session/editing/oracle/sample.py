@@ -23,6 +23,7 @@ prefixes={
     "publish": ("publish",),
     "open": ("open",),
     "rank": ("rank",),
+    "files": ("files",),
     "walk": ("walk",),
     "preflight": ("preflight",),
     "dispatch": ("dispatch",),

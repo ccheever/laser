@@ -315,3 +315,27 @@ fn before_cases(text: &str) {
         }
     }
 }
+
+fn outside_cases() {
+    for test_id in ["id", "\"quoted\"", "日本語", "x\ny"] {
+        let file = "shared/widget.contract";
+        let head = Span::point(12, 3);
+        #[cfg(not(adapted))]
+        let msg = {
+            let app = PathBuf::from("/app");
+            let path = PathBuf::from("/shared/widget.contract");
+            let public_name = |_: &Path| file;
+            let response = (|| -> Result<(), Refusal> {
+                // STOCK_OUTSIDE
+                Ok(())
+            })();
+            response.unwrap_err().message().to_owned()
+        };
+        #[cfg(adapted)]
+        let msg = edit_location_error(-9, file, test_id, None, head.line, head.col);
+        println!(
+            "{}",
+            serde_json::json!(["outside", file, test_id, head.line, head.col, msg])
+        );
+    }
+}

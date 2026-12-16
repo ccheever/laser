@@ -103,3 +103,64 @@ pub fn rank_generated() -> usize {
     }
     1_000_000
 }
+
+#[cfg(adapted)]
+impl<'a> SourceFiles<'a> {
+    fn new() -> Self {
+        Self::capture(Vec::new())
+    }
+    fn insert(&mut self, path: PathBuf, value: (&'a str, File)) {
+        self.rows.push((path, value));
+        *self = Self::capture(std::mem::take(&mut self.rows));
+    }
+    fn contains_key(&self, path: &Path) -> bool {
+        self.get(path).is_some()
+    }
+}
+fn file_cases() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+    let names: &[&[u8]] = &[
+        b"b", b"a", b"/a/b", b"/a//./b", b"./a", b"b/", b"\xff", b"a/.", b"../a", b"a", b"/", b"//",
+    ];
+    let labels: Vec<_> = (0..names.len()).map(|n| n.to_string()).collect();
+    for n in 0..=names.len() {
+        for reverse in [false, true] {
+            let mut keys = names[..n].to_vec();
+            if reverse {
+                keys.reverse();
+            }
+            let rows: Vec<_> = keys
+                .iter()
+                .zip(&labels)
+                .map(|(name, label)| {
+                    let key = PathBuf::from(OsStr::from_bytes(name));
+                    (
+                        key,
+                        (
+                            label.as_str(),
+                            contract_syntax::parse("component App\n  view\n    text \"A\"\n")
+                                .unwrap(),
+                        ),
+                    )
+                })
+                .collect();
+            #[cfg(not(adapted))]
+            let files = {
+                let mut files = SourceFiles::new();
+                for (path, (before, file)) in rows {
+                    // SOURCE_INSERT
+                }
+                files
+            };
+            #[cfg(adapted)]
+            let files = SourceFiles::capture(rows);
+            let mut observed = Vec::new();
+            for (key, (label, _)) in files.iter() {
+                let raw = key.as_os_str().as_bytes();
+                let first = keys.iter().position(|k| *k == raw).unwrap();
+                observed.extend([first + 1, label.parse::<usize>().unwrap() + 1]);
+            }
+            println!("{}", serde_json::json!(["files", keys, observed]));
+        }
+    }
+}

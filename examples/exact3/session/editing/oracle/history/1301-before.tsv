@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/before.lsrk	7	1	sent>count	true	refused	1	if sent>count: return 0
+editing/before.lsrk	8	1	previous==3	false	refused	1	if previous==3:
+editing/before.lsrk	8	1	==	!=	refused	1	if previous==3:
+editing/before.lsrk	9	1	sent!=count	true	refused	1	if sent!=count: return 0
+editing/before.lsrk	9	1	sent!=count	false	refused	1	if sent!=count: return 0
+editing/before.lsrk	10	1	failed	true	refused	1	if failed: return 5
+editing/before.lsrk	12	1	failed	false	refused	1	if failed: return 0
+editing/before.lsrk	12	1	failed	true	refused	1	if failed: return 0
+editing/before.lsrk	13	1	==	!=	refused	1	if previous==2:
+editing/before.lsrk	13	1	previous==2	true	refused	1	if previous==2:
+editing/before.lsrk	14	1	or	and	refused	1	if sent!=count or not design: return 0
+editing/before.lsrk	14	1	!=	==	refused	1	if sent!=count or not design: return 0
+editing/before.lsrk	14	1	sent!=count or not design	false	refused	1	if sent!=count or not design: return 0
+editing/before.lsrk	16	1	==	!=	refused	1	if previous>1 or (sent==0)!=(previous==0): return 0
+editing/before.lsrk	16	1	previous>1 or (sent==0)!=(previous==0)	true	refused	1	if previous>1 or (sent==0)!=(previous==0): return 0
+editing/before.lsrk	16	1	>	>=	refused	1	if previous>1 or (sent==0)!=(previous==0): return 0
+editing/before.lsrk	16	1	or	and	refused	1	if previous>1 or (sent==0)!=(previous==0): return 0
+editing/before.lsrk	17	1	sent<count	false	refused	1	if sent<count: return (as_u64(sent)<<32)|1
+editing/before.lsrk	17	1	<	<=	refused	1	if sent<count: return (as_u64(sent)<<32)|1
+editing/before.lsrk	18	1	design	true	refused	1	if design: return 2

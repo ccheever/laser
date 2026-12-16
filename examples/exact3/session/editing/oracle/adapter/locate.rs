@@ -120,7 +120,7 @@ fn locate_in_with<'a>(
         )));
     }
     assert_eq!(read, 1);
-    let mut files = SourceFiles::new();
+    let mut parsed_files = Vec::new();
     let mut targets = Targets::default();
     let mut selected = None;
     for (name, path, text) in graph.contracts() {
@@ -155,8 +155,9 @@ fn locate_in_with<'a>(
             3 => (),
             _ => unreachable!(),
         }
-        files.insert(path.to_owned(), (before, file));
+        parsed_files.push((path.to_owned(), (before, file)));
     }
+    let files = SourceFiles::capture(parsed_files);
     let public_name = |path: &Path| graph.name_at(path).unwrap();
     let compile_before = || {
         let mut session = contract::CompileSession::new();
@@ -366,7 +367,7 @@ fn locate_in_with<'a>(
         _ => unreachable!(),
     }
     let compiled = build.as_ref().map(|(plan, map)| Compiled { plan, map });
-    let (before, file) = files.remove(&path).unwrap();
+    let (before, file) = files.into_file(&path).unwrap();
     let extent = file.names.extents.get(&head).copied().map(edit_span_words);
     let (after, diff, at, cut) = apply_to(
         before,

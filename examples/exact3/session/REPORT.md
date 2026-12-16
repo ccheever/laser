@@ -21,7 +21,7 @@ run the group checks in dependency order. The last aggregate in evidence.json pr
 ## Shared K interfaces
 
 [SEAMS.tsv](SEAMS.tsv) tracks 47 interfaces in descending order of
-affected lines. Seventeen have a production caller and 30 are published
+affected lines. Eighteen have a production caller and 29 are published
 for adoption. [EXPORTS.md](EXPORTS.md) covers 42 new records and
 149 functions across 46 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
@@ -215,6 +215,24 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The parsed source index build passed all 31 original tests on
+  both the stock and linked builds. The linked session called
+  63 different generated functions and 20 tests entered ses_edit_files.
+  The first 1,301-answer adapter rejected 80 omitted calls and 80
+  replaced results. A separate refresh of the syntax and Forma
+  providers passed 1,391 tests across all four builds.
+* A previous 1,271-answer run passed 1,358 cases on each native arm
+  and wasm32. Its seed run stopped after 136 recorded refusals with
+  `AssertionError: position[3]=range.column` changed to `range.line`.
+  Spelling and compiler ranges had the same assignment. The changed
+  spelling assignment returned a column where the only explicit check
+  had equal line and column. Three captured spans now reject that fault
+  and the reverse substitution. Seven compiler cases reject the
+  independently targeted compiler column fault.
+* The final 1,195-answer sample covers 220 changes in eleven files.
+  Twenty-eight survived initially. Four placements of the two missed
+  publication checks and an oversized structural field failed on
+  focused rerun. The transcripts and hashes are in editing/oracle/history.
 * The first 80 mutation samples at 1,195 answers had seven
   survivors. Two selected-site order faults and five removal
   faults failed added tests. Where the source line repeated

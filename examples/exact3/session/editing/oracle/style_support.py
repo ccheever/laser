@@ -7,6 +7,7 @@ import shutil
 # at stage time just like the Debug writer and the CLI enclosing arm type.
 definitions={
     "forma/types": ("FormaScan",),
+    "forma/edit/wide": ("FORMA_EDIT_NO_TOKEN","FORMA_EDIT_NO_DECLARATION","FORMA_EDIT_DECLARED","FORMA_EDIT_KEEP","FORMA_EDIT_LOST","forma_edit_keep","forma_edit_unseen","forma_edit_close","forma_edit_wide_error"),
     "forma/edit/packet": ("forma_edit_next","forma_edit_hash","forma_edit_number","forma_edit_error"),
     "contract/lower/foundation/bytes": ('CL_NONE', 'cl_text', 'cl_put'),
     "contract/lower/foundation/style_names": ('cl_style_names_lookup',),

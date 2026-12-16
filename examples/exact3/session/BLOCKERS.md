@@ -491,3 +491,10 @@ versus point for ses_host_argument and LSR0106 on six versus two
 parameters for ses_under_root. The origin scan now uses the current
 transport component reader. Hosting still needs private saved splice
 metadata. The joined code reads its public checkpoint handle separately.
+
+* The malformed publication test kept a zero-length slice of head
+  across a write to head. LSR1003 correctly rejected the live shared
+  loan. Taking the empty slice at each call ends the borrow before the
+  next write. A prior seed also exposed a missing assertion on the
+  diagnostic column. REPORT.md records the failure and the new
+  independently targeted column checks.
