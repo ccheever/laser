@@ -5,6 +5,9 @@ use std::hint::black_box;
 mod sim {
     pub use exact_game_core::Lifetime;
 }
+mod detached {
+    include!(env!("GC_DETACHED"));
+}
 mod pending {
     include!(env!("GC_PENDING"));
 }

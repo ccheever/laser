@@ -34,7 +34,11 @@ done
 "$LASER" build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a > build.log
 "$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
 python3 "$d/oracle/owner.py" "$out"
+python3 "$d/oracle/detached.py" "$out"
 python3 "$d/oracle/registered.py" "$out"
+cp "$d/oracle/"{detached_cases.lsrk,detached_test.sh,fault.mjs} "$out/detached/"
+(cd detached; bash detached_test.sh native) | tee detached-native.log
+(cd detached; bash detached_test.sh wasm) | tee detached-wasm.log
 if [[ ${1:-check} == build ]]; then exit 0; fi
 if [[ ${1:-check} == bench ]]; then exec bash "$d/oracle/bench.sh" "$out"; fi
 source "$d/oracle/bun.sh"

@@ -6,6 +6,7 @@ import subprocess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from owner import build
+from detached import build as build_detached
 from registered import build as build_records
 
 root = Path(sys.argv[1]) / 'integrated'
@@ -15,8 +16,15 @@ subprocess.run([sys.executable, Path(__file__).with_name('reader.py'), sys.argv[
 subprocess.run([sys.executable, Path(__file__).with_name('records.py'), sys.argv[1]], check=True)
 binding = build(root.parent)
 records = build_records(root.parent)
+mail = build_detached(root.parent)
 with (src / 'lib.rs').open('a') as lib:
     lib.write(f'''
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod detached {{
+    #[link(name = "detached", kind = "static")]
+    extern "C" {{}}
+    include!(r#"{mail}"#);
+}}
 #[allow(unsafe_code, unused_imports, dead_code)]
 mod registered {{
     #[link(name = "delivery_data", kind = "static")]
@@ -51,6 +59,24 @@ for name in ['save.rs', 'save/autosave.rs', 'why.rs', 'sim.rs']:
         stop = s.index('outbox.digest = p.digest;', start) + len('outbox.digest = p.digest;')
         s = s[:start] + 'outbox.open(p.messages, p.cues, p.digest)?;' + s[stop:]
         s = s.replace('use crate::outbox::{Cue, Message};', '')
+        before = """w.section(|w| outbox.messages.encode(w));
+        w.section(|w| outbox.cues.encode(w));
+        w.u64(outbox.digest);"""
+        assert s.count(before) == 1
+        s = s.replace(before, """let (messages, cues, emitted) = outbox.checkpoint();
+        w.section(|w| w.raw(&messages));
+        w.section(|w| w.raw(&cues));
+        w.u64(emitted);""")
+    if name == 'save/autosave.rs':
+        s = s.replace('use crate::data::{Data, DecodeError,', 'use crate::data::{DecodeError,')
+        before = """let mut w_msg = Writer::new();
+        outbox.messages.encode(&mut w_msg);
+        let mut w_cues = Writer::new();
+        outbox.cues.encode(&mut w_cues);
+        let outbox_digest = outbox.digest;"""
+        assert s.count(before) == 1
+        s = s.replace(before, "let (messages, cues, outbox_digest) = outbox.checkpoint();")
+        s = s.replace("messages: w_msg.into_bytes(),", "messages,").replace("cues: w_cues.into_bytes(),", "cues,")
     s = s.replace('outbox.messages.', 'outbox.messages().').replace('outbox.cues.', 'outbox.cues().')
     s = s.replace('outbox.borrow().cues.clone()', 'outbox.borrow().cues()')
     s = s.replace('outbox.digest', 'outbox.digest()').replace('outbox.borrow().digest', 'outbox.borrow().digest()')

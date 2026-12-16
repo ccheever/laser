@@ -82,6 +82,33 @@ pub fn gc_delivery_entries() {
     );
     assert_eq!(data::decode::<CueKey>(&c[..29]), Ok(key));
     assert_eq!(data::encode(&key), &c[..29]);
+    // Compare portable take and discard with the detached owner.
+    let cut = gc::gc_outbox_confirmed(&state, &m, &c, &rows, &rows, 3, false).unwrap();
+    assert_eq!((cut.messages, cut.cues), (1, 1));
+    let mut pm = vec![0; cut.message_bytes as usize + 4];
+    let mut pc = vec![0; cut.cue_bytes as usize + 4];
+    let left = gc::gc_outbox_take(
+        &state,
+        &mut m.clone(),
+        &mut c.clone(),
+        &mut rows.clone(),
+        &mut rows.clone(),
+        3,
+        &mut pm,
+        &mut pc,
+    )
+    .unwrap();
+    assert_eq!(
+        (left.status, left.digest, left.messages, left.cues),
+        (0, state.digest, 0, 0)
+    );
+    assert_eq!(box1.checkpoint(), (pm, pc, state.digest));
+    let dropped =
+        gc::gc_outbox_discard(&state, &mut m, &mut c, &mut rows.clone(), &mut rows, 3).unwrap();
+    assert_eq!(
+        (dropped.digest, dropped.messages, dropped.cues),
+        (state.digest, 0, 0)
+    );
     let mut box2 = box1.clone();
     assert_eq!(box1, box2);
     box2.discard(3);
@@ -96,4 +123,8 @@ pub fn gc_delivery_entries() {
     let (_, order) = box2.order(3, 0, Policy::Live);
     assert_eq!(order, [0, 1u64 << 32]);
     assert_eq!(box2.take(3), (vec![msg], vec![cue]));
+    assert_eq!(box2.digest(), dropped.digest);
+    assert_eq!(box2.checkpoint(), (vec![0; 4], vec![0; 4], dropped.digest));
+    assert!(box2.open(&[0; 4], &[1; 4], 77).is_err());
+    assert_eq!(box2.checkpoint(), (vec![0; 4], vec![0; 4], dropped.digest));
 }

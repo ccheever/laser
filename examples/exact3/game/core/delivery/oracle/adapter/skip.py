@@ -89,6 +89,66 @@ def owner_probe(out, lib):
 registered_tags = fields[:11] + ['text', 'message', 'key', 'cue']
 
 
+def detached_faults():
+    for op in ('new', 'create', 'start', 'finish'):
+        yield op, 'detached_' + op, 'true'
+    for mode, guard in [('full', '!arg_split'), ('cut', 'arg_split')]:
+        yield 'capture', 'detached_capture_' + mode, guard
+    for part, selected in [('prefix', 'arg_prefix'), ('remaining', '!arg_prefix')]:
+        for stream, guard in [('message', '!arg_cue'), ('cue', 'arg_cue')]:
+            yield 'read', f'detached_{part}_{stream}', f'{selected} && {guard}'
+
+
+def detached_probe(out, lib):
+    binding = (out / 'integrated').resolve().parent / 'detached/abi/transfer.rs'
+    code = binding.read_text()
+    assert set(re.findall(r'pub fn r#(\w+)\(', code)) == {'start','capture','read','finish'}
+    for method, name, guard in detached_faults():
+        prefix = '' if method in ('new', 'create') else 'r#'
+        start = code.index('{', code.index(f'pub fn {prefix}{method}(')) + 1
+        if prefix:
+            end = code.index('        match pair as u32', start)
+            wrong = 'return Ok(false);'
+            if method == 'read':
+                guard_used = f'({guard}) && arg_info[2] > 0'
+                wrong = 'arg_dst[arg_info[2] as usize - 1] ^= 1;'
+            else:
+                guard_used = guard
+            code = code[:end] + f'''
+        if {guard_used} && std::env::var("GC_SKIP").as_deref() == Ok("replace_{name}") {{
+            eprintln!("replaced {name}");
+            {wrong}
+        }}
+''' + code[end:]
+        code = code[:start] + f'''
+        if ({guard}) && std::env::var("GC_SKIP").as_deref() == Ok("{name}") {{
+            eprintln!("bypassed {name}");
+            return Err(Error::Trap);
+        }}
+''' + code[start:]
+    target = out.resolve() / 'probed_detached.rs'
+    target.write_text(code)
+    source = lib.read_text()
+    assert source.count(str(binding)) == 1
+    lib.write_text(source.replace(str(binding), str(target)))
+
+
+def detached_substitutions(out, binary):
+    results = []
+    for method, name, _ in detached_faults():
+        if method in ('new', 'create'):
+            continue
+        p = subprocess.run([binary], env=dict(os.environ, GC_SKIP='replace_' + name),
+                           capture_output=True, text=True, timeout=45)
+        assertion = 'assertion `left == right` failed' if method == 'read' else 'assertion failed:'
+        if (not p.returncode or 'replaced ' + name not in p.stderr.splitlines()
+                or assertion not in p.stderr):
+            raise SystemExit(f'{name}: substituted transfer escaped or unrelated failure {p.stderr}')
+        results.append(name)
+    (out / 'detached-substitutions.json').write_text(json.dumps(results))
+    print(f'{len(results)} substituted detached results rejected')
+
+
 def registered_faults():
     for tag, name in enumerate(registered_tags):
         yield f'read_{name}', 'read', f'tag == {tag}'
@@ -146,7 +206,7 @@ def rejected(binary, name, *args):
                        capture_output=True, text=True, timeout=45)
     if p.returncode == 0:
         return False
-    if 'bypassed ' + name not in p.stderr.splitlines() or ('Trap' if name.startswith('pending_') else 'Fail(931)') not in p.stderr:
+    if 'bypassed ' + name not in p.stderr.splitlines() or ('Trap' if name.startswith(('pending_', 'detached_')) else 'Fail(931)') not in p.stderr:
         raise SystemExit(f'{name}: unrelated probe failure {p.returncode} {p.stderr}')
     return True
 
@@ -155,7 +215,9 @@ def run(out, binary):
     names = [name for entry in entries for name, _ in faults(entry)]
     names.extend(name for m in sorted(owner_methods) for name, _ in owner_faults(m))
     names.extend('registered_' + name for name, _, _ in registered_faults())
+    names.extend(name for _, name, _ in detached_faults())
     substitutions(out, binary)
+    detached_substitutions(out, binary)
     for name in names:
         if not rejected(binary, name):
             raise SystemExit(f'{name} bypass did not fail the probe')
