@@ -1,0 +1,137 @@
+from "arguments.lsrk" import GcQueuedArgs, GcArgumentState, gc_args_new
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "seal.lsrk" import GcSealedSlot, GcSealedBlob, gc_seal_empty, gc_seal_read, gc_seal_release
+from "maker_ops.lsrk" import GcContentWork, gc_content_empty_work
+from "seal_hash.lsrk" import gc_content_hash
+from "maker.lsrk" import GcBlobMaker, GcMakerInput, gc_make_blob, gc_maker_check
+
+fn gc_maker_fixture(id: u64, supplied: bool) -> GcBlobMaker:
+	return GcBlobMaker(schema: 71, id:, slot: 2, argument: 3, supplied:, resolver: 0, value: 17)
+
+fn gc_maker_input(digest: u64) -> GcMakerInput:
+	return GcMakerInput(argument: 3, digest:, source: true, start: true, found: true)
+
+@export_abi
+pub fn gc_maker_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=9 or dst.len!=62: return false
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var wire: FixedArray[u8, 1029]=fixed_new()
+	var temp: FixedArray[u8, 1029]=fixed_new()
+	var pool=gc_payload_pool(limit: 1029)
+	let id=src[0]
+	let empty=gc_seal_empty(schema: 71, slot: 2, id:)
+	for i in 0..<4:
+		let size=src[1+2*i]
+		if size==0 or size>1024: return false
+		let n=as_u32(size)+1
+		for j in 0..<4: wire[j]=as_u8(n>>(8*j))
+		for j in 4..<(n+4): wire[j]=17
+		var args=gc_args_new(value: size, paused: false, limit: 1)
+		for j in 0..<3:
+			var slot=empty
+			let plan=gc_maker_fixture(id:, supplied: j==2)
+			var input=gc_maker_input(digest: src[2+i*2])
+			if j==1: args.current.value=8192
+			if j==2: input.argument=0
+			var work=gc_content_empty_work()
+			if gc_make_blob(plan:, input:, args:, wire: wire.as_slice().take(n+4), edit temporary: temp.as_mut_slice(), edit work:, edit pool:, edit cells:, edit bytes:, edit dst: slot)!=0: return false
+			let result=gc_seal_read(edit cells:, item: slot, schema: 71, slot: 2, id:)
+			if not result.ready or result.size==0 or work.hashed!=as_u64(result.size)+4: return false
+			if work.makers!=as_u64(j!=2) or work.resolutions!=as_u64(j==2): return false
+			let at=i*15+j*5
+			dst[at]=slot.value.kind
+			dst[at+1]=slot.digest
+			dst[at+2]=as_u64(result.size)
+			dst[at+3]=as_u64(bytes.at(result.start))
+			var check: u64=0
+			for k in 0..<result.size: check=check*%257+%as_u64(bytes.at(result.start+k))
+			dst[at+4]=check
+			if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item: slot): return false
+			if pool.used!=0: return false
+	let plan=gc_maker_fixture(id:, supplied: false)
+	var input=gc_maker_input(digest: 0)
+	dst[60]=as_u64(gc_maker_check(plan:, input:, slot: empty, request: true))
+	input.argument=0
+	dst[61]=as_u64(gc_maker_check(plan:, input:, slot: empty, request: false))
+	return true
+
+@export_abi
+pub fn test_gc_maker_gate() -> bool:
+	var plan=gc_maker_fixture(id: 5, supplied: true)
+	var input=gc_maker_input(digest: 1)
+	var slot=gc_seal_empty(schema: 71, slot: 2, id: 5)
+	input.found=false
+	if gc_maker_check(plan:, input:, slot:, request: false)!=492: return false
+	input.start=false
+	if gc_maker_check(plan:, input:, slot:, request: false)!=491: return false
+	input.source=false
+	if gc_maker_check(plan:, input:, slot:, request: true)!=490: return false
+	plan.supplied=false
+	if gc_maker_check(plan:, input:, slot:, request: false)!=0: return false
+	if gc_maker_check(plan:, input:, slot:, request: true)!=495: return false
+	slot.schema=70
+	if gc_maker_check(plan:, input:, slot:, request: false)!=496: return false
+	slot.schema=71
+	slot.slot=3
+	if gc_maker_check(plan:, input:, slot:, request: false)!=496: return false
+	slot.slot=2
+	slot.value.kind=9
+	return gc_maker_check(plan:, input:, slot:, request: false)==496
+
+@export_abi
+pub fn test_gc_maker_resolve() -> bool:
+	var plan=gc_maker_fixture(id: 5, supplied: true)
+	let wire=b"\x01\x00\x00\x00\x1d"
+	var input=gc_maker_input(digest: gc_content_hash(bytes: wire))
+	var slot=gc_seal_empty(schema: 71, slot: 2, id: 5)
+	var work=gc_content_empty_work()
+	var cells: Arena[GcPayloadCell]=arena_new(4096)
+	var bytes: Arena[u8]=arena_new(4096)
+	var temp: FixedArray[u8, 5]=fixed_new()
+	var pool=gc_payload_pool(limit: 5)
+	let args=gc_args_new(value: 0, paused: true, limit: 0)
+	for i in 0..<6:
+		plan.resolver=0
+		if i<3: plan.resolver=i+1
+		if i==3 or i==4: input.digest=input.digest^1
+		if i==5: input.found=false
+		let status=gc_make_blob(plan:, input:, args:, wire:, edit temporary: temp.as_mut_slice(), edit work:, edit pool:, edit cells:, edit bytes:, edit dst: slot)
+		if i==0 and status!=494: return false
+		if i==1 and status!=493: return false
+		if i==2 and status!=8: return false
+		if i==3 and status!=494: return false
+		if i==4 and status!=0: return false
+		if i==5 and status!=492: return false
+		if i<4 and (pool.used!=0 or slot.digest!=0 or slot.value.generation!=0 or work.resolutions!=0): return false
+	input.found=true
+	if gc_make_blob(plan:, input:, args:, wire: b"x", edit temporary: temp.as_mut_slice(), edit work:, edit pool:, edit cells:, edit bytes:, edit dst: slot)!=8: return false
+	return work.resolutions==1 and work.encoded==5 and work.hashed==5 and work.decoded==5 and slot.digest==input.digest and bytes.at(4)==29
+
+@export_abi
+pub fn test_gc_maker_retry() -> bool:
+	var plan=gc_maker_fixture(id: 5, supplied: false)
+	plan.value=255
+	var input=gc_maker_input(digest: 0)
+	var slot=gc_seal_empty(schema: 71, slot: 2, id: 5)
+	var work=gc_content_empty_work()
+	var cells: Arena[GcPayloadCell]=arena_new(4096)
+	var bytes: Arena[u8]=arena_new(4096)
+	var temp: FixedArray[u8, 5]=fixed_new()
+	var pool=gc_payload_pool(limit: 4)
+	var args=gc_args_new(value: 1, paused: true, limit: 0)
+	for i in 0..<7:
+		if i==0: input.argument=2
+		if i==1: input.argument=3
+		if i==1: args.setup.value=4294967296
+		if i==2: args.setup.value=4294967295
+		if i==3: args.setup.value=2
+		if i==4: args.setup.value=1
+		if i==5: pool.limit=5
+		let status=gc_make_blob(plan:, input:, args:, wire: b"", edit temporary: temp.as_mut_slice(), edit work:, edit pool:, edit cells:, edit bytes:, edit dst: slot)
+		if i<2 and status!=497: return false
+		if i>=2 and i!=5 and status!=8: return false
+		if i==5 and status!=0: return false
+		if i<5 and (work.makers!=0 or pool.used!=0 or slot.value.generation!=0): return false
+	return work.makers==1 and work.hashed==5 and pool.used==5 and bytes.at(4)==255
