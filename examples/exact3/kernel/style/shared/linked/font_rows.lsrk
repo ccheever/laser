@@ -1,0 +1,75 @@
+pub record KsTextProjection:
+	status: u32
+	markup: u32
+	boldText: u32
+	align: u32
+	height: KsLineHeight
+
+// TextStyle::ROWS, followed by the eleven paragraph rows. Callers can
+// retain opaque font payloads by the same handles as the source snapshot.
+pub fn ks_mono_row_id(i: u32) -> u32:
+	let order=b"\x40\x41\x42\xd8\xd9\xda\x43\x45\x46\x48\xe0\xe9\x2a\x44\x49\x4a\x57\x4d\xcc\xb1\xb2\xc9\xca"
+	if i>=order.len: return 0xffffffff
+	return as_u32(order[i])
+
+fn ks_mono_row_count(paragraph: bool) -> u32:
+	if paragraph: return 23
+	return 12
+
+pub fn ks_mono_request(paragraph: bool,edit mask: Slice[u64]) -> bool:
+	if mask.len!=4: return false
+	for i in 0..<4: mask[i]=0
+	for j in 0..<ks_mono_row_count(paragraph):
+		let id=ks_mono_row_id(j)
+		mask[id>>6]=mask[id>>6]|(as_u64(1)<<(id&63))
+	return true
+
+fn ks_mono_take(mask: Slice[u64],id: u32) -> bool:
+	return mask.len==0 or ((mask[id>>6]>>(id&63))&1)!=0
+
+// Initialize with an empty mask, then apply each supplied mask in
+// callback order. Validate the entire selection before changing rows.
+pub fn ks_mono_from_style_rows(paragraph: bool,table: KsPropertySnapshot,data,mask: Slice[u64],edit rows: Slice[KsRowValue]) -> bool:
+	let n=ks_mono_row_count(paragraph)
+	if rows.len<n or (mask.len!=0 and mask.len!=4): return false
+	var incoming: FixedArray[KsRowValue,23]=fixed_new()
+	for i in 0..<n:
+		let id=ks_mono_row_id(i)
+		if ks_mono_take(mask:,id:):
+			let v=ks_style_props_row_projection(table:,data:,id:)
+			if v.tag==0xffffffff: return false
+			incoming[i]=v
+	for j in 0..<n:
+		if ks_mono_take(mask:,id: ks_mono_row_id(j)): rows[j]=incoming[j]
+	return true
+
+fn sc_physical(align,dir: u32) -> u32:
+	if align<4: return align
+	if (align==4)==(dir==0): return 0
+	return 2
+
+// Resolve the line height only after all size changes. A normal line
+// returns tag 0. Either explicit form resolves to tag 2, including zero.
+pub fn ks_mono_resolve_rows(paragraph: bool,rows: Slice[KsRowValue],edit metrics: Slice[u32]) -> KsTextProjection:
+	var result=KsTextProjection(status: 1,markup: 0,boldText: 0,align: 0,height: KsLineHeight(tag: 0,valueBits: 0))
+	if rows.len<ks_mono_row_count(paragraph) or (paragraph and metrics.len<8): return result
+	let size=as_u32(rows[0].bits)
+	let line=rows[7]
+	if line.payload>2: return result
+	if line.payload!=0:
+		var bits=as_u32(line.bits)
+		if line.payload==1: bits=f32_to_bits(f32_from_bits(bits)*f32_from_bits(size))
+		result.height=KsLineHeight(tag: 2,valueBits: bits)
+	if paragraph:
+		if rows[12].bits>1 or rows[13].bits>5: return result
+		result.align=sc_physical(align: as_u32(rows[13].bits),dir: as_u32(rows[12].bits))
+		metrics[0]=size
+		metrics[1]=result.height.valueBits
+		metrics[2]=result.height.tag>>1
+		metrics[3]=as_u32(rows[17].bits)
+		metrics[4]=as_u32(rows[16].bits)
+		metrics[5]=as_u32(rows[14].bits)
+		metrics[6]=as_u32(rows[21].bits)
+		metrics[7]=as_u32(rows[22].bits)
+	result.status=0
+	return result

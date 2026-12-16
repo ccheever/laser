@@ -1,0 +1,72 @@
+from "asset_read.lsrk" import ClAssetRead, ClAssetPage, cl_asset_read_begin, cl_asset_read_reply, cl_asset_publish
+from "types.lsrk" import ClRequest, ClCompletion
+
+// job[0..10] belongs to the shared read. Keep the root, canonical
+// path ID, page count, pending flag and most recent private end after it.
+// Path IDs 0/1/2 select the original path, package root and real path.
+fn cl_assets_read_request(s: ClAssetRead, edit job: Slice[u64], edit request: Slice[u64]) -> u32:
+  if s.status!=3: return 5
+  let q=s.request
+  request[0]=q.generation
+  request[1]=q.serial
+  request[2]=as_u64(q.op)
+  request[3]=as_u64(q.handle)
+  request[4]=as_u64(q.path)
+  request[5]=as_u64(q.flags)
+  request[6]=q.offset
+  request[7]=as_u64(q.length)
+  job[10]=as_u64(s.root)
+  job[11]=as_u64(s.real)
+  job[13]=1
+  return 3
+
+@export_abi
+pub fn cl_assets_read_open(generation: u64, package: bool, edit job: Slice[u64], edit request: Slice[u64]) -> u32:
+  facets fuel
+  if job.len<15 or request.len<8: return 5
+  var root=CL_NONE
+  if package: root=1
+  let s=cl_asset_read_begin(edit job:,generation:,path: 0,root:)
+  job[12]=0
+  job[14]=0
+  return cl_assets_read_request(s:,edit job:,edit request:)
+
+// The ABI cannot retain an Arena across calls. Spill each accepted
+// ClAssetPage to a private column of exclusive u64 ends. The page ID is
+// its ordinal and the start is the previous end. Rehydrate once on close,
+// avoiding a quadratic copy of the ledger on every short read.
+fn cl_assets_restore_pages(ends: Slice[u64], length: u64, edit pages: Arena[ClAssetPage]) -> bool:
+  facets fuel
+  var start: u64=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<=start or end-start>8192: return false
+    if not pages.push(ClAssetPage(offset: start,length: as_u32(end-start),data: i)): return false
+    start=end
+  return start==length
+
+@export_abi
+pub fn cl_assets_read_complete(edit job: Slice[u64], edit request: Slice[u64], ends: Slice[u64], generation,serial: u64, handle,error,count: u32, first,second: u64, real,base: Slice[u8], cancel: bool, edit published: Slice[u64]) -> u32:
+  facets fuel
+  if job.len<15 or request.len<8 or published.len<2: return 5
+  if job[13]!=1 or job[12]!=as_u64(ends.len) or error>3: return 5
+  let q=ClRequest(generation: request[0],serial: request[1],op: as_u32(request[2]),handle: as_u32(request[3]),path: as_u32(request[4]),flags: as_u32(request[5]),offset: request[6],length: as_u32(request[7]))
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  if q.op==6 and not cl_assets_restore_pages(ends:,length: q.offset,edit pages:): return 5
+  var s=ClAssetRead(request: q,path: 0,root: as_u32(job[10]),real: as_u32(job[11]),pages: pages.len,status: 3,reason: 0)
+  var data=CL_NONE
+  if q.op==5: data=2
+  if q.op==3 and count!=0: data=ends.len
+  let reply=ClCompletion(generation:,serial:,error: as_i32(error),handle:,count:,data:)
+  let result=cl_asset_read_reply(edit state: s,edit job:,edit pages:,reply:,first:,second:,real:,base:,cancel:)
+  if result==5: return 5
+  job[13]=0
+  if q.op==3 and pages.len!=0:
+    let page=pages.at(0)
+    job[12]+=1
+    job[14]=page.offset+as_u64(page.length)
+  if result==3: return cl_assets_read_request(s:,edit job:,edit request:)
+  if result==0:
+    if not cl_asset_publish(edit state: s,generation:,pages:,edit length: published): return 5
+  published[1]=as_u64(s.reason)
+  return result

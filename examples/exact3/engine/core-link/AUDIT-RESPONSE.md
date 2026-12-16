@@ -4,6 +4,96 @@ The counts below describe the audited revisions. For subsequent
 ownership changes and the current run, see [the study](research.md)
 and [evidence](evidence.json).
 
+## Round 3 audit of b237b63466
+
+The reviewer found a real adapter panic, two faults missed by the test
+suite and a fallback missed by the reply check. Commit 96ea53a25a
+lowered all four rows and added the failing plan before the fix.
+Commits 712a55fe64 and 89188fbc99 implement the fixes and controls.
+
+### 1. Shared binding ranges
+
+[The reproducer](oracle/shared_bindings.rs) compiles the text component,
+reuses range 0..1 of a single Style 92 binding with bytes [3, 40], then
+encodes, decodes and validates the plan. With two nodes the old wrapper
+exited 101 at tier2.rs line 78, reporting `range end index 4294967295
+out of range for slice of length 3`. Rust returned two promotions.
+
+[All three wrappers](oracle/adapter/tier2.rs) now reserve one triple
+per occurrence across node ranges. K still walks ancestry, applies
+exclusions and selects promotions. [The mixed test](oracle/bindings.rs)
+compares 1, 2, 3 and 5 promotions, their presence and the lists for
+implicit, empty and node-zero exclusions. The replay tries exact and
+one-word-short loans for nonempty outputs. The CLI also reads the
+two-, three- and five-node encodings. Of one million generated plans,
+750,000 have shared ranges. All 17 million comparisons and three
+million Tier 2 reply challenges passed.
+
+### 2. Extra font-stack operands
+
+The K arity guard was correct. [The CLI cases](oracle/cli.rs) now
+include `--font-stacks - --HAS-IMAGES --tier2-text`. The stock main
+exits 1 and identifies `--font-stacks` as the file it cannot read.
+[The generator](oracle/argv.rs) ran both mains with the same host,
+including 200,000 extra-operand cases in one million. It compares the
+status, writes and both output streams. Changing the length check from
+`==4` to `>=4` (M6) fails `laser_test_cl_15`.
+
+### 3. Short buffers inside quoted family names
+
+[The new stacks](oracle/plain_font.rs) use index 8 and one plain family
+of 1, 40 or 200 bytes. The full encodings contain 33, 72 and 232 bytes.
+[The replay](oracle/replay.py) tries every shorter buffer for all
+nonempty font results. [The native comparison](oracle/cross.rs) checks
+337 short loans for UINT32_MAX, compares the exact bytes at capacity
+and exercises the adapter's 128-byte growth path. M11, changing
+`p>=dst.len` to `p>dst.len`, fails `laser_test_cl_6`. Both M6 and M11
+are permanent [named regressions](oracle/regressions.py).
+
+### 4. Returning the Rust mask for tab plans
+
+[The comparison](oracle/cross.rs) perturbs every K-decided reply,
+including each repeated entry, and remembers any failure. It found
+985 matching answers across 81 entries on 16 apps and eight collections.
+Five plans have a tab route. The eight stock early exits before border
+reduction are verified separately, including that K was never called
+for that reduction. The discarded-reply run isolates each of the 81
+stock substitutions against the other entries' observed results.
+The CLI separately rejects discarding either the action or the message.
+
+The tab-only control exits 42 and names only `development`. A separate
+scratch build also replaced the actual mask expression in the overlaid
+Rust adapter, keeping the K call and using the Rust mask for tab plans.
+It gave the same failure. The SVG-only control still detects just
+`plan_tier2_text_promotions`.
+
+### Reproducibility and limits
+
+[The mutation runner](oracle/mutate.py) checks the compiler identity,
+ordered join, local, shared and vendored K, vectors, private cases and
+replay scripts. A focused Wasm replay runs first. Accepted faults face
+the entire frozen Wasm suite. These counts measure replay coverage.
+The million-case native comparisons run separately. Changing the
+shared core declarations and replay inputs invalidated every old group,
+including 23 from 335a4d45. All 33 groups were rerun on 3214567e.
+The two Wasm stages rejected 1,254 of 1,278 seeded changes. All 24
+survivors have [equivalence notes](mutation-survivors.tsv).
+
+All six base files match snapshot 007. The two core stamps now come
+from the shared journal. The source for the plan layout is the copy
+in core-plan/display/vendor/plan. All 48 vendor files match by content.
+Native and Wasm builds succeeded without a Rust tree. The optimized
+host probes also check signed-zero ties and buffer growth through
+UINT32_MAX. They exercise the growth calculation without allocating
+multi-gigabyte fields. The single-loan ABI remains bounded by u32.
+
+[The clean run](evidence.json) passed all 2,318 replays on four
+backends, 61 mixed core-link tests (18 ignored), 21 dependent tests
+and 54 CLI comparisons. Both full builds stopped at E0063 in the
+unchanged Links fixtures. The [ledger](coverage.csv) restores the
+four corrected rows to rung 2 and leaves six production rows partial.
+The full result stays false. No test file receives replay credit.
+
 ## Audit of 546253a9c
 
 The reviewer found two missed faults and a gate that could not finish

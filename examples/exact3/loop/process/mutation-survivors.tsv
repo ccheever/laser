@@ -1,10 +1,12 @@
 file	line	was	became	reason
 policy.lsrk	12	>=	>	Each suffix is shorter than a valid CARGO_TARGET_ name or starts with an underscore. Equality cannot match the prefix.
-lease.lsrk	111	stage==53	true	Temporary file cleanup always runs first when owned. At later cleanup steps word 25 is already zero.
+lease.lsrk	246	stage==53	true	Temporary file cleanup always runs first when owned. At later cleanup steps word 25 is already zero.
 watch.lsrk	28	<	<=	Phase 159 returns from the previous line before this condition can execute.
 commands.lsrk	68	bin<=1	false	An absolute answer always has at least the leading slash. With no other slash the next end<=1 check returns the same code.
 commands.lsrk	71	>	>=	The prior bin<=1 guard and leading slash ensure end stops at 1 or higher.
 reader_services.lsrk	10	<	<=	Every successful base_toml emits a root of 13 words. Late conversion failures point at a conversion event and return a negative position. Zero is unreachable.
-lease.lsrk	140	err!=0	true	The only extra call passes 0 to lo_process_error. It writes 0 only if the first error is already 0.
+lease.lsrk	240	err!=0	true	The only extra call passes 0 to lo_process_error. It writes 0 only if the first error is already 0.
 commands.lsrk	74	>	>=	The search starts at a positive end in an absolute path. Byte zero is a slash so the loop stops at or before start reaches 1. It never tests start equal to zero.
-process/lease.lsrk	142	<	<=	The preceding guard rejects input.len <= 24. At b.len == 224 the other operand requires input.len > 24 and is always true. Both versions request growth.
+process/lease.lsrk	188	<	<=	The preceding guard rejects input.len <= 24. At b.len == 224 the other operand requires input.len > 24 and is always true. Both versions request growth.
+process/run.lsrk	26	src.len>3	false	An unfinished scalar needs a lead byte with fewer than four bytes after it, so only the last three positions can return the incomplete code. Scanning from 0 finds the same position. Only the work differs.
+process/lease.lsrk	89	or	and	lo_process_ignored_error runs only after the skipper refused this value. The copy differs from the source only inside complete strings and numbers, so base_pull on it sets an error code at or before the refused byte and never ends the document with word 7 at zero. A refusal also sets word 7, which ends the loop either way. One million edited holders gave the same results and texts on the mutant (scratch harness, see AUDIT-RESPONSE.md).

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 store/collection-host/build.rs,13,build,complete,2,build.lsrk admission.lsrk,Checks catalog before build. K renders directives and rejection diagnostic. Host handles output
 store/collection-host/src/lib.rs,32,src,complete,2,lib.lsrk canonical.lsrk link.lsrk,Canonical root and module routing linked in K. Web-host dependencies are requests to external providers
-store/collection-host/src/queue.rs,274,src,complete,2,types.lsrk price.lsrk queue.lsrk native_store.lsrk owner.lsrk packed.lsrk session.lsrk,Shared K scheduler. Price vectors exercise both final additions at and over u64::MAX. Caller holds opaque R.
-store/collection-host/src/schema.rs,35,src,complete,2,schema.lsrk,Full descriptor and text test catalog
+store/collection-host/src/queue.rs,274,src,complete,2,types.lsrk price.lsrk queue.lsrk native_store.lsrk owner.lsrk packed.lsrk session.lsrk,Shared K scheduler with close and end_source traces. Checked and wrapping pricing tested with debug assertions on and off. Caller holds opaque R.
+store/collection-host/src/schema.rs,35,src,complete,2,schema.lsrk,K supplies the standard catalog for reads and apply and reply frames. Explicit caller descriptors are marshalled separately.
 store/collection-host/src/slab.rs,6,src,complete,2,slab.lsrk lib.lsrk link.lsrk,Projected root linked and executed separately. Uses the same session ABI as canonical
-store/collection-host/src/source.rs,215,src,complete,2,source.lsrk page.lsrk price.lsrk reason.lsrk,K selects and validates direct reads and explicit descriptor batches. Rust marshals external Engine arguments and results.
+store/collection-host/src/source.rs,215,src,complete,2,source.lsrk schema.lsrk page.lsrk price.lsrk reason.lsrk,K validates reads and batches and orders commit and refusal outcomes. Rust marshals external Engine arguments and results.
 store/collection-host/src/view.rs,91,src,complete,2,view.lsrk reason.lsrk source.lsrk,K separates receipt polling from read and manages the lease. Rust marshals external Engine arguments and results.
 store/collection-host/src/wasm.rs,477,src,partial,2,wasm.lsrk backend.lsrk turn.lsrk carrier.lsrk session.lsrk combined.lsrk payload.lsrk,K owns queued inputs and reply bytes including held and pending receipts. Missing persistent web-host Session behind collection_raw for engine and browser OPFS calls.
 store/collection-host/tests/native/source.rs,486,test,replayed,1,source.lsrk queue.lsrk,Five unmodified native tests via K adapter. No three-arm full engine

@@ -1,0 +1,63 @@
+// Exercise both sides of every possible cut, including inside %HH.
+fn aa_project_case(raw,want: Slice[u8]) -> bool:
+	for cut in 0..<raw.len+1:
+		var state: FixedArray[u8,38]=fixed_new()
+		var dst: FixedArray[u8,144]=fixed_new()
+		let first=aa_project(data: raw.take(cut),last: false,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(cut+12))
+		if first<0 or first>as_i64(want.len): return false
+		let n=as_u32(first)
+		if not gr_eq(a: dst.as_slice().take(n),b: want.take(n)): return false
+		let second=aa_project(data: raw.tail(cut),last: true,edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(raw.len-cut+12))
+		if second!=as_i64(want.len-n): return false
+		if not gr_eq(a: dst.as_slice().take(want.len-n),b: want.tail(n)): return false
+	return true
+
+pub fn test_aa_project_query() -> bool:
+	return aa_project_case(raw: b"ht\ttp://x/?x=0&%7\r2edirect%5furi=cb:x?=1 &z#f",want: b"http://x/?redirect_uri=cb:x?=1 &#")
+
+pub fn test_aa_project_duplicate() -> bool:
+	return aa_project_case(raw: b"x?redirect_uri&x&redirect_uri=a&redirect_uri",want: b"x?redirect_uri&redirect_uri=a&redirect_uri")
+
+pub fn test_aa_project_fragment() -> bool:
+	if not aa_project_case(raw: b"a?x#redirect_uri=x",want: b"a?#"): return false
+	if not aa_project_case(raw: b"a#redirect_uri=x",want: b"a#"): return false
+	if not aa_project_case(raw: b"a&b#?redirect_uri=x",want: b"a&b#"): return false
+	if not aa_project_case(raw: b"a?redirect_uri=x #tail",want: b"a?redirect_uri=x #"): return false
+	if not aa_project_case(raw: b"a?redirect_uri#tail",want: b"a?redirect_uri#"): return false
+	return aa_project_case(raw: b"a?x=y#tail",want: b"a?#")
+
+pub fn test_aa_project_encoded() -> bool:
+	return aa_project_case(raw: b"?%72%65%64%69%72%65%63%74%5F%75%72%69=x",want: b"?redirect_uri=x")
+
+pub fn test_aa_project_long() -> bool:
+	return aa_project_case(raw: b"?%72%65%64%69%72%65%63%74%5F%75%72%69x=1&\nredirect_uri=y",want: b"?redirect_uri=y")
+
+pub fn test_aa_project_range() -> bool:
+	var b: FixedArray[u64,3]=fixed_new()
+	if aa_url_range(data: b"",edit bounds: b.as_mut_slice().take_mut(2)): return false
+	if aa_url_range(data: b"x#\xff",edit bounds: b.as_mut_slice()): return false
+	if not aa_url_range(data: b"\x00 ",edit bounds: b.as_mut_slice()): return false
+	if b[0]!=2 or b[1]!=0 or b[2]!=0: return false
+	b[0]=4294967294
+	if not aa_url_range(data: b" ! ",edit bounds: b.as_mut_slice()): return false
+	if b[0]!=4294967297 or b[1]!=4294967295 or b[2]!=4294967296: return false
+	if not aa_url_range(data: b" xy ",edit bounds: b.as_mut_slice()): return false
+	if b[0]!=4294967301 or b[1]!=4294967295 or b[2]!=4294967300: return false
+	b[0]=18446744073709551614
+	if not aa_url_range(data: b"x",edit bounds: b.as_mut_slice()): return false
+	if b[2]!=18446744073709551615: return false
+	return not aa_url_range(data: b"x",edit bounds: b.as_mut_slice())
+
+pub fn test_aa_project_limits() -> bool:
+	var s: FixedArray[u8,38]=fixed_new()
+	var d: FixedArray[u8,13]=fixed_new()
+	if aa_project(data: b"x",last: true,edit state: s.as_mut_slice().take_mut(37),edit dst: d.as_mut_slice())!=-4: return false
+	if aa_project(data: b"",last: true,edit state: s.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(11))!=-4: return false
+	if aa_project(data: b"x",last: true,edit state: s.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(12))!=-4: return false
+	s[0]=5
+	if aa_project(data: b"x",last: true,edit state: s.as_mut_slice(),edit dst: d.as_mut_slice())!=-4: return false
+	s[0]=4
+	s[1]=37
+	if aa_project(data: b"x",last: true,edit state: s.as_mut_slice(),edit dst: d.as_mut_slice())!=-4: return false
+	s[1]=36
+	return aa_project(data: b"x",last: true,edit state: s.as_mut_slice(),edit dst: d.as_mut_slice())==0

@@ -1,1 +1,8 @@
-{"name":"core-products","pre":["vendor/base/text"],"entry":"cp_variant","max":2}
+{
+  "name": "core-products",
+  "pre": [
+    "vendor/base/text",
+    "records"
+  ],
+  "entry": "cp_variant"
+}

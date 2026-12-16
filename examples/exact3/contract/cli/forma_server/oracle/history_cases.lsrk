@@ -1,0 +1,90 @@
+pub fn test_cli_fs_names() -> bool:
+	facets fuel
+	var h: CliFsHistory=CliFsHistory()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if h.issue(slot: 1,edit dst: dst.as_mut_slice())!=0: return false
+	if h.start(name: b"") or not h.start(name: b"42-a") or h.start(name: b"other"): return false
+	if h.append(kind: 0,line: 0,remove: 0,newline: 0,text: b"x"): return false
+	if h.issue(slot: 258,edit dst: dst.as_mut_slice())!=0: return false
+	if h.issue(slot: 0,edit dst: dst.as_mut_slice().take_mut(15))!=0: return false
+	if h.issue(slot: 0,edit dst: dst.as_mut_slice().take_mut(16))!=16: return false
+	if not dst.as_slice().eq_at(0,b"forma-42-a-1.tmp"): return false
+	if h.vacant()!=1: return false
+	if h.issue(slot: 1,edit dst: dst.as_mut_slice().take_mut(9))!=0: return false
+	if h.issue(slot: 1,edit dst: dst.as_mut_slice().take_mut(10))!=10: return false
+	if not dst.as_slice().eq_at(0,b"inv-42-a-2"): return false
+	if h.issue(slot: 1,edit dst: dst.as_mut_slice())!=0: return false
+	if h.vacant()!=2: return false
+	if h.select(id: b"inv-42-a-2",consume: false)!=1: return false
+	if h.select(id: b"inv-42-b-2",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-02",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-+2",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-2:",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-18446744073709551616",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-28446744073709551615",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-18446744073709551615",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a/2",consume: true)!=0: return false
+	if h.select(id: b"INV-42-a-2",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-1",consume: true)!=0: return false
+	if h.select(id: b"",consume: true)!=0: return false
+	if h.select(id: b"inv-42-a-2",consume: true)!=1: return false
+	return h.vacant()==1 and h.select(id: b"inv-42-a-2",consume: false)==0
+
+pub fn test_cli_fs_payload() -> bool:
+	facets fuel
+	var h: CliFsHistory=CliFsHistory()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var m: FixedArray[u32,5]=fixed_new()
+	if h.append(kind: 1,line: 0,remove: 0,newline: 0,text: b"x"): return false
+	if h.append(kind: 4,line: 0,remove: 0,newline: 0,text: b"x"): return false
+	if h.append(kind: 0,line: 0,remove: 0,newline: 2,text: b"x"): return false
+	if not h.append(kind: 0,line: 0,remove: 0,newline: 0,text: b"p"): return false
+	if h.append(kind: 0,line: 0,remove: 0,newline: 0,text: b"z"): return false
+	if not h.append(kind: 1,line: 0,remove: 0,newline: 0,text: b"de"): return false
+	if h.append(kind: 3,line: 0,remove: 0,newline: 0,text: b"x"): return false
+	if not h.append(kind: 2,line: 43,remove: 17,newline: 1,text: b"pqr"): return false
+	if not h.append(kind: 3,line: 0,remove: 0,newline: 0,text: b""): return false
+	if not h.append(kind: 3,line: 0,remove: 0,newline: 0,text: b"abc\r"): return false
+	if h.read_part(i: 2,edit meta: m.as_mut_slice().take_mut(4),edit dst: dst.as_mut_slice())!=3: return false
+	if h.read_part(i: 2,edit meta: m.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(2))!=2: return false
+	if dst[0]!=0 or m[4]!=3: return false
+	if h.read_part(i: 2,edit meta: m.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=1: return false
+	if m[0]!=2 or m[1]!=43 or m[2]!=17 or m[3]!=1 or m[4]!=3: return false
+	if not dst.as_slice().eq_at(0,b"pqr"): return false
+	if h.read_part(i: 3,edit meta: m.as_mut_slice(),edit dst: dst.as_mut_slice())!=1 or m[4]!=0: return false
+	if h.read_part(i: 4,edit meta: m.as_mut_slice(),edit dst: dst.as_mut_slice())!=1 or not dst.as_slice().eq_at(0,b"abc\r"): return false
+	return h.read_part(i: 5,edit meta: m.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+pub fn test_cli_fs_hello_client() -> bool:
+	facets fuel
+	var h: CliFsHistory=CliFsHistory()
+	var dst: FixedArray[u8,2]=fixed_new()
+	if h.writer(op: 1,value: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if not h.start(name: b"s"): return false
+	if h.writer(op: 3,value: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if h.writer(op: 1,value: b"",edit dst: dst.as_mut_slice())!=-1: return false
+	if h.writer(op: 0,value: b"ab",edit dst: dst.as_mut_slice())!=0: return false
+	if h.writer(op: 1,value: b"",edit dst: dst.as_mut_slice().take_mut(1))!=2 or dst[0]!=0: return false
+	if h.writer(op: 2,value: b"xy",edit dst: dst.as_mut_slice().take_mut(1))!=2 or dst[0]!=0: return false
+	if h.writer(op: 2,value: b"xy",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"xy"): return false
+	if h.writer(op: 1,value: b"",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
+	if h.writer(op: 0,value: b"",edit dst: dst.as_mut_slice())!=0: return false
+	return h.writer(op: 1,value: b"",edit dst: dst.as_mut_slice())==0
+
+pub fn test_cli_fs_eviction() -> bool:
+	facets fuel
+	var h: CliFsHistory=CliFsHistory()
+	var dst: FixedArray[u8,20]=fixed_new()
+	if not h.start(name: b"s"): return false
+	for i in 1..<257:
+		if h.issue(slot: i,edit dst: dst.as_mut_slice())==0: return false
+	if h.vacant()!=257: return false
+	if h.issue(slot: 257,edit dst: dst.as_mut_slice())!=4294967305: return false
+	if not dst.as_slice().eq_at(0,b"inv-s-257"): return false
+	if h.select(id: b"inv-s-1",consume: true)!=0 or h.select(id: b"inv-s-2",consume: false)!=2: return false
+	if h.select(id: b"inv-s-128",consume: true)!=128: return false
+	if h.select(id: b"inv-s-128",consume: false)!=0: return false
+	if h.issue(slot: 1,edit dst: dst.as_mut_slice())!=9 or h.vacant()!=128: return false
+	if h.issue(slot: 128,edit dst: dst.as_mut_slice())!=8589934601: return false
+	return h.select(id: b"inv-s-259",consume: false)==128 and h.select(id: b"inv-s-257",consume: false)==257

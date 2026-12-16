@@ -63,6 +63,192 @@ pub fn test_cli_observe_bytes() -> bool:
 	if ids[16]!=11: return false
 	return true
 
+pub fn test_cli_observe_audit() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32, 36]=fixed_new()
+	var offsets: FixedArray[u32, 37]=fixed_new()
+	ids[0]=0
+	offsets[1]=16
+	ids[1]=1
+	offsets[2]=32
+	ids[2]=2
+	offsets[3]=48
+	ids[3]=3
+	offsets[4]=64
+	ids[4]=4
+	offsets[5]=80
+	ids[5]=5
+	offsets[6]=96
+	ids[6]=6
+	offsets[7]=112
+	ids[7]=7
+	offsets[8]=128
+	ids[8]=8
+	offsets[9]=146
+	ids[9]=9
+	offsets[10]=164
+	ids[10]=10
+	offsets[11]=182
+	ids[11]=11
+	offsets[12]=200
+	ids[12]=12
+	offsets[13]=217
+	ids[13]=13
+	offsets[14]=233
+	ids[14]=14
+	offsets[15]=249
+	ids[15]=15
+	offsets[16]=266
+	ids[16]=16
+	offsets[17]=283
+	ids[17]=17
+	offsets[18]=300
+	ids[18]=18
+	offsets[19]=318
+	ids[19]=19
+	offsets[20]=334
+	ids[20]=20
+	offsets[21]=351
+	ids[21]=21
+	offsets[22]=369
+	ids[22]=22
+	offsets[23]=386
+	ids[23]=23
+	offsets[24]=403
+	ids[24]=24
+	offsets[25]=420
+	ids[25]=25
+	offsets[26]=437
+	ids[26]=26
+	offsets[27]=455
+	ids[27]=27
+	offsets[28]=473
+	ids[28]=28
+	offsets[29]=491
+	ids[29]=29
+	offsets[30]=509
+	ids[30]=30
+	offsets[31]=526
+	ids[31]=31
+	offsets[32]=542
+	ids[32]=32
+	offsets[33]=558
+	ids[33]=33
+	offsets[34]=576
+	ids[34]=34
+	offsets[35]=592
+	ids[35]=35
+	offsets[36]=610
+	let n=cli_session_observe_paths(edit paths: ids.as_mut_slice(), start: 0, used: 36, blob: b"\x77\x2f\x64\x31\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x33\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x33\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x2f\x77\x2f\x64\x31\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x31\x2f\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x30\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74\x77\x2f\x64\x32\x2f\x2e\x2f\x66\x30\x2e\x63\x6f\x6e\x74\x72\x61\x63\x74", offsets: offsets.as_slice())
+	if n!=4: return false
+	if ids[0]!=1: return false
+	if ids[1]!=0: return false
+	if ids[2]!=11: return false
+	if ids[3]!=8: return false
+	return true
+
+pub fn test_cli_ties_32() -> bool:
+	var paths: FixedArray[u32,33]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	paths[0]=99
+	for i in 0..<14: ends[i+1]=ends[i]+1+i%2
+	for i in 0..<32: paths[i+1]=(i*i*13+i*5+i/3)%14
+	let size=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 33, blob: b"aa/bb/cc/dd/ee/ff/gg/", offsets: ends.as_slice())
+	if size!=8 or paths[0]!=99: return false
+	if paths[1]!=0: return false
+	if paths[2]!=2: return false
+	if paths[3]!=4: return false
+	if paths[4]!=6: return false
+	if paths[5]!=9: return false
+	if paths[6]!=10: return false
+	if paths[7]!=12: return false
+	return true
+
+pub fn test_cli_ties_33() -> bool:
+	var paths: FixedArray[u32,34]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	paths[0]=99
+	for i in 0..<14: ends[i+1]=ends[i]+1+i%2
+	for i in 0..<33: paths[i+1]=(i*i*13+i*5+i/3)%14
+	let size=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 34, blob: b"aa/bb/cc/dd/ee/ff/gg/", offsets: ends.as_slice())
+	if size!=8 or paths[0]!=99: return false
+	if paths[1]!=1: return false
+	if paths[2]!=2: return false
+	if paths[3]!=4: return false
+	if paths[4]!=6: return false
+	if paths[5]!=9: return false
+	if paths[6]!=11: return false
+	if paths[7]!=12: return false
+	return true
+
+pub fn test_cli_ties_63() -> bool:
+	var paths: FixedArray[u32,64]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	paths[0]=99
+	for i in 0..<14: ends[i+1]=ends[i]+1+i%2
+	for i in 0..<63: paths[i+1]=(i*i*13+i*5+i/3)%14
+	let size=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 64, blob: b"aa/bb/cc/dd/ee/ff/gg/", offsets: ends.as_slice())
+	if size!=8 or paths[0]!=99: return false
+	if paths[1]!=0: return false
+	if paths[2]!=2: return false
+	if paths[3]!=4: return false
+	if paths[4]!=6: return false
+	if paths[5]!=9: return false
+	if paths[6]!=10: return false
+	if paths[7]!=13: return false
+	return true
+
+pub fn test_cli_ties_64() -> bool:
+	var paths: FixedArray[u32,65]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	paths[0]=99
+	for i in 0..<14: ends[i+1]=ends[i]+1+i%2
+	for i in 0..<64: paths[i+1]=(i*i*13+i*5+i/3)%14
+	let size=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 65, blob: b"aa/bb/cc/dd/ee/ff/gg/", offsets: ends.as_slice())
+	if size!=8 or paths[0]!=99: return false
+	if paths[1]!=0: return false
+	if paths[2]!=2: return false
+	if paths[3]!=4: return false
+	if paths[4]!=7: return false
+	if paths[5]!=9: return false
+	if paths[6]!=10: return false
+	if paths[7]!=13: return false
+	return true
+
+pub fn test_cli_ties_127() -> bool:
+	var paths: FixedArray[u32,128]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	paths[0]=99
+	for i in 0..<14: ends[i+1]=ends[i]+1+i%2
+	for i in 0..<127: paths[i+1]=(i*i*13+i*5+i/3)%14
+	let size=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 128, blob: b"aa/bb/cc/dd/ee/ff/gg/", offsets: ends.as_slice())
+	if size!=8 or paths[0]!=99: return false
+	if paths[1]!=0: return false
+	if paths[2]!=2: return false
+	if paths[3]!=4: return false
+	if paths[4]!=6: return false
+	if paths[5]!=9: return false
+	if paths[6]!=11: return false
+	if paths[7]!=13: return false
+	return true
+
+pub fn test_cli_ties_512() -> bool:
+	var paths: FixedArray[u32,513]=fixed_new()
+	var ends: FixedArray[u32,15]=fixed_new()
+	paths[0]=99
+	for i in 0..<14: ends[i+1]=ends[i]+1+i%2
+	for i in 0..<512: paths[i+1]=(i*i*13+i*5+i/3)%14
+	let size=cli_session_observe_paths(edit paths: paths.as_mut_slice(), start: 1, used: 513, blob: b"aa/bb/cc/dd/ee/ff/gg/", offsets: ends.as_slice())
+	if size!=8 or paths[0]!=99: return false
+	if paths[1]!=0: return false
+	if paths[2]!=2: return false
+	if paths[3]!=5: return false
+	if paths[4]!=7: return false
+	if paths[5]!=9: return false
+	if paths[6]!=11: return false
+	if paths[7]!=13: return false
+	return true
+
 pub fn test_cli_observe_0() -> bool:
 	facets no_gc, fuel
 	var p: FixedArray[u32, 16]=fixed_new()

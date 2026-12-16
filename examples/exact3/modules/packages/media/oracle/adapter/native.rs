@@ -1,4 +1,5 @@
 use crate::kernel::*;
+use crate::pieces;
 
 use crate::{AudioCodec, MediaError, PcmChunk, RecordingOutput, PACKAGE_ID};
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry};
@@ -37,6 +38,11 @@ pub struct UnboundMediaEdge {
 }
 
 fn text(code: u32, arg: &str) -> String {
+    if arg.len() > pieces::PART {
+        let mut buf = [0; 128];
+        let n = med_text(code, b"~", &mut buf).unwrap();
+        return String::from_utf8(pieces::render(&buf[..n as usize], &[arg], None)).unwrap();
+    }
     let mut dst = vec![0; arg.len() + 128];
     let n = med_text(code, arg.as_bytes(), &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
@@ -69,10 +75,12 @@ pub fn create_unique_capture_file(
                     .duration_since(UNIX_EPOCH)
                     .map_or(0, |d| d.as_nanos() as u64);
                 let rng = RandomState::new();
-                let mut buf = vec![0; 128 + prefix.len() + ext.len()];
+                let wide = prefix.len().max(ext.len()) > pieces::PART;
+                let (p, e) = if wide { ("~", "^") } else { (prefix, ext) };
+                let mut buf = vec![0; 128 + p.len() + e.len()];
                 let n = med_filename(
-                    prefix.as_bytes(),
-                    ext.as_bytes(),
+                    p.as_bytes(),
+                    e.as_bytes(),
                     std::process::id().into(),
                     tag,
                     seq,
@@ -83,7 +91,11 @@ pub fn create_unique_capture_file(
                     &mut buf,
                 )
                 .unwrap();
-                path = dir.join(std::str::from_utf8(&buf[..n as usize]).unwrap());
+                buf.truncate(n as usize);
+                if wide {
+                    buf = pieces::render(&buf, &[prefix, ext], None);
+                }
+                path = dir.join(std::str::from_utf8(&buf).unwrap());
                 match std::fs::OpenOptions::new()
                     .write(true)
                     .create_new(true)
@@ -311,17 +323,15 @@ impl<E: MediaEdge> MediaNativeHost<E> {
                 }
                 15 => {
                     let e = edge_failure.unwrap();
-                    let debug = format!("{e:?}");
                     let detail = match &e {
                         MediaError::InvalidConfig(s) | MediaError::Unavailable(s) => s.as_str(),
                         _ => "",
                     };
-                    let mut dst = vec![0; 128 + detail.len() + debug.len()];
-                    let n = med_message(frame[1], detail.as_bytes(), debug.as_bytes(), &mut dst)
-                        .unwrap();
                     return Err(DoorError::Custom {
                         code: text(frame[1], ""),
-                        message: String::from_utf8(dst[..n as usize].to_vec()).unwrap(),
+                        message: pieces::render_parts(detail, |part, first, last, dst| {
+                            med_edge_error(frame[1], err, part, first, last, dst).unwrap()
+                        }),
                     });
                 }
                 _ => unreachable!(),

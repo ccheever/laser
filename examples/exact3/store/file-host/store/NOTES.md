@@ -13,10 +13,17 @@ observe API it combines that rate with the peak size and pressure
 limit to bound the number of held slices. K rounds up the final
 partial slice and saturates the result at the u64 limit.
 
-The log, service cells and web handle remain in Rust. The adapter
-performs each callback, stores the updated cells and propagates error
-payloads. The remaining browser debt state and transitions stay in
-web-host Rust included by path.
+The web-host K provider also owns the 14 ledger words. K processes
+open, charge, refusal, read and payment, answers both queries and
+prices the final entries of a batch. The adapter borrows lengths,
+supplies Pace and lends the backing array. The log, service cells,
+web handle, callbacks and error payloads remain in Rust.
+
+The comparison runs the pinned web-host debt.rs and the adapter on
+separate state. After each operation it checks every ledger word,
+the owed flag and state at 0, 4096 and 4097 bytes. It also checks
+batch pricing after replacement and deletion. File-host always
+uses seed zero. Provider-only test modes are outside this contract.
 
 ## Checks
 
@@ -26,15 +33,25 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 5 sites and retained 7 checks.
-* All three arms replayed 911 fixed and seeded vectors and 265 distinct observations.
-  The generated comparison ran 1,000,000 inputs.
-* The check rejected 38 targeted changes and 10 skipped calls.
-* The independent kmutate sweep rejected 65 of 67 changes. The two
-  equivalent changes are in mutation-survivors.tsv. The same replay
-  rejected all five changes to the imported rate.
-* File-host passed 1007 tests and SQLite passed 56.
-  Together they skipped 124 by default.
+* Lean approved 73 sites and retained 74 checks with zero counterexamples.
+* Native O3, ASan/UBSan and Pilot each passed 173 tests. They replayed
+  911 fixed scalar examples, 528 fixed ledger snapshots and 208 distinct
+  scalar observations. The generated comparison covered 1,000,000
+  scalar inputs and 1,000,016 transitions in 62,501 histories.
+* The check rejected 56 targeted changes. Skipping each of ten
+  scalar and four ledger bindings caused a discrepancy. Corrupting
+  each returned value or edited word also failed the comparison.
+* File-host passed 1,007 tests and SQLite passed 56.
+  Together they skipped 124 by default. The strict fill test with
+  observe enabled reached the charge bound. The trace recorded
+  open, charge, read, pay and both queries. The comparison driver
+  supplies the evidence for refusal, entry accumulation and pricing.
+
+The independent ledger sweep initially missed a change to payments
+ahead of a charge. The last fixed history earns 2048 units on a
+maintenance call, then spends them. The same change now fails. The
+four provider test seeds that still survive are documented in
+[the equivalence table](mutation-survivors.tsv).
 
 ## For the lead
 

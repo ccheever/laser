@@ -1,0 +1,67 @@
+pub fn test_lo_cli_selection() -> bool:
+	facets no_gc, fuel
+	if lo_cli_margin(present: true, requested: 1, configured: 0)!=1: return false
+	if lo_cli_margin(present: false, requested: 1, configured: 30000)!=30000: return false
+	if lo_cli_margin(present: true, requested: 30001, configured: 1)!=0: return false
+	if lo_cli_margin(present: true, requested: 0, configured: 1)!=0: return false
+	var w: FixedArray[u64, 8]=fixed_new()
+	var ids: FixedArray[u32, 4]=fixed_new()
+	w[0]=1
+	w[1]=4
+	w[2]=0x100000001
+	w[3]=5
+	w[4]=0x200000001
+	w[5]=5
+	w[6]=1
+	w[7]=4
+	if not lo_cli_sort(text: b"zba", rows: w.as_slice(), edit indices: ids.as_mut_slice()): return false
+	if ids[0]!=2 or ids[1]!=1 or ids[2]!=0 or ids[3]!=3: return false
+	if lo_cli_sort(text: b"zba", rows: w.as_slice().take(7), edit indices: ids.as_mut_slice()): return false
+	if lo_cli_sort(text: b"zba", rows: w.as_slice(), edit indices: ids.as_mut_slice().take_mut(3)): return false
+	return not lo_cli_sort(text: b"zb", rows: w.as_slice(), edit indices: ids.as_mut_slice())
+
+pub fn test_lo_cli_accounting_edges() -> bool:
+	if lo_cli_budget(ms: 0, checked: true)!=100 or lo_cli_budget(ms: 1, checked: true)!=100: return false
+	if lo_cli_budget(ms: 50, checked: true)!=100 or lo_cli_budget(ms: 51, checked: true)!=200: return false
+	if lo_cli_budget(ms: 9223372036854775800, checked: true)!=18446744073709551600: return false
+	if lo_cli_budget(ms: 9223372036854775801, checked: true)!=0: return false
+	return lo_cli_budget(ms: 0xffffffffffffffff, checked: false)==84
+
+pub fn test_lo_cli_catalog_bounds() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 40]=fixed_new()
+	var input: FixedArray[u8, 112]=fixed_new()
+	input[0]=3
+	input[8]=1
+	if lo_cli_prepare(input: input.as_slice().take(32), edit state: s.as_mut_slice())!=0: return false
+	input[16]=1
+	if lo_cli_prepare(input: input.as_slice().take(72), edit state: s.as_mut_slice())!=0: return false
+	input[0]=4
+	if lo_cli_prepare(input: input.as_slice(), edit state: s.as_mut_slice())!=15: return false
+	input[0]=0
+	input[40]=113
+	if lo_cli_prepare(input: input.as_slice(), edit state: s.as_mut_slice())!=15: return false
+	input[40]=0
+	input[32]=8
+	input[36]=72
+	let prefix=b"default:"
+	for i in 0..<8:
+		input[72+i]=prefix[i]
+	if lo_cli_receives(input: input.as_slice(), a: 0, b: 0): return false
+	input[32]=0
+	input[36]=0
+	input[16]=2
+	for i in 72..<80:
+		input[i]=0
+	for i in 96..<104:
+		input[i]=255
+	s[16]=4
+	s[29]=1
+	var reply: FixedArray[u64, 6]=fixed_new()
+	if lo_cli_measure(input: input.as_slice(), edit state: s.as_mut_slice(), reply: reply.as_slice())!=0 or s[15]!=15: return false
+	s[16]=3
+	s[15]=0
+	s[20]=4
+	s[35]=1
+	reply[1]=0xffffffffffffffff
+	return lo_cli_measure(input: input.as_slice(), edit state: s.as_mut_slice(), reply: reply.as_slice())==0 and s[15]==19

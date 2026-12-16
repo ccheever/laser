@@ -126,8 +126,8 @@ I initially ran the stages separately to overlap Cargo builds and
 portable checks on the shared machine. The pre-change rerun used the entire default entry point. The selected browser summary has three filtered
 cases and is counted as a parent when invoked explicitly. I recomputed
 the counts from both Cargo logs after correcting this distinction.
-The default runner performs the stages serially and returns a failing
-exit status on the recorded package failures.
+The old runner returned 1 even on a matching set of failures. The new
+comparison is described in AUDIT-RESPONSE.md.
 
 ## Persistent client on compiler update 7
 
@@ -179,12 +179,11 @@ overlong Unix name depends on the platform's pathname limit. Host
 calls retain the original io::Error.
 
 The current bench.json contains nine checked pairs of 8,192 absent
-socket names. Median elapsed times are 73.21 ms in Rust, 79.76 ms in K
-and 65.38 ms for the Rust control. The median of paired differences is
--3.58% with quartiles of -20.91% and 4.95%. The process maxima are
-1,572,864 bytes in Rust and 2,359,296 bytes in K. The noisy paired
-samples and unpaired medians give different rankings. These measurements
-cover socket naming only.
+socket names. Median elapsed times were 38.67 ms in Rust, 36.38 ms in K
+and 40.02 ms for the Rust control. The median of paired differences was
+-4.81% with quartiles of -5.18% and -1.50%. Both process maxima were
+1,572,864 bytes. Shared-machine load varied between runs. The measurement
+covers socket naming only.
 
 ## Faults and boundaries in the new code
 
@@ -263,9 +262,47 @@ compares both acceptance and rejection. An initial sweep exposed a
 missing interior-dot case for the suffix of canonical_destination.
 The added case resolves /a in /a/./b/. to /x and checks /x/b.
 
-The new sweeps cover the two edited implementations. Each rejected 38
+The shared-log and root-choice sweeps covered the two edited implementations. Each rejected 38
 of 40 sampled changes, with no timeouts. Both returned 1 for the two
 equivalent survivors per file. The previous absolute.lsrk sample stays
-unchanged. The full binding probe now includes the single-loan function
+unchanged. That binding probe included the single-loan function
 used in origin. All 35 skipped calls and 35 substituted answers were
 detected. The live example also checks canonical success through a symlink.
+
+
+## Independent audit and client follow-up
+
+AUDIT-RESPONSE.md describes the five checks added after review. The
+first E4 trial confirmed that the previous generated stage accepted a
+socket implementation with fallback only on NotFound. A NUL in the
+generated path now forces InvalidInput. The controlled ancestor walk
+checks the entire resolved suffix, including interior dots, repeated
+separators and non-UTF-8 bytes, against the original Rust loop with an
+injected lookup. Every boolean result for a root lookup is checked
+separately from the request and its cleanup.
+
+The refusal log keeps history because Rust's refusals() clones its
+vector without clearing it. Truncating at a fixed log size would change
+the next result. K now carries the length used for page selection in
+the reservation all the way through commit. The tests publish an empty
+row after an older snapshot, then re-read both prefixes. A seed that
+publishes a zero size for a nonempty message is refused.
+
+For client calls, host_receive from session/host now drives the read
+loop. It is the same entry used by session/api's sa_fill. An initial
+empty output loan asks K how many bytes it needs. The next call copies
+exactly that count. The adapter advances BufRead only after success.
+The probe compares the committed bytes, unread buffer, remaining input,
+number of reads, error kind and message to exact_session_host::read_reply.
+Ten short streams include interrupted fills, a hard error after a prefix,
+an unterminated record and an extra record. Three more cases append a
+newline below, at and above the 16 MiB total. The setup includes the
+prefix already present in the caller's Vec. The million-call client
+comparison also runs through this reader.
+
+The upstream API still uses Rust to materialize typed, nested Answer
+values. Its K wire visitor works on serialized data. The client's
+mismatch message requires Debug on the actual variant and its nested
+payloads. Using the wire representation as the diagnostic would change
+the message. The adapter retains the Rust formatting step. No source
+credit is taken for the host or API dependencies.

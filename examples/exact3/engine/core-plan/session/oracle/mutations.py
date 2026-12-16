@@ -84,7 +84,7 @@ EDITS.update({
 EDITS.update({
     "lines_collision": ("and text.eq_at(prior,line)", "and true"),
     "lines_order": ("chosen.push(i)", "chosen.push(0)"),
-    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width)", "if false"),
+    "lines_utf8": ("if base_validate(text.tail(start).take(width))!=as_u64(width): return 8", "if false: return 8"),
     "lines_tail": ("if start!=text.len: return 8", "if false: return 8"),
     "lines_space": ("if n>ids.len:", "if n>=ids.len:"),
     "lines_credit": ("if msg[0]==0:\n\t\treturn 7", "if false:\n\t\treturn 7"),
@@ -1026,4 +1026,309 @@ EDITS.update({
     "leaf_split": ("id==38 or id==41 or id==45", "id==38 or id==45"),
     "leaf_parse": ("id==41 or id==45 or id==56", "id==41 or id==56"),
     "leaf_target": ("n:, list: first==14", "n:, list: first!=14"),
+})
+
+EDITS.update({
+    "body_dense": ("return id==size", "return id!=size"),
+    "body_sparse": ("size==0 or previous<id", "size==0 or previous<=id"),
+    "body_last": ("end=as_u32(words.at(base+1))", "end=first"),
+    "body_seek": ("mid))<id: lo=mid+1", "mid))<=id: lo=mid+1"),
+    "body_page": ("msg[2+i]=words.at(pos+i)", "msg[2+i]=words.at(pos)"),
+    "body_ordinal": ("as_u64(prior+first)", "as_u64(first)"),
+    "body_finish": ("filled>=count or received!=promised", "filled>=count"),
+    "body_offset": ("next=received+as_u64(args.len/2)", "next=as_u64(args.len/2)"),
+    "body_order": ("args.len%2!=0 or msg[1]!=received", "args.len%2!=0 or msg[1]==received"),
+    "body_publish": ("op!=180 or not cp_body_complete", "op!=180 and not cp_body_complete"),
+})
+
+EDITS.update({
+    "provider_marked": ("if mode==7: return 7", "if mode==7: return 5"),
+    "provider_wire": ("if custom!=0: return 5", "if custom==0: return 5"),
+    "provider_run": ("if custom!=0: return 5", "if (custom&1)!=0: return 5"),
+    "provider_lower": ("if custom!=0: return 5", "if (custom&2)!=0: return 5"),
+    "provider_mask": ("if custom>3: return 0", "if custom>4: return 0"),
+    "provider_mode": ("if mode!=6: return 0", "if mode==6: return 0"),
+})
+
+EDITS.update({
+    "resize_router": ("if not router or not mounted: return 0", "if not mounted: return 0"),
+    "resize_crease": ("dual:, separating: 1, x:", "dual:, separating: 0, x:"),
+    "resize_width": ("(as_u64(w)<<32)|as_u64(x)", "as_u64(x)"),
+    "resize_whole": ("words[1]=words[3]", "words[1]=0"),
+    "resize_position": ("if step-2<roots:", "if step-2<=roots:"),
+    "resize_environment": ("if whole and env: return 3", "if env: return 3"),
+    "resize_points": ("if step==0: return 1\n\t\tstep-=1", "if step==0: return 2\n\t\tstep-=1"),
+    "resize_plain": ("else if staged: path=3", "else if staged: path=1"),
+    "resize_settle": ("if sampled: path=2", "if sampled: path=1"),
+    "resize_restore": ("if staged: path=path|4", "if staged: path=path|0"),
+    "resize_save": ("if path==7: path=path|8", "if path==7: path=path|0"),
+    "resize_sample": ("if sampled: path=path|16", "if sampled: path=path|0"),
+})
+
+EDITS.update({
+    "host_surface": ("if kind==0 and data and book: return 1", "if kind==0 and book: return 1"),
+    "host_clock": ("if not yes: return 5\n\t\t\tif live:", "if not yes: return 15\n\t\t\tif live:"),
+    "host_stage": ("if live: return 4\n\t\t\treturn 9", "if live: return 9\n\t\t\treturn 9"),
+    "host_read": ("kind==4 and data and book", "kind==4 and book"),
+    "host_window": ("if kind==2 and book: return 6", "if kind==2 and data and book: return 6"),
+    "host_refresh": ("if kind==3 and data: return 7", "if kind==3: return 7"),
+    "host_restore_surface": ("if yes: return 16\n\t\t\treturn 11", "if yes: return 16\n\t\t\treturn 17"),
+    "host_restore_facts": ("if yes: return 16\n\t\t\treturn 12", "if yes: return 16\n\t\t\treturn 17"),
+    "host_restore_window": ("if kind==2: return 13", "if kind==2: return 17"),
+    "host_restore_clock": ("if live: return 14", "if live: return 17"),
+})
+
+EDITS.update({
+    "bound_map_before": ("msg[6]=cp_pane_bounds(state:, rows:, group:)", "msg[6]=0"),
+    "bound_map_group": ("words[2*i]=item.key", "words[2*i]=as_u64(group)"),
+    "bound_map_value": ("words[2*i+1]=item.modal", "words[2*i+1]=next"),
+    "bound_map_input": ("key<=last or key>0xffffffff", "key<last or key>0xffffffff"),
+    "bound_map_reserve": ("msg[6]>=as_u64(words.len/2)", "msg[6]>as_u64(words.len/2)"),
+    "bound_map_ack": ("if applied: return 0\n\tmsg[0]=0", "if not applied: return 0\n\tmsg[0]=0"),
+    "bound_map_clear": ("msg[5]=0\n\tif applied:", "msg[5]=1\n\tif applied:"),
+})
+
+EDITS.update({
+    "time_turn_skip": ("if not cp_session_time_stage(live:, tick:,", "if cp_session_time_stage(live:, tick:,"),
+    "time_turn_request": ("if tick: msg[0]=2", "if tick: msg[0]=1"),
+    "time_turn_now": ("msg[1]=now\n\treturn 0", "msg[1]=0\n\treturn 0"),
+    "time_turn_report": ("msg[0]==1 and changed", "msg[0]==2 and changed"),
+    "time_turn_clear": ("msg[1]=0\n\tif not accepted: return 7", "msg[1]=1\n\tif not accepted: return 7"),
+    "time_turn_refuse": ("if not accepted: return 7\n\tif report:", "if accepted: return 7\n\tif report:"),
+    "time_turn_busy": ("msg.len!=2 or msg[0]!=0: return 8\n\tif not cp_session_time_stage", "msg.len!=2: return 8\n\tif not cp_session_time_stage"),
+    "time_turn_unknown": ("msg[0]<1 or msg[0]>2: return 8", "msg[0]<1 or msg[0]>3: return 8"),
+})
+
+EDITS.update({
+    "route_gate_absent": ("if not proposed: return 5", "if not proposed: return 7"),
+    "route_gate_links": ("if not routes or not linked: return 7", "if not routes and not linked: return 7"),
+    "route_gate_deny": ("if not yes: return 7\n\t\tif not reset:", "if not yes: return 5\n\t\tif not reset:"),
+    "route_gate_reset": ("if not reset: return 5\n\t\treturn 2", "if reset: return 5\n\t\treturn 2"),
+    "route_gate_decode": ("if not yes: return 5\n\t\treturn request+1", "if not yes: return 7\n\t\treturn request+1"),
+    "route_gate_new": ("if request==2 or request==3:\n\t\tif not yes: return 5", "if request==2:\n\t\tif not yes: return 5"),
+    "route_gate_overlap": ("if yes: return 6\n\t\treturn 5", "if yes: return 5\n\t\treturn 6"),
+    "route_gate_stale": ("if not reset: return 0\n\tif request==2", "if not reset: return 5\n\tif request==2"),
+    "route_gate_early": ("if yes: return 0\n\t\tif not proposed:", "if yes: return 1\n\t\tif not proposed:"),
+})
+
+EDITS.update({
+    "mutation_step_book": ("if data and book:\n\t\t\tmsg[0]=1", "if data or book:\n\t\t\tmsg[0]=1"),
+    "mutation_step_error": ("if reply==3:\n\t\t\tmsg[0]=6", "if reply==3:\n\t\t\tmsg[0]=5"),
+    "mutation_step_full": ("if submitted==0xffffffff: return 6", "if submitted==0xfffffffe: return 6"),
+    "mutation_step_value": ("if reply==2:\n\t\t\tif submitted==", "if reply==1:\n\t\t\tif submitted=="),
+    "mutation_step_refresh": ("if reply==1:\n\t\t\tmsg[0]=3", "if reply==1:\n\t\t\tmsg[0]=5"),
+    "mutation_step_extra": ("if msg[1]!=submitted+1: return 8", "if msg[1]!=submitted: return 8"),
+    "mutation_step_index": ("msg[2]+=1\n\telse: return 8\n\tmsg[0]=4", "msg[2]+=2\n\telse: return 8\n\tmsg[0]=4"),
+    "mutation_step_first": ("msg[3]=as_u64(reply)\n\t\t\treturn 0", "msg[3]=1\n\t\t\treturn 0"),
+    "mutation_step_finish": ("if msg[2]==msg[1]: msg[0]=5", "if msg[2]!=msg[1]: msg[0]=5"),
+    "mutation_step_map": ("for i in prior..<keys.len: tags[i]=4", "for i in prior..<keys.len: tags[i]=3"),
+    "mutation_step_order": ("i>0 and keys[i-1]>=keys[i]", "i>0 and keys[i-1]>keys[i]"),
+})
+
+EDITS.update({
+    "math_call_max": ("return id==6 or id==7 or id==52", "return id==7 or id==52"),
+    "math_call_min": ("return id==6 or id==7 or id==52", "return id==6 or id==52"),
+    "math_call_sin": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==53 or id==57"),
+    "math_call_cos": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==52 or id==57"),
+    "math_call_range": ("id==7 or id==52 or id==53 or id==57", "id==7 or id==52 or id==53"),
+    "math_call_offset": ("ce_math(edit f: frame, id:, s: args, b:,", "ce_math(edit f: frame, id:, s: args, b: 5,"),
+})
+
+EDITS.update({
+    "format_call_borrow": ("if id==4 and first==2: return 0", "if id==4 and first==2: return CE_BAD"),
+    "format_call_bool": ("bit: h[p+1]!=0): return writer.err", "bit: h[p+1]==0): return writer.err"),
+    "format_call_number": ("var mode: u32=0\n\t\tvar places:", "var mode: u32=1\n\t\tvar places:"),
+    "format_call_places": ("mode=id-47", "mode=id-48"),
+    "format_call_fixed": ("if id==4 or id==49 or id==50:", "if id==4 or id==50:"),
+    "format_call_decimal": ("if id==4 or id==49 or id==50:", "if id==4 or id==49:"),
+    "format_call_detail": ("frame.detail=1\n\tvar empty:", "frame.detail=0\n\tvar empty:"),
+})
+
+EDITS.update({
+    "pack_values_cap": ("let needed=msg[0]+width+count", "let needed=msg[0]+width"),
+    "pack_values_depth": ("depth==31 and count!=0", "depth==30 and count!=0"),
+    "pack_values_count": ("msg[3+depth]=count<<32", "msg[3+depth]=1<<32"),
+    "pack_values_tag": ("edit w:, b: tag): return 6", "edit w:, b: 3): return 6"),
+    "pack_values_number": ("edit w:, raw: bits): return 6", "edit w:, raw: 0): return 6"),
+    "pack_values_bool": ("edit w:, b: as_u32(bits)): return 6", "edit w:, b: 1): return 6"),
+    "pack_values_len": ("edit w:, u: as_u32(bits)): return 6", "edit w:, u: 0): return 6"),
+    "pack_values_text": ("edit w:, s: text): return 6", 'edit w:, s: b""): return 6'),
+    "pack_values_index": ("msg[2]=index\n\t\t\treturn 1", "msg[2]=0\n\t\t\treturn 1"),
+})
+
+EDITS.update({
+    "receipts_epoch": ("freeze[1]=host[CORE_HP_RECOVERY]", "freeze[1]=0"),
+    "receipts_pending": ("freeze[0]=host[CORE_HP_RECOVERING]", "freeze[0]=0"),
+    "receipts_empty": ("if not made: return 0", "if made: return 0"),
+    "receipts_reject": ("if made and not accepted: return 16+CORE_STALE_BASE", "if made and not accepted: return 0"),
+    "receipts_revision": ("edit h: host, made:, revision:, epoch:", "edit h: host, made:, revision: 1, epoch:"),
+    "receipts_present": ("revision:, present:, edit res: epoch", "revision:, present: not present, edit res: epoch"),
+    "receipts_recovery": ("present: request==1, recovery:", "present: request==2, recovery:"),
+    "receipts_refusal": ("if status!=0: return status\n\tcore_host_settled", "if status==0: return status\n\tcore_host_settled"),
+})
+
+EDITS.update({
+    "candidate_stage_clock": ("f64_from_bits(now)!=f64_from_bits(settled)", "now!=settled"),
+    "candidate_stage_slot": ("msg[1]=id+1\n\tmsg[2]=1", "msg[1]=id\n\tmsg[2]=1"),
+    "candidate_stage_owner": ("if local: msg[2]=2", "if not local: msg[2]=2"),
+    "candidate_stage_replay": ("id>0xffffffff or id<msg[1]", "id>0xffffffff or id+1<msg[1]"),
+    "candidate_stage_failure": ("msg[2]=3\n\t\treturn 3", "msg[2]=0\n\t\treturn 3"),
+    "candidate_stage_success": ("msg[2]=0\n\tmsg[0]+=1\n\treturn 0", "msg[2]=0\n\tmsg[0]+=2\n\treturn 0"),
+})
+
+EDITS.update({
+    "precommit_selector": ("let stage=font and (selection&CP_LINKS_ROOT_FONT)!=0", "let stage=font"),
+    "precommit_loan": ("let stage=font and (selection&CP_LINKS_ROOT_FONT)!=0", "let stage=(selection&CP_LINKS_ROOT_FONT)!=0"),
+    "precommit_count": ("count>msg[2]: return 8\n\t\tif failed:", "count!=msg[2]: return 8\n\t\tif failed:"),
+    "precommit_route": ("if routed and msg[1]<count:", "if msg[1]<count:"),
+    "precommit_advance": ("msg[1]+=1\n\telse: return 8\n\tif routed", "msg[1]+=2\n\telse: return 8\n\tif routed"),
+    "precommit_refusal": ("msg[0]=5\n\t\t\treturn 5\n\t\tmsg[1]+=1", "msg[0]=5\n\t\t\treturn 4\n\t\tmsg[1]+=1"),
+})
+
+EDITS.update({
+    "guard_view_absent": ("if router==0x100000000:\n\t\t\tmsg[0]=5", "if router==0:\n\t\t\tmsg[0]=5"),
+    "guard_view_parent": ("if reply==1 and (phase==1 or phase==3):", "if reply==1 and phase==3:"),
+    "guard_view_hold": ("if reply==1 and (phase==1 or phase==3):", "if reply==1 and phase==1:"),
+    "guard_view_slot": ("msg[1]=hold\n\t\t\treturn 1", "msg[1]=router\n\t\t\treturn 1"),
+    "guard_view_true": ("else if reply==3: return 5", "else if reply==2: return 5"),
+    "guard_view_source": ("msg[0]+=1\n\t\treturn 2\n\tmsg[0]=5", "msg[0]+=1\n\t\treturn 1\n\tmsg[0]=5"),
+})
+
+EDITS.update({
+    "design_site_view": ("if declared!=0x100000000: site[3]=declared", "site[3]=declared"),
+    "design_site_context": ("if repeated!=0: return site[0]|0x200000000", "if repeated==0: return site[0]|0x200000000"),
+    "design_site_mount": ("site[2]=fixed\n\tif declared", "site[2]=0\n\tif declared"),
+    "design_site_repeated": ("site[1]=repeated\n\tsite[2]=fixed", "site[1]=fixed\n\tsite[2]=fixed"),
+})
+
+EDITS.update({
+    "design_turn_priority": ("if next==2: return 2\n\tif previous", "if next==1: return 2\n\tif previous"),
+    "design_turn_old": ("if previous: return 1\n\treturn 0", "if previous: return 0\n\treturn 0"),
+    "design_turn_order": ("if styles!=0: return 1\n\tif fields!=0: return 2", "if fields!=0: return 2\n\tif styles!=0: return 1"),
+    "design_turn_abort": ("if failed: return 4\n\tif styles", "if failed: return 3\n\tif styles"),
+    "design_turn_reject": ("if not accepted: return 0\n\tvar mask: u32=1", "if not accepted: return 1\n\tvar mask: u32=1"),
+    "design_turn_removal": ("if next!=0: mask+=2", "if next==2: mask+=2"),
+    "design_turn_theme": ("if mounted: mask+=4", "if not mounted: mask+=4"),
+})
+
+EDITS.update({
+    "carry_slot_disabled": ("if enabled: request=1", "if not enabled: request=1"),
+    "carry_slot_seed": ("if seeded:\n\t\t\trequest=2", "if not seeded:\n\t\t\trequest=2"),
+    "carry_slot_init": ("if reply: request=3", "if not reply: request=3"),
+    "carry_slot_name": ("query.len==name.len and query.eq_at(0,name)", "query.len==name.len"),
+    "carry_slot_first": ("if index+1<rows: request=4", "if index+1<rows: request=9"),
+    "carry_slot_type": ("else if phase==5: request=6", "else if phase==5: request=7"),
+    "carry_slot_reset": ("else if not reply: request=8", "else if not reply: request=9"),
+    "carry_slot_live": ("else: request=7\n\telse: return 10", "else: request=8\n\telse: return 10"),
+})
+
+EDITS.update({
+    "boot_step_guard": ("if pos==cut and cursor[3]==0", "if pos!=cut and cursor[3]==0"),
+    "boot_step_refusal": ("if reply==3:\n\t\t\tcursor[0]=10", "if reply==2:\n\t\t\tcursor[0]=10"),
+    "boot_step_ask": ("if phase==3 and reply==2:\n\t\t\tif kept", "if phase==3 and reply==1:\n\t\t\tif kept"),
+    "boot_step_kept": ("if kept: request=4", "if not kept: request=4"),
+    "boot_step_fallback": ("else if carry and not guarded: request=6", "else if carry: request=6"),
+    "boot_step_replace": ("if phase==4 and reply==2: request=5", "if phase==4 and reply==2: request=0"),
+    "boot_step_carry": ("if phase==4 or phase==5:", "if phase==4:"),
+    "boot_step_apply": ("if phase==6 and reply==2: request=7", "if phase==6 and reply==2: request=0"),
+    "boot_step_dispatch": ("if data and index>=derives:", "if data and index>derives:"),
+    "boot_step_id": ("cursor[2]=index-derives", "cursor[2]=index"),
+})
+
+EDITS.update({
+    "refresh_batch_data": ("if not data: return 0\n\tstart=0", "if data: return 0\n\tstart=0"),
+    "refresh_batch_runner": ("if plan_runner_owned_source(name): continue", "if not plan_runner_owned_source(name): continue"),
+    "refresh_batch_all": ("var selected=sources==0", "var selected=sources!=0"),
+    "refresh_batch_prefix": ("last-first==name.len and text.eq_at(first,name)", "text.eq_at(first,name)"),
+    "refresh_batch_bytes": ("last-first==name.len and text.eq_at(first,name)", "last-first==name.len"),
+    "refresh_batch_advance": ("first=last\n\t\tif selected:", "first=0\n\t\tif selected:"),
+    "refresh_batch_compact": ("ends[sources+used]=as_u64(i-sources)", "ends[sources+used]=as_u64(used)"),
+    "refresh_batch_end": ("if start!=text.len: return invalid", "if start>text.len: return invalid"),
+})
+
+EDITS.update({
+    "pane_bank_position": ("if words.at(base+2*mid)<group", "if words.at(base+2*mid)<=group"),
+    "pane_bank_lookup": ("if staging:\n\t\t\tfirst=end", "if not staging:\n\t\t\tfirst=end"),
+    "pane_bank_snapshot": ("if s.pane_trial!=0xffffffff: return 8", "if s.pane_trial==0xffffffff: return 8"),
+    "pane_bank_old": ("if exists: msg[6]=walk.at(base+at+1)", "if exists: msg[6]=0"),
+    "pane_bank_insert": ("walk[dst+1]=msg[1]", "walk[dst+1]=msg[0]"),
+    "pane_bank_remove": ("if msg[1]==0: size-=2", "if msg[1]==0: size-=0"),
+    "pane_bank_live": ("if status==0: s.pane_live=trial", "if status==0: s.pane_live=0"),
+    "pane_bank_active": ("else if raw+1==group: return true", "else if raw==group: return true"),
+    "pane_bank_saturate": ("if group==0xffffffff: return true", "if group==0xffffffff: return false"),
+    "pane_bank_prune": ("if not cp_bank_active(groups: args, group: key): continue", "if cp_bank_active(groups: args, group: key): continue"),
+    "pane_bank_abort": ("at: end, count: trial)", "at: base, count: trial)"),
+})
+
+EDITS.update({
+    "font_store_register": ("if s.font_kind!=3 or not cp_session_font_valid", "if s.font_kind==3 or not cp_session_font_valid"),
+    "font_store_initial": ("s.font_host=as_u32(msg[0])", "s.font_host=0"),
+    "font_store_fixed": ("if kind==1 and not cp_session_font_valid", "if kind==1 and cp_session_font_valid"),
+    "font_store_ratio": ("s.font_value=value", "s.font_value=as_u64(as_u32(value))"),
+    "font_store_kind": ("s.font_kind=as_u32(kind)", "s.font_kind=0"),
+    "font_store_host": ("accepted: msg[0]!=0, present: true, host:", "accepted: msg[0]==0, present: true, host:"),
+    "font_store_size": ("s.font_host=as_u32(words[2])", "s.font_host=as_u32(words[1])"),
+    "font_store_resolve": ("payload: s.font_value, host: as_u32(msg[0])", "payload: s.font_value, host: s.font_host"),
+})
+
+EDITS.update({
+    "font_cmd_forward": ("if forward: return 2\n\treturn 1", "if not forward: return 2\n\treturn 1"),
+    "font_cmd_arity": ("commands[k+1]!=1", "commands[k+1]==1"),
+    "font_cmd_kind": ("commands[k+2]==1,bits:", "commands[k+2]==0,bits:"),
+    "font_cmd_medium": ('text.eq_at(0,b"medium")', 'text.eq_at(0,b"Medium")'),
+    "font_cmd_share": ("payload=share.bits", "payload=0"),
+    "font_cmd_keep": ("decisions[i]=2\n\t\t\tcontinue", "decisions[i]=1\n\t\t\tcontinue"),
+    "font_cmd_pending": ("pending[2]=body", "pending[2]=payload"),
+    "font_cmd_last": ("if action!=0: result=1", "if action==0: result=1"),
+})
+
+EDITS.update({
+    "point_result_failure": ("if not failed:\n\t\tif core: return 8", "if failed:\n\t\tif core: return 8"),
+    "point_result_core": ("if core: return 7\n\treturn 5", "if not core: return 7\n\treturn 5"),
+    "point_result_invalid": ("if core: return 8\n\t\treturn 0", "if core: return 0\n\t\treturn 0"),
+    "point_result_points": ("(as_u64(core_point_value(units: height))<<32)", "(as_u64(core_point_value(units: width))<<32)"),
+})
+
+EDITS.update({
+    "split_store_seen": ("if pending:\n\t\t\tmsg[0]=s.split_trial", "if not pending:\n\t\t\tmsg[0]=s.split_trial"),
+    "split_store_hinge": ("msg[1]=s.split_next", "msg[1]=s.split_hinge"),
+    "split_store_finish": ("if msg[0]==1:\n\t\t\ts.split_live", "if msg[0]==0:\n\t\t\ts.split_live"),
+    "split_store_install": ("s.split_hinge=s.split_next", "s.split_hinge=0"),
+    "split_store_mount": ("s.split_live=msg[0]", "s.split_live=0"),
+    "split_store_route": ("if msg[2]==0 or not s.mounted: return 0", "if msg[2]!=0 or not s.mounted: return 0"),
+    "split_store_equal": ("s.split_live==head and s.split_hinge==hinge", "s.split_live==head or s.split_hinge==hinge"),
+    "split_store_trial": ("s.split_trial=head", "s.split_trial=0"),
+    "split_store_mask": ("(head>>34)!=0x20000000", "(head>>34)!=0x20000001"),
+})
+
+EDITS.update({
+    "split_store_resize": ("words[0]=s.split_live", "words[0]=0"),
+    "split_store_width": ("width=-1-as_i32(0xffffffff-raw)", "width=128"),
+    "split_store_offered": ("words[2]=head", "words[2]=0"),
+    "split_store_crease": ("s.split_next=words[1]", "s.split_next=0"),
+    "split_store_whole": ("mounted: s.mounted, whole: msg[3]!=0", "mounted: s.mounted, whole: msg[3]==0"),
+})
+
+EDITS.update({
+    "layout_step_poll": ("if not headers:\n\t\tcursor[0]=1", "if headers:\n\t\tcursor[0]=1"),
+    "layout_step_eof": ("if reply==2:\n\t\t\tcursor[0]=5", "if reply!=2:\n\t\t\tcursor[0]=5"),
+    "layout_step_item": ("cursor[0]=2\n\t\treturn 2\n\telse:", "cursor[0]=2\n\t\treturn 1\n\telse:"),
+    "layout_step_fault": ("if reply==3:\n\t\t\tcursor[0]=5", "if reply!=3:\n\t\t\tcursor[0]=5"),
+    "layout_step_advance": ("if phase!=0: at=index+1", "if phase!=0: at=index+2"),
+    "layout_step_leaving": ("if at<leaving:", "if at<=leaving:"),
+    "layout_step_entering": ("if at<entering:", "if at<=entering:"),
+    "layout_step_index": ("at=0\n\tif at<entering:", "at=1\n\tif at<entering:"),
+    "layout_step_end": ("if phase>4 or (reply!=1 and reply!=3)", "if phase>5 or (reply!=1 and reply!=3)"),
+})
+
+EDITS.update({
+    "event_step_handler": ("if mode>=3: cursor[0]=2", "if mode>3: cursor[0]=2"),
+    "event_step_argument": ("if mode==4 and reply==2: return 6", "if mode==3 and reply==2: return 6"),
+    "event_step_other": ("if mode==4 and reply==2: return 6", "if mode==4 and reply==3: return 6"),
+    "event_step_status": ("if reply!=1:\n\t\tcursor[0]=4", "if reply==1:\n\t\tcursor[0]=4"),
+    "event_step_finish": ("if phase==3:\n\t\tcursor[0]=4\n\t\treturn 4", "if phase==3:\n\t\tcursor[0]=4\n\t\treturn 5"),
+    "event_step_bound": ("words[2]=bound\n\t\twords[3]=declared", "words[2]=0\n\t\twords[3]=declared"),
+    "event_step_declared": ("words[2]=bound\n\t\twords[3]=declared", "words[2]=bound\n\t\twords[3]=0"),
+    "event_step_take": ("cursor[1]=words[0]\n\tcursor[0]=3", "cursor[1]=offered\n\tcursor[0]=3"),
+    "event_step_drop": ("if mode>=3 and offered!=0: return 8", "if mode>=3 and offered==0: return 8"),
 })

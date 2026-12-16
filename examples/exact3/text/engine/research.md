@@ -1343,7 +1343,7 @@ last offset of the 257-byte CRLF input. The Vec grew again for that
 offset. Reserving once after ASCII classification, lending 264 words
 and grouping CR-free bytes by eight reduced the peak to 2,064 bytes,
 equal to shipping Rust. The [first repeat](ascii-bench.json) measured
-2,702,250 ns. The [final repeat](bench.json) includes the bounded drain
+2,702,250 ns. The [final repeat](pre-inline-bench.json) includes the bounded drain
 and page visit changes. Phase one, preparation and all 2,194 lines of
 layout retain the same output digests in all four runs.
 
@@ -1379,7 +1379,7 @@ The mixed grapheme peak increased by 768 bytes. The K line path uses
 less temporary heap than shipping Rust, but equivalent Rust with a
 sliding window remains faster at the median. The corpus comparison
 cannot establish parity. The final layout peak is 30,872 bytes higher.
-A separate [copy profile](cow-profile.json) measured no allocation
+A separate [copy profile](pre-inline-cow-profile.json) measured no allocation
 for clean borrowed text and 6,274 bytes with an eager copy. On dirty
 text both allocate 6,274 bytes. Keep the borrowing contract. The wide
 control ranges and regressions rule out adoption. Keep shipping Rust.
@@ -1413,3 +1413,539 @@ The timed
 repository gate expired twice at the reference check. Its four
 components passed separately. The [blocker log](BLOCKERS.md#repository-gate-on-3214567e)
 preserves the wrapper failures.
+
+## Inline collection on 3214567e
+
+[scope] The lead took flow in 5391afdfd3 after checking the integration
+branch for another writer. Five groups depend on flow directly. Its
+previously published paths and all 78 shared layouts stay fixed. The
+[transport exercise](oracle/row_probe.py) verified 380 fields. Each
+record crossed a sibling call as an argument, an editable argument, a
+return value and an editable pair of rows. Both targets approved all
+838 sites in those tests. The public scalar fields work with explicit
+imports of every named result and nested type. See the [minimal cases](BLOCKERS.md#record-imports-on-3214567e)
+for sums, transitive names, owner returns and mutable windows.
+
+[observed] K matches an inline close by index and generation, removes
+the matching open and any intervening unmatched opens,
+and inserts an empty position only for an immediately adjacent match.
+Decoration propagates from the enclosing box. The caller lends
+initialized rows and keeps only the returned depth live. K asks for
+space before the first write to a full stack. A negative answer never
+publishes a partial row. This avoids a second mutable borrow of
+the active prefix. The public Rust API still owns the allocation,
+contiguous clones, payloads and layout release handles.
+
+The [Rust observer](oracle/inline.rs) compared 3,120 operations in
+96 separate sequences against the unmodified collector. The K fixtures
+also check invalid kinds, invalid depth, short storage, unmatched closes
+and a position above the u32 range. All five targeted changes and all
+12 sampled changes to the new file were refused. The observation
+includes reused node indices, duplicate opens, closes that skip inner
+boxes and a decorated ancestor. The separate public check clones a live
+stack and reuses its slots across six generations.
+
+### Matched stack and shipping collector
+
+[method] The [shared workload](oracle/inline_bench.rs) repeats 32
+nested boxes 64 times. Each block closes in reverse order. Indices
+repeat at four generations. Both bounded loops take identical numeric
+rows, track a 64-bit position and compare all 4,096 answers. The
+[optimized Rust loop](oracle/inline_stack.rs) uses checked inputs and
+the same encoded result. Each timed sample repeats it 128 times.
+Rows and output space are preallocated for both. The [shipping
+comparison](oracle/layout_bench.rs) instead constructs Items with
+the real layout values and compares all 4,160 emitted items. Timing
+includes four constructions and drops. The separate heap run measures
+one construction. The full layout comparison also checks every output
+line. All 29 workloads have 21 alternating paired measurements and a
+second Rust observation. The bounds below use ordered pairs 5 and 17.
+
+[observed] The first adapter used the active depth as the length of
+each loan. Closing a box discarded the initialized suffix. That forced
+another short loan on every open even when capacity remained. The
+second adapter keeps those slots, passes the depth separately and
+dispatches stack work only when K returns its edge code. It can now
+reuse all 32 initialized slots for the next block. The [first run](first-inline-bench.json)
+and [repeat](pre-edges-bench.json) produced identical nested item digests.
+
+| Comparison | Rust median ns | K path median ns | Paired change | Bounds | Peak bytes Rust / K |
+|---|---:|---:|---:|---|---:|
+| Bounded stack, first | 884,208 | 1,734,417 | +96.63% | +95.98 to +163.19% | 0 / 0 |
+| Bounded stack, repeat | 529,875 | 1,713,792 | +148.74% | +97.49 to +158.18% | 0 / 0 |
+| Shipping Items, first | 109,334 | 203,334 | +85.19% | +71.90 to +88.76% | 349,184 / 350,336 |
+| Shipping Items, repeat | 114,333 | 173,041 | +58.17% | +13.55 to +60.10% | 349,184 / 350,336 |
+| Layout, repeat | 9,765,750 | 15,837,375 | +53.91% | +13.19 to +106.91% | 292,348 / 323,220 |
+
+[assessment] The public item median fell. The two runs are independent
+so the difference does not isolate the optimization. Equivalent Rust
+can inline the loop and avoid foreign calls. Shipping Rust stores a
+smaller stack row. The Rust control interval for layout was −32.98%
+to +113.26%, making the size of its regression uncertain. The
+[copy profile](pre-edges-cow-profile.json) also found that avoiding clean copies
+saved 6,274 peak bytes while the integrated path remained slower than
+Rust. There is no evidence for adoption. Keep shipping Rust.
+
+### Sub-RFC F. Typed initialized prefixes on editable loans
+
+[proposal] Extend the checked prefix from sub-RFC E to a borrowed row
+table. The owner supplies capacity separately from initialized length.
+A successful append extends the readable prefix by exactly one fully
+written row. A close can only shorten it. A refusal preserves the
+previous prefix. No reference can outlive the loan, and a second loan
+must invalidate the first. A private typed result could distinguish
+success, capacity and invalid input without packing the insertion flag
+into the depth. The current code explicitly converts the nonnegative
+result to u64 before shifting. Its generated ABI cannot carry a private
+payload sum.
+
+[test] Reject a read at depth, an overlapping writable loan, a partial
+row returned as live, a stale generation and a live borrow across
+growth. Compare an edge batch with the same error and resume order
+against optimized Rust and the shipping collector. Include nonempty
+boxes and unmatched closes in the timing mix before drawing a wider
+conclusion. A record layout change or unchecked view would break the
+existing contract. The brief excluded independent review. Astra 6.3,
+Fable and Neon remain open.
+
+### Verification and reuse on the inline graph
+
+[observed] A pre-change snapshot completed its full run with 104
+early-return controls. The first inline run reached the isolated
+itemize observer and reported `AssertionError: 0` because it required
+four extensions when only the itemize adapter was linked. I stopped
+that run with exit 143, corrected the probe and reran the combined
+check. The isolated path matched 314 values and made zero K stack
+requests. The hardware and compiler were unchanged. The machine
+reported a one-minute load average of 142.90 at the start of the
+repeated timing run.
+
+Each group regenerated its stock vectors in scratch. All eight
+matched the hashes in their own evidence files. Compared with the
+pre-change integration, flow gained six approvals and four runtime
+checks on each target. The remaining groups had unchanged counts.
+The [shared graph](shared/evidence.json) and the joined build
+produced the same K source digest.
+
+[method] The [targeted ledger](mutation-checks.json) records 73 core
+and 202 group refusals. I obtained the original three-arm results
+from completed isolated runs on this pin. The flow results came from
+the new flow run. Each saved refusal binds the exact submitted K unit,
+including embedded vectors, and the preceding positive suites to the
+test command, verifier, vendor bytes, both pins and host. Changing
+any one of those six identity fields, the positive input, the mutant
+or the failure count disabled reuse. Forced refresh did too. A positive
+suite always runs, as do the linked Rust and ABI fault controls. The
+older kmutate samples are historical. The new [sample manifest](sample-inputs.json)
+checks the 12 inline changes against the exact replay, driver, source,
+vectors and recorded ledger rows.
+
+[results] The corrected integrated run matched all 99 executed cases
+and all 314 supplemental values with four stack extensions. The
+fault build caught all 107 skipped entries and five corrupted results.
+Changing an undecorated empty box to a decorated one failed the
+original shaping-run assertion. Generated comparisons matched on
+1,000,137 valid and 31,378 malformed inputs. The [report](REPORT.md)
+separates the vector count, per-arm tests, Wasm tests and mutations.
+The repository wrapper timed out after 60.10 seconds. Its four
+component commands passed separately.
+
+## Borrowed edge queries
+
+[scope] The integration branch remained at aa4e82d684. Flow now
+uses [a K cursor](core/edges.lsrk) for the borrowed edge range,
+opening and resumption tests, decoration and text continuity. Each
+query operates on one immutable borrow. The cursor requests a row
+by index. It never owns a pointer to a Rust Item. The typed
+public vector can change before the next call. Reusing a private
+index across calls would require a new publication contract. Both
+implementations assume the edge vector is ordered by byte.
+
+[observed] The [Rust observer](oracle/edges.rs) changes the
+vector between 160 searches and records the range, the order of
+opening decorations, both predicates and the continuity decision.
+A missing key still has a precise insertion point. Equal byte
+offsets include ties at the maximum native offset. The K tests
+also exercise a maximum u64 count without allocating a table
+that large. A query with different styles needs no row.
+
+The [adapter](oracle/adapter/edges.rs) supplies byte offsets
+during binary search. Only phase 3 asks for an item kind and
+paint flag. The initial version projected both fields on every
+request. Both runs returned identical hashes for the [boxed
+paragraph, nested item stream and complete layout](before-owners-bench.json).
+
+### Cost of the borrowed view
+
+The [query comparison](oracle/edge_bench.rs) runs 3,101 keys over
+4,097 sorted rows and checks every result against Rust before
+timing. Eight iterations make a timing sample. The two sides receive
+the same borrowed rows and keys. Optimized Rust can reuse bounds
+across all three answers. K requests three independent queries to
+match the current public call pattern. The comparison includes that
+difference in work. It cannot isolate the cost of the search loop
+alone. The [shipping comparison](oracle/layout_bench.rs) builds and
+lays out a paragraph containing 128 inline boxes. Its input is
+outside the measurement. Four preparations and layouts make a
+timing sample. One call supplies peak requested heap bytes.
+
+The [first run](first-edges-bench.json) and [repeat](before-owners-bench.json)
+each include 21 alternating pairs on 31 workloads. The change is
+the median of paired ratios. The bounds are the fifth and seventeenth
+ordered changes. The final two columns report a second observation
+of Rust and peak requested bytes.
+
+| Case | Rust ns | K path ns | Change | Bounds | Rust control bounds | Peak bytes Rust / K |
+|---|---:|---:|---:|---|---|---:|
+| Queries, first | 957,625 | 4,607,375 | +381.63% | +365.21 to +544.42% | −26.45 to +1.80% | 0 / 0 |
+| Queries, repeat | 952,541 | 4,801,667 | +394.98% | +375.07 to +420.96% | −27.56 to +0.98% | 0 / 0 |
+| Boxes, first | 629,875 | 1,087,875 | +81.40% | +68.50 to +122.27% | −3.51 to +27.04% | 161,876 / 161,876 |
+| Boxes, repeat | 636,333 | 1,080,834 | +71.05% | +64.74 to +76.38% | −0.86 to +1.22% | 161,876 / 161,876 |
+| Complete layout, repeat | 9,730,375 | 14,697,833 | +46.61% | −3.17 to +59.68% | −42.83 to +41.99% | 292,348 / 323,220 |
+
+The [separate profile](before-owners-cow-profile.json) runs the same query cases
+with counters compiled only for the untimed binary. It measured 9,303
+begins, 74,426 lower-bound requests, 65,472 upper-bound requests,
+5,149 tie scans and 2,657 successor checks. Just 3.49% of the 147,704
+row requests needed the extra payload. Reducing those reads left
+the number of calls unchanged. The repeat did not establish a
+speedup. The raw boxed medians were close across runs, and both
+remained much slower than shipping Rust. Keep shipping Rust.
+
+### Sub-RFC G. A checked view of a projected field
+
+[proposal] Allow a callee to read the ordered byte column of a
+borrowed row table without copying the table or calling the host
+per element. The producer would attest the element layout, width,
+stride, count and generation. Restrict the first version to numeric
+fields with checked alignment and bounds. Reject any view derived
+from an unstable Rust enum layout. Today the caller keeps each
+typed Item in Rust and lends one requested byte offset at a time.
+
+[test] Refuse offset and stride overflow, escaping a temporary loan,
+resizing while borrowed, overlapping writes and use after generation
+change. Repeat the tied and missing key cases at full width. Compare
+a fused query against both optimized Rust and the three current
+calls. The main alternative is to move the caller into the arena
+that already owns ordered TeFlowEdge rows. Measure that path too
+before proposing an ABI addition. Astra 6.3, Fable and Neon remain
+open under the lane's prohibition on independent review.
+
+### Mutation costs and controls
+
+The [sample driver](oracle/mutate.py) and [sibling driver](oracle/shared_mutate.py)
+share the same limits and require explicit changed files. A native
+development build with Lean runs the fixed answers first. The
+[fast runner](oracle/fast_replay.py) reads the previously recorded
+K suite. It compiles an owner observer once and links it with the
+changed library. The first failed assertion ends the run. A
+survivor goes to the full command.
+
+Only flow/edges.lsrk was sampled in this pass. The first 16 changes
+gave 13 fast refusals and three survivors after full replay. Separate
+checks for each guard and for unnecessary requests caught the
+survivors. Extending the recorded answers to cover the exact empty
+range yielded 16 fast refusals, zero slow fallbacks and no timeouts.
+The ledger counts the final sample once. All 46 distinct unchanged
+K test units and four owner observers passed in separate controls.
+Two unchanged sample requests and limits of −1, 0 and 41 launched
+no mutation processes. Changing a source, replay unit or answer digest
+invalidated reuse. The [input manifest](sample-inputs.json) keeps
+the original inline launcher hash for provenance and verifies the
+unchanged replay function. The new edge row includes both script
+hashes and the exact vector, test unit, source, vendor and pin data.
+
+## Joined production build on 3214567e
+
+The fleet's invocation of `./check.sh build` on aa4e82d684f reached
+the bench usage error before compilation. The [entry point](check.sh)
+now calls the [joined builder](oracle/groups.py) before any Rust
+workspace setup. The full check and the sibling check use that same
+builder. The owner methods used to appear only in the separate native
+binding builds. All four declarations compile in the production unit
+on both targets. Their addition accounts for 43 more approvals and
+one more runtime check on this lane. The individual binding checks
+still exercise storage and destruction.
+
+I applied only dc6c57eaec to aa4e82d684f in two clean clones. One
+contained the full Laser repository and the other only this crate.
+The source, native object and Wasm module were byte-identical across
+clones. Both working trees stayed clean. I also built the lane tree,
+which adds flow/inline.lsrk and flow/edges.lsrk. All three runs
+started with empty compiler caches, no lane or Rust tree variables
+and a guard on the command path. It refused Cargo, rustc and any
+Laser command other than verification or building joined.lsrk with
+Lean. Each log contains exactly one
+verify and one release build per target. Clang produced an arm64
+object. The Wasm output had the WebAssembly version 1 header.
+
+| Tree | Production K files | Engine declarations | Joined symbols | Approved / checked per target | Wall seconds |
+|---|---:|---:|---:|---:|---:|
+| aa4e82d684f plus build fix, full checkout | 64 | 458 | 1,423 | 1,487 / 935 | 17.11 |
+| aa4e82d684f plus build fix, crate only | 64 | 458 | 1,423 | 1,487 / 935 | 17.74 |
+| Lane at dc6c57eaec | 66 | 465 | 1,430 | 1,496 / 943 | 20.17 |
+
+The file count excludes vendors and test sources. Every top-level
+engine declaration occurred once in its joined source, with no
+test functions. The [sibling evidence](shared/evidence.json) gives
+the lane digest and counts. The [full check](evidence.json) produced
+the same lane digest. Wall times measure the build command alone,
+after checkout, in individual runs under load. They establish no execution speed or adoption claim.
+
+In disposable copies, removing a scanner owner file, a shared visitor
+module or the item owner entry in flow/native.txt each stopped the
+build before invoking Laser. A forced process exit of 73 on each
+target's build propagated with its diagnostic. The native failure
+prevented the Wasm invocation. No K implementation or vector changed,
+so no new mutation sample was taken.
+
+## Integrating the flow and bidi owners on 3214567e
+
+The merge from 9103dc16d5 keeps the two group trees unchanged. The
+[flow owner](flow/item_owner.lsrk) owns the integrated inline stack
+and publishes typed projections. The lead retains its borrowed stack
+as an independent comparison. The full-width cursor handles open and
+resume queries and public replacements with wide edge keys. An ordered
+list with a narrow last key can still use the compact group query.
+The supplemental probe replaces the list with one ending at usize::MAX.
+
+The old inline suite placed unrelated flow declarations before the
+stack. I verified the SHA-256 of the original program in scratch and
+compared its suffix byte for byte after dropping that 466,567-byte
+prefix. All 306,664 bytes matched. The edge suite matched in full.
+Both regenerated Rust vector files have their previous digests.
+No new random sweep was needed. The [lead checks](queries.json)
+exercise 96 sequences and 160 edge cases on all three arms and Wasm.
+All five directed changes to the stack failed their tests.
+
+The [joined program](shared/evidence.json) contains six owners and
+1,504 names. Both targets approved 2,023 sites and kept 1,123 runtime
+checks with zero counterexamples. The build-only command took 28.46 s
+on the shared machine. The separate sibling run took 52.03 s including
+the joined builds. These are build times. Existing performance and
+allocation comparisons used the earlier owner graph. Keep shipping Rust
+until the new integration has paired timing, uncertainty and memory
+results against the corresponding Rust paths and shipping Rust.
+
+The first combined adapter trial passed the stock suites but missed
+three returns. CSS now owns its incremental token history. The
+[private token test](oracle/token_probe.rs) drives the previous callers
+directly and compares their boundaries and terminal state with the
+public batch operation after the untouched suites. All 139 declared
+calls then returned successfully. A fault in the projected item left
+shaping unchanged because the paragraph reads the owner's descriptor
+directly. Corrupting these outputs separately tests the real consumers.
+The [negative harness](oracle/skip.py) caught 139 skipped calls and all
+seven wrong answers in a separate scratch build.
+
+## Clean integration checkout at 31a620780c
+
+In a local clone the integration tip printed `usage: ./check.sh [bench]`
+and returned a failure. The build entry from dc6c57eaec was still on
+the lead branch. Fast-forwarding that clone to dafdb9d691 incorporated
+the group merge and all six owners. With no Rust tree, Cargo target
+directory or lane variables, the clean build passed in 14.22 seconds.
+The joined source matched the combined check at 1,504 symbols, 2,023
+approved sites and 1,123 residual checks per target.
+
+Two scratch probes exposed omissions that name resolution alone could
+miss. A new core file left the source digest unchanged. Removing the
+edit assignment left a well-formed program with 1,495 symbols. The
+builder now checks the source directories independently of the group
+list and accounts for the files assembled by the core and release
+helpers. It also verifies both core owner declarations. Repeating
+the probes rejected the extra core file and identified both edit files.
+Each absent core owner failed separately. For native64 and wasm32 the
+verifier rejected a failed command result, failed certification and
+a nonzero counterexample count. The valid program stayed byte-identical.
+
+The same clean clone fast-forwarded to 0517b3b4e0. A fresh cache and
+a command guard permitted only Laser verification and builds of
+joined.lsrk with Lean. Cargo and rustc were blocked. The log contains
+one verify and one build per target plus Clang compilation of the
+native C. The run took 13.70 seconds. The source, native object and
+Wasm binary all matched the dafdb9d691 build byte for byte. The clone
+stayed clean. The shared check passed 25 tests on each native arm and
+Wasm and built the same joined program in 24.68 seconds.
+
+At 31a620780c a second clean clone reproduced the original usage
+failure. A local bundle fast-forwarded it to 0cd7d586ed. The guarded
+build took 24.18 seconds. After the next fast-forward to 5b3c76990b
+the same build took 29.98 seconds. Its source, object and Wasm
+binary matched those from both the sibling and combined checks.
+Each run used a fresh cache. Only the coordinator can advance the
+integration branch from this lane.
+
+## Independent source endpoints
+
+Flow reported two cases where the original source end can precede
+the start. The pinned Rust engine collapsed two fragments starting
+at 99 and 2 into `a b` with the middle cell mapped to `100..3`.
+An explicit tab retained the same pair. A source pair describes
+two positions. Treating it as a slice or sorting it changes the
+projection. The [joint probe](oracle/call_probe.rs) checks both cases.
+
+The existing checks on byte order, scalar width, decorations,
+control values and atomic keys remain important. Under an exclusive
+arena edit, [mapped_sources](shared/mapped_sources.lsrk) passes a
+point to the checked append, then replaces the new row with its
+original fields. Callers cannot see the intermediate point. This
+preserves clients and mutation receipts that require the ordered
+constructors to reject descending ranges. An explicit edit keeps
+the original byte span. The cost is an additional write on successful
+append. Whether the optimizer combines the writes is unmeasured.
+
+The [tests](shared/mapped_sources_test.lsrk) include allocation
+refusal, invalid bounds, a stale atomic key, an invalid control
+scalar and an edit from the largest u32 to zero. The fast sweep
+considered the 15 available faults under a limit of 40. All 15
+failed the fast check. No unchanged K file needed a new sweep.
+See the [input hashes](sample-inputs.json) and [individual
+faults](shared/mutation-sample.tsv).
+
+With the module registered in descending order of waiting lines,
+the sibling suite passed 27 tests on optimized native, ASan/UBSan,
+Pilot and Wasm. Lean approved all 49 sibling sites on both targets.
+The joined build has 1,507 names, 2,027 approvals and 1,125 retained
+checks per target. The standalone sibling and joined run took 92.20 s.
+A scratch copy of that joined source used the two replacements in
+[the Flow instructions](LEAD-NOTES.md#flow). The trial drove
+te_phase_one followed by te_flow_seal on four cells and used
+te_items_virtual to append a tab. Both projections passed on the
+same four backends. This trial leaves the group's files, ownership
+and coverage unchanged. The new interface remains published.
+
+The ergonomic issue is distinguishing ordered byte spans from
+source pairs expressed using the same u32 fields. Named operations
+keep the distinction visible at the call site. There is no evidence
+here that a language change would improve correctness or performance.
+The existing [projected field proposal](#sub-rfc-g-a-checked-view-of-a-projected-field)
+covers the broader question of borrowing just the needed fields.
+
+## Cost of the merged owners
+
+The item owner changed how the paragraph binding links to its C
+archive. The previous benchmark could no longer build, and linking
+the ordinary archive at Rust library creation would bypass the
+allocation meter. The [revised harness](oracle/bench.py) stages the
+same Rust callers as the combined test. It omits the static store
+directive only in the benchmark wrapper. It regenerates the two bidi
+bindings without return witnesses and checks that their C files are
+byte-identical to the audited versions. The executable chooses the
+archives. Timing uses the unmetered release objects. The [separate
+meter](oracle/meter.h) records live requested C bytes alongside
+Rust heap requests. Its allocation headers do not count as requested
+payload. Reallocation replaces the old request on success.
+
+There are 14 direct and 17 public workloads. Each reports 21 paired
+samples and another Rust observation. Public paths use stock Rust
+from the pin. The bounded inline stack and borrowed query paths
+use optimized Rust with matching checks and output conventions.
+The integrated layout includes the adapter, its projections and all
+remaining Rust operations. Neither comparison isolates compiler speed.
+The [first matched run](first-owners-bench.json) and [repeat](bench.json)
+include a hash of each owner and the engine source. The earlier
+[baseline](before-owners-bench.json) used different owners.
+
+The scanner's ordinary timed route borrows windows. A separate,
+untimed owner allocation forces growth on 4,096 ASCII bytes. The
+standalone and layout executables check participation of all six
+allocators between them. Each sample must return to its starting
+live byte count. The code also checks the starting balance of each
+C owner. The reported peak is incremental above the pre-call baseline.
+
+A separate three-run diagnostic captured each owner's bytes at the
+instant the total first hit its maximum. In the single-threaded
+metered binary, each increase from Rust or C can set a new high.
+The snapshot subtracts the six starting balances. The remainder is
+the Rust allocator's share, including K binding objects allocated by
+Rust. The profile measures simultaneous live requests. It excludes
+allocator overhead, stack, resident pages and retained input allocated
+before the call. A zero at that moment does not exclude an earlier
+allocation. The [layout benchmark](oracle/layout_bench.py) now keeps
+this breakdown under `at_peak` for each public workload.
+
+| Public call | Rust path peak | Integrated peak | Rust heap at integrated peak | C owner at integrated peak |
+|---|---:|---:|---:|---|
+| Layout | 292,348 | 522,472 | 145,896 | CSS 376,576 |
+| Preparation | 289,692 | 522,472 | 145,896 | CSS 376,576 |
+| Bidi resolution | 208,036 | 278,960 | 41,520 | Direction 237,440 |
+| Text collection | 19,115 | 63,164 | 22,204 | Item store 40,960 |
+| Nested Items | 349,184 | 1,385,208 | 991,992 | Item store 393,216 |
+| Boxed layout | 161,876 | 233,096 | 102,088 | CSS 131,008 |
+
+The next optimization trials belong with the groups that own these
+buffers. In CSS, measure simultaneous lifetimes before changing
+the projected columns and segment tables. In collection, measure
+the typed projection separately before changing when a public
+view is materialized. Reducing the item store alone cannot close the
+nested-item gap. The [borrow proposal](#sub-rfc-g-a-checked-view-of-a-projected-field)
+remains relevant. The profile provides no justification for dropping
+checks, recycling live rows, or relaxing the release protocol.
+
+### Timing repeat and adoption decision
+
+The full check took 1,698.42 seconds. It includes stock and linked
+Rust suites, generated cases, the fault harness and replay of every
+group. The joined build by itself remained under a minute. The first
+measurement with all six sources matched took 182.58 seconds and the
+repeat took 122.69 seconds. All five detailed output digests and all
+31 sets of 21 memory samples matched across the runs. Each of the
+17 recorded owner breakdowns also matched the separate diagnostic.
+The clean copy profile retained zero peak requested bytes above its
+baseline on both stock and integrated paths. Forcing an eager copy
+requested 6,274 bytes.
+
+The figures below are median paired changes against the corresponding
+Rust workload. Brackets show the fifth and seventeenth order statistics
+of 21 changes, expressed as percentages. The final column compares a
+second Rust execution with the first on the repeat.
+
+| Workload | First (%) | Repeat (%) | Rust repeat control (%) |
+|---|---:|---:|---:|
+| Layout | +24.89 [-24.38, +120.09] | +74.78 [+56.27, +93.71] | +2.78 [-5.16, +32.44] |
+| Preparation | +66.62 [+5.46, +169.65] | +72.05 [+40.20, +124.01] | +0.75 [-17.84, +17.42] |
+| Direction | +97.95 [+6.49, +242.49] | +89.70 [+57.52, +115.08] | +1.58 [-22.63, +19.92] |
+| Text collection | +556.29 [+534.47, +792.38] | +546.89 [+447.98, +664.79] | +1.06 [-7.66, +17.76] |
+| Nested Items | +1,481.40 [+1,353.61, +3,010.89] | +1,469.63 [+1,219.82, +1,629.47] | +0.57 [-5.23, +6.21] |
+| Walk | +120.14 [+30.02, +261.49] | +104.48 [+59.61, +136.49] | -1.19 [-21.45, +30.66] |
+| Edit trace | +146.16 [+89.84, +327.21] | +142.45 [+116.64, +217.67] | +0.77 [-10.46, +28.34] |
+
+The load averages in the raw logs exceed 100. The first layout
+interval spans both a speedup and a large slowdown. The second lies
+above zero. The nested item and text collection regressions exceed
+the control variation in both runs. Do not promote these paths.
+Preserve the checked comparison and rerun it after the producers
+change their storage. The lane brief excludes reviewers, leaving the
+Astra 6.3, Fable and Neon seats open. This is the author's assessment.
+
+## Local Unicode conformance
+
+The prior coverage row recorded only differential segmentation
+vectors. The full integration now runs six unmodified tests at the
+pin. The stock, integrated and fault builds have identical test
+source bytes. The default runs both report six successes and four
+ignored external cases. The latter require the complete Unicode
+18.0.0 files and their pinned hashes.
+
+The [case-specific fault check](oracle/skip.py) first requires all
+six named controls to pass. It then selects exactly one test and
+omits one K call before dispatch. The process has to fail, name that
+call in its refusal marker and report a failed test.
+
+| Local test | Inputs | Calls individually refused |
+|---|---|---|
+| grapheme_break | 10 rows | Window open and step |
+| line_break | 47 rows | Window open and step |
+| bidi_classes | 499 rows and 777 paragraph modes | Direction start, read and line copy |
+| bidi_characters | 191 rows | Direction start, read and line copy |
+| harness_rejects_seeded_rule_failures | Incorrect segmentations and levels | Direction start, read and line copy |
+| bracket_stack_overflow_discards_preceding_pairs | 63 and 64 openers | Direction start and read |
+
+The bracket case inspects paragraph classes directly. Omitting a
+line copy had no effect in the exploratory run because that case
+never requests a visual line. The other three bidi cases detected
+the same omission. All 15 applicable omissions were detected.
+These checks reuse entries from the 139-entry audit. They do not
+add distinct exports or increase the 99 passing Rust tests. The
+row stays partial at rung 3 until the external cases run.

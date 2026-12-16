@@ -23,9 +23,17 @@ pub fn gc_content_owner_replay(kind, digest: u64, setup, current, fill, has: u32
 	if setup>4096 or fill>255: return 11
 	var data: FixedArray[u8, 4100]=fixed_new()
 	let scratch=data.as_mut_slice().take_mut(setup+4)
-	if live.seal(value: as_u8(fill), edit scratch: scratch.take_mut(setup+3)): return 12
-	if not live.seal(value: as_u8(fill), edit scratch:): return 13
-	if live.seal(value: as_u8(fill), edit scratch:): return 14
+	if live.seal(value: as_u8(fill), supplied: false, digest: 0, wire: b"", edit scratch: scratch.take_mut(setup+3)): return 12
+	if not live.seal(value: as_u8(fill), supplied: false, digest: 0, wire: b"", edit scratch:): return 13
+	if live.seal(value: as_u8(fill), supplied: false, digest: 0, wire: b"", edit scratch:): return 14
+	var supplied: GcLiveSeal=GcLiveSeal()
+	var temp: FixedArray[u8, 4100]=fixed_new()
+	if not supplied.begin(kind:, setup: 0): return 37
+	if supplied.seal(value: 0, supplied: true, digest: digest^1, wire: scratch, edit scratch: temp.as_mut_slice()): return 38
+	if not supplied.seal(value: 0, supplied: true, digest:, wire: scratch, edit scratch: temp.as_mut_slice()): return 39
+	if not supplied.inspect(index: 0, edit words:): return 40
+	if words[2]!=digest or words[4]!=as_u64(setup): return 41
+	if not supplied.release(index: 0): return 42
 	for i in 0..<scratch.len: scratch[i]=0
 	if not live.admit(index: 0, current:, tick: 2): return 15
 	if live.admit(index: 0, current: 43, tick: 1): return 16
@@ -51,7 +59,7 @@ pub fn gc_content_owner_replay(kind, digest: u64, setup, current, fill, has: u32
 	if not live.release(index: fork): return 31
 	if not loaded.begin(kind:, setup: as_u32(words[0])): return 32
 	if not loaded.admit(index: 0, current: as_u32(words[1]), tick: 2): return 33
-	if not loaded.seal(value: as_u8(fill), edit scratch:): return 34
+	if not loaded.seal(value: as_u8(fill), supplied: false, digest: 0, wire: b"", edit scratch:): return 34
 	if not loaded.inspect(index: 0, edit words:): return 35
 	if words[0]!=as_u64(setup) or words[1]!=as_u64(current) or words[2]!=digest: return 36
 	return 0

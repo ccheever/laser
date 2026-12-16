@@ -28,7 +28,7 @@ pub fn emit(subject:&str,value:Result<exact_session_host::BuildRecord,String>)->
     adapter=adapter.replace('fn select(', 'pub fn select(').replace('fn route(', 'pub fn route(')
     adapter+='''
 pub fn emit(subject:&str,value:Result<exact_session_host::BuildRecord,String>)->Outcome{
-    finish(subject,value.map(|r|serde_json::to_vec(&r).unwrap()))
+    receipt(subject,true,Ok("pin".into()),|_,_|value.map(exact_session_api::Why::Build))
 }
 '''
     (w/'stock.rs').write_text(source)

@@ -1,0 +1,15 @@
+// A target longer than one window cannot equal any TargetKind name.
+// Use a NUL in place of a long field in the ordinary K formatter.
+// The field itself can contain NULs and UTF-8 crossing window boundaries.
+pub fn gb_chunked(length:u64) -> bool:
+	return length>4096
+
+pub fn gb_chunk(pattern,field:Slice[u8],first,last:bool,edit dst:Slice[u8]) -> u32:
+	for i in 0..<pattern.len:
+		if pattern[i]==0:
+			var at:u32=0
+			if first: at=gm_copy(edit dst:,at:,s:pattern,p:0,n:i)
+			at=gm_add(edit dst:,at:,text:field)
+			if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+			return at
+	return GM_NONE

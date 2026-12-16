@@ -157,15 +157,23 @@ fn observation(s: &str) -> Observation {
         refuse_next,
     }
 }
+// Clamp the final doubling to the largest representable ABI slice.
+// The caller only requests a retry after K reports insufficient space.
+pub(crate) fn grow_loan(n: usize) -> usize {
+    let next = n.saturating_mul(2).min(u32::MAX as usize);
+    assert!(next > n, "loan exceeds the u32 slice ABI");
+    next
+}
 fn run(data: &str, mode: u32, press: u32, session: u64) -> String {
     let mut mem = vec![0; 16384];
     let mut dst = vec![0; 8192];
     loop {
         let r = model_run(&mut mem, data.as_bytes(), &mut dst, mode, session, press)
             .unwrap_or_else(|e| panic!("{e:?} {data}"));
-        if r >> 32 == 1 && mem.len() < 8_388_608 {
-            mem.resize(mem.len() * 2, 0);
-            dst.resize(dst.len() * 2, 0);
+        if r >> 32 == 1 {
+            let next = grow_loan(mem.len());
+            mem.resize(next, 0);
+            dst.resize(next, 0);
             continue;
         }
         let bytes = &dst[..r as u32 as usize];

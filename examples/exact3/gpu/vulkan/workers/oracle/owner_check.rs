@@ -1,8 +1,21 @@
-#[path = "../ownerabi/gvcompiler.rs"]
+#[path = "ownerabi/gvcompiler.rs"]
 mod compiler;
 use compiler::host::Session;
 
 fn main() {
+    let mut plain = Session::new(1).unwrap();
+    plain.create(0).unwrap();
+    outstanding_products(&mut plain);
+    assert!(plain.balanced(0, 0).unwrap());
+    // Reuse storage after the growth test. A stale claim must leave
+    // the new record untouched, even when the new call is probed.
+    let ticket = plain.begin(0, 7, 0, 1).unwrap();
+    assert_eq!(ticket, 1026);
+    assert_eq!(plain.reply(0, ticket, 73, 0).unwrap(), 0);
+    assert!(plain.finish(0, ticket, 0, 0, 0, 0, &mut [0; 2]).unwrap());
+    assert_eq!(plain.claim(0, ticket - 1, &mut [0; 6]).unwrap(), 0);
+    assert_eq!(plain.claim(0, ticket, &mut [0; 6]).unwrap(), 73);
+    assert_eq!(plain.count(0).unwrap(), 1);
     allocation_refusals();
     queued_tasks();
     let mut s = Session::new(1).unwrap();
@@ -93,28 +106,12 @@ fn allocation_refusals() {
     for probe in [0, 1] {
         let mut s = Session::new(1).unwrap();
         s.create(0).unwrap();
-        for n in 0..128 {
-            assert!(s.balanced(0,n).unwrap());
-            let ticket = s.begin(0,7,0,probe).unwrap();
-            if ticket == 0 {
-                assert!(n >= 2);
-                assert!(s.balanced(0,n).unwrap());
-                assert_eq!(s.reservations(0).unwrap(), n*probe);
-                break;
-            }
-            assert!(n < 127, "constrained product arena did not refuse");
-        }
+        assert!(s.refusal(0, probe, 0).unwrap());
         // A non-probed reservation must never pop an older log row.
         let mut mixed = Session::new(1).unwrap();
         mixed.create(0).unwrap();
-        assert_eq!(mixed.begin(0,0,0,1).unwrap(),1);
-        for n in 0..128 {
-            if mixed.begin(0,0,0,0).unwrap()==0 {
-                assert_eq!(mixed.reservations(0).unwrap(),1);
-                break;
-            }
-            assert!(n<127);
-        }
+        assert!(mixed.refusal(0, 0, 1).unwrap());
+        assert_eq!(mixed.reservations(0).unwrap(), 1);
         let mut empty = Session::new(1).unwrap();
         empty.create(0).unwrap();
         assert!(empty.exhaust(0).unwrap());
@@ -147,3 +144,5 @@ fn queued_tasks() {
     assert!(s.exhaust(0).unwrap());
     assert_eq!(s.schedule(0,&one).unwrap(),0);
 }
+
+include!("growth.in");

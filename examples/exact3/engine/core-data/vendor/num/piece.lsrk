@@ -36,7 +36,17 @@ fn num_piece(edit dst: Slice[u8], at: u32, tag, value: u64, blob: Slice[u8]) -> 
 	if pos==NUM_INVALID: return num_reject(cap: dst.len, at:)
 	return num_finish(cap: dst.len, at:, pos:)
 
-// Stop immediately before a callback. Both APIs share the escape rules.
+// 0 copies a byte, 1 collapses a doubled brace, 2 consumes a hole.
+fn num_token(template: Slice[u8], i: u32) -> u32:
+	requires i<template.len
+	let c=as_u32(template[i])
+	if (c==123 or c==125) and i+1<template.len:
+		let after=as_u32(template[i+1])
+		if c==123 and after==125: return 2
+		if c==after: return 1
+	return 0
+
+// Stop immediately before a callback.
 fn num_scan(edit dst: Slice[u8], offset: u64, template: Slice[u8], start: u32) -> NumSegment:
 	var pos=offset
 	var skip=false
@@ -44,13 +54,11 @@ fn num_scan(edit dst: Slice[u8], offset: u64, template: Slice[u8], start: u32) -
 		if skip:
 			skip=false
 			continue
-		let c=as_u32(template[i])
-		if (c==123 or c==125) and i+1<template.len:
-			let after=as_u32(template[i+1])
-			if c==123 and after==125:
-				return NumSegment(pos:, next: i+2, hole: true, status: 0)
-			if c==after: skip=true
-		pos=num_byte(edit dst:, pos:, c:)
+		let token=num_token(template:, i:)
+		if token==2:
+			return NumSegment(pos:, next: i+2, hole: true, status: 0)
+		if token==1: skip=true
+		pos=num_byte(edit dst:, pos:, c: as_u32(template[i]))
 	return NumSegment(pos:, next: template.len, hole: false, status: 0)
 
 // Check only the bytes consumed in this step, even for many small holes.
@@ -88,3 +96,35 @@ fn num_fill_into(edit dst: Slice[u8], at: u32, template: Slice[u8], args: Slice[
 @export_abi
 fn num_fill(edit dst: Slice[u8], template: Slice[u8], args: Slice[u64], blob: Slice[u8]) -> NumWrite:
 	return num_fill_into(edit dst:, at: 0, template:, args:, blob:)
+
+// Keep the exact push_str boundaries visible to an open Piece implementation.
+// A u32 count cannot name the all-ones slot. Count capacity in rows.
+const NUM_NO_CALL: u32=0xffffffff
+
+@export_abi
+fn num_plan(template: Slice[u8], argc: u32, edit rows: Slice[NumAction]) -> NumWrite:
+	facets no_gc
+	certify no_alloc
+	if not num_utf8(template): return num_reject(cap: rows.len, at: 0)
+	var start: u32=0
+	var arg: u32=0
+	var n: u32=0
+	var i: u32=0
+	while i<template.len:
+		let token=num_token(template:, i:)
+		if token==0:
+			i=i+1
+			continue
+		var end=i
+		var slot=NUM_NO_CALL
+		if token==1:
+			end=i+1
+		else if arg<argc:
+			slot=arg
+			arg=arg+1
+		if n<rows.len: rows[n]=NumAction(start:, end:, slot:)
+		n=n+1
+		i=i+2
+		start=i
+	if n<rows.len: rows[n]=NumAction(start:, end: template.len, slot: NUM_NO_CALL)
+	return num_finish(cap: rows.len, at: 0, pos: as_u64(n)+1)

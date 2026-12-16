@@ -1,0 +1,55 @@
+file	line	was	became	review
+answers.lsrk	61	<	<=	Two remaining slots give a name and radix without values. The following radix check refuses zero or missing values. Text never starts at offset two.
+base.lsrk	29	>=	>	The scale evaluator also rejects uppercase prefixes. The separate word edge checks A and the boundary of Aspace.md directly.
+base.lsrk	29	c>=65 and c<=90	false	The scale evaluator also rejects uppercase prefixes. The separate word edge checks A and the boundary of Aspace.md directly.
+base.lsrk	122	<	<=	The unknown_row edge supplies exactly two fields. Directory validation excludes a text offset of two.
+explain.lsrk	72	<	<=	Text starts beyond the complete slot directory, so offset two is impossible.
+icons.lsrk	40	<	<=	The folded query always supplies at least its own icon name after the thirteen header fields.
+icons.lsrk	74	<	<=	A found value has index 14 + 2j. The boundary is odd. A missing value is after at least the queried folded name.
+icons.lsrk	143	>=	>	Six bytes match only the bare param. prefix. No component parameter has an empty name.
+overrides.lsrk	13	>	>=	The first_edit edge puts a removal-shaped sequence just before the first edit. The index must stop at first.
+overrides.lsrk	17	tag==0	false	Tag zero carries an empty token name. It cannot define or remove any package or base token.
+overrides.lsrk	20	tag==2 or tag==3	true	At this point tag four already returned and zero was skipped. Tag one also returns true on the next line.
+packages.lsrk	2	<	<=	Both digest callers have written a prefix. The hash edge also tests a separate call at cursor zero.
+packages.lsrk	8	n<0	false	The hash edge checks exact and short hex capacity with a nonzero initial cursor.
+packages.lsrk	48	>=	>	The when edge calls the helper at the end as well as at a real header. Owner rows require five slots before that call.
+packages.lsrk	48	first>=n	false	The when edge calls the helper at the end as well as at a real header. Owner rows require five slots before that call.
+packages.lsrk	52	<	<=	The when edge checks a final two-slot condition with zero terms.
+packages.lsrk	97	<	<=	The owner edge covers a three-field query. Text offset two is outside the valid directory format.
+pairs.lsrk	9	<	<=	The single_pair edge contains a final two-field row. Offset two cannot mark a text field.
+pairs.lsrk	22	>=	>	The zero_pairs edge uses the exact six-byte prefix.
+pairs.lsrk	31	<	<=	The first possible text offset exceeds two.
+reach.lsrk	92	<	<=	Only zero and one are reserved offsets. Two is inside the header.
+server.lsrk	133	<	<=	The zero_meta edge includes a two-slot token. Text offset two is invalid.
+watch.lsrk	55	<	<=	The immediately enclosing test requires different bytes.
+watch.lsrk	56	<	<=	Reordering entries with identical paths, lengths and all body bytes leaves the digest byte stream identical.
+watch.lsrk	64	n-k<2 or cli_fv_start(s:,i: k)<2	false	The asset_name and asset_shape edges use a null path and a truncated header.
+watch.lsrk	64	or	and	The asset_name and asset_shape edges use a null path and a truncated header.
+writer.lsrk	38	==	!=	The slots edge checks both identical scalar slots and null versus empty text. No text starts at offset two.
+writer.lsrk	38	or	and	The slots edge checks both identical scalar slots and null versus empty text. No text starts at offset two.
+writer.lsrk	38	<	<=	The slots edge checks both identical scalar slots and null versus empty text. No text starts at offset two.
+writer.lsrk	44	or	and	The slots edge compares absent and empty fields directly.
+writer.lsrk	60	<	<=	Unsigned decimal output always includes at least one digit on success.
+writer.lsrk	69	<	<=	Quoted text includes both delimiters even for an empty string.
+writer.lsrk	88	p<0	false	The escape edge checks both an initial zero and an existing error. Later field writing and the following guard also preserve errors.
+writer.lsrk	88	<	<=	The escape edge checks both an initial zero and an existing error. Later field writing and the following guard also preserve errors.
+writer.lsrk	91	<	<=	After quoting, a successful cursor has advanced by at least two.
+shadow.lsrk	35	<	<=	The new empty_shadow guard supplies exactly the three header slots. Empty lengths never come from a folded shadow.
+shadow.lsrk	41	<	<=	A validated text offset starts beyond the directory. Offset two is impossible.
+shadow.lsrk	64	f32_from_bits(bits)==0.0	false	The style evaluator adds positive zero before f32_to_bits (scale.lsrk line 888). Its zero already has a clear sign bit.
+tuple_index.lsrk	5	<	<=	The sole caller checks id strictly below the row count before the call.
+tuples.lsrk	20	>=	>	Start and every edge are checked before push. No valid stack element equals rows.len.
+tuples.lsrk	63	<	<=	A text slot begins after the directory and cannot start at offset two. The two fixtures ending with an empty token also check exactly three slots remaining.
+tuples.lsrk	92	<	<=	A successful walk always publishes at least the two brackets.
+tuples.lsrk	95	>	>=	If the light array exactly fits, the following modes key cannot fit. Both paths return short and publish nothing.
+assets/plan.lsrk	17	<	<=	Order is already known to be nonzero. Changing a strict sign check to inclusive gives the same answer.
+assets/plan.lsrk	43	>	>=	Every row requires two slots beyond the four headers. A count equal to the full directory size is always refused.
+assets/plan.lsrk	61	<	<=	A validated text offset cannot be two. Every string follows the whole slot directory.
+uses/query.lsrk	5	<	<=	The text offset cannot be two in a validated directory. A two-slot empty icon query is also covered.
+uses/query.lsrk	36	<	<=	The text offset cannot be two in a validated directory. A two-slot empty icon query is also covered.
+relocation/relocate.lsrk	13	false	true	Only arena exhaustion reaches the false result. Injected failure of the key byte push exercises this branch.
+relocation/relocate.lsrk	24	and	or	No match returns three zeros. A selected match always has a positive key length, since lookup only replaces a shorter candidate.
+relocation/relocate.lsrk	51	<	<=	A text slot starts beyond the directory. Offset two cannot occur.
+relocation/relocate.lsrk	59	>	>=	Equality is tested separately with a long zero-padded line reference. Its shortened message leaves room for the JSON fields.
+relocation/relocate.lsrk	61	end==CL_NONE	false	The provider cannot fail after UTF-8 validation and reservation of the entire message size. Unbanding only shortens numbers.
+relocation/relocate.lsrk	89	<	<=	Both file and ID are validated text slots. Neither can start at two.

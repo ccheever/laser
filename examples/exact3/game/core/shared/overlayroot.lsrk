@@ -1,0 +1,134 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_live, gc_owner_release, gc_owner_order
+from "simread.lsrk" import GcRenderClock, GcRenderRead, GcSimLoan, gc_simread_live
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_find, gc_buffer_release
+from "boxes.lsrk" import GcLookBox, gc_box_empty
+from "typed.lsrk" import GcTypedLook, gc_look_typed
+from "change.lsrk" import GcRenderLookRow, GcChangeEntry, GcChangeBatch, GcLookNotice, gc_change_begin, gc_change_push, gc_change_seal
+
+// One immutable overlay publication per renderer ticket. The sorted
+// rows are the index. Restart notices borrow their owner from a row.
+// Ordinary changes retain their own key even after a later removal.
+pub record GcOverlayRoot:
+	view: u32
+	generation: u64
+	count: u32
+	batch: GcChangeBatch
+	closed: bool
+
+pub fn gc_overlay_begin(source: GcRenderRead, loan: GcSimLoan, restart: u32, tick: u64) -> GcOverlayRoot:
+	let batch=gc_change_begin(source:, loan:, view: true, restart:, tick:)
+	return GcOverlayRoot(view: source.current.view, generation: source.current.generation, count: 0, batch:, closed: batch.restart==3)
+
+pub fn gc_overlay_live(source: GcRenderRead, root: GcOverlayRoot) -> bool:
+	if root.closed or not gc_simread_live(source:, loan: root.batch.loan): return false
+	let clock=source.current
+	return clock.generation==root.generation and clock.view==root.view and clock.overlay==root.batch.serial
+
+fn gc_overlay_order(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], row: GcRenderLookRow, owner: GcRenderOwner, look: u64) -> u32:
+	facets no_gc, fuel
+	let order=gc_owner_order(edit cells:, edit bytes:, left: row.owner, right: owner)
+	if order!=2: return order
+	if row.current.look<look: return 1
+	if row.current.look>look: return 3
+	return 2
+
+// Transfer a complete row, including its owner and both box claims.
+// The publishing View retains separate claims for any continued use.
+pub fn gc_overlay_put(source: GcRenderRead, edit root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit values: Arena[GcLookBuffer], edit row: GcRenderLookRow) -> bool:
+	facets no_gc, fuel
+	if not gc_overlay_live(source:, root:) or root.batch.sealed or root.batch.count!=0: return false
+	if row.born==0 or row.changed>root.batch.serial or not gc_owner_live(edit cells:, owner: row.owner): return false
+	let look=row.current.look
+	let current=gc_buffer_find(edit rows: values, token: row.current.token)
+	if current.claims==0 or current.look!=look: return false
+	if row.before.token!=0:
+		let before=gc_buffer_find(edit rows: values, token: row.before.token)
+		if before.claims==0 or before.look!=look or row.before.look!=look: return false
+		if row.current.token==row.before.token and current.claims<2: return false
+	let n=root.count
+	if n>rows.len: return false
+	if n!=0 and gc_overlay_order(edit cells:, edit bytes:, row: rows.at(n-1), owner: row.owner, look:)!=1: return false
+	if n<rows.len: rows[n]=row
+	else if not rows.push(row): return false
+	root.count+=1
+	row=GcRenderLookRow(owner: gc_owner_empty(), born: 0, changed: 0, current: gc_box_empty(look), before: gc_box_empty(look))
+	return true
+
+fn gc_overlay_find(root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], owner: GcRenderOwner, look: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=root.count
+	for depth in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		let order=gc_overlay_order(edit cells:, edit bytes:, row: rows.at(mid), owner:, look:)
+		if order==2: return mid
+		if order==0: break
+		if order==1: lo=mid+1
+		else: hi=mid
+	return 4294967295
+
+// A log transfer owns the key, even if the row no longer exists.
+// Birth comes from the original publication. A stale birth never
+// resolves to the new value of a reinserted key.
+pub fn gc_overlay_event(source: GcRenderRead, edit root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit owner: GcRenderOwner, look, born: u64, kind: u32) -> bool:
+	facets no_gc, fuel
+	if not gc_overlay_live(source:, root:) or root.batch.whole or root.count>rows.len: return false
+	if not gc_owner_live(edit cells:, owner:): return false
+	let slot=gc_overlay_find(root:, edit rows:, edit cells:, edit bytes:, owner:, look:)
+	let empty=gc_box_empty(look)
+	let row=GcRenderLookRow(owner:, born:, changed: 0, current: empty, before: empty)
+	var batch=root.batch
+	if not gc_change_push(source:, edit batch:, edit entries:, edit cells:, row:, slot:, kind:): return false
+	root.batch=batch
+	owner=gc_owner_empty()
+	return true
+
+pub fn gc_overlay_seal(source: GcRenderRead, edit root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit entries: Arena[GcChangeEntry], edit cells: Arena[GcPayloadCell]) -> bool:
+	facets no_gc, fuel
+	if not gc_overlay_live(source:, root:) or root.batch.sealed or root.count>rows.len: return false
+	var batch=root.batch
+	if batch.whole:
+		for i in 0..<root.count:
+			if not gc_change_push(source:, edit batch:, edit entries:, edit cells:, row: rows.at(i), slot: i, kind: 1): return false
+	if not gc_change_seal(source:, edit batch:): return false
+	root.batch=batch
+	return true
+
+pub fn gc_overlay_read(source: GcRenderRead, root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit values: Arena[GcLookBuffer], owner: GcRenderOwner, look: u64) -> GcTypedLook:
+	facets no_gc, fuel
+	let bad=GcTypedLook(status: 3, value: 0, has_before: false, before: 0)
+	if not gc_overlay_live(source:, root:) or not root.batch.sealed or root.count>rows.len: return bad
+	if not gc_owner_live(edit cells:, owner:): return bad
+	let at=gc_overlay_find(root:, edit rows:, edit cells:, edit bytes:, owner:, look:)
+	if at==4294967295: return GcTypedLook(status: 0, value: 0, has_before: false, before: 0)
+	let row=rows.at(at)
+	let visible=row.changed==root.batch.serial and row.before.token!=0
+	return gc_look_typed(edit rows: values, current: row.current, prior: row.before, visible:, wanted: look)
+
+// Finish or cancel the simulation read first. A failed stage can be
+// retired without sealing. Only the live prefixes contain claims.
+pub fn gc_overlay_retire(source: GcRenderRead, edit root: GcOverlayRoot, edit rows: Arena[GcRenderLookRow], edit entries: Arena[GcChangeEntry], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit buffers: GcLookPool, edit values: Arena[GcLookBuffer]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	requires values.len<=buffers.limit
+	if root.closed or root.batch.loan.identity!=source.identity or root.batch.loan.ticket>source.ticket: return false
+	if gc_simread_live(source:, loan: root.batch.loan): return false
+	if root.count>rows.len or root.batch.count>entries.len: return false
+	if not root.batch.whole:
+		for i in 0..<root.batch.count:
+			var owner=entries.at(i).notice.owner
+			if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	for i in 0..<root.count:
+		let row=rows.at(i)
+		var owner=row.owner
+		if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+		if not gc_buffer_release(edit pool: buffers, edit rows: values, token: row.current.token): return false
+		if row.before.token!=0 and not gc_buffer_release(edit pool: buffers, edit rows: values, token: row.before.token): return false
+	root.closed=true
+	root.count=0
+	rows.clear()
+	entries.clear()
+	return true

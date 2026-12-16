@@ -5,18 +5,36 @@ The compiler pin is 3214567e, the Rust tree is fa6a2bcc and the host
 is Darwin arm64. The coverage and check results are in coverage.csv
 and evidence.json.
 
-Rung 3 covers 5 files (2,160 lines). One replayed instrument (535 lines) remains at rung 0. No files are at rungs 1, 2 or 4.
+Rung 3 covers all six files and 2,695 lines on Darwin arm64. Both
+sources are partial (1,271 lines). Four test files are replayed
+(1,424 lines). No files are at rungs 0, 1, 2 or 4. The Apple evidence
+does not establish a Linux integration run.
 
-The final group check rejected 37 seeded mutations. The
-38-module join passed 247 Metal tests (5 ignored)
+The post-audit group check rejected 38 seeded mutations. The
+46-module join passed 247 Metal tests (5 ignored)
 and 60 painter tests (7 ignored), including 26 named pacing, fault
-and compatibility cases. Lean approved 629 sites
-and retained 482 checks in the joined archive. The
+and compatibility cases. Lean approved 969 sites
+and retained 602 checks in the joined archive. The
 joined Wasm run also verified 17 thread products.
 
-The full window instrument exited 1 after reporting
+The full joined display instrument passed with zero failures on the
+isolated run. At immediate device loss the thread count returned to
+six after 5.46 seconds. The earlier five-thread baseline failure
+remains unexplained. The test uses a process-wide count.
+
+The pre-audit window instrument exited 1 after reporting
 `FAIL events: lost device: 6 threads outlived their cycles`.
-The unmodified check stayed enabled. Full output is in evidence.json.
+The unmodified check stayed enabled. The output is in oracle/window-before-audit.txt.
+
+## Independent audit
+
+The audit established rung 2 on Linux. This run used the Apple host
+and a Git archive with LANE_ROOT unset. The group and its cached sweep
+verification also built separately with RUST_TREE pointing at a missing
+directory. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) maps each finding to
+its new check. The live and stock arithmetic checks both observed nine
+panics and agreed on all 22 boundary outcomes. A wrapped zero serial
+remains valid and does not discard the pending loan.
 
 ## Ownership changes
 
@@ -54,9 +72,9 @@ group changed on this branch.
 ## Evidence
 
 * The group library built with RUST_TREE pointing to a nonexistent
-  directory. Lean approved 195 of 239 sites. The Wasm replay approved
-  520 of 564. Both retain 44 checked sites.
-* The 543 observations and seven private tests passed in 62 batches
+  directory. Lean approved 222 of 242 sites in the library and 637 of
+  660 in the Wasm replay. These retain 20 and 23 runtime checks respectively.
+* The 629 observations and eight private tests passed in 71 batches
   on native O3, ASan with UBSan, Pilot and Node Wasm. The adapter checks
   rejected 20 of 20 correct-answer substitutions.
 * One million diagnostics, one million update payloads and one million
@@ -64,13 +82,39 @@ group changed on this branch.
   messages. Half of the plans executed the unmodified Metal schedule
   with SDK doubles. The CA branch compared the typed projection only.
   No iOS or tvOS runtime was tested.
-* The two new sweeps refused 80 of 80 edits. With the three historical
+* The two new sweeps refused 79 of 80 edits. With the three historical
   samples this is 199 refusals and one equivalent wait-cap edit.
   All samples used the same pin. The first storage sweep exposed a
   missing invalid-tag check. The first mailbox fault made Stop into
   poll and timed out after 30 seconds. The revised tests detected both.
 
-## Matched events check
+## Display checks after the audit
+
+The first joined run on the revised slot passed the lifecycle and
+event checks but failed the final teardown threshold. All weak probes
+released. The test counts every thread in the process and takes the
+minimum over two seconds after cycle one as its baseline.
+
+```text
+FAIL teardown: a device lost at once: threads never came back to the first cycle's 5: 6 at the fewest over 30 s
+pacing: 1 failures
+```
+
+Cargo reused that joined binary on the first attempt to run a stock
+control in a second workspace. It emitted the same overlay warnings
+without recompiling and the binary still exported the K slot symbol.
+I excluded that output from stock evidence. The same binary also passed
+the teardown-only subset with a first-cycle minimum of six. It reached
+that count after 5.56 s. No thread identity was collected during the
+original failure. The cause remains open. See oracle/window-first-audit.txt,
+oracle/window-reused-binary.txt and oracle/teardown-audit.txt.
+
+The revised control uses a separate Cargo target directory and checks
+the slot symbol in both executables. The earlier events-only and
+boundary controls separately logged a compilation of the original
+Metal sources in the Rust tree.
+
+## Matched events check before the independent audit
 
 I ran the unchanged events subset on the joined archive and then on
 the stock tree. Both commands exited 1. See oracle/events-comparison.json,
@@ -89,7 +133,7 @@ to their first-cycle thread counts. The event limit counts every thread
 in the process with ps. It does not identify the owners of those threads.
 The paired stock failure makes device-loss attribution uncertain. The
 additional joined failures on rate and occlusion remain unexplained.
-No repeat supersedes the failed full run.
+Those earlier failures remain part of the record.
 
 The events-only failures follow, joined first and stock second.
 
@@ -147,7 +191,12 @@ medians were 15.95 ms Rust and 10.40 ms K with peak RSS 2,179,072 and
 RSS 2,195,456 and 2,113,536 bytes. No speed or stable timing claim
 follows from these runs.
 
-## Repository checks
+The post-audit run in oracle/bench-post-audit.csv measured median
+Rust and K times of 9.16 and 10.26 ms with 2,195,456 and 2,113,536
+bytes of median peak RSS. Each implementation accepted 600,000 words
+in each pair.
+
+## Repository checks before the independent audit
 
 The final `npm run check` passed all four parts in 49.58 seconds.
 The first run reached its time limit. The compiler notes
@@ -163,3 +212,27 @@ LLP references and metadata: spawnSync python3 ETIMEDOUT
 Gate exceeded its 60-second budget.
 4 check(s) failed in 60.04s.
 ```
+
+## Isolated control at 2bd1a15840
+
+The default check with PACING_COMPARE_STOCK=1 exited 0. The joined
+window suite passed. Cargo rebuilt the original package for the stock
+control. Its executable lacked the K slot symbol and its digest differed
+from the joined binary. The stock instrument exited 1 on occlusion.
+
+```text
+FAIL events: occlusion: 4 threads outlived their cycles
+pacing: 1 failures
+```
+
+The earlier joined device-loss teardown miss did not recur in this pair.
+It occurred at a different baseline. The stock occlusion exception does
+not explain it. Both complete outputs, executable digests, command exits
+and observed symbols are in evidence.json under rung3.window.
+
+## Repository check after the audit
+
+After staging the updated evidence, npm run check passed in 45.95 s.
+All seven budget categories passed, all 22 budget tests passed, issue
+format passed and 2,475 references in 337 LLP documents checked with
+zero errors or unchecked references.

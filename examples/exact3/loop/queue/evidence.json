@@ -1,0 +1,576 @@
+{
+  "group": "queue",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "laser --version",
+    "rustc --version",
+    "cargo run --quiet --offline --locked -p exact-loop --example kinds -- union",
+    "cargo run --quiet --offline --locked -p exact-loop --example kinds -- $RUST_TREE/loop/src/queue/merge_tests.rs $RUST_TREE/loop/src/queue/tests.rs $RUST_TREE/loop/src/queue/tests/regressions.rs $RUST_TREE/loop/tests/queue_receipts.rs $RUST_TREE/loop/tests/queue_receipts/landing_timing.rs $RUST_TREE/loop/tests/queue_receipts/preview.rs",
+    "laser build queue.lsrk --lean --release --json --static-lib libqueue.a --emit-abi abi",
+    "laser build queue.lsrk --lean --release --json --target=wasm32 -o queue.wasm",
+    "laser test tests.lsrk --json",
+    "rustc --edition=2021 -Awarnings -O probes.rs -L . -lstatic=queue",
+    "./probes",
+    "node oracle/wasm.js $WORK/build/queue.wasm",
+    "cargo rustc --locked --offline -p exact-loop --release --example queue_fuzz --message-format=json -- -L $WORK/build -lstatic=queue",
+    "$CARGO_TARGET_DIR/release/examples/queue_fuzz 1000000",
+    "rustc -O $GROUP/oracle/escapes.rs -o escapes",
+    "./escapes",
+    "laser build combined.lsrk --release --lean --json --static-lib libloop.a",
+    "laser build combined.lsrk --release --lean --json --target=wasm32 -o loop.wasm",
+    "laser test combined.lsrk --json",
+    "node ../oracle/records.js $WORK/graph/loop.wasm",
+    "node oracle/wasm.js $WORK/graph/loop.wasm",
+    "laser build policy.lsrk --release --lean --json --symbol-prefix qpolicy_ --emit-abi abi --static-lib libpolicy.a",
+    "stock cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
+    "stock cargo test -p exact-loop --locked --offline --test queue_receipts -- --test-threads=1",
+    "observe cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
+    "observe cargo test -p exact-loop --locked --offline --test queue_receipts -- --test-threads=1",
+    "adapter cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
+    "adapter cargo test -p exact-loop --locked --offline --test queue_receipts -- --test-threads=1",
+    "per entry: adapter test binary --exact CASE with a disabled queue binding",
+    "adapter test binary --exact queue_return_controls::concurrent_union",
+    "per entry: adapter test binary --exact queue_return_controls::ENTRY with publication marker and Rust replacement",
+    "laser build combined.lsrk --release --lean --json --static-lib libloop.a --emit-abi abi",
+    "cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
+    "combined cargo test -p exact-loop --locked --offline --test queue_receipts -- --test-threads=1",
+    "cargo metadata --offline --locked --no-deps --format-version 1"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 1735,
+      "residual": 1066
+    },
+    "wasm32": {
+      "approved": 1735,
+      "residual": 1066
+    }
+  },
+  "rung2": {
+    "vectors": 61,
+    "three_arm_tests": 123,
+    "seeded_per_function": 1000000,
+    "wasm_vectors": 61,
+    "fixture_projections": 40,
+    "gate_projections": 12,
+    "manifest_and_git_cases": 1000000,
+    "payload_cases": 1000000,
+    "mutations": {
+      "text_ops.lsrk": {
+        "total": 12,
+        "refused": 12
+      },
+      "refusal.lsrk": {
+        "total": 12,
+        "refused": 12
+      },
+      "union.lsrk": {
+        "total": 12,
+        "refused": 11
+      },
+      "commands.lsrk": {
+        "total": 12,
+        "refused": 12
+      },
+      "step.lsrk": {
+        "total": 12,
+        "refused": 12
+      },
+      "paths.lsrk": {
+        "total": 12,
+        "refused": 12
+      },
+      "manifest.lsrk": {
+        "total": 12,
+        "refused": 11
+      },
+      "qualification.lsrk": {
+        "total": 12,
+        "refused": 11
+      },
+      "payload.lsrk": {
+        "total": 40,
+        "refused": 39
+      }
+    },
+    "sweep": "python3 -B oracle/sweep.py",
+    "sweep_hashes": [
+      "oracle/sweep/hashes.json",
+      "oracle/sweep/payload.lsrk.json"
+    ],
+    "equivalent": "mutation-survivors.tsv"
+  },
+  "rung3": {
+    "policy": {
+      "approved": 2139,
+      "residual": 1780
+    },
+    "stock": {
+      "lib": {
+        "exit": 0,
+        "passed": 34,
+        "failed": []
+      },
+      "cli": {
+        "exit": 101,
+        "passed": 13,
+        "failed": [
+          "a_changed_path_without_a_history_match_is_reported",
+          "a_failed_qualification_prints_the_saved_unit_verdict",
+          "a_history_timeout_does_not_bounce",
+          "a_qualification_head_timeout_preserves_the_verdict_and_names_the_read",
+          "a_sixty_second_allowance_reaches_both_later_reads",
+          "an_hourly_ignored_input_keys_only_a_blocking_row_that_declares_it",
+          "blocking_queue_unmoved_main_reuses_the_worktree_pass",
+          "blocking_queue_verified_tree_excludes_an_ignored_input",
+          "landing_timing::landing_reports_the_largest_wall_costs_and_the_whole",
+          "missing_history_object_does_not_bounce",
+          "preview::a_passing_preview_is_reevaluated_after_main_adds_a_rule",
+          "preview::passing_preview_reports_a_locked_worktree_as_cleanup",
+          "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_another_branch",
+          "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_the_same_branch",
+          "preview::queue_admission_and_full_preview_at_one_and_eight_units",
+          "preview::queue_cancellation_reaps_a_group_that_ignores_termination",
+          "preview::queue_preview_preserves_state_on_success_and_refusal",
+          "preview::stale_processor_readings_print_at_admission_and_stay_in_the_reused_verdict",
+          "preview::trusted_gate_refuses_a_stale_branch_under_mains_new_rule",
+          "preview::trusted_queue_does_not_build_a_candidate_gate",
+          "provenance_write_failure_keeps_the_pass_and_receipts",
+          "qualification_refuses_a_receipt_for_a_different_tool_version",
+          "qualification_refuses_receipts_for_changed_inputs_and_commands",
+          "qualification_reuses_each_kind_of_same_tree_edit",
+          "queue_work_after_main_moves_is_bounded_by_changed_inputs",
+          "truncated_provenance_does_not_bounce",
+          "unreadable_provenance_does_not_bounce"
+        ]
+      }
+    },
+    "observe": {
+      "lib": {
+        "exit": 0,
+        "passed": 34,
+        "failed": []
+      },
+      "cli": {
+        "exit": 101,
+        "passed": 13,
+        "failed": [
+          "a_changed_path_without_a_history_match_is_reported",
+          "a_failed_qualification_prints_the_saved_unit_verdict",
+          "a_history_timeout_does_not_bounce",
+          "a_qualification_head_timeout_preserves_the_verdict_and_names_the_read",
+          "a_sixty_second_allowance_reaches_both_later_reads",
+          "an_hourly_ignored_input_keys_only_a_blocking_row_that_declares_it",
+          "blocking_queue_unmoved_main_reuses_the_worktree_pass",
+          "blocking_queue_verified_tree_excludes_an_ignored_input",
+          "landing_timing::landing_reports_the_largest_wall_costs_and_the_whole",
+          "missing_history_object_does_not_bounce",
+          "preview::a_passing_preview_is_reevaluated_after_main_adds_a_rule",
+          "preview::passing_preview_reports_a_locked_worktree_as_cleanup",
+          "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_another_branch",
+          "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_the_same_branch",
+          "preview::queue_admission_and_full_preview_at_one_and_eight_units",
+          "preview::queue_cancellation_reaps_a_group_that_ignores_termination",
+          "preview::queue_preview_preserves_state_on_success_and_refusal",
+          "preview::stale_processor_readings_print_at_admission_and_stay_in_the_reused_verdict",
+          "preview::trusted_gate_refuses_a_stale_branch_under_mains_new_rule",
+          "preview::trusted_queue_does_not_build_a_candidate_gate",
+          "provenance_write_failure_keeps_the_pass_and_receipts",
+          "qualification_refuses_a_receipt_for_a_different_tool_version",
+          "qualification_refuses_receipts_for_changed_inputs_and_commands",
+          "qualification_reuses_each_kind_of_same_tree_edit",
+          "queue_work_after_main_moves_is_bounded_by_changed_inputs",
+          "truncated_provenance_does_not_bounce",
+          "unreadable_provenance_does_not_bounce"
+        ]
+      }
+    },
+    "observations": {
+      "runs": 78,
+      "gates": 55
+    },
+    "adapter": {
+      "lib": {
+        "exit": 0,
+        "passed": 34,
+        "failed": []
+      },
+      "cli": {
+        "exit": 101,
+        "passed": 13,
+        "failed": [
+          "a_changed_path_without_a_history_match_is_reported",
+          "a_failed_qualification_prints_the_saved_unit_verdict",
+          "a_history_timeout_does_not_bounce",
+          "a_qualification_head_timeout_preserves_the_verdict_and_names_the_read",
+          "a_sixty_second_allowance_reaches_both_later_reads",
+          "an_hourly_ignored_input_keys_only_a_blocking_row_that_declares_it",
+          "blocking_queue_unmoved_main_reuses_the_worktree_pass",
+          "blocking_queue_verified_tree_excludes_an_ignored_input",
+          "landing_timing::landing_reports_the_largest_wall_costs_and_the_whole",
+          "missing_history_object_does_not_bounce",
+          "preview::a_passing_preview_is_reevaluated_after_main_adds_a_rule",
+          "preview::passing_preview_reports_a_locked_worktree_as_cleanup",
+          "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_another_branch",
+          "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_the_same_branch",
+          "preview::queue_admission_and_full_preview_at_one_and_eight_units",
+          "preview::queue_cancellation_reaps_a_group_that_ignores_termination",
+          "preview::queue_preview_preserves_state_on_success_and_refusal",
+          "preview::stale_processor_readings_print_at_admission_and_stay_in_the_reused_verdict",
+          "preview::trusted_gate_refuses_a_stale_branch_under_mains_new_rule",
+          "preview::trusted_queue_does_not_build_a_candidate_gate",
+          "provenance_write_failure_keeps_the_pass_and_receipts",
+          "qualification_refuses_a_receipt_for_a_different_tool_version",
+          "qualification_refuses_receipts_for_changed_inputs_and_commands",
+          "qualification_reuses_each_kind_of_same_tree_edit",
+          "queue_work_after_main_moves_is_bounded_by_changed_inputs",
+          "truncated_provenance_does_not_bounce",
+          "unreadable_provenance_does_not_bounce"
+        ]
+      }
+    },
+    "library_calls": {
+      "queue": 30,
+      "policy": 29,
+      "neither": [
+        "queue::tests::expired_lease_refuses_landing_and_cannot_be_stolen_while_live",
+        "queue::tests::lock_excludes_second_writer_and_releases_on_drop"
+      ]
+    },
+    "disabled": {
+      "lo_queue_add": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_checked_out": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_directory": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_json": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_kind": "preview::queue_reports_schema_with_ownership_and_union_refusals",
+      "lo_queue_manifest": "queue::tests::admission_preview_shows_the_qualified_processor_verdict_for_the_same_tree",
+      "lo_queue_merge_result": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_next": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_package": "queue::tests::admission_preview_shows_the_qualified_processor_verdict_for_the_same_tree",
+      "lo_queue_record": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_render": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_row": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_stamp": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_step": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_summary": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_timing_conflict": "queue_return_controls::concurrent_union",
+      "lo_queue_trim": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_union": "preview::queue_reports_schema_with_ownership_and_union_refusals",
+      "lo_queue_verify": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_walk": "queue::merge_cases::squash_uses_configured_operator_identity"
+    },
+    "unmodified_tests": [
+      "loop/src/queue/merge_tests.rs",
+      "loop/src/queue/tests.rs",
+      "loop/src/queue/tests/regressions.rs",
+      "loop/tests/queue_receipts.rs",
+      "loop/tests/queue_receipts/landing_timing.rs",
+      "loop/tests/queue_receipts/preview.rs"
+    ],
+    "claimed": false,
+    "reason": "No dependent crate. Gate callback still runs the reference. See the stock failures.",
+    "concurrent_union": "queue_return_controls::concurrent_union",
+    "replacement": {
+      "entries": [
+        "submit",
+        "check",
+        "check_admission",
+        "submit_with"
+      ],
+      "refused": [
+        "submit",
+        "check",
+        "check_admission",
+        "submit_with"
+      ],
+      "checks_per_entry": 3
+    },
+    "combined_library": {
+      "passed": 34,
+      "matched": {
+        "runs": 46,
+        "gates": 32
+      },
+      "cases": {
+        "queue::merge_cases::squash_uses_configured_operator_identity": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::merge_cases::unit_files_merge_in_both_parent_orders": [
+          "queue"
+        ],
+        "queue::tests::a_gate_pass_without_revision_checks_cannot_land": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::a_message_failure_starts_no_gate_and_main_stays": [
+          "queue"
+        ],
+        "queue::tests::a_verified_tree_with_an_unignored_untracked_file_cannot_land": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::admission_preview_shows_the_qualified_processor_verdict_for_the_same_tree": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::blank_separated_own_row_appends_without_override": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::blank_separated_own_row_inserts_without_override": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::blank_separated_own_row_removes_at_end_without_override": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::blank_separated_own_row_removes_without_override": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::budget_misses_land_once_with_a_record_and_hard_failures_never_retry": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::expired_lease_refuses_landing_and_cannot_be_stolen_while_live": [
+          "lease"
+        ],
+        "queue::tests::ignored_declarations_cannot_hide_a_failing_default_check": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::integration_worktree_reset_purges_leaked_ignored_files_while_keeping_target": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::lock_excludes_second_writer_and_releases_on_drop": [
+          "lease"
+        ],
+        "queue::tests::ownership_and_message_refusals_precede_discovery_and_select_no_units": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::ownership_bounce_leaves_main_and_worktree_unchanged_and_override_records_reason": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::papercut_row_boundaries_duplicates_and_unknown_keys_fall_back_to_the_file_owner": [
+          "policy"
+        ],
+        "queue::tests::papercut_rows_ceiling": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::papercut_rows_foreign": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::papercut_rows_own": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::papercut_rows_reorder": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::a_record_directory_becoming_unwritable_respects_the_ref_boundary": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::a_unit_moved_on_main_uses_its_integrated_package_owner": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::branch_only_package_resolves_without_callers_manifest": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::dirty_caller_manifest_cannot_reassign_a_foreign_package_row": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::package_free_unit_uses_its_first_input_owner": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::removed_package_row_uses_the_main_manifest": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::unowned_path_can_land_with_recorded_override_and_new_owner": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::unresolved_unit_package_refuses_by_row_even_with_override": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::regressions::whitespace_between_rows_requires_an_owner": [
+          "policy"
+        ],
+        "queue::tests::squash_preserves_main_only_paths_and_records_qualification": [
+          "lease",
+          "policy",
+          "queue"
+        ],
+        "queue::tests::three_way_merge_bounces_overlap_and_delete_modify_by_path": [
+          "lease",
+          "queue"
+        ],
+        "queue::tests::three_way_merge_preserves_both_edits_in_one_file": [
+          "lease",
+          "policy",
+          "queue"
+        ]
+      },
+      "command": "cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
+      "archive": "combined.lsrk",
+      "approved": 6973,
+      "residual": 6522
+    },
+    "combined_receipts": {
+      "passed": 13,
+      "failed": [
+        "a_changed_path_without_a_history_match_is_reported",
+        "a_failed_qualification_prints_the_saved_unit_verdict",
+        "a_history_timeout_does_not_bounce",
+        "a_qualification_head_timeout_preserves_the_verdict_and_names_the_read",
+        "a_sixty_second_allowance_reaches_both_later_reads",
+        "an_hourly_ignored_input_keys_only_a_blocking_row_that_declares_it",
+        "blocking_queue_unmoved_main_reuses_the_worktree_pass",
+        "blocking_queue_verified_tree_excludes_an_ignored_input",
+        "landing_timing::landing_reports_the_largest_wall_costs_and_the_whole",
+        "missing_history_object_does_not_bounce",
+        "preview::a_passing_preview_is_reevaluated_after_main_adds_a_rule",
+        "preview::passing_preview_reports_a_locked_worktree_as_cleanup",
+        "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_another_branch",
+        "preview::preview_receipts_are_missed_when_the_submitted_inputs_differ_on_the_same_branch",
+        "preview::queue_admission_and_full_preview_at_one_and_eight_units",
+        "preview::queue_cancellation_reaps_a_group_that_ignores_termination",
+        "preview::queue_preview_preserves_state_on_success_and_refusal",
+        "preview::stale_processor_readings_print_at_admission_and_stay_in_the_reused_verdict",
+        "preview::trusted_gate_refuses_a_stale_branch_under_mains_new_rule",
+        "preview::trusted_queue_does_not_build_a_candidate_gate",
+        "provenance_write_failure_keeps_the_pass_and_receipts",
+        "qualification_refuses_a_receipt_for_a_different_tool_version",
+        "qualification_refuses_receipts_for_changed_inputs_and_commands",
+        "qualification_reuses_each_kind_of_same_tree_edit",
+        "queue_work_after_main_moves_is_bounded_by_changed_inputs",
+        "truncated_provenance_does_not_bounce",
+        "unreadable_provenance_does_not_bounce"
+      ],
+      "exit": 101,
+      "matched_including_library": {
+        "runs": 78,
+        "gates": 55
+      }
+    },
+    "dependents": [],
+    "vectors_equal_fresh_observation": {
+      "runs": true,
+      "gates": true
+    },
+    "all_originals_passed": false,
+    "status": "blocked",
+    "disabled_count": 20,
+    "replacement_count": 4
+  },
+  "vendor": {
+    "digest.lsrk": "../../base/snapshot/007/digest.lsrk",
+    "fields.lsrk": "../../base/snapshot/007/fields.lsrk",
+    "json.lsrk": "../../base/snapshot/007/json.lsrk",
+    "number.lsrk": "../../base/snapshot/007/number.lsrk",
+    "pull.lsrk": "../../base/snapshot/007/pull.lsrk",
+    "radix.lsrk": "../../base/snapshot/007/radix.lsrk",
+    "text.lsrk": "../../base/snapshot/007/text.lsrk",
+    "diagnostic.lsrk": "../../base/toml/diagnostic.lsrk",
+    "position.lsrk": "../../base/snapshot/007/toml/position.lsrk",
+    "reader.lsrk": "../../base/snapshot/007/toml/reader.lsrk"
+  },
+  "joined": {
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 7,
+    "groups": [
+      "schedule",
+      "process",
+      "inventory",
+      "policy",
+      "storage",
+      "units",
+      "queue"
+    ],
+    "native": {
+      "approved": 6973,
+      "residual": 6522
+    },
+    "wasm32": {
+      "approved": 6973,
+      "residual": 6522
+    },
+    "test": {
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "records_wasm": true,
+    "queue_wasm": 61
+  },
+  "coverage": {
+    "0": {
+      "files": 3,
+      "lines": 2288
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 4,
+      "lines": 1696
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "definition": "passed means all differential checks passed and the observed and adapted failure sets equal stock",
+  "passed": true
+}

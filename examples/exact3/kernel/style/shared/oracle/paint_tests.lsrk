@@ -1,0 +1,156 @@
+from "api.lsrk" import KsThemeTable, KsThemeColor, KsPaintRow, KsPackedColor, ks_paint_row, ks_paint_lookup, ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text, ks_wire_color_form, ks_color_resolve, ks_color_fallback, ks_wire_parse_color
+
+fn ks_pc_parse(text: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	var words: FixedArray[u32,1]=fixed_new()
+	var scratch: FixedArray[u8,128]=fixed_new()
+	return ks_color_parse_light_dark(table: KsThemeTable(handle: 0,count: 0),rows: words.as_slice(),pool: b"",query: text,profiles: b"",inside: false,edit scratch: scratch.as_mut_slice())
+
+@export_abi
+pub fn test_paint_parse() -> bool:
+	facets fuel
+	if ks_pc_parse(b"   #ff0000").status!=4 or ks_pc_parse(b"red").status!=4: return false
+	if ks_pc_parse(b"").status!=4 or ks_pc_parse(b"\xff").status!=3: return false
+	if ks_pc_parse(b"CanvasText").tag!=2 or ks_pc_parse(b"CanvasText").bits!=1: return false
+	let dual=ks_pc_parse(b" light-dark(red, blue) ")
+	if dual.tag!=1 or dual.bits!=0x0000ffffff0000ff: return false
+	if ks_pc_parse(b"light-dark(red, Canvas)").status!=4: return false
+	var tmp: FixedArray[u8,128]=fixed_new()
+	let plat=b"-exact-platform-color(web test, red)"
+	let wide=b"color(display-p3 1 0 0)"
+	let prof=b"color(--dci-p3 1 2 3)"
+	if ks_wire_parse_color(tag: 3,text: plat,profiles: b"",edit scratch: tmp.as_mut_slice()).tag!=3: return false
+	if ks_wire_parse_color(tag: 4,text: wide,profiles: b"",edit scratch: tmp.as_mut_slice()).tag!=4: return false
+	if ks_wire_parse_color(tag: 6,text: prof,profiles: b"",edit scratch: tmp.as_mut_slice()).tag!=6: return false
+	if ks_wire_parse_color(tag: 6,text: wide,profiles: b"",edit scratch: tmp.as_mut_slice()).status!=4: return false
+	return ks_wire_parse_color(tag: 1,text: prof,profiles: b"",edit scratch: tmp.as_mut_slice()).status==4
+
+@export_abi
+pub fn test_paint_inside() -> bool:
+	facets fuel
+	var words: FixedArray[u32,6]=fixed_new()
+	var tmp: FixedArray[u8,12]=fixed_new()
+	let table=KsThemeTable(handle: 7,count: 1)
+	words[1]=5
+	words[2]=5
+	words[3]=3
+	let v=ks_color_parse_light_dark(table:,rows: words.as_slice(),pool: b"brandred",query: b"brand",profiles: b"",inside: false,edit scratch: tmp.as_mut_slice())
+	if v.entry!=0 or v.tag!=0 or v.bits!=0xff0000ff: return false
+	let hidden=ks_color_parse_light_dark(table:,rows: words.as_slice(),pool: b"brandred",query: b"brand",profiles: b"",inside: true,edit scratch: tmp.as_mut_slice())
+	return hidden.status==4 and hidden.entry==0xffffffff
+
+fn ks_pc_text(v: KsPackedColor,rows: Slice[KsPaintRow],pool,expected: Slice[u8],neutral,live,wire: bool) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var n: u64=0
+	if wire: n=ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst: buf.as_mut_slice())
+	else: n=ks_color_reference_css(v:,rows:,pool:,neutral:,live:,edit dst: buf.as_mut_slice())
+	if n!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if buf[i]!=expected[i]: return false
+	return true
+
+@export_abi
+pub fn test_paint_registry() -> bool:
+	facets fuel
+	let none=KsPackedColor(tag: 7,bits: 0)
+	let pair=KsPackedColor(tag: 1,bits: 0x01020304ff0000ff)
+	let host=KsPackedColor(tag: 3,bits: 8)
+	let role=KsPackedColor(tag: 2,bits: 1)
+	let accent=KsPackedColor(tag: 2,bits: 2)
+	var table: FixedArray[KsPaintRow,4]=fixed_new()
+	var r=ks_paint_row(tag: 3,id: 8,value: pair)
+	r.flags=7
+	r.light=21
+	r.dark=22
+	r.count=8
+	r.web=8
+	r.size=3
+	table[0]=r
+	table[1]=ks_paint_row(tag: 2,id: 1,value: host)
+	table[2]=ks_paint_row(tag: 4,id: 55,value: pair)
+	table[3]=ks_paint_row(tag: 6,id: 55,value: none)
+	let pool=b"platformred"
+	if ks_paint_lookup(rows: table.as_slice(),tag: 6,id: 55)!=3: return false
+	if ks_paint_lookup(rows: table.as_slice(),tag: 4,id: 56)!=4: return false
+	if ks_color_resolve(v: role,accent: none,rows: table.as_slice(),dark: true,neutral: false)!=22: return false
+	if ks_color_resolve(v: host,accent: none,rows: table.as_slice(),dark: false,neutral: false)!=21: return false
+	if ks_color_resolve(v: accent,accent: pair,rows: table.as_slice(),dark: true,neutral: false)!=0x01020304: return false
+	if ks_color_fallback(v: role,rows: table.as_slice(),neutral: false).bits!=pair.bits: return false
+	if ks_color_fallback(v: KsPackedColor(tag: 4,bits: 55),rows: table.as_slice(),neutral: false).tag!=1: return false
+	if ks_wire_color_form(v: host,rows: table.as_slice()).tag!=3: return false
+	if ks_wire_color_form(v: KsPackedColor(tag: 4,bits: 56),rows: table.as_slice()).tag!=0: return false
+	if not ks_pc_text(v: role,rows: table.as_slice(),pool:,expected: b"var(--exact-canvas-text, red)",neutral: false,live: true,wire: false): return false
+	if not ks_pc_text(v: role,rows: table.as_slice(),pool:,expected: b"platform",neutral: false,live: true,wire: true): return false
+	if not ks_pc_text(v: host,rows: table.as_slice(),pool:,expected: b"red",neutral: false,live: false,wire: false): return false
+	table[0].flags=0
+	if not ks_pc_text(v: host,rows: table.as_slice(),pool:,expected: b"light-dark(#ff0000ff, #01020304)",neutral: false,live: false,wire: false): return false
+	return ks_color_resolve(v: host,accent: none,rows: table.as_slice(),dark: true,neutral: false)==0x01020304
+
+fn ks_pc_check(data: Slice[u8]) -> bool:
+	facets fuel
+	var empty: FixedArray[KsPaintRow,1]=fixed_new()
+	empty[0]=ks_paint_row(tag: 7,id: 0,value: KsPackedColor(tag: 7,bits: 0))
+	let neutral=data[0]!=0
+	let v=KsPackedColor(tag: as_u32(data[1]),bits: data.read_u64_le(2))
+	let answer=ks_color_fallback(v:,rows: empty.as_slice(),neutral:)
+	if answer.tag!=as_u32(data[10]) or answer.bits!=data.read_u64_le(11): return false
+	for i in 0..<2:
+		let got=ks_color_resolve(v:,accent: KsPackedColor(tag: 7,bits: 0),rows: empty.as_slice(),dark: i!=0,neutral:)
+		if got!=data.read_u32_le(19+i*4): return false
+	var p: u32=27
+	for i in 0..<2:
+		let n=as_u32(data.read_u16_le(p))
+		p+=2
+		if not ks_pc_text(v:,rows: empty.as_slice(),pool: b"",expected: data.tail(p).take(n),neutral:,live: false,wire: i!=0): return false
+		p+=n
+	return p==data.len
+
+@export_abi
+pub fn test_paint_theme_accents() -> bool:
+	facets fuel
+	let none=KsPackedColor(tag: 7,bits: 0)
+	let scope=KsPackedColor(tag: 0,bits: 71)
+	let fixed=KsPackedColor(tag: 0,bits: 2)
+	let ink=KsPackedColor(tag: 2,bits: 1)
+	let link=KsPackedColor(tag: 2,bits: 2)
+	let accent=KsPackedColor(tag: 2,bits: 6)
+	let host=KsPackedColor(tag: 3,bits: 9)
+	var table: FixedArray[KsPaintRow,3]=fixed_new()
+	table[0]=ks_paint_row(tag: 2,id: 1,value: link)
+	table[1]=ks_paint_row(tag: 2,id: 6,value: fixed)
+	table[2]=ks_paint_row(tag: 3,id: 9,value: none)
+	if not ks_pc_text(v: ink,rows: table.as_slice(),pool: b"",expected: b"LinkText",neutral: false,live: false,wire: true): return false
+	if not ks_pc_text(v: accent,rows: table.as_slice(),pool: b"",expected: b"AccentColor",neutral: false,live: false,wire: true): return false
+	if not ks_pc_text(v: host,rows: table.as_slice(),pool: b"",expected: b"transparent",neutral: false,live: false,wire: false): return false
+	if ks_color_resolve(v: ink,accent: scope,rows: table.as_slice(),dark: false,neutral: false)!=2: return false
+	table[1].value=link
+	table[1].flags=1
+	table[1].light=19
+	return ks_color_resolve(v: accent,accent: none,rows: table.as_slice(),dark: false,neutral: false)==19
+
+@export_abi
+pub fn test_paint_retained_pool() -> bool:
+	facets fuel
+	let profile=KsPackedColor(tag: 6,bits: 14)
+	let none=KsPackedColor(tag: 7,bits: 0)
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	rows[0]=ks_paint_row(tag: 6,id: 14,value: none)
+	let start: u32=2
+	rows[0].first=start
+	let length: u32=19
+	rows[0].count=length
+	let pool=b"//color(--test 1 0 0)"
+	if not ks_pc_text(v: profile,rows: rows.as_slice(),pool:,expected: b"color(--test 1 0 0)",neutral: false,live: false,wire: true): return false
+	var prefix: FixedArray[u8,5]=fixed_new()
+	let need=ks_color_wire_text(v: profile,rows: rows.as_slice(),pool:,neutral: false,edit dst: prefix.as_mut_slice())
+	// num_bytes publishes only complete spans.
+	if need!=19: return false
+	for j in 0..<5:
+		if prefix[j]!=0: return false
+	let extra: u32=20
+	rows[0].count=extra
+	if not ks_pc_text(v: profile,rows: rows.as_slice(),pool:,expected: b"transparent",neutral: false,live: false,wire: false): return false
+	let invalid: u32=0xffffffff
+	rows[0].first=invalid
+	return ks_pc_text(v: profile,rows: rows.as_slice(),pool:,expected: b"transparent",neutral: false,live: false,wire: true)

@@ -251,3 +251,96 @@ pub fn test_rc_order_sides() -> bool:
 	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 513,following: 0): return false
 	if rc_order_sides(edit sides: s.as_mut_slice(),at: 1,size: 1,place: 0,previous: 1,following: 513): return false
 	return s[0]==0xfffffdfd and s[1]==0xfffffdff
+
+fn rc_replay_rows(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var left: FixedArray[RcOrderEntry,4]=fixed_new()
+	var right: FixedArray[RcOrderEntry,1]=fixed_new()
+	var n: u32=0
+	var offset: u32=0
+	while offset<v.len:
+		let r=v.tail(offset)
+		if r.len<84: return false
+		let id=r.read_u32_le(4)
+		let entry=RcOrderEntry(sort: as_u64(r.read_u32_le(8)),owner: id,part: 3,slot: id)
+		let result=rc_order_rows(edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),n:,m: 0,verb: r.read_u32_le(0),at: r.read_u32_le(12),value: entry)
+		n=r.read_u32_le(16)
+		if n>4 or result!=(as_u64(n)<<32): return false
+		for i in 0..<n:
+			let row=left[i]
+			let p=20+i*16
+			if row.sort!=as_u64(r.read_u32_le(p)) or row.owner!=r.read_u32_le(p+4): return false
+			if row.part!=r.read_u32_le(p+8) or row.slot!=r.read_u32_le(p+12): return false
+		offset+=84
+	return n==0
+
+pub fn test_rc_order_row_loans() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[RcOrderEntry,4]=fixed_new()
+	var b: FixedArray[RcOrderEntry,2]=fixed_new()
+	let row=RcOrderEntry(sort: 1,owner: 2,part: 3,slot: 4)
+	for i in 0..<4:
+		a[i]=RcOrderEntry(sort: as_u64(i),owner: 9-i,part: i+1,slot: i+8)
+	let bad: u64=0xffffffffffffffff
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 2,at: 1,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 1,verb: 2,at: 3,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 2,at: 5,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 3,at: 4,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 3,m: 0,verb: 3,at: 4,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 7,at: 4,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 10,at: 4,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 18,at: 0,value: row)!=bad: return false
+	if b[0].owner!=0: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 2,at: 2,value: row)!=0x200000002: return false
+	if b[0].owner!=7 or b[1].owner!=6 or b[1].slot!=11: return false
+	a[2]=row
+	a[3]=row
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 3,m: 2,verb: 9,at: 0,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 2,m: 2,verb: 9,at: 0,value: row)!=0x400000000: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 4,m: 0,verb: 10,at: 2,value: row)!=0x400000000: return false
+	return a[2].sort==1 and a[2].owner==7 and a[2].slot==10 and a[2].part==3 and a[3].owner==6
+
+pub fn test_rc_order_backing() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		ids[i]=0xffffffff
+	let bad: u64=0xffffffffffffffff
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 0,at: 1,insert: true)!=bad: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 0,at: 0,insert: false)!=bad: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 0,at: 0,insert: true)!=0x100000000: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 1,at: 1,insert: true)!=0x200000001: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 2,at: 0,insert: true)!=0x300000002: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 3,at: 0,insert: true)!=bad: return false
+	if ids[0]!=2 or ids[1]!=0 or ids[2]!=1: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 3,at: 0,insert: false)!=0x200000002: return false
+	if ids[0]!=0 or ids[1]!=1 or ids[2]!=2: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 2,at: 1,insert: true)!=0x300000002: return false
+	if ids[0]!=0 or ids[1]!=2 or ids[2]!=1: return false
+	if rc_order_payload(edit ids: ids.as_mut_slice(),used: 0,released: 0,insert: false)!=0xffffffff: return false
+	if rc_order_payload(edit ids: ids.as_mut_slice(),used: 3,released: 1,insert: true)!=0xffffffff: return false
+	if rc_order_payload(edit ids: ids.as_mut_slice(),used: 2,released: 3,insert: false)!=0xffffffff: return false
+	if rc_order_payload(edit ids: ids.as_mut_slice(),used: 3,released: 0,insert: false)!=0: return false
+	if rc_order_payload(edit ids: ids.as_mut_slice(),used: 2,released: 0,insert: true)!=0: return false
+	ids[2]=0xffffffff
+	return rc_order_payload(edit ids: ids.as_mut_slice(),used: 2,released: 0,insert: true)==2
+
+pub fn test_rc_row_limits() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=1
+	ids[1]=0
+	let bad: u64=0xffffffffffffffff
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 1,at: 0,insert: true)!=0x200000000: return false
+	ids[1]=2
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 1,at: 0,insert: true)!=bad: return false
+	if rc_order_directory(edit ids: ids.as_mut_slice(),used: 2,at: 1,insert: false)!=bad: return false
+	if rc_order_payload(edit ids: ids.as_mut_slice(),used: 1,released: 0,insert: true)!=0xffffffff: return false
+	var a: FixedArray[RcOrderEntry,2]=fixed_new()
+	var b: FixedArray[RcOrderEntry,1]=fixed_new()
+	let row=RcOrderEntry(sort: 1,owner: 4,part: 65535,slot: 2)
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 3,m: 0,verb: 7,at: 2,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 1,m: 2,verb: 7,at: 0,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 513,m: 0,verb: 7,at: 512,value: row)!=bad: return false
+	if rc_order_rows(edit left: a.as_mut_slice(),edit right: b.as_mut_slice(),n: 1,m: 0,verb: 3,at: 1,value: row)!=0x200000000: return false
+	return a[1].part==65535

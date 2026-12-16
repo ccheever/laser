@@ -1,0 +1,9 @@
+// Native counts may fit separately while this contiguous loan cannot.
+// For 300000000 vertices and 100000000 disjoint faces the result exceeds u32::MAX.
+@export_abi
+pub fn mesh_words(n, t: u32) -> u64:
+	return 12+4*as_u64(n)+33*as_u64(t)
+
+@export_abi
+pub fn mesh_loan(src: Slice[u32]) -> u64:
+	return as_u64(src.len)

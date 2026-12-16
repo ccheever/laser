@@ -628,3 +628,79 @@ one initialized value for each default loan. A wrapper has length
 zero, a digest has length 32 and both occupy slot zero. The original
 private-publication test and the instrumented default value checks
 exercise both cases. No Rust assertion or K lookup guard changed.
+
+## Shared Cargo.lock projection
+
+at_catalogue_project_lock borrows one TOML tape and two byte buffers.
+The first span describes the root document. Each subsequent group
+of four gives name, version, source and document. The identity
+strings refer to decoded reader text. Rendered documents refer to
+the output buffer. A malformed record reports the length of its valid
+prefix, preserving first-error order across validation and duplicate
+detection. A short loan triggers a retry before hashing. The map and
+projection share the reader in the scratch join, while the certified
+renderer stays in its own unit.
+
+The oracle compared the workspace root and 663 package documents,
+including decoded identities, against the pinned Rust TOML library.
+The timing arms use that same input, the same output ownership and
+20 iterations per process. The shipping projection clones the array
+and tables. The optimized Rust comparison moves both instead. The
+K arm includes ABI packing, scratch allocation and materialization.
+The probe verifies all records before starting the nine rotated runs.
+Cargo built the locked release TOML library with LTO off. The bench
+executable matched its abort panic strategy.
+
+| Projection | Median ms per lock | Median process peak MiB |
+| --- | ---: | ---: |
+| Rust with moves | 1.889 | 12.69 |
+| Shipping Rust projection | 2.203 | 12.94 |
+| Linked K | 1.771 | 7.19 |
+
+K/Rust paired ratios had median 0.979 and observed range 0.724–1.478
+against moves, and median 0.721 with range 0.549–1.101 against clones.
+The ranges overlap parity. This is projection only, excluding digest
+framing, Cargo resolution and the rest of discovery. Keep the integrated
+comparison open. Raw pairs are in oracle/projection-pairs.json.
+
+## Shared recipe queue
+
+Dispatch and settlement are separate ABI calls. K restores AtRecipeQueue
+from three control words, checks that a worker is idle, takes a ticket
+and offers the new task under the same lock. A failed offer invalidates
+the batch. Completion checks worker, generation, sequence and entry.
+A failure closes intake while allowing outstanding replies. The host
+runs the original callback outside the lock. A zero-share serial entry
+uses the provider's status 4 and no operation 19. K checks this reply
+locally. The receiver still needs scoped threads and an opaque result
+slot per entry until publication or drop.
+
+The pinned Rust runner is both the optimized comparator and the
+shipping implementation for this fixture. Both paths borrow the same
+50 prebuilt argument vectors, run with eight jobs in one directory and
+return the same ordered values. Rust looks up the final directory
+component. The linked path pays for packing, all calls, loan storage,
+worker callbacks and result publication. The callback returns a small
+integer. Neither path spawns Cargo. This measures overhead without a
+parallel speedup or filesystem work. It cannot predict the time of an
+actual archive build.
+
+| 10,000 batches per process | Median elapsed ms | Median peak RSS bytes |
+| --- | ---: | ---: |
+| Rust | 19.447 | 2,932,736 |
+| Linked K | 297.867 | 3,260,416 |
+
+The median paired ratio is 11.816 with observed range 5.536–33.233
+over nine alternating pairs. All pairs favored Rust despite substantial
+host contention. The ratio uses each matched pair before taking the
+median. Raw samples are in oracle/queue-pairs.json. Keep Rust.
+
+The queue API takes an arena which cannot survive an ABI return.
+For n successes the adapter lends the dispatch log to K on every
+transition. K copies 0 through n-1 tasks on successful offers, 1
+through n on settlements and n on the final idle poll. That is 2,550
+record copies per 50-entry batch before counting provider scans. A
+mutable task slice plus an issued length would remove those copies.
+A per-worker index could avoid a linear search for each reply, with
+the same identity, ownership, cancellation and order checks. Neither
+optimization has been measured here.

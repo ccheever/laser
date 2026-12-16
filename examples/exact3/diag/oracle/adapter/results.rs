@@ -95,4 +95,10 @@ fn adapter_uses_results() {
     assert_eq!(requests, ["z"]);
     assert_eq!(plans, Err(expected()));
     check_replies();
+    let mut called = 0u64;
+    let _ = exercise(|bits, _| called |= bits);
+    let replaced = crate::k::replaced();
+    assert_eq!(called, replaced, "runtime operation lacks a substitution");
+    std::fs::write(std::path::Path::new(env!("PROBE_ANSWERS")).with_extension("runtime"),
+                   replaced.to_string()).unwrap();
 }

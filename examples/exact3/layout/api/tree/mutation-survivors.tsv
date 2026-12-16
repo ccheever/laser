@@ -1,3 +1,9 @@
 file	line	was	became	reason
 heap.lsrk	49	<	<=	A block enters the free list only on the last live drop. Before insertion its id cannot be in that list, so next == id is unreachable.
 scan.lsrk	93	>	>=	When class equals state[0], the extra assignment stores exactly the value already there. No other state changes.
+tree.lsrk	147	false	true	The next line overwrites occupied when any slot exists. With no slots la_tree_close_action ignores occupied.
+order.lsrk	211	<	<=	The loop starts with j=i and stops at j==to. With i==to its body never runs.
+order.lsrk	240	<	<=	When a==z and end-z<64 the earlier adjacent-group split has already returned.
+order.lsrk	225	<	<=	A move with i==to selects the same group at both ends and returns before computing the two shifted boundaries.
+order.lsrk	237	<	<=	When a==z and a-first.start<64 the earlier adjacent-group split has already returned.
+bitmap.lsrk	108	<	<=	The rotation planner returns the empty edit at line 105 when i equals to. Direction is only selected for distinct endpoints.

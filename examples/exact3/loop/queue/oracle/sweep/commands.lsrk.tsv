@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+commands.lsrk	6	1	<	<=	refused	0	for i in 0..<t.len:
+commands.lsrk	8	1	==	!=	refused	1	if x==1: n=lo_queue_put(edit dst:, at: n, s: a)
+commands.lsrk	17	1	code==5	true	refused	1	if code==5:
+commands.lsrk	29	1	code==13	false	refused	1	if code==13:
+commands.lsrk	49	1	code==51	false	refused	1	if code==51:
+commands.lsrk	67	1	==	!=	refused	1	if code==60:
+commands.lsrk	79	1	code==66	true	refused	1	if code==66:
+commands.lsrk	89	1	==	!=	refused	1	if code==71:
+commands.lsrk	107	1	code==80	true	refused	1	if code==80:
+commands.lsrk	107	1	==	!=	refused	1	if code==80:
+commands.lsrk	109	1	==	!=	refused	1	if code==81:
+commands.lsrk	133	1	==	!=	refused	1	if code==93:

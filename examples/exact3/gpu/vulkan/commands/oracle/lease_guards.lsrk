@@ -1,0 +1,25 @@
+pub fn test_gv_commands_retire_completion() -> bool:
+	var a: FixedArray[u64,26]=fixed_new()
+	if gv_commands_retire(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,27]=fixed_new()
+	q[0]=1
+	q[19]=67
+	q[20]=91
+	q[21]=1
+	q[22]=91
+	if gv_commands_retire(edit q:q.as_mut_slice())!=4 or q[1]!=0: return false
+	q[23]=67
+	q[21]=2
+	if gv_commands_retire(edit q:q.as_mut_slice())!=4: return false
+	q[21]=1
+	q[22]=90
+	if gv_commands_retire(edit q:q.as_mut_slice())!=4 or q[1]!=0: return false
+	q[22]=91
+	q[0]=2
+	if gv_commands_retire(edit q:q.as_mut_slice())!=2: return false
+	q[0]=0
+	q[5]=5
+	if gv_commands_retire(edit q:q.as_mut_slice())!=2 or q[1]!=0: return false
+	q[5]=0
+	if gv_commands_retire(edit q:q.as_mut_slice())!=0: return false
+	return gv_commands_retire(edit q:q.as_mut_slice())==4 and q[5]==1

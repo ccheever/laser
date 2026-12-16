@@ -1,5 +1,7 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("0x7f800000)!=0x7f800000","0x7f000000)!=0x7f000000","finite_edge"),
+    ("if text[i]==1:", "if text[i]<=1:", "nul_origin"),
     ("write: gh_changed(r:, fields: key)","write: true","write_plan"),
     ("const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000","const GH_MAX_AUDIO_SAMPLE_RATE: u32=192001","audio_limits"),
     ("const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000","const GH_MIN_AUDIO_SAMPLE_RATE: u32=8001","audio_limits"),
@@ -78,6 +80,12 @@ for old,new,test in cases:
 
 # These checks rely on entire recorded input sequences.
 vectors = pathlib.Path("vectors.lsrk").read_text()
+api = pathlib.Path("api.lsrk").read_text()
+root = pathlib.Path(__file__).resolve().parents[1]
+def replay(path):
+    return subprocess.run(["bash", "oracle/sweep.sh", "seeded", str(path.resolve())],
+                          cwd=root).returncode
+assert replay(pathlib.Path("api.lsrk")) == 0
 for old,new in [
     ("for i in 8..<text.len:", "for i in 9..<text.len:"),
     ("if tag==2: limit=", "if tag>=2: limit="),
@@ -98,7 +106,13 @@ for old,new in [
     ("run.pending+=1","run.pending+=0"),
 ]:
     assert vectors.count(old)==1,old
-    pathlib.Path("bad.lsrk").write_text(vectors.replace(old,new))
-    p=subprocess.run([os.environ["LASER"],"test","bad.lsrk"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    assert p.returncode and "FAIL test_gh_vector_" in p.stdout,(old,p.stdout[:500])
+    bad = pathlib.Path("bad.lsrk")
+    bad.write_text(api.replace(old,new))
+    status = replay(bad) if old in api else 0
+    if status == 0:
+        bad.write_text(vectors.replace(old,new))
+        p=subprocess.run([os.environ["LASER"],"test","bad.lsrk"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        assert p.returncode and "FAIL test_gh_vector_" in p.stdout,(old,p.stdout[:500])
+    else:
+        assert status == 42, (old, status)
     print("refused vector",old)

@@ -227,3 +227,83 @@ selection.lsrk	29	1	!=	==	refused	2	if s[0]==0 or action>2 or reply.len!=6 or s[
 selection.lsrk	29	1	or	and	refused	1	if s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0
 selection.lsrk	36	1	!=	==	refused	2	if reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)
 selection.lsrk	36	1	reply[2]!=0 and (s[0]!=36 or reply[2]!=1)	false	refused	2	if reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)
+links.lsrk	7	1	root.len==0	true	refused	4	if root.len==0: return 0
+links.lsrk	7	1	root.len==0	false	refused	3	if root.len==0: return 0
+links.lsrk	7	1	==	!=	refused	2	if root.len==0: return 0
+links.lsrk	8	1	!=	==	refused	4	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	8	1	or	and	refused	4	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	8	1	root[0]!=47 or target.len==0 or target[0]!=47	false	refused	3	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	8	1	or	and	refused	3	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	8	1	root[0]!=47 or target.len==0 or target[0]!=47	true	refused	3	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	8	1	==	!=	refused	3	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	8	1	!=	==	refused	3	if root[0]!=47 or target.len==0 or target[0]!=47: return 0x100000000
+links.lsrk	11	1	<	<=	refused	3	while i<root.len:
+links.lsrk	11	1	i<root.len	false	refused	3	while i<root.len:
+links.lsrk	12	1	==	!=	refused	4	if root[i]==47:
+links.lsrk	12	1	root[i]==47	true	refused	3	if root[i]==47:
+links.lsrk	12	1	root[i]==47	false	refused	3	if root[i]==47:
+links.lsrk	17	1	<	<=	refused	4	while i<root.len and root[i]!=47:
+links.lsrk	17	1	i<root.len and root[i]!=47	false	refused	4	while i<root.len and root[i]!=47:
+links.lsrk	17	1	and	or	refused	3	while i<root.len and root[i]!=47:
+links.lsrk	17	1	!=	==	refused	3	while i<root.len and root[i]!=47:
+links.lsrk	20	1	n==1 and root[start]==46	false	refused	4	if n==1 and root[start]==46: continue
+links.lsrk	20	1	==	!=	refused	3	if n==1 and root[start]==46: continue
+links.lsrk	20	1	n==1 and root[start]==46	true	refused	3	if n==1 and root[start]==46: continue
+links.lsrk	21	1	>	>=	refused	3	if n>target.len-at: return 0x100000000
+links.lsrk	21	1	n>target.len-at	true	refused	3	if n>target.len-at: return 0x100000000
+links.lsrk	21	1	n>target.len-at	false	refused	3	if n>target.len-at: return 0x100000000
+links.lsrk	22	1	not target.eq_at(at,root.tail(start).take(n))	true	refused	3	if not target.eq_at(at,root.tail(start).take(n)): return 0x100000000
+links.lsrk	22	1	not target.eq_at(at,root.tail(start).take(n))	false	refused	3	if not target.eq_at(at,root.tail(start).take(n)): return 0x100000000
+links.lsrk	22	1	not	(removed)	refused	3	if not target.eq_at(at,root.tail(start).take(n)): return 0x100000000
+links.lsrk	24	1	at<target.len	false	refused	3	if at<target.len:
+links.lsrk	24	1	at<target.len	true	refused	3	if at<target.len:
+links.lsrk	24	1	<	<=	refused	3	if at<target.len:
+links.lsrk	25	1	target[at]!=47	false	refused	3	if target[at]!=47: return 0x100000000
+links.lsrk	35	1	failed	false	refused	3	if failed:
+links.lsrk	35	1	failed	true	refused	3	if failed:
+links.lsrk	40	1	cut>as_u64(target.len)	false	refused	4	if cut>as_u64(target.len):
+links.lsrk	40	1	cut>as_u64(target.len)	true	refused	4	if cut>as_u64(target.len):
+links.lsrk	40	1	>	>=	refused	3	if cut>as_u64(target.len):
+links.lsrk	44	1	base_validate(path)!=as_u64(path.len)	true	refused	0	if base_validate(path)!=as_u64(path.len):
+links.lsrk	44	1	!=	==	refused	4	if base_validate(path)!=as_u64(path.len):
+links.lsrk	44	1	base_validate(path)!=as_u64(path.len)	false	refused	0	if base_validate(path)!=as_u64(path.len):
+inventory_walk.lsrk	12	1	!=	==	refused	12	if s[21]!=0:
+inventory_walk.lsrk	16	1	<	<=	refused	14	if base_compare(a:b.tail(x).take(n),b:b.tail(as_u32(name)).take(as_u32(size)))<0:
+inventory_walk.lsrk	23	1	cmp==0	true	refused	12	if cmp==0:
+inventory_walk.lsrk	26	1	cmp>0	false	refused	16	if cmp>0: break
+inventory_walk.lsrk	26	1	cmp>0	true	refused	11	if cmp>0: break
+inventory_walk.lsrk	30	1	prev==0	true	refused	12	if prev==0: s[20]=node
+inventory_walk.lsrk	33	1	next==0	true	refused	13	if next==0: s[21]=node
+inventory_walk.lsrk	33	1	==	!=	refused	15	if next==0: s[21]=node
+inventory_walk.lsrk	40	1	lo_inventory_follow(b:,pos:row+24)!=0	true	refused	11	if lo_inventory_follow(b:,pos:row+24)!=0:
+inventory_walk.lsrk	44	1	other!=0	false	refused	11	while other!=0:
+inventory_walk.lsrk	49	1	other==0	false	refused	14	if other==0: return lo_inventory_finish(edit s:,code:14,start:lo_inventory_follow(b:,pos:row+4),size:lo_inventory_follow(b:,pos:row+8))
+inventory_walk.lsrk	49	1	other==0	true	refused	15	if other==0: return lo_inventory_finish(edit s:,code:14,start:lo_inventory_follow(b:,pos:row+4),size:lo_inventory_follow(b:,pos:row+8))
+inventory_walk.lsrk	57	1	s[16]<s[17]	false	refused	10	while s[16]<s[17]:
+inventory_walk.lsrk	57	1	<	<=	refused	11	while s[16]<s[17]:
+inventory_walk.lsrk	59	1	==	!=	refused	14	if b[at]==0:
+inventory_walk.lsrk	59	1	b[at]==0	true	refused	12	if b[at]==0:
+inventory_walk.lsrk	59	1	b[at]==0	false	refused	14	if b[at]==0:
+inventory_walk.lsrk	63	1	!=	==	refused	14	while end<stop and b[end]!=0:
+inventory_walk.lsrk	63	1	<	<=	refused	12	while end<stop and b[end]!=0:
+inventory_walk.lsrk	66	1	==	!=	refused	12	if code==1 or code==3: return lo_inventory_finish(edit s:,code:10,start:0,size:0)
+inventory_walk.lsrk	66	1	or	and	refused	18	if code==1 or code==3: return lo_inventory_finish(edit s:,code:10,start:0,size:0)
+inventory_walk.lsrk	70	1	code!=0	true	refused	11	if code!=0: return lo_inventory_finish(edit s:,code:11,start:name,size:)
+inventory_walk.lsrk	73	1	>	>=	refused	15	if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+inventory_walk.lsrk	73	1	s[6]>0xffffffff	false	refused	11	if s[6]>0xffffffff: return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+inventory_walk.lsrk	93	1	!=	==	refused	11	if fields[4]!=0:
+inventory_walk.lsrk	104	1	!=	==	refused	10	if r[2]!=0:
+inventory_walk.lsrk	106	1	==	!=	refused	10	if s[4]==12: code=15
+inventory_walk.lsrk	106	1	s[4]==12	true	refused	14	if s[4]==12: code=15
+inventory_walk.lsrk	106	1	s[4]==12	false	refused	14	if s[4]==12: code=15
+inventory_walk.lsrk	108	1	s[4]==13	true	refused	9	if s[4]==13:
+inventory_walk.lsrk	108	1	s[4]==13	false	refused	10	if s[4]==13:
+inventory_walk.lsrk	109	1	s[6]>as_u64(b.len)	false	refused	13	if s[6]>as_u64(b.len): return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+inventory_walk.lsrk	112	1	==	!=	refused	12	if s[4]==10:
+inventory_walk.lsrk	117	1	s[4]==11	false	refused	19	if s[4]==11:
+inventory_walk.lsrk	117	1	==	!=	refused	11	if s[4]==11:
+inventory_walk.lsrk	117	1	s[4]==11	true	refused	12	if s[4]==11:
+inventory_walk.lsrk	122	1	cut>len	false	refused	13	if cut>len: return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
+inventory_walk.lsrk	122	1	cut>len	true	refused	14	if cut>len: return lo_inventory_finish(edit s:,code:12,start:s[23],size:s[24])
+inventory_walk.lsrk	123	1	base_validate(b.tail(as_u32(at+cut)).take(as_u32(len-cut)))!=len-cut	false	refused	14	if base_validate(b.tail(as_u32(at+cut)).take(as_u32(len-cut)))!=len-cut: return lo_inventory_finish(edit s:,code:13,start:s[23],size:s[24])
+inventory_walk.lsrk	123	1	base_validate(b.tail(as_u32(at+cut)).take(as_u32(len-cut)))!=len-cut	true	refused	11	if base_validate(b.tail(as_u32(at+cut)).take(as_u32(len-cut)))!=len-cut: return lo_inventory_finish(edit s:,code:13,start:s[23],size:s[24])

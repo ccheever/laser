@@ -89,3 +89,27 @@ The shared host was noisy. The medians were 7211, 12887, 7219 respectively.
 ```
 
 Peak requested live bytes were 2,672 for Rust and 1,760 for K.
+
+## Round 3
+
+The 35 retained changes failed on the new inputs, including five
+independent constructor and publication mutations. The cost limit
+can be tested on a tiny buffer before any large allocation. A change
+in the successful K publication now has to reach the public Rust
+result. Nine K tests passed on each backend and Lean approved 30 of
+82 production sites on both targets.
+
+The same release workload on the audit pin gave these microseconds
+in Rust, K, Rust control order. The three medians were 7187, 12209, 7222.
+
+```
+7678 12167 7252
+6743 12209 7080
+7187 12186 7021
+6948 12282 6943
+7223 12291 7222
+6827 12329 7817
+7989 12058 7781
+```
+
+Peak requested bytes were 2,672 for Rust and 1,760 for K.

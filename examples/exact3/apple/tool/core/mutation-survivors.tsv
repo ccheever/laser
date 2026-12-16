@@ -1,0 +1,2 @@
+file	line	was	became	reason
+tier2.lsrk	7	true	false	at_core_change with op 0 promotes solely by own tag. The yes argument is read only in setter operations 1 through 3.

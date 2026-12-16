@@ -163,3 +163,35 @@ Eight [pairs of 20,000 PKCE challenges](oracle/bench.csv) gave
 medians of 2.40 ms for Rust and 8.21 ms for K. K won 0 of eight pairs.
 The paired process peaked at 30,144 KiB RSS including launch overhead.
 The benchmark measures challenge generation in isolation.
+
+## Third audit round (compilers 91ed8193 and 3214567e)
+
+K now follows the url crate on `..` after a drive segment at any depth
+and on empty userinfo. It answers direct targets above the 16384-byte
+wire limit with arena workspaces up to 1,431,655,765 bytes. Allocation
+failure returns -5, which the adapter turns into Rust's abort. Each
+rule has Rust traces (46 to 69) and the socket comparison sends the
+auditor's URIs to both binaries.
+
+The last [run](evidence.json) on 3214567e passed 173 cases (118
+generated, 55 private) on the three test arms and Wasm. Lean approved
+1,230 sites and kept 997 checks. All 17 fixed mutations failed. The
+differential ran 1.1 million provider requests, HTTP heads and
+argument lists each with no difference. 6 CLI cases, 7 socket cases
+and 15 crate tests passed. All four bypasses were refused, and
+exact-auth-oauth passed 109 of 109. Two earlier runs failed timed lease
+tests in that suite while fsync took seconds to minutes on this host.
+The unmodified Rust failed the same tests then. The
+[audit response](AUDIT-RESPONSE.md) gives the paired runs.
+
+kmutate covered all nine K files (1,229 distinct mutants). New tests
+pin the CLI fault bits, the configuration bound, held-row ordering,
+the 0x80 status byte, loan sizes, the high-water mark and the
+maintenance scan. 33 survivors remain, each with a reason in
+mutation-survivors.tsv.
+
+Eight [pairs of 20,000 PKCE challenges](oracle/bench.csv) on 3214567e
+gave medians of 2.04 ms for Rust (2.02 to 5.05) and 10.96 ms for K
+(8.64 to 13.77). K won 0 of 8 pairs and the median ratio is 4.92. Peak
+RSS of the paired child was 32,992 KiB including launch overhead.
+Rust stays the faster path, and no replacement is proposed.
