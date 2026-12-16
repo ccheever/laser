@@ -138,7 +138,7 @@ are excluded from port work.
 | JavaScript Wasm replay | 61 |
 | Vendored Rust projection packer | 1,162 |
 | Vendored K test dependencies | 2,794 |
-| Vendored K production dependencies | 4,724 |
+| Vendored K production dependencies | 4,730 |
 
 The profile tab-separated inputs store hex payloads with a dash for a
 zero-length answer. An empty field within a row is an empty input.
