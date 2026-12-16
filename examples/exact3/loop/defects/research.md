@@ -15,3 +15,18 @@ them. The Unicode scalar and whitespace tables come from base snapshot 007.
 arms. The additional test covers refused bytes and a capacity miss. The
 first stock census run in an indexed scratch tree failed the workspace
 inventory assertion (oracle/stock-failure.log). The other 49 cases passed.
+
+[observed] The first paired run (oracle/bench.csv) measured medians of
+9.78 ms Rust and 109.69 ms K for 168,000 field checks. Linux peak RSS
+of the shared process was 17,664 KiB, so allocation effects cannot be
+separated. Rust can short circuit. K also validates every text loan.
+
+The table scan uses packed LoSpan values in declaration order. It retains
+first ownership of a seed across all rows including malformed ones. The
+quadratic scan trades storage for comparisons with small tables. The escapes
+constant and debug writer were adapted from units/escapes.lsrk and the
+first part of units/diagnostic.lsrk with local names. The paired test
+harness records the table, witness, classification and judgment arguments
+in a scratch copy of the Rust module. It retains one vector per distinct
+call, including stopped and unavailable runs. A separate stock run has no
+probes. The SHA-256 archive uses the unmodified base snapshot.

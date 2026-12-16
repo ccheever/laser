@@ -1,4 +1,4 @@
-from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find
 
 const LO_DEFECTS_NONE: u32=0xffffffff
 const LO_DEFECTS_PREFIX: Slice[u8]=b"seed refused: "

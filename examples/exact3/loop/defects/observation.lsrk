@@ -1,0 +1,113 @@
+// Keep the first meaningful line even if none contains the expected text.
+// An invalid UTF-8 line has no effect on a later valid one.
+@export_abi
+pub fn lo_defects_witness(data,prefix,expect: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(prefix)!=as_u64(prefix.len) or base_validate(expect)!=as_u64(expect.len): return LO_DEFECTS_ABSENT
+	var first=LO_DEFECTS_ABSENT
+	var pos:u32=0
+	while pos<data.len:
+		let start=pos
+		while pos<data.len and data[pos]!=10:
+			pos+=1
+		var end=pos
+		if pos<data.len: pos+=1
+		if end>start and data[end-1]==13: end-=1
+		if end-start<=prefix.len or not data.eq_at(start,prefix): continue
+		let body=start+prefix.len
+		let rest=data.tail(body).take(end-body)
+		let kind=lo_defects_field(rest)
+		if kind==0 or kind==3: continue
+		let line=(as_u64(start)<<32)|as_u64(end-start)
+		if first==LO_DEFECTS_ABSENT: first=line
+		if base_find(s:rest,needle:expect,start:0)>=0: return line
+	return first
+
+// Flags in order of increasing significance are failure, interruption,
+// unavailable exit and captured output. The result is a status literal ID.
+// info carries the optional witness span and the required refusal bytes.
+@export_abi
+pub fn lo_defects_judge(seed,expect,prefix,data,failure: Slice[u8],flags:u32,edit info: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if info.len<2 or flags>15: return 0
+	if base_validate(seed)!=as_u64(seed.len) or base_validate(expect)!=as_u64(expect.len): return 0
+	if base_validate(failure)!=as_u64(failure.len) or base_validate(prefix)!=as_u64(prefix.len): return 0
+	var line=LO_DEFECTS_ABSENT
+	if (flags&8)!=0: line=lo_defects_witness(data:,prefix:,expect:)
+	info[0]=line
+	if (flags&1)!=0:
+		info[1]=lo_defects_put(edit dst:,pos:0,s:failure)
+		if (flags&2)!=0: return 6
+		if (flags&4)!=0: return 7
+		return 5
+	if line==LO_DEFECTS_ABSENT:
+		let n=lo_defects_put(edit dst:,pos:0,s:b"check printed no witness for seed ")
+		info[1]=lo_defects_quote(edit dst:,pos:n,s:seed)
+		return 5
+	let found=data.tail(lo_defects_start(line)).take(as_u32(line))
+	if base_find(s:found,needle:expect,start:prefix.len)<0:
+		var n=lo_defects_put(edit dst:,pos:0,s:b"witness does not contain ")
+		n=lo_defects_quote(edit dst:,pos:n,s:expect)
+		n=lo_defects_put(edit dst:,pos:n,s:b": ")
+		info[1]=lo_defects_put(edit dst:,pos:n,s:found)
+		return 5
+	info[1]=0
+	return 4
+
+fn lo_defects_tail(log: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=log.len
+	var n:u32=0
+	while i!=0 and n<2000:
+		i-=1
+		if (log[i]&192)!=128: n+=1
+	return i
+
+// flags: Err, timeout, success, interrupted, code present, unavailable
+// configured, data captured. Return bits: failure, interrupted, unavailable,
+// keep capture, keep exit. A timeout discards both exit and capture.
+@export_abi
+pub fn lo_defects_classify(phase,log: Slice[u8], flags:u32, code,unavailable:i32, edit size:Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if flags>127 or size.len==0: return LO_DEFECTS_NONE
+	if base_validate(phase)!=as_u64(phase.len) or base_validate(log)!=as_u64(log.len): return LO_DEFECTS_NONE
+	var bits:u32=0
+	var n:u64=0
+	if (flags&1)!=0:
+		n=lo_defects_put(edit dst:,pos:0,s:phase)
+		n=lo_defects_put(edit dst:,pos:n,s:b": ")
+		size[0]=lo_defects_put(edit dst:,pos:n,s:log)
+		if (flags&8)!=0 or (log.len>=11 and log.eq_at(0,b"interrupted")): return 3
+		return 1
+	if (flags&2)!=0:
+		n=lo_defects_put(edit dst:,pos:0,s:phase)
+		n=lo_defects_put(edit dst:,pos:n,s:b" timed out: ")
+		size[0]=lo_defects_put(edit dst:,pos:n,s:log.tail(lo_defects_tail(log)))
+		return 1
+	if (flags&64)!=0: bits=8
+	if (flags&16)!=0 and lo_defects_eq(a:phase,b:b"check"): bits=bits|16
+	if (flags&4)==0:
+		bits=bits|1
+		n=lo_defects_put(edit dst:,pos:0,s:phase)
+		if (flags&16)==0:
+			n=lo_defects_put(edit dst:,pos:n,s:b" did not exit normally")
+		else:
+			if (flags&32)!=0 and code==unavailable: bits=bits|4
+			n=lo_defects_put(edit dst:,pos:n,s:b" exited ")
+			n=lo_defects_number(edit dst:,pos:n,value:code)
+		n=lo_defects_put(edit dst:,pos:n,s:b": ")
+		n=lo_defects_put(edit dst:,pos:n,s:log.tail(lo_defects_tail(log)))
+	size[0]=n
+	return bits
+
+@export_abi
+pub fn lo_defects_hex(digest: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if digest.len!=32: return LO_DEFECTS_ABSENT
+	if dst.len<64: return 64
+	let hex=b"0123456789abcdef"
+	for i in 0..<32:
+		let byte=as_u32(digest[i])
+		dst[i*2]=hex[byte>>4]
+		dst[i*2+1]=hex[byte&15]
+	return 64

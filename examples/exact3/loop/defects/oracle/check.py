@@ -66,6 +66,10 @@ def verify(folder):
         assert j['ok'] and j['verification_mode']=='lean4'
         builds[name]=dict(command='laser '+' '.join(cmd),approved=j['lean_approved'],
                           residual=j['lean_total']-j['lean_approved'])
+    cmd=["build","digest.lsrk","--release","--lean","--static-lib","libdigest.a","--emit-abi","hash","--json"]
+    j=json.loads(run([laser,*cmd],folder))
+    assert j["ok"] and j["verification_mode"]=="lean4"
+    builds["digest"]=dict(command="laser "+" ".join(cmd),approved=j["lean_approved"],residual=j["lean_total"]-j["lean_approved"])
     return builds
 
 def test(folder,source):
@@ -90,7 +94,17 @@ def main():
     data=dict(group='defects',exact3=pin,laser=os.environ['K_PIN'],host=platform.platform(),
               rustc=run(['rustc','--version']).strip())
     assert data['rustc'].split()[1] in (tree/'rust-toolchain.toml').read_text()
-    data['rung1']=verify(folder)
+    if mode=="fault":
+        print(test(folder,source))
+        return
+    data["rung1"]=verify(folder)
+    if mode=="adapter":
+        import integration
+        dst=work/"workspace"
+        shutil.rmtree(dst/"loop")
+        shutil.copytree(tree/"loop",dst/"loop")
+        integration.suite(dst,integration.install(dst,folder))
+        return
     if mode=='bench':
         dst=work/'bench'
         if dst.exists(): shutil.rmtree(dst)
@@ -113,7 +127,14 @@ def main():
     data['replay']=test(folder,source)
     assert harvest()==Path('oracle/rows.jsonl').read_text()
     data['capture']='cargo run --quiet --offline --locked -p exact-loop --example rows'
+    data['wasm']={'command':'node oracle/wasm.js defects.wasm','passed':int(run(['node','oracle/wasm.js',folder/'defects.wasm']))}
+    import integration
+    dst=stage()
+    data['stock']=integration.suite(dst,os.environ.copy())
+    data['harvest']=integration.capture(dst,False)
+    data['adapter']=integration.suite(dst,integration.install(dst,folder))
+    assert data['stock']==data['adapter']
     data['passed']=True
     Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
-    print(data)
+    print(data["replay"])
 main()

@@ -1,0 +1,122 @@
+// The table stores every start and end of a run of Rust debug escapes.
+fn lo_defects_unicode_escape(x: u32) -> bool:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=LO_DEFECTS_ESCAPES.len/4
+	while low<high:
+		let mid=(low+high)/2
+		if x<LO_DEFECTS_ESCAPES.read_u32_le(mid*4):
+			high=mid
+		else:
+			low=mid+1
+	return (low&1)!=0
+
+fn lo_defects_short_escape(x: u32) -> u8:
+	if x==0: return 48
+	if x==9: return 116
+	if x==10: return 110
+	if x==13: return 114
+	if x==34 or x==92: return as_u8(x)
+	return 0
+
+fn lo_defects_debug(path: Slice[u8], write: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	var at: u32=0
+	var used: u64=0
+	while at<path.len:
+		let next=base_scalar(s: path, at:)
+		let code=as_u32(next)
+		if code==0xffffffff: return 0xffffffffffffffff
+		let end=as_u32(next>>32)
+		let escaped=lo_defects_short_escape(x: code)
+		let pos=as_u32(used)
+		if escaped!=0:
+			if write:
+				dst[pos]=92
+				dst[pos+1]=escaped
+			used+=2
+		else if lo_defects_unicode_escape(x: code):
+			var digits: u32=1
+			var x=code
+			while x>=16:
+				x=x>>4
+				digits+=1
+			if write:
+				dst[pos]=92
+				dst[pos+1]=117
+				dst[pos+2]=123
+				for i in 0..<digits:
+					dst[pos+3+i]=hex[(code>>((digits-1-i)*4))&15]
+				dst[pos+3+digits]=125
+			used+=4+as_u64(digits)
+		else:
+			if write:
+				for i in at..<end:
+					dst[pos+(i-at)]=path[i]
+			used+=as_u64(end-at)
+		at=end
+	return used
+
+// A short loan receives the required total. Only publish on a complete write.
+fn lo_defects_put(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let end=pos+as_u64(s.len)
+	if end<=as_u64(dst.len):
+		let start=as_u32(pos)
+		for i in 0..<s.len:
+			dst[start+i]=s[i]
+	return end
+
+fn lo_defects_quote(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let start=lo_defects_put(edit dst:,pos:,s:b"\x22")
+	let count=lo_defects_debug(path:s,write:false,edit dst:)
+	if count==0xffffffffffffffff: return count
+	if start+count<=as_u64(dst.len):
+		let _=lo_defects_debug(path:s,write:true,edit dst:dst.tail_mut(as_u32(start)))
+	return lo_defects_put(edit dst:,pos:start+count,s:b"\x22")
+
+fn lo_defects_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn lo_defects_platform(s: Slice[u8]) -> u32:
+	if lo_defects_eq(a:s,b:b"web-chrome"): return 1
+	if lo_defects_eq(a:s,b:b"web-safari"): return 2
+	if lo_defects_eq(a:s,b:b"web-firefox"): return 3
+	if lo_defects_eq(a:s,b:b"ios-simulator"): return 4
+	if lo_defects_eq(a:s,b:b"iphone"): return 5
+	if lo_defects_eq(a:s,b:b"android"): return 6
+	return 0
+
+@export_abi
+pub fn lo_defects_literal(code: u32,edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if code==0: return lo_defects_put(edit dst:,pos:0,s:b"defects/defects.toml")
+	if code==1: return lo_defects_put(edit dst:,pos:0,s:LO_DEFECTS_ACTIVE)
+	if code==2: return lo_defects_put(edit dst:,pos:0,s:LO_DEFECTS_AWAITED)
+	if code==3: return lo_defects_put(edit dst:,pos:0,s:b"EXACT_DEFECTS_PLATFORM")
+	if code==4: return lo_defects_put(edit dst:,pos:0,s:b"qualified")
+	if code==5: return lo_defects_put(edit dst:,pos:0,s:b"refused")
+	if code==6: return lo_defects_put(edit dst:,pos:0,s:b"interrupted")
+	if code==7: return lo_defects_put(edit dst:,pos:0,s:b"unavailable")
+	if code==8: return lo_defects_put(edit dst:,pos:0,s:b"not-started")
+	if code==9: return lo_defects_put(edit dst:,pos:0,s:b"not started: the run was interrupted")
+	return 0
+
+fn lo_defects_number(edit dst: Slice[u8],pos: u64,value: i32) -> u64:
+	facets no_gc, fuel
+	var n=as_u32(value)
+	var p=pos
+	if value<0:
+		p=lo_defects_put(edit dst:,pos:p,s:b"-")
+		n=0-%n
+	var buf: FixedArray[u8,10]=fixed_new()
+	var i:u32=10
+	while true:
+		i-=1
+		buf[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return lo_defects_put(edit dst:,pos:p,s:buf.as_slice().tail(i))

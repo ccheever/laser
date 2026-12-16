@@ -7,18 +7,23 @@
   "rung1": {
     "native": {
       "command": "laser build defects.lsrk --release --lean --static-lib libdefects.a --emit-abi abi --json",
-      "approved": 74,
-      "residual": 46
+      "approved": 213,
+      "residual": 135
     },
     "wasm32": {
       "command": "laser build defects.lsrk --release --lean --target=wasm32 -o defects.wasm --json",
-      "approved": 74,
-      "residual": 46
+      "approved": 213,
+      "residual": 135
+    },
+    "digest": {
+      "command": "laser build digest.lsrk --release --lean --static-lib libdigest.a --emit-abi hash --json",
+      "approved": 142,
+      "residual": 17
     }
   },
   "replay": {
     "command": "laser test tests.lsrk --json",
-    "passed": 181,
+    "passed": 366,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -26,5 +31,218 @@
     ]
   },
   "capture": "cargo run --quiet --offline --locked -p exact-loop --example rows",
+  "wasm": {
+    "command": "node oracle/wasm.js defects.wasm",
+    "passed": 306
+  },
+  "stock": [
+    {
+      "command": "cargo test --offline --locked -p exact-loop --lib hourly::defects:: -- --test-threads=2",
+      "passed": [
+        "hourly::defects::tests::defects_runners_hold_what_their_candidates_hold",
+        "hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+        "hourly::defects::tests::private_candidate_preparation_keeps_wrappers_private_target",
+        "hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable"
+      ],
+      "failed": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=2",
+      "passed": [
+        "defects_census_accepts_a_witness_print_with_an_hourly_runner",
+        "defects_census_accepts_only_candidate_fields_on_an_awaited_row",
+        "defects_census_credits_only_top_level_command_chains",
+        "defects_census_follows_listed_intermediate_src_modules",
+        "defects_census_follows_literal_include",
+        "defects_census_follows_literal_test_launch",
+        "defects_census_ignores_imports_in_strings_comments_and_blocks",
+        "defects_census_inventories_web_tests_below_src",
+        "defects_census_keeps_inline_test_names_distinct",
+        "defects_census_matches_the_harness_target_and_filters",
+        "defects_census_refuses_duplicate_rust_keys",
+        "defects_census_refuses_missing_and_duplicate_cells_and_units",
+        "defects_census_refuses_opposite_hosts_and_accepts_a_shared_guard",
+        "defects_census_refuses_stale_and_growing_ledgers",
+        "defects_census_requires_the_selected_test_to_run_the_fixture_suite",
+        "defects_census_seeded_active_row_without_witness_or_hourly_unit",
+        "defects_census_seeded_awaited_or_unavailable_runner",
+        "defects_census_seeded_daily_runner",
+        "defects_census_seeded_missing_seed",
+        "defects_census_seeded_print_inside_a_block_comment",
+        "defects_census_seeded_seed_shared_across_platforms",
+        "defects_census_seeded_unscheduled_ignore",
+        "defects_census_seeded_unwired_web_test",
+        "defects_census_seeded_witness_records",
+        "defects_census_visits_a_shared_path_under_each_module_scope",
+        "defects_census_withholds_web_credit_under_nonexecution_options",
+        "git::defects_census_compares_to_candidate_base_and_landed_parent",
+        "runner::an_hourly_kill_at_candidate_start_leaves_no_process_before_reservation_reuse",
+        "runner::an_hourly_kill_reaps_nested_candidates",
+        "runner::build_preparation_shares_products_directory_with_check",
+        "runner::each_platform_runs_a_shared_unit_with_its_name",
+        "runner::interrupted_run_refuses_to_publish_a_qualified_record_on_a_dirty_tree",
+        "runner::interruption_reaps_the_candidate_and_starts_no_further_unit",
+        "runner::pending_interrupt_between_preparation_and_check_never_runs_check",
+        "runner::records_the_check_output_and_revision",
+        "runner::seeded_active_row_with_wrong_diagnostic_is_refused",
+        "runner::seeded_active_row_without_record_fails_the_hourly_command",
+        "runner::seeded_build_preparation_failure_is_refused",
+        "runner::seeded_command_with_another_seeds_witness_is_refused",
+        "runner::seeded_command_without_witness_is_refused",
+        "runner::seeded_dirty_tree_is_refused",
+        "runner::seeded_estimate_beyond_a_duration_is_capped",
+        "runner::seeded_nonzero_command_with_witness_is_refused",
+        "runner::seeded_row_shapes_fail_closed",
+        "runner::seeded_seed_shared_across_platforms_is_refused",
+        "runner::seeded_unwatched_candidate_outlives_an_hourly_kill",
+        "runner::shared_unit_runs_once_and_records_each_seed",
+        "runner::tool_build_exports_the_tool_map_to_the_check",
+        "runner::unavailable_candidates_exit_with_their_code"
+      ],
+      "failed": [
+        "defects_census"
+      ]
+    }
+  ],
+  "harvest": [
+    {
+      "command": "cargo test --offline --locked -p exact-loop --lib hourly::defects:: -- --test-threads=2",
+      "passed": [
+        "hourly::defects::lo_capture_boundaries",
+        "hourly::defects::lo_classification_edges",
+        "hourly::defects::tests::defects_runners_hold_what_their_candidates_hold",
+        "hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+        "hourly::defects::tests::private_candidate_preparation_keeps_wrappers_private_target",
+        "hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable"
+      ],
+      "failed": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=2",
+      "passed": [
+        "defects_census_accepts_a_witness_print_with_an_hourly_runner",
+        "defects_census_accepts_only_candidate_fields_on_an_awaited_row",
+        "defects_census_credits_only_top_level_command_chains",
+        "defects_census_follows_listed_intermediate_src_modules",
+        "defects_census_follows_literal_include",
+        "defects_census_follows_literal_test_launch",
+        "defects_census_ignores_imports_in_strings_comments_and_blocks",
+        "defects_census_inventories_web_tests_below_src",
+        "defects_census_keeps_inline_test_names_distinct",
+        "defects_census_matches_the_harness_target_and_filters",
+        "defects_census_refuses_duplicate_rust_keys",
+        "defects_census_refuses_missing_and_duplicate_cells_and_units",
+        "defects_census_refuses_opposite_hosts_and_accepts_a_shared_guard",
+        "defects_census_refuses_stale_and_growing_ledgers",
+        "defects_census_requires_the_selected_test_to_run_the_fixture_suite",
+        "defects_census_seeded_active_row_without_witness_or_hourly_unit",
+        "defects_census_seeded_awaited_or_unavailable_runner",
+        "defects_census_seeded_daily_runner",
+        "defects_census_seeded_missing_seed",
+        "defects_census_seeded_print_inside_a_block_comment",
+        "defects_census_seeded_seed_shared_across_platforms",
+        "defects_census_seeded_unscheduled_ignore",
+        "defects_census_seeded_unwired_web_test",
+        "defects_census_seeded_witness_records",
+        "defects_census_visits_a_shared_path_under_each_module_scope",
+        "defects_census_withholds_web_credit_under_nonexecution_options",
+        "git::defects_census_compares_to_candidate_base_and_landed_parent",
+        "runner::an_hourly_kill_at_candidate_start_leaves_no_process_before_reservation_reuse",
+        "runner::an_hourly_kill_reaps_nested_candidates",
+        "runner::build_preparation_shares_products_directory_with_check",
+        "runner::each_platform_runs_a_shared_unit_with_its_name",
+        "runner::interrupted_run_refuses_to_publish_a_qualified_record_on_a_dirty_tree",
+        "runner::interruption_reaps_the_candidate_and_starts_no_further_unit",
+        "runner::pending_interrupt_between_preparation_and_check_never_runs_check",
+        "runner::records_the_check_output_and_revision",
+        "runner::seeded_active_row_with_wrong_diagnostic_is_refused",
+        "runner::seeded_active_row_without_record_fails_the_hourly_command",
+        "runner::seeded_build_preparation_failure_is_refused",
+        "runner::seeded_command_with_another_seeds_witness_is_refused",
+        "runner::seeded_command_without_witness_is_refused",
+        "runner::seeded_dirty_tree_is_refused",
+        "runner::seeded_estimate_beyond_a_duration_is_capped",
+        "runner::seeded_nonzero_command_with_witness_is_refused",
+        "runner::seeded_row_shapes_fail_closed",
+        "runner::seeded_seed_shared_across_platforms_is_refused",
+        "runner::seeded_unwatched_candidate_outlives_an_hourly_kill",
+        "runner::shared_unit_runs_once_and_records_each_seed",
+        "runner::tool_build_exports_the_tool_map_to_the_check",
+        "runner::unavailable_candidates_exit_with_their_code"
+      ],
+      "failed": [
+        "defects_census"
+      ]
+    }
+  ],
+  "adapter": [
+    {
+      "command": "cargo test --offline --locked -p exact-loop --lib hourly::defects:: -- --test-threads=2",
+      "passed": [
+        "hourly::defects::tests::defects_runners_hold_what_their_candidates_hold",
+        "hourly::defects::tests::defects_wrapper_deadlines_cover_every_candidate_phase_allowance",
+        "hourly::defects::tests::private_candidate_preparation_keeps_wrappers_private_target",
+        "hourly::defects::tests::timeout_with_unavailable_exit_code_records_null_exit_and_is_not_unavailable"
+      ],
+      "failed": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-loop --test defects_census -- --test-threads=2",
+      "passed": [
+        "defects_census_accepts_a_witness_print_with_an_hourly_runner",
+        "defects_census_accepts_only_candidate_fields_on_an_awaited_row",
+        "defects_census_credits_only_top_level_command_chains",
+        "defects_census_follows_listed_intermediate_src_modules",
+        "defects_census_follows_literal_include",
+        "defects_census_follows_literal_test_launch",
+        "defects_census_ignores_imports_in_strings_comments_and_blocks",
+        "defects_census_inventories_web_tests_below_src",
+        "defects_census_keeps_inline_test_names_distinct",
+        "defects_census_matches_the_harness_target_and_filters",
+        "defects_census_refuses_duplicate_rust_keys",
+        "defects_census_refuses_missing_and_duplicate_cells_and_units",
+        "defects_census_refuses_opposite_hosts_and_accepts_a_shared_guard",
+        "defects_census_refuses_stale_and_growing_ledgers",
+        "defects_census_requires_the_selected_test_to_run_the_fixture_suite",
+        "defects_census_seeded_active_row_without_witness_or_hourly_unit",
+        "defects_census_seeded_awaited_or_unavailable_runner",
+        "defects_census_seeded_daily_runner",
+        "defects_census_seeded_missing_seed",
+        "defects_census_seeded_print_inside_a_block_comment",
+        "defects_census_seeded_seed_shared_across_platforms",
+        "defects_census_seeded_unscheduled_ignore",
+        "defects_census_seeded_unwired_web_test",
+        "defects_census_seeded_witness_records",
+        "defects_census_visits_a_shared_path_under_each_module_scope",
+        "defects_census_withholds_web_credit_under_nonexecution_options",
+        "git::defects_census_compares_to_candidate_base_and_landed_parent",
+        "runner::an_hourly_kill_at_candidate_start_leaves_no_process_before_reservation_reuse",
+        "runner::an_hourly_kill_reaps_nested_candidates",
+        "runner::build_preparation_shares_products_directory_with_check",
+        "runner::each_platform_runs_a_shared_unit_with_its_name",
+        "runner::interrupted_run_refuses_to_publish_a_qualified_record_on_a_dirty_tree",
+        "runner::interruption_reaps_the_candidate_and_starts_no_further_unit",
+        "runner::pending_interrupt_between_preparation_and_check_never_runs_check",
+        "runner::records_the_check_output_and_revision",
+        "runner::seeded_active_row_with_wrong_diagnostic_is_refused",
+        "runner::seeded_active_row_without_record_fails_the_hourly_command",
+        "runner::seeded_build_preparation_failure_is_refused",
+        "runner::seeded_command_with_another_seeds_witness_is_refused",
+        "runner::seeded_command_without_witness_is_refused",
+        "runner::seeded_dirty_tree_is_refused",
+        "runner::seeded_estimate_beyond_a_duration_is_capped",
+        "runner::seeded_nonzero_command_with_witness_is_refused",
+        "runner::seeded_row_shapes_fail_closed",
+        "runner::seeded_seed_shared_across_platforms_is_refused",
+        "runner::seeded_unwatched_candidate_outlives_an_hourly_kill",
+        "runner::shared_unit_runs_once_and_records_each_seed",
+        "runner::tool_build_exports_the_tool_map_to_the_check",
+        "runner::unavailable_candidates_exit_with_their_code"
+      ],
+      "failed": [
+        "defects_census"
+      ]
+    }
+  ],
   "passed": true
 }
