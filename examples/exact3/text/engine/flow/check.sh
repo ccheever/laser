@@ -27,7 +27,9 @@ if [[ $# == 0 ]]; then
     python3 oracle/guards.py
     mkdir -p "$TMPDIR/generated"
     TMPDIR="$TMPDIR/generated" python3 oracle/generated.py
-elif [[ $1 == generated || $1 == join || $1 == sweep || $1 == recheck ]]; then
+elif [[ $1 == sweep ]]; then
+    exec python3 oracle/sample.py "${@:2}"
+elif [[ $1 == generated || $1 == join || $1 == recheck ]]; then
     exec python3 "oracle/$1.py" "${@:2}"
 fi
 exec python3 oracle/check.py "$@"

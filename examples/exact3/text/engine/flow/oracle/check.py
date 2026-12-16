@@ -18,12 +18,17 @@ from groups import fragment, members
 import paragraph
 import item_cases
 import linked
+import receipts
 
 oracle = here / "oracle"
 root = here.parent
 
 
 def test(source, name, failure=False):
+    if failure:
+        cached = directed.lookup(name, source)
+        if cached:
+            return cached
     path = name + ".lsrk"
     (scratch / path).write_text(source)
     result = checked(run, laser, path, failure=failure)
@@ -121,6 +126,10 @@ def main():
     assert "git="+pin in version, version
     rustc = run("rustc", "--version").strip()
     assert rustc.startswith("rustc 1.100.1 ")
+    global directed
+    base = receipts.vendor_check()
+    env = receipts.common(pin)
+    directed = receipts.Directed(env)
     record()
     source = sources()
     body, counts = cases()
@@ -163,6 +172,7 @@ def main():
         wasm += int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
     commands.clear()
+    samples = receipts.verify_samples(env)
     refused = {}
     for key, old, new in mutations():
         assert source.count(old)==1, key
@@ -225,6 +235,7 @@ def main():
     assert pin == compiler_pin()
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,
+                       base=base, sweep_inputs=samples, directed=directed.save(refused),
                        sha256={k:hashlib.sha256((scratch / (k+".bin")).read_bytes()).hexdigest() for k in counts})}
     commands.clear()
     results = linked.integrated()
