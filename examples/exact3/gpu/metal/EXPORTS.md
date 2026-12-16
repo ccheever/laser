@@ -273,3 +273,24 @@ failure. Complete release on the pacing thread before waking waiters.
 build. It exercises the shared providers with disposable storage and
 returns a Boolean for the check. Consumers should import the individual
 operations above.
+
+## Texture copy requests
+
+Import gm_texture_request from shared/gm_copy.lsrk, GmTextureCopy
+from shared/rows.lsrk and GdRect from the unchanged device command.lsrk.
+Place handle.lsrk and shader_key.lsrk alongside command.lsrk. The
+rectangle index is zero-based. The request reads a slice of validated
+device rectangles and borrows two nonzero object tokens for this
+invocation. An absent token, bad rectangle index or fewer than 13
+output words returns 0 with all words intact.
+
+| Result | Selector | Thirteen u64 arguments in order |
+|---|---|---|
+| 1 | Texture to buffer | texture, layer, level, x, y, z, width, height, depth, buffer, offset, pitch, bytes per image |
+| 2 | Buffer to texture | buffer, offset, pitch, bytes per image, width, height, depth, texture, layer, level, x, y, z |
+
+For a 2D copy the origin z and bytes per image are zero and depth is one.
+Native code resolves the tokens against the same borrows and issues one
+message. Device validation and staging guarantee the subresource and
+buffer range before calling. The request is synchronous and holds no
+pointers or retained objects.

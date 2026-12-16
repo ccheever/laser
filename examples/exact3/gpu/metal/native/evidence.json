@@ -424,6 +424,46 @@
       "exit": 101
     },
     {
+      "command": "$LASER build $GM_NATIVE/copy/gm_copy.lsrk --release --lean --emit-abi $GM_NATIVE/copy/abi --static-lib $GM_NATIVE/copy/libordinary.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_NATIVE/copy/gm_copy.lsrk --release --lean --emit-abi $GM_NATIVE/copy/abi --static-lib $GM_NATIVE/copy/libalternate.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=ordinary -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=alternate -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=alternate -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/copy/copy_probe.rs -L $GM_NATIVE/copy -lstatic=alternate -o $GM_NATIVE/copy/probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/copy/probe",
+      "exit": 101
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -464,7 +504,7 @@
   },
   "rung2": {
     "added_adapter_controls": {
-      "entries": 22,
+      "entries": 24,
       "refused": [
         "gm_native_sdk",
         "gm_compute_stamp",
@@ -487,7 +527,9 @@
         "compile_pipeline",
         "swap_claim",
         "claim_layer",
-        "release_layer"
+        "release_layer",
+        "TextureCopy::encode/upload",
+        "TextureCopy::encode/readback"
       ]
     },
     "vectors": {

@@ -214,7 +214,7 @@ encoder boundary. Bind-group payloads still need a separate owner.
 | transfer.rs | resources::ViewData | arena_ops.lsrk | GmView with gm_view_append, gm_view_get and gm_view_exchange |
 | transfer.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
 | transfer.rs | transfer::Blit | arena_ops.lsrk | GmBlit with gm_blit_append, gm_blit_get and gm_blit_exchange |
-| transfer.rs | ffi::TextureCopy | arena_ops.lsrk | GmTextureCopy with gm_texture_copy_append, gm_texture_copy_get and gm_texture_copy_exchange |
+| transfer.rs | ffi::TextureCopy | gm_copy.lsrk | Pass the GmTextureCopy row and its borrowed device GdRect slice to gm_texture_request. It orders both upload and readback arguments. |
 | transfer.rs | render::PassContext | arena_ops.lsrk | GmPassContext with gm_pass_context_append, gm_pass_context_get and gm_pass_context_exchange |
 | transfer.rs | transfer::Bucket | arena_ops.lsrk | GmBeltBucket with gm_bucket_append, gm_bucket_get and gm_bucket_exchange |
 | transfer.rs | transfer::Chunk | arena_ops.lsrk | GmUploadChunk with gm_chunk_append, gm_chunk_get and gm_chunk_exchange |
@@ -354,7 +354,7 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi/encode.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
 | ffi.rs | transfer::Blit | arena_ops.lsrk | GmBlit with gm_blit_append, gm_blit_get and gm_blit_exchange |
 | ffi.rs | resources::PreparedPipeline | arena_ops.lsrk | GmPrepared with gm_prepared_append, gm_prepared_get and gm_prepared_exchange |
-| ffi/encode.rs | ffi::TextureCopy | arena_ops.lsrk | GmTextureCopy with gm_texture_copy_append, gm_texture_copy_get and gm_texture_copy_exchange |
+| ffi/encode.rs | ffi::TextureCopy | gm_copy.lsrk | Pass the GmTextureCopy row and its borrowed device GdRect slice to gm_texture_request. It orders both upload and readback arguments. |
 | ffi.rs | resources::PipelineBatch | arena_ops.lsrk | GmPipelineWork with gm_pipeline_work_append, gm_pipeline_work_get and gm_pipeline_work_exchange |
 | ffi/compute.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
 | ffi/present.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
@@ -380,6 +380,12 @@ Window owners supply the real main-thread marker and execute the
 selected queue operation. The pipeline block now consumes its own
 tag 4 ticket. The channel send releases an undeliverable retain. The
 resource batch still drains the receivers and picks the first refusal.
+
+Use a zero-based rectangle index in GmTextureCopy. The native overlay
+borrows one GdRect from command.lsrk per encode. Slots 1 and 2 are the
+live buffer and texture for just that call. Transfer staging, retention
+through completion and the device validation transaction stay outside
+this loan. See [the selector arguments](EXPORTS.md#texture-copy-requests).
 
 Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
 in gm_directory.lsrk through Resources::buffer. The SDK receives the

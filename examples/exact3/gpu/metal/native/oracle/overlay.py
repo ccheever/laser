@@ -40,7 +40,7 @@ def overlay(tree):
         .and_then(|d| u64::try_from(d.as_nanos()).ok())
         .unwrap_or(0)""", "gm_duration::gm_report_ns(secs.to_bits()).unwrap()")
     from overlay_tools import binding
-    ffi.write_text(ffi.read_text()+binding("owners")+binding("callbacks"))
+    ffi.write_text(ffi.read_text()+binding("owners")+binding("callbacks")+binding("copy"))
     replace(ffi,"    hosted: bool,\n}", "    layer_state: gm_owners::GmLayer,\n}")
     replace(ffi,"            hosted,\n        }", """            layer_state: {
                 // Slot one is the one local retain owned by this Layer.
@@ -122,6 +122,7 @@ def overlay(tree):
     for file,count in [(compute,2),(encode,1)]:
         replace(file,"assert!(bytes > 0 && bytes <= 4096);",
                 "assert!(gm_limits::gm_native_inline(bytes as u64).unwrap());",count)
+    body(encode,"impl TextureCopy<'_> {","pub(crate) fn bind(", "texture_copy.rs")
     body(encode,"pub(crate) fn draw(","pub(crate) fn copy_image(", "draw.rs")
     body(encode,"pub(crate) fn texture(","pub(super) fn contents(", "texture.rs")
     body(compute,"pub(crate) fn attach_compute_timestamps(","pub(crate) fn compute_bind(", "stamp.rs")
@@ -171,6 +172,20 @@ def bypass(tree,cargo,run):
             out=run(cargo(tree,"--test",suite,name),name+"-bypass.log",expected_failure=True)
             assert name+" ... FAILED" in out, name
             names.append(name)
+        finally:
+            path.write_text(original)
+    # An omitted upload can hide an omitted readback. Keep the other
+    # direction fully operational in each comparison with wgpu.
+    path=src/"encode.rs"
+    original=path.read_text()
+    name="texture_upload_spans_two_staging_runs_with_padding"
+    anchor="        let copy = gm_copy::GmTextureCopy {"
+    for kind,condition in [("upload","!read"),("readback","read")]:
+        try:
+            replace(path,anchor,"        if "+condition+" { return; }\n"+anchor)
+            out=run(cargo(tree,"--test","parity",name),kind+"-copy-skip.log",expected_failure=True)
+            assert name+" ... FAILED" in out and "differing bytes for" in out, out[-1250:]
+            names.append(kind+": "+name)
         finally:
             path.write_text(original)
     path=src/"compute.rs"

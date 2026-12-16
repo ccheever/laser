@@ -1,0 +1,21 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "refused": 40,
+  "files": {
+    "shared/gm_copy.lsrk": "7db916960dc6264621d4e08d3f79744bb8f495cac5fef2ea62bb988db5a90de1",
+    "shared/copy-sweep.tsv": "ce04e7da00a19d5de574183daf339056cd93bebf5895107c59a3146b50fdae66",
+    "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+    "shared/check.sh": "c470017f628576e629bf12a226d2dff1b7e0174ea5cc93c8e66d70241944c0bf",
+    "shared/suite.py": "338a5530c9b2d122d378e88d52fe857beca3dd1941357ceaef9bc65e32578a1d",
+    "shared/rows.lsrk": "b753da12fb01982a9f7e3c5076303a7e328ecdfe8839b9b16e3d92514e30384d",
+    "shared/copy_tests.lsrk": "0dfd52a3f427325c2465ba41cb42556d3c28c7d4775231ba4a7d6b115d04c2b9",
+    "shared/copy.tsv": "c79430b5ab9300844b913b68bba2d30ea81f640e4964530be249803df52f52cb",
+    "shared/copy.rs": "8fd5ff656ffea1c6dd3aa235e21a82cb9b2a8ca0105e59f56faa1d4011ce516c",
+    "shared/portable.mjs": "14312549adcae57608e7ba2dbd9afec5dcad153608b481c1462bb937159d39c1",
+    "shared/blits.py": "8239848afa771eedc5d2c226ed17fdb6789e00c3edcd66d7201f38cb1b3dc9ed",
+    "vendor/device/shared/command.lsrk": "e51002b3c1ab75a2d7863320011bde770d64bc74d4e188c337301d2e597c5448",
+    "vendor/device/shared/handle.lsrk": "d0f450c3a078ddb27528c1effa40e6cc4111cf5c976c2980b5f6f1f6d2f40e26",
+    "vendor/device/shared/shader_key.lsrk": "c38adaeac5c35fb3455c6e9749e05e5b4af644baa1841b83d271b7b4e0bb46d5"
+  }
+}

@@ -105,6 +105,8 @@ def joined(work, run, test):
     for source in sorted(Path("shared").glob("gm_*.lsrk")):
         shutil.copyfile(source, path/source.name)
         expected.append(source.stem)
+    for source in Path("vendor/device/shared").glob("*.lsrk"):
+        shutil.copyfile(source, path/source.name)
     for source in ("rows.lsrk","arena_ops.lsrk"):
         shutil.copyfile(Path("shared",source),path/source)
     shutil.copyfile("shared/entry.lsrk", path/"gm_shared_link.lsrk")
@@ -174,6 +176,8 @@ def joined(work, run, test):
         suite = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(suite)
         result["shared"] = suite.verify(path,run)
+        from blits import verify_sweep
+        result["shared"]["copy_sweep_refused"] = verify_sweep()
         result["wasm32"].update(json.loads(run(["node", "oracle/portable.mjs", wasm], "joined-wasm.log")))
         result["wasm32"]["counter_requests"] = json.loads(
             run(["node", "oracle/requests.mjs", wasm], "requests-wasm.log"))

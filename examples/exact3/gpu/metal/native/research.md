@@ -309,3 +309,39 @@ check. Both recorders must return to one retain. All 256 races passed.
 K delivered 127 states and 129 errors. Which thread wins a mixed race
 is unspecified. This exercise does not establish the ordering of real
 GPU events.
+
+## Texture uploads and readback
+
+### Measurement rule
+
+Use the production overlay and original Rust method on the same recording
+encoder. Precompute the 64 calls and their expected messages, alternating
+directions. Time 4,096 rounds of all calls after 128 warmup rounds.
+Include argument construction, dispatch and verification of every word.
+Exclude data generation and process startup. Measure nine alternating
+pairs with a Rust repeat after each pair. Report median elapsed time,
+paired differences and range, absolute repeat noise and median process
+peak RSS using `/usr/bin/time -l`. This measures SDK argument preparation
+and a synchronous recorder. It excludes GPU timing and memory traffic.
+
+The [recording encoder](../shared/copy.rs) runs the pinned TextureCopy
+method against 32 descriptors in both directions. The oracle includes
+a padded second staging run and synthetic high-bit arguments, without
+dereferencing large ranges. K now consumes the shared row with a slice
+of unmodified GdRect records and emits the 13 ordered selector arguments.
+The host resolves the two tokens and calls the SDK. The standalone
+overlay agreed on all 64 traces. Changing the layer to the mip level
+in K changed the recorder output in both directions. Two independent
+controls that ran K and then used the Rust result both failed. The
+native count is now 24 rejected substitutions.
+
+From the native check's copy directory take copy_probe.rs before
+`fn main() {`, append [the timer](oracle/bench_copy.rs) and compile
+with `rustc --edition=2024 -Awarnings -O -L . -lstatic=ordinary`.
+Run the same executable with rust or k. [The nine pairs](oracle/copy-baseline.csv)
+gave median times of 3.260 ms for Rust and 7.119 ms for K for 262,144
+requests. The median paired increase was 3.638 ms with a range of
+−0.375 to 6.918 ms. The median Rust repeat difference was 0.083 ms.
+Both paths used stack packets and reached 1,982,464 bytes median peak
+RSS. The K path includes the checked ABI and constructing a second
+argument packet. This comparison does not isolate either cost.

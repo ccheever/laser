@@ -60,4 +60,6 @@ fn attach_compute_timestamps(desc:&MTLComputePassDescriptor, buffer:&ProtocolObj
     refused+=callbacks.check(work,laser,call)
     import claims
     refused+=claims.check(work,laser,call)
+    import texture_copy
+    refused+=texture_copy.check(work,laser,call)
     return dict(entries=len(refused),refused=refused)

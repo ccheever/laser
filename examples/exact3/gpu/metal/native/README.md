@@ -9,6 +9,7 @@ interfaces. Consult [coverage.csv](coverage.csv) before using an operation.
 | EncoderScope::open, Encoding::end and Drop, FailedEncoding::close and Drop | gm_scope_open, gm_scope_event, gm_encoding_open, gm_encoding_close | K records a close before the native call, orders retries, retains a failed pair through recovery and decides final quarantine. Host holds both Objective-C objects. |
 | native, error_text, command_buffer_error, consumed_payload_refusal, os_build, host_time_ns | gm_native_message, gm_native_background, gm_completion_failure, gm_native_step, gm_native_os_build, gm_report_ns | K owns exception diagnostics, domain and code classification, bounded error traversal, build identifier length and clock conversion. SDK owns raw exceptions, error objects and clock. |
 | Layer, Claim, swap_claim | gm_layer_open, gm_layer_raw, gm_layer_drop, gm_layer_claim, gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
+| TextureCopy::encode | gm_texture_request | K reads the device rectangle and chooses the selector and argument order for a buffer upload or texture read. The host resolves the two borrowed tokens. |
 | texture, write, read, draw, sizes, pass_color, pipeline_color | gm_native_texture, gm_native_span, gm_native_rows, gm_native_draw, gm_native_inline, gm_native_color | K selects shape, usage, count, offset and valid buffer ranges. Host binds descriptors, lends bytes and issues encoder calls. |
 | read_bytes, private_buffer, load_clamp_pipeline, compute_sizes, compute_set_bytes | gm_native_span, gm_native_scratch, gm_native_clamp, gm_native_inline | K checks bounds and decides allocation and pipeline order. SDK owns the library, buffer, function and actual dispatch. |
 | compile_pipeline | gm_signal_open, gm_signal_finish | K consumes the pipeline ticket and routes a state or error once. The SDK retains the block and lends the state. The host channel releases a rejected send. |
@@ -102,4 +103,4 @@ nil against the pinned swap. It checks the final identity, read and
 write counts and monitor exit. The swap, claim and release entries
 have independent stock-result controls.
 
-Scaffolding totals 1808 Rust oracle lines, 591 Rust adapter lines, 995 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+Scaffolding totals 1832 Rust oracle lines, 667 Rust adapter lines, 1072 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
