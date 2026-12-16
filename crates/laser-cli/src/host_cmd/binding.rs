@@ -151,8 +151,14 @@ fn after(list: &str) -> String {
 }
 
 impl HostUnit {
-    pub(super) fn new(name: &str, source: &str, target: Target) -> Result<Self, String> {
-        let module = super::check::resolve(name, source, target)?;
+    pub(super) fn new(
+        path: &std::path::Path,
+        name: &str,
+        source: &str,
+        target: Target,
+    ) -> Result<Self, String> {
+        let checked = super::check::resolve(path, name, source, target)?;
+        let module = &checked.module;
         let wasm = target == Target::Wasm32;
         if !module.closed_calls || !module.externs.is_empty() || !module.imported_roms.is_empty() {
             return Err("expected a standalone K host unit".into());
@@ -162,12 +168,15 @@ impl HostUnit {
             if f.module != "$host" {
                 return Err("host calls require a standalone unit".into());
             }
-            imports.push(Sig::new(
-                &f.name,
-                f.params.iter().map(|(n, m, t, _)| (n.as_str(), *m, *t)),
-                f.ret_ty,
-                wasm,
-            )?);
+            imports.push(
+                Sig::new(
+                    &f.name,
+                    f.params.iter().map(|(n, m, t, _)| (n.as_str(), *m, *t)),
+                    f.ret_ty,
+                    wasm,
+                )
+                .map_err(|e| checked.at_operation(&f.name, e))?,
+            );
         }
         let mut entries = vec![];
         for f in module.functions.iter().filter(|f| f.export_abi) {
@@ -181,7 +190,7 @@ impl HostUnit {
             return Err("a host unit needs a public entry".into());
         }
         let mut unit = Self {
-            module,
+            module: checked.module,
             prefix: String::new(),
             wasm,
             imports,
@@ -190,10 +199,10 @@ impl HostUnit {
         // @ref LLP 0043.034.001#binding — the checked body, table order,
         // label names and wire conventions all determine the paired symbols.
         let ir = laser_sunfish::SunfishCache::compute_normalized_ir_hash(&unit.module, &[]);
-        let abi = if wasm {
-            "wasm32".into()
-        } else {
-            format!("native{}", usize::BITS)
+        let abi = match target {
+            Target::Wasm32 => "wasm32".into(),
+            Target::Native(width) => format!("native{}", width.bits()),
+            Target::Portable => format!("native{}", usize::BITS),
         };
         let version = unit.version();
         let material = format!(

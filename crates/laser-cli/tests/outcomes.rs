@@ -53,6 +53,8 @@ mod rows;
 mod targets;
 #[path = "outcomes/host.rs"]
 mod host;
+#[path = "outcomes/host_records.rs"]
+mod host_records;
 #[path = "outcomes/host_views.rs"]
 mod host_views;
 #[path = "outcomes/joins.rs"]

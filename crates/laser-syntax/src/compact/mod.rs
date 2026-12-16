@@ -6,7 +6,7 @@ pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOper
 mod choices;
 mod expressions;
 mod host;
-pub use host::{HostOperation, has_host, lower_host};
+pub use host::{HostOperation, has_host, lower_host, native_host};
 mod imports;
 pub use imports::{
     BUNDLED_FMT, ImportRow, NativeModule, ScriptHeader, has_native_import, lower_native_module,
@@ -622,7 +622,10 @@ pub fn format(src: &str, layout: Layout) -> Result<String> {
     };
     let checked = |s: &str| {
         if has_host(s) {
-            lower_host(s).map(|(beam, ops, _)| (beam, vec![], ops))
+            native_host(s).map(|(m, ops)| {
+                let signatures: Vec<_> = ops.into_iter().map(|(_, op)| op).collect();
+                (m.beam, vec![], signatures)
+            })
         } else {
             lowered(s).map(|(beam, variants)| (beam, variants, vec![]))
         }

@@ -24,7 +24,7 @@ mod laws_audit;
 mod laws_ctrl;
 mod k_program;
 mod shared_records;
-pub use k_program::{k_interface, load_k_kernel_graph, load_k_owner, load_k_program, native_k_interface};
+pub use k_program::{k_interface, load_k_host, load_k_kernel_graph, load_k_owner, load_k_program, native_k_interface};
 pub mod module_graph;
 mod local_reads;
 mod loan_ends;

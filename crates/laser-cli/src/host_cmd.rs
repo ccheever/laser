@@ -111,7 +111,7 @@ fn run<'a>(
             &input
         }
     };
-    let unit = HostUnit::new(name, source, target)?;
+    let unit = HostUnit::new(Path::new(file), name, source, target)?;
     if !build {
         // Check the same parameter lowering without staging any outputs.
         unit.emit()?;

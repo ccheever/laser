@@ -52,7 +52,15 @@ pub struct NativeModule {
 /// Only the native graph loader and formatter admit these edges. Keep the
 /// original rows in the map, including comments and repeated imports.
 pub(super) fn native_rows(src: &str) -> Result<Vec<super::Line<'_>>> {
-    let mut rows = lines(src)?;
+    let mut rows = import_rows(src)?;
+    expressions::prepare_calls(&mut rows)?;
+    Ok(rows)
+}
+
+// @ref LLP 0043.041.000#header — a host entry removes operation
+// declarations after import validation, before preparing ordinary calls.
+pub(super) fn import_rows(src: &str) -> Result<Vec<super::Line<'_>>> {
+    let rows = lines(src)?;
     let mut declarations = false;
     let mut symbols = BTreeSet::new();
     for row in rows.iter().filter(|r| !r.tokens.is_empty()) {
@@ -77,7 +85,6 @@ pub(super) fn native_rows(src: &str) -> Result<Vec<super::Line<'_>>> {
         }
         imported_names(names, &mut symbols).map_err(|e| fail(&e))?;
     }
-    expressions::prepare_calls(&mut rows)?;
     Ok(rows)
 }
 

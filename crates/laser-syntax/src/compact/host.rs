@@ -1,6 +1,6 @@
 //! @ref LLP 0043.034.000#resolution — only the host entry point
 //! consumes these declarations. There is no executable fallback body.
-use super::{Result, SourceMap, expressions as ex, lines, translate};
+use super::{NativeModule, Result, SourceMap, expressions as ex, imports, translate};
 use crate::{TokenKind, lex};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -61,7 +61,26 @@ fn operation(t: &[&str]) -> Result<HostOperation> {
 }
 
 pub fn lower_host(source: &str) -> Result<(String, Vec<HostOperation>, SourceMap)> {
-    let mut input = lines(source)?;
+    let (module, ops) = native_host(source)?;
+    if module
+        .ast
+        .items
+        .iter()
+        .any(|item| matches!(item, crate::Item::Use(_)))
+    {
+        return Err("host imports require the native graph loader".into());
+    }
+    Ok((
+        module.beam,
+        ops.into_iter().map(|(_, op)| op).collect(),
+        module.map,
+    ))
+}
+
+// @ref LLP 0043.041.000#header-checks — validate the import prefix
+// first. Keep the original rows for line mapping and operation order.
+pub fn native_host(source: &str) -> Result<(NativeModule, Vec<(usize, HostOperation)>)> {
+    let mut input = imports::import_rows(source)?;
     let mut ops = vec![];
     let mut body = false;
     for row in &mut input {
@@ -69,19 +88,25 @@ pub fn lower_host(source: &str) -> Result<(String, Vec<HostOperation>, SourceMap
             continue;
         };
         let error = |s: &str| format!("K line {}: {s}", row.number);
+        if let ["from", file, ..] = row.tokens.as_slice()
+            && row.depth == 0
+        {
+            if imports::sibling(file).is_none() {
+                return Err(error("host imports require sibling public records"));
+            }
+            continue;
+        }
         if *first == "extern" {
             if body || row.depth != 0 {
                 return Err(error(
                     "put host declarations before definitions at the top level",
                 ));
             }
-            ops.push(operation(&row.tokens).map_err(|s| error(&s))?);
+            ops.push((row.number, operation(&row.tokens).map_err(|s| error(&s))?));
             row.tokens.clear();
         } else {
-            if row.depth == 0 && matches!(*first, "from" | "owner") {
-                return Err(error(
-                    "a host unit cannot import a sibling or define an owner",
-                ));
+            if row.depth == 0 && *first == "owner" {
+                return Err(error("a host unit cannot define an owner"));
             }
             body = true;
         }
@@ -95,5 +120,12 @@ pub fn lower_host(source: &str) -> Result<(String, Vec<HostOperation>, SourceMap
     if !variants.is_empty() {
         return Err("host operations require portable K bodies".into());
     }
-    Ok((beam.text, ops, map))
+    Ok((
+        NativeModule {
+            beam: beam.text,
+            ast: beam.ast,
+            map,
+        },
+        ops,
+    ))
 }

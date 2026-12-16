@@ -60,23 +60,56 @@ pub(crate) fn reserved(name: &str) -> bool {
         )
 }
 
-pub(super) fn resolve(name: &str, source: &str, target: Target) -> Result<IrModule, String> {
-    let (beam, ops, map) = compact::lower_host(source)?;
+// @ref LLP 0043.041.001#disjoint-bindings — an operation has a K
+// declaration line, but no span in the translated module.
+pub(super) struct Checked {
+    pub(super) module: IrModule,
+    declarations: std::collections::BTreeMap<String, usize>,
+}
+
+impl Checked {
+    pub(super) fn at_operation(&self, name: &str, msg: String) -> String {
+        match self.declarations.get(name) {
+            Some(line) => format!("{}.lsrk:{line}: {msg}", self.module.name),
+            None => msg,
+        }
+    }
+}
+
+pub(super) fn resolve(
+    path: &std::path::Path,
+    name: &str,
+    source: &str,
+    target: Target,
+) -> Result<Checked, String> {
+    let (input_module, ops) = compact::native_host(source)?;
+    let graph = input_module
+        .ast
+        .items
+        .iter()
+        .any(|i| matches!(i, laser_syntax::Item::Use(_)));
     let mut provider = ModuleInterface {
         name: "$host".into(),
         ..Default::default()
     };
     let mut names = Vec::new();
-    for op in ops {
+    for (line, op) in ops {
+        let at = |msg: String| {
+            if graph {
+                format!("{name}.lsrk:{line}: {msg}")
+            } else {
+                msg
+            }
+        };
         let params = op
             .args
             .into_iter()
-            .map(|(n, t)| Ok((n, ParamMode::In, input(&t)?, false)))
+            .map(|(n, t)| Ok((n, ParamMode::In, input(&t).map_err(at)?, false)))
             .collect::<Result<Vec<_>, String>>()?;
         let f = ExportedFn {
             name: op.name.clone(),
             params,
-            ret_ty: scalar(&op.result)?,
+            ret_ty: scalar(&op.result).map_err(at)?,
             facets: FacetSet {
                 may_gc: true,
                 ..Default::default()
@@ -86,16 +119,43 @@ pub(super) fn resolve(name: &str, source: &str, target: Target) -> Result<IrModu
             ensures: vec![],
         };
         if reserved(&op.name) || provider.functions.insert(op.name.clone(), f).is_some() {
-            return Err(format!("duplicate or reserved host operation {}", op.name));
+            return Err(at(format!(
+                "duplicate or reserved host operation {}",
+                op.name
+            )));
         }
-        names.push(op.name);
+        names.push((op.name, line));
     }
-    let (m, used) = elaborate_k(
-        name,
-        &beam,
-        &[(provider, names, Span::default())],
-        target.width(),
-    );
+    // @ref LLP 0043.041.001#scope — keep the file-free path for a
+    // standalone entry. Both paths must pass the same effect checks.
+    let mut declarations = Default::default();
+    let (m, used) = if graph {
+        declarations = names.iter().cloned().collect();
+        (
+            load_k_host(path, name, input_module, provider, names, target.width())?,
+            None,
+        )
+    } else {
+        let names = names.into_iter().map(|(n, _)| n).collect();
+        let (m, used) = elaborate_k(
+            name,
+            &input_module.beam,
+            &[(provider, names, Span::default())],
+            target.width(),
+        );
+        check_errors(&m, &input_module.map, source)?;
+        (m, Some(used))
+    };
+    let checked = Checked {
+        module: m,
+        declarations,
+    };
+    check_bindings(&checked, used.as_ref())?;
+    effects(&checked.module)?;
+    Ok(checked)
+}
+
+fn check_errors(m: &IrModule, map: &compact::SourceMap, source: &str) -> Result<(), String> {
     if m.has_errors() {
         return Err(m
             .diagnostics
@@ -115,6 +175,14 @@ pub(super) fn resolve(name: &str, source: &str, target: Target) -> Result<IrModu
             .collect::<Vec<_>>()
             .join("\n"));
     }
+    Ok(())
+}
+
+fn check_bindings(
+    checked: &Checked,
+    used: Option<&std::collections::BTreeSet<String>>,
+) -> Result<(), String> {
+    let m = &checked.module;
     for imp in &m.imported_fns {
         let n = &imp.name;
         if m.functions
@@ -124,14 +192,13 @@ pub(super) fn resolve(name: &str, source: &str, target: Target) -> Result<IrModu
             || m.sums.iter().any(|r| r.name == *n)
             || m.consts.iter().any(|r| r.name == *n)
         {
-            return Err(format!("shadowed host operation {n}"));
+            return Err(checked.at_operation(n, format!("shadowed host operation {n}")));
         }
-        if !used.contains(n) {
+        if used.is_some_and(|names| !names.contains(n)) {
             return Err(format!("unused host operation {n}"));
         }
     }
-    effects(&m)?;
-    Ok(m)
+    Ok(())
 }
 
 fn effects(m: &IrModule) -> Result<(), String> {

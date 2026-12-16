@@ -76,11 +76,11 @@ fn read_source(
     base: &Path,
     name: &str,
     roots: &BTreeMap<String, String>,
-    records_only: bool,
+    declarations: Option<&str>,
 ) -> Result<Source, String> {
     if name == compact::BUNDLED_FMT {
-        if records_only {
-            return Err("owner dependencies must contain only public records and imports".into());
+        if let Some(kind) = declarations {
+            return Err(format!("{kind} dependencies must contain only public records and imports"));
         }
         return bundled::source(bundled::TEXT);
     }
@@ -95,12 +95,16 @@ fn read_source(
         }
     };
     let input = compact::lower_native_module(src).map_err(|e| format!("{}: {e}", file.display()))?;
-    if records_only && input.ast.items.iter().any(|item| match item {
-        Item::Use(_) => false,
-        Item::Record(r) => !r.is_pub,
-        _ => true,
-    }) {
-        return Err(format!("{name}.lsrk: owner dependencies must contain only public records and imports"));
+    if let Some(kind) = declarations
+        && let Some(item) = input.ast.items.iter().find(|item| match item {
+            Item::Use(_) => false,
+            Item::Record(r) => !r.is_pub,
+            _ => true,
+        })
+    {
+        let at = input.map.origin(item.span()).filter(|_| kind == "host")
+            .map(|o| format!("{}:", o.line)).unwrap_or_default();
+        return Err(format!("{name}.lsrk:{at} {kind} dependencies must contain only public records and imports"));
     }
     source_from_module(name, input)
 }
@@ -200,12 +204,55 @@ pub fn load_k_owner(
     path: &Path, src: &str, owner: &str,
 ) -> Result<(IrModule, String, compact::HostOwner, compact::SourceMap), String> {
     let name = stem(path)?;
-    let base = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let (input, schema) = compact::native_owner(src, owner)?;
+    let beam = input.beam.clone();
+    let (module, map) = selected_module(path, name, input, None)?;
+    Ok((module, beam, schema, map))
+}
+
+// @ref LLP 0043.041.001#scope — supply the host interface only at
+// elaboration of the selected entry. It is never a discoverable file.
+pub(crate) struct HostScope {
+    pub entry: String,
+    pub provider: ModuleInterface,
+    pub operations: Vec<(String, usize)>,
+    pub width: Option<crate::PointerWidth>,
+}
+
+pub fn load_k_host(
+    path: &Path, entry: &str, input: compact::NativeModule, provider: ModuleInterface,
+    operations: Vec<(String, usize)>, width: Option<crate::PointerWidth>,
+) -> Result<IrModule, String> {
+    // A host root is an entry, never an import. Preserve standalone
+    // entry names such as 17-ops while requiring true sibling names below.
+    if path.file_stem().and_then(|s| s.to_str()) != Some(entry) {
+        return Err("host entry does not match its source file".into());
+    }
+    let scope = HostScope { entry: entry.to_owned(), provider, operations, width };
+    selected_module(path, entry.to_owned(), input, Some(&scope)).map(|(module, _)| module)
+}
+
+struct Selected<'a> {
+    root: Source,
+    host: Option<&'a HostScope>,
+}
+
+fn selected_module(
+    path: &Path, name: String, input: compact::NativeModule, host: Option<&HostScope>,
+) -> Result<(IrModule, compact::SourceMap), String> {
+    let base = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let root = source_from_module(&name, input)?;
-    let beam = root.beam.clone();
+    if let Some(scope) = host {
+        for (_, names, span) in &root.imports {
+            if let Some(n) = names.iter().find(|n| scope.provider.functions.contains_key(*n)) {
+                let line = root.map.origin(*span).map_or(0, |o| o.line);
+                return Err(format!("{name}.lsrk:{line}: imported name shadows host operation {n}"));
+            }
+        }
+    }
     let queue = vec![(name.clone(), String::new())];
-    let mut program = discover(base, queue, 1, Linkage::Flat, &BTreeMap::new(), Some(root))?;
+    let selected = Selected { root, host };
+    let mut program = discover(base, queue, 1, Linkage::Flat, &BTreeMap::new(), Some(selected))?;
     if program.has_errors() {
         let mut errors = Vec::new();
         for d in &program.diagnostics {
@@ -218,13 +265,12 @@ pub fn load_k_owner(
                 errors.push(format!("{}.lsrk:{line}: {} {}", m.name, d.code, d.message));
             }
         }
-        return Err(errors.join("
-"));
+        return Err(errors.join("\n"));
     }
     let module = program.modules.pop().filter(|m| m.name == name)
-        .ok_or("missing selected K owner module")?;
-    let map = program.k_sources.remove(&name).ok_or("missing K owner source map")?;
-    Ok((module, beam, schema, map))
+        .ok_or("missing selected K module")?;
+    let map = program.k_sources.remove(&name).ok_or("missing K source map")?;
+    Ok((module, map))
 }
 
 fn discover(
@@ -233,7 +279,7 @@ fn discover(
     workers: usize,
     linkage: Linkage,
     roots: &BTreeMap<String, String>,
-    selected: Option<Source>,
+    selected: Option<Selected<'_>>,
 ) -> Result<ProgramIr, String> {
     let base = base
         .canonicalize()
@@ -247,8 +293,9 @@ fn discover(
     // Read each reachable source once. Defer reporting errors until the
     // DFS below picks the original importing file, line and error order.
     let mut ready = BTreeMap::new();
-    let records_only = selected.is_some();
-    if let Some(root) = selected {
+    let host = selected.as_ref().and_then(|s| s.host);
+    let declarations = selected.as_ref().map(|_| if host.is_some() { "host" } else { "owner" });
+    if let Some(Selected { root, .. }) = selected {
         let name = &queue[0].0;
         sibling(&base, name)?;
         ready.insert(name.clone(), Ok(root));
@@ -256,7 +303,7 @@ fn discover(
         let mut next: BTreeSet<_> = queue.iter().map(|(name, _)| name.clone()).collect();
         while !next.is_empty() {
             let wave: Vec<_> = std::mem::take(&mut next).into_iter().collect();
-            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots, false));
+            let files = map_ready(&wave, workers, |name| read_source(&base, name, roots, None));
             let failed = files.iter().any(Result::is_err);
             for (name, file) in wave.into_iter().zip(files) {
                 if let Ok(f) = &file {
@@ -282,7 +329,7 @@ fn discover(
         // Serial builds and paths preceding a queued error read on demand.
         let file = ready
             .remove(&name)
-            .unwrap_or_else(|| read_source(&base, &name, roots, records_only))
+            .unwrap_or_else(|| read_source(&base, &name, roots, declarations))
             .map_err(|e| format!("{via}{e}"))?;
         for (dep, _, span) in &file.imports {
             let line = file.map.origin(*span).map_or(0, |o| o.line);
@@ -318,7 +365,7 @@ fn discover(
         }
     }
     let mut program = crate::module_graph::elaborate_sources(
-        &sources, maps, imports, workers, linkage == Linkage::Flat,
+        &sources, maps, imports, workers, linkage == Linkage::Flat, host,
     );
     check_names(&mut program, linkage);
     bundled::check(&mut program);

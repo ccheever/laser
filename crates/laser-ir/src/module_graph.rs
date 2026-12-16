@@ -371,7 +371,7 @@ pub fn elaborate_program(sources: &BTreeMap<String, String>) -> ProgramIr {
         parsed_deps.insert(name.clone(), deps);
     }
 
-    elaborate_sources(sources, BTreeMap::new(), parsed_deps, 1, false)
+    elaborate_sources(sources, BTreeMap::new(), parsed_deps, 1, false, None)
 }
 
 type Dependencies = BTreeMap<String, Vec<(String, Vec<String>, Span)>>;
@@ -382,6 +382,7 @@ pub(crate) fn elaborate_sources(
     parsed_deps: Dependencies,
     workers: usize,
     native_records: bool,
+    host: Option<&crate::k_program::HostScope>,
 ) -> ProgramIr {
     let k = !k_sources.is_empty();
     let mut diags = Vec::new();
@@ -465,6 +466,7 @@ pub(crate) fn elaborate_sources(
                 &parsed_deps,
                 &interfaces,
                 k,
+                host,
                 |dep, sym| {
                     results
                         .iter()
@@ -518,6 +520,7 @@ fn elaborate_one(
     parsed_deps: &Dependencies,
     interfaces: &BTreeMap<String, ModuleInterface>,
     k: bool,
+    host: Option<&crate::k_program::HostScope>,
     exclusion: impl Fn(&str, &str) -> Option<String>,
 ) -> (IrModule, Vec<String>, Vec<Diagnostic>) {
     let mut imported_ifaces: Vec<(ModuleInterface, Vec<String>, Span)> = Vec::new();
@@ -567,9 +570,35 @@ fn elaborate_one(
             }
         }
     }
-    let (mut ir, used_imports) = elaborate_module(name, src, &imported_ifaces, k);
+    // @ref LLP 0043.041.001#disjoint-bindings — the sibling graph
+    // has the target width but only its entry sees operation names.
+    let root = host.filter(|scope| scope.entry == name);
+    if let Some(scope) = root {
+        let names = scope.operations.iter().map(|(n, _)| n.clone()).collect();
+        imported_ifaces.push((scope.provider.clone(), names, Span::default()));
+    }
+    let (mut ir, used_imports) = match host {
+        Some(scope) => crate::elaborate_k(name, src, &imported_ifaces, scope.width),
+        None => elaborate_module(name, src, &imported_ifaces, k),
+    };
     if k {
         ir.diagnostics.append(&mut import_errors);
+    }
+    if let Some(scope) = root {
+        // Host declarations have no generated span. Report their
+        // original line directly, outside the sibling source map.
+        imported_ifaces.pop();
+        for (op, line) in &scope.operations {
+            if !used_imports.contains(op) {
+                import_errors.push(Diagnostic {
+                    code: "LSR0202",
+                    severity: Severity::Error,
+                    span: Span::default(),
+                    message: format!("{name}.lsrk:{line}: unused host operation {op}"),
+                    hint: None,
+                });
+            }
+        }
     }
     // Go rule: unused explicit imports are compile errors (`LSR0202`)!
     let used_set: BTreeSet<&str> = used_imports.iter().map(String::as_str).collect();

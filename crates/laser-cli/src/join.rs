@@ -119,19 +119,6 @@ fn declare(names: &mut BTreeMap<String, String>, name: &str, at: String) -> Resu
     Ok(())
 }
 
-fn item_span(item: &Item) -> Span {
-    match item {
-        Item::Use(d) => d.span,
-        Item::Record(d) => d.span,
-        Item::Sum(d) => d.span,
-        Item::TypeAlias(d) => d.span,
-        Item::Extern(d) => d.span,
-        Item::Const(d) => d.span,
-        Item::Fn(d) => d.span,
-        Item::Error(span) => *span,
-    }
-}
-
 // Public markers advertise the fragment's former standalone interface.
 // Erase the two attribute tokens and publication keywords, preserving
 // comments, literal contents, byte offsets, contracts and certification.
@@ -177,7 +164,7 @@ fn internalize(
             }
             Item::Const(c) if c.attrs.is_empty() => (&c.name, c.span, c.is_pub),
             _ => {
-                let span = item_span(item);
+                let span = item.span();
                 return Err(format!(
                     "{}: expected Beam functions or plain constants",
                     at(span)
@@ -252,7 +239,7 @@ pub(super) fn load(
             _ => {
                 return Err(format!(
                     "{}: expected concrete standalone K declarations",
-                    here(item_span(&item))
+                    here(item.span())
                 ));
             }
         };
