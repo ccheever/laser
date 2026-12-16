@@ -31,8 +31,7 @@ pub fn cli_fw_intern(edit head: CliFwStore, edit rows: Slice[CliFwAtom], edit da
 		for i in 0..<head.count:
 			let row=rows[i]
 			if row.size==key.len and data.eq_at(row.first,key): return as_i64(i)
-		if key.len>0xffffffff-start: return -3
-		return -1
+		return cli_fw_short(start:,needed: key.len)
 	for i in 0..<key.len:
 		data[start+i]=key[i]
 	let hit=base_map_bytes(edit slots: table,data:,at: start,n: key.len,op: 0,value: 0)
@@ -45,3 +44,8 @@ pub fn cli_fw_intern(edit head: CliFwStore, edit rows: Slice[CliFwAtom], edit da
 	head.used+=key.len
 	head.count+=1
 	return as_i64(id)
+
+
+fn cli_fw_short(start, needed: u32) -> i64:
+	if needed>0xffffffff-start: return -3
+	return -1

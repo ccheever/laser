@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+symbols.lsrk	10	1	==	!=	refused	4	if head.indexed==table.len: return true
+symbols.lsrk	10	1	head.indexed==table.len	true	refused	5	if head.indexed==table.len: return true
+symbols.lsrk	11	1	<	<=	refused	0	for slot in 0..<table.len: table[slot]=0
+symbols.lsrk	12	1	<	<=	refused	0	for i in 0..<head.count:
+symbols.lsrk	15	1	old!=0x200000000	true	refused	11	if old!=0x200000000: return false
+symbols.lsrk	15	1	false	true	refused	4	if old!=0x200000000: return false
+symbols.lsrk	17	1	true	false	refused	4	return true
+symbols.lsrk	24	1	>	>=	refused	13	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+symbols.lsrk	24	1	or	and	refused	19	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+symbols.lsrk	24	1	!=	==	refused	5	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+symbols.lsrk	24	1	>	>=	refused	9	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+symbols.lsrk	24	1	head.count>rows.len or head.used>data.len or table.len%2!=0	false	refused	9	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+symbols.lsrk	24	1	or	and	refused	10	if head.count>rows.len or head.used>data.len or table.len%2!=0: return -2
+symbols.lsrk	25	1	not raw and base_validate(key)!=as_u64(key.len)	false	refused	0	if not raw and base_validate(key)!=as_u64(key.len): return -2
+symbols.lsrk	25	1	not	(removed)	refused	5	if not raw and base_validate(key)!=as_u64(key.len): return -2
+symbols.lsrk	25	1	not raw and base_validate(key)!=as_u64(key.len)	true	refused	0	if not raw and base_validate(key)!=as_u64(key.len): return -2
+symbols.lsrk	25	1	and	or	refused	4	if not raw and base_validate(key)!=as_u64(key.len): return -2
+symbols.lsrk	25	1	!=	==	refused	3	if not raw and base_validate(key)!=as_u64(key.len): return -2
+symbols.lsrk	26	1	>=	>	refused	16	if head.count>=table.len/2: return -4
+symbols.lsrk	26	1	head.count>=table.len/2	true	refused	5	if head.count>=table.len/2: return -4
+symbols.lsrk	27	1	not cli_fw_reindex(edit head:,edit rows:,data:,edit table:)	false	refused	5	if not cli_fw_reindex(edit head:,edit rows:,data:,edit table:): return -2
+symbols.lsrk	27	1	not cli_fw_reindex(edit head:,edit rows:,data:,edit table:)	true	refused	4	if not cli_fw_reindex(edit head:,edit rows:,data:,edit table:): return -2
+symbols.lsrk	27	1	not	(removed)	refused	4	if not cli_fw_reindex(edit head:,edit rows:,data:,edit table:): return -2
+symbols.lsrk	29	1	key.len>data.len-start	true	refused	5	if key.len>data.len-start:
+symbols.lsrk	29	1	key.len>data.len-start	false	refused	5	if key.len>data.len-start:
+symbols.lsrk	31	1	<	<=	refused	0	for i in 0..<head.count:
+symbols.lsrk	33	1	and	or	refused	4	if row.size==key.len and data.eq_at(row.first,key): return as_i64(i)
+symbols.lsrk	33	1	row.size==key.len and data.eq_at(row.first,key)	false	refused	5	if row.size==key.len and data.eq_at(row.first,key): return as_i64(i)
+symbols.lsrk	33	1	==	!=	refused	4	if row.size==key.len and data.eq_at(row.first,key): return as_i64(i)
+symbols.lsrk	35	1	<	<=	refused	0	for i in 0..<key.len:
+symbols.lsrk	38	1	==	!=	refused	13	if (hit>>32)==1: return as_i64(as_u32(hit))
+symbols.lsrk	38	1	(hit>>32)==1	true	refused	4	if (hit>>32)==1: return as_i64(as_u32(hit))
+symbols.lsrk	38	1	(hit>>32)==1	false	refused	4	if (hit>>32)==1: return as_i64(as_u32(hit))
+symbols.lsrk	39	1	head.count==rows.len	false	refused	9	if head.count==rows.len: return -4
+symbols.lsrk	39	1	==	!=	refused	4	if head.count==rows.len: return -4
+symbols.lsrk	39	1	head.count==rows.len	true	refused	4	if head.count==rows.len: return -4
+symbols.lsrk	42	1	added!=0x200000000	true	refused	17	if added!=0x200000000: return -2
+symbols.lsrk	50	1	needed>0xffffffff-start	true	refused	6	if needed>0xffffffff-start: return -3
+symbols.lsrk	50	1	needed>0xffffffff-start	false	refused	4	if needed>0xffffffff-start: return -3
+symbols.lsrk	50	1	>	>=	refused	4	if needed>0xffffffff-start: return -3
