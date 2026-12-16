@@ -3655,3 +3655,21 @@ field or other custom value. Store's detached publication needs the
 live generation and the same typed allocation through writeback and
 unwind. The sparse allocator, subtree, authoring, Camp save and
 warning-site work still need their concrete owners.
+
+## Pending slices for integrated hosts
+
+### Events, History, Saves and Integration
+
+Use shared/loanq.lsrk with shared/pending.lsrk. All six borrowed
+operations in EXPORTS.md now cross the generated Rust ABI. See
+shared/loanq_test.lsrk for the export signatures and
+oracle/base/loanq_client.rs for the actual host calls. The client
+lends the same row arrays between calls. It does not construct an arena.
+Use keep when GcInput.fault is 14. A failed admission cannot consume
+held moves. A checkpoint copy needs an empty destination directory
+and a retained typed batch. Queued arguments use an ordered rank.
+
+The adapter must still supply the Rust held_moves Vec to the public
+caller and lend the live payloads to Pending::queued, arguments and
+the save writers. Keep input.rs partial until these borrows share a
+single backing event batch.

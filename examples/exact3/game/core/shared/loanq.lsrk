@@ -1,0 +1,79 @@
+from "pending.lsrk" import GcPendingRow, GcPendingRows
+
+// Borrow the initialized prefix of a caller-owned directory. Each
+// payload names a live claim in the caller's immutable event batch.
+pub fn gc_pending_at_slice(state: GcPendingRows, rows: Slice[GcPendingRow], index: u32, edit row: GcPendingRow) -> bool:
+	if state.count>rows.len or index>=state.count: return false
+	row=rows[index]
+	return true
+
+pub fn gc_pending_edit_slice(edit state: GcPendingRows, edit rows: Slice[GcPendingRow], index: u32, insert: bool, row: GcPendingRow) -> bool:
+	facets no_gc, fuel
+	if state.count>rows.len or index>state.count or row.tag>7 or row.payload==0: return false
+	if insert:
+		if state.count>=state.limit or state.count==rows.len: return false
+		for distance in 0..<(state.count-index):
+			let i=state.count-distance
+			let before=rows[i-1]
+			rows[i]=before
+		state.count+=1
+	else if index==state.count: return false
+	rows[index]=row
+	return true
+
+pub fn gc_pending_remove_slice(edit state: GcPendingRows, edit rows: Slice[GcPendingRow], index: u32) -> bool:
+	facets no_gc, fuel
+	if state.count>rows.len or index>=state.count: return false
+	state.count-=1
+	for i in index..<state.count:
+		let next=rows[i+1]
+		rows[i]=next
+	return true
+
+// The two loans are disjoint. A short destination leaves both live
+// prefixes unchanged. A take consumes the source after the last copy.
+pub fn gc_pending_copy_slice(edit src: GcPendingRows, rows: Slice[GcPendingRow], edit dest: GcPendingRows, edit spare: Slice[GcPendingRow], take: bool) -> bool:
+	facets no_gc, fuel
+	if src.count>rows.len or src.count>spare.len or src.count>dest.limit or dest.count!=0: return false
+	for i in 0..<src.count: spare[i]=rows[i]
+	dest.count=src.count
+	if take: src.count=0
+	return true
+
+// Use keep only for AdmissionKeepsHeldMove. Return u32::MAX on
+// refusal, otherwise the rank of earlier argument changes.
+pub fn gc_pending_push_slice(edit queue: GcPendingRows, edit rows: Slice[GcPendingRow], edit held: GcPendingRows, edit moves: Slice[GcPendingRow], row: GcPendingRow, keep: bool) -> u32:
+	facets no_gc, fuel
+	if queue.count>rows.len or held.count>moves.len: return 4294967295
+	var at: u32=0
+	var rank: u32=0
+	for i in 0..<queue.count:
+		let old=rows[i]
+		if old.tick>row.tick: break
+		at+=1
+		if old.tag==4: rank+=1
+	if not gc_pending_edit_slice(edit state: queue, edit rows:, index: at, insert: true, row:): return 4294967295
+	if keep or (row.tag!=3 and row.tag!=7): return rank
+	var used: u32=0
+	for i in 0..<held.count:
+		let prior=moves[i]
+		if prior.tag==row.tag and prior.tick==row.tick and prior.player==row.player:
+			if prior.view==row.view and (row.tag==3 or row.contact==prior.contact): continue
+		moves[used]=prior
+		used+=1
+	held.count=used
+	return rank
+
+pub fn gc_pending_argument_slice(state: GcPendingRows, edit rows: Slice[GcPendingRow], rank: u32, payload: u64) -> bool:
+	facets no_gc, fuel
+	if payload==0 or state.count>rows.len: return false
+	var seen: u32=0
+	for i in 0..<state.count:
+		var row=rows[i]
+		if row.tag!=4: continue
+		if seen==rank:
+			row.payload=payload
+			rows[i]=row
+			return true
+		seen+=1
+	return false

@@ -3410,3 +3410,28 @@ The waiting ledger adds five operations requested by Events, Views,
 Saves, Schema and Frames. The published arena, one-piece payload,
 closed capability, flat capture and exact search remain available.
 Their additional loans and cursor operations are separate open rows.
+
+## Rust-bindable pending directory
+
+Events reported that the existing arena operations offered no generated
+Rust binding for their retained directories. The slice variant borrows
+initialized row storage, limits and prefix counts. It validates both
+capacities before changing either directory. The native client exercises
+the six exports directly. Wasm uses one local driver on the same inputs.
+The original arena API remains available to History's K callers.
+
+The observer extracts Input::push and Pending::arguments from input.rs
+with the real event and pointer types and the constructor from held.rs.
+The storage fixture supplies Vec directories and the single injected
+fault selector. It compares all insertion ranks and ordered payload
+folds after admissions, an argument rewrite and a checkpoint edit.
+Two runs differ only in AdmissionKeepsHeldMove. Separate controls
+check contact slot identity, short loans, capacity, copy, take,
+invalid positions and absent arguments.
+
+The host and Wasm matched 128 Rust observations. One control passed
+on all three native arms and Wasm. Both the skipped admission and
+the changed result failed comparison. Lean approved 34 of 84 sites
+per target. Adding overreported lengths reduced three survivors to
+one. The remaining full-queue comparison is equivalent because the
+insertion also refuses exhaustion. The sweep rejected 39 of 40.

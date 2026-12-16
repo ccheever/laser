@@ -1205,3 +1205,27 @@ validated range and its description to the new scopes.
 After override selection use gc_bake_read for the listing fallback.
 A failed global read still has a dependency. A view read has none.
 Use Content's decoder on the returned canonical byte interval.
+
+## Borrowed pending directory
+
+Import GcPendingRow, GcPendingRows and gc_pending_new from
+shared/pending.lsrk and the six slice functions from shared/loanq.lsrk.
+The host holds the initialized rows of its live directory across calls.
+The capacity of the loan and the logical limit are independent. Allocate
+the destination and event payloads before insertion. A payload is a
+nonzero token into the same live typed event batch on every branch.
+
+Use gc_pending_at_slice for a checked read and gc_pending_edit_slice for
+insertion or replacement. gc_pending_remove_slice closes the gap.
+gc_pending_copy_slice requires a distinct empty destination. With take,
+the source count goes to zero only after a successful copy. A retained
+copy requires the event owner to keep its batch alive. Ignore spare
+storage beyond the active prefix. gc_pending_argument_slice replaces
+the payload by rank among Arguments. Release old claims only after
+the change succeeds.
+
+gc_pending_push_slice inserts after equal ticks and returns the number
+of arguments at or before that tick. A return of u32::MAX refuses the
+whole operation. Set keep only for AdmissionKeepsHeldMove. For ordinary
+admission a pointer replaces held pointers and a contact replaces only
+its contact slot at the same tick, player and view.
