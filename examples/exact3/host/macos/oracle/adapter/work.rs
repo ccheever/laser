@@ -19,4 +19,3 @@ fn compiler_work_dir(output: &Path) -> Result<PathBuf, String> {
     complete(1, fs::create_dir_all(&work).map(|_| work.clone()))?;
     complete(2, work.canonicalize())
 }
-
