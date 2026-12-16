@@ -660,3 +660,16 @@ oracle/runs/inspect-vectors.jsonl. The same binary passed one million
 generated target comparisons. Use the group's vectors as soon as its
 own capture lands. The root checks the studio board provider against
 archive and includes it once.
+
+## Repeatable engine creation for resident
+
+[EngineRegistry](shared/engine_registry.lsrk) is available for state.rs.
+Stage it beside types.lsrk. The factory can be invoked repeatedly.
+Each make has its own serial, even across a refused replay. A disposal
+acknowledgment is required before reusing a slot. The Post completion
+lends its typed verdict until the caller consumes it. See
+[the registry protocol](EXPORTS.md#resident-engine-registry) for request
+fields, release ordering and the two operations in the factory namespace.
+The standalone consumer exercises both commit and rollback. It rejected
+28 of 28 sampled faults. This publishes the shared interface. The live
+State adapter still needs the repeatable Rust host closure and typed pools.

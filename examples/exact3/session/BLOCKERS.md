@@ -103,6 +103,17 @@ across calls without retaining offsets and syntax leases across pages.
 
 ## Friction
 
+* The shared registry constructor originally required generation!=0
+  with generation typed u64. Importing it in a separate consumer
+  produced LSR0203 on 3214567e. The constructor now requires only
+  valid u32 slots. Generation is the actor's current value and a
+  maximum generation refuses another make. I wanted cross-module
+  requires to accept the same u64 comparison as a local body.
+  In the test I chose the second byte sequence by changing a u32
+  offset before taking a let slice. Rebinding the slice directly
+  produced LSR1013.
+
+
 * In session/src/request_json.rs the decimal scanner has three runs
   of digits and then traverses the coefficient. I wanted to keep the
   range from the first digit to the exponent across the other loops.

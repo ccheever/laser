@@ -9,6 +9,7 @@ Calls	map	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Refusal	payload	session/src/edit.rs,session/src/edit_component.rs	1959	published
 Edit	payload	session/src/edit.rs,session/src/edit_stage.rs	1575	adopted
+EngineRegistry	callback	session/src/state.rs	1492	published
 SelectedSite	payload	session/src/edit.rs	1442	published
 StyleTarget	object	session/src/edit.rs	1442	published
 Targets.name	callback	session/src/edit.rs	1442	adopted
