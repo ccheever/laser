@@ -5,8 +5,8 @@ have the same failures. The integrated replacement remains blocked.
 
 | Highest rung | Files | Assigned Rust lines |
 | --- | ---: | ---: |
-| 0 | 3 partial tests | 1,214 |
-| 1 | 4 replayed tests | 2,732 |
+| 0 | 2 partial tests | 693 |
+| 1 | 5 replayed tests | 3,253 |
 | 2 | 2 partial sources | 1,949 |
 | 3 or 4 | 0 | 0 |
 | Total | 9 | 5,895 |
@@ -19,6 +19,7 @@ The neighboring README and NOTES describe ownership by file.
 
 - Compiler 3214567e and base snapshot 007. Release K and Lean approved
   982 of 1,518 sites in the server and 73 of 98 in the history owner.
+  The Forma parser approved 557 of 1,056.
   The two Wasm replays approved 2,155 of 2,696 and 208 of 233.
   Residual checks remain enabled.
 - All 216 original tests (173 vectors and 43 private tests) plus
@@ -26,7 +27,9 @@ The neighboring README and NOTES describe ownership by file.
   Wasm. A separate last-ID test passed all three native test arms.
   The owner replay includes twelve recorded Rust receipt names.
 - The seeded server comparison passed one million iterations for
-  each of eight operations. All 26 binding bypasses and 26 right-answer
+  each of eight operations. The K Forma lexer and parser matched
+  the pinned Rust on one million inputs each. All 28 binding bypasses
+  and 28 right-answer
   replacements were detected. The staged Rust callers are pinned.
 - Seven 40-fault samples gave 266 initial refusals. Follow-ups caught
   13 more. One initialization is equivalent. No timeouts. The server
@@ -34,10 +37,11 @@ The neighboring README and NOTES describe ownership by file.
   oracle/mutations/." The new last-ID test rejects both possible
   operator positions for that change. The collect run includes it.
 - The unmodified selection passed 79 of 79 on stock and on the
-  expanded adapter. Of those, 73 enter K. All 52 cases in four files
-  do so. Only the native adapter ran these full tests. Three CLI
-  import cases, one standalone check and two slot timings call library
-  APIs directly.
+  expanded adapter. Of those, 73 enter the adapted
+  binary. A separate native replay of the original direct check
+  passed three K-parsed designs to Rust check_design. The result
+  covers 74 unique cases and all 57 in five files. Three import
+  cases and two slot timing tests still call Rust libraries alone.
 - Both full Cargo runs exited 101. Contract passed 2,274, failed 117,
   ignored two and aborted one. The dependent exact-agent-mcp passed
   19 of 19 in each. Retrying all 517 unreported cases isolated the

@@ -6,6 +6,8 @@ from adapter.install import command, server
 # Rust-side results of the fixed witnesses, including their observable
 # output loans. These faults deliberately pass the ordinary answer check.
 answers={
+    'forma_lines':'1',
+    'forma_parse':'for (j,v) in [21u32,1,1,1,1].iter().enumerate(){dst[4*j..4*j+4].copy_from_slice(&v.to_le_bytes())}dst[20]=116;21',
     'cli_forma_run':'ids[0]=1;ids[1]=2;11',
     'cli_fs_modes':'rows.copy_from_slice(&[0,1,3]);1',
     'cli_forma_design':'2', 'cli_fs_fold':'5','cli_fs_format':'1',
@@ -40,9 +42,10 @@ def verify(work,rust,run,report):
     # The old queue kernel runs inside the history owner.
     assert 'cli_fs_issued(' in Path('history.lsrk').read_text()
     ordinary.add('cli_fs_issued')
-    names=sorted(ordinary|owner)
+    grammar=set(re.findall(r'k::(forma_\w+)\(',(work/'convert.rs').read_text()))
+    names=sorted(ordinary|owner|grammar)
     assert set(names)==set(answers),set(names)^set(answers)
-    for label,file,entries in [('controlled','abi/server.rs',ordinary),('owned','history_abi/history.rs',owner)]:
+    for label,file,entries in [('controlled','abi/server.rs',ordinary),('owned','history_abi/history.rs',owner),('parser','design_abi/design.rs',grammar)]:
         abi=(work/file).read_text()
         for name in sorted(entries):
             pattern=r'(pub fn (?:r#)?'+name+r'\(.*?\)\s*->\s*Result<[^{}]*>\s*\{)'
@@ -53,7 +56,7 @@ def verify(work,rust,run,report):
         (work/(label+'.rs')).write_text(abi)
     (work/'bindings.txt').write_text('\n'.join(names))
     (work/'control.rs').write_text('thread_local! { static BYPASS:std::cell::Cell<&\'static str>=std::cell::Cell::new(""); }\n'+Path('oracle/control.rs').read_text())
-    cmd=['rustc','-Awarnings','--edition=2021','control.rs','-L','.','-lstatic=server','-lstatic=history','-o','control']
+    cmd=['rustc','-Awarnings','--edition=2021','control.rs','-L','.','-lstatic=server','-lstatic=history','-lstatic=design','-o','control']
     run(2,*cmd)
     out=run(2,'./control')
     assert out.splitlines()==['refused '+n for n in names],out

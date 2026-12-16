@@ -29,6 +29,12 @@ results and counts are in the group evidence.
 
 ## Friction
 
+- The first standalone parser join failed with "K line 492:
+  [LSR0102] unknown K function `base_digits`". Adding number.lsrk
+  alone reported "fields.lsrk: No such file or directory". Stage
+  the existing base snapshot and import base_digits. This was a
+  missing join dependency in the harness.
+
 - In history_tests.lsrk lines 203 and 293, passing a literal to
   h.start positionally gave "expected start(name) with named values only".
   Use h.start(name: b"s"). An example with the label in the diagnostic
@@ -81,9 +87,10 @@ during reference checking, which passed separately.
 
 ## Remaining scope
 
-Six cases call library APIs outside these binary modules. Three need
-the importer and compiler, one the Forma checker with the lowerer's
-vocabulary and two the complete package slot chains. The adapted
+Six cases call library APIs outside these binary modules. A separate
+replay now routes three designs through the K parser to the Rust
+checker. Three tests need the importer and compiler and two need
+the complete package slot chains. The adapted
 binary still uses Rust for loader and compiler results, per-method
 JSON, snapshots, locks and pending journal validation.
 The K command and SVG path routines cover ordinary Unix paths. Ordering

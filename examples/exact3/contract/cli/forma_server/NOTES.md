@@ -43,7 +43,7 @@ projection at the editor boundary.
 | src/forma_serve.rs | Needs a joined walk, checker, views, edits and source map. Rust still owns locks, startup validation, snapshot and journal decoding and JSON replies. |
 | tests/it/forma_cli.rs | Three import cases go directly to the Rust import and compiler libraries. |
 | tests/it/forma_serve.rs | Captures protocol and transaction behavior. The view, export, comparison and import results still depend on Rust. |
-| tests/it/forma_serve_base.rs | Four server tests run through K. The last calls exact_forma::check directly. Column and tuple resolution still need the view producer. |
+| tests/it/forma_serve_base.rs | Four server tests run through K. The last now uses the K parser before stock check_design in a separate direct replay. Column and tuple resolution still need the view producer. |
 | tests/it/forma_serve_contract.rs | Contract edit and state history require the joined editor and loaded files. |
 | tests/it/forma_serve_rows.rs | Paint, part, hint, shorthand and param edits require the row and lowering producers. |
 | tests/it/forma_serve_shadow_columns.rs | Host schema and view columns still supply platform and shadow values. |

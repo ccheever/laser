@@ -54,7 +54,7 @@ through this adapter does not prove that the Rust modules can be deleted.
 The public CLI is a binary. The dependent exercises the library, with no
 claim that its tests drive this binary.
 
-`check.sh build` stages both K libraries, using the copied emitter
+`check.sh build` stages the K libraries, using the copied emitter
 helpers and unmodified base snapshot. `check.sh unit` adds the differential
 and bypass checks. The default also runs the stock and adapted suites and
 audits the K sources. It preserves failures from the unmodified suite
@@ -67,13 +67,17 @@ extracted verbatim only for the oracle. K requires no Rust source to build.
 
 The eight K implementation files total 791 lines. The adapter has 496
 lines under oracle/adapter, including staging code. The other oracle
-sources have 1,678 lines, including private checks and harness scripts.
+sources have 1,809 lines, including private checks and harness scripts.
 Counts exclude copied libraries, generated bindings, vectors and evidence.
 
-The four Rust test files whose cases all enter K have native replay
-evidence. The remaining three contain six library-only cases. The
+Five Rust test files have native K replays of every case. The
+original Cargo suites have six library-only cases. oracle/direct.py
+additionally runs the unchanged direct base test with a K grammar from
+exact-forma. The adapter decodes the returned syntax records. The
+Rust checker consumes that design, including the axes and token rows.
+The two other files still have five cases outside K. The
 differential suite runs under optimized native, sanitizers, Pilot and
-Wasm. It covers the K-owned sections of both source files. The four
+Wasm. It covers the K-owned sections of both source files. The five
 complete test-file replays use only the native library, so this ledger
 keeps those test rows at rung 1.
 

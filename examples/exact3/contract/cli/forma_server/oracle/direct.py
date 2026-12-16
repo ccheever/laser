@@ -1,0 +1,60 @@
+"""Replay the unchanged direct tests with the existing K Forma grammar."""
+import hashlib,os,re,shutil,subprocess
+from pathlib import Path
+vendor=Path('vendor/forma')
+
+def grammar():
+    return ('from "number.lsrk" import base_digits\nfrom "types.lsrk" import FormaScan\nfrom "text.lsrk" import base_validate, base_scalar, base_whitespace\n'+
+            '\n'.join(re.sub(r'(?m)^from .*\n','',(vendor/(p+'.lsrk')).read_text()) for p in ['name','lex','conditions','grammar']))
+
+def build(w,run):
+    group=Path('../../../forma')
+    for f in vendor.iterdir():
+        original=group/('oracle/adapter' if f.name=='syntax.rs' else '.' if f.name=='types.lsrk' else 'core')/f.name
+        assert f.read_bytes()==original.read_bytes(),f
+    shutil.copy(vendor/'types.lsrk',w)
+    (w/'design.lsrk').write_text(grammar())
+    run(1,os.environ['LASER'],'build','design.lsrk','--release','--lean','--emit-abi','design_abi','--static-lib','libdesign.a')
+
+def library(w,package):
+    [lib]=[f for line in (w/'link.rsp').read_text().splitlines() if line.startswith('-Ldependency=') and '/'+package+'/' in line
+           for f in Path(line.split('=',1)[1]).glob('lib'+package.replace('-','_')+'-*.rlib')]
+    return str(lib)
+
+def base_cases(rust):
+    src=(rust/'tests/it/forma_serve_base.rs').read_text()
+    return src[src.index('#[test]\nfn a_lengths_when_under_scheme_dark_is_refused'):]
+
+def replay(w,rust,run,report,count):
+    syntax=(vendor/'syntax.rs').read_text()
+    # Only the wire reader and parse function. DialKind already belongs
+    # to the linked crate. Grow the last output loan to the ABI ceiling.
+    original=syntax[syntax.index('struct Row'):].replace('output.len().checked_mul(2).unwrap()',
+        '{assert!(output.len()<u32::MAX as usize); output.len().saturating_mul(2).min(u32::MAX as usize)}')
+    lex=(rust/'../../forma/src/lex.rs').read_text()
+    lib=(rust/'../../forma/src/lib.rs').read_text()
+    reference=lib[lib.index('#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Diagnostic'):lib.index('\n}',lib.index('impl Diagnostic {'))+2]
+    reference+='\n'+lib[lib.index('const MAX_WORDS:'):lib.index('impl std::fmt::Display for Diagnostic')]
+    reference+='\nmod lex{\n'+lex[lex.index('use crate::Diagnostic;'):lex.index('#[cfg(test)]')]+'\n}\n'
+    (w/'lex_reference.rs').write_text(reference)
+    original=original.replace('0=>return Ok(design(bytes)),','0=>{#[cfg(test)] println!("parsed with K");return Ok(design(bytes))},')
+    (w/'convert.rs').write_text(original)
+    callers=hashlib.sha256((original+Path('oracle/design.rs').read_text()).encode()).hexdigest()
+    assert callers==Path('oracle/design.sha256').read_text().strip()
+    shutil.copy('oracle/design.rs',w)
+    (w/'direct.rs').write_text(base_cases(rust))
+    cfg=['rustc','--edition=2021','-O','@link.rsp','--extern','stock='+library(w,'exact-forma'),
+         '--extern','contract_lower='+library(w,'contract-lower'),'design.rs','-L','.','-lstatic=design']
+    run(2,*cfg,'-o','compare_design')
+    result=run(2,'./compare_design',str(count))
+    parsed={t.split()[0]:int(t.split()[1]) for t in result.splitlines()}
+    assert len(parsed)==2 and all(n==count for n in parsed.values())
+    report['generated'].update(parsed)
+    run(2,*cfg,'--test','-o','direct')
+    result=run(2,'./direct','--test-threads=1','--show-output')
+    print(result)
+    passed=re.findall(r'^test (\w+) \.\.\. ok',result,re.M)
+    parsed_designs=result.count('parsed with K')
+    assert passed==['a_lengths_when_under_scheme_dark_is_refused'] and parsed_designs==3,result
+    report['library_replay']=dict(names=passed,operation='K parser to stock check_design',
+                                  designs=parsed_designs,callers=callers)

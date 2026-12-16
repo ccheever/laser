@@ -173,3 +173,23 @@ copies strings for the editor. Profile those costs in an integrated
 run and compare a ring directory before changing the language. A
 closed owner plus imported records sufficed for the lifetime checks.
 Keep Rust. No sub-RFC is proposed.
+
+## Direct base check
+
+[observed] The fifth case in forma_serve_base calls a library without
+starting the server. Its body is compiled verbatim with a test-only
+exact_forma module. K supplies the Design to the original check_design.
+The three sources exercise a literal, a base and an expression. Each
+satisfies the original diagnostic assertion. This exercises parsing
+and does not move semantic checking out of Rust.
+
+[observed] The grammar, lexer, name and condition modules, types and
+Rust reader come from exact-forma. The check compares their bytes with
+the provider. Staging joins the four bodies behind their shared imports.
+The reader uses the public types of the linked crate and caps growth at
+u32::MAX. A seeded differential compares complete syntax trees and
+ordered diagnostic values against the pinned public parse. It also
+compares line contents, indentation and locations against the original
+private lexer. Rust already enforces UTF-8 here. K dispatch tests cover
+invalid bytes at the binary boundary. No change to the shared dependency
+or its language is proposed.

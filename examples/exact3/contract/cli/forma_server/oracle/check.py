@@ -88,7 +88,8 @@ if __name__=='__main__':
     src='\n'.join(Path(p).read_text() for p in ['imports']+Path('order').read_text().split())
     (work/'server.lsrk').write_text(src)
     run(1,laser,'build','server.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libserver.a')
-    import history
+    import history, direct
+    direct.build(work,run)
     history_src=history.build(work,run)
     if sys.argv[1:]==['build']:
         sys.exit(0)
@@ -107,6 +108,7 @@ if __name__=='__main__':
     report["wasm"]=wasm(work,src,tests,run)
     history.compare(work,run,report,history_src)
     history.generated(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 1024)
+    direct.replay(work,rust,run,report,1000000 if sys.argv[1:] in ([],['collect']) else 4096)
     if not sys.argv[1:]: save()
     import controls
     controls.verify(work,rust,run,report)
