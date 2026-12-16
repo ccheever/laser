@@ -119,6 +119,14 @@ def install(src):
     body("pages/projection.rs","resource_at",'''let v=crate::k::cd_resource_at(local_slots as u64,cell as u64).unwrap();
         (v!=u64::MAX).then_some(v as usize)''')
     body("pages.rs","cell","crate::k::cd_cell(slots as u64,resources as u64,0,ordinal as u64,part as u32).unwrap() as usize")
+    with (src/"pages.rs").open("a") as f:
+        f.write(Path("oracle/adapter/transition.rs").read_text())
+    body("pages.rs","count","self.transition(delta)[0] as usize")
+    section("pages.rs","    if matches!(change.delta, Delta::Keep)", "    pages.projection.invalidate", """
+    let mode=pages.transition(&change.delta)[1];
+    if mode==0 {return;}
+    let appending=mode==1;
+""")
     replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
     replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")
@@ -243,6 +251,17 @@ def install(src):
             if status==0 || v[0] as usize!=resource {continue;}
             let flat=PageProjection{resource,field:v[1] as usize,item:exact_plan::TypesId(v[2]),pc:v[3] as usize};
             ''')
+    with (src/module).open("a") as f:
+        f.write(Path("oracle/adapter/locations.rs").read_text())
+    replace(module,"views: BTreeMap<usize, View>","views: Locations")
+    replace(module,"let mut views = BTreeMap::new();","let mut views = Locations::default();")
+    section(module,"            if reset {","        }\n    }\n\n    pub(super) fn commit_reads","""
+            match crate::k::cd_release_view(reset,old.is_some()).unwrap() {
+                2=>{view.previous.get_mut().take();}
+                1=>*view.previous.get_mut()=old,
+                _=>{}
+            }
+""")
     section(module,"let Value::List(pages) = pages else {","\n    }\n}", """let raw=pages.to_bytes();
         let mut dst=vec![0;raw.len()];
         let n=crate::k::cd_collect_projection(&raw,self.flat.field.try_into().unwrap(),&mut dst).unwrap();

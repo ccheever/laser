@@ -116,6 +116,8 @@ ALTER = {
     'cd_decode_for_account': 'out_ret = u32::MAX;',
     'cd_extract_validators': 'offsets[0] = 0;',
     'cd_valid_validator': 'out_ret = 0;',
+    'cd_page_transition': 'result[0] ^= 1;',
+    'cd_release_view': 'out_ret = 0;',
     'cd_schema_names': 'out_ret = u32::MAX;',
     **{name: 'out_ret = !out_ret;' for name in (
         'cd_account_cache','cd_conclude','cd_fetch_uses_secret','cd_finite','cd_within_steps')},
