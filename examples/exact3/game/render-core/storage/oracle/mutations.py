@@ -186,3 +186,9 @@ edits.extend([
     ('lease_generation','generation: successor-1','generation: successor'),
     ('lease_extent','len>0x7fffffff-index','len>=0x7fffffff-index'),
 ])
+edits.extend([
+    ('pending_owner','last.link=id','last.link=0'),
+    ('reclaim_owner','row.users==0 and row.queued==0','row.users==0 or row.queued==0'),
+    ('claim_order','book.head=row.link','book.head=0'),
+    ('collision_tail','ids[at]=ids[last]','ids[at]=id'),
+])

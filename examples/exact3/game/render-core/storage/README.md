@@ -161,3 +161,14 @@ Use `./check.sh bench` for uninstrumented paired times.
 | Rust oracle and benchmark sources | 1100 |
 | K replay | 1065 |
 | Driver and scripts | 507 |
+
+## Pending instance owners
+
+RcStorageBook owns a FIFO and a free list. The one-based links stay
+inside this owner. An active pose binding and an outstanding notification
+share a row. rc_owner_retire and rc_owner_drain return its id in the
+low word and a final release bit in the high word. The caller holds
+the external payload only until that bit is set. rc_owner_links edits
+the live prefix of each collision bucket. A zero result from bind or
+drain refuses the operation. rc_pose_issue receives the generation
+successor and returns a zero length on an unrepresentable grant.

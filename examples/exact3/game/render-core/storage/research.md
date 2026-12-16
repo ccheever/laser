@@ -308,3 +308,15 @@ representable exclusive end, zero successor, zero length and overflow.
 The caller still advances the generation before asking for a run.
 The comparison covers native churn, including the four stale variants.
 There is no new external library. The lead supplies game-data and math.
+
+## Notification lifetime
+
+[observed] Slot reuse is independent of notification delivery. An
+18-operation Rust trace releases the final user before a drain, reuses
+the same physical slot, then acquires the old name again. The K queue
+preserves the first and new deliveries in order. With the new tests
+the 50-case smoke run passed in three arms and on Wasm. The earlier
+owner digest still compares all 32 rounds. A single link serves either
+the free list or the FIFO, never both. Only a drained, unused row may
+be reclaimed. The adapter retains the exact external Rc value at the
+K-selected id until that release.
