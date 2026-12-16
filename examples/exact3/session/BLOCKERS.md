@@ -462,3 +462,10 @@ a new loan from the editing tests into selected.lsrk. The test
 assembler now includes that provider beside the other arena users.
 The library keeps the separate published provider. I would like
 to pass the same stack size on the multi-module test graph.
+
+### Missing graph request progress
+
+The 1,235-vector omission check timed out after 60 seconds when
+ses_edit_open was skipped. The untouched request still said start.
+The adapter now checks for an unchanged operation and slot after
+each successful return. A short loan can retry with the same reply.

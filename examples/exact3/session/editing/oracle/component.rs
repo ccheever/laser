@@ -131,6 +131,7 @@ pub fn cases() {
     location_cases();
     opening_cases();
     check_cases();
+    timing_cases();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {

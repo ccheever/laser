@@ -308,6 +308,40 @@ pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
 """
             continue
+        if row[0]=="before":
+            _,text,count,staged,answer=row
+            design=staged is not None
+            if not answer[0]:
+                assert "has no value" in answer[1]
+            s+=f"""
+pub fn test_ses_edit_before_{i}() -> bool:
+"""
+            sent=previous=0
+            for op in [1]*count+([2] if design else [])+[3,4 if answer[0] else 5]:
+                code=op+(sent<<32 if op==1 else 0)
+                s+=f"\tif ses_edit_before(count: {count},sent: {sent},previous: {previous},design: {b(design)},failed: {b(op==5)})!={code}: return false\n"
+                previous=op
+                sent+=op==1
+            s+="\treturn true\n"
+            continue
+        if row[0]=="timing":
+            _,kind,enabled,ok,size,rows=row
+            assert len(rows)<=1
+            if rows:
+                stage,obj=rows[0]
+                work=json.dumps(obj,sort_keys=True,separators=(",",":"))
+            else:
+                stage=work=""
+            ans=(len(stage)<<32)+len(work)
+            s+=f"""
+pub fn test_ses_edit_timing_{i}() -> bool:
+	var name: FixedArray[u8,32]=fixed_new()
+	var work: FixedArray[u8,64]=fixed_new()
+	if ses_edit_timing(kind: {kind},start: true,enabled: {b(enabled)},accepted: false,size: 0,edit stage: name.as_mut_slice(),edit work: work.as_mut_slice())!={int(enabled)}: return false
+	if ses_edit_timing(kind: {kind},start: false,enabled: {b(enabled)},accepted: {b(ok)},size: {size},edit stage: name.as_mut_slice(),edit work: work.as_mut_slice())!={ans}: return false
+	return name.as_slice().eq_at(0,{lit(stage)}) and work.as_slice().eq_at(0,{lit(work)})
+"""
+            continue
         if row[0] in ("structure","compare"):
             _,left,a,right,d,expected=row
             words=lambda seq:lit(b"".join(x.to_bytes(8,"little") for x in seq))

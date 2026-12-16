@@ -77,3 +77,76 @@ fn check_cases() {
         }
     }
 }
+
+pub fn timing_probes() {
+    let scratch = tempfile::tempdir().unwrap();
+    let app = scratch.path().canonicalize().unwrap();
+    let path = app.join("app.contract");
+    let source = "component App\n  view\n    text \"Hé\" testId=\"x\" opacity=1\n";
+    std::fs::write(&path, source).unwrap();
+    let log = PathBuf::from(std::env::var_os("EXACT_WEB_EDIT_TIMING").unwrap());
+    let observe = |kind: u32, enabled: bool, ok: bool, size: usize| {
+        let events = std::fs::read_to_string(&log).unwrap_or_default();
+        let rows = events
+            .lines()
+            .map(|line| {
+                let row: serde_json::Value = serde_json::from_str(line).unwrap();
+                assert!(row["ms"].is_number() && row["end"].is_number());
+                serde_json::json!([row["stage"], row["work"]])
+            })
+            .collect::<Vec<_>>();
+        println!(
+            "{}",
+            serde_json::json!(["timing", kind, enabled, ok, size, rows])
+        );
+        std::fs::write(&log, "").unwrap();
+    };
+    for enabled in [true, false] {
+        for id in ["x", "missing"] {
+            let item = locate(&app, id.into(), "opacity", "0.5", enabled);
+            observe(
+                0,
+                enabled,
+                item.is_ok(),
+                item.as_ref().map_or(0, |edit| edit.after.len()),
+            );
+        }
+    }
+    let edit = locate(&app, "x".into(), "opacity", "0.5", false).unwrap();
+    for mapped in [true, false] {
+        for accepted in [true, false] {
+            let item = compile(&edit, mapped, |_, _| {
+                if accepted {
+                    Ok(())
+                } else {
+                    Err(contract::CompileError {
+                        pass: "parse",
+                        id: "syntax".into(),
+                        message: "broken".into(),
+                        span: Span::point(1, 1),
+                        file: None,
+                        related: Box::default(),
+                    })
+                }
+            });
+            observe(
+                if mapped { 2 } else { 1 },
+                true,
+                item.is_ok(),
+                edit.after.len(),
+            );
+        }
+    }
+}
+
+fn timing_cases() {
+    let scratch = tempfile::tempdir().unwrap();
+    let result = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("timing")
+        .env("EXACT_WEB_EDIT_TIMING", scratch.path().join("timing.jsonl"))
+        .output()
+        .unwrap();
+    eprint!("{}", String::from_utf8_lossy(&result.stderr));
+    assert!(result.status.success());
+    print!("{}", String::from_utf8(result.stdout).unwrap());
+}

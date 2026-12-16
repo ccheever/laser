@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/compile_range.lsrk	8	1	first<0 or end<0	true	refused	2	if first<0 or end<0: return false
+editing/compile_range.lsrk	8	1	or	and	SURVIVED	34	if first<0 or end<0: return false
+editing/compile_range.lsrk	8	1	false	true	refused	2	if first<0 or end<0: return false
+editing/compile_range.lsrk	14	1	true	false	refused	2	return true
+editing/compile_range.lsrk	19	1	or	and	SURVIVED	37	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	not known or position.len<4 or line==0 or col==0 or end_col==0	false	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	<	<=	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	or	and	SURVIVED	40	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	not	(removed)	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	==	!=	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	or	and	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	==	!=	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	not known or position.len<4 or line==0 or col==0 or end_col==0	true	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	19	1	false	true	refused	2	if not known or position.len<4 or line==0 or col==0 or end_col==0: return false
+editing/compile_range.lsrk	20	1	ses_index_same(left: file,right: path)	true	refused	1	if ses_index_same(left: file,right: path):
+editing/compile_range.lsrk	20	1	ses_index_same(left: file,right: path)	false	refused	1	if ses_index_same(left: file,right: path):
+editing/compile_range.lsrk	22	1	not present	false	refused	2	if not present: return false
+editing/compile_range.lsrk	22	1	not present	true	refused	2	if not present: return false
+editing/compile_range.lsrk	22	1	false	true	refused	2	if not present: return false
+editing/compile_range.lsrk	22	1	not	(removed)	refused	2	if not present: return false

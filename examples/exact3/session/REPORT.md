@@ -212,6 +212,15 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The compiler and timing build matched 1,235 answers and passed
+  1,320 standalone tests on O3, ASan/UBSan, Pilot and wasm32. The
+  first omitted graph opener timed out after 60 seconds. With the
+  progress check, all 78 omitted calls and 78 replaced answers were
+  rejected. Each of eleven generated comparisons passed a million
+  inputs. The archived 1,110-vector sample rejected 89 of 100 faults.
+  Six further changes failed new boundary tests and five were in
+  guards removed or combined. Both surviving caller-order changes
+  from the selected-site sample failed a new test.
 * The structural comparison build matched 1,195 answers through
   76 entries. All 1,277 tests passed on the four builds.
   Both original and linked sessions passed all 31 editing tests.

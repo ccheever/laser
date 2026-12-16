@@ -24,6 +24,17 @@ pub fn test_ses_edit_restore_loans() -> bool:
 	var tape: FixedArray[u8,2048]=fixed_new()
 	var roles: FixedArray[u8,8192]=fixed_new()
 	var error: FixedArray[u8,1024]=fixed_new()
+	let large=b"forma t\ntheme\n  ink: color = #ffffff\n  another: length = 2.5rem\n"
+	let needed=ses_edit_roles(edit roles: roles.as_mut_slice())
+	if needed==FORMA_SHORT: return false
+	if ses_edit_roles(edit roles: roles.as_mut_slice().take_mut(needed))!=needed: return false
+	if ses_edit_roles(edit roles: roles.as_mut_slice().take_mut(needed-1))!=FORMA_SHORT: return false
+	if ses_edit_roles(edit roles: roles.as_mut_slice())!=needed: return false
+	if forma_edit_role(roles: roles.as_slice().take(needed),name: b"CanvasText")==FORMA_SHORT: return false
+	if forma_edit_role(roles: roles.as_slice().take(needed),name: b"-exact-CanvasText")!=FORMA_SHORT: return false
+	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(48),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=0: return false
+	if ses_edit_restore(design: large,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(large.len),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=0: return false
+	if ses_edit_restore(design: b"bad header\n",name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: tiny.as_mut_slice(),edit error: error.as_mut_slice())!=0: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: few.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: few.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
 	if ses_edit_restore(design:,name: b"missing",edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit heads: heads.as_mut_slice(),edit rows: rows.as_mut_slice(),edit tmp: tiny.as_mut_slice(),edit tape: tape.as_mut_slice(),edit roles: roles.as_mut_slice(),edit error: error.as_mut_slice())!=1: return false
@@ -156,3 +167,40 @@ pub fn test_ses_edit_structure_bad() -> bool:
 	l[1]=2
 	l[3]=0
 	return ses_edit_structure(left: l.as_slice(),a: b"\xc3\xa9",right: l.as_slice(),b: b"\xc3\xa9")
+
+pub fn test_ses_edit_timing_bad() -> bool:
+	var title: FixedArray[u8,32]=fixed_new()
+	var work: FixedArray[u8,64]=fixed_new()
+	if ses_edit_timing(kind: 3,start: true,enabled: true,accepted: false,size: 0,edit stage: title.as_mut_slice(),edit work: work.as_mut_slice())!=18446744073709551615: return false
+	if ses_edit_timing(kind: 1,start: false,enabled: true,accepted: true,size: 0,edit stage: title.as_mut_slice().take_mut(2),edit work: work.as_mut_slice())!=18446744073709551615: return false
+	if ses_edit_timing(kind: 2,start: false,enabled: true,accepted: false,size: 0,edit stage: title.as_mut_slice(),edit work: work.as_mut_slice().take_mut(2))!=18446744073709551615: return false
+	return ses_edit_timing(kind: 1,start: false,enabled: false,accepted: true,size: 1,edit stage: title.as_mut_slice(),edit work: work.as_mut_slice())==0
+
+pub fn test_ses_edit_site_call_order() -> bool:
+	var words: FixedArray[u32,21]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	words[0]=1
+	words[3]=1
+	words[12]=2
+	words[14]=3
+	words[15]=2
+	words[16]=4
+	if ses_edit_site_step(row: words.as_slice(),op: 4,ok: true,edit result: result.as_mut_slice())!=5: return false
+	if ses_edit_site_step(row: words.as_slice(),op: 5,ok: true,edit result: result.as_mut_slice())!= -5: return false
+	words[18]=7
+	if ses_edit_site_step(row: words.as_slice(),op: 5,ok: true,edit result: result.as_mut_slice())!=6 or result[3]!=7: return false
+	words[9]=1
+	words[17]=5
+	return ses_edit_site_step(row: words.as_slice(),op: 4,ok: true,edit result: result.as_mut_slice())==6 and result[3]==5
+
+pub fn test_ses_edit_before_bad() -> bool:
+	if ses_edit_before(count: 0,sent: 0,previous: 0,design: false,failed: false)!=3: return false
+	if ses_edit_before(count: 0,sent: 0,previous: 0,design: true,failed: false)!=2: return false
+	if ses_edit_before(count: 1,sent: 2,previous: 1,design: true,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 1,previous: 0,design: false,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 0,previous: 1,design: true,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 1,previous: 1,design: true,failed: true)!=0: return false
+	if ses_edit_before(count: 1,sent: 0,previous: 2,design: true,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 1,previous: 2,design: false,failed: false)!=0: return false
+	if ses_edit_before(count: 1,sent: 0,previous: 3,design: true,failed: false)!=0: return false
+	return ses_edit_before(count: 1,sent: 1,previous: 4,design: true,failed: false)==0

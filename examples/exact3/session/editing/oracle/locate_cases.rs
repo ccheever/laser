@@ -270,3 +270,48 @@ fn opening_cases() {
         );
     }
 }
+
+fn before_cases(text: &str) {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().canonicalize().unwrap();
+    let entry = root.join("app.contract");
+    let other = root.join("badge.contract");
+    let design = root.join("app.forma");
+    let good = "forma palette\ntheme\n  ink = #aabbcc\n";
+    std::fs::write(&design, good).unwrap();
+    for split in [false, true] {
+        if split {
+            let (app, badge) = text.split_once("component Badge").unwrap();
+            std::fs::write(
+                &entry,
+                format!("use Badge from \"./badge.contract\"\n{app}"),
+            )
+            .unwrap();
+            std::fs::write(&other, format!("component Badge{badge}")).unwrap();
+        } else {
+            std::fs::write(&entry, text).unwrap();
+        }
+        let graph = Sources::read(&root).unwrap();
+        let count = graph.contracts().count();
+        for overlay in [None, Some(good), Some("forma broken\ntheme\n  ink =\n")] {
+            let at = overlay.map(|value| (design.as_path(), value));
+            let result = match locate_in_with(&root, "b".into(), "opacity", "0.75", &[], at, None) {
+                Ok(edit) => serde_json::json!([
+                    true,
+                    edit.path.strip_prefix(&root).unwrap(),
+                    edit.after,
+                    edit.argument_replacement
+                ]),
+                Err(why) => serde_json::json!([
+                    false,
+                    why.message().replace(root.to_str().unwrap(), "<app>"),
+                    why.diagnostic().id
+                ]),
+            };
+            println!(
+                "{}",
+                serde_json::json!(["before", text, count, overlay, result])
+            );
+        }
+    }
+}

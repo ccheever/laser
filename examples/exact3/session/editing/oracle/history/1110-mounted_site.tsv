@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/mounted_site.lsrk	7	1	not resolved or not mapped or not called	false	refused	2	if not resolved or not mapped or not called: return 1
+editing/mounted_site.lsrk	7	1	not resolved or not mapped or not called	true	refused	2	if not resolved or not mapped or not called: return 1
+editing/mounted_site.lsrk	7	1	not	(removed)	refused	2	if not resolved or not mapped or not called: return 1
+editing/mounted_site.lsrk	7	1	not	(removed)	refused	2	if not resolved or not mapped or not called: return 1
+editing/mounted_site.lsrk	7	1	or	and	refused	2	if not resolved or not mapped or not called: return 1
+editing/mounted_site.lsrk	7	1	not	(removed)	refused	2	if not resolved or not mapped or not called: return 1
+editing/mounted_site.lsrk	9	1	<	<=	SURVIVED	36	if as_u32(shared>>32)<root.len:
+editing/mounted_site.lsrk	9	1	as_u32(shared>>32)<root.len	true	SURVIVED	37	if as_u32(shared>>32)<root.len:
+editing/mounted_site.lsrk	9	1	as_u32(shared>>32)<root.len	false	refused	2	if as_u32(shared>>32)<root.len:
+editing/mounted_site.lsrk	11	1	!=	==	refused	2	if as_u32(next)!=as_u32(next>>32): return 2
+editing/mounted_site.lsrk	11	1	as_u32(next)!=as_u32(next>>32)	true	SURVIVED	39	if as_u32(next)!=as_u32(next>>32): return 2
+editing/mounted_site.lsrk	11	1	as_u32(next)!=as_u32(next>>32)	false	refused	2	if as_u32(next)!=as_u32(next>>32): return 2
+editing/mounted_site.lsrk	12	1	not named or not bound	false	refused	2	if not named or not bound: return 1
+editing/mounted_site.lsrk	12	1	or	and	refused	2	if not named or not bound: return 1
+editing/mounted_site.lsrk	12	1	not	(removed)	refused	2	if not named or not bound: return 1
+editing/mounted_site.lsrk	12	1	not	(removed)	refused	2	if not named or not bound: return 1
+editing/mounted_site.lsrk	20	1	position.len<4	true	refused	2	if position.len<4: return false
+editing/mounted_site.lsrk	20	1	position.len<4	false	refused	2	if position.len<4: return false
+editing/mounted_site.lsrk	20	1	false	true	refused	2	if position.len<4: return false
+editing/mounted_site.lsrk	20	1	<	<=	refused	2	if position.len<4: return false

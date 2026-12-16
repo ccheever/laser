@@ -18,6 +18,8 @@ prefixes={
     "compile_range": ("range","mounted"),
     "mounted_site": ("mounted",),
     "structure": ("structure",),
+    "before": ("before",),
+    "timing": ("timing",),
     "publish": ("publish",),
     "open": ("open",),
     "rank": ("rank",),

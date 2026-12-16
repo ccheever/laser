@@ -16,3 +16,6 @@ spelling.lsrk	15	n>dst.len to false	On a short prefix copy n is u32::MAX. num_by
 spelling.lsrk	15	n>dst.len to >=	When the literal prefix exactly fits, the two quotes and the required diagnostic suffix cannot fit. Both versions refuse and leave the same prefix. The capacity sweep checks every shorter loan.
 value.lsrk	11	table[pos+2]!=0 to false	Every non-style row in the pinned Contract vocabulary has an empty list. All 17 such rows have length zero so falling through to the empty loop returns zero too.
 static_id.lsrk	19	> to >=	For the first comparison only, start equal to the byte count cannot leave room for the minimum five-byte record. At equality the following length guard already rejects it. A five-byte fixture ending at the boundary kills the corresponding change in the second comparison.
+mounted_site.lsrk	9	< to <=	In the 1110 sample the extra iteration starts at the end of root. ses_component returns the same start and end there. The outer guard has been removed.
+mounted_site.lsrk	9	as_u32(shared>>32)<root.len to true	The same 1110 guard skips only a terminal component with equal endpoints. It has been removed.
+restore.lsrk	11	< to <=	In the 1110 sample every role name is nonempty. With exactly five bytes left the name cannot fit. A single widened sum now checks name and header together.

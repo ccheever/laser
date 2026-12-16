@@ -10,8 +10,8 @@ resource or borrowed slice crosses that boundary.
 | held, SelectedSite, selected_site, StyleTarget, From, valid_offer | SesSite, ses_edit_held, ses_edit_selected_site, ses_edit_target, ses_edit_valid_offer | Borrow current selection, caller, expected spelling and revision from one held generation. |
 | Edit with path, before, after, diff, at, argument_replacement and declaration | SesEdit | Own both preimages, overlays and cut until the writer commits or drops. Retain the old bytes for inverse edits. |
 | apply, changed_lines | ses_edit_apply, ses_edit_changed_lines | One edit builds the candidate and ordered removed and added lines before publication. |
-| check, check_in_capture, check_target | ses_edit_preflight | Borrow capture and plan only during proof. Publish the checked candidate. |
-| locate, locate_in, locate_in_capture, locate_in_capture_with_design, locate_in_with_design, locate_at, locate_at_with_design, replay_at | ses_edit_locate with the same suffixes, ses_edit_replay_at | Borrow source graph and component indexes per lookup. Reject a second possible match. |
+| check, check_in_capture, check_target | ses_edit_preflight, ses_edit_timing | Borrow capture and plan only during proof. Publish the checked candidate. |
+| locate, locate_in, locate_in_capture, locate_in_capture_with_design, locate_in_with_design, locate_at, locate_at_with_design, replay_at | ses_edit_open, ses_edit_locate, ses_edit_before, ses_edit_authored_node | Borrow source graph and component indexes per lookup. Reject a second possible match. |
 | Edit::relative, compile_range, place, entry_only | ses_edit_relative, ses_edit_compile_range, ses_edit_place, ses_edit_entry_only | Borrow overlay, map local span and refuse an external declaration on a single-file host. |
 | mapped, mapped_with_design, mapped_source, mapped_source_with_design, mapped_source_in | ses_edit_compile and ses_edit_dispatch | Borrow edit or supplied bytes for compilation. Caller owns the validated plan. |
 | restored_token_value, compile_refusal, input_refusal | ses_edit_restore, ses_edit_compile_refusal, ses_edit_input_refusal | Return owned value or diagnostic with public path and repair. |
@@ -351,7 +351,7 @@ replacement or refusal. On a stale spelling the diagnostic carries the
 file, byte extent and character location from Diag. The 31 ordinary
 edit cases compare the resulting edit, location and signed diff or the
 complete refusal. The Rust adapter still lends syntax data and performs
-the requested parsing, structural equality and expression removal.
+the requested parsing and expression removal. K compares both projections.
 
 ## Selection and refusal diagnostics
 
@@ -614,3 +614,25 @@ names and locations before comparison. Fourteen comparisons come from
 actual property removals. Nine more probe equal-size changes, different
 branch data, number spelling and CRLF. All 1,195 adapter answers matched.
 All 1,277 tests passed on native O3, ASan/UBSan, Pilot and wasm32.
+
+## Source compilation and timing
+
+The source capture loans its ordered path and text pairs. K requests
+each overlay once, then the optional staged design and a mapped build.
+Only a returned plan or compiler error can finish that request. The
+adapter keeps the borrowed plan and source map alive for the edit.
+Twenty-four captures use one or two sources with and without a design.
+
+The host clock and event sink are external. K chooses when to start,
+whether to emit an event and the exact label and work object. The
+oracle runs a separate child with a temporary timing log. It checks
+the clock fields are numeric and compares only deterministic fields.
+Eight observations cover success, failure and disabled measurement.
+
+The 1,110-vector sample archive contains 100 attempts. The preflight
+and dispatch runs rejected every fault. The other three files had
+eleven survivors. Five involved guards since removed or combined.
+The exact storage, role lookup, bad grammar, empty path suffix and
+invalid span probes rejected all six remaining changes on rerun.
+The two selected-site order mutations from the next sample were
+also rejected by test_ses_edit_site_call_order.

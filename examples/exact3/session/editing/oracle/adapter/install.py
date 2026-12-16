@@ -22,7 +22,7 @@ def install(tree):
     edited=edited[:edited.index("impl Refusal {")]+Path("oracle/adapter/notice.rs").read_text()+edited[edited.index("pub(crate) struct SelectedSite"): ]
     site=Path("oracle/adapter/site_input.rs").read_text()+Path("oracle/adapter/site.rs").read_text()
     edited=edited[:edited.index("pub(crate) fn selected_site(")]+site+edited[edited.index("/// A checked edit of one source file"):]
-    edited=edited[:edited.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text()+edited[edited.index("pub(crate) fn locate<"):]
+    edited=edited[:edited.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text()+edited[edited.index("/// Resolve one authored element"): ]
     edited=edited[:edited.index("fn locate_in_with<")]+Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text()+edited[edited.index("impl Edit {"):]
     edited=edited[:edited.index("/// Replay an already admitted edit")]+Path("oracle/adapter/recorded.rs").read_text()+edited[edited.index("fn nodes("):]
     walk=Path("oracle/adapter/node_table.rs").read_text()+Path("oracle/adapter/walk.rs").read_text()
@@ -187,7 +187,7 @@ def prepare_calls(tree):
     (examples/"apply_cases.rs").write_text(cases)
     (examples/"location_types.rs").write_text(parent[parent.index("pub struct Edit {"):parent.index("fn literal(")])
     (examples/"check_adapter.rs").write_text(parent[parent.index("pub fn check<'"):parent.index("pub(crate) fn check_target<")]+Path("oracle/adapter/preflight.rs").read_text())
-    (examples/"stock_check.rs").write_text(parent[parent.index("pub fn check<'"):parent.index("pub(crate) fn locate<'")])
+    (examples/"stock_check.rs").write_text(parent[parent.index("pub fn check<'"):parent.index("/// Resolve one authored element")])
     (examples/"check_cases.rs").write_text(Path("oracle/check_cases.rs").read_text())
     (examples/"stock_locate.rs").write_text(parent[parent.index("fn locate_in_with<'"):parent.index("fn declaration_at(")])
     (examples/"locate_adapter.rs").write_text(Path("oracle/adapter/open.rs").read_text()+Path("oracle/adapter/locate.rs").read_text())
@@ -205,7 +205,7 @@ def prepare_calls(tree):
     locate+=section[section.index("    let source = r#"):section.index("    std::fs::write(")]
     locate+='    location_case(source,"b","opacity","0.75","computed");\n'
     locate+=body
-    locate+='    location_case(&src,"b","opacity","0.75","implicit");\n'
+    locate+='    before_cases(&src);location_case(&src,"b","opacity","0.75","implicit");\n'
     locate+='    for kind in ["mounted","mounted-call","mounted-revision","mounted-file","mounted-node","mounted-both"]{location_case(&src,"b","opacity","0.75",kind);} }\n'
     (examples/"locate_cases.rs").write_text(locate+"}\n")
     (examples/"arg_cases.rs").write_text(arg+"}\n")
@@ -277,9 +277,12 @@ def publication(source,live):
     place=source.index("    pub(crate) fn place(",start)
     compile=source.index("fn compile<T>(",place)
     end=source.index("/// Compile the candidate at the app's original entry",compile)
-    plan=(source[compile:source.index("    let mut texts = edit.overlays.clone()",compile)]
+    plan=(Path("oracle/adapter/timing.rs").read_text()
+          +source[compile:source.index("    let timing = exact_session_host",compile)]
+          +"    let clock = edit_timer_start(1+u32::from(mapped),true);\n"
           +Path("oracle/adapter/overlay.rs").read_text()
-          +source[source.index("    let compiled = compiler(&edit.entry, texts);",compile):end])
+          +"    let compiled = compiler(&edit.entry, texts);\n"
+          +"    edit_timer_end(1+u32::from(mapped),clock,compiled.is_ok(),&edit.after);\n    compiled\n}\n")
     body=Path("oracle/adapter/compile_range.rs").read_text()+Path("oracle/adapter/place.rs").read_text()+plan
     body+=Path("oracle/adapter/dispatch.rs").read_text()
     end=source.index("/// The authored value addressed",end)

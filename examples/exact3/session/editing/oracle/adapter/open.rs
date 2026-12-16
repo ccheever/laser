@@ -64,6 +64,7 @@ fn edit_open(
             dst.truncate(code.try_into().unwrap());
             break;
         }
+        assert_ne!(job, [op, slot as u32], "editing request did not advance");
         if job[0] == 5 {
             return Err(Refusal::Compile(String::from_utf8(dst).unwrap()));
         }

@@ -36,3 +36,21 @@ pub(crate) fn check_target<'a>(
         }
     }
 }
+
+pub(crate) fn locate<'a>(
+    app: &Path,
+    target: StyleTarget<'_>,
+    property: &str,
+    value: impl Into<StyleChange<&'a str>>,
+    in_place: bool,
+) -> Result<Edit, Refusal> {
+    let clock = edit_timer_start(0, in_place);
+    let result = locate_in_with(app, target, property, value, &[], None, None);
+    edit_timer_end(
+        0,
+        clock,
+        result.is_ok(),
+        result.as_ref().map_or("", |edit| edit.after.as_str()),
+    );
+    result
+}

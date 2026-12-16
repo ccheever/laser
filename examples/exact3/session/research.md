@@ -934,3 +934,13 @@ The early notice mutation run failed before seeding because the
 focused source lost two inferred record imports. The reducer now
 preserves the two declared types required by ses_refusal_empty. The
 same focused source then passed. The full command stays in the runner.
+
+### Compiler and timer observations
+
+The timing sink is process-global. The oracle gives a child its own
+temporary sink and reads the event after each call. Success and
+failure use different rules for lookup and compilation. An absent
+event is observable even when the candidate text would be empty.
+The graph compiler is borrowed separately for each preimage. Its
+K request includes the next source index so skipping a file cannot
+be mistaken for omitting the design overlay.

@@ -160,13 +160,37 @@ fn locate_in_with<'a>(
     let public_name = |path: &Path| graph.name_at(path).unwrap();
     let compile_before = || {
         let mut session = contract::CompileSession::new();
-        for (path, (text, _)) in &files {
-            session.set_contract_overlay(path.clone(), *text);
+        let sources = files.iter().collect::<Vec<_>>();
+        let count = u32::try_from(sources.len()).unwrap();
+        let mut previous = 0;
+        let mut sent = 0;
+        let mut result: Option<Result<_, contract::CompileError>> = None;
+        loop {
+            let code = k::ses_edit_before(
+                count,
+                sent,
+                previous,
+                design.is_some(),
+                result.as_ref().is_some_and(Result::is_err),
+            )
+            .unwrap();
+            previous = code as u32;
+            match previous {
+                1 => {
+                    let (path, (text, _)) = sources[(code >> 32) as usize];
+                    session.set_contract_overlay(path.clone(), *text);
+                    sent += 1;
+                }
+                2 => {
+                    let (path, text) = design.unwrap();
+                    session.set_design_overlay(Some((path.to_owned(), text.into())));
+                }
+                3 => result = Some(session.compile_path_mapped(&entry)),
+                4 => return Ok(result.unwrap().unwrap()),
+                5 => return Err(compile_error(result.unwrap().err().unwrap())),
+                _ => unreachable!(),
+            }
         }
-        if let Some((path, text)) = design {
-            session.set_design_overlay(Some((path.to_owned(), text.into())));
-        }
-        session.compile_path_mapped(&entry).map_err(compile_error)
     };
     let mut build = None;
     let cache = std::cell::OnceCell::new();

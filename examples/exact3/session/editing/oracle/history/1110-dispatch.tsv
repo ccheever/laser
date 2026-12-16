@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/dispatch.lsrk	8	1	failed	true	refused	1	if failed:
+editing/dispatch.lsrk	9	1	==	!=	refused	1	if errors==0: return 0
+editing/dispatch.lsrk	9	1	errors==0	false	refused	1	if errors==0: return 0
+editing/dispatch.lsrk	11	1	!=	==	refused	1	if errors!=0: return 0
+editing/dispatch.lsrk	11	1	errors!=0	true	refused	1	if errors!=0: return 0
+editing/dispatch.lsrk	13	1	failed or errors!=0	false	refused	1	if failed or errors!=0: return 0
+editing/dispatch.lsrk	14	1	==	!=	refused	1	if previous==0:
+editing/dispatch.lsrk	14	1	previous==0	true	refused	1	if previous==0:
+editing/dispatch.lsrk	14	1	previous==0	false	refused	1	if previous==0:
+editing/dispatch.lsrk	15	1	fresh	true	refused	1	if fresh: return 1
+editing/dispatch.lsrk	16	1	design	true	refused	1	if design: return 0
+editing/dispatch.lsrk	16	1	design	false	refused	1	if design: return 0
+editing/dispatch.lsrk	17	1	previous==1	false	refused	1	else if previous==1:
+editing/dispatch.lsrk	18	1	not	(removed)	refused	1	if not fresh: return 0
+editing/dispatch.lsrk	19	1	design	false	refused	1	if design: return 2
+editing/dispatch.lsrk	20	1	previous==2	true	refused	1	else if previous==2:
+editing/dispatch.lsrk	20	1	previous==2	false	refused	1	else if previous==2:
+editing/dispatch.lsrk	21	1	not	(removed)	refused	1	if not fresh or not design: return 0
+editing/dispatch.lsrk	21	1	not	(removed)	refused	1	if not fresh or not design: return 0
+editing/dispatch.lsrk	21	1	not fresh or not design	false	refused	1	if not fresh or not design: return 0

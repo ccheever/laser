@@ -8,7 +8,7 @@ fn ses_edit_roles(edit roles: Slice[u8]) -> u32:
 		let row=sc_child(p: colors,i:)
 		let field=sc_child(p: row,i: 0)
 		let name=SC_ROM.tail(field+5).take(sc_len(field))
-		if roles.len-n<5 or name.len>roles.len-n-5: return FORMA_SHORT
+		if as_u64(roles.len-n)<as_u64(name.len)+5: return FORMA_SHORT
 		roles[n]=0
 		if ks_role_css(name): roles[n]=1
 		n=forma_string(edit dst: roles,pos: n+1,s: name)

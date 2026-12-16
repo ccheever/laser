@@ -190,3 +190,11 @@ if f64_from_bits(x)!=f64_from_bits(y): return false	if x!=y: return false
 if x!=y: return false	if x==y: return false
 if tag!=right[2*i] or tag>2: return false	if tag>2: return false
 if used<a.len and (a[used]&192)==128: return false	if false: return false
+if ks_role_css(name): roles[n]=1	if false: roles[n]=1
+if (result>>32)!=0: return 0	if false: return 0
+if not enabled: return 0	if not enabled: return 1
+compile edit preflight	compile preflight
+if not accepted: return 0	if not accepted: return 1
+if op==4 and row[9]==0 and row[14]!=0: return 5	if op==4 and row[9]!=0 and row[14]!=0: return 5
+if sent<count: return (as_u64(sent)<<32)|1	if sent<count: return 1
+if sent!=count or not design: return 0	if sent!=count and not design: return 0
