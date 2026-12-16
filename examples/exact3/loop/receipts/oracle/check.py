@@ -29,8 +29,15 @@ def stage():
     for name in ["../types.lsrk", "../shared/tree_digest.lsrk","../shared/unit_controls.lsrk"]:
         shutil.copy(name, work)
     (work/"inventory.lsrk").write_text(Path("../inventory/paths.lsrk").read_text().replace(", base_scalar, base_compare, base_whitespace",""))
+    shutil.copy("../units/catalog.lsrk",work/"units.lsrk")
     lines = [s for f in Path("order").read_text().splitlines() for s in Path(f).read_text().splitlines()]
-    source = "\n".join(sorted(lines, key=lambda s: not s.startswith('from "'))) + "\n"
+    imports={}
+    for line in lines:
+        if line.startswith('from "'):
+            name,labels=line.split(" import ")
+            imports.setdefault(name,[]).extend(labels.split(", "))
+    source="".join(k+" import "+", ".join(dict.fromkeys(v))+"\n" for k,v in imports.items())
+    source+="\n".join(s for s in lines if not s.startswith('from "'))+"\n"
     (work/"receipts.lsrk").write_text(source)
     return source
 

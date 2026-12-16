@@ -2,6 +2,7 @@
 use std::{cell::RefCell, collections::BTreeMap, path::Path};
 include!("abi/receipts.rs");
 include!("original.rs");
+include!("more.rs");
 mod history_ref;
 mod units {
     pub struct Units;
@@ -125,6 +126,7 @@ fn main() {
     let logs=["","\0","\0head\0\np\0\0old\0\np\0a\0","a\0\nz\0a\0p","\0bad\0\0keep\0\na\0a\0🦀\0","\0\0\np"];
     let paths=["Cargo.toml","Cargo.lock","loop/tables/units.toml","copied/.toml","copied/a/b.toml","copied/a.TOML","copied/toml","copieD/a.toml","Cargo.lockx","","🦀"];
     if std::env::args().len()>1 {
+        more(true);
         for s in commands {cargo(s,true);}
         for d in diffs {for l in logs {history(d,l,true);}}
         for s in paths {println!("p\t{}\t{}",hex(s),partial(s));}
@@ -162,5 +164,6 @@ fn main() {
             assert!(!ffi::lo_receipts_partial(&s).unwrap());
         }
     }
-    println!("{{\"cargo\":{count},\"partial\":{count},\"history\":{count}}}");
+    let listings=more(false);
+    println!("{{\"listing\":{listings},\"cargo\":{count},\"partial\":{count},\"history\":{count}}}");
 }

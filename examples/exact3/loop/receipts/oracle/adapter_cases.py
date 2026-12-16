@@ -1,0 +1,34 @@
+from check import *
+import re
+
+contracts=["receipt::receipt_contract","receipt::projection_contract","receipt::history::history_contract"]
+def controls(binary,dst):
+    result=run([binary,"--exact",*contracts,"--test-threads=1"],dst/"loop")
+    assert f"{len(contracts)} passed" in result
+    entries=json.loads((work/"entries.json").read_text())
+    assert entries and len(set(entries))==len(entries)
+    denied=[]
+    for name in entries:
+        p=subprocess.run([binary,"--exact",*contracts,"--test-threads=1"],cwd=dst/"loop",
+                          env=dict(os.environ,LO_RECEIPT_SKIP=name),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        if p.returncode==0 or "test result: FAILED" not in p.stdout:
+            raise AssertionError((name,p.stdout[-1200:]))
+        denied.append(name)
+    return dict(contracts=contracts,bypasses_refused=denied,command="LO_RECEIPT_SKIP=$ENTRY receipt_suite --exact "+" ".join(contracts))
+
+def tally(output):
+    cases=dict(re.findall(r"^test ([\w:]+) \.\.\. (ok|FAILED)$",output,re.M))
+    counts=re.search(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
+    assert counts and int(counts[1])+int(counts[2])==len(cases) and int(counts[3])==0
+    assert len(cases)==sum((tree/f"loop/src/tests/{name}.rs").read_text().count("#[test]") for name in ["controls","receipts","receipt_audit","key_compatibility"])
+    return cases
+
+def compare(stock,adapter):
+    a,b=tally(stock),tally(adapter)
+    assert a.keys()==b.keys()
+    failed=sorted(n for n,v in a.items() if v=="FAILED")
+    extra=sorted(n for n,v in b.items() if v=="FAILED")
+    return dict(stock_passed=len(a)-len(failed),adapter_passed=len(b)-len(extra),stock_failures=failed,adapter_failures=extra,
+                regressions=sorted(set(extra)-set(failed)),cases=sorted(a))
+if __name__=="__main__":
+    print(controls(work/"receipt_suite",work/"adapter"))

@@ -15,11 +15,33 @@ def prepare():
         'mod hourly { pub mod artifacts { pub(crate) '+extract(hourly,"option_values")+'} }\n'+
         next(x for x in rust.splitlines() if x.startswith("const CONTROL_PATHS"))+'\n'+
         next(x for x in (src/"units.rs").read_text().splitlines() if "const SETTINGS:" in x))
+    # Keep the original parser and base-side filter. Capture each entry
+    # at the call to load_control, before any table or object handling.
+    loop=rust[rust.index("for entry in listing.split"):rust.index("inputs.load_control(root, path")]
+    with (work/"original.rs").open("a") as f:
+        f.write("""
+fn reference_listing(listing: &str,side: usize)->Vec<Result<(&str,&str,&str),String>>{
+    let mut rows=Vec::new();
+    let status=(||->Result<(),String>{
+        """+loop+"""
+        rows.push(Ok((path,header[2],header[0])));
+        }
+        Ok(())
+    })();
+    if let Err(e)=status {rows.push(Err(e));}
+    rows
+}""")
     shutil.copy("oracle/generate.rs",work)
+    shutil.copy("oracle/more.rs",work)
     run(["rustc","--edition=2021","-O","generate.rs","-L",".","-lstatic=receipts"])
 def generated(record=False):
     prepare()
     fixed=run(["./generate","fixed"])
+    extra="".join(s for s in fixed.splitlines(keepends=True) if s.startswith("l\t"))
+    fixed="".join(s for s in fixed.splitlines(keepends=True) if not s.startswith("l\t"))
+    extra_path=Path("oracle/listing.tsv")
+    if record: extra_path.write_text(extra)
+    assert extra_path.read_text()==extra
     path=Path("oracle/grammar.tsv")
     if record: path.write_text(fixed)
     assert path.read_text()==fixed
