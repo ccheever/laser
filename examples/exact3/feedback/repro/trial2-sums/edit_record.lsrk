@@ -1,0 +1,11 @@
+// engine/core-engine publication.rs reads scene_delta::NodeEdit: Created(TextNode), Updated(TextNode), Removed(SlotId).
+record SlotId:
+	slot: u32
+	generation: u32
+sum NodeEdit:
+	Created(mount: u32, number: u32, id: SlotId)
+	Removed(id: SlotId)
+pub fn slot_of(e: NodeEdit) -> u32:
+	match e:
+		NodeEdit.Created(mount: m, number: n, id: i): return i.slot
+		NodeEdit.Removed(id: i): return i.slot

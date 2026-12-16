@@ -1,0 +1,45 @@
+// cr_contains with the work-space guard weakened from >= to >. A 3-word work slice holds one frame;
+// the Branch push writes work[3]. Every arm must trap.
+fn contains(offsets, edges: Slice[u32], target: u32, edit work: Slice[u32]) -> bool:
+	facets fuel
+	if work.len<3 or offsets.len<2 or edges.len%4!=0: return false
+	var depth: u32=1
+	work[0]=0
+	work[1]=0
+	work[2]=0
+	var remaining=as_u64(edges.len)+2*as_u64(offsets.len)
+	while depth!=0 and remaining!=0:
+		remaining-=1
+		let at=3*(depth-1)
+		let arm=work[at]
+		if arm>=offsets.len-1: return false
+		let begin=offsets[arm]
+		let end=offsets[arm+1]
+		if end<begin or end>edges.len/4: return false
+		if work[at+1]>=end-begin:
+			depth-=1
+			continue
+		let e=4*(begin+work[at+1])
+		if edges[e]==0 and edges[e+1]==target: return true
+		let index=work[at+2]
+		if edges[e]==1 and index<edges[e+3]:
+			if depth>work.len/3 or edges[e+2]>0xfffffffe-index: return false
+			work[at+2]=index+1
+			work[at+3]=edges[e+2]+index
+			work[at+4]=0
+			work[at+5]=0
+			depth+=1
+		else:
+			work[at+1]=work[at+1]+1
+			work[at+2]=0
+	return false
+pub fn test_short_work() -> bool:
+	var offsets: FixedArray[u32,3]=fixed_new()
+	offsets[1]=1
+	offsets[2]=1
+	var edges: FixedArray[u32,4]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	edges[3]=1
+	var work: FixedArray[u32,3]=fixed_new()
+	return contains(offsets: offsets.as_slice(), edges: edges.as_slice(), target: 99, edit work: work.as_mut_slice())==false
