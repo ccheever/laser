@@ -120,3 +120,52 @@ pub record GdsFragment:
 	arguments: u32
 	path: u32
 	path_len: u32
+
+// A shared sort's outcome. code 0 sorted, 8 the lent slices are short
+// (pairs words for each of the two u64 slices, slots for the
+// destination), 9 refused (a fault code above 1, or more items than
+// a u32 request can name).
+pub record GdsSort:
+	code: u32
+	n: u32
+	pairs: u32
+	slots: u32
+
+// A resumable stable merge over original indices. request 1 asks the
+// caller to compare items left and right, 2 means done, 3 refused.
+pub record GdsOrder:
+	width: u32
+	start: u32
+	a: u32
+	b: u32
+	at: u32
+	left: u32
+	right: u32
+	request: u32
+
+// Field i of a record shape, in declared order. node is the field
+// value's word offset within the shape's nodes and kind its kind (0
+// Bool .. 16 Enum, as the wire numbers them). name and name_len locate
+// the field name in the graph's bytes (GD_NONE and 0 for a decoded
+// shape, which has no names). width is the encoded byte size when every
+// value has that size (no Str, Seq, Option or Enum inside), else
+// GD_NONE. offset is the byte offset from the record's start when every
+// earlier field has a width, else GD_NONE.
+pub record GdsField:
+	index: u32
+	tag: u32
+	node: u32
+	kind: u32
+	name: u32
+	name_len: u32
+	width: u32
+	offset: u32
+
+// A declared field list checked against a record's names. code 0 the
+// same names in the same order; 1 not a named record; 2 a malformed
+// list; 3 an unknown name at index; 4 the name at index belongs to
+// field; 5 the list ends at index, before field index.
+pub record GdsFields:
+	code: u32
+	index: u32
+	field: u32

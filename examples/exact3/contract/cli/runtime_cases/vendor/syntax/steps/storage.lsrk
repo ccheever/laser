@@ -1,0 +1,186 @@
+// The first error wins. Logical lengths are committed at the entry boundary.
+record CsSteps:
+  tree: CsTree
+  code: u32
+  idx: u32
+  end: u32
+  top: u32
+  logs: u32
+
+fn cs_st_error(edit s: CsSteps, code, idx, end: u32) -> unit:
+  if s.code!=0: return
+  s.code=code
+  s.idx=idx
+  s.end=end
+  if end==CS_NONE: s.code=CS_STACK_FULL
+  return
+
+fn cs_st_bool(value: bool) -> u32:
+  if value: return 1
+  return 0
+
+fn cs_st_whole(value: f64) -> bool:
+  return value==i64_to_f64(f64_to_i64_sat(value)) or value>=9223372036854775808.0
+
+fn cs_st_fmt(value: f64, edit dst: Slice[u8], pos: u32) -> u32:
+  if pos>dst.len: return CS_NONE
+  let size=base_display(bits: f64_to_bits(value), single: false, json: false, edit dst: dst.tail_mut(pos))
+  if size<0: return CS_NONE
+  return pos+as_u32(size)
+
+fn cs_st_check(edit s: CsSteps, t: CsTree, id: u32) -> u32:
+  if id==CS_NONE: cs_st_error(edit s:, code: CS_STACK_FULL, idx: 0, end: 0)
+  s.tree=t
+  return id
+
+fn cs_st_row(edit s: CsSteps, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], kind, tag: u32, payload: Slice[u64]) -> u32:
+  var t=s.tree
+  let id=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind:, tag:, payload:)
+  return cs_st_check(edit s:, t:, id:)
+
+fn cs_st_text(edit s: CsSteps, edit ranges: Slice[u32], edit kinds: Slice[u8], edit buf: Slice[u8], value: Slice[u8]) -> u32:
+  var t=s.tree
+  let id=cs_tree_text(edit t:, edit ranges:, edit kinds:, edit text: buf, value:)
+  return cs_st_check(edit s:, t:, id:)
+
+fn cs_st_token(edit s: CsSteps, edit ranges: Slice[u32], edit kinds: Slice[u8], edit buf: Slice[u8], tokens: Slice[u32], text: Slice[u8], idx: u32) -> u32:
+  let t=cs_token_at(tokens:, idx: idx)
+  let rest=text.tail(t.text.start)
+  return cs_st_text(edit s:, edit ranges:, edit kinds:, edit buf:, value: rest.take(t.text.end-t.text.start))
+
+fn cs_st_push(edit s: CsSteps, edit stack: Slice[u32], id: u32) -> unit:
+  if s.top>=stack.len:
+    cs_st_error(edit s:, code: CS_STACK_FULL, idx: 0, end: 0)
+    return
+  stack[s.top]=id
+  s.top=s.top+1
+  return
+
+fn cs_st_list(edit s: CsSteps, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], stack: Slice[u32], start: u32) -> u32:
+  var t=s.tree
+  let tail=stack.tail(start)
+  let id=cs_tree_list(edit t:, edit ranges:, edit kinds:, edit edges:, ids: tail.take(s.top-start))
+  s.top=start
+  return cs_st_check(edit s:, t:, id:)
+
+fn cs_st_span(edit s: CsSteps, edit rows: Slice[u32], edit cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], tokens: Slice[u32], occurrence, idx: u32) -> u32:
+  let t=cs_token_at(tokens:, idx: idx)
+  let a=t.span
+  var data: FixedArray[u64,5]=fixed_new()
+  data[0]=as_u64(a.line)
+  data[1]=as_u64(a.col)
+  data[2]=as_u64(a.end_col)
+  data[3]=as_u64(a.source_id)
+  data[4]=as_u64(occurrence)
+  var tree=s.tree
+  let id=cs_tree_put(edit t: tree, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 2, tag: 0, payload: data.as_slice())
+  return cs_st_check(edit s:, t: tree, id:)
+
+fn cs_st_log(edit s: CsSteps, edit side: Slice[u32], tag, key, first, last: u32) -> unit:
+  if s.logs>=side.len/4:
+    cs_st_error(edit s:, code: CS_STACK_FULL, idx: 0, end: 0)
+    return
+  let i=s.logs*4
+  side[i]=tag
+  side[i+1]=key
+  side[i+2]=first
+  side[i+3]=last
+  s.logs=s.logs+1
+  return
+
+fn cs_st_in(t: CsToken, text, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if t.kind!=CS_T_IDENT: return false
+  let n=t.text.end-t.text.start
+  var start: u32=0
+  for i in 0..<words.len:
+    if words[i]!=32: continue
+    if i-start==n:
+      let tail=words.tail(start)
+      if text.eq_at(t.text.start,tail.take(n)): return true
+    start=i+1
+  return words.len-start==n and text.eq_at(t.text.start,words.tail(start))
+
+fn cs_st_eat(edit p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
+  if not cs_p_at_ident(p:, tokens:, text:, word:): return false
+  let consumed=cs_p_next(edit p:, tokens:)
+  return true
+
+fn cs_st_ident(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8]) -> u32:
+  let r=cs_p_ident(edit p:, tokens:, text:)
+  if r.status!=0:
+    let n=cs_p_name_message(tokens:, text:, id: r.value, edit dst: msg)
+    cs_st_error(edit s:, code: 502, idx: r.value, end: n)
+  return r.value
+
+fn cs_st_newline(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8]) -> unit:
+  let r=cs_p_newline(edit p:, tokens:)
+  if r.status!=0:
+    let n=cs_p_newline_message(tokens:, text:, id: r.value, edit dst: msg)
+    cs_st_error(edit s:, code: 503, idx: r.value, end: n)
+  return
+
+fn cs_st_expect(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8], punct: bool, word: Slice[u8]) -> unit:
+  if punct:
+    if cs_p_eat_punct(edit p:, tokens:, text:, word:): return
+  else:
+    if cs_st_eat(edit p:, tokens:, text:, word:): return
+  let n=cs_p_expected_message(tokens:, text:, word:, id: p.pos, option_case: false, edit dst: msg)
+  cs_st_error(edit s:, code: 504, idx: p.pos, end: n)
+  return
+
+fn cs_p_str_lit(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8], what: Slice[u8]) -> u32:
+  let pos=p.pos
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+    var message0: u32=0
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"expected ")
+    message0=cs_bytes(edit dst: msg, pos: message0, src: what)
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b" in quotes, found ")
+    message0=cs_p_describe(t: cs_token_at(tokens:, idx: pos), text:, edit dst: msg, pos: message0)
+    cs_st_error(edit s:, code: 505, idx: p.pos, end: message0)
+    return CS_NONE
+  let consumed=cs_p_next(edit p:, tokens:)
+  return pos
+
+fn cs_p_launch_str(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8], word, what: Slice[u8]) -> u32:
+  let pos=p.pos
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_STR or t.text.start==t.text.end:
+    var message1: u32=0
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"`")
+    message1=cs_bytes(edit dst: msg, pos: message1, src: word)
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"` takes ")
+    message1=cs_bytes(edit dst: msg, pos: message1, src: what)
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b" in quotes, found ")
+    message1=cs_p_describe(t: cs_token_at(tokens:, idx: pos), text:, edit dst: msg, pos: message1)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message1)
+    return CS_NONE
+  let consumed=cs_p_next(edit p:, tokens:)
+  return pos
+
+fn cs_p_step_number(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8], what: Slice[u8]) -> f64:
+  let negative=cs_p_eat_punct(edit p:, tokens:, text:, word: b"-")
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_NUMBER:
+    var message2: u32=0
+    message2=cs_bytes(edit dst: msg, pos: message2, src: b"expected ")
+    message2=cs_bytes(edit dst: msg, pos: message2, src: what)
+    message2=cs_bytes(edit dst: msg, pos: message2, src: b", found ")
+    message2=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message2)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message2)
+    return 0.0
+  let consumed=cs_p_next(edit p:, tokens:)
+  let value=f64_from_bits(t.bits)
+  if negative: return f64_from_bits(t.bits^(as_u64(1)<<63))
+  return value
+
+fn cs_p_request_method(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], edit msg: Slice[u8]) -> u32:
+  if not cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"GET POST PUT PATCH DELETE"):
+    var message3: u32=0
+    message3=cs_bytes(edit dst: msg, pos: message3, src: b"a request takes a method (GET, POST, PUT, PATCH or DELETE), found ")
+    message3=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message3)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message3)
+    return CS_NONE
+  let idx=p.pos
+  let consumed=cs_p_next(edit p:, tokens:)
+  return idx

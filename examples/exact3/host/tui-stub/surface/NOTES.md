@@ -25,9 +25,9 @@ the duplicates were removed.
   to expose a rooted handle table with push, release, call, properties,
   recoverable exceptions and reentrant callbacks. The current VM
   still supplies the actual operations.
-* The generated owner checks slice lengths against i32::MAX. An
-  incremental append and range-read protocol is needed for larger
-  buffers and listener text projections.
+* Each bounded listener or frame page now uses a separate owner.
+  A shared paged owner could also retain the page directory and
+  cross-page offsets that the Rust adapter currently manages.
 
 The wire adapter now uses SourceSignature, ValueTraversal, RootFrame,
 PropertyRequest and OwnedText. Each native transaction builds the
@@ -36,7 +36,7 @@ private tui_wire_walk implementation is joined into that session.
 Its raw 398-word scratch is now local to K. The original K replay
 and mutation checks still call the same function. The Plan value
 formatter and its numeric and Unicode providers now build in a
-separate archive. Only its diagnostic entry has external linkage.
+separate archive. The diagnostic entry keeps its public spelling. Darwin helpers use archive-specific names.
 
 The worker still needs to associate each root index with a live
 Ibex VM and its collecting heap. RootFrame exposes indices but has

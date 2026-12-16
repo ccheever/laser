@@ -46,11 +46,12 @@
         let id = loop {
             let item = actions.next();
             let candidate = item.map(|(_, a)| self.plan.str(a.name)).unwrap_or_default();
+            let (sought, candidate) = origin_pair(name, candidate, u32::MAX);
             match k::ce_act_by_name(
                 self.is_open(),
                 item.is_some(),
-                name.as_bytes(),
-                candidate.as_bytes(),
+                sought,
+                candidate,
             )
             .unwrap()
             {

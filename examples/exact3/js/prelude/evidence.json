@@ -27,7 +27,7 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 -O ./oracle/names.rs -L dependency=deps -L native=. -lstatic=port -o names",
+        "command": "rustc --edition=2021 -O ./oracle/names.rs -L dependency=deps -L native=. -lstatic=port --extern exact_js_prelude=$CARGO_TARGET_DIR/integration/libexact_js_prelude.rlib -o names",
         "exit": 0
       },
       {
@@ -46,7 +46,7 @@
         "command": "./harvest --test-threads=1",
         "exit": 0,
         "results": [
-          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s"
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s"
         ]
       },
       {
@@ -89,10 +89,6 @@
         ]
       },
       {
-        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
-        "exit": 0
-      },
-      {
         "command": "cargo build --locked --offline --message-format=json -p exact-js-ibex-compile --profile integration --config profile.integration.inherits=\"dev\" --config profile.integration.package.\"*\".opt-level=0 --config profile.integration.debug=0",
         "exit": 0
       }
@@ -110,7 +106,7 @@
         "command": "./seeded",
         "exit": 0,
         "results": [
-          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
         ]
       },
       {
@@ -121,7 +117,7 @@
         "command": "./dependent",
         "exit": 0,
         "results": [
-          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
         ]
       }
     ]
@@ -134,8 +130,29 @@
     "residual": 346
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "controls": {
+    "entries": [
+      "jp_check",
+      "jp_global"
+    ],
+    "refused": [
+      "jp_check",
+      "jp_global"
+    ],
+    "rust_substitutions": [
+      "jp_check",
+      "jp_global"
+    ]
+  },
   "vectors": 34,
   "comparison": "matched 1000041 sources",
+  "entries": [
+    [
+      "tests.lsrk",
+      "complete",
+      36
+    ]
+  ],
   "tests": {
     "passed": 36,
     "failed": 0,
@@ -146,6 +163,11 @@
     ]
   },
   "wasm": "replayed 36",
+  "sweep": {
+    "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cached": true
+  },
   "mutations": "kmutate: port.lsrk: 83 possible faults, trying 3; unchanged copy passed in 84 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
   "passed": true
 }

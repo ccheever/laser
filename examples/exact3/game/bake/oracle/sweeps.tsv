@@ -79,46 +79,6 @@ pipeline.lsrk	69	1	>=	>	refused	1	if i>=counts.len: break
 pipeline.lsrk	69	1	i>=counts.len	true	refused	1	if i>=counts.len: break
 pipeline.lsrk	70	1	<	<=	refused	1	if cursor[1]<counts[i]:
 pipeline.lsrk	70	1	cursor[1]<counts[i]	true	refused	1	if cursor[1]<counts[i]:
-report.lsrk	3	1	"name.len==6 and name.eq_at(0,b""vulkan"")"	true	refused	3	"if name.len==6 and name.eq_at(0,b""vulkan""): return 0"
-report.lsrk	3	1	and	or	refused	3	"if name.len==6 and name.eq_at(0,b""vulkan""): return 0"
-report.lsrk	3	1	==	!=	refused	3	"if name.len==6 and name.eq_at(0,b""vulkan""): return 0"
-report.lsrk	4	1	"name.len==5 and name.eq_at(0,b""macos"")"	false	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
-report.lsrk	4	1	and	or	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
-report.lsrk	4	1	"name.len==5 and name.eq_at(0,b""macos"")"	true	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
-report.lsrk	4	1	==	!=	refused	3	"if name.len==5 and name.eq_at(0,b""macos""): return 1"
-report.lsrk	5	1	==	!=	refused	3	"if name.len==3 and name.eq_at(0,b""ios""): return 2"
-report.lsrk	5	1	and	or	refused	4	"if name.len==3 and name.eq_at(0,b""ios""): return 2"
-report.lsrk	5	1	"name.len==3 and name.eq_at(0,b""ios"")"	true	refused	3	"if name.len==3 and name.eq_at(0,b""ios""): return 2"
-report.lsrk	6	1	"name.len==7 and name.eq_at(0,b""ios-sim"")"	true	refused	4	"if name.len==7 and name.eq_at(0,b""ios-sim""): return 3"
-report.lsrk	6	1	and	or	refused	4	"if name.len==7 and name.eq_at(0,b""ios-sim""): return 3"
-report.lsrk	6	1	==	!=	refused	3	"if name.len==7 and name.eq_at(0,b""ios-sim""): return 3"
-report.lsrk	7	1	!=	==	refused	3	"if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b""invalid UTF-8"")"
-report.lsrk	7	1	base_validate(name)!=as_u64(name.len)	false	refused	3	"if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b""invalid UTF-8"")"
-report.lsrk	13	1	target==3	false	refused	3	if target==3: return 0
-report.lsrk	13	1	target==3	true	refused	2	if target==3: return 0
-report.lsrk	17	1	==	!=	refused	3	if target==0: return gd_Format_Rgba8Unorm
-report.lsrk	17	1	target==0	true	refused	4	if target==0: return gd_Format_Rgba8Unorm
-report.lsrk	21	1	target==0	false	refused	4	if target==0: return GM_NONE
-report.lsrk	21	1	target==0	true	refused	3	if target==0: return GM_NONE
-report.lsrk	21	1	==	!=	refused	3	if target==0: return GM_NONE
-report.lsrk	25	1	target==0	true	refused	4	"if target==0: return gm_add(edit dst:,at:,text:b""vulkan"")"
-report.lsrk	25	1	target==0	false	refused	3	"if target==0: return gm_add(edit dst:,at:,text:b""vulkan"")"
-report.lsrk	26	1	target==1	false	refused	3	"if target==1: return gm_add(edit dst:,at:,text:b""macos"")"
-report.lsrk	27	1	==	!=	refused	5	"if target==2: return gm_add(edit dst:,at:,text:b""ios"")"
-report.lsrk	27	1	target==2	true	refused	3	"if target==2: return gm_add(edit dst:,at:,text:b""ios"")"
-report.lsrk	27	1	target==2	false	refused	3	"if target==2: return gm_add(edit dst:,at:,text:b""ios"")"
-report.lsrk	28	1	target==3	false	refused	4	"if target==3: return gm_add(edit dst:,at:,text:b""ios-sim"")"
-report.lsrk	28	1	==	!=	refused	4	"if target==3: return gm_add(edit dst:,at:,text:b""ios-sim"")"
-report.lsrk	28	1	target==3	true	refused	3	"if target==3: return gm_add(edit dst:,at:,text:b""ios-sim"")"
-report.lsrk	33	1	digest.len!=32 or at>dst.len or dst.len-at<64	true	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
-report.lsrk	33	1	or	and	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
-report.lsrk	33	1	<	<=	refused	3	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
-report.lsrk	33	1	!=	==	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
-report.lsrk	33	1	or	and	refused	4	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
-report.lsrk	34	1	<	<=	refused	0	for i in 0..<32:
-report.lsrk	41	1	base_validate(world)!=as_u64(world.len)	true	refused	4	if base_validate(world)!=as_u64(world.len): return GM_NONE
-report.lsrk	41	1	base_validate(world)!=as_u64(world.len)	false	refused	3	if base_validate(world)!=as_u64(world.len): return GM_NONE
-report.lsrk	41	1	!=	==	refused	3	if base_validate(world)!=as_u64(world.len): return GM_NONE
 capture.lsrk	4	1	slots.len==0	false	refused	2	if slots.len==0: return false
 capture.lsrk	7	1	false	true	refused	1	if n>capacity: return false
 capture.lsrk	7	1	n>capacity	true	refused	1	if n>capacity: return false
@@ -239,3 +199,74 @@ catalog.lsrk	45	1	index>=modules.len	true	refused	2	if index>=modules.len: retur
 catalog.lsrk	50	1	<=	<	refused	2	requires start<=rows.len
 catalog.lsrk	52	1	==	!=	refused	3	if rows[i].group==group: return i
 catalog.lsrk	52	1	rows[i].group==group	true	refused	2	if rows[i].group==group: return i
+growth.lsrk	4	2	+	-	refused	0	let n=as_u64(current)*2+as_u64(increment)
+growth.lsrk	4	3	2	1	refused	0	let n=as_u64(current)*2+as_u64(increment)
+growth.lsrk	4	3	2	3	refused	0	let n=as_u64(current)*2+as_u64(increment)
+growth.lsrk	5	1	n>=4294967296	true	refused	0	if n>=4294967296: return 4294967295
+growth.lsrk	5	1	n>=4294967296	false	refused	0	if n>=4294967296: return 4294967295
+growth.lsrk	5	1	>=	>	refused	0	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967295	4294967296	refused	0	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967295	4294967294	refused	0	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967296	4294967295	SURVIVED	3	if n>=4294967296: return 4294967295
+growth.lsrk	5	3	4294967296	4294967297	refused	0	if n>=4294967296: return 4294967295
+report.lsrk	3	1	name.len==6 and name.eq_at(0,b"vulkan")	true	refused	2	if name.len==6 and name.eq_at(0,b"vulkan"): return 0
+report.lsrk	3	1	and	or	refused	2	if name.len==6 and name.eq_at(0,b"vulkan"): return 0
+report.lsrk	3	1	==	!=	refused	2	if name.len==6 and name.eq_at(0,b"vulkan"): return 0
+report.lsrk	4	1	name.len==5 and name.eq_at(0,b"macos")	false	refused	2	if name.len==5 and name.eq_at(0,b"macos"): return 1
+report.lsrk	4	1	and	or	refused	3	if name.len==5 and name.eq_at(0,b"macos"): return 1
+report.lsrk	4	1	name.len==5 and name.eq_at(0,b"macos")	true	refused	3	if name.len==5 and name.eq_at(0,b"macos"): return 1
+report.lsrk	4	1	==	!=	refused	2	if name.len==5 and name.eq_at(0,b"macos"): return 1
+report.lsrk	5	1	==	!=	refused	3	if name.len==3 and name.eq_at(0,b"ios"): return 2
+report.lsrk	5	1	and	or	refused	3	if name.len==3 and name.eq_at(0,b"ios"): return 2
+report.lsrk	5	1	name.len==3 and name.eq_at(0,b"ios")	true	refused	3	if name.len==3 and name.eq_at(0,b"ios"): return 2
+report.lsrk	6	1	name.len==7 and name.eq_at(0,b"ios-sim")	true	refused	2	if name.len==7 and name.eq_at(0,b"ios-sim"): return 3
+report.lsrk	6	1	and	or	refused	2	if name.len==7 and name.eq_at(0,b"ios-sim"): return 3
+report.lsrk	6	1	==	!=	refused	3	if name.len==7 and name.eq_at(0,b"ios-sim"): return 3
+report.lsrk	7	1	!=	==	refused	2	if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b"invalid UTF-8")
+report.lsrk	7	1	base_validate(name)!=as_u64(name.len)	false	refused	2	if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b"invalid UTF-8")
+report.lsrk	13	1	target==3	false	refused	2	if target==3: return 0
+report.lsrk	13	1	target==3	true	refused	2	if target==3: return 0
+report.lsrk	17	1	==	!=	refused	2	if target==0: return gd_Format_Rgba8Unorm
+report.lsrk	17	1	target==0	true	refused	2	if target==0: return gd_Format_Rgba8Unorm
+report.lsrk	21	1	target==0	false	refused	2	if target==0: return GM_NONE
+report.lsrk	21	1	target==0	true	refused	2	if target==0: return GM_NONE
+report.lsrk	21	1	==	!=	refused	2	if target==0: return GM_NONE
+report.lsrk	25	1	target==0	true	refused	3	if target==0: return gm_add(edit dst:,at:,text:b"vulkan")
+report.lsrk	25	1	target==0	false	refused	3	if target==0: return gm_add(edit dst:,at:,text:b"vulkan")
+report.lsrk	26	1	target==1	false	refused	2	if target==1: return gm_add(edit dst:,at:,text:b"macos")
+report.lsrk	27	1	==	!=	refused	3	if target==2: return gm_add(edit dst:,at:,text:b"ios")
+report.lsrk	27	1	target==2	true	refused	3	if target==2: return gm_add(edit dst:,at:,text:b"ios")
+report.lsrk	27	1	target==2	false	refused	3	if target==2: return gm_add(edit dst:,at:,text:b"ios")
+report.lsrk	28	1	target==3	false	refused	2	if target==3: return gm_add(edit dst:,at:,text:b"ios-sim")
+report.lsrk	28	1	==	!=	refused	3	if target==3: return gm_add(edit dst:,at:,text:b"ios-sim")
+report.lsrk	28	1	target==3	true	refused	3	if target==3: return gm_add(edit dst:,at:,text:b"ios-sim")
+report.lsrk	33	1	digest.len!=32 or at>dst.len or dst.len-at<64	true	refused	2	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	or	and	refused	2	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	<	<=	refused	2	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	!=	==	refused	2	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	33	1	or	and	refused	2	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+report.lsrk	34	1	<	<=	refused	0	for i in 0..<32:
+report.lsrk	41	1	base_validate(world)!=as_u64(world.len)	true	refused	2	if base_validate(world)!=as_u64(world.len): return GM_NONE
+report.lsrk	41	1	base_validate(world)!=as_u64(world.len)	false	refused	2	if base_validate(world)!=as_u64(world.len): return GM_NONE
+report.lsrk	41	1	!=	==	refused	2	if base_validate(world)!=as_u64(world.len): return GM_NONE
+chunks.lsrk	5	1	>	>=	refused	1	return length>4096
+chunks.lsrk	5	3	4096	4095	refused	1	return length>4096
+chunks.lsrk	5	3	4096	4097	refused	1	return length>4096
+chunks.lsrk	8	1	<	<=	refused	0	for i in 0..<pattern.len:
+chunks.lsrk	9	1	pattern[i]==0	false	refused	1	if pattern[i]==0:
+chunks.lsrk	9	1	pattern[i]==0	true	refused	1	if pattern[i]==0:
+chunks.lsrk	9	1	==	!=	refused	1	if pattern[i]==0:
+chunks.lsrk	9	3	0	1	refused	1	if pattern[i]==0:
+chunks.lsrk	10	3	0	1	refused	1	var at:u32=0
+chunks.lsrk	11	1	first	true	refused	2	if first: at=gm_copy(edit dst:,at:,s:pattern,p:0,n:i)
+chunks.lsrk	11	1	first	false	refused	1	if first: at=gm_copy(edit dst:,at:,s:pattern,p:0,n:i)
+chunks.lsrk	11	3	0	1	refused	2	if first: at=gm_copy(edit dst:,at:,s:pattern,p:0,n:i)
+chunks.lsrk	13	1	last	true	refused	1	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	1	last	false	refused	2	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	2	-	+	refused	1	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	2	-	+	refused	2	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	2	+	-	refused	2	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	3	1	0	refused	1	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	3	1	2	refused	2	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	3	1	0	refused	2	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)
+chunks.lsrk	13	3	1	2	refused	1	if last: at=gm_copy(edit dst:,at:,s:pattern,p:i+1,n:pattern.len-i-1)

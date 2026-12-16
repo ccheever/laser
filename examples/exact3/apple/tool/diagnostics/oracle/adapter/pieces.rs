@@ -97,3 +97,28 @@ pub fn settle(reply: &serde_json::Value, out: &str, err: &str, piece: usize) -> 
     }
     (rank, message)
 }
+
+// An artifact is hashed as it is read: each full window of `piece` bytes
+// (a multiple of 64) goes to at_digest_step, and the final short window is
+// returned for at_artifact, which finishes the digest and counts the size.
+pub fn digest_in(read: &mut impl std::io::Read, piece: usize) -> std::io::Result<([u32; 10], Vec<u8>)> {
+    let mut state = [0u32; 10];
+    let mut window = vec![0; piece];
+    loop {
+        let mut filled = 0;
+        while filled < piece {
+            match read.read(&mut window[filled..]) {
+                Ok(0) => break,
+                Ok(n) => filled += n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(e),
+            }
+        }
+        if filled < piece {
+            window.truncate(filled);
+            return Ok((state, window));
+        }
+        let n = diag_k::at_digest_step(&mut state, &window).unwrap();
+        assert_eq!(n, 0, "K refused a {piece}-byte digest window");
+    }
+}

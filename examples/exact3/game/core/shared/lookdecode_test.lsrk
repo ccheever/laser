@@ -1,0 +1,125 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsEvent, GdsCursor
+from "shapes.lsrk" import gds_graph, gds_shape_decode, gds_shape_read, gds_shape_declare
+from "rowread.lsrk" import GcRowBuffer, GcReadRow, gc_rowread_encode
+from "lookdecode.lsrk" import GcLookDecoder, GcLookValue, gc_look_decode, gc_look_width
+
+fn gc_look_shape(edit graph: GdsGraph, edit words: Slice[u64], wire: Slice[u8]) -> u32:
+	facets fuel
+	var preview=gds_graph()
+	var marks: FixedArray[u32,64]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	let tmp=gds_shape_decode(edit graph: preview, edit words:, src: wire)
+	if tmp.code!=0: return 4294967295
+	let shape=gds_shape_read(graph: preview, words:, shape: tmp.shape)
+	let n=shape.node_words/8
+	if n>64: return 4294967295
+	for i in 0..<n:
+		let kind=words[shape.nodes+i*8]
+		marks[i]=4294967295
+		if kind==17: marks[i]=0
+	let s=gds_shape_declare(edit graph:, edit words:, edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(n))
+	if s.code!=0: return 4294967295
+	return s.shape
+
+fn gc_look_unpack(src: Slice[u64], edit data: Slice[u8]) -> u32:
+	facets fuel
+	if src.len<1 or src[0]>as_u64(data.len): return 4294967295
+	let n=as_u32(src[0])
+	if as_u64(n)>as_u64(src.len-1)*8: return 4294967295
+	for i in 0..<n: data[i]=as_u8(src[1+i/8]>>((i%8)*8))
+	return n
+
+fn gc_look_cases(src: Slice[u64], edit pos: u32, scalar: bool, edit dst: Slice[u64], edit written: u32) -> bool:
+	facets fuel
+	var words: FixedArray[u64,512]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	var heap: FixedArray[u8,512]=fixed_new()
+	var canonical: FixedArray[u8,64]=fixed_new()
+	var stack: FixedArray[u32,96]=fixed_new()
+	var events: Arena[GdsEvent]=arena_new(0)
+	var rows: Arena[GcLookValue]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	var graph=gds_graph()
+	var decodes: u64=0
+	if pos>=src.len: return false
+	let name=src[pos]
+	let size=gc_look_unpack(src: src.tail(pos+1), edit data: data.as_mut_slice())
+	if size>64: return false
+	let shape=gc_look_shape(edit graph:, edit words: words.as_mut_slice(), wire: data.as_slice().take(size))
+	if shape==4294967295: return false
+	let decoder=GcLookDecoder(name:, token: 913, shape:)
+	pos+=2+(size+7)/8
+	if pos>=src.len: return false
+	let count=as_u32(src[pos])
+	pos+=1
+	for i in 0..<count:
+		let n=gc_look_unpack(src: src.tail(pos), edit data: data.as_mut_slice())
+		if n>64 or written>=dst.len: return false
+		pos+=1+(n+7)/8
+		let before=state
+		let next=rows.len
+		let ok=gc_look_decode(decoder:, name:, key: as_u64(i), graph:, words: words.as_slice(), src: data.as_slice().take(n), edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit canonical: canonical.as_mut_slice(), edit rows:, limit: count, edit decodes:)
+		dst[written]=as_u64(ok)
+		written+=1
+		if decodes!=as_u64(i)+1: return false
+		if scalar:
+			if written>=dst.len: return false
+			dst[written]=decodes-as_u64(i)
+			written+=1
+		if ok:
+			if rows.len!=next+1: return false
+			let v=rows.at(next)
+			if v.name!=name or v.key!=as_u64(i) or v.token!=913: return false
+			if v.row.first!=before.events or v.row.count==0 or state.events!=v.row.first+v.row.count: return false
+			let total=gc_rowread_encode(row: v.row, graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit stack: stack.as_mut_slice(), edit dst: canonical.as_mut_slice())
+			if total!=n: return false
+			for j in 0..<n:
+				if canonical[j]!=data[j]: return false
+		else if rows.len!=next or state.events!=before.events or state.used!=before.used: return false
+	return true
+
+@export_abi
+pub fn gc_lookdecode_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var pos: u32=0
+	var written: u32=0
+	if not gc_look_cases(src:, edit pos:, scalar: false, edit dst:, edit written:): return false
+	if not gc_look_cases(src:, edit pos:, scalar: true, edit dst:, edit written:): return false
+	return pos==src.len and written==dst.len
+
+@export_abi
+pub fn test_gc_look_invalid() -> bool:
+	facets fuel
+	var words: FixedArray[u64,256]=fixed_new()
+	var graph=gds_graph()
+	var stack: FixedArray[u32,16]=fixed_new()
+	var heap: FixedArray[u8,3]=fixed_new()
+	var canon: FixedArray[u8,8]=fixed_new()
+	var events: Arena[GdsEvent]=arena_new(0)
+	var rows: Arena[GcLookValue]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	let shape=gc_look_shape(edit graph:, edit words: words.as_mut_slice(), wire: b"\x0b")
+	if shape==4294967295: return false
+	var decodes: u64=0
+	for i in 0..<7:
+		var limit: u32=1
+		if i==4: limit=0
+		var decoder=GcLookDecoder(name: 314, token: 315, shape:)
+		var size: u32=7
+		if i==0: decoder.name=313
+		if i==1: decoder.shape=999
+		if i==2: decodes=18446744073709551615
+		if i==3:
+			decodes=0
+			size=6
+		let ok=gc_look_decode(decoder:, name: 314, key: 41, graph:, words: words.as_slice(), src: b"\x03\x00\x00\x00abc", edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit canonical: canon.as_mut_slice().take_mut(size), edit rows:, limit:, edit decodes:)
+		if ok!=(i==5): return false
+		if i<2 and decodes!=0: return false
+		if i<5 and (state.events!=0 or state.used!=0 or rows.len!=0): return false
+	return decodes==4 and rows.len==1 and state.used==3 and state.events==1 and heap[2]==99
+
+@export_abi
+pub fn test_gc_look_width() -> bool:
+	if gc_look_width(encoded: 4294967295, expected: 4294967295): return false
+	if not gc_look_width(encoded: 4294967294, expected: 4294967294): return false
+	return gc_look_width(encoded: 0, expected: 0) and not gc_look_width(encoded: 0, expected: 1)

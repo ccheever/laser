@@ -23,7 +23,7 @@ raw=run('./roles','boundaries','1000000')
 calls,invalid,quoted=map(int,re.fullmatch(r'compared (\d+) invalid (\d+) quoted (\d+)',raw.strip()).groups())
 assert invalid and quoted and calls==ev['generated_roles']
 ev['boundaries']=dict(roles=calls,status=calls,clock=calls,invalid_utf8=invalid,quoted_refusals=quoted)
-Path('cases.lsrk').write_text(code+''.join(tests()))
+Path('cases.lsrk').write_text(code+''.join(tests())+''.join(edges())+(oracle/'regressions.lsrk').read_text())
 parity=run(laser,'test','cases.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json',name='parity.json')
 stats=json.loads(parity)
 assert stats['ok'] and stats['passed'] and not stats['failed']
@@ -32,7 +32,9 @@ assert set(stats['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 assert stats['passed']==len(re.findall(r'^pub fn test_cs_',Path('cases.lsrk').read_text(),re.M))
 ev['three_arm']=stats['passed']
 ev['arms']=stats['arms']
-ev['wasm']=int(run('node',oracle/'wasm.js').split()[-1])
+out=run('node',oracle/'wasm.js')
+ev['wasm'],ev['wasm_links']=map(int,re.fullmatch(r'wasm (\d+) links (\d+)',out.strip()).groups())
+assert ev['wasm_links']
 assert ev['wasm']==ev['document_vectors']+ev['roles_vectors']
 stage='harvest'
 harvest=src.parent/'oracle/harvest.py'

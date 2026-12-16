@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+segments.lsrk	12	1	i!=first	true	refused	3	if i!=first: web_shapes_put(edit p:, edit d:, s: b",")
+segments.lsrk	12	1	i!=first	false	refused	4	if i!=first: web_shapes_put(edit p:, edit d:, s: b",")
+segments.lsrk	22	1	n>arity	true	refused	3	if n>arity: arity=n
+segments.lsrk	22	1	n>arity	false	refused	4	if n>arity: arity=n
+segments.lsrk	23	1	index==0	true	refused	5	if index==0:
+segments.lsrk	23	1	==	!=	refused	3	if index==0:
+segments.lsrk	33	1	true	false	refused	3	return true
+segments.lsrk	39	1	true	false	refused	4	return true
+segments.lsrk	50	1	!=	==	refused	4	if a[6]!=0:
+segments.lsrk	51	1	i<arity	true	refused	3	if i<arity:
+segments.lsrk	59	1	<	<=	refused	4	if i<n:
+segments.lsrk	59	1	i<n	false	refused	3	if i<n:
+segments.lsrk	64	1	!=	==	refused	3	if i!=n: return false
+segments.lsrk	66	1	true	false	refused	4	return true
+segments.lsrk	74	1	i==as_u64(a[5]) and a[6]==0	true	refused	5	if i==as_u64(a[5]) and a[6]==0: return 84
+segments.lsrk	76	1	a[5]!=0	false	refused	5	if a[5]!=0:
+segments.lsrk	79	1	a[7]!=0	false	refused	3	if a[7]!=0:
+segments.lsrk	79	1	a[7]!=0	true	refused	3	if a[7]!=0:
+segments.lsrk	80	1	i<as_u64(a[8])	true	refused	3	if i<as_u64(a[8]): return 65
+segments.lsrk	80	1	i<as_u64(a[8])	false	refused	3	if i<as_u64(a[8]): return 65
+segments.lsrk	82	1	!=	==	refused	5	if a[9]!=0 and a[10]!=0:
+segments.lsrk	82	1	and	or	refused	3	if a[9]!=0 and a[10]!=0:
+segments.lsrk	82	1	a[9]!=0 and a[10]!=0	true	refused	3	if a[9]!=0 and a[10]!=0:
+segments.lsrk	83	1	i==0	true	refused	3	if i==0: return 83
+segments.lsrk	84	1	i==1 and a[11]!=0	false	refused	4	if i==1 and a[11]!=0: return 69
+segments.lsrk	84	1	!=	==	refused	3	if i==1 and a[11]!=0: return 69
+segments.lsrk	91	1	a.len<4 or e.len!=1 or a[3]==0	false	refused	4	if a.len<4 or e.len!=1 or a[3]==0: return -3
+segments.lsrk	91	1	or	and	refused	4	if a.len<4 or e.len!=1 or a[3]==0: return -3
+segments.lsrk	92	1	a[0]==0	true	refused	4	if a[0]==0:
+segments.lsrk	93	1	a.len!=6	false	refused	3	if a.len!=6: return -3
+segments.lsrk	95	1	a[0]==21	true	refused	3	if a[0]==21:
+segments.lsrk	98	1	!=	==	refused	4	if a[0]!=28 or a.len!=12 or a[4]>1: return -3
+segments.lsrk	99	1	d.len==0	false	refused	4	if d.len==0: return -1
+segments.lsrk	99	1	==	!=	refused	4	if d.len==0: return -1
+segments.lsrk	104	1	a[0]==0	false	refused	3	if a[0]==0:
+segments.lsrk	104	1	a[0]==0	true	refused	4	if a[0]==0:
+segments.lsrk	106	1	index>=count	false	refused	3	if index>=count: return p
+segments.lsrk	107	1	!=	==	refused	3	if index!=0: web_shapes_put(edit p:, edit d:, s: b",")
+segments.lsrk	114	1	tag==0	true	refused	3	if tag==0: return p
+segments.lsrk	118	1	p<0	false	SURVIVED	5	if p<0: return p

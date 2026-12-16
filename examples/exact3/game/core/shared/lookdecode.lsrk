@@ -1,0 +1,46 @@
+from "records.lsrk" import GdsGraph, GdsShape, GdsEvent, GdsCursor
+from "shapes.lsrk" import gds_shape_read
+from "columnkind.lsrk" import GcColumnKind, gc_column_unbound
+from "kind.lsrk" import GsRegistration
+from "rowread.lsrk" import GcRowBuffer, GcReadRow, gc_rowread_decode, gc_rowread_encode
+
+// LookRow names are independent of shape ids. A named wrapper
+// can have the scalar u32 shape. The checked Listing supplies both.
+pub record GcLookDecoder:
+	name: u64
+	token: u64
+	shape: u32
+
+pub record GcLookValue:
+	name: u64
+	key: u64
+	token: u64
+	row: GcReadRow
+
+// The writer reserves MAX for refusal. Even a matching input
+// length cannot turn this sentinel into a successful encode.
+pub fn gc_look_width(encoded, expected: u32) -> bool:
+	return encoded!=4294967295 and encoded==expected
+
+// Call once for the reader selected by gc_content_part_next. Keep the
+// typed events and their owned text together until this session retires.
+// A failure may extend spare space but publishes no prefixes or entries.
+pub fn gc_look_decode(decoder: GcLookDecoder, name, key: u64, graph: GdsGraph, words: Slice[u64], src: Slice[u8], edit stack: Slice[u32], edit state: GcRowBuffer, edit events: Arena[GdsEvent], edit heap: Slice[u8], edit canonical: Slice[u8], edit rows: Arena[GcLookValue], limit: u32, edit decodes: u64) -> bool:
+	facets fuel
+	if decoder.name!=name or decodes==18446744073709551615: return false
+	let shape=gds_shape_read(graph:, words:, shape: decoder.shape)
+	if shape.declared!=1: return false
+	var kind=gc_column_unbound()
+	kind.item.id=shape.id
+	kind.item.codec=1
+	kind.shape=decoder.shape
+	var next=state
+	decodes+=1
+	let row=gc_rowread_decode(kind:, graph:, words:, src:, edit stack:, edit state: next, edit events:, edit heap:)
+	let n=gc_rowread_encode(row:, graph:, words:, state: next, edit events:, heap:, edit stack:, edit dst: canonical)
+	if not gc_look_width(encoded: n, expected: src.len): return false
+	for i in 0..<n:
+		if canonical[i]!=src[i]: return false
+	if rows.len>=limit or not rows.push(GcLookValue(name:, key:, token: decoder.token, row:)): return false
+	state=next
+	return true

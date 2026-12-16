@@ -60,7 +60,7 @@ it to an adapter panic. All 121,577 such cases in this run are
 intentional unsupported publication tags passed to ms_materialize.
 The driver checks that status directly. No K trap is expected.
 
-The independent review populations add three million comparisons.
+The historical review populations add three million comparisons.
 oracle/review.inc generates the original Contract and TOML inputs.
 oracle/review-cases.hex stores one bit per generated comparison, in
 parse, module and protocol order, least significant bit first.
@@ -68,6 +68,10 @@ Set bits mark historical differences. The driver hashes the exact
 input, verdict and Rust bytes for those indices and evaluates every
 case, including the unmarked cases. Successful TOML responses are
 materialized through K before comparing typed bytes.
+A further 500,000 generated documents with seed 8888 exercise escaped
+strings in non-string fields and the order of competing errors in each
+TOML reader. This makes 19 million comparisons in all. This generator
+reconstructs the reported classes of errors independently.
 
 For the named faults oracle/mutants.py copies the changed definition
 and every caller on its path to the entry under private names. The
@@ -76,19 +80,23 @@ changed response selects a witness to run under laser test. Every fault
 must produce a separate failed test in a complete report. Private
 boundary faults run their corresponding K test directly.
 
-The independent kmutate sample uses seed 1 and three edits per changed
-core file with valid K syntax. Two additional seed edits turn the
-exclusive range operator into invalid syntax. They are listed under
-rejected_syntax and earn no test refusal. Results are matched by file
-and line because the TSV and execution orders differ. Previously
-measured samples keep their original compiler pins when their source, per-entry replay and boundary tests match.
-See rung2.kmutate in evidence.json. The constant Unicode escape table
-has no candidates. To repeat an individual sample use
-./oracle/faults.sh apple.lsrk from this directory. The runner first
-checks an unchanged copy. The baseline cache key covers the joined K
-including vendors, test sources, vectors, compiler bytes and pin.
-A failed command without an individual test failure does not count.
-Both the generated populations and mutation samples are finite.
+For a single sample run ./oracle/faults.sh toml.lsrk here. The seed is 1
+with eight edits per changed core file and at most two jobs. The fast
+stage runs a development build against committed answers and private
+boundary tests. Remaining edits go through oracle/fault.py with the
+three test arms. The runner checks an unchanged copy first. A compiler
+rejection is recorded separately from a failed comparison.
+
+oracle/sampled.json records the five current samples. The check hashes
+the joined sources, vendors, vectors, test programs, scripts and compiler
+pin. oracle/named.json and oracle/provider-trials.json hold the named
+fault and provider evidence. The provider key follows its reachable K,
+fixture inputs and consumer tests. Removing a current record forces
+regeneration in scratch. oracle/prior-trials.json preserves the earlier
+measurements and their original compiler pins for unchanged files, with
+per-file source, public replay and private test fingerprints. The constant
+Unicode table has no candidates. See AUDIT-RESPONSE.md for the new tests
+and mutation-survivors.tsv for equivalent edits. Sampling is finite.
 
 ## Apple provider extension
 
@@ -122,6 +130,13 @@ within the loan, owns scratch, ordering, validation and diagnostic selection,
 and publishes only a completed result. A negative capacity status permits
 retry with a larger buffer. Discard unpublished work on a trap. Indices
 are u32 and byte totals are u64. No slice escapes. No global mutable state.
+
+The Pascal slug adapter lends at most 64 KiB at once. It repeats one
+scalar for context and discards the overlap emitted by K. Structured
+documents and their tapes still require contiguous loans. The generic
+adapter saturates growth at u32::MAX and can panic if an input or result
+exceeds that representation. This is a remaining difference from a
+64-bit Rust allocation.
 
 Record names below identify logical rows. Public fields and enum variants
 retain their Rust names and declaration order. Text uses byte ranges,
@@ -341,7 +356,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 4,429 lines across check.sh and the top-level Rust,
+The harness has 4,684 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
-has 1,062 lines including its overlay installer. Neither figure includes
+has 1,083 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.

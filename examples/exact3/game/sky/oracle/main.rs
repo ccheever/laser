@@ -1,7 +1,9 @@
+mod metadata;
 mod storm;
 use exact_game_sky::VolumetricVortex as V;
 fn main() {
     storm::storm();
+    metadata::emit();
     println!("pub fn test_vortex() -> bool:\n\tvar v: FixedArray[f32,32]=fixed_new()");
     let x = V::default();
     let mut row = [

@@ -1,0 +1,366 @@
+{
+  "hash": "98af09c69b0b62118d19474d53680104fd45e1aadfe6d96d53f601b9f86068a6",
+  "rows": [
+    {
+      "file": "gestures.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "property==1",
+      "became": "false",
+      "result": "refused",
+      "source": "if property==1:"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "property==1",
+      "became": "true",
+      "result": "refused",
+      "source": "if property==1:"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "release<=3",
+      "became": "true",
+      "result": "refused",
+      "source": "if release<=3: bits=bits|release"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "source": "if release<=3: bits=bits|release"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if release==4: bits=bits|4"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "release==4",
+      "became": "true",
+      "result": "refused",
+      "source": "if release==4: bits=bits|4"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "property==2 and (release==4 or release==5)",
+      "became": "false",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "property==2 and (release==4 or release==5)",
+      "became": "true",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if property==2 and (release==4 or release==5): bits=bits|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "kind==2 and property>=2",
+      "became": "false",
+      "result": "refused",
+      "source": "if kind==2 and property>=2: bits=bits|32"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "kind==2 and property>=2",
+      "became": "true",
+      "result": "refused",
+      "source": "if kind==2 and property>=2: bits=bits|32"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if kind==2 and property>=2: bits=bits|32"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "kind==3",
+      "became": "false",
+      "result": "refused",
+      "source": "if kind==3: bits=bits|64"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if kind==4: bits=bits|128"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "kind==4",
+      "became": "true",
+      "result": "refused",
+      "source": "if kind==4: bits=bits|128"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if clauses.len%3!=0: return 4294967295"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "parsed",
+      "became": "true",
+      "result": "refused",
+      "source": "if parsed: support=cl_elements_support(clauses)"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if geometry and not release: errors=1"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if geometry and not release: errors=1"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "geometry and not release",
+      "became": "false",
+      "result": "refused",
+      "source": "if geometry and not release: errors=1"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if release and not geometry and (support&16)==0: errors=2"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if release and not geometry and (support&16)==0: errors=2"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "release and not geometry and (support&16)==0",
+      "became": "true",
+      "result": "refused",
+      "source": "if release and not geometry and (support&16)==0: errors=2"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "release and not geometry and (support&16)==0",
+      "became": "false",
+      "result": "refused",
+      "source": "if release and not geometry and (support&16)==0: errors=2"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not parsed: return errors"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 11)",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 11): asked=1"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 11)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 11): asked=1"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 82)",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 82): asked=asked|2"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 85)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 85): asked=asked|4"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 14)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 14): asked=asked|8"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "release and not geometry",
+      "became": "false",
+      "result": "refused",
+      "source": "if release and not geometry: asked=asked|16"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if release and not geometry: asked=asked|16"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 10)",
+      "became": "true",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 10): asked=asked|32"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 34)",
+      "became": "false",
+      "result": "refused",
+      "source": "if cl_elements_has(attrs: events,code: 34):"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "(support&4)!=0",
+      "became": "true",
+      "result": "refused",
+      "source": "if (support&4)!=0: errors=errors|1024"
+    },
+    {
+      "file": "gestures.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "cl_elements_has(attrs: events,code: 39)",
+      "became": "true",
+      "result": "refused",
+      "source": "else if cl_elements_has(attrs: events,code: 39):"
+    }
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}

@@ -1,0 +1,39 @@
+// argv words end in NUL. An empty word separates commands. None of the
+// catalogue's 16 words can be empty.
+fn at_sources_recipe(target: Slice[u8], tier, package: u32, images: bool, edit w: AtSourcesWriter, edit dst: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_sources_add(edit w:, edit dst:, b"rustc\x00--locked\x00-p\x00")
+	if package==0:
+		at_sources_add(edit w:, edit dst:, b"exact-apple-vectors")
+	else if package==1:
+		at_sources_add(edit w:, edit dst:, b"exact-apple-image-reports")
+	else:
+		at_sources_add(edit w:, edit dst:, b"exact-apple-images-shown")
+	at_sources_add(edit w:, edit dst:, b"\x00--release\x00--lib\x00--target\x00")
+	at_sources_add(edit w:, edit dst:, target)
+	at_sources_add(edit w:, edit dst:, b"\x00--crate-type\x00staticlib\x00--target-dir\x00target/skelios/rust-vectors")
+	if tier==1: at_sources_add(edit w:, edit dst:, b"-typography")
+	if tier==2: at_sources_add(edit w:, edit dst:, b"-native")
+	if tier==3: at_sources_add(edit w:, edit dst:, b"-admission")
+	if images: at_sources_add(edit w:, edit dst:, b"-images")
+	at_sources_add(edit w:, edit dst:, b"\x00--config\x00toolchain/device/release.toml\x00--config\x00build.rustflags=['--cfg','exact_vectors'")
+	if tier>=1: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_typography'")
+	if tier>=2: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_native'")
+	if tier>=3: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_scene_admission'")
+	if images: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_vector_images'")
+	at_sources_add(edit w:, edit dst:, b"]\x00\x00")
+
+@export_abi
+pub fn at_sources_recipes(simulator: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var target: FixedArray[u8, 32]=fixed_new()
+	let count=at_catalogue_target(simulator:, edit dst: target.as_mut_slice())
+	for pass in 0..<2:
+		var w=AtSourcesWriter(n: 0, write: pass==1)
+		for tier in 0..<4:
+			for image in 0..<2:
+				for package in 0..<3:
+					at_sources_recipe(target: target.as_slice().take(as_u32(count)), tier:, package:, images: image!=0, edit w:, edit dst:)
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if w.write: return as_i64(w.n)
+	return 0

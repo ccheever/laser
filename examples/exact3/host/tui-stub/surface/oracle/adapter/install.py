@@ -24,7 +24,7 @@ def install_surface(src, replace_between):
     let mut value=[0];
     ffi::tui_surface_mount(val.as_f64()?,&mut value).unwrap().then_some(value[0])
 }""")
-    edit("Result<Arc<[u8]>, JsValue>", "Result<registry::host::Session, JsValue>")
+    edit("Result<Arc<[u8]>, JsValue>", "Result<Snapshot, JsValue>")
     edit(".map(Arc::<[u8]>::from)",".map(capture_surface)",2)
     edit("unwrap_or(0.0) as u32;", "unwrap_or(0.0);", 2)
     span("            let format = match fmt_str", "            if staging {",
@@ -41,9 +41,9 @@ def install_surface(src, replace_between):
 unsafe extern "C" {{}}
 mod registry {{ include!(r#"{tmp / "registry.rs"}"#); }}
 '''
-    span("    r_listeners: usize,", "\n}", "    registry: registry::host::Session,")
+    span("    r_listeners: usize,", "\n}", "    registry: registry::host::Session, pages: Vec<ListenerPage>,")
     span("            r_listeners,\n            r_methods,", "        });\n    });\n    Ok(())",
-         "            registry: new_registry(r_listeners,r_methods,r_unsub_fn),")
+         "            registry: new_registry(r_listeners,r_methods,r_unsub_fn), pages: Vec::new(),")
     edit("r_unsub_fn, staging)", "r_unsub_fn, mut session)")
     span("        let borrow = cell.borrow();", "    });\n\n    match op {", """
         let mut borrow=cell.borrow_mut();
@@ -55,7 +55,15 @@ mod registry {{ include!(r#"{tmp / "registry.rs"}"#); }}
     span("        let mut doomed = Vec::new();", "    }) else {",
          "        Some((ctx.snapshot()[2] as usize,ctx.detach(target_gen)))")
     edit("*cell.borrow_mut() = None;", "if let Some(mut ctx)=cell.borrow_mut().take(){assert!(ctx.registry.close(0).unwrap());}")
-    edit("for (bucket, key_opt, idx) in doomed {", "for (bucket, key_opt, idx) in doomed.iter() {")
+    span("            if idx < 0.0 {", "            if let Ok(arr) =", """
+            let mut slot=[0];
+            let key_opt=match ffi::tui_surface_unsubscribe(idx,key_arg.is_null() || key_arg.is_undefined(), &mut slot).unwrap() {
+                0=>return Ok(JsValue::UNDEFINED),
+                1=>None,
+                2=>Some(to_string_val(vm,key_arg)?),
+                _=>unreachable!(),
+            };""")
+    edit("array_delete(vm, arr, idx as usize)", "array_delete(vm, arr, slot[0] as usize)")
     edit('make_err(vm, "Detached TypedArray")', 'make_err(vm, &surface_name(21))', 2)
     edit('make_err(vm, "Detached ArrayBuffer")', 'make_err(vm, &surface_name(22))')
     edit('make_err(vm, "expected Uint8Array or ArrayBuffer")', 'make_err(vm, &surface_name(20))')
@@ -115,4 +123,4 @@ unsafe extern "C" {{}}
 mod {name} {{ include!(r#"{tmp / (name+".rs")}"#); }}
 '''
     path.write_text(imports + "\n".join((adapter / name).read_text() for name in
-                                         ("signature.rs", "args.rs", "conversion.rs")))
+                                         ("signature.rs", "pieces.rs", "args.rs", "conversion.rs")))

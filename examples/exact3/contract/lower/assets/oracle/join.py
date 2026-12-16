@@ -18,6 +18,14 @@ shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsr
            '../shared/syntax_index.lsrk']
 
 def read(p):
+    if p=='../row-imports':
+        # The lead's stage_row_check roots, with base and foundation
+        # supplied by this join. Pull the original design_rows functions.
+        from plan import declarations
+        rows=declarations('\n'.join(read('../design_rows/'+x+'.lsrk')
+                                    for x in ('retention','query','services')))
+        return '\n'.join(rows[k].replace('@export_abi\n','') for k in
+                         ('cl_rows_expanded','cl_rows_judge','cl_rows_service'))
     if p=='../plan-imports':
         from plan import plan_sources
         return plan_sources(src,'\n'.join(read(x) for x in shared[:-1]),parts)
@@ -29,6 +37,10 @@ def read(p):
     if p.startswith('../shared/'): return body.replace('pub fn cl_', 'fn cl_')
     return body
 
+shared.append('../shared/asset_windows.lsrk')
+shared.extend(['../shared/asset_read.lsrk','../shared/asset_catalog.lsrk'])
+shared.append('../row-imports')
+shared.append('../shared/row_check.lsrk')
 shared.append('../plan-imports')
 
 def check_base():

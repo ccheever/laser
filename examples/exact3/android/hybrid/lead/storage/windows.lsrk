@@ -1,0 +1,65 @@
+from "reconcile.lsrk" import ah_fields_reconcile
+from "text.lsrk" import base_compare
+
+// A nonfinal window ends between code units. Leave a possible high
+// surrogate for the decoder's next loan, where its partner will fit.
+@export_abi
+pub fn ah_fields_utf16_window(raw: Slice[u8], final_window: bool) -> u32:
+	if final_window or raw.len<2: return raw.len
+	let last=as_u32(raw.read_u16_le(raw.len-2))
+	if last>=0xd800 and last<=0xdbff: return raw.len-2
+	return raw.len
+
+// Rust strings can exceed one K slice. The lender advances each of
+// the four byte streams at the same rate, padding with empty loans.
+// Bits remember inequalities even when later windows compare equal.
+@export_abi
+pub fn ah_fields_differences(prior: u32, text, sent, applied, held: Slice[u8]) -> u32:
+	var differences=prior
+	if base_compare(a: text, b: sent)!=0: differences=differences|1
+	if base_compare(a: text, b: applied)!=0: differences=differences|2
+	if base_compare(a: held, b: applied)!=0: differences=differences|4
+	return differences
+
+// Reconcile immutable values by identity. The four output selectors
+// name live, sent, applied, held or the input (0..4). Only one equality
+// is consulted per operation. Never retain a loan across the call.
+// The Rust API publishes the two copies before checking the post count.
+// A result of 2 requests a host overflow panic AFTER that publication.
+@export_abi
+pub fn ah_fields_dispatch(edit state: Slice[u64], op, differences: u32, queued: bool, ceiling: u64, checked: bool) -> i32:
+	if state.len!=8 or differences>7: return -2
+	if state[5]>ceiling: return -2
+	var header: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<4:
+		header[i]=1
+		header[i+4]=state[i+4]
+	if header[4]==0: header[3]=0
+	let full=op==1 and header[5]==ceiling
+	if full: header[5]=0
+	var live: FixedArray[u8, 1]=fixed_new()
+	var sent: FixedArray[u8, 1]=fixed_new()
+	var applied: FixedArray[u8, 1]=fixed_new()
+	var held: FixedArray[u8, 1]=fixed_new()
+	var value: FixedArray[u8, 1]=fixed_new()
+	sent[0]=1
+	applied[0]=2
+	held[0]=3
+	value[0]=4
+	if op==1 and (differences&1)==0: value[0]=1
+	if op==2 and (differences&2)==0: value[0]=2
+	if (differences&4)==0: held[0]=2
+	let result_code=ah_fields_reconcile(edit state: header.as_mut_slice(), op:, text: value.as_slice(), queued:, edit live: live.as_mut_slice(), edit sent: sent.as_mut_slice(), edit applied: applied.as_mut_slice(), edit held: held.as_mut_slice())
+	if result_code<0: return result_code
+	state[0]=as_u64(live[0])
+	state[1]=as_u64(sent[0])
+	state[2]=as_u64(applied[0])
+	state[3]=as_u64(held[0])
+	for i in 4..<8:
+		state[i]=header[i]
+	if full:
+		state[5]=ceiling
+		if result_code==1:
+			if checked: return 2
+			state[5]=0
+	return result_code

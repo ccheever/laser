@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+provider.lsrk	18	1	not	(removed)	refused	13	if not ms_put(edit dst:, edit n:, v: b"-"): return false
+provider.lsrk	80	1	not at_packages_cases(s:, id:, module:, views:, commands: false, edit dst:, edit n:)	false	refused	10	if not at_packages_cases(s:, id:, module:, views:, commands: false, edit dst:, edit n:): return false
+provider.lsrk	85	1	<	<=	refused	11	if dst.len-n<4: return false
+provider.lsrk	106	1	not ms_write(edit dst:, edit n:, s:, p: id)	false	refused	27	if not ms_write(edit dst:, edit n:, s:, p: id): return false
+provider.lsrk	108	1	not ms_write(edit dst:, edit n:, s:, p: name)	false	refused	8	if not ms_write(edit dst:, edit n:, s:, p: name): return false

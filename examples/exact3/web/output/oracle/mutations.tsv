@@ -17,9 +17,166 @@ folded.lsrk	76	1	<	<=	refused	1	for j in 0..<count:
 inventory.lsrk	17	1	!=	==	refused	17	if base_validate(name)!=as_u64(name.len): return -2
 inventory.lsrk	28	1	<	<=	refused	14	if lo<entries.len:
 inventory.lsrk	41	1	start!=names.len	false	refused	15	if start!=names.len: return -3
-local_delivery.lsrk	20	1	and	or	refused	31	if word.len==9 and word.eq_at(0,b"reconcile"): return 5
-local_delivery.lsrk	47	1	==	!=	refused	26	if word.len==6 and word.eq_at(0,b"typeof"): return 137
-local_delivery.lsrk	192	1	next.tag!=40	true	refused	25	if next.tag!=40:
+local_delivery.lsrk	18	1	word.len==5 and word.eq_at(0,b"carry")	true	refused	19	if word.len==5 and word.eq_at(0,b"carry"): return 3
+local_delivery.lsrk	19	1	==	!=	refused	20	if word.len==6 and word.eq_at(0,b"encode"): return 4
+local_delivery.lsrk	19	1	and	or	refused	25	if word.len==6 and word.eq_at(0,b"encode"): return 4
+local_delivery.lsrk	24	1	and	or	refused	25	if word.len==5 and word.eq_at(0,b"basis"): return 9
+local_delivery.lsrk	27	1	and	or	refused	25	if word.len==4 and word.eq_at(0,b"scan"): return 12
+local_delivery.lsrk	29	1	word.len==5 and word.eq_at(0,b"gates")	true	refused	27	if word.len==5 and word.eq_at(0,b"gates"): return 14
+local_delivery.lsrk	30	1	word.len==7 and word.eq_at(0,b"release")	false	refused	17	if word.len==7 and word.eq_at(0,b"release"): return 15
+local_delivery.lsrk	33	1	word.len==9 and word.eq_at(0,b"jsonError")	true	refused	22	if word.len==9 and word.eq_at(0,b"jsonError"): return 18
+local_delivery.lsrk	34	1	word.len==8 and word.eq_at(0,b"conclude")	true	refused	20	if word.len==8 and word.eq_at(0,b"conclude"): return 19
+local_delivery.lsrk	36	1	word.len==8 and word.eq_at(0,b"complete")	false	refused	20	if word.len==8 and word.eq_at(0,b"complete"): return 21
+local_delivery.lsrk	36	1	word.len==8 and word.eq_at(0,b"complete")	true	refused	23	if word.len==8 and word.eq_at(0,b"complete"): return 21
+local_delivery.lsrk	36	1	==	!=	refused	25	if word.len==8 and word.eq_at(0,b"complete"): return 21
+local_delivery.lsrk	38	1	and	or	refused	23	if word.len==3 and word.eq_at(0,b"var"): return 128
+local_delivery.lsrk	39	1	==	!=	refused	21	if word.len==5 and word.eq_at(0,b"const"): return 129
+local_delivery.lsrk	39	1	and	or	refused	18	if word.len==5 and word.eq_at(0,b"const"): return 129
+local_delivery.lsrk	40	1	word.len==3 and word.eq_at(0,b"let")	true	refused	19	if word.len==3 and word.eq_at(0,b"let"): return 130
+local_delivery.lsrk	41	1	word.len==3 and word.eq_at(0,b"for")	true	refused	23	if word.len==3 and word.eq_at(0,b"for"): return 131
+local_delivery.lsrk	45	1	word.len==4 and word.eq_at(0,b"case")	false	refused	21	if word.len==4 and word.eq_at(0,b"case"): return 135
+local_delivery.lsrk	46	1	and	or	refused	27	if word.len==5 and word.eq_at(0,b"yield"): return 136
+local_delivery.lsrk	47	1	==	!=	refused	20	if word.len==6 and word.eq_at(0,b"typeof"): return 137
+local_delivery.lsrk	51	1	true	false	refused	34	if tag>=133 and tag<=137: return true
+local_delivery.lsrk	59	1	or	and	refused	18	return x==95 or x==36 or x==8204 or x==8205 or base_alphanumeric(x)
+local_delivery.lsrk	64	1	false	true	refused	20	var cls=false
+local_delivery.lsrk	68	1	==	!=	refused	18	if b==92:
+local_delivery.lsrk	69	1	<	<=	refused	27	if i<s.len: i+=1
+local_delivery.lsrk	71	1	and	or	refused	23	if quote==47 and b==91: cls=true
+local_delivery.lsrk	71	1	==	!=	refused	20	if quote==47 and b==91: cls=true
+local_delivery.lsrk	72	1	and	or	refused	29	if quote==47 and b==93: cls=false
+local_delivery.lsrk	73	1	and	or	refused	20	if quote==96 and b==36 and i<s.len and s[i]==123:
+local_delivery.lsrk	73	1	and	or	refused	19	if quote==96 and b==36 and i<s.len and s[i]==123:
+local_delivery.lsrk	73	1	==	!=	refused	24	if quote==96 and b==36 and i<s.len and s[i]==123:
+local_delivery.lsrk	76	1	not	(removed)	refused	22	if b==quote and not cls: break
+local_delivery.lsrk	76	1	b==quote and not cls	false	refused	19	if b==quote and not cls: break
+local_delivery.lsrk	91	1	not scopes.push(WebOutputScope(parent: 0, names: 0))	false	refused	22	if not scopes.push(WebOutputScope(parent: 0, names: 0)): return false
+local_delivery.lsrk	92	1	<	<=	refused	556	while cursor<s.len:
+local_delivery.lsrk	97	1	base_whitespace(x)	true	refused	20	if base_whitespace(x): continue
+local_delivery.lsrk	102	1	==	!=	refused	34	if s[cursor]==42:
+local_delivery.lsrk	104	1	cursor<s.len	false	refused	19	while cursor<s.len:
+local_delivery.lsrk	105	1	s.len-cursor>=2 and s.eq_at(cursor,b"*/")	true	refused	25	if s.len-cursor>=2 and s.eq_at(cursor,b"*/"):
+local_delivery.lsrk	112	1	x==96 or sub	true	refused	20	if x==96 or sub:
+local_delivery.lsrk	116	1	more	true	refused	19	if more:
+local_delivery.lsrk	120	1	>	>=	refused	28	if templates.len>0:
+local_delivery.lsrk	124	1	x==39 or x==34 or (x==47 and web_output_regex(prev))	true	refused	27	if x==39 or x==34 or (x==47 and web_output_regex(prev)):
+local_delivery.lsrk	127	1	and	or	refused	22	else if s.len-start>=3 and s.eq_at(start,b"..."):
+local_delivery.lsrk	127	1	>=	>	SURVIVED	22	else if s.len-start>=3 and s.eq_at(start,b"..."):
+local_delivery.lsrk	132	1	s.len-start>=2 and (s.eq_at(start,b"++") or s.eq_at(start,b"--"))	false	refused	19	else if s.len-start>=2 and (s.eq_at(start,b"++") or s.eq_at(start,b"--")):
+local_delivery.lsrk	134	1	web_output_ident(x)	false	refused	21	else if web_output_ident(x):
+local_delivery.lsrk	134	1	web_output_ident(x)	true	refused	20	else if web_output_ident(x):
+local_delivery.lsrk	137	1	not web_output_ident(as_u32(next))	false	refused	19	if not web_output_ident(as_u32(next)): break
+local_delivery.lsrk	140	1	and	or	refused	27	else if x>=32 and x<128:
+local_delivery.lsrk	144	1	false	true	SURVIVED	24	if not words.push(WebOutputWord(tag:, at: start, size: cursor-start, scope:, close: 0, declaration: false)): return false
+local_delivery.lsrk	145	1	==	!=	refused	21	if tag==123:
+local_delivery.lsrk	145	1	tag==123	true	refused	30	if tag==123:
+local_delivery.lsrk	146	1	not scopes.push(WebOutputScope(parent: scope, names: 0))	false	refused	30	if not scopes.push(WebOutputScope(parent: scope, names: 0)): return false
+local_delivery.lsrk	149	1	==	!=	refused	22	if tag==40 or tag==91 or tag==123:
+local_delivery.lsrk	151	1	==	!=	refused	33	if (tag==41 or tag==93 or tag==125) and openings.len>0:
+local_delivery.lsrk	151	1	>	>=	refused	21	if (tag==41 or tag==93 or tag==125) and openings.len>0:
+local_delivery.lsrk	151	1	or	and	refused	21	if (tag==41 or tag==93 or tag==125) and openings.len>0:
+local_delivery.lsrk	151	1	(tag==41 or tag==93 or tag==125) and openings.len>0	false	refused	26	if (tag==41 or tag==93 or tag==125) and openings.len>0:
+local_delivery.lsrk	168	1	==	!=	refused	20	if word.tag==0 or word.tag>22 or web_output_tag(words:, i: i+1)==58: continue
+local_delivery.lsrk	170	1	true	false	refused	20	word.declaration=true
+local_delivery.lsrk	182	1	word.tag>=128 and word.tag<=130	false	refused	21	if word.tag>=128 and word.tag<=130:
+local_delivery.lsrk	184	1	>	>=	SURVIVED	27	if (next.tag==91 or next.tag==123) and next.close>0: stop=next.close+1
+local_delivery.lsrk	184	1	==	!=	refused	26	if (next.tag==91 or next.tag==123) and next.close>0: stop=next.close+1
+local_delivery.lsrk	186	1	==	!=	refused	21	if i>=2 and words.at(i-2).tag==131 and words.at(i-1).tag==40:
+local_delivery.lsrk	186	1	and	or	refused	27	if i>=2 and words.at(i-2).tag==131 and words.at(i-1).tag==40:
+local_delivery.lsrk	188	1	and	or	refused	18	if last>0 and last+1<count and words.at(last+1).tag==123:
+local_delivery.lsrk	188	1	last>0 and last+1<count and words.at(last+1).tag==123	false	refused	18	if last>0 and last+1<count and words.at(last+1).tag==123:
+local_delivery.lsrk	189	1	false	true	refused	28	if last+2==count: return false
+local_delivery.lsrk	194	1	next.tag!=40	false	refused	28	if next.tag!=40:
+local_delivery.lsrk	197	1	args<count	false	refused	28	if args<count:
+local_delivery.lsrk	199	1	last>0 and last+1<count and words.at(last+1).tag==123	true	refused	24	if last>0 and last+1<count and words.at(last+1).tag==123:
+local_delivery.lsrk	199	1	last>0 and last+1<count and words.at(last+1).tag==123	false	refused	27	if last>0 and last+1<count and words.at(last+1).tag==123:
+local_delivery.lsrk	211	1	base_validate(script)!=as_u64(script.len)	true	refused	29	if base_validate(script)!=as_u64(script.len): return -2
+local_delivery.lsrk	214	1	not	(removed)	refused	28	if not web_output_tokens(s: script, edit words:, edit scopes:): return -1
+local_delivery.lsrk	219	1	or	and	refused	34	if word.tag==0 or word.tag>22 or word.declaration: continue
+local_delivery.lsrk	219	1	word.tag==0 or word.tag>22 or word.declaration	true	refused	29	if word.tag==0 or word.tag>22 or word.declaration: continue
+local_delivery.lsrk	223	1	==	!=	refused	24	if (prev==123 or prev==44) and web_output_tag(words:, i: i+1)==58: continue
+local_delivery.lsrk	225	1	(scopes.at(scope).names&(1<<word.tag))==0	false	refused	17	while (scopes.at(scope).names&(1<<word.tag))==0:
+local_delivery.lsrk	226	1	==	!=	timeout	900	if scope==0:
+local_parts.lsrk	10	1	<	<=	refused	25	while pos<s.len:
+local_parts.lsrk	10	1	pos<s.len	false	refused	32	while pos<s.len:
+local_parts.lsrk	11	1	not last and s.len-pos<16	false	refused	21	if not last and s.len-pos<16: return 256
+local_parts.lsrk	11	1	not	(removed)	refused	34	if not last and s.len-pos<16: return 256
+local_parts.lsrk	11	1	and	or	refused	40	if not last and s.len-pos<16: return 256
+local_parts.lsrk	15	1	c==10	true	refused	25	if c==10: st[9]=0
+local_parts.lsrk	15	1	c==10	false	refused	19	if c==10: st[9]=0
+local_parts.lsrk	18	1	mode==3	false	refused	20	if mode==3:
+local_parts.lsrk	19	1	s.len-pos>=2 and s.eq_at(pos,b"*/")	true	refused	21	if s.len-pos>=2 and s.eq_at(pos,b"*/"):
+local_parts.lsrk	26	1	lower>=97 and lower<=122	true	refused	21	if lower>=97 and lower<=122:
+local_parts.lsrk	34	1	pos<s.len	false	refused	18	if pos<s.len: pos+=1
+local_parts.lsrk	36	1	==	!=	refused	20	if mode==47 and c==91: st[10]=1
+local_parts.lsrk	36	1	and	or	refused	21	if mode==47 and c==91: st[10]=1
+local_parts.lsrk	37	1	mode==47 and c==93	true	refused	23	if mode==47 and c==93: st[10]=0
+local_parts.lsrk	37	1	mode==47 and c==93	false	refused	25	if mode==47 and c==93: st[10]=0
+local_parts.lsrk	38	1	==	!=	refused	18	if mode==96 and c==36 and pos<s.len and s[pos]==123:
+local_parts.lsrk	38	1	mode==96 and c==36 and pos<s.len and s[pos]==123	true	refused	17	if mode==96 and c==36 and pos<s.len and s[pos]==123:
+local_parts.lsrk	38	1	mode==96 and c==36 and pos<s.len and s[pos]==123	false	refused	25	if mode==96 and c==36 and pos<s.len and s[pos]==123:
+local_parts.lsrk	42	1	c==mode and st[10]==0	true	refused	24	if c==mode and st[10]==0:
+local_parts.lsrk	42	1	==	!=	refused	16	if c==mode and st[10]==0:
+local_parts.lsrk	51	1	mode==1	false	refused	23	if mode==1:
+local_parts.lsrk	52	1	web_output_ident(x:)	false	refused	20	if web_output_ident(x:):
+local_parts.lsrk	52	1	web_output_ident(x:)	true	refused	23	if web_output_ident(x:):
+local_parts.lsrk	59	1	base_whitespace(x)	true	refused	18	if base_whitespace(x): continue
+local_parts.lsrk	60	1	c==47 and pos<s.len	false	refused	22	if c==47 and pos<s.len:
+local_parts.lsrk	69	1	==	!=	refused	18	if c==125 and st[6]!=0 and st[4]==st[7]:
+local_parts.lsrk	69	1	and	or	refused	19	if c==125 and st[6]!=0 and st[4]==st[7]:
+local_parts.lsrk	72	1	or	and	refused	23	if c==96 or c==39 or c==34 or (c==47 and web_output_regex(as_u32(st[8]))):
+local_parts.lsrk	72	1	==	!=	refused	21	if c==96 or c==39 or c==34 or (c==47 and web_output_regex(as_u32(st[8]))):
+local_parts.lsrk	76	1	>=	>	SURVIVED	24	if s.len-begin>=3 and s.eq_at(begin,b"..."):
+local_parts.lsrk	79	1	s.len-begin>=2	true	refused	19	if s.len-begin>=2:
+local_parts.lsrk	83	1	s.eq_at(begin,b"++") or s.eq_at(begin,b"--")	true	refused	20	if s.eq_at(begin,b"++") or s.eq_at(begin,b"--"):
+local_parts.lsrk	95	1	and	or	refused	25	if x>=32 and x<128: return x
+local_parts.lsrk	97	1	not last	true	refused	32	if not last: return 256
+local_parts.lsrk	97	1	not last	false	SURVIVED	21	if not last: return 256
+local_parts.lsrk	100	1	or	and	refused	19	if pending==0 or pending==2 or pending==3: return 257
+local_parts.lsrk	100	1	==	!=	refused	25	if pending==0 or pending==2 or pending==3: return 257
+local_parts.lsrk	106	1	<	<=	refused	0	for i in 0..<words.len:
+local_parts.lsrk	109	1	as_u64(web_output_keyword(name))==tag	false	refused	20	if as_u64(web_output_keyword(name))==tag:
+local_parts.lsrk	125	1	==	!=	refused	31	if tag==256: return -4
+local_parts.lsrk	126	1	tag==257	true	refused	22	if tag==257:
+local_parts.lsrk	126	1	==	!=	refused	17	if tag==257:
+local_parts.lsrk	131	1	tag==259	true	refused	23	if tag==259:
+local_parts.lsrk	139	1	tag==258	false	refused	21	if tag==258:
+local_parts.lsrk	139	1	tag==258	true	refused	26	if tag==258:
+local_parts.lsrk	146	1	==	!=	refused	25	if tag==123: st[4]=i
+local_parts.lsrk	146	1	tag==123	false	refused	23	if tag==123: st[4]=i
+local_parts.lsrk	147	1	==	!=	refused	19	if tag==40 or tag==91 or tag==123:
+local_parts.lsrk	147	1	==	!=	refused	17	if tag==40 or tag==91 or tag==123:
+local_parts.lsrk	147	1	==	!=	refused	22	if tag==40 or tag==91 or tag==123:
+local_parts.lsrk	150	1	tag==125 and st[4]!=0	false	refused	23	if tag==125 and st[4]!=0:
+local_parts.lsrk	150	1	tag==125 and st[4]!=0	true	refused	26	if tag==125 and st[4]!=0:
+local_parts.lsrk	153	1	or	and	refused	22	else if (tag==41 or tag==93 or tag==125) and st[5]!=0:
+local_parts.lsrk	153	1	(tag==41 or tag==93 or tag==125) and st[5]!=0	true	refused	25	else if (tag==41 or tag==93 or tag==125) and st[5]!=0:
+local_parts.lsrk	161	1	!=	==	refused	38	if st[17]!=0:
+local_parts.lsrk	202	1	next!=40	false	refused	24	if next!=40:
+local_parts.lsrk	208	1	next!=40	false	refused	21	if next!=40:
+local_parts.lsrk	208	1	!=	==	refused	24	if next!=40:
+local_parts.lsrk	224	1	<	<=	refused	19	if st.len<20 or row.len<15: return -2
+local_parts.lsrk	232	1	==	!=	refused	17	if phase==1:
+local_parts.lsrk	244	1	phase==4	true	refused	31	else if phase==4:
+local_parts.lsrk	247	1	phase==5	true	refused	29	else if phase==5:
+local_parts.lsrk	247	1	==	!=	refused	27	else if phase==5:
+local_parts.lsrk	249	1	phase==6	false	refused	22	else if phase==6:
+local_parts.lsrk	249	1	phase==6	true	refused	35	else if phase==6:
+local_parts.lsrk	253	1	i==st[3]	false	refused	23	if i==st[3]: return -3
+local_parts.lsrk	253	1	==	!=	refused	17	if i==st[3]: return -3
+local_parts.lsrk	258	1	st[18]!=0	true	refused	22	else if st[18]!=0: return web_output_part_next(edit st:)
+local_parts.lsrk	263	1	phase==7	true	refused	32	else if phase==7:
+local_parts.lsrk	264	1	<	<=	refused	19	if i<st[14]:
+local_parts.lsrk	265	1	row[0]>0 and row[0]<=22 and row[5]!=58	false	refused	20	if row[0]>0 and row[0]<=22 and row[5]!=58:
+local_parts.lsrk	265	1	>	>=	SURVIVED	18	if row[0]>0 and row[0]<=22 and row[5]!=58:
+local_parts.lsrk	265	1	row[0]>0 and row[0]<=22 and row[5]!=58	true	refused	20	if row[0]>0 and row[0]<=22 and row[5]!=58:
+local_parts.lsrk	265	1	!=	==	refused	21	if row[0]>0 and row[0]<=22 and row[5]!=58:
+local_parts.lsrk	282	1	or	and	refused	18	if row[0]==0 or row[0]>22 or row[4]!=0 or prev==46: return -4
+local_parts.lsrk	282	1	or	and	refused	22	if row[0]==0 or row[0]>22 or row[4]!=0 or prev==46: return -4
+local_parts.lsrk	282	1	row[0]==0 or row[0]>22 or row[4]!=0 or prev==46	false	refused	20	if row[0]==0 or row[0]>22 or row[4]!=0 or prev==46: return -4
+local_parts.lsrk	283	1	==	!=	refused	23	if (prev==123 or prev==44) and row[5]==58: return -4
+local_parts.lsrk	283	1	(prev==123 or prev==44) and row[5]==58	false	refused	25	if (prev==123 or prev==44) and row[5]==58: return -4
+local_parts.lsrk	287	1	phase==10	false	refused	17	else if phase==10:
 measure.lsrk	25	1	ends.len!=sizes.len or policy>1	true	refused	24	if ends.len!=sizes.len or policy>1: return -3
 measure.lsrk	31	1	or	and	refused	28	if ends[i]<start or ends[i]>revisions.len: return -3
 measure.lsrk	53	1	workers>count	false	refused	27	if workers>count: workers=count
@@ -41,12 +198,123 @@ workers.lsrk	30	1	!=	==	refused	14	if policy==1 and jobs.len!=0: return -3
 delivery_map.lsrk	17	1	or	and	refused	22	if stop<at or stop>names.len: return -3
 delivery_map.lsrk	17	1	>	>=	refused	17	if stop<at or stop>names.len: return -3
 delivery_map.lsrk	35	1	true	false	refused	14	replaced=true
-publication_files.lsrk	8	1	>	>=	refused	24	if row.path>pool.len or row.path_len>pool.len-row.path: return false
-publication_files.lsrk	31	1	>	>=	refused	28	if end<at or end>paths.len: return -3
-publication_files.lsrk	51	1	and	or	refused	27	if old.path==f.path and old.path_len==f.path_len:
-signed_files.lsrk	14	1	web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none()	true	refused	33	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none(): return -3
-signed_files.lsrk	19	1	==	!=	refused	33	if at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len):
-signed_files.lsrk	30	1	web_files_stored_len(index:)>as_u64(dst.len)	true	refused	30	if web_files_stored_len(index:)>as_u64(dst.len): return -1
-sidecar_files.lsrk	6	1	failed	true	refused	22	if failed:
-sidecar_files.lsrk	20	1	size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR)	true	refused	16	if size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
-sidecar_files.lsrk	30	1	web_files_stored_len(index:)>as_u64(dst.len)	false	refused	21	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+publication_files.lsrk	6	1	<	<=	refused	1	for i in 0..<index.len:
+publication_files.lsrk	8	1	>	>=	refused	19	if row.path>pool.len or row.path_len>pool.len-row.path: return false
+publication_files.lsrk	8	1	false	true	SURVIVED	22	if row.path>pool.len or row.path_len>pool.len-row.path: return false
+publication_files.lsrk	8	1	row.path>pool.len or row.path_len>pool.len-row.path	false	SURVIVED	19	if row.path>pool.len or row.path_len>pool.len-row.path: return false
+publication_files.lsrk	8	1	row.path>pool.len or row.path_len>pool.len-row.path	true	refused	18	if row.path>pool.len or row.path_len>pool.len-row.path: return false
+publication_files.lsrk	10	1	!=	==	refused	23	if base_validate(name)!=as_u64(name.len): return false
+publication_files.lsrk	10	1	false	true	refused	15	if base_validate(name)!=as_u64(name.len): return false
+publication_files.lsrk	22	1	not web_files_load(edit index:, edit bytes: pool, flat:)	true	refused	15	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+publication_files.lsrk	22	1	not web_files_load(edit index:, edit bytes: pool, flat:)	false	refused	14	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+publication_files.lsrk	23	1	not web_output_valid_files(index:, pool: pool.as_slice())	false	refused	24	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+publication_files.lsrk	23	1	not	(removed)	refused	19	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+publication_files.lsrk	26	1	<	<=	refused	1	for i in 0..<index.len:
+publication_files.lsrk	27	1	not files.push(index[i])	true	refused	21	if not files.push(index[i]): return -1
+publication_files.lsrk	29	1	<	<=	refused	2	for i in 0..<ends.len:
+publication_files.lsrk	31	1	>	>=	refused	19	if end<at or end>paths.len: return -3
+publication_files.lsrk	31	1	end<at or end>paths.len	false	refused	21	if end<at or end>paths.len: return -3
+publication_files.lsrk	31	1	or	and	refused	24	if end<at or end>paths.len: return -3
+publication_files.lsrk	31	1	end<at or end>paths.len	true	refused	15	if end<at or end>paths.len: return -3
+publication_files.lsrk	33	1	!=	==	refused	22	if base_validate(name)!=as_u64(name.len): return -2
+publication_files.lsrk	33	1	base_validate(name)!=as_u64(name.len)	true	refused	15	if base_validate(name)!=as_u64(name.len): return -2
+publication_files.lsrk	35	1	web_files_insert(edit index:, edit bytes: pool, path: name, content: b"")==web_files_none()	true	refused	16	if web_files_insert(edit index:, edit bytes: pool, path: name, content: b"")==web_files_none(): return -1
+publication_files.lsrk	35	1	web_files_insert(edit index:, edit bytes: pool, path: name, content: b"")==web_files_none()	false	refused	16	if web_files_insert(edit index:, edit bytes: pool, path: name, content: b"")==web_files_none(): return -1
+publication_files.lsrk	37	1	at!=paths.len	false	refused	15	if at!=paths.len: return -3
+publication_files.lsrk	39	1	>	>=	refused	20	if n>order.len/6 or n>flags.len or web_files_stored_len(index:)>as_u64(dst.len): return -1
+publication_files.lsrk	39	1	>	>=	refused	18	if n>order.len/6 or n>flags.len or web_files_stored_len(index:)>as_u64(dst.len): return -1
+publication_files.lsrk	39	1	or	and	refused	17	if n>order.len/6 or n>flags.len or web_files_stored_len(index:)>as_u64(dst.len): return -1
+publication_files.lsrk	39	1	n>order.len/6 or n>flags.len or web_files_stored_len(index:)>as_u64(dst.len)	false	refused	17	if n>order.len/6 or n>flags.len or web_files_stored_len(index:)>as_u64(dst.len): return -1
+publication_files.lsrk	40	1	not web_files_valid(index:, bytes: pool)	false	refused	0	if not web_files_valid(index:, bytes: pool): return -3
+publication_files.lsrk	49	1	file<files.len	true	refused	15	if file<files.len:
+publication_files.lsrk	51	1	and	or	refused	20	if old.path==f.path and old.path_len==f.path_len:
+publication_files.lsrk	51	1	old.path==f.path and old.path_len==f.path_len	true	refused	21	if old.path==f.path and old.path_len==f.path_len:
+publication_files.lsrk	51	1	==	!=	refused	21	if old.path==f.path and old.path_len==f.path_len:
+publication_files.lsrk	51	1	==	!=	refused	23	if old.path==f.path and old.path_len==f.path_len:
+publication_files.lsrk	51	1	old.path==f.path and old.path_len==f.path_len	false	refused	19	if old.path==f.path and old.path_len==f.path_len:
+publication_files.lsrk	61	1	!=	==	refused	16	if file!=files.len: return -3
+publication_files.lsrk	63	1	<	<=	refused	1	for i in 0..<ends.len:
+publication_files.lsrk	65	1	r>=n	false	SURVIVED	22	if r>=n: return -3
+publication_files.lsrk	65	1	>=	>	SURVIVED	19	if r>=n: return -3
+publication_files.lsrk	65	1	r>=n	true	refused	14	if r>=n: return -3
+publication_files.lsrk	70	1	used!=as_i64(pos)	true	refused	23	if used!=as_i64(pos): return -3
+signed_files.lsrk	8	1	base_validate(canonical)!=as_u64(canonical.len)	false	refused	16	if base_validate(canonical)!=as_u64(canonical.len): return -2
+signed_files.lsrk	8	1	base_validate(canonical)!=as_u64(canonical.len)	true	refused	16	if base_validate(canonical)!=as_u64(canonical.len): return -2
+signed_files.lsrk	8	1	!=	==	refused	16	if base_validate(canonical)!=as_u64(canonical.len): return -2
+signed_files.lsrk	8	2	-	+	refused	0	if base_validate(canonical)!=as_u64(canonical.len): return -2
+signed_files.lsrk	11	1	not web_files_load(edit index:, edit bytes: pool, flat:)	false	refused	14	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+signed_files.lsrk	11	1	not	(removed)	refused	13	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+signed_files.lsrk	11	1	not web_files_load(edit index:, edit bytes: pool, flat:)	true	refused	17	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+signed_files.lsrk	11	2	-	+	refused	1	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+signed_files.lsrk	12	1	not web_output_valid_files(index:, pool: pool.as_slice())	false	refused	14	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+signed_files.lsrk	12	1	not web_output_valid_files(index:, pool: pool.as_slice())	true	refused	14	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+signed_files.lsrk	12	1	not	(removed)	refused	16	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+signed_files.lsrk	13	1	web_files_insert(edit index:, edit bytes: pool, path: b"delivery.json", content: canonical)==web_files_none()	false	refused	16	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.json", content: canonical)==web_files_none(): return -3
+signed_files.lsrk	13	1	==	!=	refused	15	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.json", content: canonical)==web_files_none(): return -3
+signed_files.lsrk	13	1	web_files_insert(edit index:, edit bytes: pool, path: b"delivery.json", content: canonical)==web_files_none()	true	refused	16	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.json", content: canonical)==web_files_none(): return -3
+signed_files.lsrk	13	2	-	+	refused	0	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.json", content: canonical)==web_files_none(): return -3
+signed_files.lsrk	14	1	web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none()	true	refused	15	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none(): return -3
+signed_files.lsrk	14	1	web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none()	false	refused	15	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none(): return -3
+signed_files.lsrk	14	1	==	!=	refused	15	if web_files_insert(edit index:, edit bytes: pool, path: b"delivery.js", content: WEB_OUTPUT_JS)==web_files_none(): return -3
+signed_files.lsrk	15	1	<	<=	refused	0	for i in 0..<web_files_count(index:):
+signed_files.lsrk	16	1	web_files_path_ends_with(index:, bytes: pool, r: i, suffix: b".html")	false	refused	0	if web_files_path_ends_with(index:, bytes: pool, r: i, suffix: b".html"):
+signed_files.lsrk	16	1	web_files_path_ends_with(index:, bytes: pool, r: i, suffix: b".html")	true	refused	0	if web_files_path_ends_with(index:, bytes: pool, r: i, suffix: b".html"):
+signed_files.lsrk	19	1	==	!=	refused	15	if at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len):
+signed_files.lsrk	19	1	at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len)	false	refused	14	if at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len):
+signed_files.lsrk	19	1	and	or	refused	13	if at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len):
+signed_files.lsrk	19	1	!=	==	refused	14	if at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len):
+signed_files.lsrk	19	1	at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len)	true	refused	15	if at!=web_files_none() and base_validate(pool.as_slice().tail(row.body).take(row.body_len))==as_u64(row.body_len):
+signed_files.lsrk	21	1	<	<=	refused	0	for j in 0..<row.path_len:
+signed_files.lsrk	22	1	pool[row.path+j]==47	false	refused	15	if pool[row.path+j]==47: depth+=1
+signed_files.lsrk	22	1	pool[row.path+j]==47	true	refused	16	if pool[row.path+j]==47: depth+=1
+signed_files.lsrk	22	1	==	!=	refused	16	if pool[row.path+j]==47: depth+=1
+signed_files.lsrk	22	2	+	-	refused	16	if pool[row.path+j]==47: depth+=1
+signed_files.lsrk	28	1	n<0	true	refused	15	if n<0: return n
+signed_files.lsrk	28	1	n<0	false	refused	17	if n<0: return n
+signed_files.lsrk	28	1	<	<=	SURVIVED	16	if n<0: return n
+signed_files.lsrk	29	1	not web_files_splice(edit index:, edit bytes: pool, r: i, at:, remove: 0, insert: dst.take(as_u32(n)))	false	refused	0	if not web_files_splice(edit index:, edit bytes: pool, r: i, at:, remove: 0, insert: dst.take(as_u32(n))): return -3
+signed_files.lsrk	29	1	not web_files_splice(edit index:, edit bytes: pool, r: i, at:, remove: 0, insert: dst.take(as_u32(n)))	true	refused	0	if not web_files_splice(edit index:, edit bytes: pool, r: i, at:, remove: 0, insert: dst.take(as_u32(n))): return -3
+signed_files.lsrk	29	1	not	(removed)	refused	17	if not web_files_splice(edit index:, edit bytes: pool, r: i, at:, remove: 0, insert: dst.take(as_u32(n))): return -3
+signed_files.lsrk	30	1	web_files_stored_len(index:)>as_u64(dst.len)	true	refused	15	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+signed_files.lsrk	30	1	>	>=	refused	15	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+signed_files.lsrk	30	1	web_files_stored_len(index:)>as_u64(dst.len)	false	SURVIVED	15	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+sidecar_files.lsrk	6	1	failed	true	refused	15	if failed:
+sidecar_files.lsrk	6	1	failed	false	refused	14	if failed:
+sidecar_files.lsrk	10	1	not	(removed)	refused	14	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+sidecar_files.lsrk	10	1	not web_files_load(edit index:, edit bytes: pool, flat:)	true	refused	17	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+sidecar_files.lsrk	10	1	not web_files_load(edit index:, edit bytes: pool, flat:)	false	refused	13	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+sidecar_files.lsrk	10	2	-	+	refused	0	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+sidecar_files.lsrk	10	3	3	2	refused	15	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+sidecar_files.lsrk	11	1	not	(removed)	refused	15	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+sidecar_files.lsrk	11	1	not web_output_valid_files(index:, pool: pool.as_slice())	false	refused	14	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+sidecar_files.lsrk	11	1	not web_output_valid_files(index:, pool: pool.as_slice())	true	refused	14	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+sidecar_files.lsrk	11	2	-	+	refused	0	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+sidecar_files.lsrk	16	1	<	<=	refused	0	for i in 0..<web_files_count(index:):
+sidecar_files.lsrk	20	1	size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR)	true	refused	14	if size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
+sidecar_files.lsrk	20	1	==	!=	refused	15	if size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
+sidecar_files.lsrk	20	1	and	or	refused	14	if size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
+sidecar_files.lsrk	20	1	size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR)	false	refused	17	if size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
+sidecar_files.lsrk	23	3	2	3	SURVIVED	15	var status: FixedArray[u32,2]=fixed_new()
+sidecar_files.lsrk	25	1	n<0	true	refused	14	if n<0: return n
+sidecar_files.lsrk	25	1	n<0	false	refused	14	if n<0: return n
+sidecar_files.lsrk	25	1	<	<=	SURVIVED	17	if n<0: return n
+sidecar_files.lsrk	26	1	<	<=	refused	17	if meta.len<2: return -1
+sidecar_files.lsrk	26	1	meta.len<2	true	refused	15	if meta.len<2: return -1
+sidecar_files.lsrk	26	1	meta.len<2	false	refused	13	if meta.len<2: return -1
+sidecar_files.lsrk	26	2	-	+	refused	2	if meta.len<2: return -1
+sidecar_files.lsrk	26	3	1	0	refused	15	if meta.len<2: return -1
+sidecar_files.lsrk	28	1	==	!=	refused	15	if status[0]==0:
+sidecar_files.lsrk	28	1	status[0]==0	true	refused	14	if status[0]==0:
+sidecar_files.lsrk	28	1	status[0]==0	false	refused	14	if status[0]==0:
+sidecar_files.lsrk	29	1	web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none()	false	refused	16	if web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none(): return -3
+sidecar_files.lsrk	29	1	==	!=	refused	14	if web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none(): return -3
+sidecar_files.lsrk	29	1	web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none()	true	refused	16	if web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none(): return -3
+sidecar_files.lsrk	29	2	-	+	refused	2	if web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none(): return -3
+sidecar_files.lsrk	30	1	web_files_stored_len(index:)>as_u64(dst.len)	false	refused	14	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+sidecar_files.lsrk	30	1	>	>=	refused	14	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+sidecar_files.lsrk	30	1	web_files_stored_len(index:)>as_u64(dst.len)	true	refused	16	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+sidecar_files.lsrk	30	2	-	+	refused	0	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+sidecar_files.lsrk	32	1	used<0	false	SURVIVED	17	if used<0: return used
+sidecar_files.lsrk	32	1	used<0	true	refused	17	if used<0: return used
+sidecar_files.lsrk	32	1	<	<=	SURVIVED	14	if used<0: return used
+sidecar_files.lsrk	33	3	0	1	refused	15	meta[0]=status[0]

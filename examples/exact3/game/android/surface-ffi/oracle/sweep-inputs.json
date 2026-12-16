@@ -1,0 +1,24 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "aaudio.lsrk": "9b211a3cb3eb5dbc5d4f881235e7b0afe3a502a590c10415e4d7e762c31c01ab",
+    "bridge.lsrk": "fee275badbcdc3787a6b9246d0c0af3e7002a6719b809b849db78b8140cddd5a",
+    "bridge_test.lsrk": "f3c73cc17ebc3c8966dd2d584ff9b8377b6728533c48b285780140baa76520f8",
+    "errors.lsrk": "6df0a0feb1c13dfbad5605936e858df69aa1b4c7a0fc11111dfb93e563ef0517",
+    "fields.lsrk": "44d9b033b7ac61f0284f9b7a8502ca8609d5cc040994874c1aea82cd95b456da",
+    "mutation-survivors.tsv": "753a66b5a0ae1b004e4dbed0e93d330e9fc2722f4394d4488c40b2ddf90d9f60",
+    "oracle/contracts.lsrk": "3f72de8a0ebb0868622e633e7f6b7f338a7eacf243b4d30d24e3f2f3a310d36e",
+    "oracle/sweep.py": "cb6c5990d73decd5e88555c55f0877c599733c43f15b0e3d92c9a2d846732a8d",
+    "oracle/sweeps.tsv": "8c50c125341d65adc3719e2f739e7416878d350ea5142cead1d839f145e4e77d",
+    "oracle/vectors.lsrk": "4fc6dd07ed1fa728b6790d81faf125b451cf20a389632b449de67a3d3bab988f",
+    "order": "801838aa808d7f8af054a215bb059155397da6becf5e503af6d2efbf75628838",
+    "private.lsrk": "96a7c7de97255985061d70923452484639a8ad0c89edabe29cabf54ee2b2d5b5",
+    "sdk.lsrk": "ad0aca617c11233efc82da0e6fbb04fdbd4e852361bf0fb8684d3a8d27afc3de",
+    "stream.lsrk": "fcb65005be114471bf8f50551a591cc09eddd9fb8de24367123a4431b9697afa",
+    "stream_test.lsrk": "d260757729db996ed45c4ad45e2318ef7e66b7a6d0a72be16e4f91bcf3c36679",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/data/SNAPSHOT": "b9d766e539e0a4a968e02f6aed75331e4bc3d10c3ac7745339e07b5a4ecd9d34",
+    "vendor/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f"
+  }
+}

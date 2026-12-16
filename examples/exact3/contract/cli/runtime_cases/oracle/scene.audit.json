@@ -1,0 +1,424 @@
+{
+  "digest": "f34a01e0b10b5fff542d12823cbd34efdf7516fd03d3273a4136b7063da55d5b",
+  "command": [
+    "kmutate",
+    "body.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "1",
+    "--out",
+    "../scene.tsv"
+  ],
+  "rows": [
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "nodes.len%6!=0 or result.len<3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "nodes.len%6!=0 or result.len<3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "6",
+      "became": "5",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes.len%6!=0 or result.len<3: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "6",
+      "became": "7",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let count=nodes.len/6"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<count:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "8",
+      "class": "3",
+      "was": "6",
+      "became": "5",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let list=i*6"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[list+2]!=2: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "nodes[list+2]!=2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[list+2]!=2: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "nodes[list+2]!=2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[list+2]!=2: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[list+2]!=2: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[list+2]!=2: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let start=nodes[list+1]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "start>children.len or children.len-start<2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "start>children.len or children.len-start<2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "11",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start>children.len or children.len-start<2: return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let detail=children[start+1]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for j in 0..<count:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "14",
+      "class": "3",
+      "was": "6",
+      "became": "5",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let row=j*6"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "nodes[row]!=detail",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[row]!=detail: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "nodes[row]!=detail",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[row]!=detail: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nodes[row]!=detail: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[0]=nodes[list+4]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "3",
+      "was": "4",
+      "became": "5",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[0]=nodes[list+4]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "17",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[1]=nodes[row+3]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "17",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[1]=nodes[row+3]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "17",
+      "class": "3",
+      "was": "3",
+      "became": "4",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[1]=nodes[row+3]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "17",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[1]=nodes[row+3]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "18",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "result[2]=nodes[row+5]"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return false"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return false"
+    }
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}

@@ -1,0 +1,93 @@
+from "slots.lsrk" import SesSlotText, ses_slot_begin, ses_slot_value, ses_slot_excludes
+
+// State rows contain path offset and size, position, first value and
+// enum count. All ones for count means an ordinary state. Slot rows
+// contain late, persist, path and position, and the initializer span.
+fn ses_edit_state(states: Slice[u32], text, path: Slice[u8], line, col: u32) -> i64:
+	facets fuel
+	for i in 0..<states.len/6:
+		let at=i*6
+		if states[at+2]!=line or states[at+3]!=col: continue
+		let start=states[at]
+		let size=states[at+1]
+		if start>text.len or size>text.len-start: return -1
+		if ses_index_same(left: text.tail(start).take(size),right: path): return as_i64(at)+1
+	return 0
+
+fn ses_edit_written(writes: Slice[u32], slot: u32) -> bool:
+	facets fuel
+	for i in 0..<writes.len:
+		if writes[i]==slot: return true
+	return false
+
+fn ses_edit_store_values(edit domain: Arena[SesSlotText], strings: Slice[u32], first, count, slot, capacity: u32) -> bool:
+	facets fuel
+	if first>strings.len/2 or count>strings.len/2-first: return false
+	for j in 0..<count:
+		let index=(first+j)*2
+		let pos=strings[index]
+		if pos>capacity: return false
+		if not ses_slot_value(edit domain:,slot: slot,start: pos,size: strings[index+1],capacity: capacity): return false
+	return true
+
+fn ses_edit_domain_words(edit domain: Arena[SesSlotText], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if domain.len>dst.len/4: return -2
+	for i in 0..<domain.len:
+		let row=domain.at(i)
+		dst[i*4]=row.slot
+		dst[i*4+1]=row.header
+		dst[i*4+2]=row.start
+		dst[i*4+3]=row.size
+	return as_i64(domain.len)*4
+
+// String ordinals index pairs of byte offsets and lengths. Plan
+// strings come first. The remaining strings are the declared enums.
+@export_abi
+pub fn ses_edit_domains(slots, writes, states, strings, derives: Slice[u32], text, pool: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if slots.len%8!=0 or states.len%6!=0 or strings.len%2!=0 or derives.len%5!=0: return -1
+	var domain: Arena[SesSlotText]=arena_new(0)
+	for i in 0..<slots.len/8:
+		let at=i*8
+		let start=slots[at+2]
+		if start==4294967295: continue
+		let size=slots[at+3]
+		if start>text.len or size>text.len-start: return -1
+		let match_at=ses_edit_state(states:,text:,path: text.tail(start).take(size),line: slots[at+4],col: slots[at+5])
+		if match_at<0: return -1
+		if match_at==0: continue
+		let state=as_u32(match_at-1)
+		var first=states[state+4]
+		var count=states[state+5]
+		let enumeration=count!=4294967295
+		let written=ses_edit_written(writes:,slot: i)
+		var literal=false
+		if not enumeration and not written:
+			let offset=slots[at+6]
+			let len=slots[at+7]
+			if offset>pool.len or len>pool.len-offset: return -1
+			var op: FixedArray[u64,6]=fixed_new()
+			if ses_edit_value(rows: derives,pool:,body: pool.tail(offset).take(len),edit instruction: op.as_mut_slice()) and op[1]==2:
+				first=as_u32(op[2])
+				count=1
+				literal=true
+		if not ses_slot_begin(edit domain:,slot: i,late: slots[at]!=0,persist: slots[at+1]!=0,declared: true,enumeration:,written:,literal:): continue
+		if not ses_edit_store_values(edit domain:,strings:,first:,count:,slot: i,capacity: text.len): return -1
+	return ses_edit_domain_words(edit domain:,edit dst:)
+
+// The caller lends a single decoded operand, the text for a string
+// operand and the retained K domain. Unknown values never exclude.
+@export_abi
+pub fn ses_edit_id_excludes(op, operand: u32, name, id, text: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
+	if op==2: return base_compare(a: name,b: id)!=0
+	if op!=6 or rows.len%4!=0: return false
+	var domain: Arena[SesSlotText]=arena_new(0)
+	for i in 0..<rows.len/4:
+		let at=i*4
+		let slot=rows[at]
+		if slot!=operand: continue
+		if rows[at+1]>1: return false
+		if not domain.push(SesSlotText(slot:,header: rows[at+1],start: rows[at+2],size: rows[at+3])): return false
+	return ses_slot_excludes(edit domain:,text:,id:,slot: operand)

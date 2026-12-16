@@ -1,0 +1,106 @@
+// The substitute group works on a private suffix. Its ordinary resolve
+// pass replaces changed actions, then hygiene edits a separate deep copy.
+fn cs_ac_list(list: u32, deep: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  let n=cs_walk_len(id: list, ranges: g)
+  let result=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if result==CS_NONE: return CS_NONE
+  for i in 0..<n:
+    var action=e[g[2*list]+i]
+    if deep:
+      action=cs_su_clone(id: action, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+      if action==CS_NONE: return CS_NONE
+    e[g[2*result]+i]=action
+  return result
+
+// A final deep clone gives a forest where each parent precedes all
+// of its children. Reverse that order and rebase every document edge.
+// Scalar bits, borrowed text ranges and inline number lists stay intact.
+fn cs_ac_rebase(id, base, total: u32) -> u32:
+  return base+(total-1-id)
+
+fn cs_ac_links(list, base, total: u32, g: Slice[u32], edit e: Slice[u32]) -> unit:
+  for i in g[2*list]..<g[2*list+1]:
+    e[i]=cs_ac_rebase(id: e[i], base:, total:)
+  return
+
+fn cs_ac_compact(mark, base, payload: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], g: Slice[u32], edit e: Slice[u32]) -> bool:
+  var words: Arena[u64]=arena_new(0)
+  let schema=CS_TREE_FIELDS
+  let total=x.rows
+  let n=total-mark
+  for offset in 0..<n:
+    let id=total-1-offset
+    let kind=r[4*id]
+    let tag=r[4*id+1]
+    let shape=cs_tree_shape(kind:, tag:)
+    let len=shape.end-shape.start
+    let start=r[4*id+2]
+    if len!=r[4*id+3]-start: return false
+    if not words.push(as_u64(kind)) or not words.push(as_u64(tag)) or not words.push(as_u64(len)): return false
+    for j in 0..<len:
+      let at=(shape.start+j)*2
+      let ty=schema[at]
+      var value=c[start+j]
+      if (ty==2 or (ty>=13 and ty<=201)) and value!=4294967295:
+        if schema[at+1]>=2:
+          cs_ac_links(list: as_u32(value), base:, total:, g:, edit e:)
+        else:
+          value=as_u64(cs_ac_rebase(id: as_u32(value), base:, total:))
+      if not words.push(value): return false
+  x.rows=base
+  x.cells=payload
+  var pos: u32=0
+  for i in 0..<n:
+    let len=as_u32(words.at(pos+2))
+    let dst=cs_su_row(kind: as_u32(words.at(pos)), tag: as_u32(words.at(pos+1)), len:, edit x:, edit r:, edit c:)
+    if dst==CS_NONE: return false
+    pos+=3
+    for j in 0..<len: c[r[4*dst+2]+j]=words.at(pos+j)
+    pos+=len
+  return true
+
+// p[0..5] holds the live lengths. p[5] is the File, p[6] the sealed
+// Component. The only initially mutable bytes are outside live prefixes.
+fn cs_action_kernel(edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  if p.len<10: return false
+  var x=CsSu(rows: p[0], cells: p[1], ranges: p[2], edges: p[3], bytes: p[4], top: 0, fresh: 0, fault: 0, span: CS_NONE, detail: CS_NONE)
+  let names=cs_su_field(id: p[5], i: 0, r:, c:)
+  let collections=cs_su_field(id: names, i: 5, r:, c:)
+  var writes=CS_NONE
+  if collections!=CS_NONE: writes=cs_su_field(id: collections, i: 1, r:, c:)
+  let original=cs_su_field(id: p[6], i: 10, r:, c:)
+  let actions=cs_ac_list(list: original, deep: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if actions==CS_NONE: return false
+  var cx=cs_su_calls(local: true, writes:)
+  if not cs_su_resolve(actions:, edit cx:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  let errors=cs_su_finish(head: cx.errors, edit x:, r:, c:, edit g:, edit h:, edit e:)
+  if errors==CS_NONE: return false
+  let renamed=cs_ac_list(list: actions, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if renamed==CS_NONE: return false
+  x.fresh=0
+  if not cs_su_hygiene(actions: renamed, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  let mark=x.rows
+  let lists=x.ranges
+  for i in 0..<3:
+    var src=actions
+    if i==1: src=renamed
+    if i==2: src=errors
+    let list=cs_ac_list(list: src, deep: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+    if list==CS_NONE: return false
+    p[7+i]=list
+  // Only text ranges from the planning phase can still be referenced.
+  for i in p[2]..<lists:
+    if h[i]==1: g[2*i+1]=g[2*i]
+  for i in 0..<3: cs_ac_links(list: p[7+i], base: p[0], total: x.rows, g:, edit e:)
+  if not cs_ac_compact(mark:, base: p[0], payload: p[1], edit x:, edit r:, edit c:, g:, edit e:): return false
+  for i in 0..<2:
+    let node=cs_su_shallow(id: p[6], edit x:, edit r:, edit c:)
+    if node==CS_NONE: return false
+    c[r[4*node+2]+10]=as_u64(p[7+i])
+    p[7+i]=node
+  p[0]=x.rows
+  p[1]=x.cells
+  p[2]=x.ranges
+  p[3]=x.edges
+  p[4]=x.bytes
+  return true

@@ -1,0 +1,37 @@
+fn lo_dispatch_walk(prune,only,commands,fail_at,cancel_at:u32, want:Slice[u8],status,published:u32)->bool:
+	facets fuel
+	var input:FixedArray[u8,16]=fixed_new()
+	input[0]=as_u8(prune)
+	input[8]=as_u8(only)
+	var state:FixedArray[u64,24]=fixed_new()
+	var bytes:FixedArray[u8,128]=fixed_new()
+	var reply:FixedArray[u64,6]=fixed_new()
+	var op=lo_dispatch_step(action:0,operation:4,input:input.as_slice(),edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())
+	for i in 0..<want.len:
+		let phase=as_u32(want[i])
+		if op==0 or state[4]!=as_u64(phase) or state[11]!=4: return false
+		if state[1]!=as_u64(i)+1 or state[13]!=state[1]: return false
+		if phase==2 and op!=11 or phase==13 and op!=5: return false
+		if phase!=2 and phase!=13 and op!=20: return false
+		reply[0]=state[1]-1
+		reply[1]=as_u64(commands)
+		reply[2]=0
+		if phase==fail_at: reply[2]=77
+		if phase==13 and fail_at!=0: reply[2]=88
+		if phase>=2:
+			reply[3]=42
+			reply[4]=7
+		if lo_dispatch_step(action:1,operation:4,input:b"",edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=op: return false
+		if state[1]!=as_u64(i)+1: return false
+		reply[0]=state[1]
+		if phase>2:
+			reply[4]=6
+			if lo_dispatch_step(action:1,operation:4,input:b"",edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=op: return false
+			reply[4]=7
+		if phase==cancel_at:
+			if lo_dispatch_step(action:2,operation:4,input:b"",edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=op: return false
+		op=lo_dispatch_step(action:1,operation:4,input:b"",edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())
+	if op!=0 or state[11]!=as_u64(status) or state[23]!=as_u64(published): return false
+	if state[13]!=as_u64(want.len) or state[21]!=0: return false
+	if fail_at!=0 and fail_at!=13 and state[15]!=77: return false
+	return lo_dispatch_step(action:1,operation:4,input:b"",edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())==0

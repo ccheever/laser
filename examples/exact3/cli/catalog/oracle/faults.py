@@ -2,6 +2,7 @@ from pathlib import Path
 
 def change(body, module, before, after, count=1):
     source=(Path('catalog')/(module+'.lsrk')).read_text().rstrip()
+    source='\n'.join(line for line in source.splitlines() if not line.startswith('from ')).strip()
     assert body.count(source)==1, module
     assert source.count(before)==count,(module,before,source.count(before))
     return body.replace(source,source.replace(before,after))
@@ -94,6 +95,7 @@ def build_mutations(body,oracle):
     prefix='pub fn test_xcli_build_'
     split=tables(oracle).split(prefix)
     seeds=[
+        ('optional Boolean defaults','if i==0: return 0\n\treturn e[i+8]', 'if i==0: return 1\n\treturn e[i+8]', 'minimum'),
         ('global requirement','if json and strict and help: return true','if strict and help: return true','need'),
         ('duplicate operation','stop: row, i: verb','stop: 0, i: verb','minimum'),
         ('integer interval','i: lo))<=as_i64','i: lo))>=as_i64','reverse'),
@@ -139,9 +141,17 @@ def error_mutations(body,oracle):
     ]:
         test=parts[0]+prefix+parts[rows.index(name)+1]
         yield name,change(body,'types',before,after),test
+    for label,before,after in [
+        ('table span','first: as_u32(span>>32)','first: 0'),
+        ('table status','xcli_p_u(edit d: dst, edit p:, x: 1)','xcli_p_u(edit d: dst, edit p:, x: 0)'),
+        ('table path','tables/operations.toml','tables/other.toml'),
+    ]:
+        yield label,change(body,'types',before,after),parts[0]+prefix+parts[rows.index('syntax')+1]
     prefix='pub fn test_xcli_catalog_invalid_'
     parts=refusals.replay(oracle).split(prefix)
     for name,before,after,i in [
+        ('EOF span','if tag>19 and first!=0:', 'if first!=0:',0),
+        ('schema label','the output of ', 'the output for ',0),
         ('line counting','line+=1','line+=2',40),
         ('JSON column','state[0]-start','state[0]-start+1',0),
         ('refusal prefix','the refused result of','the result of',1),
@@ -149,3 +159,19 @@ def error_mutations(body,oracle):
     ]:
         test=parts[0]+prefix+parts[i+1 if i>=0 else i]
         yield name,change(body,'failures',before,after),test
+
+
+def depth_mutations(body,oracle):
+    from schema_cases import limits
+    test='pub fn test_xcli_deep_'+limits(oracle).split('pub fn test_xcli_deep_')[2]
+    for label,before,after in [
+            ('definition payload','own.tail(at).take(as_u32(pair)-at)','own.tail(at).take(0)'),
+            ('token loan','slots.len-p<3','slots.len-p<4'),
+            ('reserved input','if start-key==8','if start-key==7')]:
+        yield label,change(body,'output',before,after),test
+    yield 'revision bytes',change(body,'revision','xcli_ce_lossy(s:,','xcli_ce_lossy(s: s.take(0),'),r'''pub fn test_xcli_git_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 5]=fixed_new()
+	let n=xcli_git_text(s: b"a\xffb", edit dst: dst.as_mut_slice())
+	return n==5 and dst.as_slice().eq_at(0,b"a\xef\xbf\xbdb")
+'''

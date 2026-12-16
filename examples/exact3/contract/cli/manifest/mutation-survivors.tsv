@@ -1,2 +1,11 @@
 file	line	was	became	reason
 grant_text.lsrk	25	<	<=	cli_mf_grant_size returns -1 or -3 or a length of at least 12. Zero is unreachable.
+publication.lsrk	100	<	<=	A successful append includes the two-byte separator, so the length cannot be zero.
+publication.lsrk	109	<	<=	The I/O error prefix has positive length. Failure is negative.
+expression.lsrk	59	>	>=	When start equals the length, fewer than three bytes remain and the next disjunct returns the same start.
+directory.lsrk	32	step>=count	false	The bounded remaining passes each copy one sorted run with no right half. No permutation changes.
+directory.lsrk	32	>=	>	An extra pass on an exact power of two only copies the already sorted run.
+directory.lsrk	36	<	<=	At equality the assigned midpoint is count, its initial value.
+directory.lsrk	38	<	<=	At equality the assigned end is count, its initial value.
+strings.lsrk	74	false	true	The guarded parser status denotes insufficient workspace. Each embedded table has at least its full encoded length available and parse errors take the preceding branch.
+strings.lsrk	206	<	<=	One extra unused byte at the end of the decoding scratch changes no read or returned length for representable frames.

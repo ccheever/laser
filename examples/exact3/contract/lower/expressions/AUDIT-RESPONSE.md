@@ -1,4 +1,104 @@
-# Response to the independent expressions audit
+# Response to the second independent expressions audit
+
+The reviewer found no wrong result in 35 edge inputs and refused all
+13 of their mutations. There was no new failing Rust answer to add.
+The changes address stale sources, reproducibility, adapter controls
+and the remaining expression work. The first response follows below.
+
+## F1 — syntax snapshot
+
+I reproduced the assertion at oracle/services.py:14. The private
+document now matches contract/syntax/shared/document.lsrk, including
+the expanded tree rows from bac767296b. The byte comparison remains.
+All seven base modules matched snapshot 007. No file in this group
+was on the stale base list. The K-only and full checks now exercise
+the refreshed module. Both pass 104 replay and 16 service tests,
+with 5,110 sites certified and 2,386 residual checks on 3214567e.
+
+## F2 — current mutation evidence
+
+The old manifest named 335a4d45 and did not cover the join. The
+replacement hashes 92 inputs and 24 assembled modules. These include
+the lead's shared K, foundation, Plan, num, base, vectors, tests, fault
+injection, join and driver scripts. It checks the full compiler pin
+against the running tool and hashes the pin. Evidence also records
+the actual compiler binary digest. The full check requires the exact
+sample set and a matching explanation for every surviving edit.
+
+I reran the 22 retained samples on 3214567e, plus both visits samples
+because the staged syntax changed. For each file I used the original
+four-edit sample and the 40-edit default sample in separate kmutate
+passes with two jobs. The fast command runs the relevant K tests first.
+The complete K comparison runs only on edits the first stage accepts.
+Results and line-level edits are in oracle/prior-mutations.json.
+See mutation-survivors.tsv for the eight equivalent edits.
+
+## F3 — a split implementation
+
+I re-seeded the original shape fault in a disposable copy. The crate
+called K, discarded both count and IDs, then ran the Rust loops. The
+normal public answers matched. The check stopped with
+`AssertionError: ('crate', 'bypass survived', 'cl_declare_shapes')`.
+
+The new check
+also records every binding call between output boundaries in the
+public example. It changes one binding's answer for one record at a
+time. Each record that calls K must have a visible dependency and the
+set of bindings must equal oracle/adapter/entries.txt. The check
+compares the call counts and the result of each substitution against
+oracle/adapter/case-probes.tsv. A missing call also changes this matrix.
+
+Of the 285 public example records, 219 invoke the projected crate.
+All 219 respond to a substitution. The other 66 supply reference
+assembly or decoder outputs and contribute no adapter evidence.
+There are 3,656 calls across 1,260 record and binding pairs. The
+first bypass changes 1,001. Another 114 respond only to the second
+substitution. For example, returning one exposes a skipped empty
+argument list whose real count was zero. The other 145 pairs have
+observable calls only. The test cannot prove that every intermediate
+result affects its caller or establish behavior on untested inputs.
+
+A separate faulty example calls K for every command, ignores the
+answer for share and returns the pinned Rust implementation's answer
+only there. Its normal output matches. The old whole-entry bypass still
+changes its output through other commands. The new probe distinguishes
+all 11 share inputs individually. Neither this example nor the public
+one has direct access to the generated bindings. The two corrupted
+Code offsets and the original mixed control are separate checks.
+
+## F4 — num records and f32 literals
+
+The standalone join now reads a byte-identical upstream records file,
+including NumAction. The parent join resolves its own prefix once.
+The check guards both relationships. The two literals belong to
+num_float mode 6, which expressions do not request. The full check
+now calls the real num_debug entry for both thresholds, their adjacent
+f32 values and both signs. All 12 strings match Rust Debug.
+
+## F5 — scope of the rows
+
+The five source rows at rung 3 describe their group interface. The
+reviewer confirmed four this round. The statement row relies on the
+prior review, mutant L and the passing suites. It did not get another
+line-by-line review. Open assertion sides, statement arguments and
+enum payloads still depend on the partial expr.rs visitor. K now also
+emits fragments for the additional open operations in coverage.csv.
+Rust still provides the checked services, open traversal and persistent
+builder. The pool measurement and the remaining u32 projection limit
+are in research.md and BLOCKERS.md. No row was promoted.
+
+## F6 — a bare compiler name
+
+I reproduced FileNotFoundError with the wrapper and bare rustc.
+The wrapper uses execvp to search PATH. The clean full run explicitly
+sets RUSTC=rustc. Cargo reports the example paths in its JSON output.
+The normal, dependent and ignored operand suites run through the
+same adapter. See REPORT.md for the counts and evidence.json for
+the commands and entry sets.
+
+---
+
+# Response to the first independent expressions audit
 
 The review confirmed the seven assigned rows. Its 64 edge cases and
 three million generated comparisons found no differing Rust result.
@@ -67,12 +167,12 @@ typed arrow. The checked body still runs through the partial Rust visitor.
 The twelve layout vectors, callback limit tests and live nested plans
 exercise this boundary. Both bypass sets now require the new entry.
 
-## Reproduction
+## Reproduction for the first review
 
-Run `./check.sh` with the pinned tools, Rust tree and scratch directories
-in the environment. The check regenerates Rust outputs, runs three-arm
-and Wasm tests, injects targeted faults, runs kmutate per implementation
-file and exercises both Cargo examples and suites. The K-only run needs
+At the time the full check ran kmutate directly. Use `./check.sh mutate`
+for that step with the current driver. Run `./check.sh full` to verify
+the manifest, regenerate Rust outputs, run three-arm and Wasm tests,
+inject targeted faults and exercise the Cargo examples and suites. The K-only run needs
 no RUST_TREE. This group has no private base fork. Its seven shared
 modules matched snapshot 006 at audit time and now match 007 byte for byte. The audit stopped part
 of its Linux mutation run early. REPORT.md records the local run separately.

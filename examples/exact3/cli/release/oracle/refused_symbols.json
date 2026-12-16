@@ -1,0 +1,55 @@
+{
+  "sha256": "b18b179176df77b2b0b7414b8ff4f03b386176e80eb353a1ac5a77d1305e7ce9",
+  "refused": [
+    "target optional",
+    "archive required",
+    "precedence",
+    "fault usage",
+    "archive usage",
+    "read fault",
+    "read archive",
+    "fault label",
+    "archive label",
+    "as entered",
+    "resolved",
+    "decode error",
+    "refusal",
+    "digest priority",
+    "bundle debug",
+    "binary debug",
+    "digest type",
+    "table",
+    "panic kind",
+    "bytecode module",
+    "first missing",
+    "unknown site",
+    "location order",
+    "source file",
+    "source line",
+    "source column",
+    "no symbol",
+    "empty symbol",
+    "fatal code",
+    "rollback sequence",
+    "rollback reason",
+    "rollback exits",
+    "empty frames",
+    "frame separator",
+    "release text",
+    "summary"
+  ],
+  "commands": [
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    }
+  ]
+}

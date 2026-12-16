@@ -1,0 +1,42 @@
+// Rust str Debug escapes non-printable and grapheme-extend scalars.
+// MS_ESCAPE is the module schema port's pinned escape_debug range table.
+const AT_CORE_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn at_core_escape(c: u32) -> bool:
+	facets no_gc, fuel
+	if c<128: return c<32 or c==127
+	var lo: u32=0
+	var hi=MS_ESCAPE.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if MS_ESCAPE.read_u32_le(mid*4)<=c: lo=mid+1
+		else: hi=mid
+	return (lo&1)!=0
+
+fn at_core_quote(edit w: AtCoreWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	at_core_put(edit w:, edit dst:, s: b"\x22")
+	var at: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		let c=as_u32(scalar)
+		let next=as_u32(scalar>>32)
+		if c==0: at_core_put(edit w:, edit dst:, s: b"\x5c0")
+		else if c==9: at_core_put(edit w:, edit dst:, s: b"\x5ct")
+		else if c==10: at_core_put(edit w:, edit dst:, s: b"\x5cn")
+		else if c==13: at_core_put(edit w:, edit dst:, s: b"\x5cr")
+		else if c==34: at_core_put(edit w:, edit dst:, s: b"\x5c\x22")
+		else if c==92: at_core_put(edit w:, edit dst:, s: b"\x5c\x5c")
+		else if at_core_escape(c):
+			at_core_put(edit w:, edit dst:, s: b"\x5cu{")
+			var seen=false
+			for j in 0..<6:
+				let nibble=(c>>(20-j*4))&15
+				if nibble!=0 or seen or j==5:
+					at_core_put(edit w:, edit dst:, s: AT_CORE_HEX.tail(nibble).take(1))
+					seen=true
+			at_core_put(edit w:, edit dst:, s: b"}")
+		else:
+			at_core_put(edit w:, edit dst:, s: s.tail(at).take(next-at))
+		at=next
+	at_core_put(edit w:, edit dst:, s: b"\x22")

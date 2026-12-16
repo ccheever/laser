@@ -77,7 +77,7 @@ def check_shared(group, data):
               'catalog': ('signatures', 'verified'),
               'archive': ('parts',),
               'client': ('app',),
-              'transport': ('commit', 'deadline', 'origin', 'archive'),
+              'transport': ('commit', 'deadline', 'origin', 'archive', 'download', 'transfer'),
               'origin': ('prepared', 'sync', 'floor', 'chain', 'authenticated'),
               'publish': ('paths', 'checkpoint', 'pages', 'reader', 'durable', 'headlog', 'held', 'staged', 'signer', 'backup', 'trustledger')}
     root = group.parent
@@ -119,11 +119,16 @@ def joined_receipt(root, work, row):
         return original
     fresh=mirror_path(work,name)/name/'evidence.json'
     data=fresh.read_bytes()
-    if original.is_file() and original.read_bytes()==data:
+    if name!='transport' and original.is_file() and original.read_bytes()==data:
         return original
     copy=root/'oracle/rechecks'/name/'evidence.json'
     copy.parent.mkdir(parents=True,exist_ok=True)
     copy.write_bytes(data)
+    if name=='transport':
+        # Controls run in the disposable group before the seed driver computes
+        # its input key. Retain those exact bytes for an independent review.
+        for filename in ('impact.json','seed-receipt.json'):
+            (copy.parent/filename).write_bytes((fresh.parent/'oracle'/filename).read_bytes())
     return copy
 
 
@@ -134,8 +139,17 @@ def check_receipt(group, before, compiler, rust, expected, receipt=None):
     if file.stat().st_mtime_ns==before:
         raise ValueError(f'{group.name} check left stale evidence')
     data=json.loads(file.read_bytes())
-    if (data['compiler'],data['rust'])!=(compiler,rust) or not data['rustc'] or data['passed'] is not True:
-        raise ValueError(f'{group.name} failed or used different tools')
+    if data['passed'] is not True:
+        raise ValueError(f'{group.name} failed')
+    check_differential(group, data, compiler, rust, expected)
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def check_differential(group, data, compiler, rust, expected):
+    # A failed integration may have a complete differential. Never turn
+    # that into a passing check_receipt or a successful group exit.
+    if (data['compiler'],data['rust'])!=(compiler,rust) or not data['rustc']:
+        raise ValueError(f'{group.name} used different tools')
     check_shared(group, data)
     two=data['rungs']['2']
     if not two['three_arm'] or two['wasm32']!=two['three_arm']:
@@ -154,7 +168,6 @@ def check_receipt(group, before, compiler, rust, expected, receipt=None):
             raise ValueError(f'{group.name} short generated comparison')
     if not faults:
         raise ValueError(f'{group.name} no mutation refused')
-    return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
 def seam_table(root):
@@ -189,7 +202,9 @@ def published(root):
     with (root/'shared/published.tsv').open(newline='') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
     assert len(rows)==len(names) and {r['seam'] for r in rows}==names
-    for suite in sorted({r['suite'] for r in rows}):
+    # Storage consumes these two but runs only the places probe itself.
+    # Keep exercising the other two suites until its check takes them over.
+    for suite in sorted({r['suite'] for r in rows} | {'complete', 'parent'}):
         assert re.fullmatch('[a-z_]+',suite)
         yield root/'shared'/suite
 

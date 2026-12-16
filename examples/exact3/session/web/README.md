@@ -26,7 +26,12 @@ has exclusive use of its storage. Independent sessions share no mutable state.
 | Drop for Web | sw_close | Request close, kill on exchange failure, reap and release remaining resources. |
 
 The private build module maps key, step, launched, edited and reused to
-sw_key, sw_receipt, sw_name and sw_build. The build owner rotates publication keys, attaches
+sw_key, sw_receipt, sw_name and sw_build. The host change-range helper
+uses sw_changed for texts up to one MiB. Larger texts use
+sw_change_begin and sw_change_feed. SwChange retains 64-bit cursors,
+requests a pair of byte windows or one old window, and writes the
+four wrapping u32 positions required by the optimized host. The driver
+can split a UTF-8 scalar between windows. The build owner rotates publication keys, attaches
 one changed input when present and publishes ordered steps. A source
 shift belongs to the accepted snapshot. A replacement becomes a new
 baseline only on acceptance.
@@ -49,8 +54,13 @@ reply buffer, cleared by sw_fields on every parse. sw_payload also
 fills the 112-byte generated SwPayload record and decodes the URL,
 refusal and error into a byte loan the length of the line. K distinguishes
 absent numbers from zero and projects closed, revisions and relaunched
-answers only when their two revision numbers are present. Rust reads
-the generated fields and handles the remaining typed messages. An offer ID is spent
+answers only when their two revision numbers are present. The adapter keeps the original line for nested payloads. Valid control
+messages and unit answers require no Rust JSON tree. The million-case
+native comparison runs the same receiver with its generic decoder
+disabled. The original tests also inspect arbitrary JSON through
+Web::read. That test-only projection decodes the validated line into
+a Rust Value. Rust still renders diagnostics, parses editReloaded and
+Reopened and decodes other Answer payloads. An offer ID is spent
 before claiming a write. Only the matching offer can publish the parked
 revisions. The driver holds the corresponding source, token or replacement
 in a single typed slot. sw_adopt orders the transfers from that slot.
@@ -95,15 +105,20 @@ registry, Python 3, Node, Bun and kmutate on PATH.
 The check verifies vendored sources, runs Lean, builds the Rust harness
 and adapter, compares the native traces and committed vectors, and tests
 K on native O3, ASan/UBSan, Pilot and Wasm. It runs both named faults
-and by default a fresh sample of 40 mutations per implementation file.
-To reproduce the selective Update 7 sweep set SW_PRIOR_SAMPLES to a copy
-of this evidence.json. The runner checks the ten historical sample records,
-the old generated tests and vectors, and each implementation digest before
-reuse. Only the new files use the added replay groups. The native
-trace must change when any of thirteen operations or values is bypassed
-or when the returned receipt bytes change. The record probes also
-perturb each key and status independently. Separate negative controls
-call K and then substitute Rust receipts, key rotation or step statuses. See [the audit response](AUDIT-RESPONSE.md).
+and 40 sampled mutations per implementation. The first stage runs the
+affected replays on Wasm, including indirect callers. A survivor is
+tested on the full three-arm K replay. The command uses at most two
+mutation jobs. [The sample receipts](oracle/sweep-cache.json) include
+the compiler, every joined source, vendored files, vectors, rendered
+tests and the programs that read them. An unmatched manifest triggers
+fresh sampling. Nine probes check invalidation, including the former
+gaps in the port tests and session, Forma and source dependencies.
+
+The native trace must change when a K call or result is bypassed.
+The build adapter's public entries are enumerated from its source.
+Independent substitutions return stock Rust answers for each of them,
+including both window requests. The record probes perturb each key and
+status independently. See [the audit response](AUDIT-RESPONSE.md).
 
 The integration_attempt section of evidence.json records the linked web
 and Studio test inventory, six executed unit cases and the three expected
@@ -112,10 +127,10 @@ failures when build and lookup are bypassed.
 * `./check.sh k-only` builds and verifies K without a Rust tree.
 * `./check.sh bench` writes paired samples and result capacities to bench.json.
 * `./check.sh harvest` refreshes vectors after the native traces agree.
-* `./check.sh audit` runs only the fresh kmutate samples.
+* `./check.sh audit` validates the receipts and runs missing or stale samples.
 
-There are 1,027 authored K implementation lines and two lines of generated
-role data. The harness has 2,575 lines directly under oracle. The local
-adapter has 1,741 lines and the vendored session sources adapter adds 577. The four
+There are 1,129 authored K implementation lines and two lines of generated
+role data. The harness has 2,941 lines directly under oracle. The local
+adapter has 1,845 lines and the vendored session sources adapter adds 577. The four
 [executable boundary examples](repro/) add 34 lines. Harness, adapter
 and example lines receive no Rust coverage credit.

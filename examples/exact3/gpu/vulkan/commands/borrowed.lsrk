@@ -1,0 +1,43 @@
+// Synchronous queue calls only. Stages 1, 2, 4 and 5 resume after run,
+// surface_live, wait_oldest and reap. Stages 0 and 3 open submit and drain.
+// The caller retains the image, the original error and the queue across calls.
+fn gv_commands_refuse(edit q: Slice[u64], message: Slice[u8]) -> u32:
+	if q.len-11<message.len: return 3
+	q[10]=as_u64(message.len)
+	for i in 0..<message.len:
+		q[11+i]=as_u64(as_u32(message[i]))
+	return 2
+
+@export_abi
+pub fn gv_commands_borrowed(edit q: Slice[u64]) -> u32:
+	if q.len<11: return 3
+	let stage=q[0]
+	q[9]=0
+	q[10]=0
+	if stage==0:
+		if q[1]==0 or q[3]==0 or q[4]==0 or (q[2]!=43 and q[2]!=50):
+			return gv_commands_refuse(edit q:, message:b"provide a nonempty RGBA8 or BGRA8 sRGB color attachment")
+		if q[5]!=0:
+			return gv_commands_refuse(edit q:, message:b"present exactly one shared texture to the borrowed image")
+		q[9]=1
+		return 1
+	if stage>5: return 4
+	if stage!=3 and q[8]!=0:
+		if stage==5:
+			return gv_commands_refuse(edit q:, message:b"retire Vulkan image views: ")
+		return 2
+	if stage==1:
+		q[9]=2
+		return 1
+	if stage==2:
+		if q[6]==q[7]:
+			return gv_commands_refuse(edit q:, message:b"borrowed image was not submitted")
+		return 0
+	if stage==4:
+		q[9]=5
+		return 1
+	if stage==5 and q[6]==q[7]:
+		return gv_commands_refuse(edit q:, message:b"Vulkan completion did not retire the oldest image")
+	if q[7]==0: return 0
+	q[9]=4
+	return 1

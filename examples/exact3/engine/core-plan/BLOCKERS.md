@@ -696,3 +696,22 @@ Packing these tables and the new write declarations into the
 existing traversal arena brought that check to 154,848 bytes.
 The remaining margin is 152 bytes. This workaround requires
 explicit suffix moves and offset checks on every table edit.
+
+### Selecting borrowed test names
+
+In the mount reload probe this failed with LSR1013.
+
+```
+pub fn probe(hit: bool) -> u32:
+	facets no_gc
+	var name=b"e"
+	if hit: name=b"old"
+	return name.len
+```
+
+I wanted to select one of several byte literals for a single call.
+The fixture now updates scalar bounds and uses a single immutable
+`let name=bytes.tail(pos).take(length)`. For the bad cursor case
+`c.as_mut_slice().take(1)` yielded Slice instead of MutSlice
+(LSR0105 and a subsequent LSR1003). A separate one-word array
+provides the intended exclusive view.

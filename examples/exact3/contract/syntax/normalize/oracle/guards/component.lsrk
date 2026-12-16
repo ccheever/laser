@@ -1,0 +1,25 @@
+// An existing body sibling is not a head. The first call prepends the
+// title and the second must preserve that head and the original body.
+@export_abi
+pub fn test_cs_norm_component() -> bool:
+  var work: FixedArray[u64, 512]=fixed_new()
+  return cs_norm_check_component(edit a: work.as_mut_slice())
+
+fn cs_norm_check_component(edit a: Slice[u64]) -> bool:
+  a[0]=2
+  let c=cs_norm_new(edit a:, kind: 39, tag: 0, n: 17)
+  let name=cs_norm_text(edit a:, s: b"A")
+  let title=cs_norm_row2(edit a:, k: 58, t: 1, f0: name, f1: 0)
+  let pair=cs_norm_ls2(edit a:, f0: name, f1: cs_norm_ls1(edit a:, f0: title))
+  let vn=cs_norm_new(edit a:, kind: 84, tag: 0, n: 15)
+  cs_norm_set(edit a:, x: vn, i: 5, v: cs_norm_ls1(edit a:, f0: pair))
+  let child=cs_norm_row1(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"body"))
+  let children=cs_norm_ls1(edit a:, f0: child)
+  let node=cs_norm_row4(edit a:, k: 54, t: 0, f0: name, f1: 0, f2: 0, f3: children)
+  cs_norm_set(edit a:, x: c, i: 0, v: name)
+  cs_norm_set(edit a:, x: c, i: 16, v: cs_norm_ls1(edit a:, f0: node))
+  cs_norm_chrome(edit a:, c:, vn:)
+  let head=cs_norm_get(a:, x: children, i: 0)
+  if not cs_norm_word(a:, x: cs_norm_get(a:, x: head, i: 0), s: b"head"): return false
+  cs_norm_chrome(edit a:, c:, vn:)
+  return a[0]!=0 and cs_norm_len(a:, x: children)==2 and cs_norm_get(a:, x: children, i: 0)==head and cs_norm_last(a:, x: children)==child

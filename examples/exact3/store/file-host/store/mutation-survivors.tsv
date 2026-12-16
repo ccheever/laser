@@ -1,3 +1,7 @@
 file	line	was	became	equivalence
 store/store.lsrk	55	>=	>	At equality limit minus used is zero, the same value as the saturated return.
 store/held.lsrk	13	18446744073709551615	18446744073709551614	The lower ceiling sends the exact u64 maximum to the saturation return. The value is identical.
+vendor/web-host/debt.lsrk	28	seed==18	false	File-host always passes seed zero. The provider's test branch that forces zero float is unreachable.
+vendor/web-host/debt.lsrk	32	seed==22	false	File-host always passes seed zero. It never forces room to a fixed MiB in this test branch.
+vendor/web-host/debt.lsrk	47	seed==11	false	File-host always passes seed zero. This provider fault clears the pressure on a charge.
+vendor/web-host/debt.lsrk	97	seed==7	false	File-host always passes seed zero. The provider's BusyOwesAll fault alone clears the written amount here.

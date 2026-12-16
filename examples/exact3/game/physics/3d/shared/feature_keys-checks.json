@@ -41,7 +41,7 @@
     "feature_keys": {
       "files": {
         "shared/check_feature_keys.lsrk": "39d2b3561f25fe25f881a2782c2cfeeeb7a529e3e62a47b415ffc8e34df6a944",
-        "shared/feature_keys.lsrk": "1dc696d4f80a376bae3c984e5bab90a56e4b37cff46c5dafee9906520d48905d"
+        "shared/feature_keys.lsrk": "ccb9bf689137c28437f002c8e8938287514fb616411c12cddfe53590bebc06e8"
       },
       "tests": 3,
       "arms": [

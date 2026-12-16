@@ -1,10 +1,13 @@
 """Refuse each executable mutant with a mismatch against a Rust answer."""
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from threading import Event
 import os
 import re
 import subprocess
 from laser_tests import laser_test
-from run import API, OUT, RUST, build, join, run
+from run import API, OUT, RUST, SOURCES, build, join, run
+from sweeps import sweep
 
 # Each source span must occur exactly once. A failed build never counts.
 seeds = [
@@ -206,23 +209,52 @@ def reader(folder):
         API/"oracle/read.rs","-o",folder/"read",cwd=RUST)
 
 
-def mutations(wire):
-    all_cases=seeds+directory+maps+private
-    assert len({name for name,_,_ in all_cases})==len(all_cases)
+def mutations(wire, evidence=None):
+    if evidence is None:
+        evidence = {}
+    all_cases = seeds + directory + maps + private
+    assert len({name for name, _, _ in all_cases}) == len(all_cases)
+    common = ["oracle/mutate.py", "core/product.lsrk", *SOURCES]
+    transport = ["oracle/probe.lsrk", "oracle/storage/marks.lsrk",
+                 "oracle/storage/pages.lsrk", "oracle/storage/maps.lsrk"]
+    public = join(transport)
+    reader_inputs = [*common, *transport, "oracle/read.rs", os.environ["LA_BINDING"],
+                     wire, OUT/"marks.bin"]
+    answers = {}
+    # Only the map reader consumes maps.bin. The private K tests use no reader.
+    for label, cases, extra in [("core", seeds, []), ("directory", directory, [OUT/"pages.bin"]),
+                                ("maps", maps, [OUT/"pages.bin", OUT/"maps.bin"])]:
+        answers.update(sweep(label, cases, public, reader_inputs + extra,
+                             partial(run_cases, wire, cases, public), evidence))
+    tests = join(["core/tests.lsrk"])
+    answers.update(sweep("private", private, tests, [*common, "core/tests.lsrk"],
+                         partial(run_cases, wire, private, tests), evidence))
+    return answers
+
+
+def run_cases(wire, cases, source):
     # Independent compiler and linker outputs. Cargo and group checks
     # run outside this phase. Keep at most two mutations in flight.
+    stop = Event()
+
+    def lane(index):
+        try:
+            return check_cases(wire, cases[index::2], OUT/f"mutant-{index}", source, stop)
+        except Exception:
+            stop.set()
+            raise
+
     with ThreadPoolExecutor(max_workers=2) as workers:
-        lanes=[workers.submit(check_cases,wire,all_cases[i::2],OUT/f"mutant-{i}") for i in range(2)]
-        answers={name:v for lane in lanes for name,v in lane.result().items()}
-    return {name:answers[name] for name,_,_ in all_cases}
+        return {name: v for results in workers.map(lane, (0, 1)) for name, v in results.items()}
 
 
-def check_cases(wire, cases, folder):
+def check_cases(wire, cases, folder, source, stop):
     folder.mkdir(exist_ok=True)
     path=folder/"layout.lsrk"
     result={}
     for name,old,new in cases:
-        source=join(["core/tests.lsrk"] if (name,old,new) in private else ["oracle/probe.lsrk","oracle/storage/marks.lsrk","oracle/storage/pages.lsrk","oracle/storage/maps.lsrk"])
+        if stop.is_set():
+            break
         assert source.count(old)==1,(name,source.count(old))
         path.write_text(source.replace(old,new))
         if (name,old,new) in private:

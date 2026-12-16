@@ -325,7 +325,30 @@ def negative_controls():
             raise RuntimeError('inconclusive bypass '+label)
         refused.append(label)
         print('refused bypass',label,flush=True)
-    return dict(command=' '.join(command),witness=' '.join(trial[1:]),entries=len(labels),refused_count=len(refused),refused=refused)
+    # Unmodified crate tests under K's Output row and under a fixed success
+    # row. The seven process tests assert no Output field; the budget tests
+    # of loop/src/tests/budgets.rs read success, timed_out and code of runs
+    # made through the adapter. Each must pass with K and the control must
+    # fail at least one of them.
+    budget=['tests::budgets::'+n for n in ('a_build_at_its_allowance_keeps_its_natural_status_and_charges_overshoot',
+        'a_build_timeout_names_the_shared_allowance_and_unreached_test_phase',
+        'a_wall_bound_stop_retains_the_childs_last_line','failed_record_retention_removes_the_oldest_record')]
+    def failed(names,env):
+        cmd=[binary,*names,'--test-threads=1']+(['--exact'] if len(names)>1 else [])
+        p=subprocess.run(cmd,cwd=dest,env=dict(os.environ,LO_SKIP_ENTRY=env),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        result=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)$',p.stdout,re.M))
+        assert result, p.stdout[-1500:]
+        return {k for k,v in result.items() if v=='FAILED'},len(result)
+    base,count=failed(budget,'')
+    if base or count!=len(budget): raise RuntimeError('budget tests fail with K '+str(sorted(base)))
+    fixed,_=failed(budget,'output_row')
+    if not fixed: raise RuntimeError('fixed Output row not refused by the budget tests')
+    pbase,pcount=failed(['process::tests::'],'')
+    pfixed,_=failed(['process::tests::'],'output_row')
+    original=dict(budget_tests=len(budget),output_row_failed=sorted(fixed),process_tests=pcount,
+                  process_failed_with_k=sorted(pbase),process_failed_under_output_row=sorted(pfixed))
+    print('original tests under output_row',original,flush=True)
+    return dict(command=' '.join(command),witness=' '.join(trial[1:]),entries=len(labels),refused_count=len(refused),refused=refused,original=original)
 
 def integration():
     import adapter
@@ -408,6 +431,7 @@ def joined_probe():
 
 def main():
     shutil.copy('../types.lsrk',d)
+    shutil.copy('../shared/process_output.lsrk',d)
     shutil.copy('vendor/base/digest.lsrk',d)
     shutil.copy('vendor/base/text.lsrk',d)
     if mode=='build':
@@ -468,6 +492,9 @@ def main():
     table=run([d/'debug']).encode()
     assert table==Path('debug_table.lsrk').read_bytes()
     evidence['debug_table_sha256']=hashlib.sha256(table).hexdigest()
+    import sweeps
+    evidence['sweeps']=sweeps.verify()
+    assert evidence['sweeps'], 'no recorded mutation sweep'
     evidence['oracle']=capture()
     if mode=='harvest': return
     evidence['rung1']=build()

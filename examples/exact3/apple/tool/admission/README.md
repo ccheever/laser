@@ -4,7 +4,7 @@ This group owns apple/tool/src/admit.rs. The table fixes the interface for the p
 
 | Rust item | K counterpart | Owner and lifetime |
 | --- | --- | --- |
-| IosAdmissionRefusal with key, message, guidance, nodes and binding | AtIosAdmissionRefusal in ../types.lsrk | The job retains ordered refusal rows, text spans, ordered node lists and optional operand indices until the caller takes the result. Absent handles are 0xffffffff. |
+| IosAdmissionRefusal with key, message, guidance, nodes and binding | AtIosAdmissionRefusal in ../types.lsrk | The job retains ordered refusal rows, text spans, ordered node lists and optional operand indices until the caller takes the result. Internal absent handles are 0xffffffff. The public sites adapter retains the Option tag even for a present binding at u32::MAX. |
 | IosAdmissionRefusal::sites | at_ios_admission_refusal_sites | K builds a sorted unique set of node and optional binding pairs. The caller adopts the returned prefix. |
 | format_refusal_guidance | at_format_refusal_guidance | K owns the ordered key and hint table and first match. The caller lends UTF-8 and owns the result bytes. |
 | admit_ios_plan | at_admit_ios_plan | K starts the full check with links enabled. The caller owns the plan and app directory. |
@@ -29,11 +29,30 @@ K owns the checks for controls, roles, time bounds, scoped targets, popovers, he
 
 ## Reproduction
 
-Use the pinned Rust toolchain with the reference tree in `RUST_TREE`, the two compiler paths in `LASER` and `LASER_LEAN_CHECK`, the pin in `EXACT3_PIN`, a private `LASER_CACHE_DIR` and a private `CARGO_TARGET_DIR`. The full run needs the offline Cargo registry, Node, Python 3, kmutate, Git and the Apple build tools. The lane environment supplies these settings. Only a disposable checkout below the target directory is edited.
+Use the pinned Rust toolchain with the reference tree in `RUST_TREE`, the two compiler paths in `LASER` and `LASER_LEAN_CHECK`, the pin in `EXACT3_PIN`, a private `LASER_CACHE_DIR` and a private `CARGO_TARGET_DIR`. The full run needs the offline Cargo registry, Node, Python 3, Git and the Apple build tools. Refreshing a mutation sample also needs kmutate. The lane environment supplies these settings. Only a disposable checkout below the target directory is edited.
 
 * `./check.sh build` verifies the native archive without the Rust source tree.
 * `./check.sh replay` replays committed vectors on all three Laser arms and in Node on Wasm.
 * `./check.sh bench` compares guidance results and prints paired optimized samples. See `baseline.json` for the raw measurements.
-* `./check.sh` also harvests fresh vectors, seeds mutations, builds the joint archive, runs stock and linked tests, repeats the macOS scroll test in isolation, runs its Swift input independently, exercises independent bypasses and writes `evidence.json`. It returns a failure on the known stock ratchet even if the linked results agree. Use `ADMISSION_WORK` to select a new dedicated scratch directory.
+* `./check.sh` also harvests fresh vectors, verifies cached mutations, compares scene observations, builds the joint archive and runs the stock and linked suites. It separately repeats the scroll test and runs its Swift source independently. It checks all seven adapter entries for missing calls and discarded answers, then compares full suite counts, exits and failure names. Matching stock failures remain in `evidence.json`. A comparison failure or an unexplained nonzero exit fails the gate. A match alone cannot earn rung 3. Use `ADMISSION_WORK` to select a new dedicated scratch directory.
 
-The Rust harness contains 212 lines for harvesting and guidance, 62 for timing and 17 for route probes. The Rust adapter contains 156 lines of forwarding and result conversion and 137 lines of projections shared with the oracle. The linked adapter also includes 20 lines of K provider glue. The remaining scaffolding comprises 594 lines of Python and JavaScript, 89 lines of private K checks and the 8-line shell driver. The counts exclude the lead's and other groups' reused adapters, compiler outputs, original tests and snapshots.
+## Host boundaries
+
+The sites conversion borrows the original binding presence bit. K returns the ordered, unique node and binding values. Rust materializes the required BTreeSet. For guidance the shim loans UTF-8 parts up to 16 MiB each, with at least 64 bytes of overlap and a NUL-delimited prior key. The harness checks the longest pinned key against the overlap. Each K invocation applies the original priority order. Tests force splits at 96 bytes to cover crossings and precedence without allocating a multi-gigabyte string. The validated plan, provider log and result still require representable u32 offsets. The host harness does not establish behavior outside that ABI.
+
+The three modules under `oracle/observations/` run separately from the production join. They compare typed readings with source expressions extracted from the unmodified Rust tests. They do not acquire a device or manufacture a successful launch. The scene entry reproducer uses the devices group's real simctl poll code. `cases` checks bounded work, `safe_area` computes a marker by bits for all eight input words, and `colour` compares shaded edge bytes and the two literal schema verdicts. The target flag selects the quiet NaN and invalid-operation behavior. Only the current host has native comparison evidence.
+
+For a reduced comparison in the lane, run the following from this directory after sourcing the lane environment.
+
+```sh
+export AT_WORK="$CARGO_TARGET_DIR/at_admission"
+source ../oracle/environment.sh
+python3 -B oracle/observe.py quick cases safe_area colour scene_admission
+python3 -B oracle/mutate.py audit
+```
+
+To update a changed observation, run `python3 -B oracle/mutate.py cases` with the appropriate stem after its vectors pass. This tries at most 40 faults with two jobs, using just that file's Wasm replay first and its native and Pilot tests on survivors. Production stems write individual replacement records to scratch for review. The nine original production samples retain their original compiler, command, identity and fault rows. The migration verified the original identity and equal joined replay bytes before recording the expanded input manifest. The full check validates the compiler and hashes without resweeping unchanged files.
+
+## Scaffolding
+
+The Rust adapter contains 153 lines of forwarding and result conversion, 27 for guidance loans and 137 for plan and provider projections shared with the oracle. The Rust harness contains 212 lines for harvesting and guidance, 86 for timing, 59 for probes and 160 for the scene comparisons. K scaffolding adds 20 lines of provider glue, 89 of private checks, 53 of scene predicates and 53 of reproducers. The drivers comprise 833 lines of Python and JavaScript and eight lines of shell. Counts exclude generated files, snapshots, vectors, reused adapters and original Rust tests.

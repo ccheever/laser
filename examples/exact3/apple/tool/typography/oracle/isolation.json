@@ -1,0 +1,24 @@
+[
+  {
+    "side": "linked-after-control",
+    "binary_sha256": "c3a6f634bdaca2c33a62ca6039757c9e952cf9c69e4e308fb60e6ca50cd9d82f",
+    "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+    "exit": 101,
+    "k_calls": 0,
+    "diagnostics": [
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.66s",
+      "main/main.swift:2895: Precondition failed: only the resting offset is due"
+    ]
+  },
+  {
+    "side": "stock",
+    "binary_sha256": "6ce7089af6e1b76a8f241e8f1b50b5d63bd0c45986f531bba164c09c8045e9e4",
+    "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+    "exit": 101,
+    "k_calls": 0,
+    "diagnostics": [
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.06s",
+      "main/main.swift:2895: Precondition failed: only the resting offset is due"
+    ]
+  }
+]

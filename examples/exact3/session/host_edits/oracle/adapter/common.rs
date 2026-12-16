@@ -2,16 +2,20 @@ use ses_bindings as k;
 
 pub(super) fn message(kind: u32, a: &str, b: &str, detail: Option<&str>, start: usize, end: usize) -> String {
     let size = a.len() as u64 + b.len() as u64 + detail.unwrap_or_default().len() as u64 + 256;
-    let mut bytes = vec![0; size.min(u32::MAX as u64) as usize];
+    if parts::wide(size as usize) {
+        return parts::message(kind,a,b,detail,start as u64,end as u64);
+    }
+    let mut bytes = vec![0;size as usize];
     let n = k::ses_host_refusal(kind,a.as_bytes(),b.as_bytes(),
         detail.unwrap_or_default().as_bytes(),start as u64,end as u64,detail.is_some(),&mut bytes).unwrap();
-    bytes.truncate(n.try_into().unwrap());
+    assert!(n>=0 && n as usize<=bytes.len());
+    bytes.truncate(n as usize);
     String::from_utf8(bytes).unwrap()
 }
 
 // One synchronous call owns the only host and offer slots. No request
 // escapes this driver. Every new invocation gets a fresh local namespace.
-pub(super) use k::SesHostOffer as Offer;
+pub(super) use k::SesHostEditOffer as Offer;
 
 pub(super) trait OfferEvents {
     fn new(mode: u32) -> Self;

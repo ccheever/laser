@@ -9,7 +9,7 @@ The paths below are relative to the Exact3 root.
 ## game/store · `PreparedMap<K,V>`
 
 Store published [banks.lsrk](shared/banks.lsrk). Use both reservation banks through commit or abort, then settle the spare bank. Pin key tails and game-specific typed values through settlement.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Frames and Looks also need lower-bound seek with predecessor and successor, stable comparison counts, and reservation of every typed staging and release bank before publication.
 
 4,197 lines across the following rows.
 
@@ -23,42 +23,38 @@ No additional Store operation is requested for this interface.
 ## game/store · `Staged / Kind`
 
 Store published [detached.lsrk](shared/detached.lsrk). Use with kind.lsrk and versions.lsrk for detached decode, validation and install. Open codecs and type-specific destruction stay with the game.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Saves and Schema need typed install against the live allocator generation, unwinding retirement and a retained write loan through the last Mut or Pages borrow.
 
-3,359 lines across the following rows.
+2,829 lines across the following rows.
 
 - `game/core/src/registry.rs` (1,048)
 - `game/core/src/save.rs` (957)
 - `game/core/src/staged.rs` (109)
 - `game/core/src/world.rs` (388)
 - `game/core/tests/data.rs` (327)
-- `game/core/tests/dense.rs` (530)
 
 ## game/store · `Fetch / Query / Holds`
 
 Store published [fetch.lsrk](shared/fetch.lsrk). Use with versions.lsrk for read holds, fetched rows and the observer loan. Foreign reference projection and unwinding still require a game binding.
 No additional Store operation is requested for this interface.
 
-2,799 lines across the following rows.
+2,096 lines across the following rows.
 
 - `game/core/src/engine.rs` (381)
 - `game/core/src/present/driver.rs` (235)
 - `game/core/src/world.rs` (388)
-- `game/core/tests/dense.rs` (530)
-- `game/core/tests/dense/twins.rs` (173)
 - `game/core/tests/gather.rs` (594)
 - `game/core/tests/present_fixes.rs` (498)
 
 ## game/store · `Marks / ChangedPages`
 
 Store published [effective.lsrk](shared/effective.lsrk). Pass both primary and fallback stamps, presence and membership to the scan. Count the visited words before filtering.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Supply lower-bound page positioning with separate entity-life marks and seek charges. Lend the actual stamp windows and live masks for the captured World revision.
 
-2,222 lines across the following rows.
+1,692 lines across the following rows.
 
 - `game/core/src/engine.rs` (381)
 - `game/core/src/present/targets.rs` (219)
-- `game/core/tests/dense.rs` (530)
 - `game/core/tests/gather.rs` (594)
 - `game/core/tests/present_fixes.rs` (498)
 
@@ -67,27 +63,23 @@ No additional Store operation is requested for this interface.
 Store published [versions.lsrk](shared/versions.lsrk). Pin column directories, versions and allocator before comparing runs or restoring a detached candidate. Core must retain referenced payloads.
 No additional Store operation is requested for this interface.
 
-3,489 lines across the following rows.
+2,422 lines across the following rows.
 
 - `game/core/src/checkpoints.rs` (293)
 - `game/core/src/hier.rs` (820)
 - `game/core/src/save.rs` (957)
-- `game/core/tests/cow_paging_020.rs` (303)
 - `game/core/tests/declarations.rs` (352)
-- `game/core/tests/dense.rs` (530)
-- `game/core/tests/miri.rs` (234)
 
 ## game/store · `Work / PresentWork`
 
 Store published [meter.lsrk](shared/meter.lsrk). Charge each operation at the site doing the work and snapshot the same meter on entry and return.
-No additional Store operation is requested for this interface.
+No additional Store operation is requested for this interface. Report allocations, builds and retained byte capacities per run for nested read, key, reverse and deadline storage, including canceled staging and an index cleared before reset.
 
-2,034 lines across the following rows.
+1,731 lines across the following rows.
 
 - `game/core/src/present.rs` (785)
 - `game/core/src/present/targets.rs` (219)
 - `game/core/src/tests/present_table.rs` (133)
-- `game/core/tests/cow_paging_020.rs` (303)
 - `game/core/tests/gather.rs` (594)
 
 ## game/data · `Shape / About / Wire`
@@ -107,7 +99,7 @@ Game Data published this provider. Use the retained shape graph, declarations, d
 
 ## game/data · `Data::encode / decode`
 
-Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects.
+Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with records.lsrk and shapes.lsrk for typed events, writes and custom failures. Each game still has to apply its own effects. Delivery can use [payloadread.lsrk](shared/payloadread.lsrk) over the existing Data primitives for recoverable nested reads without a shape. Bind every other caller to its typed constructor. Preserve the result lifetime without imposing a static bound.
 
 4,187 lines across the following rows.
 
@@ -121,7 +113,7 @@ Game Data published this provider. Use [values.lsrk](shared/values.lsrk) with re
 
 ## game/data · `Fragment / DecodeError`
 
-Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsrk) with records.lsrk. Keep the immutable notes bytes live with every fragment through scope and load errors.
+Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsrk) with records.lsrk. Keep the immutable notes bytes live with every fragment through scope and load errors. Saves needs a retained failure site and path, original message and immutable notes, including non-five-byte custom codes.
 
 1,526 lines across the following rows.
 
@@ -134,7 +126,7 @@ Game Data published this provider. Use [diagnostics.lsrk](shared/diagnostics.lsr
 
 ## game/derive · `Data derive`
 
-Generate fixed K game descriptors and operations for fields, tags, defaults, owned values and checked construction. Preserve type-specific implementations. Select a custom decoder by the concrete game type even when its declared shape is scalar. Delivery needs to construct the result and restore the specified reader state after a rejected field. Saves needs the same binding for evolution and queued arguments. Keep authoring names, hints and defaults alongside the wire shape.
+[Game Derive](../derive/EXPORTS.md) published the fixed Core layouts, checked construction and Data operations. Core now carries its four gdr_ modules unchanged in shared/. Use gdr_core_register for the selected contact mode and gdr_stage and gdr_retain for construction. Each game still supplies its own effects, custom reader, default, owner and destructor operations. Preserve failure paths and typed rollback when binding those operations. Queued and evolving payloads need the original registered field plan.
 
 4,212 lines across the following rows.
 

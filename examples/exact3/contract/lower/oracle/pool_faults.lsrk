@@ -1,0 +1,60 @@
+from "pool.lsrk" import ClPool, cl_pool_begin, cl_pool_add, cl_pool_find, cl_pool_text
+
+@export_abi
+pub fn cl_pool_guard(op, value: u32) -> bool:
+  facets fuel
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var dst: FixedArray[u8,1]=fixed_new()
+  return cl_pool_text(pool: cl_pool_begin(generation: as_u64(op)), bytes:, spans:, id: value, edit dst: dst.as_mut_slice())==4294967295
+
+fn cl_pool_capacity_case(generation: u64) -> bool:
+  facets fuel
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var pool=cl_pool_begin(generation:)
+  if cl_pool_add(edit pool:, generation:, edit bytes:, edit spans:, word: b"x")!=0: return false
+  if cl_pool_add(edit pool:, generation:, edit bytes:, edit spans:, word: b"bad")!=4294967295: return false
+  if bytes.len!=1 or spans.len!=5 or pool.words!=1 or pool.length!=1 or pool.buckets!=1: return false
+  if cl_pool_find(pool:, bytes:, spans:, word: b"x")!=0: return false
+  if cl_pool_find(pool:, bytes:, spans:, word: b"bad")!=4294967295: return false
+  return cl_pool_add(edit pool:, generation:, edit bytes:, edit spans:, word: b"y")==1
+
+@export_abi
+pub fn cl_pool_capacity() -> bool:
+  facets fuel
+  if not cl_pool_bounds() or not cl_pool_invalid(): return false
+  return cl_pool_capacity_case(generation: 41) and cl_pool_capacity_case(generation: 42)
+
+fn cl_pool_bounds() -> bool:
+  facets fuel
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var exact=cl_pool_begin(generation: 43)
+  var over=cl_pool_begin(generation: 44)
+  if cl_pool_add(edit pool: exact, generation: 43, edit bytes:, edit spans:, word: b"x")!=23: return false
+  return cl_pool_add(edit pool: over, generation: 44, edit bytes:, edit spans:, word: b"x")==4294967295
+
+fn cl_pool_invalid() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  var dst: FixedArray[u8,2]=fixed_new()
+  var pool=cl_pool_begin(generation: 22)
+  pool.buckets=1
+  if cl_pool_add(edit pool:, generation: 22, edit bytes:, edit spans:, word: b"x")!=none: return false
+  pool.buckets=0
+  if cl_pool_add(edit pool:, generation: 22, edit bytes:, edit spans:, word: b"x")!=0: return false
+  pool.buckets=0
+  if cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())!=none: return false
+  pool.buckets=1
+  spans[2]=0
+  if cl_pool_find(pool:, bytes:, spans:, word: b"x")!=none: return false
+  spans[3]=1
+  if cl_pool_find(pool:, bytes:, spans:, word: b"y")!=none: return false
+  spans[0]=1
+  spans[1]=0
+  if cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())!=0: return false
+  spans[0]=2
+  return cl_pool_text(pool:, bytes:, spans:, id: 0, edit dst: dst.as_mut_slice())==none
