@@ -16,6 +16,7 @@ import tier_overlay
 
 entries = {
     **tier_overlay.entries,
+    "configuration": ("cargo_configuration", "device_inputs_tests.rs", "cargo_configuration_records_name_discovered_files"),
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
        for k, fn in [("plan", "check_compiler_inputs"), ("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
@@ -85,7 +86,11 @@ def install(tool, kinds, adapters, probes=False):
 
 def instrument(body, kind):
     # Negative controls exist only in the temporary test build.
-    if kind == "plan":
+    if kind == "configuration":
+        before = "let size = crate::at_bridge::at_catalogue_configuration"
+        after = '.expect("K Cargo configuration");'
+        name, result, bad = kind, "size", "0i64"
+    elif kind == "plan":
         before = "let code = crate::at_bridge::at_audit_plan"
         after = '.expect("K compiler inputs");'
         name, result, bad = kind, "code", "5u32"

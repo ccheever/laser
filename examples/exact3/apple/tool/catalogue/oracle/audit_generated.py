@@ -16,6 +16,7 @@ def compare(work):
     functions="".join(get("catalogue_audit.rs", signature) for signature in [
         "pub(super) fn check_build_environment(", "pub(super) fn normalize(",
         "fn dependency_record(", "fn dependencies("])
+    functions+="".join(get("catalogue.rs",sig) for sig in ["fn names(","fn tier_prebuilt(","pub(super) fn cargo_configuration("])
     (work/"environment_reference.rs").write_text("mod recipe {\n"+env+"}\nuse recipe::declared_build_environment;\n")
     (work/"audit_reference.rs").write_text(functions)
     shutil.copyfile("oracle/audit_generated.rs",work/"audit_generated.rs")
@@ -32,6 +33,6 @@ def compare(work):
     assert count>=1_000_000
     print("Generated comparisons per audit reader",count,flush=True)
     files=["audit_generated.rs","catalogue_reference.rs","recipe_reference.rs","recipe_linked.rs","environment_reference.rs","audit_reference.rs","catalogue.lsrk","libcatalogue.a","abi/catalogue.rs"]
-    return dict(comparisons_per_reader=count,seed="451a42cd6b170191",recipe_seed="18370977aa442019",command=" ".join(cmd),
+    return dict(comparisons_per_reader=count,seed="451a42cd6b170191",recipe_seed="18370977aa442019",config_seed="827532807fc00611",command=" ".join(cmd),
                 rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
                 sha256={f:hashlib.sha256((work/f).read_bytes()).hexdigest() for f in files})

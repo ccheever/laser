@@ -24,7 +24,7 @@ def run():
     assert body.encode()==(folder/"apple_join.lsrk").read_bytes()
     adapters=Path(__file__).resolve().parent/"adapter"
     records={}
-    for label,kinds in [("providers","manifest host audit rule normalize record read visit"),
+    for label,kinds in [("providers","manifest host audit rule normalize record read visit configuration"),
                         ("planner","plan read visit normalize"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
         input_overlay.check(folder,kinds.split(),adapters,info)

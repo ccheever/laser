@@ -603,3 +603,7 @@ The check_compiler_inputs adapter resubmits completed observations on each reque
 The walk retains only a depth in K. The host stores ReadDir objects at the requested handles. A child can overwrite the current path because its parent resumes with a next-entry operation and reports any iterator failure without that parent path. This removes recursion from the adapter. Reading a symlink and opening an empty directory have separate traces.
 
 A missing private directory falls through to a keyed load. An invalid private stamp or a symlink refuses immediately. The reader distinguishes an explicitly empty publisher from no publisher. Invalid Unicode publisher bytes are treated like an absent std::env::var. The raw products path can contain non-UTF-8 Unix components.
+
+## Discovering Cargo configuration
+
+The first marker and first following double quote delimit the path, including when the marker occurs inside other text. The reader reuses the hourly predicate for the same split_whitespace behavior on the suffix. Duplicate discovered paths retain their source positions. The pinned device input test provides both generations of the debug log.

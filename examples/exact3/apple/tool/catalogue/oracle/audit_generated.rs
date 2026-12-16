@@ -9,6 +9,7 @@ mod audit {
     use super::*;
     include!("audit_reference.rs");
 
+    pub(super) fn tier(sim:bool)->Option<PathBuf> {tier_prebuilt(sim)}
     pub(super) fn record(file: &Path) -> Result<PathBuf> { dependency_record(file) }
     pub(super) fn sources(data: &str) -> Result<Vec<PathBuf>> {
         Ok(dependencies(data)?.collect())
@@ -58,6 +59,7 @@ impl Random {
 
 fn main() {
     let mut rng = Random(0x451a_42cd_6b17_0191);
+    let mut config_rng=Random(0x8275_3280_7fc0_0611);
     let mut extra_rng=Random(0x1837_0977_aa44_2019);
     let mut raw = Vec::new();
     let mut child = Vec::new();
@@ -71,6 +73,7 @@ fn main() {
         rng.lines(&mut text, i);
         let path=Path::new(OsStr::from_bytes(&raw));
         extra(&mut extra_rng,path,i);
+        config_and_tier(&mut config_rng,&raw,i);
         let name=Path::new(OsStr::from_bytes(&child));
         buf.resize(raw.len()+child.len()+text.len()+256,0);
         words.resize(text.len()+2,0);
@@ -200,4 +203,44 @@ fn extra(rng:&mut Random, workspace:&Path, i:usize) {
     std::env::set_var("EXACT_HOURLY_PREBUILT",OsStr::from_bytes(&names));
     assert_eq!(recipe_reference::declared(name),k::at_catalogue_hourly_declared(&names,name.as_bytes()).unwrap(),
         "names={names:?} name={name:?}");
+}
+
+fn config_and_tier(rng:&mut Random, raw:&[u8], i:usize) {
+    let sim = rng.next()%2==1;
+    let products=raw.iter().map(|&b| if b==0 {1} else {b}).collect::<Vec<_>>();
+    std::env::set_var("EXACT_HOURLY_PRODUCTS",OsStr::from_bytes(&products));
+    let mut path=vec![0;products.len()+64];
+    let n=k::at_catalogue_tier(&products,sim,&mut path).unwrap() as usize;
+    let tier=audit::tier(sim);
+    assert_eq!(tier.as_deref().map(|p|p.as_os_str().as_bytes()),
+        (n!=0).then(||&path[..n]),"tier input={products:?}");
+
+    let mut log=String::new();
+    for _ in 0..rng.next()%7 {
+        log.push_str(rng.pick(&["","🍐 "," DEBUG cargo::context: ","main: ","\r","\0"]));
+        log.push_str(rng.pick(&["load config from file path=\"","load config from file path=\"",
+            "load config from file path=","","load config from file path=\"/x\" why_load=Cli"]));
+        for _ in 0..rng.next()%6 {
+            log.push_str(rng.pick(&["why_load=Cli","why_load=Cli "," why_load=Cli","why_load=cli","\"",
+                "\" ","\\\"x","cli\n"," ","\r","\n","\u{2029}","\u{3000}","\t","C:/x","/文","x\0"]));
+        }
+        log.push_str(rng.pick(&["\n","\r\n","\" why_load=Cli\n",""]));
+    }
+    if i%65521==0 {log.push_str(&"x".repeat(8192));}
+    let mut ranges=vec![0;log.len()/4+2];
+    let mut error=vec![0;log.len()+128];
+    let got=k::at_catalogue_configuration(log.as_bytes(),&mut ranges,&mut error).unwrap();
+    match audit::cargo_configuration(&log) {
+        Ok(files)=>{
+            assert_eq!(got,files.len() as i64*2,"configuration {log:?}");
+            for (p,pair) in files.iter().zip(ranges.chunks_exact(2)) {
+                assert_eq!(p.as_os_str().as_bytes(),&log.as_bytes()[pair[0] as usize..pair[1] as usize],"configuration {log:?}");
+            }
+        }
+        Err(e)=>{
+            let want=e.to_string();
+            assert_eq!(got,-1-want.len() as i64,"configuration {log:?}");
+            assert_eq!(&error[..want.len()],want.as_bytes(),"configuration {log:?}");
+        }
+    }
 }

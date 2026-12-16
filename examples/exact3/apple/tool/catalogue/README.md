@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 763 Rust reference and probe lines, 878 Rust adapter lines and 2,850 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 806 Rust reference and probe lines, 897 Rust adapter lines and 2,960 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -214,3 +214,7 @@ The generated oracle compares a million streams against the original control flo
 The host retains a stack of ReadDir handles while at_audit_walk owns its depth. Request 20 normalizes a selected input. Request 8 opens a directory, 21 requests the next item and 22 closes the top handle. Errors stop dispatch and drop the outstanding handles. The trace fixture compares the pinned check_path on nested directories, an empty directory, an uncovered symlink, an early coverage hit and an unkeyed file.
 
 at_catalogue_prepare selects the read or publish route from the raw publisher observation, declaration and platform. at_catalogue_tier derives the run-relative handoff from two parent operations. at_catalogue_verify requests directory metadata followed by a stamp read and distinguishes missing private directories from invalid ones. The fixture substitutes named outcomes for expensive publishing and loading in the route oracle. The linked tests exercise real stamp files and private publication through the original crate. Full publication still has Rust bodies.
+
+## Cargo configuration records
+
+at_catalogue_configuration borrows stderr as UTF-8. Each pair of returned words selects a path in the original log. Preserve duplicates and order. A return of -1 requests more scratch. Any smaller result encodes the negative error length minus one. The occurrence of the exact why_load=Cli word is required even if the log mentions a valid discovered file. The generated driver compares configuration entries and Unix hourly products paths in addition to the earlier readers.

@@ -13,6 +13,13 @@ import native_report
 
 
 def focused(unit):
+    if unit=="configuration.lsrk":
+        import configuration_tests
+        from projections import selected
+        return replay(list(configuration_tests.cases()),[
+            selected(Path("../vendor/base/text.lsrk").read_text(),"base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace"),
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path("hourly.lsrk").read_text(),Path(unit).read_text()])
     if unit=="audit_walk.lsrk":
         import walk_tests
         from projections import selected

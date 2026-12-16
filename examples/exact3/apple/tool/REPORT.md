@@ -1517,3 +1517,9 @@ The 482-source archive passed ./check.sh audit against a fresh offline Cargo bui
 The 484-source graph built natively and on Wasm with 15,775 approvals and 8,927 residual sites per target. Five Wasm probes passed. The standalone catalogue passed 852 cases and 55 planner cases on all three test arms and Wasm. The 46 new walk cases include 20 private filesystem traces. All 134 walker mutations failed. The 120 hourly tests refused 142 of 143 changes. The remaining initializer is overwritten on both branches.
 
 Three original tier cases exercised six adapters. The compiler input test exercised four adapters after replacing the recursive walk. All 22 skip and replacement controls failed the corresponding case, and all 22 returned to passing when substituting Rust results after K. The tier checks cover read routing, publication stamps, admission and private paths. They do not qualify a full hourly publish. See joined-walk-and-tier.json, catalogue/oracle/tier-check.json and catalogue/oracle/walk-check.json.
+
+## Cargo configuration
+
+The original device_inputs_tests.rs log test passed with the K reader and failed after either skipping or replacing it. Both controls passed when substituting the Rust result. All 100 seeded faults were refused. The 72 new cases include both pinned log formats, missing CLI records and Unicode whitespace.
+
+The catalogue passed 924 cases plus 55 planner cases on O3, ASan/UBSan, Pilot and Wasm. One million generated comparisons per reader passed, now including configuration logs and hourly products paths. The 485-source graph built natively and on Wasm with 15,784 approvals and 8,952 residual sites per target. All five Wasm calls passed. See joined-cargo-configuration.json and catalogue/oracle/configuration-check.json. No rung change.
