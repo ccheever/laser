@@ -90,3 +90,7 @@ the same induction over the nested walks in one function.
 A private named operation accepts a plain function parameter. Exporting
 that parameter directly failed with LSR0105. The workspace fixture in
 repro uses a concrete public wrapper. There is no capture across the ABI.
+* tests/resident_sources.rs (203) needs an isolated simulator session.
+  See repro/launch.lsrk. The two ignored launches install and start
+  an app and terminate its process on a shared simulator. The lane
+  can neither reserve that device nor terminate another process.
