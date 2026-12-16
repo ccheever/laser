@@ -70,8 +70,8 @@ The full type and field inventory appears in [the crate map](../README.md).
 Inherited snapshots keep only the inherited columns in schema order,
 independent of explicit and written masks. K owns the projection, copy
 selection and changed mask. A typed payload owner retains selected values
-until the snapshot is destroyed. An overlay supplies the Rust fields and
-typed comparisons. The shared block primitives manage K slot holds.
+until the snapshot is destroyed. K compares 43 inline values. The overlay supplies the other
+20 inherited values and compares them through their child types. The shared block primitives manage K slot holds.
 Rust still provides Arc and references for public Rust field access.
 The six regression tests remain Rust.
 
@@ -88,6 +88,8 @@ and process peak RSS without a shipping decision.
 |---|---|---|
 | basis | Choose a signed-zero tie policy for min and max of the selected viewport or screen | The host supplies the target policy |
 | inherit | Construct the list of 63 inherited IDs, filter copies and map changed fields to the schema mask | The owner lends comparisons and typed fields |
+| snapshot | `ks_storage_capture` and `ks_storage_project` fill four KsRows blocks and a KsPropertySnapshot. `ks_storage_inherit` and `ks_storage_delta` copy selected fields and compare the retained values | Rust lends immutable field and composite owners and provides the two independent masks. K writes the row arrays and returns the handles. |
+| relative | `ks_storage_relative` validates and merges two sorted sequences, removes selected absences and preserves raw bits | The host provides comparison loans and installs the returned prefix |
 | domain | Check the continuation, request the next applicable rule and select the first error | Finite scan and the individual child predicates are separate calls |
 | patch | Select ordered writes and the per-row source, schedule grid decoding exactly once | Reader, writer and grid owners operate on typed payloads |
 | fields | Classify all 256 IDs, widen scalar words, select absent keywords, request one conversion group and stage the mask | Child owners convert values and update relative data before the host installs the new mask |
@@ -119,11 +121,11 @@ the generated library. Release Cargo tests and timing disable LTO.
 
 ## Scaffolding
 
-The group has 312 lines of Rust adapter fragments including the code
-that assembles them, 345 lines of Rust oracle code, 191 lines of K
-fixture code, 659 lines of Python, 101 lines of JavaScript and 22 lines
+The group has 403 lines of Rust adapter fragments including the code
+that assembles them, 521 lines of Rust oracle code, 422 lines of K
+fixture code, 791 lines of Python, 142 lines of JavaScript and 22 lines
 of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
 oracle has 1,216 lines in adapter/, another 2,771 lines of Rust and
-includes, 1,282 lines of Python and 1,201 lines of K fixtures. Other
+includes, 1,318 lines of Python and 1,201 lines of K fixtures. Other
 groups account for their own adapters. All scaffolding is excluded
 from ported source totals.

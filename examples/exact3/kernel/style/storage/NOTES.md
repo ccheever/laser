@@ -4,7 +4,38 @@ The assignment names the same twelve paths as the root ledger. Treat
 storage/coverage.csv as the storage replacement when collecting results.
 Do not add its rows to the root total. In oracle/groups.py the owner of
 the storage ledger currently resolves to ".". Switch that branch to
-Path(name) when retiring the root copy. No shared record change requested.
+Path(name) when retiring the root copy. The published records are in use.
+
+### src/generated.rs
+
+The snapshot uses the lead's shared/types.lsrk and shared/props.lsrk.
+The following operations are still needed to retire the Rust owners.
+
+* OrdinaryRows, ColdRows, RareRows and AnimationDeclaration each need
+  a stable typed owner behind KsRows, including initial versus allocated
+  state. Supply acquire, share, detach on write, release and rollback for
+  the child handles of each block. Keep rare and cold holds across an
+  ordinary detach. The public rows() returns an actual borrowed Arc.
+  Specify how the host pins that identity and synchronizes DerefMut edits
+  before the next projection. A first/count/refs triple cannot observe
+  direct writes through a retained Rust reference.
+* StyleProps and RowValue need the open row_projection and set_resolved
+  operations. Resolve a source and row handle to a typed immutable loan,
+  return the correct borrowed or cloned variant, and stage typed writes
+  with the relative and kept-color owners before publishing either mask.
+  Specify the mutable borrow and commit scope for the with_rows FnOnce callback.
+  The shared snapshot has no callback or lifetime protocol.
+* InheritedStyle needs typed_equality and retain/release for the 20
+  inherited child values. A row ID can refer to different values in
+  two source styles. Copying that ID does not keep either value alive.
+  K stores and compares the other 43 fields inline.
+* Relative needs an owner for the sorted allocation and a way to acquire
+  and release FontMath comparison handles across copies and replacements.
+  The merge consumes borrowed KsRelativeEntry arrays today. The adapter
+  keeps each comparison alive until the output acquires its own copy.
+* The StyleId, StyleMask and exact_schema vocabulary provider entries
+  remain open in SEAMS.tsv. Bind the typed reexports and ordinal-to-name
+  conversions before removing the Rust schema facade.
 
 ## Joining
 
@@ -43,8 +74,8 @@ provide that contract. No temporary declaration was added to types.lsrk.
 ### Replays and limits
 
 Keep the generator fixture named storage when adding the group fixture.
-The group includes it in tests() and restricts focused() to the five
-new modules. The group runner separately probes the schema exports
+The group includes it in tests() and restricts focused() to the seven
+production modules. The group runner separately probes the schema exports
 from the actual production join. Its integrated Cargo pass uses
 release optimizations with link-time optimization disabled to bound
 resource use. Rerun the group's check after changing compiler, target

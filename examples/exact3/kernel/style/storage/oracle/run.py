@@ -14,8 +14,8 @@ def code():
     start=viewport.index('@export_abi\nfn ks_viewport_unit_basis')
     base=viewport[start:viewport.index('fn ks_viewport_suffix')]
     import re
-    types=(root/'types.lsrk').read_text()
-    row=re.search(r"pub record KsRowValue:\n(?:\t.*\n)+",types)[0]
+    types=(root/'shared/types.lsrk').read_text()
+    row=types+'\n'+(root/'shared/props.lsrk').read_text()+'\n'
     modules='\n'.join((here.parent/name).read_text() for name in
                       (here.parent/'SOURCES.txt').read_text().splitlines())
     return row+base+re.sub('^from .* import .*$', '', modules, flags=re.M)
@@ -40,6 +40,7 @@ def focused():
     for i in range(0,len(rows),20):
         data=literal(b''.join(rows[i:i+20]))
         text+=f'\n@export_abi\nfn test_ks_storage_project_{i}() -> bool:\n\treturn ks_st_project({data})\n'
+    text+='\n'+(here/'retained.lsrk').read_text()
     return text
 
 
@@ -55,5 +56,15 @@ def tests():
 
 if __name__=='__main__':
     dest=Path(os.environ.get('KMUTATE_ROOT',os.environ['CARGO_TARGET_DIR']))/'storage_probe.lsrk'
+    # Include the invalid-index contract in the sweep. The positive
+    # fixture only calls with valid IDs, so it cannot see a weaker bound.
+    from driver import c
+    from shared import contract_errors
+    import shutil
+    folder=dest.parent/'storage-contract'
+    folder.mkdir(exist_ok=True)
+    shutil.copy(here.parent/'inherit.lsrk',folder)
+    entry=shutil.copy(here/'contract.lsrk',folder)
+    contract_errors(json.loads(c.run(c.laser,'test',entry,'--json',rejected=True)),c.arms)
     dest.write_text(code()+focused())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(dest),'--json'])

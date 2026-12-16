@@ -99,7 +99,7 @@ fn fields() {
     }
     let mut numbers = Vec::new();
     for n in [
-        0u32, 1, 0x7fffffff, 0x80000000, 0xffffffff, 0xc0c00000, 0x7f800000,
+        0u32, 1, 0x7fffffff, 0x80000000, 0xffffffff, 0xc0c00000, 0x7f800000, 0xff800000, 0x7f800001, 0xffc12345,
     ] {
         let mut s = StyleProps::default();
         s.order = n as i32;
@@ -113,9 +113,6 @@ fn fields() {
             (StyleId::Opacity, n),
         ] {
             if let RowValue::Number(value) = s.get(id) {
-                if value.is_nan() {
-                    continue;
-                }
                 numbers.push(id.bit() as u8);
                 numbers.extend(raw.to_le_bytes());
                 numbers.extend(value.to_bits().to_le_bytes());

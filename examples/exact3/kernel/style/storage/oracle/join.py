@@ -10,6 +10,7 @@ from driver import c, start, here
 import regressions
 import writers
 import bypass
+import answers
 from target import select
 
 
@@ -34,9 +35,11 @@ def build():
         return
     if not c.bench:
         bypass.instrument(abi/'style.rs')
+        answers.instrument(abi/'style.rs')
     c.run('rustc','-O','--edition=2021','--crate-name','laser_style','--crate-type','rlib',
           abi/'style.rs','-Lnative='+str(abi),'-lstatic=style','--out-dir',abi)
-    flags=f'-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib'
+    abi_hash=hashlib.sha256((abi/'style.rs').read_bytes()).hexdigest()[:16]
+    flags=f'--cfg=ks_binding_{abi_hash} -Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib'
     return dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
 
 
@@ -126,8 +129,11 @@ def checks(env):
     probes=['storage','harvest','errors','mask_cases','copy_cases','diff_cases','generator']
     probes.extend(d.parent.name for d in writers.entries() if d.parent!=here)
     c.stage['skipped_calls']=bypass.audit(c.work,c.target,c.run,c.abi,probes,required)
+    c.stage['changed_answers']=answers.audit(c.target,(here/'oracle/vectors.txt').read_bytes())
     c.stage=c.report['rung2']
     stress(env)
+    from storage_stress import compare_rows
+    c.stage['storage_rounds']=compare_rows(c,env)
     c.stage=c.report['wasm32']
     src=c.work/'style.lsrk'
     c.verify(src,'wasm32')

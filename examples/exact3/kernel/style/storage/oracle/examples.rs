@@ -145,7 +145,46 @@ fn wire() {
     }
 }
 
+fn retained() {
+    use exact_kernel_style::style::relative::Unit;
+    let mut before = StyleProps::default();
+    let mut after = before.clone();
+    before.relative.put(StyleId::Width, Some((Unit::Rem, 2.0)));
+    before.relative.put(StyleId::Height, Some((Unit::Em, 3.0)));
+    after
+        .relative
+        .put(StyleId::Height, Some((Unit::Ramp(2), -0.0)));
+    after
+        .relative
+        .put(StyleId::FontSize, Some((Unit::TextStyle(1), 5.0)));
+    after.font_size = 92.;
+    after.font_weight = 565;
+    after.direction = exact_kernel_style::Direction::Rtl;
+    after.text_indent = f32::from_bits(0xffc12345);
+    let snap = InheritedStyle::new(&before);
+    for mask in [
+        StyleMask::EMPTY,
+        StyleMask::ALL,
+        StyleMask::of(StyleId::Height),
+        StyleMask::of(StyleId::Direction),
+    ] {
+        let mut current = before.clone();
+        let mut view = InheritedStyle::new(&current);
+        view.copy_rows(&after, mask);
+        current.copy_rows(&after, mask);
+        let mut result = Vec::new();
+        words(&mut result, view.changed_mask(&snap));
+        for (id, unit, n) in current.relative.iter() {
+            result.extend(format!("{id:?} {unit:?} ").bytes());
+            result.extend(n.to_bits().to_le_bytes());
+        }
+        result.extend(format!("{view:?} {view:#?}").bytes());
+        emit("retained", &result);
+    }
+}
+
 fn main() {
+    retained();
     fields();
     projection(StyleMask::EMPTY, StyleMask::ALL);
     projection(StyleMask::ALL, StyleMask::EMPTY);

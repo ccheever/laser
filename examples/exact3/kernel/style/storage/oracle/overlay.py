@@ -9,6 +9,13 @@ def apply(dest):
     build=root/'k_build'
     for name in ('inherited','domain','decode','encode','read','words','dynamic'):
         shutil.copyfile(here/(name+'.inc'),build/(name+'.inc'))
+    transfer=build/'transfer_adapter.inc'
+    original='self.relative.copy(&from.relative, mask);'
+    assert transfer.read_text().count(original)==1
+    transfer.write_text(transfer.read_text().replace(original,
+        'storage_relative(&mut self.relative, &from.relative, mask);'))
+    with (build/'words.inc').open('a') as out:
+        out.write((here/'relative.inc').read_text())
     path=build/'mask_overlay.rs'
     text=path.read_text()
     marker='    text.push_str(include_str!("mask_adapter.inc"));'

@@ -11,7 +11,8 @@ def replay():
     raw=dest.with_name('facade_candidate.inc')
     shutil.copy('oracle/adapter/raw.rs',raw)
     shutil.copy(here/'oracle/facade.rs',dest)
-    flags=f'-Ldependency={c.abi} --extern=laser_style={c.abi}/liblaser_style.rlib'
+    abi_hash=hashlib.sha256((c.abi/'style.rs').read_bytes()).hexdigest()[:16]
+    flags=f'--cfg=ks_binding_{abi_hash} -Ldependency={c.abi} --extern=laser_style={c.abi}/liblaser_style.rlib'
     try:
         log=c.cargo('stock','run','-p','exact-kernel-style','--example','facade',
                     env=dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags))

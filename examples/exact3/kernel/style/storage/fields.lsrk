@@ -21,7 +21,14 @@ pub fn ks_style_props_get(id,raw: u32,present: bool) -> KsRowValue:
 		return KsRowValue(tag: 32,payload: id,bits: as_u64(kind-41))
 	if kind==40 and not present: return KsRowValue(tag: 32,payload: id,bits: 1)
 	var number=u32_to_f64(raw)
-	if kind==37: number=f32_to_f64(f32_from_bits(raw))
+	if kind==37:
+		// Rust's cast keeps the sign and payload and quiets signaling NaNs.
+		// Arithmetic and f64_to_bits can canonicalize them on K targets.
+		if (raw&0x7fffffff)>0x7f800000:
+			let sign=as_u64(raw>>31)<<63
+			let payload=as_u64(raw&0x007fffff)<<29
+			return KsRowValue(tag: 29,payload: id,bits: sign|0x7ff8000000000000|payload)
+		number=f32_to_f64(f32_from_bits(raw))
 	if kind>=39 and raw>=2147483648: number=number-4294967296.0
 	return KsRowValue(tag: 29,payload: id,bits: f64_to_bits(number))
 

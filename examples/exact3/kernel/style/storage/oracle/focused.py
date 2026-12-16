@@ -2,6 +2,7 @@
 import json
 import sys
 import hashlib
+import shutil
 from pathlib import Path
 joined=sys.argv[1:]==['--joined']
 if joined: sys.argv.pop()
@@ -14,6 +15,18 @@ def check():
         c.work.mkdir(exist_ok=True,parents=True)
     else:
         start()
+        # The production join flattens imports. Also typecheck the public
+        # records and calls through the sibling files the lead publishes.
+        folder=c.work/'storage-imports'
+        folder.mkdir(exist_ok=True)
+        for group,names in [('shared',('types','props')),('storage',('fields','inherit','snapshot','relative'))]:
+            for name in names:
+                shutil.copy(Path(group)/(name+'.lsrk'),folder)
+        for name in ('snapshot','relative'):
+            c.run(c.laser,'check',folder/(name+'.lsrk'))
+        from contract import check_index
+        shutil.copy(here/'oracle/contract.lsrk',folder)
+        c.stage['inherited_contract']=check_index(folder,c)
     body=code()
     tests=focused()
     if not joined:

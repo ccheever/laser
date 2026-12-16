@@ -48,7 +48,10 @@ def collect():
     assert c.stage['bytes']==wasm.stat().st_size>0
     c.stage['sha256']=hashlib.sha256(wasm.read_bytes()).hexdigest()
     c.stage['storage_calls']=json.loads(c.run('node',here/'oracle/wasm.mjs',wasm))
-    assert len(c.stage['storage_calls'])==10
+    assert len(c.stage['storage_calls'])==15
+    assert len(r3['changed_answers'])==5
+    assert set(r3['changed_answers'])<=set(r3['skipped_calls'])
+    assert report['rung2']['storage_rounds']['rounds']>=1_000_000
     assert report['setup']['focused']['facade']['predicates']==768
     for name,key in [('foundations','foundations'),('combined','style'),('focused','storage')]:
         source=c.work/(key+'.lsrk')
