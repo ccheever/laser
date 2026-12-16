@@ -124,5 +124,35 @@
         }
       ]
     }
+  },
+  "mutation_samples": {
+    "facade": {
+      "sampled": 20,
+      "refused": 20
+    },
+    "retire": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "boot": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "dispatch": {
+      "sampled": 40,
+      "refused": 39
+    },
+    "retain": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "failure": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "snapshot": {
+      "sampled": 40,
+      "refused": 40
+    }
   }
 }

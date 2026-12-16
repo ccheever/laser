@@ -100,6 +100,103 @@
     "approved": 39,
     "residual": 6
   },
+  "seeded_faults": {
+    "kernel/kernel.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "d5b6340610658efdbba462f5c0734c3e1ebd223520a6f5ae248e1b474a1a44dd",
+        "joined": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests": "c967c983cab2fa9efef29f5f07815582374cd73f0b08e07a12762be638ef1816",
+        "edits": [
+          [
+            "t>2147483647",
+            "t>=2147483647"
+          ],
+          [
+            "a>65535",
+            "a>=65535"
+          ],
+          [
+            "i64_to_f64(a%b)",
+            "i64_to_f64(a/b)"
+          ],
+          [
+            "if size<64: size=64",
+            "if size<64: size=63"
+          ],
+          [
+            "elapsed<=80000",
+            "elapsed<80000"
+          ],
+          [
+            "s[0]<5",
+            "s[0]<6"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/owner.py": "5a9853655ee0febc1d234015ba14bec792bd3e56b691fc7d4df8b773b08d4fa1",
+          "oracle/groups.py": "6236217b1da7b39cf9930eddf357422e0bb57a0e5f3a1eb784775c87c561dc0e",
+          "kernel/oracle/reference.py": "165e4c3195513d7a4fdd4a13e124cbc24fbcd0958707c3186294ffa6acfcc94b"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "t>2147483647",
+            "t>=2147483647"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "a>65535",
+            "a>=65535"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "i64_to_f64(a%b)",
+            "i64_to_f64(a/b)"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if size<64: size=64",
+            "if size<64: size=63"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "elapsed<=80000",
+            "elapsed<80000"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "s[0]<5",
+            "s[0]<6"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        }
+      ]
+    }
+  },
   "rung2": {
     "arms": [
       "native-o3",

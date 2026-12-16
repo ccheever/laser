@@ -119,6 +119,103 @@
     "approved": 120,
     "residual": 56
   },
+  "seeded_faults": {
+    "driver/driver.lsrk": {
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+        "source": "ffed4d2bd645eaeae42da1e1d99afc240b34848e6e734ee5a29b66b212c88320",
+        "joined": "00ae6adc3bb3e9edfc2894c78a8c459cdc6ccd7531c7d3ec83ae862da0fbedf5",
+        "tests": "537a265692064b2130a3d0c39ac010b9dcfdb3689dd1ac648142812046c3d9cb",
+        "edits": [
+          [
+            "return 3\n\tif gr_eq",
+            "return 2\n\tif gr_eq"
+          ],
+          [
+            "Control+Alt+z",
+            "Control+Alt+y"
+          ],
+          [
+            "b\"inline\"",
+            "b\"inlinE!\""
+          ],
+          [
+            "digit>5",
+            "digit>=5"
+          ],
+          [
+            "if failed: return 3",
+            "if failed: return 4"
+          ],
+          [
+            "end<20000000",
+            "end<19999999"
+          ]
+        ],
+        "files": {
+          "types.lsrk": "e0fa046e56c2e2f83bca076a1288970a3783421bcfaad5201829f25553d7bcb4",
+          "oracle/refusals.py": "9ae2560a924039efff88aeceae52e997c26a8986cb2500ca041c6055230ee83d",
+          "oracle/laser_test.py": "858cf1bab17be8ba4c0030672263761c2f103b22047f0cf8d9e9cd49a427e41c",
+          "oracle/owner.py": "5a9853655ee0febc1d234015ba14bec792bd3e56b691fc7d4df8b773b08d4fa1",
+          "oracle/groups.py": "6236217b1da7b39cf9930eddf357422e0bb57a0e5f3a1eb784775c87c561dc0e",
+          "driver/oracle/reference.py": "0e4026603fb9788dfd1616ae992e889b22512bb9459ab71a4d7b18ed0f416eb8"
+        }
+      },
+      "trials": [
+        {
+          "edit": [
+            "return 3\n\tif gr_eq",
+            "return 2\n\tif gr_eq"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "Control+Alt+z",
+            "Control+Alt+y"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "b\"inline\"",
+            "b\"inlinE!\""
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "digit>5",
+            "digit>=5"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "if failed: return 3",
+            "if failed: return 4"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        },
+        {
+          "edit": [
+            "end<20000000",
+            "end<19999999"
+          ],
+          "command": "laser test $TMPDIR/changed.lsrk --json",
+          "exit": 1
+        }
+      ]
+    }
+  },
   "rung2": {
     "arms": [
       "native-o3",
