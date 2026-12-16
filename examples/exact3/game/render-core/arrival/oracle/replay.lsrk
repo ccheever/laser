@@ -72,3 +72,124 @@ fn rc_case_scopes(v: Slice[u8]) -> bool:
 	for i in 0..<count:
 		if heads[i]!=v.read_u32_le(8+8*n+4*i): return false
 	return true
+
+fn rc_case_queue(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var links: FixedArray[RcShelfLink,32]=fixed_new()
+	var tokens: FixedArray[u32,32]=fixed_new()
+	var nodes: FixedArray[u64,30]=fixed_new()
+	var heads: FixedArray[u32,5]=fixed_new()
+	var scopes: FixedArray[u64,32]=fixed_new()
+	var pool=RcShelfPool(used: 0,free: 0)
+	var t=gd_tree(5)
+	var at: u32=4
+	let steps=v.read_u32_le(0)
+	for j in 0..<steps:
+		let scope=v.read_u64_le(at)
+		let token=v.read_u32_le(at+8)
+		let owner=v.read_u32_le(at+12)
+		let op=v.read_u32_le(at+16)
+		let before=rc_shelf_find(tree: t,nodes: nodes.as_slice(),scope:,scan: false)
+		var id=as_u32(before.old&0xffffffff)
+		var prev: u32=0
+		var hit=false
+		while id!=0:
+			let row=links[id-1]
+			let same=tokens[id-1]==token
+			if row.wait.owner==owner and same: hit=true
+			if op>=1 and op<=3 and rc_wait_matches(owner:,candidate: row.wait.owner,any_owner: op==3,any_shelf: op!=1,same:):
+				t=rc_cancel_wait(tree: t,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope:,previous: prev,id:)
+				if t.code!=0 or pool.free!=id: return false
+			else:
+				prev=id
+			id=row.next
+		if hit!=(v.read_u32_le(at+20)==1): return false
+		if (op==0 or op>3) and not hit:
+			let hole=pool.free
+			t=rc_records_wait_for_ready(tree: t,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope:,owner:)
+			if t.code!=0 or t.old==0: return false
+			let slot=as_u32(t.old)
+			if hole!=0 and hole!=slot: return false
+			let row=links[slot-1]
+			if row.wait.shelf!=slot or row.wait.ready!=0 or row.wait.owner!=owner: return false
+			if (row.world==1)!=(scope==0): return false
+			if scope!=0 and as_u64(row.wait.scope)+1!=scope: return false
+			tokens[slot-1]=token
+		if t.len!=v.read_u32_le(at+24): return false
+		let n=v.read_u32_le(at+28)
+		at+=32
+		if n!=0:
+			if rc_renderer_pending_scopes(tree: t,nodes: nodes.as_slice(),links: links.as_slice(),producer: owner,edit out_scopes: scopes.as_mut_slice().take_mut(n-1))!=0x100000000: return false
+		if rc_renderer_pending_scopes(tree: t,nodes: nodes.as_slice(),links: links.as_slice(),producer: owner,edit out_scopes: scopes.as_mut_slice().take_mut(n))!=as_u64(n): return false
+		for i in 0..<n:
+			if scopes[i]!=v.read_u64_le(at): return false
+			at+=8
+		if not rc_shelf_walk(tree: t,nodes: nodes.as_slice(),edit heads: heads.as_mut_slice().take_mut(t.len)): return false
+		let count=t.len
+		for i in 0..<count:
+			id=heads[i]
+			while id!=0:
+				let item=links[id-1]
+				if v.read_u32_le(at)!=item.wait.owner or v.read_u32_le(at+4)!=tokens[id-1]: return false
+				at+=8
+				id=item.next
+		if v.read_u32_le(at)!=0xffffffff: return false
+		at+=4
+	return at==v.len
+
+fn rc_arrival_check_snapshot(i: u32, saved: Slice[u8], hit: bool) -> bool:
+	let pose=i>=64
+	let row=rc_arrival_snapshot(tag: i&1,a: 0,b: 0,key: b"ab",prior: (i&1)^((i>>1)&1),x: (i>>2)&1,y: (i>>3)&1,saved:,at: 9,pose:)
+	if not hit: return row.owner==0xffffffff and row.record==0xffffffff and row.pair==0xffffffff
+	if row.owner!=9: return false
+	if pose: return row.record==0xffffffff and row.pair==9
+	return row.record==9 and row.pair==0xffffffff
+
+fn rc_case_snapshot(v: Slice[u8]) -> bool:
+	let i=v.read_u32_le(0)
+	let hit=v.read_u32_le(4)!=0
+	let kind=(i>>4)&3
+	if kind==0: return rc_arrival_check_snapshot(i:,saved: b"ab",hit:)
+	if kind==1: return rc_arrival_check_snapshot(i:,saved: b"ac",hit:)
+	if kind==2: return rc_arrival_check_snapshot(i:,saved: b"a",hit:)
+	return rc_arrival_check_snapshot(i:,saved: b"",hit:)
+
+// Refused edits leave all previously granted callback slots live.
+pub fn test_rc_shelf_loans() -> bool:
+	facets no_gc, fuel
+	var links: FixedArray[RcShelfLink,3]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var pool=RcShelfPool(used: 0,free: 0)
+	var tree=gd_tree(2)
+	let bad=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0x100000001,owner: 1)
+	if bad.code!=12 or pool.used!=0 or links[0].wait.shelf!=0: return false
+	for i in 0..<2:
+		tree=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,owner: i)
+		if tree.code!=0 or tree.old!=as_u64(i)+1: return false
+	let short=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice().take_mut(5),edit pool:,edit links: links.as_mut_slice(),scope: 0,owner: 0)
+	let full=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 1,owner: 0)
+	if short.code!=12 or full.code!=12 or pool.used!=2 or links[2].wait.shelf!=0: return false
+	for i in 0..<7:
+		var prev: u32=0
+		var id: u32=2
+		var scope: u64=0
+		if i==1: id=0
+		if i==2: id=3
+		if i==3: id=4
+		if i==4: scope=1
+		if i==5: prev=3
+		if i==6: prev=2
+		let reject=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope:,previous: prev,id:)
+		if reject.code!=1 or pool.free!=0 or nodes[1]!=8589934593 or links[0].next!=2 or links[1].wait.shelf!=2: return false
+	tree=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,owner: 2)
+	if tree.code!=0 or pool.used!=3: return false
+	let limit=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,owner: 3)
+	if limit.code!=12 or pool.used!=3 or links[2].next!=0: return false
+	tree=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,previous: 2,id: 3)
+	if tree.code!=0 or pool.free!=3 or links[2].wait.shelf!=0 or links[1].next!=0: return false
+	let twice=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,previous: 2,id: 3)
+	if twice.code!=1 or pool.free!=3: return false
+	tree=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,owner: 4)
+	if tree.code!=0 or tree.old!=3 or pool.used!=3 or links[1].next!=3 or pool.free!=0: return false
+	let forged=rc_arrival_snapshot(tag: 2,a: 0,b: 0,key: b"",prior: 2,x: 0,y: 0,saved: b"",at: 0,pose: false)
+	return forged.owner==0xffffffff

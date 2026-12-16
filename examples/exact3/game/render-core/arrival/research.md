@@ -40,3 +40,25 @@ and Wasm. Sixteen seeded edits were rejected. This checks key order
 before replacing the integrated map. On this host the same 21-pair
 owner drain repeated at −38.61% against KeySet and +530.73% against
 flat Rust. See paired.csv. The 26,624-byte K scratch bound is unchanged.
+
+## Linked waits
+
+Each of 24 traces applies 32 operations to the original private
+contains, push and forget methods. The harness copies these bodies
+from arrival.rs into a scratch module with the real ScopeKey and
+KeyMap. It compares every live owner/token in traversal order and
+the queried producer's complete scope list after each operation.
+Seeds include a duplicated registration, middle and tail deletion,
+producer cancellation and whole-scope retirement. The 128 snapshot
+vectors exercise both owner variants and unequal byte keys. The
+snapshot oracle models equality. The real stale-order and stale-pose
+laws remain necessary for full coverage.
+
+A scope needs six u64 words. Its two ends fit in the AVL value.
+Each wait uses a 24-byte RcShelfLink and one opaque host slot.
+RcShelfPool holds the high water mark and first vacant link. The
+sorted scope-head snapshot costs four bytes per active scope.
+There is no local copy of any external provider. The join uses the
+lead's vendored data tree, storage index sizing and producer checks.
+The record import in queue.lsrk uses the frozen declaration. The
+AVL functions are local to the combined module.

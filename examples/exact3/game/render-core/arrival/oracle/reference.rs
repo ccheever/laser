@@ -7,7 +7,21 @@ fn row(name: &str, v: Vec<u32>) {
     }
     println!()
 }
+include!(concat!(env!("OUT_DIR"), "/queue_oracle.rs"));
 fn main() {
+    queue::traces();
+    for i in 0u32..128 {
+        let tag = i & 1;
+        let saved = (tag ^ ((i >> 1) & 1), (i >> 2) & 1, (i >> 3) & 1);
+        let key = match (i >> 4) & 3 {
+            0 => "ab",
+            1 => "ac",
+            2 => "a",
+            _ => "",
+        };
+        let hit = (tag, 0, 0) == saved && (tag == 0 || key == "ab");
+        row("snapshot", vec![i, hit as u32]);
+    }
     let mut seed = 0x1e33a7u32;
     for n in 0..=24 {
         let mut scopes = exact_game_core::data::KeyMap::new();
