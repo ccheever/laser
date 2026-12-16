@@ -50,12 +50,12 @@ each input and records the result, including edits on error. Production
 K builds without this tree or any generated Rust code.
 
 The 9,974 calls produced 3,927 distinct projected trees. The other
-185 inputs exercise app selection, resource inference, Unicode,
+197 inputs exercise app selection, resource inference, Unicode,
 vocabulary and shape resolution, style cycles and depth, reduced
 motion, conditional looks, binds, fragment substitution, section and
 grid errors, stack splits and outcome rewriting. The deterministic
-generator starts at 0x5eeda11. The mixed corpus has 329 changed packed
-answers, including 64 diagnostics. Different cases can become identical
+generator starts at 0x5eeda11. The mixed corpus has 341 changed packed
+answers, including 72 diagnostics. Different cases can become identical
 after a projection. Test counts and vector counts measure different
 things.
 
@@ -105,11 +105,11 @@ arrays used by tests.
 The workload is the last seeded outcomes tree. Each arm clones,
 normalizes, compares and drops 100 trees, with alternating order.
 The K arm includes Rust conversion and caller storage. The median of
-seven samples was 2.739 ms for Rust and 19.346 ms for K per hundred,
-about 7.1 times as long with this adapter. Both separate processes
-reported a high water mark of 7,991,296 bytes. This includes process
+seven samples was 2.252 ms for Rust and 13.898 ms for K per hundred,
+about 6.2 times as long with this adapter. Both separate processes
+reported a high water mark of 8,003,584 bytes. This includes process
 startup and cannot resolve the difference in per-call allocations.
-K used 79,720 scratch bytes on a 13,616-byte packed input. The public
+K used 79,720 scratch bytes on a 13,616-byte packed input. The test
 adapter currently reserves substantial headroom and the K generation
 copies even unchanged trees. These are potential improvements.
 
@@ -120,8 +120,9 @@ strings. The tree recorder replaced it to cover all calls. The initial
 partial pass disagreed on 156 trees. Implementing source and vocabulary
 resolution and inheritance brought the result to
 `cases 3927 changed 156 errors 0 mismatches 27`. The remaining passes
-and constructed cases gave 4,093 agreements. The final set adds 19
-route, vocabulary, fragment and scope cases.
+and constructed cases gave 4,093 agreements. The first extension added 19
+route, vocabulary, fragment and scope cases. The archive audit added
+eight inputs with competing errors and four depth and span cases.
 
 An early mutation run shared a file being regenerated and stopped with
 `the command does not pass on the unchanged copy (exit 1 after 9 s); nothing was seeded`.
@@ -135,7 +136,7 @@ the additional suite retains it as a control and tests moving the
 lower bound to two. See [mutation-survivors.tsv](mutation-survivors.tsv).
 The sample is bounded and does not establish exhaustive fault coverage.
 
-## Results on the revised emitter
+## Earlier run on the revised emitter
 
 The joined native and Wasm builds agree with the verification log on
 3,252 Lean-approved sites out of 4,551. The focused ABI build reports
@@ -163,3 +164,48 @@ the full Laser sweep and the document mutation sample ran again.
 The other 13 mutation reports used identical implementation text for
 their files and identical vectors and checks. The group run does not
 assign a review rung.
+
+## Archive audit
+
+The checkout came from git archive at ade709ca63. The test process
+received empty Cargo and Laser cache directories. The K-only build
+used a second empty pair with RUST_TREE unset. The four syntax base
+files passed the byte check against snapshot 007. The pinned compiler
+came from K_PIN and the toolchain version from rustc at run time.
+
+One seven-field constructor in objects.lsrk had no callers. Removing it
+removed eight approved sites from each build. Lean now approves 3,244
+of 4,543 joined sites and 1,720 of 1,974 focused sites with the same
+residual counts. An instrumented copy of the focused translation unit
+records every group function entry and every call site that constructs
+a syntax error. Its replays compare the actual words with the unmodified
+oracle. Missing visits fail the check. The uninstrumented library supplies
+all other results.
+
+The new fixed inputs give earlier and later failures the opportunity
+to compete in a single document. These cover missing app roots,
+forbidden reduced-motion host states, missing parent styles, resource
+inference, missing fragment arguments, unknown styles, invalid grid
+sizes and missing binding targets. Other inputs have nesting through
+64 elements with control characters, UTF-8 and span coordinates
+through u32::MAX. Arbitrary invalid byte strings are outside the File
+interface. The Rust style lookups marked expect follow a successful
+lookup or successful base resolution. The static-class unwrap is
+guarded by is_some. No reachable Rust panic was found in the pass.
+
+The K capacity test exercises null, undersized, exact and intermediate
+scratch loans, roots at and above the live row count, a wrong-kind
+root, roots near u32::MAX, and the precedence of short scratch and
+length loans over invalid roots. An additional scratch-only native
+experiment replayed every fixed input with 35 workspace sizes derived
+from the actual cursor. All 144,340 calls either matched the expected
+output or returned capacity refusal with untouched length words.
+The harness checks arithmetic for workspace sizes through usize::MAX
+without attempting oversized allocations.
+
+One sampled fault in objects.lsrk line 57 rewrote the exclusive
+range token to `..<=`. The compiler rejected it with
+`expected exclusive upper bound '..<'` before the C replay could run.
+A separate, well-formed fault changed the start of the same shift
+loop from pos+1 to pos+2. The native replay reported `mismatch 28`.
+The compiler rejection remains in the raw kmutate count.
