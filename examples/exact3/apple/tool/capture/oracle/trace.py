@@ -21,7 +21,7 @@ def linked():
     harness=harness.replace('"$sdk"', '"sdk with spaces\\n$link"').replace('"$triple"', '"$flags"')
     harness=harness.replace('"$build"', '"build dir"').replace('"$root"', '"root dir"')
     bridge=Path('oracle/adapter/bridge.rs').read_text()
-    bindings='mod k {\n'+bridge[:bridge.index('pub(crate) mod views;')]
+    bindings='mod k {\n'+bridge[:bridge.index('pub(crate) mod ')]
     bindings+=bridge[bridge.index('pub(crate) fn render('):bridge.index('pub(crate) fn pair(')]+'}\n'
     bindings=bindings[:-2]+'''
     pub mod swift {
@@ -46,3 +46,29 @@ def linked():
     traces=sum(line.startswith('case ') for line in outputs[0].splitlines())
     assert traces==14
     return dict(command='oracle/trace.py linked()',traces=traces)
+
+def matrix(count=1_000_000):
+    # Both call the same deterministic providers, one call at a time.
+    src=Path('oracle/matrix.rs').read_text()
+    src+='''
+mod k {
+    include!(concat!(env!("CAP"), "/abi/capture.rs"));
+    pub mod swift {
+        pub fn content(slice:&str,alias:&str)->Result<String,String>{
+            Ok(crate::exact_module_schema::codegen::generate_swift6(&(),slice,alias)?.content)
+        }
+    }
+}
+'''
+    bridge=Path('oracle/adapter/bridge.rs').read_text()
+    src=src.replace('mod k {','mod k {\n'+bridge[bridge.index('pub(crate) fn window('):bridge.index('pub(crate) fn pair(')])
+    for name,path in [('stock',original/'apple/tool/src/build/clipboard.rs'),
+                      ('port',Path('oracle/adapter/clipboard.rs'))]:
+        text=path.read_text()
+        src+='mod '+name+' { use super::*;\n'+text[text.index('pub fn attach('):]+'\n}\n'
+    (work/'matrix.rs').write_text(src)
+    cmd=['rustc','--edition=2021','-Aunused','-O','matrix.rs','-L','.','-lstatic=capture','-o','matrix']
+    subprocess.run(cmd,cwd=work,check=True)
+    calls=int(subprocess.check_output([work/'matrix',str(count)],text=True))
+    assert calls==count
+    return dict(command=' '.join(cmd),requests=calls)

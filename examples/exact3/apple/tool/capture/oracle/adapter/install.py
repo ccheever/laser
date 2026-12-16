@@ -1,10 +1,16 @@
 from pathlib import Path
-import shutil, sys
+import shutil, sys, re
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from workspace import original,tool
+from workspace import original,tool,work
 
 base=Path(__file__).parent
 def install():
+    # The ABI wants &'static str. Only the six original literals are
+    # constants. K scans and selects the reason anew on each call.
+    raw=(base.parents[1]/'sharing.lsrk').read_text().split('fn at_capture_message(')[1]
+    literals=re.findall(r's: b("[^"]+")',raw)
+    assert len(literals)==6
+    (work/'messages.rs').write_text('['+','.join('('+a+','+b+')' for a,b in zip(literals[::2],literals[1::2]))+']')
     src=tool/'src'
     orig=original/'apple/tool/src'
     (tool/'build.rs').write_text('''

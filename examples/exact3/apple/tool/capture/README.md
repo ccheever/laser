@@ -19,9 +19,9 @@ production paths in `order` after controls and selection in the lead join.
 | emit_installers, check_clock | at_capture_installers, at_capture_clock | K orders installer calls and checks adjacent defines, capture and archive. Build owns flags and any returned diagnostic. |
 | sharing::uses_share, uses_open_url, command_refusal | at_capture_command, at_capture_refusal | at_capture_scan resolves bytecode aliases and decodes the command names and arities in K. K combines hits and selects the first refusal and its text. |
 | sharing::Commands {field_drain, share, reveal, scheme, open_url}, emit, emit_drain | AtCommands, at_sharing_emit, at_capture_drain | K suppresses duplicate drains and selects source and Swift fragments. |
-| clipboard::clipboard_writer (re-export), select | at_capture_writer, at_capture_grant, at_clipboard_select | K owns action reachability, alias lookup, grants, arity and standalone selection. The adapter lends typed JSON property names and direct array strings. |
-| clipboard::register, link | at_clipboard_register | K owns declarations, aliases and relative path. The build supplies root and prefix. |
-| clipboard::attach | at_clipboard_attach | K orders generation, file write, optional cache and SDK work, compiler requests and final argument publication. The K schema provider generates Swift. The host owns filesystem and compiler operations. |
+| clipboard::clipboard_writer (re-export), select | at_capture_select_writer, at_capture_allow | K owns action reachability, alias lookup, grants, arity and standalone selection. The adapter lends typed JSON property names and direct array strings. |
+| clipboard::register, link | at_clipboard_register, at_capture_window | K owns declarations, aliases and relative path. The build supplies root and prefix. |
+| clipboard::attach | at_capture_request, at_clipboard_attach | K orders generation, file write, optional cache and SDK work, compiler requests and final argument publication. The K schema provider generates Swift. The host owns filesystem and compiler operations. |
 
 Shared records stay in the lead's frozen types.lsrk. The adapter lends byte
 windows and consumes only successful results. A short window yields the
@@ -45,10 +45,11 @@ REPORT.md. Ignored simulator cases remain ignored. Rung 3 is open.
 * After a previous linked run, `./check.sh resident` restores the
   original bodies in scratch, runs the isolated resident Canvas test,
   reinstalls the K adapter and runs it again.
-* The mutation records are oracle/mutations.json for capture and
-  oracle/swift-mutations.json for the Swift provider. Removing the
-  corresponding local record forces a fresh sweep. The normal run checks its graph digest and replays every
-  survivor. The mutation table includes unchanged and changed tokens.
+* The original capture and Swift sweeps are frozen in oracle/mutations.json
+  and oracle/swift-mutations.json. The check verifies their input digests
+  and rechecks the capture survivors. The request sweep uses its own
+  source, dependency and test hashes in oracle/requests-mutations.json.
+  It runs the fixed Wasm replay first and stops on a refusal.
 
 ## What crosses the boundary
 
@@ -59,12 +60,15 @@ table projection. It resolves aliases before scanning code. K reports
 the exact length and chooses both the byte stream and the failure point.
 The Rust bridge reserves caller storage, decodes status into the existing
 Rust return or panic, appends paths and supplies the requested arguments.
-It still formats host path errors, interpolates path arguments and
-queries SDK and cache providers. The separate Swift library uses the
+K assigns path separators, argument spans and destinations, formats write
+errors and orders the cache flag loan. Rust converts OS strings, calls
+fs::write, cache_flags, sdk_directory and run_swift, and returns their
+responses. Only static message literals cross into the generated constant
+pool. K selects the refusal on every call. The separate Swift library uses the
 clipboard package declaration and module-schema generator in K. The
 simulator and native report implementations are outside this group.
 
-The nine local production K files have 713 lines. The 99 lines in
+The ten local production K files have 841 lines. The 99 lines in
 vendor/clipboard.lsrk and vendor/site.lsrk are the unchanged core-plan clipboard module and its
 record declaration. The lead provides the remaining dependencies in
 selection order. The adapter uses the unmodified core-plan Tables encoder
@@ -83,12 +87,12 @@ contents with Rust before the adapter is accepted.
 
 | Files | Lines |
 | --- | ---: |
-| Rust reference, generation and benchmark harnesses in oracle | 801 |
-| Rust adapter and instrumentation in oracle/adapter, including the 216-line Tables encoder | 679 |
+| Rust reference, generation and benchmark harnesses in oracle | 994 |
+| Rust adapter and instrumentation in oracle/adapter, including the 216-line Tables encoder | 763 |
 | Selection view encoder copied into scratch from the lead adapter | 43 |
-| K test helpers in oracle | 200 |
-| Python check drivers in oracle | 810 |
-| Python adapter installation and bypass probes | 152 |
+| K test helpers in oracle | 245 |
+| Python check drivers in oracle | 956 |
+| Python adapter installation and bypass probes | 196 |
 
 Generated bindings and per-case wrappers are build output. The additional
 stock test sets up plans through the crate's actual contract compiler.

@@ -53,9 +53,36 @@ def probe():
     entries=[]
     for module in ranges: seed(module,entries)
     bridge=tool/'src/capture_bridge.rs'
+    # The public re-export is another entry even when select is called directly.
+    tag='clipboard.clipboard_writer.3'
+    prefix='    select_writer(plan, manifest, true)'
+    assert bridge.read_text().count(prefix)==1
+    bridge.write_text(bridge.read_text().replace(prefix,f"""
+    let _entry=crate::capture_trace::enter({len(entries)});
+    if std::env::var("CAP_BYPASS").as_deref()==Ok("{tag}") {{
+        return exact_apple_stamp::clipboard_writer(plan,manifest);
+    }}
+"""+prefix))
+    entries.append(tag)
     generated=(work/'abi/capture.rs').read_text()
     traced,n=re.subn(r'(let st = unsafe \{ laser_at_.*?;)',r'\1 crate::capture_trace::observe();',generated)
     assert n>0
+    # Corrupt only published answers. Never redirect the program counter,
+    # falsify a bounds check, change a length or make a valid UTF-8 byte invalid.
+    edits={
+        'render':'if !dst.is_empty() { dst[0] ^= 1; }',
+        'window':'if !dst.is_empty() { dst[0] ^= 1; }',
+        'request':'words[0]=0;',
+        'scan':'out_ret ^= 3;',
+        'clock':'out_ret = !out_ret;',
+        'refusal':'out_ret = if out_ret==0 {1} else {0};',
+        'select_writer':'if out_ret<2 { out_ret ^= 1; }',
+        **{k:'out_ret ^= 1;' for k in ['plan_inputs','dialogs','events','search']},
+    }
+    for fn,edit in edits.items():
+        begin=traced.index('pub fn at_capture_'+fn+'(')
+        end=traced.index('    Ok(out_ret)',begin)
+        traced=traced[:end]+'    if crate::capture_trace::poison() { '+edit+' }\n'+traced[end:]
     (work/'traced.rs').write_text(traced)
     bridge.write_text(bridge.read_text().replace('/abi/capture.rs','/traced.rs'))
     shutil_path=tool/'src/capture_trace.rs'
@@ -67,6 +94,9 @@ def probe():
     tests='\n'.join(Path('oracle/'+p+'.rs').read_text() for p in ['reference','clock','cases'])
     end=tests.index('    std::fs::write(')
     check='''
+    let plan=contract::compile_path(&crate::root().join("apps/hello/app.contract")).unwrap();
+    let manifest=serde_json::json!({});
+    assert_eq!(clipboard::clipboard_writer(&plan,&manifest),exact_apple_stamp::clipboard_writer(&plan,&manifest));
     let missing=PathBuf::from(env!("CAP")).join("missing-parent").join("unwritable");
     assert!(!missing.exists());
     let mut args=vec![];
@@ -100,7 +130,15 @@ def probe():
             missing=((1<<len(entries))-1)^int(mask[1])
             if missing!=(1<<(i-1) if i else 0): raise ValueError((name,[s for j,s in enumerate(entries) if missing&(1<<j)]))
             if name: counts[name]=missing
-        return dict(command=' '.join(cmd),entries=len(entries),refused=len(counts),missing=counts)
+        poisoned=[]
+        for i,name in enumerate(entries):
+            p=subprocess.run([binary,'capture_reference::capture_reference','--nocapture'],
+                             env=dict(env(),CAP_BYPASS='',CAP_POISON=str(1<<i)),
+                             cwd=tool,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            if p.returncode!=101 or 'test result: FAILED' not in p.stdout:
+                raise ValueError('ignored K result '+name+' '+p.stdout[-550:])
+            poisoned.append(name)
+        return dict(command=' '.join(cmd),entries=len(entries),refused=len(counts),missing=counts,wrong_answers=poisoned)
     finally:
         build.write_bytes(saved)
         path.unlink()

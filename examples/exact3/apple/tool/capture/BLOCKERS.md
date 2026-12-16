@@ -10,6 +10,15 @@ The same fence rules out independent reviewer calls.
 
 ## Friction
 
+- `arg.eq_at(0, prefix)` trapped when the argument was shorter than the
+  directive. The working K is `arg.len>=prefix.len and arg.eq_at(0,prefix)`.
+  A total starts_with predicate would make the contract explicit.
+- The linker needs static string references for refusal messages. The
+  old bridge cached rendered strings. The installer now exposes just
+  the six immutable K literals as static data. K still selects the
+  message on each call. Exported static byte loans would remove this
+  literal projection.
+
 - K requires parentheses between bit masking and comparison. Used
   `(flags&32)!=0` after LSR0010. Explicit grouping is acceptable.
 - The writer measures then replays a sequence because temporary byte loans
@@ -52,8 +61,8 @@ The earlier Canvas lockfile collision came from a cached engine-carrier
 library holding an absolute manifest path from a different source tree.
 The default now uses a dedicated Cargo output directory for this copy.
 
-The clipboard provider still needs SDK and cache calls, OS path expansion
-and process execution by the host. The unmodified Swift opener and
+The host supplies SDK and cache calls, filesystem I/O and process
+execution. K supplies path spans and error formatting. The unmodified Swift opener and
 native report tests execute their own validation code outside this group.
 No independent review was requested under the lane's reviewer fence.
 
@@ -84,3 +93,21 @@ After `./check.sh build`, append `repro/native_callbacks.lsrk` to a scratch
 copy of capture.lsrk beside types.lsrk. Run `laser test` on that copy.
 The routes and alert inputs give the same shown session. The test passed
 all three native test arms. It cannot distinguish subsequent publications.
+
+## Clipboard full check
+
+After the request change, the paired gate rejected
+`RuntimeError: library changed passed: 423 -> 422`. Both builds failed
+the Swift ceiling. The linked library also failed the held console case
+of launch::tests::any_refused_launch_is_one_refusal_with_its_fix.
+
+```
+assertion `left == right` failed: held
+left: "the phone refused the launch, or the app ended before its mark; unlock the phone, check the cable and that both products are installed"
+right: "a launched app did not end itself after its mark, so its round is refused; end it on the phone and run the reading again"
+```
+
+This test runs an xcrun stand-in under a two-second deadline. It passed
+unchanged with --exact on stock Rust and on the K adapter. The cause of
+the difference in the broad run is unconfirmed. The gate still compares
+all the original failure names and counts.

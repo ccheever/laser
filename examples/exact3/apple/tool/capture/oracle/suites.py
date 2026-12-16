@@ -55,7 +55,7 @@ def extended(label):
         (work/(label+'-extended.json')).write_text(json.dumps(result))
     return result
 
-def grants():
+def grants(count=1_000_000):
     from workspace import tool
     build=tool/'src/build.rs'
     orig=build.read_bytes()
@@ -64,9 +64,13 @@ def grants():
     try:
         path.write_bytes(Path('oracle/grants.rs').read_bytes())
         build.write_bytes(orig+b'\n#[cfg(test)]\nmod capture_grants;\n')
-        stats=suite('adapted','grants',['exact-apple-tool','--lib','capture_grants::capture_grants'])
+        os.environ['CAP_GRANT_CASES']=str(count)
+        stats=suite('adapted','grants',['exact-apple-tool','--lib','capture_grants::capture_grants','--','--nocapture'])
         assert stats['passed']==1 and not stats['failed']
-        return dict(**stats,comparisons=128)
+        raw=(work/'adapted-grants.log').read_text()
+        fixed,generated=map(int,re.search(r'CAP_GRANTS=(\d+),(\d+)',raw).groups())
+        assert generated==count and fixed==128
+        return dict(**stats,comparisons=fixed,generated=generated)
     finally:
         build.write_bytes(orig)
         path.unlink()

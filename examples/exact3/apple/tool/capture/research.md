@@ -156,3 +156,29 @@ whether retaining the sizing pass's result can eliminate a repeated
 walk while preserving atomic publication on a short destination.
 There is no language change proposed and no independent review.
 The explicit lane restrictions keep all three design seats open.
+
+## Clipboard requests on 3214567e
+
+[observed] An imported AtSpan array can now live in the request function.
+The splitter borrows it for editing and requires 32 slots. The longest
+recipe fits. Only the constant directives pass through the splitter.
+The row table carries indexes into whole opaque loans for SDK strings,
+triples, cache flags and paths. K chooses the slash and suffix span.
+That keeps path separators correct for empty paths and trailing slashes
+and preserves embedded newlines, NULs and directive-like strings.
+The host copies the selected slices and converts raw OS bytes at the
+file boundary. A failed SDK call can already have edited the caller's
+arguments. The differential includes those edits and the raw file path.
+
+[observed] The first implementation trapped on a four-byte word when
+checking a five-byte directive. The prefix predicate now checks the
+length first. The window tests cover a NUL inside the caller prefix and
+a split before the last piece of an error path. They use the normal
+code path with smaller windows. The original write, cache, SDK and
+compiler providers remain external. Their doubles compare request
+arguments and replies without invoking the platform a million times.
+
+[inferred] Passing spans instead of a joined command string removes
+delimiter ambiguity and the aggregate u32 limit. It still costs a
+path copy and a vector conversion at the Rust boundary. Measure the
+integrated build before drawing conclusions about that cost.

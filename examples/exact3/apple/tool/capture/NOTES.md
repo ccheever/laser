@@ -37,9 +37,8 @@ Scan returns share, open, reply, dialog and invalid clipboard arity
 in bits 0–4. The writer needs one u32 mark per action and one u64
 slot per action plus one for the count. Status 0 means no writer,
 1 selected, 2 arity mismatch, 3 missing grant and 4 short storage.
-Render refusal text with op 17 using status 2 or 3. OR the answers
-from `at_capture_grant` for each top-level array member that is a
-string. Do not recurse into nested arrays or objects.
+Render refusal text with op 17 using status 2 or 3. Pass each top-level string array member to
+`at_capture_allow` with the prior state (initially false). Do not recurse into nested arrays or objects.
 
 Use `at_capture_host` for flags 12 and 13 of the plan input call.
 Its 33-byte nodes, 12-byte bindings, event bytes and original code
@@ -63,3 +62,28 @@ adapter. On step 1, pass the two strings from the K recipe to
 as an error message of length -3 minus status. A nonnegative count
 publishes only that many Swift bytes. The provider keeps its copy of
 base private to avoid duplicate symbols in the Apple archive.
+
+## Clipboard requests
+
+Call `at_capture_request` with the previous step (initially zero), reuse
+flag and final byte of each root, build and module path. Pass an empty
+loan for an empty path. Lend 768 bytes and 99 u32s. These bounds cover
+the fixed K recipe only. The result is the used word count or zero for
+short storage. The first three words give the next step, row count and
+split index. Each following triple gives a loan index and a literal byte
+span in the scratch text. Append the suffix to each element of that
+loan. Slots 0 through 6 denote one empty value, root, build, module, SDK,
+triple and the cache flags. The last can have any number of elements.
+Decode a file path before converting its bytes to display text.
+
+Step zero ends the call. Steps 1 to 6 request Swift generation, write,
+cache flags, runtime compilation, SDK directory and adapter compilation.
+On 7 or 8 publish the first rows to args and the rows starting at the
+split to link. Preserve the SDK provider's edits on failure. Check the
+failure transition with `at_clipboard_attach`. Use `at_capture_window`
+with kinds 0, 1 and 2 for the register header, registry and write error.
+One call per byte window avoids narrowing the entire prefix or path.
+
+`at_capture_allow` advances the granted bit from an already decoded
+manifest. `at_capture_select_writer` combines reachability, permission,
+arity and standalone checks. Code 5 is the standalone error (op 15).

@@ -19,15 +19,9 @@ pub(crate) fn command_refusal(
     canvas: bool,
     origin: bool,
 ) -> Option<(&'static str, &'static str)> {
-    use std::sync::OnceLock;
-    static ERRORS: [OnceLock<(String, String)>; 3] = [const { OnceLock::new() }; 3];
+    const MESSAGES: [(&str, &str); 3] = include!(concat!(env!("CAP"), "/messages.rs"));
     let code = k::at_capture_refusal(commands(plan), canvas, origin).unwrap();
-    if code == 0 {
-        return None;
-    }
-    let (key, text) = ERRORS[(code - 1) as usize]
-        .get_or_init(|| (k::render(2, code, 0, ""), k::render(2, code, 1, "")));
-    Some((key, text))
+    code.checked_sub(1).map(|index| MESSAGES[index as usize])
 }
 
 pub(super) fn emit_drain(

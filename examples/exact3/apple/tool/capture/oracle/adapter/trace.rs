@@ -18,3 +18,13 @@ pub fn observe() {
     SEEN.set(SEEN.get()|CURRENT.get());
 }
 pub fn seen()->u32 {SEEN.get()}
+
+// The second control completes the ABI call and corrupts its answer.
+// A wrapper ignoring that answer must fail the control.
+pub fn poison() -> bool {
+    thread_local! {
+        static MASK: u32 = std::env::var("CAP_POISON").ok()
+            .and_then(|s| s.parse().ok()).unwrap_or(0);
+    }
+    MASK.with(|mask| CURRENT.get() & mask != 0)
+}

@@ -1,0 +1,45 @@
+fn at_request_case(previous: u32, reuse: bool, base: Slice[u8], step, split: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8,768]=fixed_new()
+	var words: FixedArray[u32,99]=fixed_new()
+	let count=at_capture_request(previous:, reuse:, root: base, build_path: base, module_path: base, edit text: text.as_mut_slice(), edit words: words.as_mut_slice())
+	if words[0]!=step or words[2]!=split or count!=3+words[1]*3: return false
+	var pos: u32=0
+	for i in 0..<words[1]:
+		let at=3+3*i
+		if pos>=expected.len or expected[pos]!=as_u8(48+words[at]): return false
+		pos+=1
+		let bytes=text.as_slice()
+		let suffix=bytes.tail(words[at+1])
+		let size=words[at+2]
+		if not expected.eq_at(pos,suffix.take(size)): return false
+		pos+=size
+		if pos>=expected.len or expected[pos]!=10: return false
+		pos+=1
+	return pos==expected.len
+
+pub fn test_at_request_edges() -> bool:
+	facets fuel
+	var text: FixedArray[u8,768]=fixed_new()
+	var words: FixedArray[u32,99]=fixed_new()
+	if at_capture_request(previous: 1, reuse: false, root: b"", build_path: b"", module_path: b"", edit text: text.as_mut_slice().take_mut(767), edit words: words.as_mut_slice())!=0: return false
+	if at_capture_request(previous: 1, reuse: false, root: b"", build_path: b"", module_path: b"", edit text: text.as_mut_slice(), edit words: words.as_mut_slice().take_mut(98))!=0: return false
+	if at_capture_request(previous: 8, reuse: true, root: b"", build_path: b"", module_path: b"", edit text: text.as_mut_slice(), edit words: words.as_mut_slice())!=3 or words[0]!=0: return false
+	if at_capture_write_error(path: b"/file", message: b"fail2", edit dst: text.as_mut_slice())!=12: return false
+	let result=text.as_slice()
+	if not result.eq_at(0,b"/file: fail2"): return false
+	if at_capture_allow(granted: false, key: b"wrong", value: b"clipboard.write"): return false
+	if not at_capture_allow(granted: true, key: b"x", value: b""): return false
+	return at_capture_allow(granted: false, key: b"grants", value: b"clipboard.write")
+
+pub fn test_at_chunked_register() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8,256]=fixed_new()
+	if at_capture_window(kind: 0, first: true, last: false, chunk: b"a", message: b"", edit dst: bytes.as_mut_slice())!=6: return false
+	if not bytes.as_slice().eq_at(0,b"void a"): return false
+	if at_capture_window(kind: 0, first: false, last: false, chunk: b"\x00", message: b"", edit dst: bytes.as_mut_slice())!=1 or bytes[0]!=0: return false
+	if at_capture_window(kind: 1, first: false, last: true, chunk: b"b", message: b"", edit dst: bytes.as_mut_slice())!=16: return false
+	if not bytes.as_slice().eq_at(0,b"btake_clipboard\n"): return false
+	if at_capture_window(kind: 2, first: true, last: false, chunk: b"dir/", message: b"oops", edit dst: bytes.as_mut_slice())!=4: return false
+	if at_capture_window(kind: 2, first: false, last: true, chunk: b"x", message: b"oops", edit dst: bytes.as_mut_slice())!=7: return false
+	return bytes.as_slice().eq_at(0,b"x: oops")

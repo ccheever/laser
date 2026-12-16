@@ -5,7 +5,7 @@ root = Path.cwd()
 work = Path(os.environ['CAP'])
 laser = os.environ['LASER']
 sys.path.append(str(root.parent/'oracle'))
-import compiler_guard, project, results, generate, trace, more, mutate, controls, schema_check, schema_cache
+import compiler_guard, project, results, generate, trace, more, faults as seeds, controls, schema_check, schema_cache
 
 def run(args, cwd=work):
     p = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -100,7 +100,10 @@ def main():
     check_reference()
     parity=fixed(code)
     generated=generate.generated()
-    faults=controls.survivors(work,code,root,mutate.sweep())
+    generated['attach']=trace.matrix()
+    faults=controls.survivors(work,code,root,seeds.legacy())
+    faults["compiler"]=os.environ["K_PIN"]
+    faults["requests"]=seeds.sweep("requests")
     faults['clipboard_provider']=schema_cache.verified()
     integration=link_checks()
     compiler_guard.verify(pin)
@@ -116,6 +119,11 @@ def report(pin,native,parity,generated,faults,integration):
         assert int(row['rust_lines'])==len(path.read_bytes().splitlines()),path
         for k in row['k_paths'].split(): assert Path(k).is_file()
     snapshot=max(p for p in Path('../../../base/snapshot').iterdir() if p.is_dir() and p.name.isdigit())
+    base_files=sorted(Path('vendor/schema/vendor/base').glob('*.lsrk'))
+    assert base_files
+    for file in base_files:
+        assert (snapshot/file.name).read_bytes()==file.read_bytes(), file
+        print(file,'matches base',snapshot.name)
     assert (snapshot/'text.lsrk').read_bytes()==Path('../vendor/base/text.lsrk').read_bytes()
     assert Path('vendor/site.lsrk').read_text() in Path('../vendor/engine/core_plan/types.lsrk').read_text()
     print('Lead text provider matches base',snapshot.name)

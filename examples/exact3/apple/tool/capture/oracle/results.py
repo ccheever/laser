@@ -46,6 +46,8 @@ def replay_native(code,data):
     from vectors import replay
     import native_report
     tests=replay(data)+'\n'+Path('oracle/regressions.lsrk').read_text()+'\n'+Path('oracle/provider_edges.lsrk').read_text()
+    from request_vectors import tests as request_tests
+    tests+=request_tests()
     n=len(re.findall(r'^pub fn test_at_',tests,re.M))
     (work/'replay.lsrk').write_text(code+tests)
     passed=native_report.run(work,os.environ,'replay.lsrk',n)
