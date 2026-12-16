@@ -1,0 +1,61 @@
+use exact_gpu_device::ReplyBody;
+use std::{cell::{Cell,RefCell},rc::Rc};
+use vk::Handle;
+
+#[derive(Default)]
+struct Profile { timestamp_valid_bits:u32 }
+#[derive(Default)]
+struct Limits { timestamp_period:f32 }
+#[derive(Default)]
+struct Properties { limits:Limits }
+mod ffi {
+    use super::*;
+    #[derive(Debug)] pub enum Error{Native(vk::Result),Refused(String)}
+    impl From<vk::Result> for Error{fn from(code:vk::Result)->Self{Self::Native(code)}}
+    impl From<String> for Error{fn from(s:String)->Self{Self::Refused(s)}}
+    impl Error{pub fn reason(self)->String{if let Self::Refused(s)=self{s}else{panic!()}}}
+    type Result<T>=std::result::Result<T,vk::Result>;
+    #[derive(Default)]
+    pub struct Raw {
+        pub calls: RefCell<Vec<[u64;4]>>,
+        pub values:RefCell<Vec<u64>>,
+        pub fail:Cell<bool>,
+        pub next:Cell<u64>,
+    }
+    impl Raw {
+        unsafe fn create_query_pool(&self, info:&vk::QueryPoolCreateInfo, _:Option<()>) -> Result<vk::QueryPool> {
+            self.calls.borrow_mut().push([768,0,info.query_count as u64,info.query_type.as_raw() as u64]);
+            if self.fail.get(){return Err(vk::Result::ERROR_OUT_OF_DEVICE_MEMORY)}
+            self.next.set(self.next.get()+1);
+            Ok(vk::QueryPool::from_raw(self.next.get()))
+        }
+        unsafe fn cmd_reset_query_pool(&self,_:(),p:vk::QueryPool,start:u32,n:u32){
+            assert_eq!(start,0);
+            self.calls.borrow_mut().push([769,p.as_raw(),n as u64,0]);
+        }
+        unsafe fn get_query_pool_results(&self,p:vk::QueryPool,start:u32,v:&mut [u64],flags:vk::QueryResultFlags)->Result<()>{
+            assert_eq!(start,0);
+            self.calls.borrow_mut().push([770,p.as_raw(),v.len() as u64,flags.as_raw() as u64]);
+            if self.fail.get(){return Err(vk::Result::ERROR_DEVICE_LOST)}
+            v.copy_from_slice(&self.values.borrow()[..v.len()]);
+            Ok(())
+        }
+        unsafe fn cmd_write_timestamp(&self,_:(),stage:vk::PipelineStageFlags,p:vk::QueryPool,n:u32){
+            self.calls.borrow_mut().push([771,p.as_raw(),n as u64,stage.as_raw() as u64]);
+        }
+        unsafe fn destroy_query_pool(&self,p:vk::QueryPool,_:Option<()>){
+            self.calls.borrow_mut().push([772,p.as_raw(),0,0]);
+        }
+    }
+    #[derive(Default)]
+    pub struct Context {pub max_buffer_size:u64,pub raw:Raw,pub profile:Profile,pub properties:Properties,pub live:Cell<i32>}
+    impl Context {fn count(&self,yes:bool){self.live.set(self.live.get()+if yes {1}else{-1});}}
+    pub struct Encoder {pub cx:Rc<Context>, pub cmd:()}
+    pub mod timestamps {
+        include!("../src/gv_pool_ffi.rs");
+        impl QueryPool {pub fn id(&self)->u64{self.raw.as_raw()}}
+    }
+}
+mod pool {
+    include!("../src/gv_pool.rs");
+}

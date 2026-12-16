@@ -1,0 +1,37 @@
+// Half-point proposals pack width in the high 16 bits and height
+// in the low 16. Zero ends the ordered evaluation.
+@export_abi
+pub fn cli_snapshot_proposal(index: u32) -> u32:
+	if index==0: return (450<<16)|52
+	if index==1: return (336<<16)|23
+	if index==2: return (27<<16)|27
+	return 0
+
+fn cli_snapshot_semantic(tag: Slice[u8]) -> bool:
+	if tag.len==0: return true
+	if tag.len==4: return tag.eq_at(0,b"main")
+	if tag.len==5: return tag.eq_at(0,b"aside")
+	if tag.len==6: return tag.eq_at(0,b"header") or tag.eq_at(0,b"footer")
+	if tag.len==7: return tag.eq_at(0,b"section") or tag.eq_at(0,b"article")
+	return false
+
+// One live preview traversal. The caller lends the three counters and
+// supplies raw kernel NodeType IDs. Return 1 only to visit children.
+@export_abi
+pub fn cli_snapshot_inline(node: u32, hidden: bool, role, tag: Slice[u8], edit counts: Slice[u32]) -> u32:
+	if counts.len<3: return 2
+	if hidden: return 0
+	if node==0 or node==6:
+		let progress=role.len==8 and role.eq_at(0,b"progress")
+		if not progress and cli_snapshot_semantic(tag): return 1
+	var index: u32=2
+	if node==1: index=0
+	if node==2: index=1
+	if counts[index]==4294967295: return 2
+	counts[index]=counts[index]+1
+	return 0
+
+@export_abi
+pub fn cli_snapshot_inline_accept(counts: Slice[u32]) -> bool:
+	if counts.len<3: return false
+	return counts[0]==1 and counts[1]<=1 and counts[2]==0

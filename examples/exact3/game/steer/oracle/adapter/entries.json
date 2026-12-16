@@ -29,11 +29,11 @@
   },
   "src/lib.rs": {
     "calls": [
-      "st_limits",
+      "st_rates",
       "st_limits_dt",
       "st_limits"
     ],
-    "sha256": "8c32c2fc497472d3a66528478ebe1b1d3f50ba82f409c1992e74a6309904d08a"
+    "sha256": "3d74af923f9ec7f11fb183ab82d98f9fad4f1a58d982dc314fe0047756a37684"
   },
   "src/motion.rs": {
     "calls": [
@@ -47,25 +47,24 @@
   },
   "src/refusal.rs": {
     "calls": [
-      "st_diagnostic",
-      "st_debug_mask",
+      "st_resolve",
       "st_message"
     ],
-    "sha256": "443d9077299a437853f6b2f6b01ddca9a9a2ee02600ecdff50b2814c61307a89"
+    "sha256": "b674e214d82b7cfff89c3cf25b46794d66e949aceec055811c7e1915dce719a6"
   },
   "src/school.rs": {
     "calls": [
-      "st_slot",
       "st_neighbour",
       "st_school_direction",
       "st_distance",
       "st_scan",
       "st_work",
       "st_school_plan",
+      "st_project_pose",
       "st_selection",
       "st_work",
-      "st_slot"
+      "st_lookup"
     ],
-    "sha256": "d3065b46112dddc3a8c80f933203fd50d92691c7fc1a8f38fd69e11f710407cc"
+    "sha256": "5f37d9319140664eabfa8740b40d87137915b5871ff85091e55d6b82fe789b2d"
   }
 }

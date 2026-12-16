@@ -10,15 +10,57 @@ mod mx {
 #[link(name = "mx", kind = "static")]
 extern "C" {}
 
+fn stage(mut pos: usize, s: &str, w: &mut [u64]) -> u64 {
+    let mut lines = 0;
+    parts(s, |_, _, bytes| {
+        let end = pos + bytes.len();
+        lines += k::md_stage(bytes, &mut w[pos..end]).unwrap();
+        pos = end;
+    });
+    lines
+}
+
 fn wide(op: u32, r: Range, mode: u32, s: &str, arg: &str, kinds: &str, faces: &str) -> Reply {
     let bank = u32::MAX as usize;
     let max = 128 * bank;
     let mut words = (8192 + 80 * s.len() + 64 * (arg.len() + kinds.len() + faces.len())).min(max);
+    let split = [s, arg, kinds, faces].iter().any(|v| v.len() > bank);
     loop {
         let mut w = vec![0u64; words];
+        let mut lines = 0;
+        if split {
+            let mut pos = 128;
+            lines = stage(pos, s, &mut w);
+            pos += s.len() + 9;
+            for text in [arg, kinds, faces] {
+                stage(pos, text, &mut w);
+                pos += text.len();
+            }
+        }
         let mut chunks = w.chunks_mut(bank);
         let mut next = || chunks.next().unwrap_or_default();
-        let status = if words <= 8 * bank {
+        let status = if split {
+            let mut a = u64::from(r.start);
+            let mut b = u64::from(r.end);
+            if op == 5 || op == 6 {
+                a |= b << 32;
+            }
+            if op == 3 && mode & 4 != 0 {
+                b = u64::MAX;
+            }
+            mx::mp_request(
+                op.into(),
+                a,
+                b,
+                s.len() as u64,
+                lines,
+                arg.len() as u64,
+                kinds.len() as u64,
+                faces.len() as u64,
+                (mode & 3).into(), /*128 banks*/
+            )
+            .unwrap()
+        } else if words <= 8 * bank {
             mw::mw_request(
                 op.into(),
                 r.start.into(),
@@ -43,6 +85,11 @@ fn wide(op: u32, r: Range, mode: u32, s: &str, arg: &str, kinds: &str, faces: &s
             )
             .unwrap()
         };
+        if split && !(op == 3 && mode & 4 != 0) && status == 0 {
+            // K publishes the carry only for a non-ASCII Offset table.
+            // Let the caller's actual overflow-checks setting handle it.
+            apply_carry(w[55]);
+        }
         match status {
             0 => {
                 let out = w[w[2] as usize..w[0] as usize]

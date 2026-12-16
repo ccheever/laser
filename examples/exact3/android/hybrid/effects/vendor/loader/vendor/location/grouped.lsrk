@@ -1,0 +1,43 @@
+fn loc_grouped_read(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let pair=loc_split_query(edit a: a, s: s, keep: 0)
+  if loc_failed(a): return 0
+  let path=loc_get(a: a, p: pair, i: 0)
+  let i=loc_find(a: a, s: path, start: 0, c: 40)
+  if i<loc_len(a: a, s: path) and loc_byte(a: a, s: path, i: loc_len(a: a, s: path)-1)!=41:
+    return loc_error(edit a: a, code: 2, detail: b"outlet group", fix: b"close the parenthesized outlet group")
+  let w=loc_read(edit a: a, s: loc_join_query(edit a: a, path: loc_sub(edit a: a, s: path, i: 0, end: i), query: loc_get(a: a, p: pair, i: 1)))
+  if loc_failed(a): return 0
+  let outlets=loc_get(a: a, p: w, i: 3)
+  if loc_count(a: a, xs: outlets)!=0: return loc_error(edit a: a, code: 2, detail: b"query outlets", fix: b"put outlets in a parenthesized path group for this candidate")
+  if i==loc_len(a: a, s: path): return w
+  let group=loc_sub(edit a: a, s: path, i: i+1, end: loc_len(a: a, s: path)-1)
+  if loc_len(a: a, s: group)==0: return loc_error(edit a: a, code: 2, detail: b"empty group", fix: b"omit an empty outlet group")
+  var e=loc_head(a: a, xs: loc_split(edit a: a, s: group, c: 59, start: 0))
+  while e!=0:
+    let item=loc_key(a: a, e: e)
+    let j=loc_find(a: a, s: item, start: 0, c: 61)
+    if j==loc_len(a: a, s: item): return loc_error(edit a: a, code: 2, detail: b"outlet entry", fix: b"write name=encoded-location")
+    let name=loc_sub(edit a: a, s: item, i: 0, end: j)
+    if not loc_id(a: a, s: name): return loc_refuse(edit a: a, code: 2, detail: name, fix: b"use a declared outlet name")
+    let value=loc_decode(edit a: a, s: loc_sub(edit a: a, s: item, i: j+1, end: loc_len(a: a, s: item)), plus: false, mode: 0)
+    if loc_failed(a): return 0
+    if loc_put(edit a: a, xs: outlets, k: name, v: value, tag: 0)==0: return loc_refuse(edit a: a, code: 7, detail: name, fix: b"supply each outlet once")
+    e=loc_next(a: a, e: e)
+  return w
+
+fn loc_grouped_write(edit a: Slice[u32], w: u32) -> u32:
+  facets no_gc, fuel
+  let outlets=loc_get(a: a, p: w, i: 3)
+  var e=loc_head(a: a, xs: outlets)
+  if e!=0:
+    var path=loc_concat(edit a: a, s: loc_get(a: a, p: w, i: 0), t: loc_lit(edit a: a, b: b"("))
+    while e!=0 and not loc_failed(a):
+      if e!=loc_head(a: a, xs: outlets): path=loc_concat(edit a: a, s: path, t: loc_lit(edit a: a, b: b";"))
+      path=loc_concat(edit a: a, s: path, t: loc_key(a: a, e: e))
+      path=loc_concat(edit a: a, s: path, t: loc_lit(edit a: a, b: b"="))
+      path=loc_concat(edit a: a, s: path, t: loc_encode(edit a: a, s: loc_val(a: a, e: e), mode: 0))
+      e=loc_next(a: a, e: e)
+    let _=loc_set(edit a: a, p: w, i: 0, v: loc_concat(edit a: a, s: path, t: loc_lit(edit a: a, b: b")")))
+    let _=loc_set(edit a: a, p: w, i: 3, v: 0)
+  return loc_write(edit a: a, w: w)

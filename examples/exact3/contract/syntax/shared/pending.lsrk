@@ -1,0 +1,72 @@
+from "parser.lsrk" import CsResult, cs_p_call_plans
+
+// Byte bounds refer to the lexer text loan. The call site is a
+// token ID. Free calls also own an argument list and an edit interval.
+pub record CsPendingCall:
+  method: u32
+  token: u32
+  arguments: u32
+  after: u32
+  in_block: u32
+  start: u32
+  end: u32
+  first_edit: u32
+  end_edit: u32
+
+pub fn cs_pending_put(edit calls: Arena[CsPendingCall], index: u32, item: CsPendingCall) -> bool:
+  if item.method>1 or item.in_block>1 or item.start>item.end or item.first_edit>item.end_edit: return false
+  if item.token==4294967295 or index>calls.len: return false
+  if index==calls.len: return calls.push(item)
+  calls[index]=item
+  return true
+
+pub fn cs_pending_find(edit calls: Arena[CsPendingCall], token, method: u32) -> u32:
+  let count=calls.len
+  for i in 0..<count:
+    let item=calls.at(i)
+    if item.token==token and item.method==method: return i
+  return 4294967295
+
+// Expose the stable partition as a permutation. Never reorder the
+// caller's records. The plan at j describes calls.at(ids[j]).
+pub fn cs_pending_resolve(edit calls: Arena[CsPendingCall], text: Slice[u8], declared, hidden: Slice[u32], host: bool, edit scratch, edit ids, edit plans, edit order: Slice[u32]) -> CsResult:
+  let count=calls.len
+  if count>scratch.len/5 or count>ids.len or count>plans.len: return CsResult(status: 4, value: 0)
+  var n: u32=0
+  var free: u32=0
+  for method in 0..<2:
+    for i in 0..<count:
+      let item=calls.at(i)
+      if item.method!=method: continue
+      ids[n]=i
+      let at=n*5
+      scratch[at]=item.start
+      scratch[at+1]=item.end
+      scratch[at+2]=item.in_block
+      scratch[at+3]=item.first_edit
+      scratch[at+4]=item.end_edit
+      n+=1
+    if method==0: free=n
+  if n!=count: return CsResult(status: 4294967295, value: 0)
+  var file: u32=0
+  if host: file=1
+  return cs_p_call_plans(free:, host: file, text:, declared:, hidden:, calls: scratch.take(5*count), edit plans:, edit order:)
+
+// Import one five-word entry emitted by cs_p_expr_effects. A method
+// has no argument list loan. A free call retains the list and the
+// position immediately after its closing parenthesis.
+pub fn cs_pending_receive(edit calls: Arena[CsPendingCall], tokens: Slice[u32], text: Slice[u8], effects: Slice[u32], index, first_edit, end_edit: u32) -> bool:
+  if index>=effects.len/5 or effects.len%5!=0: return false
+  let row=5*index
+  let kind=effects[row]
+  if kind!=2 and kind!=4: return false
+  let token=effects[row+1]
+  if token>=tokens.len/11: return false
+  let start=tokens[11*token+6]
+  let end=tokens[11*token+7]
+  if start>end or end>text.len: return false
+  var method: u32=0
+  if kind==2: method=1
+  let item=CsPendingCall(method:, token:, arguments: effects[row+2], after: effects[row+3], in_block: effects[row+4], start:, end:, first_edit:, end_edit:)
+  let n=calls.len
+  return cs_pending_put(edit calls:, index: n, item:)

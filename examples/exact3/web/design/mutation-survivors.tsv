@@ -1,0 +1,2 @@
+file	line	was	became	reason
+payload.lsrk	126	step.end!=state[4]	false	After base_pull returns 5 or 6, base_jstring has already validated the string at state[3]. It sets state[4] just after the first unescaped closing quote. On success base_unquote starts at the same offset and consumes the same UTF-8 scalars, two-byte escapes and six- or twelve-byte Unicode escapes. It returns just after that same quote. Short destinations and invalid strings return earlier. The inequality is unreachable with these shared readers.

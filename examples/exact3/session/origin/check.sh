@@ -10,4 +10,5 @@ cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
 export TMPDIR="$CARGO_TARGET_DIR/ses_origin"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
+if [[ ${1:-} == mutant ]]; then exec python3 oracle/mutations.py mutant; fi
 exec python3 oracle/run.py "$@"

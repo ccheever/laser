@@ -1,0 +1,278 @@
+const CS_SU_MARK: Slice[u8]=b"@call:"
+const CS_SU_LIMIT: u32=1024
+const CS_SU_AMBIGUOUS: Slice[u8]=b"syntax-call-ambiguous"
+
+fn cs_su_prefix(name: u32, prefix: Slice[u8], g: Slice[u32], b: Slice[u8]) -> bool:
+  return cs_walk_len(id: name, ranges: g)>=prefix.len and b.eq_at(g[name*2],prefix)
+
+fn cs_su_host(name: u32, g: Slice[u32], b: Slice[u8]) -> bool:
+  return cs_table_index(table: CS_HOST_COMMANDS, word: b.tail(g[name*2]).take(cs_walk_len(id: name, ranges: g)))!=CS_NONE
+
+fn cs_su_first(actions, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8]) -> u32:
+  facets fuel
+  let n=cs_walk_len(id: actions, ranges: g)
+  for i in 0..<n:
+    let row=e[g[actions*2]+i]
+    let key=cs_su_field(id: row, i: 0, r:, c:)
+    if cs_su_eq(a: key, z: name, g:, b:): return row
+  return CS_NONE
+
+record CsSuCount:
+  size: u32
+  locals: u32
+  calls: u32
+  expand: bool
+
+// Two traversals share this cursor. Size includes parameter statements,
+// while hygiene counts a parameter group once and skips those statements.
+fn cs_su_size(body, actions: u32, local, hygiene: bool, edit x: CsSu, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], edit w: Slice[u32]) -> CsSuCount:
+  facets fuel
+  var result=CsSuCount(size: 0, locals: 0, calls: 0, expand: false)
+  var list=body
+  var at: u32=0
+  var child: u32=0
+  var nested: u32=0
+  var top=x.top
+  while true:
+    if at>=cs_walk_len(id: list, ranges: g):
+      if top==x.top: break
+      top=top-4
+      list=w[top]
+      at=w[top+1]
+      child=w[top+2]
+      nested=w[top+3]
+      continue
+    let id=e[g[list*2]+at]
+    let tag=r[id*4+1]
+    if child==0:
+      result.size+=1
+      if tag==0 or tag==8:
+        if nested==0: result.locals+=1
+        if nested!=0: result.calls+=1
+      if tag==10:
+        result.calls+=1
+        if not local and cs_su_prefix(name: cs_su_field(id: id, i: 0, r:, c:), prefix: CS_SU_MARK, g:, b:): result.expand=true
+      if tag==2 and local:
+        let name=cs_su_field(id: id, i: 0, r:, c:)
+        if not cs_su_host(name:, g:, b:) and cs_su_first(actions:, name:, r:, c:, g:, e:, b:)!=CS_NONE: result.expand=true
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    if w.len-top<4:
+      x.fault=CS_STACK_FULL
+      break
+    let binds=item.binds
+    if nested==0: result.locals+=cs_walk_len(id: binds.names, ranges: g)
+    if nested!=0: result.calls+=cs_walk_len(id: binds.names, ranges: g)
+    w[top]=list
+    w[top+1]=at
+    w[top+2]=child+1
+    w[top+3]=nested
+    top+=4
+    at=0
+    child=0
+    list=item.value
+    if tag==10:
+      nested=1
+      if hygiene:
+        let args=cs_su_field(id: id, i: 1, r:, c:)
+        at=cs_walk_len(id: args, ranges: g)
+  return result
+
+fn cs_su_parameters(params, letter, serial: u32, caller: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8]) -> u32:
+  facets fuel
+  let n=cs_walk_len(id: params, ranges: g)
+  let map=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if map==CS_NONE: return CS_NONE
+  var used: u32=0
+  for i in 0..<n:
+    let param=e[g[params*2]+i]
+    let key=cs_su_field(id: param, i: 0, r:, c:)
+    if caller:
+      var skip=false
+      let end=g[key*2+1]
+      for j in g[key*2]..<end:
+        if b[j]==64: skip=true
+      if skip: continue
+    let name=cs_su_fresh(name: key, tag: letter, serial:, edit x:, edit g:, edit h:, edit b:)
+    if name==CS_NONE: return CS_NONE
+    let pair=cs_su_row(kind: 197, tag: 0, len: 2, edit x:, edit r:, edit c:)
+    if pair==CS_NONE: return CS_NONE
+    c[r[pair*4+2]]=as_u64(key)
+    c[r[pair*4+2]+1]=as_u64(name)
+    e[g[map*2]+used]=pair
+    used+=1
+    if caller: c[r[param*4+2]]=as_u64(name)
+  g[map*2+1]=g[map*2]+used
+  return map
+
+pub fn cs_su_hygiene(actions: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: actions, ranges: g)
+  for i in 0..<n:
+    let action=e[g[actions*2]+i]
+    let body=cs_su_field(id: action, i: 3, r:, c:)
+    let counts=cs_su_size(body:, actions:, local: false, hygiene: true, edit x:, r:, c:, g:, e:, b:, edit w:)
+    if x.fault!=0: return false
+    if counts.calls==0: continue
+    x.fresh+=1
+    let serial=x.fresh
+    let params=cs_su_field(id: action, i: 1, r:, c:)
+    let map=cs_su_parameters(params:, letter: 99, serial:, caller: true, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:)
+    if map==CS_NONE: return false
+    if cs_walk_len(id: map, ranges: g)!=0:
+      let env=cs_su_env(map:, calls: false)
+      if not cs_subst_stmts(body:, env:, names: CS_NONE, letter: 0, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    if counts.locals!=0:
+      let empty=cs_su_env(map: CS_NONE, calls: false)
+      if not cs_subst_stmts(body:, env: empty, names: CS_NONE, letter: 98, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    x.fresh+=counts.calls
+  return true
+
+fn cs_su_literal(word: Slice[u8], edit x: CsSu, edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  let start=x.bytes
+  if not cs_su_append(word:, edit x:, edit b:): return CS_NONE
+  return cs_su_text(start:, edit x:, edit g:, edit h:)
+
+// A private backwards chain lets nested producers allocate unrelated
+// lists without invalidating an outstanding diagnostic sequence.
+fn cs_su_cons(head, value: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  let node=cs_su_row(kind: 176, tag: 0, len: 2, edit x:, edit r:, edit c:)
+  if node==CS_NONE: return CS_NONE
+  c[r[node*4+2]]=as_u64(head)
+  c[r[node*4+2]+1]=as_u64(value)
+  return node
+
+fn cs_su_finish(head: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
+  facets fuel
+  var node=head
+  var n: u32=0
+  while node!=CS_NONE:
+    n+=1
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  let list=cs_su_list(n:, edit x:, edit g:, edit h:, edit e:)
+  if list==CS_NONE: return list
+  node=head
+  for i in 0..<n:
+    e[g[list*2]+n-1-i]=cs_su_field(id: node, i: 1, r:, c:)
+    node=cs_su_field(id: node, i: 0, r:, c:)
+  return list
+
+fn cs_su_conflict(owner, id: u32, shadow: bool, edit head: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], e: Slice[u32], edit b: Slice[u8]) -> bool:
+  facets fuel
+  let name=cs_su_field(id: id, i: 0, r:, c:)
+  if not cs_su_host(name:, g:, b:): return true
+  let actions=cs_su_field(id: owner, i: 10, r:, c:)
+  var row=cs_su_first(actions:, name:, r:, c:, g:, e:, b:)
+  var source: u32=0
+  while row==CS_NONE and source<2:
+    source+=1
+    let params=cs_su_field(id: owner, i: source, r:, c:)
+    let n=cs_walk_len(id: params, ranges: g)
+    for j in 0..<n:
+      let param=e[g[params*2]+j]
+      let key=cs_su_field(id: param, i: 0, r:, c:)
+      let ty=cs_su_field(id: param, i: 1, r:, c:)
+      if ty==CS_NONE or not cs_su_eq(a: name, z: key, g:, b:): continue
+      var action=false
+      if r[ty*4+1]==6: action=not shadow or cs_su_field(id: ty, i: 0, r:, c:)!=CS_NONE
+      if r[ty*4+1]==2 and not shadow:
+        let word=cs_su_field(id: ty, i: 0, r:, c:)
+        action=cs_su_is(a: word, word: b"action", g:, b:)
+      if action:
+        row=param
+        break
+  if row==CS_NONE: return true
+  var what=CS_NONE
+  if source==0: what=cs_su_literal(word: b"action", edit x:, edit g:, edit h:, edit b:)
+  if source==1: what=cs_su_literal(word: b"action prop", edit x:, edit g:, edit h:, edit b:)
+  if source==2: what=cs_su_literal(word: b"injected action", edit x:, edit g:, edit h:, edit b:)
+  if what==CS_NONE: return false
+  let found=cs_su_row(kind: 124, tag: 0, len: 5, edit x:, edit r:, edit c:)
+  if found==CS_NONE: return false
+  let s=r[found*4+2]
+  c[s]=as_u64(as_u32(c[r[id*4+3]-1]))
+  c[s+1]=as_u64(name)
+  c[s+2]=as_u64(what)
+  c[s+3]=c[r[owner*4+2]]
+  c[s+4]=as_u64(as_u32(c[r[row*4+3]-1]))
+  head=cs_su_cons(head:, value: found, edit x:, edit r:, edit c:)
+  return head!=CS_NONE
+
+pub fn cs_ambiguous(file: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> u32:
+  facets fuel
+  let shapes=cs_su_field(id: file, i: 5, r:, c:)
+  let components=cs_su_field(id: file, i: 26, r:, c:)
+  var shadow=false
+  let shape_count=cs_walk_len(id: shapes, ranges: g)
+  for i in 0..<shape_count:
+    let shape=e[g[shapes*2]+i]
+    let key=cs_su_field(id: shape, i: 0, r:, c:)
+    if cs_su_is(a: key, word: b"action", g:, b:): shadow=true
+  var head=CS_NONE
+  let n=cs_walk_len(id: components, ranges: g)
+  for i in 0..<n:
+    let owner=e[g[components*2]+i]
+    let actions=cs_su_field(id: owner, i: 10, r:, c:)
+    let m=cs_walk_len(id: actions, ranges: g)
+    for j in 0..<m:
+      let action=e[g[actions*2]+j]
+      var list=cs_su_field(id: action, i: 3, r:, c:)
+      var at: u32=0
+      var child: u32=0
+      var top: u32=0
+      while true:
+        if at>=cs_walk_len(id: list, ranges: g):
+          if top==0: break
+          top=top-3
+          list=w[top]
+          at=w[top+1]
+          child=w[top+2]
+          continue
+        let id=e[g[list*2]+at]
+        if child==0 and r[id*4+1]==2:
+          if not cs_su_conflict(owner:, id:, shadow:, edit head:, edit x:, edit r:, edit c:, edit g:, edit h:, e:, edit b:): return CS_NONE
+        let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+        if not item.present:
+          at+=1
+          child=0
+          continue
+        if w.len-top<3: return CS_NONE
+        w[top]=list
+        w[top+1]=at
+        w[top+2]=child+1
+        top+=3
+        list=item.value
+        at=0
+        child=0
+  return cs_su_finish(head:, edit x:, r:, c:, edit g:, edit h:, edit e:)
+
+pub fn cs_su_message(id: u32, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit b: Slice[u8]) -> u32:
+  let start=x.bytes
+  let name=cs_su_field(id: id, i: 1, r:, c:)
+  let what=cs_su_field(id: id, i: 2, r:, c:)
+  let owner=cs_su_field(id: id, i: 3, r:, c:)
+  if not cs_su_append(word: b"`", edit x:, edit b:): return CS_NONE
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b"()` names both a host command and ", edit x:, edit b:): return CS_NONE
+  if not cs_su_copy(name: what, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b" `", edit x:, edit b:): return CS_NONE
+  if not cs_su_copy(name: owner, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b".", edit x:, edit b:): return CS_NONE
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b"`. Rename the ", edit x:, edit b:): return CS_NONE
+  if cs_su_is(a: what, word: b"action", g:, b:):
+    if not cs_su_append(word: b"action and update its bindings", edit x:, edit b:): return CS_NONE
+  else:
+    if cs_su_is(a: what, word: b"action prop", g:, b:):
+      if not cs_su_append(word: b"prop and update its bindings", edit x:, edit b:): return CS_NONE
+    else:
+      if not cs_su_append(word: b"inject and the `provide` that fills it", edit x:, edit b:): return CS_NONE
+  if not cs_su_append(word: b". Call the renamed ", edit x:, edit b:): return CS_NONE
+  if not cs_su_copy(name: what, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b" to invoke it; keep `", edit x:, edit b:): return CS_NONE
+  if not cs_su_copy(name:, shown: false, edit x:, g:, edit b:): return CS_NONE
+  if not cs_su_append(word: b"()` to invoke the host command", edit x:, edit b:): return CS_NONE
+  return cs_su_text(start:, edit x:, edit g:, edit h:)

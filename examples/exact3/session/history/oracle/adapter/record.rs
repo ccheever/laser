@@ -10,7 +10,33 @@ use exact_engine_api::{Cause, Event, Mounted, Question, Reply, Turn, Verdict};
 
 use crate::abandoned::AbandonedLookup;
 use ses_bindings as k;
-const ANSWERS: &str = "`why` answers a request ticket (`<n>`, or `<session>/<n>`), a state path, or a node by test id or `node <n>`";
+pub(super) fn message(kind: u32, value: u64, generation: u64, a: &str, b: &str, c: &str) -> String {
+    let mut bytes = vec![0; 128];
+    loop {
+        let size = usize::try_from(
+            k::ses_history_message(
+                kind,
+                value,
+                generation,
+                a.as_bytes(),
+                b.as_bytes(),
+                c.as_bytes(),
+                &mut bytes,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        if size <= bytes.len() {
+            bytes.truncate(size);
+            return String::from_utf8(bytes).unwrap();
+        }
+        bytes.resize(size, 0);
+    }
+}
+
+fn label_text(kind: u32, value: u64, a: &str) -> String {
+    message(kind, value, 0, a, "", "")
+}
 
 fn ix(n: usize) -> u32 {
     n.try_into().expect("history loan exceeds u32")
@@ -18,20 +44,11 @@ fn ix(n: usize) -> u32 {
 
 impl<E: crate::Carries + Resolved + Provenance> State<E> {
     fn between_rows(&self) -> Vec<k::SesBetween> {
-        self.between
-            .iter()
-            .map(|(at, entry)| {
-                let mut row = entry.row(*at);
-                row.payload = match entry.call() {
-                    None => 0,
-                    Some(Op::Studio { .. }) => 1,
-                    Some(Op::Sync(Question::SetToken { .. })) => 2,
-                    Some(Op::SetStyle { .. }) => 3,
-                    _ => 4,
-                };
-                row
-            })
-            .collect()
+        let mut rows = vec![k::SesBetween::default(); self.between.len()];
+        for (i, (at, entry)) in self.between.iter().enumerate() {
+            entry.capture(*at, ix(i), &mut rows);
+        }
+        rows
     }
 
     pub(super) fn record(&self, range: &Range) -> Result<Vec<Recorded>, Refused> {
@@ -123,13 +140,26 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             _ => None,
         };
         let r = k::ses_history_commit(t.verdict as u32, delivered.is_some()).unwrap();
-        let cause = || d.refusal.clone().unwrap_or_else(|| t.verdict.fix().into());
+        let cause = || {
+            d.refusal.clone().unwrap_or_else(|| {
+                label_text(
+                    match t.verdict {
+                        Verdict::CommitRefused => 54,
+                        Verdict::AppRefused => 55,
+                        Verdict::ReplyRefused => 56,
+                        _ => unreachable!(),
+                    },
+                    0,
+                    "",
+                )
+            })
+        };
         let commit = match r.tag {
             0 => Commit::Accepted,
             1 => Commit::Refused { cause: cause() },
             2 => Commit::ReplyRefused { cause: cause() },
             3 => Commit::Door {
-                verdict: format!("{:?}", t.verdict),
+                verdict: label_text(32 + t.verdict as u32, 0, ""),
             },
             _ => unreachable!(),
         };
@@ -206,17 +236,21 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             _ => None,
         };
         let plan = k::ses_history_input(tag, event, d.handler.is_some(), held.is_some()).unwrap();
-        let label = |id| d.target.clone().unwrap_or_else(|| format!("node {id}"));
+        let label = |id| {
+            d.target
+                .clone()
+                .unwrap_or_else(|| label_text(0, id as u64, ""))
+        };
         let input = match (plan.tag, cause) {
             (1, Cause::Event(Event::Scroll { node, position, .. })) => Input::Scroll {
                 target: label(*node),
-                offset: position.map(|p| p.offset.to_string()),
+                offset: position.map(|p| label_text(12, p.offset.to_bits(), "")),
             },
             (2, Cause::Event(Event::Clock { by_ms })) => Input::Clock {
-                by_ms: by_ms.map(|v| v.to_string()),
+                by_ms: by_ms.map(|v| label_text(12, v.to_bits(), "")),
             },
             (2, Cause::ClockFired(f)) => Input::Clock {
-                by_ms: f.step.map(|s| s.by_ms.to_string()),
+                by_ms: f.step.map(|s| label_text(12, s.by_ms.to_bits(), "")),
             },
             (3, Cause::Open(url)) => Input::Open { url: url.clone() },
             (4, Cause::Event(Event::Press { node })) => Input::Press {
@@ -230,16 +264,16 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             (7, Cause::Deliver(t)) => {
                 let reply = match self.journal.get(i) {
                     Some(Entry::Deliver(_, Some(Reply::Response { status, .. }))) => {
-                        format!("response {status}")
+                        label_text(1, (*status).into(), "")
                     }
                     Some(Entry::Deliver(_, Some(Reply::Failed { kind, message }))) => {
-                        format!("failed {kind:?} {message:?}")
+                        label_text(4 + *kind as u32, 0, message)
                     }
-                    Some(Entry::Deliver(_, Some(Reply::Called(Ok(_))))) => "called".into(),
+                    Some(Entry::Deliver(_, Some(Reply::Called(Ok(_))))) => label_text(2, 0, ""),
                     Some(Entry::Deliver(_, Some(Reply::Called(Err(f))))) => {
-                        format!("failed {:?} {:?}", f.kind, f.message)
+                        label_text(9 + f.kind as u32, 0, &f.message)
                     }
-                    _ => "reply absent".into(),
+                    _ => label_text(3, 0, ""),
                 };
                 Input::Deliver { ticket: *t, reply }
             }
@@ -247,7 +281,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                 token: token.clone(),
             },
             (10, _) => Input::Other {
-                kind: ["observed", "shown", "native", "submit"][(event - 6) as usize].into(),
+                kind: label_text(28 + event - 6, 0, ""),
             },
             _ => unreachable!(),
         };
@@ -294,25 +328,26 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             .enumerate()
             .flat_map(|(j, t)| t.released.iter().map(move |ticket| (*ticket, ix(j))))
             .unzip();
-        self.books
-            .held
+        let held: Vec<_> = self.books.held.keys().copied().collect();
+        let kept: Vec<_> = retained.held.keys().copied().collect();
+        let mut rows = vec![k::SesHistoryOrigin::default(); held.len()];
+        let count = k::ses_history_restore(
+            &held, &kept, &released, &ranks, n as u64, &entries, &mut rows,
+        )
+        .unwrap();
+        rows[..usize::try_from(count).unwrap()]
             .iter()
-            .filter_map(|(&ticket, (_, seen))| {
-                let at = k::ses_history_abandoned(
-                    ticket,
-                    retained.held.contains_key(&ticket),
-                    &released,
-                    &ranks,
-                )
-                .unwrap();
+            .map(|row| {
+                let ticket = row.ticket;
+                let seen = &self.books.held[&ticket].1;
+                let at = row.origin;
                 let (issued, handler) = match at {
-                    -1 => return None,
                     0 => (
                         Cited {
                             turn: self.turns(),
                             checkpoint: self.checkpoint(),
                             input: Input::Other {
-                                kind: "release without a recorded turn".into(),
+                                kind: label_text(58, 0, ""),
                             },
                         },
                         Handler::Absent,
@@ -325,13 +360,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                             &t.cause,
                             &self.engine.detail(t.index).unwrap_or_default(),
                         );
-                        let cursor = k::ses_history_boundary(
-                            &entries,
-                            ix(entries.len()),
-                            (n + j) as u64,
-                            true,
-                        )
-                        .unwrap() as usize;
+                        let cursor = row.cursor as usize;
                         (
                             Cited {
                                 turn: t.index,
@@ -346,15 +375,15 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                     turn: n as u64,
                     checkpoint: checkpoint.into(),
                     input: Input::Other {
-                        kind: "restore".into(),
+                        kind: label_text(57, 0, ""),
                     },
                 };
                 let settled = Some(Settled {
                     how: How::Cancelled,
                     by,
-                    because: format!("abandoned generation {}", seen.capability.generation),
+                    because: label_text(14, seen.capability.generation, ""),
                 });
-                Some(Abandoned {
+                Abandoned {
                     capability: seen.capability.clone(),
                     why: Requested {
                         ticket,
@@ -363,7 +392,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                         from: self.declared_target(&seen.target),
                         settled,
                     },
-                })
+                }
             })
             .collect()
     }
@@ -395,7 +424,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             }
             2 => {
                 let session = &subject[..q.start as usize - 1];
-                return Err(format!("request {reference} is session {session}'s, not this session's ({}); ask `why` in that session's app",self.name));
+                return Err(message(16, 0, 0, reference, session, &self.name));
             }
             3 => self.abandoned.lookup_why(q.id, generation),
             _ => AbandonedLookup::NotFound,
@@ -414,12 +443,8 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
         }
         let all = self.record(&Range::Since(None)).map_err(|r| r.message)?;
         let request = (q.tag == 1).then(|| self.request(&all, q.id)).flatten();
-        let path = self.engine.declared(Declaration::Slot, subject).is_some()
-            || all.iter().flat_map(|t| &t.writes).any(|w| {
-                k::ses_history_write(subject.as_bytes(), w.path.as_bytes(), w.old.is_some(), 0)
-                    .unwrap()
-                    != 0
-            });
+        let state = self.state(&all, subject);
+        let path = state.is_ok();
         let mut action = route(false, archive, request.is_some(), path);
         let plain = (action == 10 && scene.is_none()).then(|| self.engine.scene());
         let shown = plain.as_ref().and_then(|s| shown_node(s, subject));
@@ -431,21 +456,14 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                 let (id, m) = shown.unwrap();
                 Ok(Why::Node(self.node(&all, subject, id, m)))
             }
-            5 => Err(format!(
-                "abandoned provenance spill for request {reference} is unreadable"
-            )),
+            5 => Err(label_text(17, 0, reference)),
             6 => {
                 let AbandonedLookup::Expired(e) = lookup else {
                     unreachable!()
                 };
                 Ok(Why::ProvenanceExpired(e))
             }
-            7 => request.ok_or_else(|| {
-                format!(
-                    "no request {} was issued in this session's record; {ANSWERS}",
-                    q.id
-                )
-            }),
+            7 => request.ok_or_else(|| label_text(18, q.id, "")),
             8 => {
                 let node = q.id as u32;
                 self.engine
@@ -453,12 +471,12 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                     .iter()
                     .find(|m| m.node == Some(node))
                     .map(|m| Why::Node(self.node(&all, subject, node, m)))
-                    .ok_or_else(|| format!("no node {node} is in the scene now; {ANSWERS}"))
+                    .ok_or_else(|| label_text(19, q.id, ""))
             }
-            9 => self.state(&all, subject),
+            9 => state,
             10 => match self.engine.excluded(subject) {
                 Some(e) => self.absent(&all, subject, e),
-                None => self.state(&all, subject),
+                None => state,
             },
             _ => unreachable!(),
         }
@@ -476,7 +494,7 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
             .get(&ticket)
             .is_some_and(|(_, w)| w.capability.generation == generation);
         let found = !current && self.abandoned.has_reference(ticket, generation);
-        let mut candidate = format!("{}/{ticket}@{generation}", self.name);
+        let mut candidate = message(15, ticket, generation, &self.name, "", "");
         loop {
             match k::ses_history_reference(current, found, shown_node(scene, &candidate).is_some())
                 .unwrap()
@@ -592,18 +610,14 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                 if result.tag == 1 {
                     state.written = Some((Cited::of(t), w.clone()));
                 } else {
-                    state.launched = Some(format!("{} at turn {}", w.new, t.turn));
+                    state.launched = Some(label_text(13, t.turn, &w.new));
                 }
                 state.earlier = picks[1..result.payload as usize]
                     .iter()
                     .map(|&i| Cited::of(&all[writes[i as usize].rank as usize]))
                     .collect();
             }
-            3 => {
-                return Err(format!(
-                    "`{path}` is no request, state path or test id of this session; {ANSWERS}"
-                ))
-            }
+            3 => return Err(label_text(20, 0, path)),
             _ => unreachable!(),
         }
         Ok(Why::State(state))
@@ -643,20 +657,32 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
         let settled = d.settled.checked_sub(1).map(|i| {
             let r = &all[i as usize];
             let (how, because) = match d.reason {
-                1 => (How::Cancelled, "a refused turn".into()),
-                2 => (How::Cancelled, format!("superseded by request {}", d.next)),
-                3 => (
+                1..=4 => (
                     How::Cancelled,
-                    format!("left the route {} for {}", all[i as usize - 1].url, r.url),
+                    message(
+                        20 + d.reason,
+                        d.next,
+                        0,
+                        &all[i as usize - 1].url,
+                        &r.url,
+                        "",
+                    ),
                 ),
-                4 => (How::Cancelled, "its owner went".into()),
                 5 => {
                     let Commit::Door { verdict } = &r.commit else {
                         unreachable!()
                     };
                     (How::RefusedAtDoor, verdict.clone())
                 }
-                6 => (How::Completed, r.commit.to_string()),
+                6 => (
+                    How::Completed,
+                    match &r.commit {
+                        Commit::Accepted => label_text(25, 0, ""),
+                        Commit::Refused { cause } => label_text(26, 0, cause),
+                        Commit::ReplyRefused { cause } => label_text(27, 0, cause),
+                        _ => unreachable!(),
+                    },
+                ),
                 _ => unreachable!(),
             };
             Settled {

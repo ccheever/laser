@@ -1,5 +1,5 @@
 {
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-studio-api",
   "tools": {
@@ -12,8 +12,8 @@
   },
   "source_sha256": "a6cb7982e062468acf683c60c148247eb06181b9c60820916365cfc488ef9aea",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
@@ -112,8 +112,8 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-studio/studio.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-studio/abi --static-lib $CARGO_TARGET_DIR/kport-studio/abi/libport.a"
     ],
-    "approved": 770,
-    "residual": 496
+    "approved": 771,
+    "residual": 495
   },
   "wasm32": {
     "commands": [
@@ -206,11 +206,11 @@
       }
     },
     "depth_ns": {
-      "512": 3652,
-      "1000": 5832,
-      "5000": 29043,
-      "20000": 115939,
-      "40000": 230817
+      "512": 7785,
+      "1000": 13474,
+      "5000": 67498,
+      "20000": 267255,
+      "40000": 589909
     },
     "documents": 15750000
   },

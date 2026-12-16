@@ -140,20 +140,50 @@ fn cl_wc_seen(t,dst:Slice[u8],n,p:u32) -> bool:
     i=dst.read_u32_le(i)
   return false
 
-// Previous sibling before the last child, as in a LIFO of child lists.
-fn cl_wc_reverse(t:Slice[u8],p:u32) -> u32:
+// Push direct children once, then take the last pending node. The
+// caller processes that node before asking for its children.
+fn cl_wc_reverse(t:Slice[u8],p:u32,edit stack:Arena[u32]) -> u32:
   facets no_gc, fuel
-  let first=cl_wc_body(t:,p:p)
-  if first<t.read_u32_le(p):
-    var i=first
-    while t.read_u32_le(i)<t.read_u32_le(p): i=t.read_u32_le(i)
-    return i
-  var child=p
-  while child!=0:
-    let parent=t.read_u32_le(child+4)
-    var i=cl_wc_body(t:,p:parent)
-    if i!=child:
-      while t.read_u32_le(i)<child: i=t.read_u32_le(i)
-      return i
-    child=parent
-  return 0
+  var child=cl_wc_body(t:,p:)
+  while child<t.read_u32_le(p):
+    if not stack.push(child): return CL_WC_BAD
+    child=t.read_u32_le(child)
+  if stack.len==0: return 0
+  let next=stack.at(stack.len-1)
+  stack.pop()
+  return next
+
+// The adapter lends four coordinates per occurrence. Slot zero is
+// empty. Occupied slots point one past the first matching byte offset.
+// Compare every coordinate even on a hash match.
+pub fn cl_warnings_span_keys(edit t:Slice[u8],spans:Slice[u32],edit slots:Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_wc_valid(t) or spans.len%4!=0 or slots.len<=spans.len/4: return false
+  var end:u32=0
+  var count:u32=0
+  while end<t.len:
+    count+=1
+    end=cl_wc_first(t:,p:end)
+  if count!=spans.len/4: return false
+  for i in 0..<slots.len: slots[i]=0
+  var next:u32=0
+  var p:u32=0
+  while p<t.len:
+    let a=t.read_u32_le(p+16)*4
+    var hash:u32=2166136261
+    for j in 0..<4: hash=(hash^spans[a+j])*%16777619
+    var slot=hash%slots.len
+    var key=next
+    while slots[slot]!=0:
+      let prior=slots[slot]-1
+      let b=t.read_u32_le(prior+16)*4
+      if spans[a]==spans[b] and spans[a+1]==spans[b+1] and spans[a+2]==spans[b+2] and spans[a+3]==spans[b+3]:
+        key=t.read_u32_le(prior+8)
+        break
+      slot=(slot+1)%slots.len
+    if slots[slot]==0:
+      slots[slot]=p+1
+      next+=1
+    cl_wc_u32(edit dst:t,at:p+8,x:key)
+    p=cl_wc_first(t:,p:)
+  return true

@@ -201,6 +201,8 @@ fn main() {
         "column mix-blend-mode=\"multiply\"\n      column mix-blend-mode=\"screen\"",
         "column scrollbar-color=\"auto\"",
         "column scrollbar-color=\"red blue\"",
+        "column scrollbar-color=\"red notacolor\"",
+        "column scrollbar-color=\"notacolor blue\"",
         "column scrollbar-color=\"red\"",
     ] {
         let source = format!("component App\n  view\n    {body}\n");

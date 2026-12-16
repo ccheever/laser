@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+index.lsrk	36	1	and	or	refused	5	if event==3 and state.broken.hi!=0: return 0
+index.lsrk	36	1	==	!=	refused	6	if event==3 and state.broken.hi!=0: return 0
+index.lsrk	42	1	!=	==	refused	6	if (found>>32)!=0:
+index.lsrk	47	1	>	>=	refused	6	if key.len>data.len-state.used: return 2
+index.lsrk	54	1	j>at	false	refused	6	while j>at:

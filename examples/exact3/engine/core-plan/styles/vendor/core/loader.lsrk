@@ -1,0 +1,74 @@
+// Plan words 0..4 are the node, code and layout offsets and the
+// constant count. A text constant is a byte range in the immutable
+// source. An integer keeps all 64 bits. Each constant takes three words.
+const CORE_PLAN_MAGIC: u32=0x504d3358
+
+@export_abi
+pub fn core_vm_mount_limit(steps: u32) -> u32:
+	if steps/2>CORE_SLOT_LIMIT: return CORE_SLOT_LIMIT
+	return steps/2
+
+fn core_vm_default() -> CoreVmBudget:
+	return CoreVmBudget(steps: 100000, depth: 64, stack: 1024)
+
+fn core_vm_operand(op, arg, constants, nodes, count: u32, arithmetic: bool) -> u32:
+	if op>4: return CORE_INVALID_OPCODE
+	if not arithmetic and op>=2: return CORE_UNSUPPORTED_OPCODE
+	if op==0 and arg<constants: return CORE_OK
+	if op==1 and arg<nodes: return CORE_OK
+	if op==3 and arg<count: return CORE_OK
+	if (op==2 or op==4) and arg==0: return CORE_OK
+	return CORE_OUT_OF_BOUNDS
+
+@export_abi
+pub fn core_vm_sections(bytes: Slice[u8], arithmetic: bool, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if bytes.len<20 or bytes.read_u32_le(0)!=CORE_PLAN_MAGIC: return CORE_INVALID_PLAN
+	let version=bytes.read_u32_le(4)
+	if version!=1 and version!=2: return CORE_INVALID_PLAN
+	let pool=bytes.read_u32_le(8)
+	let nodes=bytes.read_u32_le(12)
+	let code=bytes.read_u32_le(16)
+	if pool>bytes.len-20: return CORE_INVALID_PLAN
+	let descriptors=20+pool
+	if nodes>bytes.len-descriptors: return CORE_INVALID_PLAN
+	let start=descriptors+nodes
+	if code>bytes.len-start or code%5!=0: return CORE_INVALID_PLAN
+	let end=start+code
+	if version==1 and end!=bytes.len: return CORE_INVALID_PLAN
+	for i in 0..<nodes:
+		if bytes[descriptors+i]!=1: return CORE_INVALID_PLAN
+	if words.len<4: return CORE_ALLOCATION_REFUSED
+	var pos: u32=20
+	var n: u32=0
+	while pos<descriptors:
+		let tag=as_u32(bytes[pos])
+		let at=4+n*3
+		if words.len-at<3: return CORE_ALLOCATION_REFUSED
+		words[at]=tag
+		pos+=1
+		if tag==1:
+			if descriptors-pos<4: return CORE_INVALID_PLAN
+			let len=bytes.read_u32_le(pos)
+			pos+=4
+			if len>descriptors-pos: return CORE_INVALID_PLAN
+			if base_validate(bytes.tail(pos).take(len))!=as_u64(len): return CORE_INVALID_PLAN
+			words[at+1]=pos
+			words[at+2]=len
+			pos+=len
+		else:
+			if tag!=2 or descriptors-pos<8: return CORE_INVALID_PLAN
+			words[at+1]=bytes.read_u32_le(pos)
+			words[at+2]=bytes.read_u32_le(pos+4)
+			pos+=8
+		n+=1
+	let count=code/5
+	for i in 0..<count:
+		let pc=start+i*5
+		let status=core_vm_operand(op: as_u32(bytes[pc]), arg: bytes.read_u32_le(pc+1), constants: n, nodes:, count:, arithmetic:)
+		if status!=0: return status
+	words[0]=descriptors
+	words[1]=start
+	words[2]=end
+	words[3]=n
+	return CORE_OK

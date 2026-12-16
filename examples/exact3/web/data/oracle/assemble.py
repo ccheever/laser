@@ -16,9 +16,6 @@ def stage(work,log):
         if folder.exists(): shutil.rmtree(folder)
         folder.mkdir()
         src=join.assemble(['sanitize','facts','data'],folder,log)
-        os.chdir(start)
-        import diagnostic
-        diagnostic.attach(src,log)
         return src.rename(folder/'webdata.lsrk')
     finally:
         sys.path.pop(0)

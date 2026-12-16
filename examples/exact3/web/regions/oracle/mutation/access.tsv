@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+access.lsrk	44	1	included==0	false	refused	54	if included==0: continue
+access.lsrk	96	1	n<0	false	SURVIVED	47	if n<0: return false
+access.lsrk	118	1	not	(removed)	SURVIVED	53	if not web_regions_put(edit dst:, edit pos:, s: b",\"notfound\":true"): return -1
+access.lsrk	182	1	and	or	refused	48	if mode==1 and i%2!=0 and not web_regions_put(edit dst:, edit pos:, s: b"]"): return -1
+access.lsrk	202	1	not	(removed)	refused	51	if not web_regions_field_json(store:, rows:, at: at+2, edit dst:, edit pos:): return false
+access.lsrk	204	1	not web_regions_field_json(store:, rows:, at:, edit dst:, edit pos:)	false	refused	44	if not web_regions_field_json(store:, rows:, at:, edit dst:, edit pos:): return false
+access.lsrk	245	1	or	and	refused	56	if matched==rows.len or redirected: continue
+access.lsrk	264	1	depth==2	true	SURVIVED	56	else if depth==2: status_end=work[4]
+access.lsrk	291	1	not web_regions_put(edit dst: combined, edit pos: size, s: b"{\"url\":")	false	refused	59	if not web_regions_put(edit dst: combined, edit pos: size, s: b"{\"url\":"): return -1
+access.lsrk	366	1	>=	>	refused	66	if kind>=4: kind=0
+access.lsrk	422	1	<	<=	refused	1	for i in 0..<ends.len:
+access.lsrk	442	1	plan_code_iter(data:, edit cursor:, edit dst: instruction)!=1	false	refused	1	if plan_code_iter(data:, edit cursor:, edit dst: instruction)!=1: return -1

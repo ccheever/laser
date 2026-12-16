@@ -1,0 +1,19 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "package_callbacks.lsrk" import at_package_callbacks
+
+@export_abi
+pub fn test_at_package_callbacks() -> bool:
+	facets fuel
+	var rows: Arena[AtInputName]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let text=b"payPaypay"
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	var schemes: FixedArray[AtSpan,3]=fixed_new()
+	for i in 0..<3: schemes[i]=AtSpan(start: i*3, length: 3)
+	if not at_package_callbacks(edit rows:, bytes:, schemes: schemes.as_slice()): return false
+	if rows.len!=2 or rows.at(0).key.start!=3 or rows.at(1).key.start!=0 or rows.at(1).value!=0: return false
+	schemes[0]=AtSpan(start: 7, length: 3)
+	if at_package_callbacks(edit rows:, bytes:, schemes: schemes.as_slice()): return false
+	return rows.len==2

@@ -30,7 +30,7 @@ fn segment(segment:&str,preserve:bool,force:bool,more:bool)->[u32;3]{
 }
 '''+portion(s,'pub extern "C" fn exact_canvas_backing_limit','\n}')+'''
 }
-#[derive(Clone,Copy,Debug)]enum Verdict{Dropped,Queued,WrongSession,StaleGeneration,Accepted}
+#[derive(Clone,Copy,Debug,PartialEq)]enum Verdict{Dropped,Queued,WrongSession,StaleGeneration,Accepted,Idle,CommitRefused}
 fn post(v:Verdict)->u32{
     let mut q=false;
     let queued=&mut q;
@@ -39,6 +39,15 @@ fn post(v:Verdict)->u32{
         _=>false,
     };
     if q{2}else{yes as u32}
+}
+fn turn(verdict:Verdict)->u32{
+    let ran=verdict==Verdict::Accepted;
+    let settle=ran||verdict==Verdict::CommitRefused;
+    let result:Result<Verdict,()>=Ok(verdict);
+    let policy='''+portion(s,'match result {\n            Ok(Verdict::Dropped','            Ok(verdict)') .replace('=> true,','=> 1,').replace('session.record(Ok(()))','9')+'''
+        _=>8,
+    };
+    policy|(ran as u32)<<1|(settle as u32)<<2
 }
 '''
 def oracle(tree):
@@ -62,7 +71,7 @@ fn main(){
             }
         }
     }
-    for a in [[1.,0.,0.,1.,0.,0.],[1.,0.,0.,f64::from_bits(1),0.,0.],[2.,0.,0.,1.,0.,f64::MAX],[1.,0.,0.,2.,f64::MAX,0.]]{
+    for a in [[f64::from_bits(1),0.,0.,1.,0.,0.],[1.,0.,0.,1.,0.,0.],[1.,0.,0.,f64::from_bits(1),0.,0.],[2.,0.,0.,1.,0.,f64::MAX],[1.,0.,0.,2.,f64::MAX,0.]]{
         let args=a.map(f64::to_bits);case!(apple_canvas_validate,validate_code(4,&args),4,args);
     }
     case!(apple_canvas_validate,validate_code(4,&[]),4,Vec::<u64>::new());
@@ -81,6 +90,7 @@ fn main(){
     use WhiteSpace::*;
     for ws in [Normal,Nowrap,Pre,PreLine,PreWrap]{case!(apple_canvas_wrap,wraps(ws),ws as u32);}
     use Verdict::*;
+    for v in [Dropped,Queued,WrongSession,StaleGeneration,Accepted,Idle,CommitRefused]{case!(apple_canvas_run_native,turn(v),v as u32);}
     for v in [Dropped,Queued,WrongSession,StaleGeneration,Accepted]{case!(apple_canvas_post,post(v),v as u32);}
 }
 '''
@@ -106,42 +116,30 @@ fn main(){
 }
 '''
 faults=[
+    ('return 15','return 13','apple_canvas_run_native'),
     ('channel>255.0','channel>=255.0','apple_canvas_validate'),
     ('alpha>1.0','alpha>=1.0','apple_canvas_validate'),
     ('det==0.0 or not','det==1.0 or not','apple_canvas_validate'),
     ('area>67108864','area>=67108864','apple_canvas_backing'),
     ('if not preserve','if preserve','apple_canvas_segment'),
-    ('verdict==3','verdict==4','apple_canvas_post'),
+    ('if verdict==2 or verdict==3','if verdict==2 or verdict==4','apple_canvas_post'),
     ('mode!=2','mode!=3','apple_canvas_wrap')]
 
 def install(tree):
     c,m,s=[tree/p for p in paths]
-    text=c.read_text()
-    old=portion(text,'    if !REPLAY.contains','    Ok(())')
-    c.write_text(text.replace(old,'''    let bits:Vec<_>=record.operands().map(f64::to_bits).collect();
-    match crate::k_canvas::apple_canvas_validate(op as u32,&bits).unwrap() {
-        0=>{},
-        1=>return Err(refusal("record only supported Canvas 2D commands")),
-        2=>return Err(refusal("record finite operands")),
-        3=>return Err(refusal("record an invertible matrix")),
-        4=>return Err(refusal("record an sRGB color with channels in 0–255 and alpha in 0–1")),
-        5=>return Err(refusal("record a positive line width")),
-        6=>return Err(refusal("record a nonzero or evenodd fill rule")),
-        _=>unreachable!("decoder guaranteed fixed arity")
-    }
-'''))
-    text=m.read_text()
-    text=text.replace('if matches!(ws, WhiteSpace::Nowrap | WhiteSpace::Pre) {','''if !crate::k_canvas::apple_canvas_wrap(match ws {
-        WhiteSpace::Nowrap=>1, WhiteSpace::Pre=>2,_=>0
-    }).unwrap() {''')
-    m.write_text(text.replace(portion(text,'            let hard =','            let seg_w'),r'''            let field=|n|crate::k_canvas::apple_canvas_segment(
-                segment.as_bytes(),preserve,forced('\n'),end<text.len(),n).unwrap();
-            let content_start=start+field(0) as usize;
-            let content_end=start+field(1) as usize;
-            let hyphen=field(2)!=0;
-            let content=&text[content_start..content_end];
-'''))
-    text=s.read_text()
+    from pathlib import Path
+    adapter=Path(__file__).resolve().parent/'adapter'
+    c.write_text((adapter/'commands.rs').read_text())
+    original=m.read_text()
+    m.write_text((adapter/'measure.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
+    import runpy,os
+    work=Path(os.environ['CARGO_TARGET_DIR'])/'apple-unit-canvas'
+    text=runpy.run_path(str(adapter/'worker.py'))['worker'](s.read_text(),work)
+    text=runpy.run_path(str(adapter/"session.py"))["session"](text)
+    text=runpy.run_path(str(adapter/"publication.py"))["publication"](text)
+    a=text.index('        *ran = false;')
+    b=text.index('\n    }',a)
+    text=text[:a]+(adapter/'turn.rs').read_text()+text[b:]
     text=text.replace(portion(text,'    const MAX_SIDE: u64','\n}'),'''    crate::k_canvas::apple_canvas_backing(width,height,charged,physical).unwrap()''')
     old=portion(text,'            Ok(Verdict::Queued) =>','            Err(error) => session.record')
     s.write_text(text.replace(old,'''            Ok(verdict)=>{
@@ -151,7 +149,7 @@ def install(tree):
                 match crate::k_canvas::apple_canvas_post(code).unwrap(){
                     2=>{*queued=true;true},
                     1=>true,
-                    _=>session.record(Err(format!("shown input {verdict:?}; inspect the event record")))
+                    _=>session.record(Err(canvas_message(1,verdict as u32,"")))
                 }
             }
 '''))

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+stream.lsrk	93	1	==	!=	refused	16	if r.mode==0 or r.mode==1:
+stream.lsrk	102	1	r.mode==1 and t262_at(s:rest,p:0,word:b"---*/")	false	refused	11	if r.mode==1 and t262_at(s:rest,p:0,word:b"---*/"):
+stream.lsrk	117	1	r.mode>=20	false	refused	13	if r.mode>=20:
+stream.lsrk	198	1	and	or	refused	18	if r.mode>=5 and r.mode<=8:
+stream.lsrk	246	1	r.seen==0	false	refused	16	if r.seen==0:

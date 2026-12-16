@@ -1,0 +1,67 @@
+from "slot.lsrk" import cli_slot_declaration, cli_native_slot
+
+fn cli_slot_compare(raw: Slice[u8], code: i64, file, class_name, detail: Slice[u8]) -> bool:
+	var nodes: FixedArray[u32, 512]=fixed_new()
+	var buf: FixedArray[u8, 160]=fixed_new()
+	var fields: FixedArray[u32, 5]=fixed_new()
+	var error: FixedArray[u8, 160]=fixed_new()
+	let n=cli_slot_declaration(raw:, occupied: false, edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit fields: fields.as_mut_slice(), edit error: error.as_mut_slice())
+	if n!=code: return false
+	if n!=1: return error.as_slice().eq_at(0,detail)
+	if fields[1]-fields[0]!=file.len or fields[3]-fields[2]!=class_name.len: return false
+	if not buf.as_slice().eq_at(fields[0],file) or not buf.as_slice().eq_at(fields[2],class_name): return false
+	return fields[4]==7 and cli_slot_declaration(raw:, occupied: true, edit nodes: nodes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit fields: fields.as_mut_slice(), edit error: error.as_mut_slice())==-3
+
+pub fn test_cli_slot_watch_retry() -> bool:
+	var state: FixedArray[u32,4]=fixed_new()
+	var w: FixedArray[u32,6]=fixed_new()
+	if cli_native_slot(sequence: 0,event: 0,id: 10,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=4: return false
+	if cli_native_slot(sequence: 0,event: 3,id: 11,other: 12,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=6: return false
+	if cli_native_slot(sequence: 1,event: 5,id: 11,other: 12,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice().take_mut(2))!=2: return false
+	if cli_native_slot(sequence: 1,event: 5,id: 11,other: 12,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice().take_mut(3))!=4: return false
+	if cli_native_slot(sequence: 2,event: 6,id: 15,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=4: return false
+	if cli_native_slot(sequence: 3,event: 3,id: 13,other: 14,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=4: return false
+	if cli_native_slot(sequence: 4,event: 1,id: 0,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice().take_mut(5))!=2: return false
+	if cli_native_slot(sequence: 4,event: 1,id: 0,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=0: return false
+	if state[3]!=6 or state[1]!=5 or state[0]!=3: return false
+	for i in 0..<6:
+		if w[i]!=10+i: return false
+	return cli_native_slot(sequence: 5,event: 9,id: 0,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())==6
+
+pub fn test_cli_slot_absent_cancel() -> bool:
+	var state: FixedArray[u32,4]=fixed_new()
+	var w: FixedArray[u32,2]=fixed_new()
+	if cli_native_slot(sequence: 0,event: 1,id: 0,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=6: return false
+	if cli_native_slot(sequence: 0,event: 0,id: 4294967295,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=4: return false
+	if state[3]!=0 or state[2]!=4294967295: return false
+	if cli_native_slot(sequence: 1,event: 4,id: 0,other: 1,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=4: return false
+	if cli_native_slot(sequence: 2,event: 9,id: 0,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=5: return false
+	return state[0]==4 and state[1]==3 and state[3]==2 and w[1]==1
+
+pub fn test_cli_slot_refuse() -> bool:
+	for event in 0..<10:
+		var state: FixedArray[u32,4]=fixed_new()
+		var w: FixedArray[u32,2]=fixed_new()
+		if cli_native_slot(sequence: 0,event: 0,id: 4294967295,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=4: return false
+		let status=cli_native_slot(sequence: 1,event:,id: 0,other: 1,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())
+		if event==1:
+			if status!=0 or state[3]!=0: return false
+		else if event==2:
+			if status!=1: return false
+		else if event==5:
+			if status!=4 or state[0]!=2: return false
+			if cli_native_slot(sequence: 2,event: 7,id: 0,other: 1,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=1: return false
+		else if event==3 or event==4:
+			if status!=4 or state[0]!=1: return false
+		else if event==9:
+			if status!=5: return false
+		else:
+			if status!=6: return false
+	return true
+
+pub fn test_cli_slot_overflow() -> bool:
+	var state: FixedArray[u32,4]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	state[1]=4294967295
+	if cli_native_slot(sequence: 4294967295,event: 9,id: 0,other: 0,edit state: state.as_mut_slice(),edit watched: w.as_mut_slice())!=7: return false
+	return state[1]==4294967295 and state[0]==0

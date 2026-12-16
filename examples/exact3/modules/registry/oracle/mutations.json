@@ -1,0 +1,216 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "command": "python3 -B oracle/seeded.py",
+  "sha256": "7cd08c69e30dd63f9ff0cef9eb46d5fc2877176a16c8323175118c0954174cc0",
+  "refused": 29,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "mutations": [
+    [
+      "usage",
+      "main",
+      "argc!=1",
+      "argc==1",
+      "usage_2"
+    ],
+    [
+      "exit",
+      "main",
+      "if not finished",
+      "if finished",
+      "cli_state"
+    ],
+    [
+      "separator",
+      "messages",
+      "b\"\\n\"",
+      "b\" \"",
+      "messages"
+    ],
+    [
+      "roster_order",
+      "package",
+      "wv_schema",
+      "kb_schema",
+      "roster_39"
+    ],
+    [
+      "tier_slot",
+      "tags",
+      "i==11",
+      "i==10",
+      "roster_39"
+    ],
+    [
+      "wave_slot",
+      "tags",
+      "i==12",
+      "i==11",
+      "roster_39"
+    ],
+    [
+      "projection",
+      "schemas",
+      "tags: false",
+      "tags: true",
+      "schemas_40"
+    ],
+    [
+      "support",
+      "support",
+      "return ms_host_support_table_generate(s: rows.as_slice().take(as_u32(size)), edit dst:)",
+      "return mr_schemas(edit dst:)",
+      "support_59"
+    ],
+    [
+      "version",
+      "manifest",
+      "ms_blank(version)",
+      "version.len==0",
+      "manifest_83"
+    ],
+    [
+      "digest",
+      "manifest",
+      "digest.len!=64",
+      "digest.len<64",
+      "manifest_85"
+    ],
+    [
+      "prefix",
+      "entry",
+      "@exact/",
+      "@other/",
+      "manifest_60"
+    ],
+    [
+      "uri",
+      "entry",
+      "/packages/",
+      "/package/",
+      "manifest_60"
+    ],
+    [
+      "tier",
+      "tier",
+      "tier1-a",
+      "tier1-b",
+      "tier_75"
+    ],
+    [
+      "wave",
+      "wave",
+      "wave1-b",
+      "wave1-a",
+      "wave_79"
+    ],
+    [
+      "substitution",
+      "sanitize",
+      "<workspace>",
+      "<root>",
+      "sanitize_61"
+    ],
+    [
+      "overlap",
+      "replace",
+      "p+=key.len",
+      "p+=1",
+      "sanitize_90"
+    ],
+    [
+      "map_overwrite",
+      "read_map",
+      "b: best)<=0",
+      "b: best)<0",
+      "decode_22"
+    ],
+    [
+      "entry_field",
+      "key",
+      "package_id",
+      "packageId",
+      "encode_15"
+    ],
+    [
+      "name",
+      "prepare",
+      ".json",
+      ".text",
+      "prepare_41"
+    ],
+    [
+      "plan",
+      "plan",
+      "ms_open(tag: 6",
+      "ms_open(tag: 7",
+      "plan_152"
+    ],
+    [
+      "preflight",
+      "step",
+      "advance=n==5 and mode!=2",
+      "advance=mode!=2",
+      "fs_10"
+    ],
+    [
+      "real_dir",
+      "step",
+      "if status==0:\n\t\t\t\tnext=MR_OPEN",
+      "if status!=0:\n\t\t\t\tnext=MR_OPEN",
+      "fs_5"
+    ],
+    [
+      "drift",
+      "step",
+      "status!=0 or not ms_is",
+      "status!=0 or ms_is",
+      "fs_0"
+    ],
+    [
+      "sort",
+      "next",
+      "b: best+5)<=0",
+      "b: best+5)<0",
+      "fs_0"
+    ],
+    [
+      "temporary",
+      "step",
+      ".tmp",
+      ".bak",
+      "fs_2"
+    ],
+    [
+      "close",
+      "step",
+      "next=MR_CLOSE",
+      "next=MR_RENAME",
+      "fs_2"
+    ],
+    [
+      "write_failure",
+      "step",
+      "failed=status",
+      "failed=0",
+      "fs_3"
+    ],
+    [
+      "cleanup",
+      "step",
+      "next=MR_REMOVE\n\t\t\telse:",
+      "next=MR_RENAME\n\t\t\telse:",
+      "fs_4"
+    ],
+    [
+      "stale",
+      "step",
+      "completed!=state[0]",
+      "false",
+      "retry"
+    ]
+  ]
+}

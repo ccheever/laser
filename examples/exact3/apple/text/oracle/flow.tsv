@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+flow.lsrk	39	1	<	<=	refused	1	if op==0 or op==5 or dst.len<3: return 0
+flow.lsrk	40	1	==	!=	refused	1	if op==1 or op==2:
+flow.lsrk	40	1	op==1 or op==2	true	refused	2	if op==1 or op==2:
+flow.lsrk	49	1	all_rows and apple_text_intersects(y: row.y, height: row.height, scroll:, viewport: view)	true	refused	1	if all_rows and apple_text_intersects(y: row.y, height: row.height, scroll:, viewport: view):
+flow.lsrk	53	1	rows.len<count	true	refused	1	if rows.len<count:
+flow.lsrk	53	1	rows.len<count	false	refused	1	if rows.len<count:
+flow.lsrk	58	1	not	(removed)	refused	1	if not all_rows:
+flow.lsrk	59	1	<	<=	refused	1	while read<rows.len:
+flow.lsrk	64	1	==	!=	refused	1	if action==2: break
+flow.lsrk	72	1	op!=5	false	refused	1	if op!=5: return false
+flow.lsrk	77	1	not apple_session_stress_reflow(progress: progress.as_slice(), count:, nanos:, edit wire: dst)	false	refused	2	if not apple_session_stress_reflow(progress: progress.as_slice(), count:, nanos:, edit wire: dst): return false
+flow.lsrk	79	1	true	false	refused	1	return true

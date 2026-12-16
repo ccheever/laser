@@ -5,6 +5,7 @@ impl Fixture {
     }
 }
 pub fn lc_record() {
+    record_controls();
     use crate::property::Size;
     for cross in [false, true] {
         for excess in [-4099, -1, 0, 1, 31, 32, 33, 126, 65535] {

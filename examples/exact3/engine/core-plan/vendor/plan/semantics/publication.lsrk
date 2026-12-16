@@ -1,0 +1,30 @@
+// A private candidate owns the length-prefixed pool and its index.
+// Callers publish both together only on success. A refused candidate
+// is discarded with its caller's scratch, including any partial suffix.
+fn plan_publish_word(data: Slice[u8], span: PlanText, edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if span.offset>data.len or span.len>data.len-span.offset: return false
+	return plan_writer_string(edit dst:, s: data.tail(span.offset).take(span.len))
+
+// An empty selection copies the whole decoded pool in order. For a
+// design edit the low word names a string and bit 32 selects its pool.
+// The unwritten suffix is marked by the caller with all bits set.
+fn plan_publish_pool(old, next: Slice[u8], left, right: Arena[PlanText], selection: Slice[u64], edit dst: Arena[u8], edit index: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=0 or index.len!=0: return false
+	var n=selection.len
+	if n==0: n=left.len
+	for i in 0..<n:
+		var pick=as_u64(i)
+		if selection.len!=0: pick=selection[i]
+		if pick==18446744073709551615: break
+		let id=as_u32(pick)
+		let start=dst.len
+		if (pick>>32)==0:
+			if id>=left.len: return false
+			if not plan_publish_word(data: old, span: left.at(id), edit dst:): return false
+		else:
+			if id>=right.len: return false
+			if not plan_publish_word(data: next, span: right.at(id), edit dst:): return false
+		if not index.push(start+4): return false
+	return true

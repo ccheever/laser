@@ -1,0 +1,220 @@
+pub fn test_gv_admission_bad_layout() -> bool:
+	var q: FixedArray[u64,14]=fixed_new()
+	if gv_admission_layout(edit q: q.as_mut_slice())!=3: return false
+	if gv_admission_layout(edit q: q.as_mut_slice().take_mut(11))!=3: return false
+	return gv_admission_vertex(edit q: q.as_mut_slice().take_mut(0))==0
+
+pub fn test_gv_admission_truncated() -> bool:
+	var q: FixedArray[u64,37]=fixed_new()
+	if gv_admission_formats(edit q: q.as_mut_slice().take_mut(36))!=4294967295: return false
+	q[0]=22
+	if gv_admission_formats(edit q: q.as_mut_slice())!=4294967295: return false
+	if gv_admission_minimums(edit q: q.as_mut_slice())!=4294967295: return false
+	if gv_admission_transient(edit q: q.as_mut_slice().take_mut(3))!=3: return false
+	q[0]=0
+	q[1]=36
+	if gv_admission_shader(edit q: q.as_mut_slice().take_mut(0))!=2: return false
+	return gv_admission_shader(edit q: q.as_mut_slice())==2
+
+pub fn test_gv_admission_truncated_command() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	if gv_preflight_begin(edit q: q.as_mut_slice().take_mut(1))!=254: return false
+	if gv_preflight_begin(edit q: q.as_mut_slice())!=254: return false
+	q[1]=6
+	if gv_preflight_begin(edit q: q.as_mut_slice())!=254: return false
+	q[1]=3
+	if gv_preflight_begin(edit q: q.as_mut_slice())!=254: return false
+	q[1]=5
+	q[3]=2
+	return gv_preflight_begin(edit q: q.as_mut_slice())==254
+
+pub fn test_gv_admission_private_cache() -> bool:
+	facets fuel
+	var rows: Arena[GvAdmissionEntry]=arena_new(0)
+	var slots: Arena[GvAdmissionEntry]=arena_new(0)
+	var pass=GvAdmissionPass(width: 0, height: 0, samples: 0, pipeline: 0, index: 0, index_bytes: 0, compute: 0, vertices: 0, instances: 0, partial: 0, checked: 1, compute_checked: 1)
+	var a: FixedArray[u64,8]=fixed_new()
+	a[3]=16
+	a[4]=16
+	if gv_preflight_command(op: 15, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or pass.checked!=0: return false
+	pass.checked=1
+	if gv_preflight_command(op: 15, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or pass.checked!=1: return false
+	for i in 1..<4:
+		a[i]=8
+		if gv_preflight_command(op: 15, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or pass.checked!=0: return false
+		pass.checked=1
+	if gv_preflight_command(op: 34, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or pass.compute_checked!=0 or pass.checked!=1: return false
+	pass.compute_checked=1
+	a[6]=100
+	if gv_preflight_command(op: 36, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0: return false
+	a[2]=9
+	if gv_preflight_command(op: 34, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or pass.compute_checked!=0: return false
+	if gv_preflight_command(op: 36, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=29: return false
+	a[0]=1
+	a[1]=0
+	a[2]=0
+	a[3]=0
+	a[4]=0
+	if gv_preflight_command(op: 3, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or rows.at(0).second!=0: return false
+	for i in 2..<5:
+		a[i]=1
+		if gv_preflight_command(op: 40, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or rows.at(0).second!=1: return false
+		a[i]=0
+	a[0]=2
+	a[1]=5
+	a[2]=1
+	if gv_preflight_command(op: 6, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=34: return false
+	if gv_preflight_command(op: 6, a: a.as_slice().take(7), edit pass:, edit rows:, edit slots:)!=254: return false
+	if gv_preflight_command(op: 25, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=24: return false
+	a[0]=0
+	a[3]=1
+	a[5]=1
+	a[6]=1
+	if gv_preflight_command(op: 25, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0: return false
+	if gv_preflight_command(op: 25, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=25: return false
+	a[0]=1
+	a[1]=0
+	a[4]=1
+	a[7]=1
+	if gv_preflight_command(op: 12, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=0 or slots.len!=0: return false
+	for i in 0..<3:
+		a[5+i]=0
+		if gv_preflight_command(op: 12, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=8: return false
+		a[5+i]=1
+	return true
+
+pub fn test_gv_admission_short_snapshot() -> bool:
+	var a: FixedArray[u64,39]=fixed_new()
+	if gv_admission_explain(edit q: a.as_mut_slice())!=4294967295: return false
+	if gv_admission_snapshot(edit q: a.as_mut_slice().take_mut(13))!=3: return false
+	if gv_admission_snapshot(edit q: a.as_mut_slice().take_mut(14))!=0: return false
+	a[0]=2
+	if gv_admission_snapshot(edit q: a.as_mut_slice())!=3: return false
+	a[0]=0
+	a[1]=3
+	if gv_admission_snapshot(edit q: a.as_mut_slice())!=3: return false
+	a[1]=2
+	a[0]=1
+	a[2]=37
+	a[13]=1
+	if gv_admission_snapshot(edit q: a.as_mut_slice())!=3: return false
+	a[0]=2
+	return gv_admission_snapshot(edit q: a.as_mut_slice())==3
+
+// These are private-state checks. A shared descriptor validator normally
+// prevents absent slots or malformed draw state reaching native preflight.
+pub fn test_gv_admission_draw_state() -> bool:
+	facets fuel
+	var rows: Arena[GvAdmissionEntry]=arena_new(0)
+	var slots: Arena[GvAdmissionEntry]=arena_new(0)
+	var pass=GvAdmissionPass(width: 4, height: 4, samples: 1, pipeline: 4294967296, index: 1, index_bytes: 6, compute: 0, vertices: 0, instances: 0, partial: 0, checked: 0, compute_checked: 0)
+	var a: FixedArray[u64,24]=fixed_new()
+	a[9]=1
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=41: return false
+	pass.pipeline=0
+	a[10]=1
+	a[11]=256
+	a[12]=255
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=42: return false
+	a[12]=256
+	a[13]=2
+	a[14]=1
+	a[15]=1
+	a[16]=1
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=43: return false
+	a[16]=0
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=0: return false
+	let sampler=GvAdmissionEntry(space: 3, slot: 1, first: 1, second: 1, offset: 0, bytes: 0)
+	if not rows.push(sampler): return false
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=43: return false
+	var group: FixedArray[u64,8]=fixed_new()
+	group[0]=2
+	group[1]=5
+	group[2]=1
+	if gv_preflight_command(op: 6, a: group.as_slice(), edit pass:, edit rows:, edit slots:)!=0: return false
+	group[2]=2
+	if gv_preflight_command(op: 6, a: group.as_slice(), edit pass:, edit rows:, edit slots:)!=34: return false
+	for i in 10..<24: a[i]=0
+	a[12]=1
+	a[13]=4
+	a[14]=1
+	a[15]=2
+	a[16]=1
+	a[18]=0
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=0 or pass.instances!=0 or pass.partial!=2: return false
+	var slice=GvAdmissionEntry(space: 15, slot: 0, first: 1, second: 0, offset: 1, bytes: 12)
+	if not slots.push(slice): return false
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=44: return false
+	slice.offset=4
+	slots[0]=slice
+	a[13]=0
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=0 or pass.instances!=18446744073709551615: return false
+	a[13]=4
+	if gv_admission_bound(a: a.as_slice(), edit pass:, rows:, slots:)!=0 or pass.instances!=2 or pass.partial!=2: return false
+	a[1]=3
+	a[3]=3
+	if gv_preflight_command(op: 19, a: a.as_slice(), edit pass:, edit rows:, edit slots:)!=51: return false
+	a[2]=3
+	a[4]=1024
+	if gv_admission_draw(op: 19, a: a.as_slice(), edit pass:, rows:, slots:)!=0: return false
+	a[2]=0
+	a[3]=2
+	if gv_admission_draw(op: 20, a: a.as_slice(), edit pass:, rows:, slots:)!=0: return false
+	a[1]=4
+	if gv_admission_draw(op: 20, a: a.as_slice(), edit pass:, rows:, slots:)!=49: return false
+	if gv_admission_draw(op: 21, a: a.as_slice(), edit pass:, rows:, slots:)!=50: return false
+	a[6]=1
+	a[7]=1
+	if gv_admission_draw(op: 22, a: a.as_slice(), edit pass:, rows:, slots:)!=50: return false
+	a[8]=1
+	if gv_admission_draw(op: 22, a: a.as_slice(), edit pass:, rows:, slots:)!=0: return false
+	a[7]=0
+	return gv_admission_draw(op: 21, a: a.as_slice(), edit pass:, rows:, slots:)==50
+
+pub fn test_gv_admission_layout_internals() -> bool:
+	facets fuel
+	var a: FixedArray[u64,48]=fixed_new()
+	a[0]=1
+	a[1]=1
+	a[17]=1
+	a[27]=128
+	if gv_admission_pipeline(a: a.as_slice())!=65: return false
+	a[28]=1
+	if gv_admission_pipeline(a: a.as_slice())!=61: return false
+	a[27]=384
+	if gv_admission_pipeline(a: a.as_slice())!=65: return false
+	a[27]=512
+	a[26]=4
+	a[17]=0
+	a[18]=1
+	if gv_admission_pipeline(a: a.as_slice())!=62: return false
+	a[2]=1
+	if gv_admission_pipeline(a: a.as_slice())!=65: return false
+	a[22]=30
+	a[30]=1
+	a[33]=2
+	a[34]=2
+	a[6]=0
+	a[9]=36
+	a[36]=1
+	a[39]=11
+	if not gv_admission_bindings(a: a.as_slice(), entry: 6): return false
+	a[33]=4
+	if gv_admission_bindings(a: a.as_slice(), entry: 6): return false
+	a[33]=2
+	a[39]=4
+	if gv_admission_bindings(a: a.as_slice(), entry: 6): return false
+	a[19]=1
+	a[7]=1
+	a[8]=2
+	a[9]=16
+	a[32]=2
+	a[35]=1
+	a[39]=1
+	return gv_admission_locations(a: a.as_slice(), start: 30, vertex: 6)==76
+
+pub fn test_gv_admission_unknown_diagnostic() -> bool:
+	facets fuel
+	var q: FixedArray[u64,40]=fixed_new()
+	q[0]=255
+	return gv_admission_explain(edit q: q.as_mut_slice())==0

@@ -103,3 +103,157 @@ pub fn intl_list(data, text: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -
 	if n>1:
 		if not intl_copy(edit dst:, edit w:, data: data.tail(end+split).take(total-split)): return -1
 	return as_i64(w.at)
+
+// regex-automata's sparse DFA::from_bytes, as ICU runs it when list
+// data loads. The crate is built with dfa-search alone, so a
+// transition is checked by decoding a state at its target rather
+// than against the set of state starts.
+const INTL_DFA_MAX: u32=2147483646
+
+// Special ranges an id falls in: 1 match, 2 accel, 4 start, 8 quit,
+// 16 at or below max.
+fn intl_dfa_class(sp: Slice[u8], id: u32) -> u32:
+	facets no_gc, fuel
+	var bits: u32=0
+	if id<=sp.read_u32_le(0): bits=16
+	if id==0: return bits
+	if id==sp.read_u32_le(4): bits=bits|8
+	if sp.read_u32_le(8)<=id and id<=sp.read_u32_le(12): bits=bits|1
+	if sp.read_u32_le(16)<=id and id<=sp.read_u32_le(20): bits=bits|2
+	if sp.read_u32_le(24)<=id and id<=sp.read_u32_le(28): bits=bits|4
+	return bits
+
+fn intl_dfa_special(sp: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for k in 0..<8:
+		if sp.read_u32_le(4*k)>INTL_DFA_MAX: return false
+	let max=sp.read_u32_le(0)
+	let quit=sp.read_u32_le(4)
+	for k in 0..<3:
+		let low=sp.read_u32_le(8+8*k)
+		let high=sp.read_u32_le(12+8*k)
+		if (low==0 and high!=0) or (low!=0 and high==0): return false
+		if low>high: return false
+		if low!=0 and quit>=low: return false
+		if max<high: return false
+	let matches=sp.read_u32_le(8)
+	let accels=sp.read_u32_le(16)
+	let starts=sp.read_u32_le(24)
+	if matches!=0 and accels!=0 and accels<matches: return false
+	if matches!=0 and starts!=0 and starts<matches: return false
+	if accels!=0 and starts!=0 and starts<accels: return false
+	return max>=quit
+
+// try_state: one state's encoded length, or 0 when it is refused.
+fn intl_dfa_state(sparse, sp: Slice[u8], id: u32) -> u32:
+	facets no_gc, fuel
+	if id>sparse.len or sparse.len-id<2: return 0
+	let head=as_u32(sparse.read_u16_le(id))
+	let n=head&32767
+	if n>257 or n==0: return 0
+	let kind=intl_dfa_class(sp:, id:)
+	if (head>>15)!=(kind&1): return 0
+	var at=id+2
+	if sparse.len-at<n*2: return 0
+	for i in 0..<n:
+		if sparse[at+2*i]>sparse[at+2*i+1]: return 0
+	at+=n*2
+	if sparse.len-at<n*4: return 0
+	let next=at
+	for i in 0..<n:
+		let to=sparse.read_u32_le(next+4*i)
+		if to>INTL_DFA_MAX or to>sparse.len: return 0
+	at+=n*4
+	if (head>>15)==1:
+		if sparse.len-at<4: return 0
+		let count=sparse.read_u32_le(at)
+		at+=4
+		if count==0 or as_u64(count)*4>as_u64(sparse.len-at): return 0
+		for i in 0..<count:
+			if sparse.read_u32_le(at+4*i)>INTL_DFA_MAX: return 0
+		at+=count*4
+	if at>=sparse.len: return 0
+	let accel=as_u32(sparse[at])
+	at+=1
+	if accel>3: return 0
+	if accel==0 and (kind&2)!=0: return 0
+	if accel>0 and (kind&2)==0: return 0
+	if sparse.len-at<accel: return 0
+	at+=accel
+	if (intl_dfa_class(sp:, id: sparse.read_u32_le(next+4*(n-1)))&8)!=0: return 0
+	return at-id
+
+fn intl_dfa_ok(dfa: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dfa.len<316: return false
+	if not dfa.eq_at(0, b"rust-regex-automata-dfa-sparse") or dfa[30]!=0: return false
+	if dfa.read_u32_le(32)!=65279 or dfa.read_u32_le(36)!=2: return false
+	let top=as_u32(dfa[311])+2
+	for b in 0..<256:
+		if as_u32(dfa[56+b])>=top: return false
+	let size=dfa.read_u32_le(312)
+	if size>dfa.len-316: return false
+	let t=316+size
+	if dfa.len-t<276 or dfa.read_u32_le(t)>2: return false
+	for b in 0..<256:
+		if dfa[t+4+b]>5: return false
+	if dfa.read_u32_le(t+260)!=6: return false
+	let patterns=dfa.read_u32_le(t+264)
+	var rows: u64=12
+	if patterns!=4294967295:
+		if patterns>2147483647: return false
+		rows+=6*as_u64(patterns)
+	for k in 0..<2:
+		let u=dfa.read_u32_le(t+268+4*k)
+		if u!=4294967295 and u>INTL_DFA_MAX: return false
+	if rows*4>as_u64(dfa.len-t-276): return false
+	let table=t+276
+	let entries=as_u32(rows)
+	let s=table+entries*4
+	if dfa.len-s<64: return false
+	let sp=dfa.tail(s).take(32)
+	if not intl_dfa_special(sp:) or sp.read_u32_le(0)>=size: return false
+	let sparse=dfa.tail(316).take(size)
+	var id: u32=0
+	var count: u32=0
+	while id<size:
+		let kind=intl_dfa_class(sp:, id:)
+		if id!=0 and kind==16: return false
+		let len=intl_dfa_state(sparse:, sp:, id:)
+		if len==0 or id+len>INTL_DFA_MAX: return false
+		id+=len
+		count+=1
+	if count!=dfa.read_u32_le(48): return false
+	id=0
+	while id<size:
+		let len=intl_dfa_state(sparse:, sp:, id:)
+		if len==0: return false
+		let n=as_u32(sparse.read_u16_le(id))&32767
+		for i in 0..<n:
+			if intl_dfa_state(sparse:, sp:, id: sparse.read_u32_le(id+2+2*n+4*i))==0: return false
+		id+=len
+	for i in 0..<entries:
+		if (intl_dfa_class(sp:, id: dfa.read_u32_le(table+4*i))&1)!=0: return false
+	return true
+
+// Walk a list payload's joiners and check each special-case DFA.
+fn intl_list_dfas_ok(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let start=intl_span(src: data, edit c:, text: true)
+	let split=intl_byte(src: data, edit c:)
+	let middle=intl_span(src: data, edit c:, text: true)
+	if not intl_joiner_dfa_ok(data:, edit c:): return false
+	if intl_byte(src: data, edit c:)==1 and not intl_joiner_dfa_ok(data:, edit c:): return false
+	return c.err==0
+
+fn intl_joiner_dfa_ok(data: Slice[u8], edit c: IntlCursor) -> bool:
+	facets no_gc, fuel
+	let text=intl_span(src: data, edit c:, text: true)
+	let split=intl_byte(src: data, edit c:)
+	if intl_byte(src: data, edit c:)!=1: return true
+	let dfa=intl_span(src: data, edit c:, text: false)
+	if c.err!=0 or not intl_dfa_ok(dfa: data.tail(dfa).take(c.at-dfa)): return false
+	let alt=intl_span(src: data, edit c:, text: true)
+	let point=intl_byte(src: data, edit c:)
+	return true

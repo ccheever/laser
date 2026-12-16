@@ -55,3 +55,12 @@ pub fn apple_snapshot_observe(rows, geom, offsets: Slice[u32], id: u32, clip: Sl
 				dst[cursor+1]=f32_to_bits(py)
 				cursor+=2
 	return cursor
+
+// The length query and a short destination both leave the whole loan alone.
+@export_abi
+pub fn apple_snapshot_publish(document: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len>=document.len:
+		for i in 0..<document.len:
+			dst[i]=document[i]
+	return document.len

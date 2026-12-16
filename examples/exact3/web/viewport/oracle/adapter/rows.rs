@@ -57,7 +57,7 @@ pub(crate) fn platform_row(plan:&Plan,row:&exact_plan::ResourcesRow)->Checked<St
         let local=isolated.as_ref().unwrap_or(&all);
         m[1]=vp::mask(&all);
         m[2]=vp::mask(local);
-        let whole=vp::facts(local,false,&mut m,&mut s);
+        let whole=vp::facts(local,false,&mut m,&mut s,&mut Vec::new());
         m[3]=whole;
         let code=crate::vp::plan_view::code(plan);
         let mut gates=vec![0;row.gate.len as usize];

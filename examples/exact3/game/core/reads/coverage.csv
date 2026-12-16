@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/read.rs,425,src,complete,3,clock.lsrk recorder.lsrk access.lsrk read.lsrk session.lsrk,"K owns read decisions, full-width masks, ordering, debug layouts and wake rules. Rust lends typed guards and Vec storage, pins identities and forwards fields to Formatter. Native rung 3 and release Wasm compile check."
+game/core/src/read.rs,425,src,complete,3,clock.lsrk recorder.lsrk access.lsrk read.lsrk session.lsrk,"K owns read decisions, full-width masks, ordering, debug layouts and wake rules. Rust lends typed guards and Vec storage, pins identities, forwards fields to Formatter and raises provider refusals. Native rung 3 and release Wasm compile check."
 game/core/src/tests/read_lifecycle.rs,104,test,replayed,3,oracle/replay.lsrk session.lsrk,One test including ten deaths at both sizes
 game/core/src/tests/read_routes.rs,315,test,replayed,3,oracle/replay.lsrk read.lsrk recorder.lsrk,Seven tests including the 26 routes and debug seeds
 game/core/tests/before.rs,140,test,replayed,3,clock.lsrk oracle/replay.lsrk,Five tests including restore and load

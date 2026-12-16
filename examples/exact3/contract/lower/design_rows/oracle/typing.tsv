@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-typing.lsrk	12	1	not ct_scope_create(edit scopes:, generation: 1)	false	refused	6	if not ct_scope_create(edit scopes:, generation: 1): return CL_NONE
-typing.lsrk	24	1	==	!=	refused	5	if op==6:
-typing.lsrk	25	1	>	>=	refused	6	if hi-lo!=1 or calls[5*i+3]==0 or calls[5*i+3]>i: return CL_NONE
-typing.lsrk	38	1	==	!=	refused	5	if op==8 and hi-lo!=1: return CL_NONE
-typing.lsrk	65	1	<	<=	refused	6	if end<start or end>items.len or end-start>work.len: return CL_NONE
-typing.lsrk	66	1	tag>=7 and tag<=9	false	refused	5	if tag>=7 and tag<=9:
-typing.lsrk	66	1	tag>=7 and tag<=9	true	refused	5	if tag>=7 and tag<=9:
-typing.lsrk	72	1	>=	>	refused	5	if v>=i: return CL_NONE
+typing.lsrk	10	1	or	and	refused	15	if scopes.len<7 or calls.len%5!=0 or calls.len/5!=ends.len or dst.len<names.len: return CL_NONE
+typing.lsrk	20	1	==	!=	refused	19	if op==6:
+typing.lsrk	21	1	!=	==	refused	19	if hi-lo!=1 or calls[5*i+3]==0 or calls[5*i+3]>i: return CL_NONE
+typing.lsrk	26	1	op==11	true	refused	11	else if op==11:
+typing.lsrk	43	1	lo!=names.len or stack.len!=0	false	refused	14	if lo!=names.len or stack.len!=0: return CL_NONE
+typing.lsrk	60	1	first>=i	false	refused	18	if first>=i: return CL_NONE
+typing.lsrk	64	1	==	!=	refused	18	if tag==11:
+typing.lsrk	80	1	p.len<8 or split==0 or split>=p.len or split%4!=0 or p.len%4!=0 or dst.len<p.len	true	refused	13	if p.len<8 or split==0 or split>=p.len or split%4!=0 or p.len%4!=0 or dst.len<p.len: return CL_NONE

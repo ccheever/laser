@@ -1,0 +1,38 @@
+module	line	was	became	column0	result
+index	9	or	and	12	refused
+index	9	or	and	24	refused
+index	9	or	and	36	refused
+index	9	or	and	55	refused
+index	9	or	and	74	refused
+index	13	or	and	10	refused
+index	13	or	and	19	refused
+index	13	or	and	28	refused
+index	23	dst.len<2 and start<text.len	false	4	refused
+index	51	as_u32(d)==0xffffffff	false	5	refused
+paragraph	43	or	and	15	refused
+paragraph	43	or	and	25	refused
+paragraph	43	or	and	35	refused
+paragraph	56	false	true	43	refused
+paragraph	95	kind==8	true	4	refused
+paragraph	132	not te_flow_transparent(tag:, flags: j.flags)	true	6	refused
+paragraph	157	false	true	37	refused
+paragraph	157	>	>=	11	refused
+paragraph	242	j.phase!=10 or start>j.written or dst.len%6!=0	false	4	refused
+paragraph	244	n>j.written-start	false	4	refused
+paragraph	258	or	and	16	refused
+paragraph	258	or	and	35	refused
+paragraph	258	>	>=	24	refused
+publish	7	not allocation.ok	false	4	refused
+views	95	false	true	32	refused
+access	8	<	<=	6	refused
+access	9	<	<=	6	refused
+access	32	<=	<	37	refused
+whitespace	61	needs<0	false	4	refused
+store	36	>=	>	7	refused
+store	59	!=	==	15	refused
+store	80	bytes.len>limit or count>limit-bytes.len	false	4	refused
+store	88	state.state!=1 or item.len!=8	false	4	refused
+store	144	or	and	19	refused
+store	144	or	and	34	refused
+store	161	cp<2048	false	4	refused
+items	44	>	>=	64	refused
