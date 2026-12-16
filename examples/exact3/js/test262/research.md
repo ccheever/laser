@@ -122,7 +122,7 @@ shows that the chosen result mattered. Neither demonstrates complete
 ownership. The runner still invokes Rust during execution. No other
 package in the pinned tree depends on it.
 
-The three-build replay contains 365 Rust-derived tests, 26 groups for
+The earlier three-build replay contained 365 Rust-derived tests, 26 groups for
 611 selection paths and 27 private cases. These are focused vectors.
 The 41 real integration cases run natively. Oxc and ibex3 do not run
 in Pilot or WebAssembly. The generated native workload compares one
@@ -191,9 +191,9 @@ transient rows. The current integration leaves the public maps, process
 state and VM roots in Rust. No timing conclusion about a full K runner
 is possible from the selector workload.
 
-## Final verification
+## Verification before Update 7 work
 
-[Observed] The recorded run in evidence.json used Laser 3214567e49a7
+[Observed] The pre-steer run used Laser 3214567e49a7
 and rustc 1.100.1. Lean approved 975 of 1,478 CheckIr sites. The other
 503 retain checks. Optimized native, the forced-check sanitizer build,
 Pilot and the separate Node WebAssembly invocation passed 418 tests
@@ -337,3 +337,50 @@ iterated &&[String] (E0277). Iterating the supplied slice fixed that.
 A dedicated strict-directive vector killed the remaining stream fault.
 Focused tests passed 23 K cases, 4,096 comparisons per operation,
 the wide fixtures and all 14 rules cases.
+
+## Final evidence after the steering update
+
+The full pre-edit run agreed with the preceding evidence at 9926b00404.
+The final run on the same compiler has 1,226 approved CheckIr sites and
+661 residual checks. The 441 tests comprise 269 engine and judgment
+vectors, 100 other Rust vectors, 46 private tests and 26 batches of
+611 paths. All 441 passed on each of optimized native, sanitizer, Pilot
+and Node Wasm. All 44 targeted mutations and the separate fixture
+marker failed. Refer to evidence.json for commands and the operation
+list. Each of 17 generated comparisons ran one million iterations.
+The integer percentage operands are compared by Rust's rendered text.
+No new input parameter is a float.
+
+The original and mixed builds each passed all 41 unmodified cases.
+The two engine processes each matched 482 records, ledger contents,
+normalized console output and six usage failures. Native tracing saw
+1 through 57 distinct K bindings per case. All 32 targeted default
+returns failed. Discarding a successful ABI result and returning a
+contract error instead failed a witness test for each of 74 distinct
+bindings seen by the integration tests.
+
+The installed adapter inventory also drives 99 separate Cargo build
+controls. They restore 72 old bodies, adding an ignored K call in the
+library variants, and disable 27 adapter-only helpers. All 99 fail the
+build script's source integrity check. This check rejects a replacement
+before type checking, including code whose old imports no longer
+exist. It establishes which bytes the tested build accepts. It cannot
+establish behavioral dependence for methods outside the runtime traces.
+
+The changed-source sweep receipts in oracle/sweeps retain the pin,
+source, joined dependencies, tests, vectors, runner and vendor hashes
+for each historical input. The last sample per edited module totals
+55 edits, 53 refused and two equivalent edits explained in
+mutation-survivors.tsv. The shared record declarations had no candidate
+edits. Initial totals, lib and stream samples are kept separately.
+The unmodified sources retain their old receipts in
+oracle/previous-sweeps.jsonl. No result is extrapolated to a different
+input hash.
+
+Only lib.rs rises from rung 1 to rung 2. In particular the engine's
+refused globals now match the original Rust profile on captured Oxc
+scope observations. The three-build replay includes shadowed and
+unlisted names, and a reversed global guard is caught by a seeded
+fault. Callback ownership remains open. See README and coverage.csv
+for each remaining Rust responsibility. The runner still requires
+the actual JS compiler and VM, and a real dependent is absent.
