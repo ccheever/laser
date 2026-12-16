@@ -1,0 +1,165 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 29.00s
+     Running tests/turn.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/8666d14af8bc3c9c/out/turn-8666d14af8bc3c9c)
+
+running 4 tests
+test turn_capture_publication_costs ... ignored, Explicit final publication byte capture
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.28s
+
+     Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/6c4a70ccbb8316ee/out/turn_correctness-6c4a70ccbb8316ee)
+
+running 20 tests
+test covered_request_direct_entries_publish ... ignored, driven by the Chromium publication scope check
+test covered_members_fixture_publishes ... FAILED
+
+failures:
+
+---- covered_members_fixture_publishes stdout ----
+
+thread 'covered_members_fixture_publishes' (1073836571) panicked at web/tests/turn-correctness.rs:674:5:
+member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
+member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
+member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
+member-deep-tabs-twice-release: script 1 uses 13040 B Brotli, limit 13032 B
+member-deep-tabs-twice-release: digest df903cc8f81e8fa5a55508d84fc15982f3c07763fd4ed267519497c1e8b99690 differs from the recorded membership publication 53094c614e98e3a9a93be5d6d8712d3b6c469084ba04dc5d58979a4fe1aae966
+member-deep-second-test-release: script 1 uses 13036 B Brotli, limit 13029 B
+member-deep-second-test-release: digest 5469fca5e23955dfb102f3afe6e7992fbb61ea0d2fdf3a24be608fa57c462ff8 differs from the recorded membership publication 740085504af520faa1520e8652bdd8fe1ec9e431d444b72e80bf0e73bc638416
+member-ordinary-panels-release: script 1 uses 12407 B Brotli, limit 12379 B
+member-ordinary-panels-release: digest d27a2cdbb5413d1293f5abce7529bcf24241709adb60642202227955daf1c1ec differs from the recorded membership publication b69bf452197d1749eb9dc637f04e0be306c14212e34056d246c8f2167fd31c9a
+members-release: script 1 uses 11861 B Brotli, limit 11781 B
+member-scroller-release: script 1 uses 12812 B Brotli, limit 12773 B
+member-equal-release: script 1 uses 11802 B Brotli, limit 11778 B
+member-routed-count-release: script 1 uses 13202 B Brotli, limit 13190 B
+member-retire-resource-release: script 1 uses 12077 B Brotli, limit 12050 B
+member-request-group-release: script 2 uses 253 B Brotli, limit 238 B
+member-shared-release: script 1 uses 12983 B Brotli, limit 12974 B
+member-shared-window-release: script 2 uses 14846 B Brotli, limit 14820 B
+member-shared-scroller-release: script 1 uses 13971 B Brotli, limit 13943 B
+member-shared-equal-release: script 1 uses 12965 B Brotli, limit 12929 B
+member-routed-release: script 1 uses 13069 B Brotli, limit 13033 B
+member-selector-12-release: 2 scripts exceed the 1 recorded
+member-deep-tab-dev: script 1 uses 21047 B Brotli, limit 20868 B
+member-deep-tab-dev: digest 64880f3a76b1d9f0e9be7aa4dcd422653aab74abc9df7e2219b758ebeeb13ba4 differs from the recorded membership publication 6b6dcc1d22c1b07f9647d4d2da51a36d7b2acf08428d2785d0fa65589a3f2db6
+member-deep-stack-dev: script 2 uses 23066 B Brotli, limit 22879 B
+member-deep-stack-dev: digest 02d6fcab1dc0ad3285b69c4dabe66962e2caaeec016070a2ee344975f171f5df differs from the recorded membership publication 42805cca453c2732fe726815b569b0d6ad32b79a5c9f8cbf20033a5c2d847cfe
+member-deep-tabs-twice-dev: script 1 uses 21082 B Brotli, limit 20902 B
+member-deep-tabs-twice-dev: digest 586cbaec9656746cba8f07669ae89693be163766b5d31b33816b88c1639c9658 differs from the recorded membership publication d9037e20f40c97ad1c3484ca32bc703bc766eecf770139fbb6a531a30fc75740
+member-deep-second-test-dev: script 1 uses 21049 B Brotli, limit 20871 B
+member-deep-second-test-dev: digest d5896b0b4c277e579e18ff4f1cc14deaf0b8d38bf96bf5bc2bad2e930ff40301 differs from the recorded membership publication 21916da9dc73fb612ad63c73f7727c00b31928a162789ff43ed1aed150e9b3a1
+member-ordinary-panels-dev: script 1 uses 20364 B Brotli, limit 20196 B
+member-ordinary-panels-dev: digest 813e54a04bc92afa5e8e441388b85625c203e6b287392223733d7ed75ba514d5 differs from the recorded membership publication 01ac6872089a979d1528664dcc3f460d7843cacc5919f3143c3d2708d891085e
+members-dev: script 1 uses 19543 B Brotli, limit 19377 B
+member-scroller-dev: script 1 uses 20542 B Brotli, limit 20351 B
+member-equal-dev: script 1 uses 19543 B Brotli, limit 19374 B
+member-routed-count-dev: script 1 uses 21229 B Brotli, limit 21073 B
+member-retire-resource-dev: script 1 uses 19883 B Brotli, limit 19664 B
+member-request-dev: script 1 uses 20302 B Brotli, limit 19224 B
+member-request-group-dev: script 1 uses 20332 B Brotli, limit 19248 B
+member-owned-version-8-dev: script 1 uses 18656 B Brotli, limit 17890 B
+member-owned-version-64-dev: script 1 uses 18674 B Brotli, limit 17874 B
+member-shared-dev: script 1 uses 20989 B Brotli, limit 20799 B
+member-shared-window-dev: script 2 uses 22997 B Brotli, limit 22810 B
+member-shared-scroller-dev: script 1 uses 22053 B Brotli, limit 21801 B
+member-shared-equal-dev: script 1 uses 20972 B Brotli, limit 20846 B
+member-routed-dev: script 1 uses 21102 B Brotli, limit 20902 B
+member-selector-3-dev: script 1 uses 17896 B Brotli, limit 17195 B
+member-selector-12-dev: script 1 uses 19138 B Brotli, limit 18430 B
+member-gates-1-dev: script 2 uses 17358 B Brotli, limit 16554 B
+member-gates-16-dev: script 2 uses 18926 B Brotli, limit 18168 B
+member-selector-distinct-16-release: 2 scripts exceed the 1 recorded
+member-selector-array-release: 2 scripts exceed the 1 recorded
+member-replace-dev: script 1 uses 17689 B Brotli, limit 16944 B
+member-request-distinct-dev: script 1 uses 20471 B Brotli, limit 19366 B
+member-request-extra-dev: script 1 uses 20560 B Brotli, limit 19437 B
+member-selector-distinct-2-dev: script 1 uses 17791 B Brotli, limit 17089 B
+member-selector-distinct-16-dev: script 1 uses 20779 B Brotli, limit 20045 B
+member-selector-array-dev: 2 scripts exceed the 1 recorded
+notes/404.html-dev: script 1 uses 20354 B Brotli, limit 19325 B
+notes/routes/1.html-dev: script 1 uses 2569 B Brotli, limit 2310 B
+notes/routes/1.html-release: script 1 uses 2485 B Brotli, limit 2222 B
+web-fixture/turn-startup/8/404.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/cart/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/collection/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/search/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+member-shared-release: 13466 B Brotli exceeds 13448 B
+member-shared-window-release: 15406 B Brotli exceeds 15367 B
+member-shared-scroller-release: 14476 B Brotli exceeds 14453 B
+member-routed-release: 13549 B Brotli exceeds 13530 B
+member-shared-dev: 21504 B Brotli exceeds 21321 B
+member-shared-window-dev: 23558 B Brotli exceeds 23390 B
+member-shared-scroller-dev: 22498 B Brotli exceeds 22303 B
+member-shared-equal-dev: 21499 B Brotli exceeds 21327 B
+member-routed-dev: 21589 B Brotli exceeds 21404 B
+member-selector-3-dev: 18186 B Brotli exceeds 17753 B
+member-selector-12-dev: 19456 B Brotli exceeds 19032 B
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    covered_members_fixture_publishes
+
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 37.87s
+
+error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
+     Running tests/turn-journey.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/9eaa21797b798097/out/turn_journey-9eaa21797b798097)
+
+running 9 tests
+test delivery_startup_publications has been running for over 60 seconds
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.82s
+
+     Running tests/tx_split_adoption.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/6d05c34c728d2d2b/out/tx_split_adoption-6d05c34c728d2d2b)
+
+running 2 tests
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/value_projections.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/6ee2ac7632076adf/out/value_projections-6ee2ac7632076adf)
+
+running 3 tests
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/viewport.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/713bd69857b88b7a/out/viewport-713bd69857b88b7a)
+
+running 13 tests
+test viewport_free_publication_matches_control_in_both_modes ... ignored, requires a control publisher for the same viewport-free source
+test viewport_bytes_and_seeded_growth ... FAILED
+test viewport_topology_comparisons has been running for over 60 seconds
+
+failures:
+
+---- viewport_bytes_and_seeded_growth stdout ----
+VIEWPORT_BYTES presence: raw=15187 brotli=4428
+VIEWPORT_BYTE_SEEDS presence: raw-only=18865 Brotli-only=15660; deleting either comparison refuses
+VIEWPORT_BYTES style: raw=14552 brotli=4271
+VIEWPORT_BYTE_SEEDS style: raw-only=18100 Brotli-only=15022; deleting either comparison refuses
+VIEWPORT_BYTES data: raw=15705 brotli=4586
+VIEWPORT_BYTE_SEEDS data: raw-only=19339 Brotli-only=16052; deleting either comparison refuses
+VIEWPORT_WIDTH_DOCUMENT raw=14417 brotli=4219
+VIEWPORT_HELPER raw=3626 brotli=1042
+VIEWPORT_BYTES pointer: raw=15427 brotli=4483
+VIEWPORT_BYTE_SEEDS pointer: raw-only=18949 Brotli-only=15729; deleting either comparison refuses
+VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
+VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
+VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
+
+thread 'viewport_bytes_and_seeded_growth' (1073946041) panicked at web/tests/viewport.rs:223:5:
+pointer_style: measured bytes exceed their row
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    viewport_bytes_and_seeded_growth
+
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 94.48s
+
+error: test failed, to rerun pass `-p exact-static-web --test viewport`
+error: 2 targets failed:
+    `-p exact-static-web --test turn-correctness`
+    `-p exact-static-web --test viewport`
