@@ -257,3 +257,17 @@ passed. The host still has to keep one actual foreign reference per
 live handle and deliver thread death. This costs an additional typed
 index over the packed registry. Check that cost in the integrated run
 before drawing any conclusion about performance.
+
+## Captured wide values
+
+[observed] A sorted KsCaptured slice maps all sixteen key bits to the
+original capture order. K now rejects duplicate and stale keys before
+retention, selects the Arc to retain, searches the immutable index,
+selects callback arguments and packs both fallback halves. A read no
+longer rebuilds a Vec of keys. The generic input iterator and opaque
+platform predicate remain host calls. The Rust side retains the public
+Arc roots and delegates their Rust Debug representation. Two focused
+tests and the reduced 4,096-input parser comparison plus 1,651 stock
+rows passed. Insertion still costs a linear move in reverse order.
+The 4,096-slot ceiling bounds a live table but does not bound the
+number of generations an iterator can observe.

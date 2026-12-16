@@ -8,3 +8,4 @@ profiles.lsrk
 holders.lsrk
 registry.lsrk
 lifetime.lsrk
+captures.lsrk

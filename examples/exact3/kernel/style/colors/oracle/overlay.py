@@ -14,7 +14,7 @@ def apply(dest):
             result=adapter
         elif name=='wide':
             result=remove(original,'impl WideValue {','/// What this host')
-            result=remove(result,'impl Values {','pub use marks::')+adapter+(here/'values.rs').read_text()
+            result=remove(result,'#[derive(Debug, Clone, Default)]','pub use marks::')+adapter+(here/'values.rs').read_text()
         elif name=='profiled':
             result=original[:original.index('/// A declared profile')]+adapter
         elif name=='wide/reclaim':

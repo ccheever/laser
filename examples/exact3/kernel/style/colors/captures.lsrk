@@ -1,0 +1,67 @@
+from "color.lsrk" import KsPackedColor
+from "types.lsrk" import KsValues, KsWideSlot
+
+// Sorted index into immutable foreign references. Keys include the
+// generation. Reference order stays stable when the index shifts.
+pub record KsCaptured:
+	key: u32
+	handle: u32
+
+fn ks_capture_lower(id: u32,rows: Slice[KsCaptured],n: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+((hi-lo)/2)
+		if rows[mid].key<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+fn ks_capture_get(id: u32,index: KsValues,rows: Slice[KsCaptured]) -> u32:
+	facets fuel
+	if index.count>rows.len: return 0
+	let p=ks_capture_lower(id:,rows:,n: index.count)
+	if p==index.count or rows[p].key!=id: return 0
+	return rows[p].handle
+
+// Return 0 for a duplicate or non-wide color. A stale key requests
+// the same journal entry as a direct lookup. No index is published
+// for a missed key. A successful result names the Arc to retain.
+@export_abi
+fn ks_capture_add(tag,id: u32,live: Slice[KsWideSlot],edit index: KsValues,edit rows: Slice[KsCaptured]) -> u32:
+	facets fuel
+	if tag!=4: return 0
+	let n=index.count
+	if n>rows.len: return 0xfffffffe
+	var at=n
+	while at>0 and rows[at-1].key>=id:
+		at-=1
+	if at<n and rows[at].key==id: return 0
+	let slot=ks_wide_reference(id:,live:)
+	if slot==0: return 0xffffffff
+	if n==rows.len: return 0xfffffffe
+	for j in 0..<(n-at):
+		rows[n-j]=rows[n-j-1]
+	rows[at]=KsCaptured(key: id,handle: n+1)
+	index.count=n+1
+	return slot
+
+// Materialize the packed fallback in K, sharing the paint settlement
+// rule. Select the actual half slice for a platform query here too.
+@export_abi
+fn ks_wide_fallback(words: Slice[u64]) -> KsPackedColor:
+	var tags: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u64,1]=fixed_new()
+	tags[0]=4
+	if not ks_settle_color(at: 0,v: words,edit tags: tags.as_mut_slice(),edit payloads: data.as_mut_slice()):
+		return KsPackedColor(tag: 7,bits: 0)
+	return KsPackedColor(tag: tags[0],bits: data[0])
+
+@export_abi
+fn ks_wide_next(limited,accepted: bool,previous: u32,v: Slice[u64]) -> u32:
+	requires v.len>=11
+	if not accepted: return 0
+	let step=ks_wide_request(limited:,pair: (v[0]&1)!=0,shown: previous)
+	if step==2: return 6
+	return step

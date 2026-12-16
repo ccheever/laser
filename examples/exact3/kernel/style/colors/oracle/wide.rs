@@ -36,9 +36,6 @@ fn pack(c: Wide) -> [u64; 5] {
     }
     [r, g, b, c.alpha.to_bits(), flags]
 }
-fn clip(c: Wide) -> Color {
-    Color(k::ks_wide_clip(&pack(c)).unwrap())
-}
 impl WideValue {
     pub fn half(&self, dark: bool) -> Wide {
         if k::ks_wide_half(dark, self.dark.is_some()).unwrap() {
@@ -48,9 +45,17 @@ impl WideValue {
         }
     }
     pub fn fallback(&self) -> ColorValue {
-        match self.dark {
-            Some(d) => ColorValue::LightDark(clip(self.light), clip(d)),
-            None => ColorValue::Fixed(clip(self.light)),
+        let mut words = [0; 11];
+        words[1..6].copy_from_slice(&pack(self.light));
+        if let Some(d) = self.dark {
+            words[0] = 1;
+            words[6..].copy_from_slice(&pack(d));
+        }
+        let c = k::ks_wide_fallback(&words).unwrap();
+        match c.tag {
+            0 => ColorValue::Fixed(Color(c.bits as u32)),
+            1 => ColorValue::LightDark(Color(c.bits as u32), Color((c.bits >> 32) as u32)),
+            _ => unreachable!(),
         }
     }
 }
@@ -65,14 +70,11 @@ fn intern(text: &str, legacy: bool) -> Option<ColorValue> {
     let text = Color::k_css(|dst| k::ks_wide_parse(text.as_bytes(), legacy, &mut v, dst).unwrap())?;
     let callback = AVAILABLE.get();
     let mut step = 0;
+    let mut accepted = true;
     loop {
-        step = k::ks_wide_request(callback.is_some(), v[0] & 1 != 0, step).unwrap();
+        step = k::ks_wide_next(callback.is_some(), accepted, step, &v).unwrap();
         match step {
-            1 | 2 => {
-                if !callback.unwrap()(&unpack(&v[if step == 1 { 1 } else { 6 }..])) {
-                    return None;
-                }
-            }
+            1 | 6 => accepted = callback.unwrap()(&unpack(&v[step as usize..])),
             3 => break,
             _ => return None,
         }

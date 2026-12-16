@@ -16,8 +16,8 @@ pub(in crate::style) struct Table {
     heads: Vec<u32>,
     removed: Vec<u32>,
     bytes: Vec<u8>,
-    live: Vec<k::KsWideSlot>,
-    handles: Vec<Option<Arc<WideValue>>>,
+    pub(super) live: Vec<k::KsWideSlot>,
+    pub(super) handles: Vec<Option<Arc<WideValue>>>,
 }
 static TABLE: LazyLock<Mutex<Table>> = LazyLock::new(|| {
     Mutex::new(Table {
