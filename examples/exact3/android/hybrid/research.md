@@ -979,3 +979,22 @@ Their archives contain 2,022 refusals in 2,053 trials. Shared stores and
 callbacks added 25 three-arm and wasm32 tests, 4,000,000 comparisons
 and 757 refusals in 787 trials.
 No additional file changed status or rung.
+
+## Dialog presentation on compiler update 6
+
+The existing K operations assemble open, close and reconcile drafts.
+The private Rust Vec of pairs is gone. A K stack keeps presentation
+order, checks duplicate node IDs in the surviving prefix and chooses
+the retired suffix sent to the engine. A duplicate scan can take
+quadratic time in the stack depth. The borrowed view ends after
+the last complete pair. The session still owns other dialog fields.
+
+The initial membership tests did not distinguish a wrong one-based
+position from a hit. Position and empty-bank tests on the final
+harness rejected all 82 seeded edits. Three tests passed in all
+three K execution modes and wasm32. Both targets had 59 approved
+sites and seven residual. The native comparison passed a million
+drafts including 84,334 duplicates, 689,824 accepted retirements
+and five growths. The isolated adapter passed 51 tests with one
+ignored. It rejected both new early returns. The dialogs row remains
+partial while invoker transitions and the prior tail remain in Rust.

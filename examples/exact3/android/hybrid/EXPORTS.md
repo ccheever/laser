@@ -109,3 +109,21 @@ An empty value is present and occupies no words.
 rank. Value lookup returns offset above length, with all ones for
 absence or an invalid range. The growth result places directory
 words above body words. Release both banks with the session.
+
+## Ordered dialog stack
+
+[shared/modal.lsrk](shared/modal.lsrk) exports
+`AhDialogStack(count: u32)`. Retain one session word bank for
+(node, generation) pairs in bottom-to-top order. No sort is allowed.
+
+| Function | Contract |
+|---|---|
+| `ah_stack_create` | Begin with no open dialogs. |
+| `ah_stack_find` | Return the one-based position of a node in the live prefix or zero for a miss. |
+| `ah_stack_publish` | Lend a draft of complete pairs ending in retired events. Pass the retired length in words. The resulting low word is the start of the events. Grow to the returned high word and retry if nonzero. All ones refuses odd lengths, excess retirement or repeated IDs in the live prefix. |
+
+[shared/modal_api.lsrk](shared/modal_api.lsrk) exposes
+`ah_modal_publish` on a count word, bank, draft and retired length.
+`ah_modal_view` returns the number of readable words or all ones
+for an invalid count. The K helper `ah_modal_rank` accepts a
+count and a borrowed pair bank. Release the bank at session drop.

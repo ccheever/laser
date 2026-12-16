@@ -3,7 +3,7 @@ BTreeSet<u32> node membership	map	android/hybrid/src/delta.rs,android/hybrid/src
 Session delta_buf	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	5085	adopted
 Session error	payload	android/hybrid/src/deadlines.rs,android/hybrid/src/flight.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/window.rs	3859	adopted
 Session prev_gesture_styles	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/gestures.rs,android/hybrid/src/lib.rs	3859	adopted
-DialogHostState open	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3643	open
+DialogHostState open	storage	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3643	published
 DynamicColourState accent_ancestors	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	open
 DynamicColourState accent_text_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	open
 Session handle dispatch	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/window.rs,android/hybrid/src/lib.rs	3305	open

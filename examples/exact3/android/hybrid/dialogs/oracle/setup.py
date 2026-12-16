@@ -6,7 +6,10 @@ NAMES=["decode_dialog_tail_prefix","decode_dialog_tail","is_open","open_ids","ha
 
 def extra(pkg,oracle):
     with (pkg/"src/dialogs.rs").open("a") as out:
-        out.write("\n"+(oracle/"boundaries.rs").read_text())
+        tests=(oracle/"boundaries.rs").read_text()
+        if 'pub(crate) struct Open {' in (pkg/"src/dialogs.rs").read_text():
+            tests=tests.replace("s.open = vec![(4, 1), (3, 2), (7, 4)];","s.open.publish(&[4,1,3,2,7,4],0);")
+        out.write("\n"+tests)
 
 def loan(oracle):
     return "\nmod loan {\n"+(oracle/"adapter/loan.rs").read_text()+"\n}\n"
@@ -38,7 +41,11 @@ def install(pkg,oracle):
     host+=s[s.index("    pub(crate) fn post_native_dialog_event"):s.index("    pub(crate) fn try_press_dialog")]
     host+=s[s.index("    pub fn close_dialog_and_notify"):s.index("    pub fn request_close_dialog")]+"}\n"
     host="\n".join(line for line in host.splitlines() if not line.lstrip().startswith("///"))+"\n"
-    p.write_text(declarations+press+loan(oracle)+(oracle/"adapter/dialogs.rs").read_text()+host+
+    declarations=declarations.replace("open: Vec<(u32, u32)>","open: Open")
+    loans=loan(oracle)
+    loans=loans[:loans.index("pub fn stack(")]+"""pub fn stack(v: &Open)->Vec<u32>{v.pairs().to_vec()}
+"""+loans[loans.index("pub fn queue("):]
+    p.write_text(declarations+press+loans+(oracle/"adapter/open.rs").read_text()+(oracle/"adapter/dialogs.rs").read_text()+host+
                  (oracle/"adapter/commands.rs").read_text())
     boundary=("exact_android","ah_dialog_boundaries")
     sheets=("dialogs","closed_dialogs_stay_hidden")
@@ -46,6 +53,8 @@ def install(pkg,oracle):
     return {
         "ah_dialogs_decode_dialog_tail_prefix":("0",*boundary),
         "ah_dialogs_decode_dialog_tail":("0",*boundary),
+        "ah_modal_view":("0",*sheets),
+        "ah_modal_publish":("0",*sheets),
         "ah_dialogs_is_open":("false",*boundary),
         "ah_dialogs_open_ids":("0",*boundary),
         "ah_dialogs_clear_cache":("false",*boundary),

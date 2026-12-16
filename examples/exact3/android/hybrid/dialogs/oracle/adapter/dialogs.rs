@@ -23,7 +23,7 @@ impl DialogHostState {
         if n == 0 {
             return false;
         }
-        self.open = unpack(&out[..n as usize]);
+        self.open.publish(&out[..n as usize],0);
         self.projection_dirty = true;
         true
     }
@@ -34,8 +34,7 @@ impl DialogHostState {
         if n == 0 {
             return None;
         }
-        let (keep, ret) = out.split_at(out.len() - n as usize);
-        self.open = unpack(keep);
+        let ret = self.open.publish(&out, n);
         self.projection_dirty = true;
         Some(unpack(ret))
     }
@@ -44,12 +43,11 @@ impl DialogHostState {
         let live: Vec<_> = self
             .open
             .iter()
-            .flat_map(|&(id, _)| loan::live(s, id))
+            .flat_map(|(id, _)| loan::live(s, id))
             .collect();
         let mut out = vec![0; v.len()];
         let n = k::ah_dialogs_reconcile(&v, &live, &mut out).unwrap();
-        let (keep, ret) = out.split_at(out.len() - n as usize);
-        self.open = unpack(keep);
+        let ret = self.open.publish(&out, n);
         self.projection_dirty |= n != 0;
         (unpack(ret), n != 0)
     }

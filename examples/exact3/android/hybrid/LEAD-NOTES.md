@@ -284,3 +284,33 @@ each style before consulting it again.
 Import `shared/rows_store.lsrk` for lib.rs. Call `ah_rows_create` for
 prev_gesture_styles. Preserve the two loans between frames and drop
 both at session release. This removes one Rust map from the session.
+
+## Ordered open dialogs
+
+### Dialogs
+
+Import `shared/modal_api.lsrk` for dialogs.rs. Keep the existing
+open, close and reconcile drafts. Replace assignment to the retained
+pair vector with `ah_modal_publish`. Read the retirement event suffix
+at the returned position. Obtain the presented pairs with
+`ah_modal_view`. Hidden roots, the tail cache and invoker commands
+have separate lifetimes.
+
+### Session
+
+Import `shared/modal.lsrk` for lib.rs. Keep one
+`ah_stack_create` header and a pair bank in the dialog state. The
+session tests emptiness using the length from `ah_modal_view`.
+
+### Delta
+
+Import `shared/modal_api.lsrk` for delta.rs. When writing the
+dialog projection, pass only the active prefix from `ah_modal_view`
+to the tail writer. Keep the previous tail until the writer succeeds.
+
+### Flight
+
+Import `shared/modal_api.lsrk` for flight.rs. The dialog command
+receiver reads the active prefix through `ah_modal_view` and uses
+`ah_modal_publish` after settlement. Refusing a frame invalidates
+the encoded projection separately from the ordered open dialogs.
