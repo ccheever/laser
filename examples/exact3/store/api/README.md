@@ -47,9 +47,13 @@ the uncompressed batches, and Rust's batch tests use the K library.
 
 ## For lanes that vendor this
 
+For refusal kinds and reason codes, vendor the standalone
+[shared/refusal.lsrk](shared/refusal.lsrk). [EXPORTS.md](EXPORTS.md)
+documents the v1 layout and the mapping from web file errors.
+
 Copy [store.lsrk](store.lsrk) unchanged to `vendor/api/store.lsrk`.
-Join it once before your consumer, with a newline between files. This
-compiler cannot import functions that return records across modules.
+Join it once before your consumer, with a newline between files.
+The full protocol uses private records and boolean fields.
 
 This single file replaces the earlier `vendor/api/api.lsrk`,
 `bytes.lsrk`, `batch.lsrk` and `utf8.lsrk` copies in SQLite, conformance

@@ -7,6 +7,7 @@ join_sources() {
     done
 }
 {
+    if [ "$id" = sapi ]; then join_sources "$dir/shared/refusal.lsrk"; fi
     if [ "$id" = sm ]; then join_sources "$X/store/api/store.lsrk"; fi
     if [ "$id" = gdur ]; then join_sources "$dir/shared/session.lsrk"; fi
     if [ "$id" = sfl ]; then join_sources "$dir/shared/io.lsrk"; fi
@@ -14,6 +15,7 @@ join_sources() {
     if [ -f "$dir/oracle/adapter/abi.lsrk" ]; then cat "$dir/oracle/adapter/abi.lsrk"; fi
 } > "$id.lsrk"
 cat "$id.lsrk" "$dir/oracle/vectors.lsrk" > "${id}_tests.lsrk"
+if [ "$id" = sapi ]; then sed '/^from "/d' "$dir/shared/refusal_tests.lsrk" >> "${id}_tests.lsrk"; fi
 if [ "$id" = sfl ]; then sed '/^from "/d' "$dir/shared/io_tests.lsrk" >> "${id}_tests.lsrk"; fi
 timed 180 "$LASER" test "${id}_tests.lsrk" --target=native64 --json | tee "$id-tests.json"
 python3 "$common/test_report.py" "$id-tests.json" "${id}_tests.lsrk"
@@ -36,10 +38,12 @@ fi
 timed 120 clang -std=c11 -O3 -ffp-contract=off -c "$id/$id.c" -o "$id.o"
 timed 60 ar rcs "lib$id.a" "$id.o"
 if [ "$id" != sfl ]; then stage "$common/adapter/backing.sh"; fi
+if [ "$id" = sapi ]; then timed 180 python3 "$dir/oracle/refusal.py" "$wasm"; fi
 if [ "$id" = sfl ]; then timed 180 python3 "$dir/oracle/shared.py" "$wasm"; fi
 if [ "$mode" = k ]; then exit 0; fi
 stage "$common/setup.sh"
 cat "$dir/oracle/compare.rs" > "$id.rs"
+if [ "$id" = sapi ]; then sed '/^from "/d' "$dir/shared/refusal_tests.lsrk" >> "${id}_tests.lsrk"; fi
 if [ "$id" = sfl ]; then sed '/^#\[test\]/,$d' reference/store/files/tests/interface.rs >> "$id.rs"; fi
 sed "s/PREFIX/$id/g" "$common/driver.rs" >> "$id.rs"
 compile_oracle() {

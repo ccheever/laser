@@ -40,8 +40,9 @@ diff=dict(commands=[
     native={arm:count(arm+'.count') for arm in ('debug','release')},
     wasm32={arm:count(arm+'.wasm-count') for arm in ('debug','release')} if wasm else 'skipped (no wasm-ld)',
     refused=len(mutations), mutations=mutations)
-if id=='sfl':
-    diff['commands'].append('python3 store/files/oracle/shared.py ' + sys.argv[-1])
+if id in ('sfl','sapi'):
+    script='store/files/oracle/shared.py' if id=='sfl' else 'store/api/oracle/refusal.py'
+    diff['commands'].append('python3 ' + script + ' ' + sys.argv[-1])
     diff['shared']=json.loads(read('shared.json'))
 if id=='gdur':
     diff['commands'].append('bash -eu -o pipefail game/durable/oracle/names.sh')
@@ -81,7 +82,7 @@ for stage, keys in [('1',['targets']), ('2',['tests','arms','mutations','native'
                     ('3',['adapter','passed','ignored'])]:
     for key in keys:
         compare(stage+'.'+key, report['rungs'][stage][key], saved['rungs'][stage].get(key))
-if id=='sfl':
+if id in ('sfl','sapi'):
     compare('shared.sha256', diff['shared']['sha256'], saved['rungs']['2'].get('shared',{}).get('sha256'))
 if changes:
     sys.exit(f"Stale {d.name}/evidence.json ({', '.join(changes)}). Review {Path('evidence.json').resolve()}")
