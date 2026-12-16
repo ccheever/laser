@@ -79,7 +79,11 @@ def sampled(src):
     assert len(tested)==len(witnesses)
     def key(r): return r["file"],r["line"],r["was"],r["became"]
     equivalent={key(r) for r in rows(Path("mutation-survivors.tsv")) if r["equivalence"].strip()}
-    remaining=set()
+    # Two additional equivalent survivors were sampled by the reviewer.
+    remaining={("loader.lsrk","120"," or c==13","(removed)"),("loader.lsrk","96",">=",">")}
+    assert remaining<=equivalent
+    for file,line,old,new in remaining:
+        assert old in files[file][int(line)-1]
     for file,report in reports.items():
         assert report or file=="templates.lsrk",file
         for r in report:
@@ -114,6 +118,19 @@ def sampled(src):
 
 def check(src,d,cases):
     from concurrent.futures import ThreadPoolExecutor
+    import focused,mutation_inputs
+    key=mutation_inputs.verify(src,d,cases)
+    cache=Path("oracle/seeded.json")
+    jobs=[*faults,*sampled(src)]
+    if cache.exists():
+        prior=json.loads(cache.read_text())
+        if prior["inputs"]==key:
+            assert len(prior["results"])==len(jobs)
+            for result,(anchor,change,group) in zip(prior["results"],jobs):
+                assert result["site"]==anchor.splitlines()[0] and result["mutation"]==change.splitlines()[0]
+                assert result["witness"].startswith("test_web_regions_"+group)
+            print("Validated cached witnesses",len(jobs),key,flush=True)
+            return prior["results"]
     def witness(item):
         idx,(anchor,change,group)=item
         assert src.count(anchor)==1,anchor
@@ -126,14 +143,27 @@ def check(src,d,cases):
             assert chosen[0].count(anchor)==2
             chosen=[chosen[0].replace(anchor,change)]
         f=d/f"mutant{idx}.lsrk"
-        f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
-        r=sp.run([os.environ["LASER"],"test",f,"--json","--native-timeout-ms","3600000"],stdout=sp.PIPE,text=True)
-        data=complete(json.loads(r.stdout),f)
-        assert r.returncode==1 and not data["ok"] and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
-        result=dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"])
+        if any("web_regions_page_replay(" in case for case in chosen):
+            chosen.insert(0,next(c for c in cases if "fn web_regions_page_replay(" in c))
+        mutated=src.replace(anchor,change)
+        # A comment can mention an import no selected case calls.
+        code=focused.reachable(re.sub(r"^[ \t]*//.*$","",mutated,flags=re.M),chosen)
+        f.write_text(code)
+        killed=focused.wasm(f,code,mutant=True)
+        arm="wasm32"
+        if not killed:
+            f.write_text(mutated+"\n"+"\n".join(chosen))
+            r=sp.run([os.environ["LASER"],"test",f,"--json","--native-timeout-ms","3600000"],stdout=sp.PIPE,text=True)
+            data=complete(json.loads(r.stdout),f)
+            assert r.returncode==1 and not data["ok"] and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
+            killed=data["failures"][0]["test"]
+            arm="laser test"
+        result=dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=killed,arm=arm)
         print("refused",idx,group,flush=True)
         return result
     workers=int(os.environ.get("REGIONS_MUTATION_JOBS","1"))
     assert 1<=workers<=2
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(witness,enumerate([*faults,*sampled(src)])))
+        results=list(pool.map(witness,enumerate(jobs)))
+    cache.write_text(json.dumps(dict(inputs=key,results=results),indent=2)+"\n")
+    return results

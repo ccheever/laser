@@ -200,17 +200,44 @@ release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.168 ms in Rust, 40.919 ms
-in K and 10.185 ms for the Rust control. Median paired K/Rust was
-1.727. The second and tenth ordered ratios were 1.445 and 5.410.
-That interval has 98.8% nominal coverage for an independent continuous
-median. Shared-machine contention and serial dependence weaken that
-interpretation. K took longer in ten of eleven pairs. The median of the paired
-ratios differs markedly from the ratio of the two medians. The
-second Rust batch took 70.44 ms while its Rust control took 14.07 ms. Output length was 293
-bytes with retained capacity 377 for K and 512 for Rust. These capacities
-exclude peak allocation, stack, code and allocator overhead. No
-integrated timing or memory parity claim is available.
+The second audit rerun used 11 pairs. The median batch on the direct
+ABI was 11.365 ms for optimized shipping Rust, 23.728 ms for K and
+10.279 ms on the repeated Rust control. Median paired K/Rust was 1.659
+and the second and tenth ordered ratios were 0.672 and 4.935. Rust won
+eight pairs. For 293 bytes of payload, retained capacity was 512 in Rust
+and 377 for the ABI caller.
+
+[The adapter comparison](paged-baseline.csv) includes paging, UTF-8
+assembly and dispatch. [The driver](oracle/bench_pages.py) compiles the
+submitted Rust adapter body together with the shipping body and links
+the release K library. Equivalent and shipping Rust coincide here.
+
+| Input | Calls per batch | Rust / adapter / control median ms | Median paired ratio | Second to tenth | Retained bytes Rust / adapter |
+|---|---:|---|---:|---|---|
+| Five slots, 293 output bytes | 10,000 | 10.054 / 20.611 / 10.056 | 2.057 | 1.459 to 5.439 | 512 / 293 |
+| Large field, 131,109 bytes | 500 | 1.417 / 1.174 / 1.422 | 0.813 | 0.804 to 0.833 | 262,144 / 262,144 |
+| Split marker, 65,824 bytes | 64 | 0.709 / 12.648 / 0.714 | 15.971 | 6.290 to 26.166 | 131,062 / 131,062 |
+
+The order interval has 98.8% nominal coverage for an independent
+continuous median. Shared-host load and serial dependence weaken that
+interpretation. Capacities exclude temporaries, allocator overhead,
+stack and peak resident memory. Passing a large borrowed field is
+cheap when K scans only a short source. A split marker on a long source
+requires a scan for each slot. Profile a single traversal recording all
+five match positions and overlap counts in a separate optimization
+pass. Keep the overlapping-slash corpus and compare end-to-end memory
+and publication time. The current measurements cannot support adoption.
+
+### Interop proposal for paged writers
+
+The input side can lend slices across calls, but assembling output
+currently requires scratch, a length, cursor state and another copy.
+Evaluate a bounded writer callback with an explicit error return and
+no escaping page loan. Check that failure leaves the published output
+untouched, including when allocation fails mid-scalar. A prototype
+must compare copy volume, peak bytes and throughput with the current
+caller-owned buffer. This is a research question for the compiler team.
+No language change was needed for this experiment.
 
 Before refreshing the sibling sanitizer the paired ratio was 1.493
 with second and tenth ratios of 0.414 and 4.128. Eight of eleven

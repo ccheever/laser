@@ -1,11 +1,89 @@
 # Web regions audit response
 
-The independent review of 7ed7c602a refuted the loader row. The lane
-first lowered that row to partial at rung 1 in f3837ece5. The other
-seven source rows still depend on Rust. [Coverage](coverage.csv)
-identifies those dependencies and the five unchanged Rust test files.
-The results below are the lane's rerun. The coordinator's second audit
-is outstanding.
+## Second independent audit of 9103dc16d5
+
+**G1. Coverage.** The reviewer confirmed web/src/regions/loader.rs complete
+at rung 2. The review found zero differences in 4.1 million generated and
+32 edge inputs. Seven source rows are partial at rung 2. Five Rust test files
+are replayed, three at rung 1 and two at rung 0. These thirteen rows cover
+4,141 Rust lines. The [table](coverage.csv) and [handoff](REPORT.md) agree.
+No row passed rung 3. Rust remains in production.
+
+**G2. Invalid row tag.** [test_web_regions_probe_tag9](oracle/ownership.lsrk)
+passes exactly nine u32 words. Tag 8 with zero payload accepts an empty
+object and two nulls. Changing just that tag to 9 must return -3.
+The reviewer's N10 change from >8 to >9 failed that test. The permanent
+[seed](oracle/mutations.py) targets the row writer uniquely because the
+settled-value writer has a similar check. N7 and N9 only affect compact
+selection on frozen inputs. There are no carriage returns or paths to
+depth 30 there. Both explanations are in [the ledger](mutation-survivors.tsv).
+
+**G3. Shop and the skipped calls.** The old assertion required every
+region test to pass before trying individual skips. This made one missing
+tool indistinguishable from a defective adapter. The shop fixture alone
+loads local/item-code and local/item-entry through web/src/modules/local.rs.
+Exact's js/ts-build resolver needs both bin/esbuild and a tsc executable.
+Pointing EXACT_TS_TOOLS_DIR at an absent directory reproduces the precise
+24 passed, 1 failed, 1 ignored outcome. The unmodified test fails at
+data_split_tests.rs:891 with missing bin/esbuild in both builds. Supplying
+the pinned tools restores the shop test here. Linux was unavailable and
+the audit omitted the panic, so the Linux cause is inferred.
+
+The [live comparison](oracle/bypass.py) runs the same filters serially
+on stock and adapter and keeps both logs. It requires complete summaries,
+identical counts, status and exact failure names. The [missing-tools
+control](tool-gap.json) reached all 79 binding probes. Skipping a call
+changed 64 answers, failed 11 tests and caused four panics. An existing
+failure never counts as a detection. [Gate tests](oracle/test_gate.py)
+also cover replacing one failure with another at equal counts. A shared
+failure still prevents rung 3.
+
+[The early probe](oracle/loader_probe.py) uses the submitted loader_from
+body, the generated bindings and the shipping Rust function. It checks
+108 cases twice, including a prefix across the page boundary. With no
+fault all 216 matched. Suppressing only loader_from changed 108 small
+cases. Suppressing only loader_error changed 86. The seed B control calls
+both functions, discards their results and executes the Rust body. Its
+counts were zero and zero. With that same replacement applied to a separate
+copy of entries.rs, `./check.sh bypass` passed the inventory then exited 1
+with “Loader adapter ignored a K result (seed B)”. The check, verify and
+bypass modes include the probe.
+
+**G4. Rerun.** The second reviewer stopped at fault 36 and did not claim
+a full run. [The report](REPORT.md) distinguishes that review from this
+lane's checks. The [current sample](oracle/mutation-inputs.json) keeps
+the earlier pin for unchanged files. The two refreshed samples used
+seed 41, two workers, up to 12 changes each, focused Wasm replay first,
+then full replay on any accepted change. Twenty-three were refused
+immediately. The only survivor was loader_values.lsrk:123. Returning zero
+after an empty pass has the same result as all remaining passes. The
+sample command returned 1 for this recorded survivor. No timeout counted.
+All 103 deterministic placements have [runtime witnesses](oracle/seeded.json)
+on the current compiler. The first reduced build retained an import named
+only by a comment. Removing comment-only lines from that projection fixed
+the unused import. The corrected run rejected all 103 on Wasm.
+
+**Output extent and provenance.** The [page protocol](stream.lsrk) and
+[adapter](oracle/adapter/pages.rs) bound each call. UTF-8 pages retain
+the sanitizer's dash state. A cursor stack marshals JSON without recursion.
+All five loader functions use the paged path before a host extent can
+narrow to u32. Options carry an arm across windows, and slot scans
+distinguish whole-source count from the suffix split. K emits a boot
+frame before authored content enters, so control bytes and sentinel text
+inside values cannot become slots. The [page tests](oracle/pages.lsrk)
+cross 2^32 with a logical offset. [Stock comparisons](oracle/extra.rs)
+split a marker and an escape and exercise 7,400 rows. The [typed
+stream](oracle/values.rs) covers 256 flag and hint combinations plus
+a multibyte split. No multi-GiB allocation was attempted. Single-buffer
+limits remain on partial sources. The [route provenance](vendor/route/README.md)
+gives the exact source list and validator import. The nine vendored base
+files match revision 007.
+
+## First independent audit of 7ed7c602a
+
+The first review refuted the loader row. The lane lowered it to partial
+at rung 1 in f3837ece5 before the fixes below. The preceding second
+audit supersedes the original slice limit and counts.
 
 ## F1. A closing slash can also start a marker
 
