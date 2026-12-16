@@ -23,3 +23,9 @@ pub fn at_emit_effect_hooks(scroll_edge, refresh, motion: bool, edit dst: Slice[
 	if refresh: pos=at_windows_put(pos:, s: AT_WINDOWS_REFRESH, emit: true, edit dst:)
 	if motion: pos=at_windows_put(pos:, s: AT_WINDOWS_MOTION, emit: true, edit dst:)
 	return pos
+
+const AT_WINDOWS_INVALID: i64=-9223372036854775807
+fn at_windows_copy(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<s.len: return -as_i64(s.len)
+	return at_windows_put(pos: 0, s:, emit: true, edit dst:)

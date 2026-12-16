@@ -1,0 +1,22 @@
+// Reachable declarations from vendor/style/env.lsrk, checked byte for byte.
+fn ks_env_prefix(text, key: Slice[u8]) -> bool:
+	return text.len>=key.len and text.eq_at(0,key)
+
+fn ks_env_region_start(text: Slice[u8]) -> u32:
+	if ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
+	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+	if ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
+	if ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
+	return 0
+
+fn ks_style_env_reads_local_region(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not num_utf8(text): return false
+	var p: u32=0
+	while text.len-p>=8:
+		if text.eq_at(p,b"--exact-"):
+			if ks_env_region_start(text.tail(p+1))!=0: return true
+			p+=8
+		else: p+=1
+	return false

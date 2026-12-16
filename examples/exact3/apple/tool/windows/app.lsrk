@@ -1,0 +1,93 @@
+const AT_WINDOWS_WEAK: Slice[u8]=b"final class WeakSessionBox {\x0a  weak var view: SessionView?\x0a  init(_ view: SessionView) { self.view = view }\x0a}\x0afunc exactWakeSessionBox(_ ctx: UnsafeMutableRawPointer?) {\x0a  guard let ctx else { return }\x0a  let box = Unmanaged<WeakSessionBox>.fromOpaque(ctx).takeUnretainedValue()\x0a  DispatchQueue.main.async { box.view?.syncWindowAuthFence() }\x0a}\x0afunc exactDropSessionBox(_ ctx: UnsafeMutableRawPointer?) {\x0a  guard let ctx else { return }\x0a  Unmanaged<WeakSessionBox>.fromOpaque(ctx).release()\x0a}\x0a"
+const AT_WINDOWS_DELIVERY: Slice[u8]=b"// Transport can request the release before the first window creates the shared app.\x0a@MainActor\x0aprivate final class WindowDelivery {\x0a  let release: WindowRelease?\x0a  var plan: Data? { release?.plan }\x0a\x0a  private init(_ delegate: AppDelegate) {\x0a    DeliveryHost.attach(DeliveryHost.launchBundled(), to: delegate)\x0a    release = WindowRelease(delegate)\x0a  }\x0a\x0a  static func selected(for delegate: AppDelegate) -> WindowDelivery {\x0a    let key = unsafeBitCast(WindowDelivery.self, to: UnsafeRawPointer.self)\x0a    if let selected = objc_getAssociatedObject(delegate, key) as? WindowDelivery {\x0a      return selected\x0a    }\x0a    let selected = WindowDelivery(delegate)\x0a    objc_setAssociatedObject(delegate, key, selected, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)\x0a    return selected\x0a  }\x0a\x0a  static func current() -> WindowDelivery? {\x0a    (UIApplication.shared.delegate as? AppDelegate).map { selected(for: $0) }\x0a  }\x0a}\x0a\x0a@MainActor func prepareScreenDeliveryPlan(_ screen: ScreenController) -> Data? {\x0a  WindowDelivery.current()?.plan\x0a}\x0a\x0a@MainActor func prepareDeliveryHost(_ view: SessionView) {\x0a  guard let delegate = UIApplication.shared.delegate as? AppDelegate else { return }\x0a  DeliveryHost.attach(DeliveryHost.attached(to: delegate), to: view)\x0a}\x0a\x0a@MainActor func loadDeliveryPlan(_ view: SessionView) -> Data? {\x0a  WindowDelivery.current()?.plan\x0a}\x0a\x0afunc markDeliveryFirstPixel(_ view: SessionView) {\x0a  DeliveryHost.attached(to: view)?.notifyFirstPixelAndScheduleHealth()\x0a}\x0a\x0afunc closeDeliveryHost(_ view: SessionView) {\x0a  // Windows borrow the launch. Closing one must not cancel another's health check.\x0a  DeliveryHost.attach(nil, to: view)\x0a}\x0a"
+const AT_WINDOWS_CARRIER: Slice[u8]=b"private final class WindowRelease {\x0a  let plan: Data\x0a  private let lock = NSLock()\x0a  private var bytecode: Data?\x0a  private let carriers = NSHashTable<IbexCarrierHost>.weakObjects()\x0a\x0a  init?(_ delegate: AppDelegate) {\x0a    guard let pair = DeliveryHost.loadPlanAndAsset(attachedTo: delegate, assetName: \x22app.ibc\x22)\x0a    else { return nil }\x0a    plan = pair.plan\x0a    bytecode = pair.asset\x0a    // Rollback can run off main. It must retire the old bytecode before returning.\x0a    guard let host = DeliveryHost.attached(to: delegate) else { return nil }\x0a    host.onDemoted = { [weak self, weak host] _ in\x0a      guard let self else { return }\x0a      self.lock.withLock {\x0a        let files = try? host?.openAssets([\x22hello.plan\x22, \x22app.ibc\x22])\x0a        // A different plan needs a new ExactApp before it can run its bytecode.\x0a        self.bytecode = files?[\x22hello.plan\x22] == self.plan ? files?[\x22app.ibc\x22] : nil\x0a        for carrier in self.carriers.allObjects {\x0a          if let bytecode = self.bytecode {\x0a            carrier.reload(plan: self.plan, ibc: bytecode)\x0a          } else {\x0a            carrier.close()\x0a          }\x0a        }\x0a      }\x0a    }\x0a  }\x0a\x0a  func makeCarrier() -> IbexCarrierHost? {\x0a    lock.withLock {\x0a      guard let bytecode else { return nil }\x0a      let carrier = IbexCarrierHost(plan: plan, ibc: bytecode)\x0a      carriers.add(carrier)\x0a      return carrier\x0a    }\x0a  }\x0a}\x0a\x0aextension WindowDelivery {\x0a  func makeCarrier() -> IbexCarrierHost? {\x0a    if let release { return release.makeCarrier() }\x0a    return (try? loadBundledPlan()).flatMap { IbexCarrierHost.loadBundled(plan: $0) }\x0a  }\x0a}\x0a"
+const AT_WINDOWS_RELEASE: Slice[u8]=b"\x0aprivate struct WindowRelease {\x0a  let plan: Data\x0a  init?(_ delegate: AppDelegate) {\x0a    guard let data = DeliveryHost.loadPlan(attachedTo: delegate) else { return nil }\x0a    plan = data\x0a  }\x0a}\x0a"
+const AT_WINDOWS_ENSURE: Slice[u8]=b"@MainActor\x0afunc ensureSharedExactApp(_ delegate: AppDelegate, _ slot: inout UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? {\x0a  if let existing = slot { return existing }\x0a  guard let data = try? "
+const AT_WINDOWS_SELECTED: Slice[u8]=b"WindowDelivery.selected(for: delegate).plan ?? "
+const AT_WINDOWS_BUNDLE: Slice[u8]=b"loadBundledPlan() else { return nil }\x0a  let created = data.withUnsafeBytes { exact_app_create($0.bindMemory(to: UInt8.self).baseAddress, $0.count) }\x0a  slot = created\x0a  return created\x0a}\x0afunc destroySharedExactApp(_ delegate: AppDelegate, _ slot: inout UnsafeMutableRawPointer?) {\x0a  if let existing = slot { exact_app_destroy(existing) }\x0a"
+const AT_WINDOWS_DETACH: Slice[u8]=b"  DeliveryHost.detach(from: delegate)\x0a"
+const AT_WINDOWS_CLEAR: Slice[u8]=b"  slot = nil\x0a}\x0a"
+const AT_WINDOWS_FOLD: Slice[u8]=b"@MainActor func prepareFoldHost(_ view: SessionView) { FoldHost.ensure(on: view) }\x0a@MainActor func foldSampleNeedsReport(_ view: SessionView) -> Bool { FoldHost.ensure(on: view).needsReport(for: view) }\x0a@MainActor func sendViewportSample(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ size: CGSize, _ font: Float, _ insets: ExactSafeAreaInsets) -> Int32 { FoldHost.ensure(on: view).sendSample(session: session, view: view, size: size, font: font, insets: insets) }\x0a@MainActor func engineSplitColumnFrames(_ view: SessionView, activeCols: [UInt32], height: CGFloat) -> [CGRect] { FoldHost.columnFrames(session: view.session, activeCols: activeCols, height: height) }\x0a@MainActor func closeFoldHost(_ view: SessionView) { FoldHost.detach(from: view) }\x0a"
+const AT_WINDOWS_GEOMETRY: Slice[u8]=b"@MainActor func prepareKeyboardHost(_ screen: ScreenController) {\x0a  KeyboardHost.ensure(on: screen) { view in\x0a    guard let session = view.session else { return }\x0a    let result = exact_session_keyboard_settled(session, FoldHost.sampleKeyboardHeight(of: view))\x0a    if result > 0 { view.take() }\x0a    if result < 0 { view.refuse(view.sessionError()) }\x0a  }\x0a}\x0a"
+const AT_WINDOWS_KEYBOARD: Slice[u8]=b"@MainActor @inline(__always) func prepareKeyboardHost(_ screen: ScreenController) { KeyboardHost.ensure(on: screen) }\x0a"
+const AT_WINDOWS_OVERLAP: Slice[u8]=b"@MainActor @inline(__always) func recordKeyboardLayout(_ screen: ScreenController, _ base: CGRect, _ minY: CGFloat?) { KeyboardHost.recordLayout(on: screen, base: base, minY: minY) }\x0a@MainActor @inline(__always) func observedKeyboardOverlap(_ host: UIView) -> CGRect? { KeyboardHost.overlapRect(in: host) }\x0a"
+const AT_WINDOWS_PINNED: Slice[u8]=b"\x0atypealias SceneScrollBase = SectionScroll\x0a"
+const AT_WINDOWS_UNPINNED: Slice[u8]=b"\x0a@inline(__always) func applySectionHeaders(_ host: SessionView, _ snapshot: Snapshot, _ owners: Set<UInt32>, _ touched: Set<UInt32>) {}\x0a"
+const AT_WINDOWS_MENU: Slice[u8]=b"@MainActor func menuSymbol(_ host: SessionView, _ scene: Snapshot, _ id: UInt32) -> UIImage? {\x0a"
+const AT_WINDOWS_SYMBOL: Slice[u8]=b"var ids = [id] + scene.children(id)\x0areturn host.buttonSymbol(scene, &ids)?.1\x0a"
+const AT_WINDOWS_NIL: Slice[u8]=b"return nil\x0a"
+const AT_WINDOWS_NO_MENU: Slice[u8]=b"@MainActor @inline(__always) func barMenu(_ host: SessionView, _ id: UInt32, _ item: UIBarButtonItem) -> UIMenu? { nil }\x0a"
+const AT_WINDOWS_NO_LINK_MENU: Slice[u8]=b"@inline(__always) func bindLinkMenu(_ host: SessionView, _ view: UIView, _ node: ExactSceneNode?) {}\x0a"
+
+@export_abi
+pub fn at_emit_app_hooks(delivery, carrier: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=0
+		pos=at_windows_put(pos:, s: AT_WINDOWS_WEAK, emit:, edit dst:)
+		if delivery:
+			pos=at_windows_put(pos:, s: AT_WINDOWS_DELIVERY, emit:, edit dst:)
+			if carrier: pos=at_windows_put(pos:, s: AT_WINDOWS_CARRIER, emit:, edit dst:)
+			else: pos=at_windows_put(pos:, s: AT_WINDOWS_RELEASE, emit:, edit dst:)
+		pos=at_windows_put(pos:, s: AT_WINDOWS_ENSURE, emit:, edit dst:)
+		if delivery: pos=at_windows_put(pos:, s: AT_WINDOWS_SELECTED, emit:, edit dst:)
+		pos=at_windows_put(pos:, s: AT_WINDOWS_BUNDLE, emit:, edit dst:)
+		if delivery: pos=at_windows_put(pos:, s: AT_WINDOWS_DETACH, emit:, edit dst:)
+		pos=at_windows_put(pos:, s: AT_WINDOWS_CLEAR, emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos
+
+@export_abi
+pub fn at_emit_viewport_hooks(fold_env, field, native_views, keyboard_geometry: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not (fold_env or field or native_views): return 0
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=0
+		if fold_env: pos=at_windows_put(pos:, s: AT_WINDOWS_FOLD, emit:, edit dst:)
+		if keyboard_geometry: pos=at_windows_put(pos:, s: AT_WINDOWS_GEOMETRY, emit:, edit dst:)
+		else: pos=at_windows_put(pos:, s: AT_WINDOWS_KEYBOARD, emit:, edit dst:)
+		pos=at_windows_put(pos:, s: AT_WINDOWS_OVERLAP, emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos
+
+@export_abi
+pub fn at_emit_scroll_base(appearance, pinned: bool, scroll: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not appearance: return 0
+	if base_validate(s: scroll)!=as_u64(scroll.len): return AT_WINDOWS_INVALID
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		if pinned: pos=at_windows_put(pos: 0, s: b"typealias SectionScrollBase = ", emit:, edit dst:)
+		else: pos=at_windows_put(pos: 0, s: b"typealias SceneScrollBase = ", emit:, edit dst:)
+		pos=at_windows_put(pos:, s: scroll, emit:, edit dst:)
+		if pinned: pos=at_windows_put(pos:, s: AT_WINDOWS_PINNED, emit:, edit dst:)
+		else: pos=at_windows_put(pos:, s: AT_WINDOWS_UNPINNED, emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos
+
+@export_abi
+pub fn at_select_menus(chrome, menus, contexts, images, paths: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if paths:
+		if not menus: return 0
+		if contexts: return at_windows_copy(s: b"apple/swift/BarMenu.swift\napple/swift/LinkMenu.swift\n", edit dst:)
+		return at_windows_copy(s: b"apple/swift/BarMenu.swift\n", edit dst:)
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=0
+		if menus:
+			pos=at_windows_put(pos:, s: AT_WINDOWS_MENU, emit:, edit dst:)
+			if contexts and images: pos=at_windows_put(pos:, s: AT_WINDOWS_SYMBOL, emit:, edit dst:)
+			else: pos=at_windows_put(pos:, s: AT_WINDOWS_NIL, emit:, edit dst:)
+			pos=at_windows_put(pos:, s: b"}\n", emit:, edit dst:)
+		else:
+			if chrome: pos=at_windows_put(pos:, s: AT_WINDOWS_NO_MENU, emit:, edit dst:)
+		if not (menus and contexts): pos=at_windows_put(pos:, s: AT_WINDOWS_NO_LINK_MENU, emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos

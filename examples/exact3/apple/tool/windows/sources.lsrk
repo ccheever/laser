@@ -1,0 +1,79 @@
+// Paths are relative to the borrowed workspace root. Only the static
+// path vocabulary uses LF framing. No user path is split on a delimiter.
+@export_abi
+pub fn at_attach_navigation_hosts(navigation, route_split, development: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not navigation: return 0
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=at_windows_put(pos: 0, s: b"apple/swift/Navigation.swift\napple/swift/ModalPresent.swift\napple/swift/WindowHost.swift\n", emit:, edit dst:)
+		if route_split:
+			pos=at_windows_put(pos:, s: b"apple/swift/SplitHost.swift\n", emit:, edit dst:)
+			if development: pos=at_windows_put(pos:, s: b"apple/tests/swift/WindowSplitChecks.swift\n", emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos
+
+@export_abi
+pub fn at_attach_development_sources(resident, acceptance, development, notes_checks: bool, app: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(s: app)!=as_u64(app.len): return AT_WINDOWS_INVALID
+	let tabs=app.len==10 and app.eq_at(0,b"apple-tabs")
+	let notes=app.len==5 and app.eq_at(0,b"notes")
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=0
+		if resident or acceptance or (development and (tabs or notes)):
+			pos=at_windows_put(pos:, s: b"apple/development/Visibility.swift\n", emit:, edit dst:)
+		if resident:
+			pos=at_windows_put(pos:, s: b"apple/development/Input.swift\napple/development/Listener.swift\n", emit:, edit dst:)
+		if development and tabs:
+			pos=at_windows_put(pos:, s: b"apple/development/Input.swift\n", emit:, edit dst:)
+		if notes_checks:
+			pos=at_windows_put(pos:, s: b"apple/development/Input.swift\napple/tests/swift/Notes.swift\napple/tests/swift/Comparison.swift\napple/tests/swift/Fixtures.swift\napple/tests/swift/Drawing.swift\napple/tests/swift/SceneChecks.swift\napple/tests/swift/Buttons.swift\napple/tests/swift/Fields.swift\napple/tests/swift/Timing.swift\napple/tests/swift/Back.swift\napple/tests/swift/WireNotes.swift\n", emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	return pos
+
+@export_abi
+pub fn at_select_chrome_badges(chrome, appearance: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not chrome or not appearance: return 0
+	let s=b"apple/swift/ChromeBadge.swift\n"
+	if dst.len<s.len: return -as_i64(s.len)
+	return at_windows_put(pos: 0, s:, emit: true, edit dst:)
+
+// The first byte publishes the three decisions with the source roster.
+@export_abi
+pub fn at_attach_effect_hosts(canvas, resident, dynamic_core, uses_transform, selection: bool, candidates: Slice[u8], grouped, gradient, shadow, edge: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var selectable=false
+	for i in 0..<candidates.len:
+		if candidates[i]!=0:
+			selectable=true
+			break
+	let reloadable=resident or dynamic_core
+	let box_shadow=not canvas and (reloadable or shadow)
+	let transform=not canvas and (reloadable or uses_transform)
+	let scroll_edge=not canvas and (reloadable or edge)
+	var flags: u8=0
+	if box_shadow: flags=flags|1
+	if transform: flags=flags|2
+	if scroll_edge: flags=flags|4
+	var pos: i64=0
+	for phase in 0..<2:
+		let emit=phase==1
+		pos=1
+		if not canvas and (reloadable or selection):
+			if reloadable or selectable:
+				pos=at_windows_put(pos:, s: b"apple/selection/SelectableParagraph.swift\n", emit:, edit dst:)
+			if reloadable or grouped:
+				pos=at_windows_put(pos:, s: b"apple/swift/TextSelection.swift\napple/swift/TextSelectionLayout.swift\n", emit:, edit dst:)
+		if not canvas and (reloadable or gradient):
+			pos=at_windows_put(pos:, s: b"apple/gradient/NativeGradient.swift\napple/gradient/UIKitGradient.swift\n", emit:, edit dst:)
+		if box_shadow: pos=at_windows_put(pos:, s: b"apple/shadow/BoxShadowHost.swift\n", emit:, edit dst:)
+		if transform: pos=at_windows_put(pos:, s: b"apple/transform/TransformHost.swift\napple/transform/TransitionTiming.swift\n", emit:, edit dst:)
+		if scroll_edge: pos=at_windows_put(pos:, s: b"apple/scroll-edge/ScrollEdgeHost.swift\n", emit:, edit dst:)
+		if pos>as_i64(dst.len): return -pos
+	dst[0]=flags
+	return pos

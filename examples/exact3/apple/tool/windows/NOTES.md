@@ -1,0 +1,34 @@
+# Windows handoff
+
+Read order after selection. All hook writers take an exclusive destination
+starting at zero and return an i64 count or negative required size.
+-9223372036854775807 indicates malformed input. Read-only plan columns follow
+selection/oracle/adapter/views.rs. Supply code offset and length pairs from
+each_code, then the raw code pool and string loans. at_owner_policy returns
+14 bytes in AtOwnerPolicy order. Retry -15 with more ancestry scratch.
+
+For at_emit_session_hooks lend the five booleans in PLAN.md order,
+split quadruples, detent rows and text. Each row has a route ID and count
+followed by that many (byte start, byte length) pairs. at_route_detent_specs
+takes the cumulative ends of per-route raw strings and their concatenation.
+Its result and at_route_split_specs count u32 words. Keep the raw text alive.
+
+For at_emit_owner_hooks supply 14 bytes in this order, then the policy,
+appearance, detent rows and text.
+
+    chrome_badges resident development scroll hrefs drag_links local_drops
+    spring_links header_search window_host snap gestures viewport modal_sheets
+
+at_emit_effect_hooks takes scroll_edge, refresh and motion. at_emit_app_hooks
+takes shared_delivery and ibex_carrier. Path rosters use LF after each fixed
+relative filename. The effect-host header is one byte with shadow, transform
+and edge in bits 0 to 2. Motion tags 0 and 1 precede paths, 2 precedes a
+diagnostic. The wire job requires six zeroed cells and a nonzero generation.
+Return job[1] and job[2] with the write error flag. Append the path named
+by job[3] only when nonzero. Handle 1 is EXGL, 2 shadow and 3 motion.
+
+## For the lead
+
+No shared record change. region.lsrk contains three declarations selected
+unchanged from vendor/style/env.lsrk. If another consumer adds the full
+provider, take their union once in the joined build.

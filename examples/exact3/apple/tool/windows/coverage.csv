@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/motion.rs,73,src,partial,1,windows/effects.lsrk,Effect fragments only.
+apple/tool/src/build/motion.rs,73,src,complete,1,windows/effects.lsrk windows/motion.lsrk,All three functions and constant. Scene lends wire bytes and core-link supplies predicate answers.
 apple/tool/src/build/scroll_hooks_tests.rs,158,test,untouched,0,,Pending
-apple/tool/src/build/window_hooks.rs,747,src,partial,1,windows/effects.lsrk,Scroll edge constant only.
+apple/tool/src/build/window_hooks.rs,747,src,complete,1,windows/sources.lsrk windows/app.lsrk windows/session.lsrk windows/owner.lsrk windows/policy.lsrk windows/routes.lsrk windows/effects.lsrk windows/region.lsrk,Plan columns and upstream predicate loans. K owns policy and Swift output.
 apple/tool/src/build/window_hooks_tests.rs,312,test,untouched,0,,Pending
 apple/tool/tests/motion_ios.rs,255,test,untouched,0,,Pending
 apple/tool/tests/motion_ios/probe.rs,1442,test,untouched,0,,Pending

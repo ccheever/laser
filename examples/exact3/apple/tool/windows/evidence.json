@@ -11,19 +11,29 @@
     {
       "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser test replay.lsrk --json",
       "exit": 0
+    },
+    {
+      "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o windows.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node /Users/ccheever/k-port/lanes/apple-tool-g-windows/laser/examples/exact3/apple/tool/windows/../oracle/wasm.js windows.wasm 378",
+      "exit": 0
     }
   ],
   "lean": {
-    "approved": 4,
-    "residual": 7
+    "approved": 659,
+    "residual": 472
   },
+  "observations": 594,
   "replay": {
-    "passed": 8,
+    "passed": 378,
     "arms": [
       "optimized",
       "sanitized",
       "Pilot"
     ]
   },
+  "wasm": 378,
   "mode": "committed vectors"
 }

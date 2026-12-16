@@ -1,0 +1,41 @@
+fn window_load(s: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<s.len/4:
+		dst[i]=s.read_u32_le(i*4)
+	return true
+
+fn window_equal(s: Slice[u8], dst: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<s.len/4:
+		if dst[i]!=s.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_at_wire_identity() -> bool:
+	facets fuel
+	var job: FixedArray[u32, 6]=fixed_new()
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 0, failed: false, edit job: job.as_mut_slice())!=1: return false
+	if at_motion_wire_step(flags: 7, generation: 8, sequence: 1, reply: 1, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 1, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 2, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 6, generation: 9, sequence: 1, reply: 1, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 1, failed: true, edit job: job.as_mut_slice())!=4: return false
+	return at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 1, failed: false, edit job: job.as_mut_slice())==5
+
+@export_abi
+pub fn test_at_route_misuse() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	rows[0]=0xffffffff
+	if at_route_split_specs(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_route_split_specs(rows: rows.as_slice().take(3), edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	rows[0]=1
+	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"\xff", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_windows_valid(rows: rows.as_slice().take(1), text: b""): return false
+	rows[1]=1
+	if at_windows_valid(rows: rows.as_slice().take(2), text: b""): return false
+	rows[3]=1
+	if at_windows_valid(rows: rows.as_slice(), text: b""): return false
+	return not at_windows_valid(rows: rows.as_slice(), text: b"\xff")
