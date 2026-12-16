@@ -58,13 +58,17 @@ def install(src, stock, replace, body):
         // SAFETY: prepare published an exclusive address for this guard.
         unsafe { *self.written = value; }
         true''')
-    guard = guard.replace('if self.written.is_null() {', 'if crate::k::gs_guard_read(&self.loan).unwrap() == 1 {', 1)
+    guard = guard.replace('if self.written.is_null() {', '''let read = crate::k::gs_guard_read(&self.loan).unwrap();
+            assert!(read <= 1);
+            if read == 1 {''', 1)
     guard = body(guard, 'deref_mut', '''
         self.prepare(true, false);
         // SAFETY: the private address is pinned until this guard drops.
         unsafe { &mut *self.written }''')
     guard = guard.replace('if self.hold != COVERED {',
-        'if crate::k::gs_guard_drop(self.hold, COVERED, true).unwrap() == 2 {')
+        '''let drop_action = crate::k::gs_guard_drop(self.hold, COVERED, true).unwrap();
+        assert!(matches!(drop_action, 0 | 2));
+        if drop_action == 2 {''')
     guard = guard.replace('self.column.watch_write(self.index, true);', 'self.guard_watch(true);')
     guard = guard.replace('self.index', 'self.loan.start')
     helpers = Path('holds/oracle/adapter/loans.rs').read_text()
@@ -77,5 +81,6 @@ def locate(text, replace):
     let (prior, flags) = conflict.map_or_else(|| (Vec::new(), 0), |c| (
         location(c.at), crate::k::gs_conflict_flags(&c.detail).unwrap()
     ));
+    assert!(flags <= 7);
 ''')
     return text.replace('here.as_bytes(), prior.as_bytes()', '&here, &prior') + Path('holds/oracle/adapter/location.rs').read_text()

@@ -20,6 +20,7 @@ impl Shape {
         let s = self.shape;
         let next = crate::k::gs_shape_push(s.terms.count, s.excluded,
             s.fell, fallback, column.fallback.is_some(), excluded).unwrap();
+        assert!(next.terms.count > s.terms.count);
         let offset = std::ptr::from_ref(column).addr() - self.store.addr();
         self.ids[s.terms.count as usize] = (offset / std::mem::size_of::<Column>()).try_into().unwrap();
         self.shape = next;

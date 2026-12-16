@@ -5,12 +5,12 @@
   "command": "./check.sh join",
   "failures": [],
   "joined": {
-    "declarations": 534,
-    "source_sha256": "f50b51799a78ac076d99f56f75a1a00e1fc074b097dbfc0afee59114777ea69f",
+    "declarations": 537,
+    "source_sha256": "3178b6faf1bc2ac4d2899cad79902860b4076d45a5ce3138a8fbe2da098ba937",
     "native64": {
-      "approved": 525,
-      "residual": 195,
-      "functions": 228
+      "approved": 533,
+      "residual": 200,
+      "functions": 231
     },
     "imports": [
       "GsSpan",
@@ -27,6 +27,8 @@
       "GsConflict",
       "GsCursor",
       "GsPresentWork",
+      "GsWatching",
+      "GsAt",
       "GsRegistration",
       "gs_kind_empty",
       "gs_kind_install",

@@ -41,18 +41,34 @@ def instrument(work, src):
             assert tag not in entries
             entries.add(tag)
             error = 'LaserError::Fail(9001)' if key=='STORE_BINDINGS' else 'Error::Refused'
+            # Each fault runs in a fresh process. Use invalid selectors for
+            # address-producing operations so no corrupted pointer can escape.
+            wrong={
+                'gs_acquire':'6u64 << 32', 'gs_resume':'6u64 << 32',
+                'gs_writer':'5u64 << 32', 'gs_next':'u32::MAX',
+                'gs_empty':'(pair as u32) == 0', 'gs_release':'u32::MAX',
+                'gs_held':'u32::MAX', 'gs_guard_new':'GsRowLoan::default()',
+                'gs_guard_read':'u32::MAX', 'gs_guard_write':'u32::MAX',
+                'gs_guard_drop':'u32::MAX', 'gs_guard_watch':'u32::MAX',
+                'gs_shape_matches':'!out_ret', 'gs_shape_push':'GsShape::default()',
+                'gs_hold_conflict':'GsConflict { at: u32::MAX, ..Default::default() }',
+                'gs_at_text':'u32::MAX', 'gs_conflict_flags':'u32::MAX',
+                'gs_through_text':'u32::MAX',
+            }[tag]
             def fault(phase):
+                replacement='Ok('+wrong+')' if phase=='answer' else 'Err('+error+')'
+                condition=' && arg_field == 2' if tag=='gs_held' and phase=='answer' else ''
                 return f'''
         #[cfg(debug_assertions)]
-        if crate::holds_probe() == "{phase}:{tag}" && !std::thread::panicking() {{
+        if crate::holds_probe() == "{phase}:{tag}"{condition} && !std::thread::panicking() {{
             static FAULT: std::sync::Once = std::sync::Once::new();
             if !FAULT.is_completed() {{
                 FAULT.call_once(|| eprintln!("FAULT {phase}:{tag}"));
-                return Err({error});
+                return {replacement};
             }}
         }}
 '''
-            return m['header'] + fault('skip') + m['ffi'] + fault('discard') + f'''
+            return m['header'] + fault('skip') + m['ffi'] + fault('discard') + fault('answer') + f'''
         #[cfg(debug_assertions)]
         if crate::holds_probe() == "trace" {{
             static ONCE: std::sync::Once = std::sync::Once::new();
@@ -173,7 +189,7 @@ def bypass(game,paths,entries,run,stock_game,stock_paths):
         assert 'test result: ok. 1 passed' in stock and 'CALLED '+tag not in stock
         good=probe('trace')
         assert 'CALLED '+tag in good and 'test result: ok. 1 passed' in good,(tag,good)
-        for phase in ['skip','discard']:
+        for phase in ['skip','discard','answer']:
             fault=phase+':'+tag
             bad=probe(fault,True)
             assert 'FAULT '+fault in bad and 'panicked at' in bad and 'test result: FAILED' in bad,(tag,bad)
@@ -206,4 +222,4 @@ def compare(rust,work,target,run):
     run('cargo','check','--release',*packages,cwd=game)
     probes=bypass(game,paths,entries,run,rust/'game',stock_paths)
     return dict(stock=stock,adapted=stats,assigned=evidence,release_check='passed',
-                shape_verdicts=verdicts,entries=entries,stock_missing_calls_rejected=len(probes),skips_and_discards_rejected=probes)
+                shape_verdicts=verdicts,entries=entries,stock_missing_calls_rejected=len(probes),wrong_answers_rejected=len(probes),skips_and_discards_rejected=probes)

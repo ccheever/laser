@@ -7,7 +7,7 @@ fn location(at: At) -> Vec<u8> {
         column: at.column(),
     };
     let mut out = vec![0; (file.len() + 22).min(u32::MAX as usize)];
-    let n = crate::k::gs_at_text(&mut out, file, &position).unwrap();
+    let n = crate::k::gs_at_text(&mut out, file, position).unwrap();
     assert_ne!(n, u32::MAX);
     out.truncate(n as usize);
     out

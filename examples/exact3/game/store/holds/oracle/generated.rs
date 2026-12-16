@@ -46,7 +46,7 @@ fn location(case: u32, value: u32) -> bool {
     };
     let mut out = [0x5a; 48];
     let cap = if case & 1 == 0 { 48 } else { (case % 32) as usize };
-    let n = k::gs_at_text(&mut out[..cap], file, &at).unwrap();
+    let n = k::gs_at_text(&mut out[..cap], file, at).unwrap();
     let expected = std::str::from_utf8(file).ok()
         .filter(|_| at.line != 0 && at.column != 0)
         .map(|f| format!("{f}:{}:{}", at.line, at.column))
