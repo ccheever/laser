@@ -38,6 +38,15 @@ exited 1 as recorded under Friction. None counts as an acceptance test.
   file map and census. Activation lookup, document edits and region file
   insertion now run against the shared K file map. The conversion counts as host work under R10.
 
+The adapter still packs a whole input into u32 spans. A field or
+aggregate larger than u32::MAX needs a streaming reader and a shared
+representation for segmented files and syntax spans. Several packing
+conversions can panic outside that limit. Output growth now reaches
+u32::MAX and the chain adapter returns a negative status as an error.
+Neither change removes the input limit. The pre-parse module count
+and activation header check have moved to K. Oxc still supplies the
+first syntax error and resolves the names.
+
 See split/NOTES.md for the requested provider interfaces. The three gaps
 are integration dependencies. No compiler fix is assumed for them.
 

@@ -35,7 +35,9 @@ remaining data_arms dependency is the Oxc syntax and binding graph
 described above, including the first parse diagnostic on rewritten text.
 
 The split group now imports WebFile from shared/file_map.lsrk for the
-read and write phases. The flat host adapter carries the complete map
+read and write phases. The 7602c1a53b join note predates this dependency.
+Keep file_map as a side module in the next join. The split group also
+exports web_split_share_input for the pre-parse activation header check. The flat host adapter carries the complete map
 in and out. No extension to WebFile is needed for these edits. The next
 missing publication inputs are the URL-to-route lookup with fallback,
 the activation ranges per path, the source map written-notfound flag,
