@@ -104,7 +104,7 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `mod grapheme` | `core/` | Grapheme scan |
 | `GraphemeState` | `TeGraphemeState` | Grapheme scan |
 | `GraphemeState::advance` | `te_grapheme_advance` | Grapheme scan |
-| `boundaries` | `te_grapheme_boundaries` | Grapheme scan |
+| `boundaries` | `te_window_step` mode 1 and `te_grapheme_boundaries` | Grapheme scan |
 
 ### itemize
 
@@ -171,8 +171,8 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `mandatory` | `te_mandatory` | Line break scan |
 | `BreakState` | `TeBreakState` | Line break scan |
 | `Opportunity` | `TeOpportunity` | Line break scan |
-| `opportunities` | `te_opportunities` | Line break scan |
-| `boundaries` | `te_linebreak_boundaries` | Line break scan |
+| `opportunities` | `te_window_step` mode 3 and `te_opportunities` | Line break scan |
+| `boundaries` | `te_window_step` mode 2 and `te_linebreak_boundaries` | Line break scan |
 | `CssLineBreakConfig` | `TeCssLineBreakConfig` | CSS break scan |
 | `CssLineBreakConfig::from` | `te_css_line_break_config_from` | CSS break scan |
 | `BreakKind` | `TeBreakKind` | CSS break scan |
@@ -303,21 +303,23 @@ compares all other floating results by bits, including signed zero.
 Coverage uses the brief's split-on-newline counts, including the empty final
 segment in each file. The total is 12,687 source lines and 4,280 test lines.
 
-The scan owner binding limits a text loan to i32::MAX bytes. This
-blocks full equivalence with the Rust usize API. See the
-[length reproducer](BLOCKERS.md#native-text-loan-bound).
-K owns the two Unicode scans, admission, token normalization, histories,
-charges and pause and retry. TeScanOwner admits the same immutable text
-loan on every poll. Mode 1 produces grapheme offsets, 2 line offsets,
-3 full opportunity histories and 4 CSS token pairs. The owner validates
-UTF-8 and seed tags at admission. Rust keeps the original str alive. It
-answers a strictness request only for a CJ scalar. K retains that scalar
-and the last open token. A failed poll rolls back the cursor, work charge
-and new rows. Only a finished job allows readout. K releases its native
-arena when the session is destroyed or dropped. The adapter converts
-batches of at most 256 words into the final Rust Vec. Portable callers
-supply their own checked destination slices. The bidi group supplies the CSS decisions.
-The host still gathers their typed inputs.
+The native [scanner](core/windows.lsrk) keeps its absolute byte cursor,
+token offsets and counts in u64. Rust holds one immutable str for the
+job. At K's requested position the adapter lends at most 4,096 bytes
+and space for 256 u64 words. Mode 1 emits grapheme offsets, mode 2 line
+offsets, mode 3 full opportunity histories and mode 4 CSS token pairs.
+K handles ASCII detection, scalar boundaries, charges, token folding,
+strictness requests and lookahead. It publishes only whole rows.
+Rust appends each batch to the final return Vec. Cancelling a future
+drops the private result and its K cursors. CSS answers strictness at
+the requested byte.
+
+The earlier TeScanOwner still exercises rollback, explicit cancellation,
+and publication of a complete arena in the differential suite. It has
+a [native loan bound](BLOCKERS.md#native-text-loan-bound). The bounded
+adapter runs the same recorded inputs including scheduled calls.
+A simulated high byte origin tests offsets over 4 GiB. There is no
+measurement of a multi-gigabyte allocation.
 
 TeFlowOwner processes each item loan with its style mode, byte range,
 node identity and tag. The session owns the charged scratch cells,

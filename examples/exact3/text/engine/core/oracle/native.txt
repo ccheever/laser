@@ -15,3 +15,5 @@ te_parts_last_index
 te_parts_new
 te_parts_take
 te_work_due_chunk
+te_window_open
+te_window_step

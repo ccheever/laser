@@ -89,3 +89,15 @@ flow/whitespace.lsrk	62	1	needs==0	false	refused	4
 flow/whitespace.lsrk	71	1	not te_flow_control(cp)	true	refused	2
 flow/whitespace.lsrk	87	1	==	!=	refused	2
 flow/whitespace.lsrk	96	1	text[i]>=128	false	refused	2
+core/windows.lsrk	24	1	mode==3	false	refused	4
+core/windows.lsrk	45	1	<	<=	refused	2
+core/windows.lsrk	56	1	<	<=	refused	0
+core/windows.lsrk	70	1	end	false	refused	2
+core/windows.lsrk	117	1	<	<=	refused	2
+core/windows.lsrk	121	1	job.written==dst.len	true	refused	3
+core/windows.lsrk	143	1	==	!=	refused	2
+core/windows.lsrk	147	1	as_u64(bytes.len)>left or (not final and bytes.len<4)	false	refused	2
+core/windows.lsrk	154	1	job.pending==0	true	refused	2
+core/windows.lsrk	156	1	job.total-job.at<256	false	refused	2
+core/windows.lsrk	159	1	bytes[i]!=10 or job.previous_cr==0	true	refused	2
+core/windows.lsrk	179	1	job.mode==4 and job.pending==1 and tt_line_break_class(cp)==TT_LB_CJ	false	refused	2
