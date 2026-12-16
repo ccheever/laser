@@ -175,15 +175,6 @@ macro_rules! simple_case {
     }};
 }
 
-// Once a wrapping build has been seen, the adapter runs K wrapping from the
-// start. Every other case forgets it, so the first-overflow path, where K
-// stops with Rust's partial state and resumes, runs throughout the sweep.
-fn forget_wrapping(id: usize) {
-    if id % 2 == 0 {
-        candidate::WRAPS.store(false, std::sync::atomic::Ordering::Relaxed);
-    }
-}
-
 const ALIGN: [ContentAlign; 7] = [
     ContentAlign::Start,
     ContentAlign::End,
@@ -244,7 +235,6 @@ fn simple_sweep(seed: u64, count: usize) -> Totals {
         n.max_weights += input.iter().filter(|r| r.1 == i128::MAX).count();
         n.min_weights += input.iter().filter(|r| r.1 == i128::MIN).count();
         let r: SimpleResult = simple_case!(sizing, &input, gap, basis, lo, hi, align);
-        forget_wrapping(id);
         let k: SimpleResult = simple_case!(candidate, &input, gap, basis, lo, hi, align);
         if r != k {
             fail(format!(
@@ -564,7 +554,6 @@ fn axis_sweep(seed: u64, count: usize) -> ([usize; 4], usize) {
         r.clear();
         k.clear();
         axis_case!(sizing, &a, &mut r, &mut tally);
-        forget_wrapping(id);
         axis_case!(candidate, &a, &mut k, &mut other);
         if r != k {
             fail(format!(

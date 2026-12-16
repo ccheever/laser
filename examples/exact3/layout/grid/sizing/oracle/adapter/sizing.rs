@@ -1,5 +1,4 @@
 use crate::{repeat::RepeatPlan, style::ContentAlign, tracks::*};
-use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use core::{cell::RefCell, ops::Range};
 use exact_layout::*;
 use gd_sizing::host::Session;
@@ -19,13 +18,13 @@ pub(crate) enum ContributionNeed {
 }
 
 // Rust's sizing arithmetic panics on overflow only where the build has
-// overflow checks, which stable Rust cannot name in cfg. K reports the first
-// Rust operation that overflows (kind 1 multiply, 2 add, 3 negate, 4
-// subtract). The adapter then performs that operation with Rust's own
-// operator: with overflow checks it panics as the original does, with the
-// same message; otherwise it wraps and the build is known to wrap.
-pub(crate) static WRAPS: AtomicBool = AtomicBool::new(false);
-
+// overflow checks, which stable Rust cannot name in cfg. K stops where the
+// first Rust operation overflows (kind 1 multiply, 2 add, 3 negate, 4
+// subtract), leaving Rust's state at that point. The adapter then performs
+// that operation with Rust's own operator: with overflow checks it panics as
+// the original does, with the same message; otherwise it wraps, returns, and
+// K resumes with wrapping arithmetic. Nothing is kept between calls: the
+// layout crates allow no process state.
 fn overflow(kind: u64) {
     use core::hint::black_box;
     match kind {
@@ -35,7 +34,6 @@ fn overflow(kind: u64) {
         4 => drop(black_box(black_box(i64::MIN) - black_box(1))),
         _ => unreachable!("unknown overflow kind"),
     }
-    WRAPS.store(true, Relaxed);
 }
 
 fn session(checked: bool) -> Session {
@@ -96,9 +94,9 @@ impl AxisSizing {
         min_content: bool,
         align: ContentAlign,
     ) -> Self {
-        // Steps stop where Rust's arithmetic first overflows until the build
-        // is known to wrap.
-        let mut s = session(!WRAPS.load(Relaxed));
+        // Steps stop where Rust's arithmetic first overflows, until a stop
+        // shows that this build wraps.
+        let mut s = session(true);
         assert!(s
             .init(
                 0,
@@ -306,7 +304,7 @@ impl AxisSizing {
 
     pub fn positioned_edge(&self, line: i64, start: bool) -> Option<LayoutUnit> {
         let mut s = self.session.borrow_mut();
-        let mut x = s.edge(0, line, start, !WRAPS.load(Relaxed)).unwrap();
+        let mut x = s.edge(0, line, start, true).unwrap();
         if x == i64::MAX {
             // Rust subtracts the first line from this one and K found that
             // the subtraction overflows.
@@ -363,8 +361,7 @@ pub(crate) fn finalize_simple_tracks(
     max: LayoutUnit,
     align: ContentAlign,
 ) -> LayoutUnit {
-    let wraps = WRAPS.load(Relaxed);
-    let (mut s, mut inner) = simple(tracks, !wraps, gap, basis, min, max, align);
+    let (mut s, mut inner) = simple(tracks, true, gap, basis, min, max, align);
     if inner == i64::MAX {
         // The checked run stopped where Rust's arithmetic first overflows.
         // Compute the wrapping answer from the untouched input, leave the

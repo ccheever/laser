@@ -42,7 +42,6 @@ fn simple(
     align: ContentAlign,
 ) {
     let raw = LayoutUnit::from_raw;
-    forget_wrapping();
     let size = observed!(
         finish,
         catch_unwind(AssertUnwindSafe(|| {
@@ -67,12 +66,6 @@ fn simple(
     }
 }
 
-// Each case starts before the adapter has seen whether the build wraps.
-fn forget_wrapping() {
-    #[cfg(adapter)]
-    sizing::WRAPS.store(false, std::sync::atomic::Ordering::Relaxed);
-}
-
 fn frozen(n: i32, w: i128) -> Track {
     let mut t = flex(n, w);
     t.fr_frozen = true;
@@ -85,7 +78,6 @@ fn frozen(n: i32, w: i128) -> Track {
 // printed after the last one, also when it panicked.
 fn audit_axis(id: &str, count: usize, coverage: &[(i64, i64)], items: usize, span: Range<usize>) {
     let raw = LayoutUnit::from_raw;
-    forget_wrapping();
     let mut tree = SimpleTree::default();
     let node = tree.insert(
         None,

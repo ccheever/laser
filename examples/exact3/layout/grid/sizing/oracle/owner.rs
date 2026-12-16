@@ -24,9 +24,13 @@ fn main() {
         match round % 3 {
             0 => (), // cancel mid-initialization
             1 => {
+                // A refused line is requested again and can then succeed.
                 assert!(s.step(0, 0, &[], 1, 0, false, true, &mut reply).unwrap());
                 assert_eq!(reply[0], 0);
-                assert!(!s.step(0, 0, &track, 1, 0, false, false, &mut reply).unwrap());
+                assert_eq!(request(&mut s), -1);
+                assert!(s.step(0, 0, &track, 1, 0, false, false, &mut reply).unwrap());
+                assert_eq!(reply[0], 1);
+                assert!(!s.request_line(0, &mut [0]).unwrap());
             }
             _ => {
                 for _ in 0..32 {
@@ -102,17 +106,22 @@ fn guards(t: &[u64; 14]) {
     // Rust counts items in usize; every count is accepted.
     assert!(s.step(0, u64::MAX, t, 1, 0, true, false, &mut r).unwrap());
     assert_eq!(request(&mut s), i64::MIN + 1);
-    // A provider error takes precedence over a missing track, then poisons the draft.
+    // A provider error takes precedence over a missing track. As in Rust,
+    // the state stays readable and the same line is requested again.
     assert!(s.step(0, 0, &[], 1, 0, false, true, &mut r).unwrap());
     assert_eq!(r, [0, 0, 0, 1, 0, 0]);
-    assert!(!s.request_line(0, &mut [0]).unwrap());
-    assert!(!s.another(0).unwrap());
-    assert!(!s.edges(0, &mut dst).unwrap());
-    assert!(!s.area(0, 0, 1, &mut dst).unwrap());
-    assert!(!s.read(0, 0, &mut dst).unwrap());
-    assert_eq!(s.edge(0, i64::MIN, true, true).unwrap(), i64::MIN);
-    assert_eq!(s.need(0, 0, 1).unwrap(), u32::MAX);
-    assert_eq!(s.intrinsic(0, 0, 1).unwrap(), u32::MAX);
+    assert_eq!(request(&mut s), i64::MIN + 1);
+    assert!(s.another(0).unwrap());
+    assert!(s.edges(0, &mut dst).unwrap());
+    assert_eq!(dst[..2], [0, 7]);
+    assert!(s.area(0, 0, 1, &mut dst).unwrap());
+    assert!(s.read(0, 0, &mut dst).unwrap());
+    assert_eq!(s.edge(0, i64::MIN, true, true).unwrap(), 0);
+    assert_eq!(s.need(0, 0, 1).unwrap(), 0);
+    assert_eq!(s.intrinsic(0, 0, 1).unwrap(), 0);
+    // An allocation failure is the only step failure that poisons the draft;
+    // oracle/refusal.rs checks that one.
+    dst = [17; 3];
     s.destroy(0).unwrap();
     s.create(0).unwrap();
     assert!(s.init(0, 1, 2, 0, false, 0, 0, 99, false, 0).unwrap());
@@ -228,12 +237,25 @@ fn overflow() {
         }
         assert_eq!(reply[0], if checked { 4 } else { 3 });
         assert_eq!(reply[5], 1);
-        if !checked {
-            for i in 0..3 {
-                let mut out = [0; 3];
-                assert!(s.read(0, i, &mut out).unwrap());
-                assert_eq!(out, [i32::MAX as u64, i * i32::MAX as u64, 1]);
+        if checked {
+            // A stop leaves the session usable. The same step stops again
+            // until the caller switches to wrapping; it then resumes to the
+            // release answer.
+            assert!(s.step(0, 0, &t, 1, 0, false, false, &mut reply).unwrap());
+            assert_eq!((reply[0], reply[5]), (4, 1));
+            assert!(s.wrapping(0).unwrap());
+            for _ in 0..128 {
+                assert!(s.step(0, 0, &t, 1, 0, false, false, &mut reply).unwrap());
+                if reply[0] != 1 {
+                    break;
+                }
             }
+            assert_eq!((reply[0], reply[5]), (3, 1));
+        }
+        for i in 0..3 {
+            let mut out = [0; 3];
+            assert!(s.read(0, i, &mut out).unwrap());
+            assert_eq!(out, [i32::MAX as u64, i * i32::MAX as u64, 1]);
         }
         s.destroy(0).unwrap();
     }

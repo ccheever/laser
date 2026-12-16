@@ -213,10 +213,14 @@ pub fn test_gd_sz_exact_boundary() -> bool:
 	for i in 0..<3:
 		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: 0, unfixed: i, fixed: 0)): return false
 	var s=gd_axis_sizing_new(first: 0, count: 4096, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	// Rust reads only the start of a baseline span, so an end past the
+	// prefix rows is accepted and the stored span keeps the start alone.
 	var baseline=gd_contribution_default()
 	baseline.has_baseline=1
-	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 0, end: 3), contribution: baseline): return false
-	if baselines.len!=0: return false
+	if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 0, end: 3), contribution: baseline): return false
+	if baselines.len!=1: return false
+	let kept=baselines[0]
+	if kept.span.start!=0 or kept.span.end!=0: return false
 	let span=GdRange(start: 0, end: 2)
 	for i in 0..<2:
 		if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span:, contribution: gd_contribution_default()): return false
@@ -659,7 +663,9 @@ pub fn test_gd_sz_last_target() -> bool:
 		if done!=(targets==3) or p.targets!=3: return false
 	return true
 
-// The kernel refuses an empty span; a one-track span is accepted.
+// Rust files an empty span, including one at the end line, in its own
+// length-0 group. A reversed span and a baseline at the end line are
+// refused.
 pub fn test_gd_sz_empty_span() -> bool:
 	facets no_gc, fuel
 	var slots: Arena[GdSzSlot]=arena_new(0)
@@ -670,7 +676,16 @@ pub fn test_gd_sz_empty_span() -> bool:
 		if not slots.push(gd_sz_slot(intrinsic: i, full: i, flex: 0, unfixed: i, fixed: 0)): return false
 	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
 	let c=gd_contribution_default()
-	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 1), contribution: c): return false
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 1), contribution: c): return false
+	var b=c
+	b.has_baseline=1
+	if gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 2), contribution: b): return false
+	if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 1), contribution: c): return false
+	if items.len!=1 or s.empty_first!=0 or s.empty_last!=0: return false
+	if not gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 2, end: 2), contribution: c): return false
+	if items.len!=2 or s.empty_first!=0 or s.empty_last!=1: return false
+	let first=items[0]
+	if first.next!=1: return false
 	return gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: 1, end: 2), contribution: c)
 
 // A limit-stage scan plans an unlimited affected row at its base. When
