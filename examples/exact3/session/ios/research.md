@@ -527,3 +527,25 @@ highly variable. See bench.json for raw order and timings.
 The separate checks during this run passed all seven cap categories,
 22 tests, issue format and 2,296 references across 59,921 files with
 337 LLP documents, zero errors and zero unchecked references.
+
+## Final repository checks
+
+With all files tracked at the last merge, npm run check ran the caps,
+their tests and issue format successfully. Its remaining output was
+
+~~~
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+~~~
+
+All four commands then exited zero separately. The caps check inspected
+seven categories, all 22 cap tests passed, and issue format passed.
+ref-check reported 337 LLP docs and 2,371 refs in 66,348 files with
+zero errors and zero unchecked. I compared all 89 vendor files to their
+providers, all four joined source hashes with the run, ten implementation
+hashes with the mutation inventory, and every Rust row and line count
+with the brief and reference. These checks passed. The combined npm
+command and the integrated test command both remain nonzero.
