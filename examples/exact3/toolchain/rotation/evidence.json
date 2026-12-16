@@ -51,8 +51,8 @@
           "log": "build-cut.log"
         }
       ],
-      "approved": 6510,
-      "residual": 3120
+      "approved": 6512,
+      "residual": 3116
     },
     "2": {
       "commands": [
@@ -192,7 +192,7 @@
           "revoked_predecessor_timestamp_key_cannot_poison_open_rotation_even_when_digest_bound"
         ],
         "passed": 7,
-        "artifact_sha256": "20a6d12aa9c435c69002bdb184b74d735adb00ab08a79a75f1e4e942f6ecfa82",
+        "artifact_sha256": "4fd5cd6adbed6652e8f238e6d2755f348cc46ef533c7103b2cd25b55d19e6eae",
         "symbols": {
           "xtc_archive_digest": 273,
           "xtc_origin_bound": 31,
@@ -489,11 +489,11 @@
       "direct": 431,
       "signer_calls": 53,
       "signer_merges": 2,
-      "trace_sha256": "3479dfa5a3fcf8aaafce3b6e9d2b55d6eadff6f86af0c38e253d9df8dfeda506",
+      "trace_sha256": "6f36b12f84b09b838154c6e32f1682f174ed0e0f724251e203449ce3091b97b0",
       "vectors": 433,
       "live": 433,
       "sha256": "c542a9f9de41a66e0a65114cf0ccaff60fc02ecd34c174b12437ec4335f352e1",
-      "live_sha256": "f188bdf8216d7fdb327bdbd4df6a659c2c383bbe35ffc348bf4ef90db71d0e8a",
+      "live_sha256": "aae84cc61b641736eb5faae550c31e278405f081884513492edebbfdcebe0945",
       "control_vectors": [
         [
           "control",
@@ -1207,14 +1207,14 @@
         ]
       ],
       "three_arm": 77,
-      "replay_sha256": "55fa30f798502c434ccb8ae73521b931d691d8b0393a4968d3396ce677a326c5",
+      "replay_sha256": "ea497be756ec1084b4e2a3d2606a836b43b9f89b4180cf196f7b5699baeafe71",
       "refused": 7,
       "wasm32": 77
     }
   },
   "passed": true,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "9c79c3def01eb1991036f3b98341bd28a1a0c5d42de55d9a008f17f3b70cb456",
+  "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
   "modules": {
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "catalog_history.lsrk": "d729802c9c2b02d3942ebf1254e46a8e1ee12cd04615f12f624272268f2053d1",
