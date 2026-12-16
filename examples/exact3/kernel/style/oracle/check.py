@@ -238,6 +238,14 @@ def production(landed):
     return runpy.run_path("shared/vendor.py")["extend"](source,body)
 
 
+def group_diagnostics(entries, folder):
+    """Keep the traceback and changed inputs without the machine-specific work path."""
+    for name, entry in entries.items():
+        if entry["check"]=="failed":
+            log=(folder/(name+".log")).read_text(errors="replace")
+            entry["output"]=log.replace(str(folder),"$CARGO_TARGET_DIR/ks-build")[-8192:]
+
+
 def check():
     global stage
     from snapshot import validate
@@ -261,6 +269,7 @@ def check():
     groups_ran = report["groups"] = {}
     landed = prepare(work, groups_ran, not (standalone or bench or scope))
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
+    group_diagnostics(groups_ran, work)
     import shared
     stage['seams']=shared.waiting()
     stage['shared_imports']=shared.imports(work,run,laser,arms,not standalone and not bench)
