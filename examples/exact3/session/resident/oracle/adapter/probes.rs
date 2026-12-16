@@ -25,3 +25,8 @@ assert_eq!((base.turns,base.digest),(2,4));
 let cp = ses_resident_checkpoint(2,4,&[],0,b"").unwrap();
 assert_eq!((cp.turns,cp.digest),(2,4));
 assert_eq!(ses_resident_locate(&[cp],&[],b"",2,0,false,0,0).unwrap().found,1);
+let mut plan = ses_resident_restore_start(1,2).unwrap();
+assert_eq!(plan.phase,1);
+assert!(ses_resident_restore_step(&mut plan,1,0).unwrap());
+assert_eq!(plan.phase,2);
+assert_eq!(ses_resident_replay_action(1,15,true,false,false).unwrap(),2);

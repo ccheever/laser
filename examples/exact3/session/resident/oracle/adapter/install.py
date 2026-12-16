@@ -109,6 +109,15 @@ def overlay(s):
                 matches!(answer, Answer::Verdict(Verdict::Accepted))).unwrap()
         };
 """ + s[s.index("        if let Some(op) = host.filter(retain)"):]
+    start = s.index("        for (_, path, _, _, at) in &files {")
+    end = s.index("    }\n    pub(super) fn check_saved_design", start)
+    s = s[:start] + (src/"restore.rs").read_text() + s[end:]
+    start = s.index("                    let admitted_observation = matches!(event, Event::Observed")
+    end = s.index("                    engine.replay_event", start)
+    s = s[:start] + """                    let verdict = original_turns.get(i).map_or(u32::MAX, |turn| turn.verdict as u32);
+                    let admitted_observation = resident_k::ses_resident_replay_action(
+                        1, verdict, matches!(event, Event::Observed { .. }), false, false).unwrap() == 2;
+""" + s[end:]
     return s
 
 

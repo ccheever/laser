@@ -11,53 +11,57 @@
       "$LASER build resident.lsrk --lean --release --target=wasm32 -o resident.wasm"
     ],
     "native64": {
-      "approved": 1,
-      "residual": 1
+      "approved": 72,
+      "residual": 64
     },
     "wasm32": {
-      "approved": 1,
-      "residual": 1
+      "approved": 72,
+      "residual": 64
     }
   },
   "bench": {
+    "commands": [
+      "rustc --edition=2021 -Copt-level=3 bench.rs -Lnative=. -lstatic=resident",
+      "./bench"
+    ],
     "name": "continued FNV-1a over 4096 journal bytes",
     "input_bytes": 4096,
     "iterations": 10000,
     "heap_bytes_per_digest": 0,
     "samples_ns": [
       {
-        "rust": 44588917,
-        "k": 44376916,
+        "rust": 61009000,
+        "k": 44996125,
         "digest": 6498737743360762661
       },
       {
-        "rust": 42014084,
-        "k": 41855042,
+        "rust": 93338750,
+        "k": 43837083,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41808209,
-        "k": 41848125,
+        "rust": 66440333,
+        "k": 56101333,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41921083,
-        "k": 42668083,
+        "rust": 72249500,
+        "k": 84279833,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41797041,
-        "k": 41804083,
+        "rust": 43663333,
+        "k": 48016708,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41801791,
-        "k": 41803208,
+        "rust": 52375250,
+        "k": 95574459,
         "digest": 6498737743360762661
       },
       {
-        "rust": 41812792,
-        "k": 41800166,
+        "rust": 74405834,
+        "k": 49800625,
         "digest": 6498737743360762661
       }
     ]
