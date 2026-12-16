@@ -164,6 +164,31 @@ def install(lower,tree,overlay,log=None):
     a=s.index('fn rewrite(')
     b=s.index('\n}',a)+2
     s=s[:a]+(adapter/'motion_job.rs').read_text()+'\n'+(adapter/'template.rs').read_text()+s[b:]
+    s=s.replace('    if !row(&a.name) || tokens.is_empty() {', '    if tokens.is_empty() {',1)
+    a=s.index('pub(crate) fn attrs(')
+    b=s.index('\n}',a)+2
+    s=s[:a]+(adapter/'motion_attrs.rs').read_text()+s[b:]
+    a=s.index('    let mut rows = |list:',s.index('pub fn substitute('))
+    b=s.index('    for s in &mut file.styles',a)
+    s=s[:a]+"""
+    let mut batch=crate::params::live::Batch::new();
+    let mut rows = |list:&mut Vec<Attr>,sites:&mut Vec<Site>| {
+        stage_rows(&mut batch,list,tokens,|a,found|{
+            sites.extend(found.into_iter().map(|(span,tokens)|Site{
+                span,attr:a.name.clone(),component:None,tokens,
+            }));
+        });
+    };
+"""+s[b:]
+    a=s.index('    sites\n}',s.index('pub fn substitute('))
+    s=s[:a]+"""
+    let mut edits=batch.commit();
+    for style in &mut file.styles {apply_rows(&mut style.attrs,&mut edits);}
+    for frame in file.keyframes.iter_mut().flat_map(|k|&mut k.frames) {apply_rows(&mut frame.attrs,&mut edits);}
+    for c in &mut file.components {apply_nodes(&mut c.view,&mut edits);}
+    assert!(edits.next().is_none());
+"""+s[a:]
+    replaced.append('motion::substitute and attrs staged publication')
     replaced.append('motion::rewrite template')
     begin=s.index('    let mut folded_for_motion:')
     end=s.index('    let var_tokens =',begin)

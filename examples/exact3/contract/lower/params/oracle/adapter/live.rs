@@ -249,3 +249,26 @@ pub(crate) fn parts(e: &Expr) -> Vec<u32> {
     actions.truncate(n);
     actions
 }
+pub(crate) fn motion_rows(attrs: &[Attr]) -> Vec<u32> {
+    let mut view = View::new();
+    let ids: Vec<_> = attrs.iter().map(|a| view.attr(a)).collect();
+    let d = &mut view.doc;
+    let list = d.list(&ids);
+    let parent = d.row(29, 0, &[1, u32::MAX, 0, list, 0, 0]);
+    d.file(&[], u32::MAX, &[], &[parent]);
+    let mut selected = vec![0; attrs.len()];
+    let n = cl_ffi::cl_motion_rows(
+        parent,
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.edges,
+        &d.text,
+        &mut selected,
+    )
+    .unwrap() as usize;
+    assert!(n <= attrs.len());
+    selected.truncate(n);
+    selected
+}

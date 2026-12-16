@@ -26,3 +26,4 @@ file.lsrk
 scan.lsrk
 publish.lsrk
 parts.lsrk
+motion_rows.lsrk

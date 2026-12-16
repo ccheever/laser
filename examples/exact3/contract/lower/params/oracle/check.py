@@ -258,6 +258,7 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('if cl_motion_is_row(name:):', 'if not cl_motion_is_row(name:):'),
         ('if action==3: i=i+1','if action==2: i=i+1'),
         ('if status==1:\n      if replacement==', 'if status==3:\n      if replacement=='),
         ('if first: flags=flags|2','if first: flags=flags|1'),

@@ -249,6 +249,9 @@ pub fn test_cl_params_checked_scan() -> bool:
   check[2]=7
   if cl_var_tokens_scan(own: true, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
   if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=2: return false
+  check[0]=20
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  check[0]=19
   check[2]=CL_NONE
   if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
   check[2]=7
@@ -277,6 +280,12 @@ pub fn test_cl_params_publish_batch() -> bool:
   changes[5]=1
   changes[6]=3
   changes[7]=3
+  var wide: FixedArray[u32,12]=fixed_new()
+  var replies: FixedArray[u32,3]=fixed_new()
+  for j in 0..<8: wide[j]=changes[j]
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: wide.as_slice().take(9), edit bodies: bodies.as_mut_slice())!=0: return false
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: wide.as_slice(), edit bodies: replies.as_mut_slice())!=0: return false
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice().take(4), edit bodies: bodies.as_mut_slice().take_mut(1))!=0: return false
   if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=1: return false
   if bodies[0]!=3 or bodies[1]!=CL_NONE: return false
   changes[3]=0
@@ -568,8 +577,28 @@ pub fn test_cl_params_document_branches() -> bool:
   if actions[0]!=3 or actions[1]!=0 or actions[2]!=1 or actions[3]!=1: return false
   if actions[4]!=3 or actions[5]!=0 or actions[6]!=1 or actions[7]!=1: return false
   if actions[8]!=2 or actions[9]!=1 or actions[10]!=1 or actions[11]!=1: return false
+  // A non-addition and a leading hole both hide the same symbolic string.
+  if cl_params_parts(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"symbol:xcolorease.invxx(symbol:x", edit actions: actions.as_mut_slice())!=12: return false
+  if actions[9]!=1 or actions[10]!=1: return false
   if cl_var_tokens_scan(own: false, checked: parents.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.invxx(symbol:x", edit contexts: ctx.as_mut_slice(), edit found: found.as_mut_slice())!=6: return false
   if found[0]!=0 or found[1]!=1 or found[3]!=0 or found[4]!=0 or found[6]!=0 or found[7]!=0: return false
   if found[9]!=2 or found[12]!=2 or found[15]!=4: return false
   if cl_var_tokens_contains(text: b"vxx(") or cl_var_tokens_contains(text: b"var.") or cl_var_tokens_contains(text: b"var"): return false
   return cl_var_tokens_contains(text: b"---vAr(")
+
+pub fn test_cl_params_motion_rows() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,80]=fixed_new()
+  var cells: FixedArray[u64,144]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  var selected: FixedArray[u32,2]=fixed_new()
+  if cl_motion_rows(parent: 7, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit selected: selected.as_mut_slice())!=0: return false
+  ranges[7]=17
+  if cl_motion_rows(parent: 7, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)animation.in", edit selected: selected.as_mut_slice())!=2 or selected[0]!=0 or selected[1]!=1: return false
+  if cl_motion_rows(parent: 6, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)animation.in", edit selected: selected.as_mut_slice())!=CL_NONE: return false
+  if cl_motion_rows(parent: 7, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)animation.in", edit selected: selected.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  cells[18]=1
+  return cl_motion_rows(parent: 7, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)animation.in", edit selected: selected.as_mut_slice())==1 and selected[0]==1

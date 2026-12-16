@@ -1,8 +1,9 @@
 # Joining the params group
 
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
-foundation, frozen records, Forma records and the four shared
-modules design, occurrences, expansion and classes. Include base/table. Omit --body for a standalone module.
+foundation, frozen records, Forma records, contract syntax document,
+contract types (lexical, inferred, checked, checked_shapes, ternaries)
+and shared design, occurrences, expansion, classes, syntax_index and facts. Include base/table. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
@@ -31,6 +32,19 @@ Use the original numeric sources only once per aggregate.
   source slots, and full operands for callback and enum match binders.
   The adapter projects unsupported computations as operand lists.
   The syntax reader supplies nodes but no scoped naming callback.
+
+* motion.rs now selects rows via cs_attr_at and ClSyntaxUse. Each
+  substitute call stages changes across style, keyframe and element
+  attributes, commits once and reindexes. Component use sites stay
+  read-only. Supply package design merge and checked Forma folding,
+  ordered timing values, a checked component parameter resolver and
+  Site storage for the original span, component and token names.
+  Rust still marshals the per-parent lists and source site payloads.
+
+### Earlier service requests and installer
+
+The live document work above supersedes the requests for syntax
+readers and a staged attribute writer below.
 
 On 3214567e the params installer is callable with
 `runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.

@@ -627,6 +627,11 @@ fn witnesses() {
         assert_eq!(live::parts(&add),[2]);
         let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
         let Node::Element{attrs,..}=&node else{unreachable!()};
+        let mut motion=attrs.clone();
+        for a in &mut motion {a.name="animation".into();}
+        assert_eq!(live::motion_rows(&motion),[0,1]);
+        motion[0].name="unknown".into();
+        assert_eq!(live::motion_rows(&motion),[1]);
         let mut batch=live::Batch::new();
         batch.group(attrs,|a|Some((Expr::Str("changed".into(),span),matches!(a.value,Expr::Let{..}))));
         let mut written=batch.commit();

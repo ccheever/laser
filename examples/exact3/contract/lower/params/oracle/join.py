@@ -71,6 +71,8 @@ def stage_services(work):
                 path_,symbols=line.split(' import ')
                 imports.update(path_+' import '+sym.strip() for sym in symbols.split(','))
         consumers.append(lead['joined'](path))
+    motion=(root/'motion.lsrk').read_text()
+    consumers.append(motion[motion.index('pub fn cl_motion_is_row('):motion.index('\n\n')])
     core=lead['import_records'](lead['library']()+'\n'+(root/'text.lsrk').read_text())
     imports.update(line for line in core.splitlines() if line.startswith('from '))
     body='\n'.join(line for line in core.splitlines() if not line.startswith('from '))
