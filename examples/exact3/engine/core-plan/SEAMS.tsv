@@ -14,8 +14,8 @@ Image executable and action step tables	storage	engine/core-plan/src/state.rs,en
 Image exceptional value loans	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs	3714	published
 ActionHook commit_concluded	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/settlement.rs	3596	published
 Derived slot and alias table	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	3480	published
-Destination binding payloads	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	3480	open
-RouteGuardSpec and settled resource set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	3480	open
+Destination binding payloads	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	3480	published
+RouteGuardSpec and settled resource set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	3480	published
 ActionIntents demand map	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	3148	open
 PaneStyleState saved styles	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/turns.rs	3030	open
 ActionHook markers and evaluation	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs	2745	published

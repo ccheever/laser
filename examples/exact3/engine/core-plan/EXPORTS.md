@@ -567,3 +567,39 @@ CpIndexError also remain there. The owner and tree stay private to
   occupies twice base words. The work field indexes the final charge.
   Borrow the corresponding ordered keys for the entire view. The
   adapter still supplies Rust Debug formatting.
+
+## Destination bindings
+
+Use `shared/destinations.lsrk` with `bound_types.lsrk`, `bound.lsrk`
+and `types.lsrk`. Append an immutable CpDestination per graph binding
+with `cp_destination_resource`, `cp_destination_field` or
+`cp_destination_derive`. Tags 0 through 3 identify resource, field,
+prepared style and derive. Pin the field table and parallel CpStyleCall
+arena for the binding lifetime. Only a prepared style carries a one-based
+style id and view ordinal. `cp_destination_style` resolves that call.
+`cp_destination_trap` returns 0 on invalid input, 1 for a refused
+unsettable field and 2 to propagate. Only 2 writes the four-word
+reader frame consumed by ce_chain. Supply the original field's unset
+policy and the byte span of the reader's label.
+
+## Route guards
+
+Use `shared/guard_types.lsrk` and `shared/guards.lsrk` with
+`image_types.lsrk`, `image.lsrk` and `types.lsrk`. At mount call
+`cp_guard_add` in plan order with an immutable nonzero step handle.
+Rows own a one-based resource span. Hold slot 0xffffffff means absent.
+`cp_guard_hold` returns the first present slot. `cp_guard_union`
+returns the number of sorted distinct keys or 0xffffffff on refusal.
+
+Start with `cp_guard_empty` and two separate u64 buffers. Use the
+right buffer as live exactly when CpGuardSet.right is true. Call
+`cp_guard_begin` with live and inactive buffers, then
+`cp_guard_settle` for delivered resources and owed failures.
+`cp_guard_finish` publishes on acceptance, clearing the published
+set for a redirect reset. Discard a failed batch with accepted false.
+
+Start `cp_guard_walk` per route. Pass the chosen set and its bank
+to `cp_guard_next`. A returned program needs one `cp_guard_answer`
+with that handle. Only a successful Bool(true) allows the next rule.
+Verdict 0 means unfinished, 1 allows, 2 holds and 3 redirects to
+the saved target. The router owns URL construction and reset policy.
