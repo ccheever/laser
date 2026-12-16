@@ -29,6 +29,7 @@ fn ct_test_fields(p:Slice[u32],pool,expected:Slice[u8],first:Slice[u8],count:u32
 	if ct_route_input_id(h: h.as_slice(),name: b"list",kind: 0)!=0: return false
 	if ct_route_input_id(h: h.as_slice(),name: b"note",kind: 0)!=1: return false
 	if ct_route_input_id(h: h.as_slice(),name: b"note",kind: 2)!=4294967295: return false
+	if ct_route_input_id(h: h.as_slice(),name: first,kind: 2)!=4294967295: return false
 	if ct_route_input_id(h: h.as_slice(),name: first,kind: 1)!=0: return false
 	if ct_route_input_id(h: h.as_slice(),name: first,kind: 0)!=4294967295: return false
 	if ct_route_input_id(h: h.as_slice(),name: b"list",kind: 1)!=4294967295: return false
