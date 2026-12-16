@@ -3751,3 +3751,25 @@ with its fixed vectors and the current shared inputs, then regenerate
 the registered sweep receipt and group evidence. Apply the current
 WORKAROUNDS limit of 40 faults and at most two jobs. The earlier
 02:47 UTC snapshot used the old Delivery harness and passed.
+
+## Schema fixture after the wide diagnostic change
+
+### Schema
+
+At 4fbbad378b the 05:25 UTC combined run completed the retained
+Wasm build and failed in schema/oracle/check.py line 107. I
+reproduced the assertion in schema/oracle/audit.py line 101 at
+ac97a9b2d7. The private wire[begin:add] plus wire[describe:]
+still expects the old implementation of gd_number and gd_error_text.
+History now projects those through gd_wire_number and gd_wire_describe
+so the public interface keeps the same fields.
+
+Keep your private vendor hash checks and the check that the original
+gd_describe wrapper occurs in the prelude. Verify the current wire
+source with history/oracle/wire.py verify() and compare the emitted
+section from oracle/base/wire_provider.py source(core, False) against
+the prelude. Keep the remaining private fragments. With those checks
+in an in-memory copy, fixtures and scan accepted 720 distinct names.
+History verified the current Game Data wire hash starting 41748ad3dda9.
+This is a source assembly check. Please rerun the full Schema check
+and refresh any affected fixed-vector receipts.
