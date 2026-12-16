@@ -50,12 +50,12 @@ each input and records the result, including edits on error. Production
 K builds without this tree or any generated Rust code.
 
 The 9,974 calls produced 3,927 distinct projected trees. The other
-197 inputs exercise app selection, resource inference, Unicode,
+215 inputs exercise app selection, resource inference, Unicode,
 vocabulary and shape resolution, style cycles and depth, reduced
 motion, conditional looks, binds, fragment substitution, section and
 grid errors, stack splits and outcome rewriting. The deterministic
-generator starts at 0x5eeda11. The mixed corpus has 341 changed packed
-answers, including 72 diagnostics. Different cases can become identical
+generator starts at 0x5eeda11. The mixed corpus has 359 changed packed
+answers, including 90 diagnostics. Different cases can become identical
 after a projection. Test counts and vector counts measure different
 things.
 
@@ -165,7 +165,7 @@ The other 13 mutation reports used identical implementation text for
 their files and identical vectors and checks. The group run does not
 assign a review rung.
 
-## Archive audit
+## Earlier archive audit
 
 The checkout came from git archive at ade709ca63. The test process
 received empty Cargo and Laser cache directories. The K-only build
