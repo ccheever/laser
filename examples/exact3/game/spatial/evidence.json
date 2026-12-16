@@ -14,16 +14,16 @@
         "node oracle/wasm.mjs"
       ],
       "native64": {
-        "approved": 1065,
-        "residual": 773,
-        "total": 1838,
-        "functions": 304
+        "approved": 1084,
+        "residual": 788,
+        "total": 1872,
+        "functions": 310
       },
       "wasm_checks": 227,
       "wasm_lean": {
-        "approved": 1348,
-        "total": 2155,
-        "residual": 807
+        "approved": 1367,
+        "total": 2189,
+        "residual": 822
       },
       "wasm_scope": "Geometry, root streams and order. Also replays a Rust batch using growing arenas.",
       "digest_wasm": {
@@ -126,7 +126,9 @@
         "three_arm_tests": 8,
         "mutations_rejected": 5,
         "reference_diagnostics": 1,
-        "adapter_edge_cases": 2
+        "adapter_edge_cases": 2,
+        "migration_passes": 3,
+        "page_tests": 2
       },
       "search": {
         "three_arm_tests": 11,
@@ -185,7 +187,7 @@
         ],
         "mutations_rejected": 1
       },
-      "total_three_arm_tests_excluding_controls": 734,
+      "total_three_arm_tests_excluding_controls": 736,
       "portable_repeats": [
         "test_space_answers_every0"
       ],
@@ -232,7 +234,10 @@
         "cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin",
         "cargo run --release --offline --locked -p exact-game-spatial --example geometry",
         "bash oracle/disabled_live.sh",
-        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)"
+        "PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)",
+        "bash oracle/private_entries.sh",
+        "python3 oracle/entries.py",
+        "PORT_SMALL_PAGES=1 cargo test --test graph_abi"
       ],
       "scope": "Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also contact sorting, first-hit selection, hit delivery, sorted axis counts, reverse moves, capability actions, mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.",
       "comparison_driver_repeat": 13,
@@ -264,10 +269,13 @@
         "oracle/adapter/live.patch",
         "oracle/adapter/query.patch",
         "oracle/adapter/axis.patch",
-        "oracle/adapter/capability.patch"
+        "oracle/adapter/capability.patch",
+        "oracle/adapter/pages.rs",
+        "oracle/adapter/projection.patch"
       ],
       "impacts": 100000,
       "disabled_live": [
+        "game_space_project answers::every_query_answers_as_a_brute_scan_does",
         "game_space_capability answers::every_query_answers_as_a_brute_scan_does",
         "game_space_axis answers::every_query_answers_as_a_brute_scan_does",
         "game_space_contact_order answers::every_query_answers_as_a_brute_scan_does",
@@ -285,7 +293,15 @@
         "steer": 27
       },
       "outside_entry_count": 50,
-      "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers."
+      "count_scope": "Primary cases and music supplements that passed and then failed at a disabled K binding. Excludes repeated spatial drivers.",
+      "private_adapter_cases": 1,
+      "single_entry_controls": {
+        "declared": 120,
+        "observed": 120,
+        "refused": 120,
+        "unobserved": []
+      },
+      "rust_answer_rejected": "game_space_contact_order"
     }
   },
   "native_only": {
