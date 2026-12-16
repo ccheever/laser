@@ -4,7 +4,7 @@
     "joined": "d843502be3e498e80b6f4dbbc485608460b56bc9bd4727d4ac7464af773c888c",
     "types": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
     "prelude": "11dcf1a7edb134e2336997ddb3364866f0aad2eb71891968e24f93929fef27e1",
-    "join": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50",
+    "join": "782bf068a59114dabed400ba9f9a9e4a2ab03e6b55a058abf0d43737bb4a8dfe",
     "files": {
       "oracle/probe.py": "1b8f3c9a976b158976832a489ce69ee9ca591a3e2031e4301701ad376f10640b",
       "oracle/fault.py": "724840e0e76dc38db48d121f8b68047e54cbd3b0482b632dbea88670dd2f89a2",
@@ -43,7 +43,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nentry.lsrk\t7\t1\t==\t!=\trefused\t4\tif op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)\nentry.lsrk\t7\t1\top==3\tfalse\trefused\t4\tif op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)\nentry.lsrk\t9\t1\top==5\ttrue\trefused\t3\tif op==5: return cl_warnings_header_bar(w:, t:, list:12, edit d:, edit r:)\nentry.lsrk\t13\t1\top==10\ttrue\trefused\t4\tif op==10: return cl_warnings_root_replace(w:, t:, edit d:, edit r:)\nentry.lsrk\t15\t1\top==11\ttrue\trefused\t2\tif op==11: return cl_warnings_idents(w:, t:, root:12, edit d:, edit r:)\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nentry.lsrk\t7\t1\t==\t!=\trefused\t3\tif op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)\nentry.lsrk\t7\t1\top==3\tfalse\trefused\t4\tif op==3: return cl_warnings_navigation_back(w:, t:, root:cl_wn_first(w:, i:12), edit d:, edit r:)\nentry.lsrk\t9\t1\top==5\ttrue\trefused\t4\tif op==5: return cl_warnings_header_bar(w:, t:, list:12, edit d:, edit r:)\nentry.lsrk\t13\t1\top==10\ttrue\trefused\t4\tif op==10: return cl_warnings_root_replace(w:, t:, edit d:, edit r:)\nentry.lsrk\t15\t1\top==11\ttrue\trefused\t3\tif op==11: return cl_warnings_idents(w:, t:, root:12, edit d:, edit r:)\n"
     },
     "header_bar.lsrk": {
       "file": "header_bar.lsrk",
@@ -52,7 +52,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nheader_bar.lsrk\t14\t1\tcl_wn_eq(w:, t:, i:a, s:b\"disabled\")\tfalse\trefused\t4\tif cl_wn_eq(w:, t:, i:a, s:b\"disabled\"):\nheader_bar.lsrk\t59\t1\tand\tor\trefused\t5\tif cl_wn_has(w:, t:, i:node, key:b\"flex-direction\") and not cl_wn_computed(w:, t:, i:node, key:b\"flex-direction\") and not cl_wn_lit(w:, t:, i:node, key:b\"flex-direction\", val:b\"row\"): return false\nheader_bar.lsrk\t142\t1\tand\tor\trefused\t4\tif (k==7 or (not tap and cl_wn_has(w:, t:, i:i, key:b\"press\"))) and cl_wn_holds(w:, t:, node:i, heading:true):\nheader_bar.lsrk\t144\t1\tk==6\ttrue\trefused\t4\tif k==6: tap=true\nheader_bar.lsrk\t160\t1\tand\tor\trefused\t4\tlet untitled=headings==0 and placed and not avatar and missing.len==0\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nheader_bar.lsrk\t14\t1\tcl_wn_eq(w:, t:, i:a, s:b\"disabled\")\tfalse\trefused\t5\tif cl_wn_eq(w:, t:, i:a, s:b\"disabled\"):\nheader_bar.lsrk\t59\t1\tand\tor\trefused\t4\tif cl_wn_has(w:, t:, i:node, key:b\"flex-direction\") and not cl_wn_computed(w:, t:, i:node, key:b\"flex-direction\") and not cl_wn_lit(w:, t:, i:node, key:b\"flex-direction\", val:b\"row\"): return false\nheader_bar.lsrk\t142\t1\tand\tor\trefused\t4\tif (k==7 or (not tap and cl_wn_has(w:, t:, i:i, key:b\"press\"))) and cl_wn_holds(w:, t:, node:i, heading:true):\nheader_bar.lsrk\t144\t1\tk==6\ttrue\trefused\t4\tif k==6: tap=true\nheader_bar.lsrk\t160\t1\tand\tor\trefused\t4\tlet untitled=headings==0 and placed and not avatar and missing.len==0\n"
     },
     "launch.lsrk": {
       "file": "launch.lsrk",
@@ -61,7 +61,7 @@
       "seeded": 5,
       "refused": 4,
       "survived": 1,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlaunch.lsrk\t41\t1\ti!=root and cl_wn_next(w:, i:i)==0\tfalse\trefused\t5\twhile i!=root and cl_wn_next(w:, i:i)==0:\nlaunch.lsrk\t122\t1\tor\tand\trefused\t4\tif k==50 or k==51 or k==53 or k==55:\nlaunch.lsrk\t214\t1\tfunction!=0\ttrue\tSURVIVED\t11\tif function!=0:\nlaunch.lsrk\t239\t1\tand\tor\trefused\t5\tif w[i]==53 and cl_wn_eq(w:, t:, i:x, s:b\"exactTime\"): bits=1\nlaunch.lsrk\t334\t1\tpass==0\ttrue\trefused\t4\tif pass==0: i=w[i+1]\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nlaunch.lsrk\t41\t1\ti!=root and cl_wn_next(w:, i:i)==0\tfalse\trefused\t5\twhile i!=root and cl_wn_next(w:, i:i)==0:\nlaunch.lsrk\t122\t1\tor\tand\trefused\t5\tif k==50 or k==51 or k==53 or k==55:\nlaunch.lsrk\t214\t1\tfunction!=0\ttrue\tSURVIVED\t8\tif function!=0:\nlaunch.lsrk\t239\t1\tand\tor\trefused\t4\tif w[i]==53 and cl_wn_eq(w:, t:, i:x, s:b\"exactTime\"): bits=1\nlaunch.lsrk\t334\t1\tpass==0\ttrue\trefused\t6\tif pass==0: i=w[i+1]\n"
     },
     "navigation_back.lsrk": {
       "file": "navigation_back.lsrk",
@@ -70,7 +70,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnavigation_back.lsrk\t13\t1\t==\t!=\trefused\t2\tif w[i]==5 or w[i]==6: return 0\nnavigation_back.lsrk\t17\t1\t!=\t==\trefused\t3\tif w[id]!=30 or cl_wn_same(w:, t:, a:id, b:name): return 0\nnavigation_back.lsrk\t24\t1\tnot\t(removed)\trefused\t4\tif near!=0 and not cl_wn_same(w:, t:, a:near, b:id):\nnavigation_back.lsrk\t31\t1\tor\tand\trefused\t3\tif test or ambiguous or near!=0: break\nnavigation_back.lsrk\t42\t1\tnear!=0\tfalse\trefused\t5\telse if near!=0:\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnavigation_back.lsrk\t13\t1\t==\t!=\trefused\t5\tif w[i]==5 or w[i]==6: return 0\nnavigation_back.lsrk\t17\t1\t!=\t==\trefused\t5\tif w[id]!=30 or cl_wn_same(w:, t:, a:id, b:name): return 0\nnavigation_back.lsrk\t24\t1\tnot\t(removed)\trefused\t4\tif near!=0 and not cl_wn_same(w:, t:, a:near, b:id):\nnavigation_back.lsrk\t31\t1\tor\tand\trefused\t5\tif test or ambiguous or near!=0: break\nnavigation_back.lsrk\t42\t1\tnear!=0\tfalse\trefused\t4\telse if near!=0:\n"
     },
     "nested_header.lsrk": {
       "file": "nested_header.lsrk",
@@ -79,7 +79,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnested_header.lsrk\t9\t1\tor\tand\trefused\t3\treturn cl_wn_lit(w:, t:, i:i, key:b\"display\", val:b\"none\") or cl_wn_computed(w:, t:, i:i, key:b\"display\")\nnested_header.lsrk\t12\t1\tor\tand\trefused\t3\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_lit(w:, t:, i:i, key:b\"appearance\", val:b\"none\") or cl_wn_computed(w:, t:, i:i, key:b\"appearance\")\nnested_header.lsrk\t37\t1\tcl_wn_eq(w:, t:, i:node, s:b\"header\")\tfalse\trefused\t2\tif cl_wn_eq(w:, t:, i:node, s:b\"header\"):\nnested_header.lsrk\t38\t1\tcl_wn_no_bar(w:, t:, i:node)\tfalse\trefused\t4\tif cl_wn_no_bar(w:, t:, i:node): return 0\nnested_header.lsrk\t48\t1\tnot\t(removed)\trefused\t4\tif not cl_wn_wrapper(w:, t:, i:node): return 0\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nnested_header.lsrk\t9\t1\tor\tand\trefused\t5\treturn cl_wn_lit(w:, t:, i:i, key:b\"display\", val:b\"none\") or cl_wn_computed(w:, t:, i:i, key:b\"display\")\nnested_header.lsrk\t12\t1\tor\tand\trefused\t6\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_lit(w:, t:, i:i, key:b\"appearance\", val:b\"none\") or cl_wn_computed(w:, t:, i:i, key:b\"appearance\")\nnested_header.lsrk\t37\t1\tcl_wn_eq(w:, t:, i:node, s:b\"header\")\tfalse\trefused\t4\tif cl_wn_eq(w:, t:, i:node, s:b\"header\"):\nnested_header.lsrk\t38\t1\tcl_wn_no_bar(w:, t:, i:node)\tfalse\trefused\t5\tif cl_wn_no_bar(w:, t:, i:node): return 0\nnested_header.lsrk\t48\t1\tnot\t(removed)\trefused\t5\tif not cl_wn_wrapper(w:, t:, i:node): return 0\n"
     },
     "root_replace.lsrk": {
       "file": "root_replace.lsrk",
@@ -88,7 +88,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nroot_replace.lsrk\t40\t1\tor\tand\trefused\t3\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_computed(w:, t:, i:i, key:b\"visibility\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"hidden\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"collapse\") or cl_wn_computed(w:, t:, i:i, key:b\"pointer-events\") or cl_wn_lit(w:, t:, i:i, key:b\"pointer-events\", val:b\"none\")\nroot_replace.lsrk\t72\t1\t(k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav)\ttrue\trefused\t3\tif (k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav): return 0\nroot_replace.lsrk\t106\t1\ttrue\tfalse\trefused\t5\tif cl_wn_eq(w:, t:, i:i, s:b\"link\") or cl_wn_has(w:, t:, i:i, key:b\"href\"): return true\nroot_replace.lsrk\t193\t1\tw[i]==15\ttrue\trefused\t3\tif w[i]==15:\nroot_replace.lsrk\t206\t1\tor\tand\trefused\t4\tif w[member]!=35 or not cl_wn_eq(w:, t:, i:member, s:b\"name\") or w[route]!=30 or not ((w[x]==31 and cl_wn_same(w:, t:, a:x, b:each)) or cl_wn_unary_call(w:, t:, i:x, nav:, name:b\"top\")):\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nroot_replace.lsrk\t40\t1\tor\tand\trefused\t4\treturn cl_wn_hidden(w:, t:, i:) or cl_wn_computed(w:, t:, i:i, key:b\"visibility\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"hidden\") or cl_wn_lit(w:, t:, i:i, key:b\"visibility\", val:b\"collapse\") or cl_wn_computed(w:, t:, i:i, key:b\"pointer-events\") or cl_wn_lit(w:, t:, i:i, key:b\"pointer-events\", val:b\"none\")\nroot_replace.lsrk\t72\t1\t(k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav)\ttrue\trefused\t7\tif (k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav): return 0\nroot_replace.lsrk\t106\t1\ttrue\tfalse\trefused\t6\tif cl_wn_eq(w:, t:, i:i, s:b\"link\") or cl_wn_has(w:, t:, i:i, key:b\"href\"): return true\nroot_replace.lsrk\t193\t1\tw[i]==15\ttrue\trefused\t5\tif w[i]==15:\nroot_replace.lsrk\t206\t1\tor\tand\trefused\t6\tif w[member]!=35 or not cl_wn_eq(w:, t:, i:member, s:b\"name\") or w[route]!=30 or not ((w[x]==31 and cl_wn_same(w:, t:, a:x, b:each)) or cl_wn_unary_call(w:, t:, i:x, nav:, name:b\"top\")):\n"
     },
     "routeless_header.lsrk": {
       "file": "routeless_header.lsrk",
@@ -97,7 +97,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouteless_header.lsrk\t46\t1\tnot totals.push(0)\ttrue\trefused\t3\tif not totals.push(0): return CL_NONE-1\nrouteless_header.lsrk\t53\t1\tchild!=0\tfalse\trefused\t3\twhile child!=0:\nrouteless_header.lsrk\t67\t1\tcl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\")\ttrue\trefused\t3\telse if cl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\"): count=1\nrouteless_header.lsrk\t72\t1\tother==0 or totals[(other-list)/12]!=count\ttrue\trefused\t2\tif other==0 or totals[(other-list)/12]!=count: count=CL_NONE\nrouteless_header.lsrk\t88\t1\tcount!=1\tfalse\trefused\t2\tif count!=1: return 0\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouteless_header.lsrk\t46\t1\tnot totals.push(0)\ttrue\trefused\t7\tif not totals.push(0): return CL_NONE-1\nrouteless_header.lsrk\t53\t1\tchild!=0\tfalse\trefused\t6\twhile child!=0:\nrouteless_header.lsrk\t67\t1\tcl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\")\ttrue\trefused\t8\telse if cl_wn_eq(w:, t:, i:i, s:b\"text\") and cl_wn_lit(w:, t:, i:i, key:b\"role\", val:b\"heading\"): count=1\nrouteless_header.lsrk\t72\t1\tother==0 or totals[(other-list)/12]!=count\ttrue\trefused\t7\tif other==0 or totals[(other-list)/12]!=count: count=CL_NONE\nrouteless_header.lsrk\t88\t1\tcount!=1\tfalse\trefused\t6\tif count!=1: return 0\n"
     },
     "router_actions.lsrk": {
       "file": "router_actions.lsrk",
@@ -106,7 +106,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouter_actions.lsrk\t44\t1\tverb==0\tfalse\trefused\t1\tif verb==0: verb=result\nrouter_actions.lsrk\t69\t1\tw[action]==57\ttrue\trefused\t2\tif w[action]==57:\nrouter_actions.lsrk\t116\t1\tor\tand\trefused\t3\tif w[task]==71 or w[task]==72:\nrouter_actions.lsrk\t116\t1\tw[task]==71 or w[task]==72\ttrue\trefused\t2\tif w[task]==71 or w[task]==72:\nrouter_actions.lsrk\t125\t1\ti>=stop\tfalse\trefused\t4\tif i>=stop:\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nrouter_actions.lsrk\t44\t1\tverb==0\tfalse\trefused\t5\tif verb==0: verb=result\nrouter_actions.lsrk\t69\t1\tw[action]==57\ttrue\trefused\t5\tif w[action]==57:\nrouter_actions.lsrk\t116\t1\tor\tand\trefused\t5\tif w[task]==71 or w[task]==72:\nrouter_actions.lsrk\t116\t1\tw[task]==71 or w[task]==72\ttrue\trefused\t5\tif w[task]==71 or w[task]==72:\nrouter_actions.lsrk\t125\t1\ti>=stop\tfalse\trefused\t5\tif i>=stop:\n"
     },
     "screen_walk.lsrk": {
       "file": "screen_walk.lsrk",
@@ -115,7 +115,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreen_walk.lsrk\t48\t1\t<\t<=\trefused\t3\twhile j<n:\nscreen_walk.lsrk\t76\t1\tj%3==0 and not arms.push(0)\tfalse\trefused\t2\tif j%3==0 and not arms.push(0): return CL_NONE\nscreen_walk.lsrk\t78\t1\t<\t<=\trefused\t4\twhile i<w[13]:\nscreen_walk.lsrk\t92\t1\tm[i]!=0 or k==12 or k>=20\tfalse\trefused\t4\tif m[i]!=0 or k==12 or k>=20:\nscreen_walk.lsrk\t118\t1\tcl_wn_fresh(w:, r:, count:, start:0, i:, full:true)\tfalse\trefused\t3\tif cl_wn_fresh(w:, r:, count:, start:0, i:, full:true):\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreen_walk.lsrk\t48\t1\t<\t<=\trefused\t8\twhile j<n:\nscreen_walk.lsrk\t76\t1\tj%3==0 and not arms.push(0)\tfalse\trefused\t7\tif j%3==0 and not arms.push(0): return CL_NONE\nscreen_walk.lsrk\t78\t1\t<\t<=\trefused\t6\twhile i<w[13]:\nscreen_walk.lsrk\t92\t1\tm[i]!=0 or k==12 or k>=20\tfalse\trefused\t7\tif m[i]!=0 or k==12 or k>=20:\nscreen_walk.lsrk\t118\t1\tcl_wn_fresh(w:, r:, count:, start:0, i:, full:true)\tfalse\trefused\t7\tif cl_wn_fresh(w:, r:, count:, start:0, i:, full:true):\n"
     },
     "screens.lsrk": {
       "file": "screens.lsrk",
@@ -124,7 +124,7 @@
       "seeded": 5,
       "refused": 4,
       "survived": 1,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreens.lsrk\t21\t1\tw[i]==1\ttrue\trefused\t3\tif w[i]==1:\nscreens.lsrk\t84\t1\tm[decl+3]==1\tfalse\trefused\t3\tif m[decl+3]==1:\nscreens.lsrk\t96\t1\tw[a]==50\ttrue\tSURVIVED\t7\tif w[a]==50:\nscreens.lsrk\t135\t1\tand\tor\trefused\t3\tif w[y]==31 and w[x]==30 and cl_wn_find(w:, t:, kind:50, name:y)!=0: return i\nscreens.lsrk\t229\t1\tkeyed\tfalse\trefused\t3\tif keyed: data=true\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nscreens.lsrk\t21\t1\tw[i]==1\ttrue\trefused\t7\tif w[i]==1:\nscreens.lsrk\t84\t1\tm[decl+3]==1\tfalse\trefused\t6\tif m[decl+3]==1:\nscreens.lsrk\t96\t1\tw[a]==50\ttrue\tSURVIVED\t16\tif w[a]==50:\nscreens.lsrk\t135\t1\tand\tor\trefused\t5\tif w[y]==31 and w[x]==30 and cl_wn_find(w:, t:, kind:50, name:y)!=0: return i\nscreens.lsrk\t229\t1\tkeyed\tfalse\trefused\t7\tif keyed: data=true\n"
     },
     "tabs.lsrk": {
       "file": "tabs.lsrk",
@@ -133,7 +133,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntabs.lsrk\t6\t1\tfalse\ttrue\trefused\t2\tvar controls=false\ntabs.lsrk\t13\t1\tcl_wn_computed(w:, t:, i:, key:b\"role\")\ttrue\trefused\t3\tif cl_wn_computed(w:, t:, i:, key:b\"role\"): return 0\ntabs.lsrk\t32\t1\t>=\t>\trefused\t3\tif w[i]>=20:\ntabs.lsrk\t35\t1\tw[i]==1\ttrue\trefused\t2\tif w[i]==1:\ntabs.lsrk\t39\t1\t==\t!=\trefused\t2\tif w[x]==30 and sc_rel_has(rel:t.tail(w[x+3]).take(w[x+4]), token:b\"search\"):\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntabs.lsrk\t6\t1\tfalse\ttrue\trefused\t6\tvar controls=false\ntabs.lsrk\t13\t1\tcl_wn_computed(w:, t:, i:, key:b\"role\")\ttrue\trefused\t7\tif cl_wn_computed(w:, t:, i:, key:b\"role\"): return 0\ntabs.lsrk\t32\t1\t>=\t>\trefused\t8\tif w[i]>=20:\ntabs.lsrk\t35\t1\tw[i]==1\ttrue\trefused\t7\tif w[i]==1:\ntabs.lsrk\t39\t1\t==\t!=\trefused\t7\tif w[x]==30 and sc_rel_has(rel:t.tail(w[x+3]).take(w[x+4]), token:b\"search\"):\n"
     },
     "title.lsrk": {
       "file": "title.lsrk",
@@ -142,7 +142,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntitle.lsrk\t33\t1\tand\tor\trefused\t3\tif gap and not dst.push(32): return false\ntitle.lsrk\t50\t1\tk==32\tfalse\trefused\t3\tif k==32:\ntitle.lsrk\t80\t1\t==\t!=\trefused\t3\tif e==0: return start\ntitle.lsrk\t83\t1\twords and not cl_wn_normalize(w:, t:, i:e, edit dst:text)\tfalse\trefused\t2\tif words and not cl_wn_normalize(w:, t:, i:e, edit dst:text): return CL_NONE\ntitle.lsrk\t105\t1\ttrue\tfalse\trefused\t3\tif w[at]==1 and cl_wn_eq(w:, t:, i:at, s:b\"section\"): section=true\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntitle.lsrk\t33\t1\tand\tor\trefused\t8\tif gap and not dst.push(32): return false\ntitle.lsrk\t50\t1\tk==32\tfalse\trefused\t8\tif k==32:\ntitle.lsrk\t80\t1\t==\t!=\trefused\t7\tif e==0: return start\ntitle.lsrk\t83\t1\twords and not cl_wn_normalize(w:, t:, i:e, edit dst:text)\tfalse\trefused\t7\tif words and not cl_wn_normalize(w:, t:, i:e, edit dst:text): return CL_NONE\ntitle.lsrk\t105\t1\ttrue\tfalse\trefused\t6\tif w[at]==1 and cl_wn_eq(w:, t:, i:at, s:b\"section\"): section=true\n"
     },
     "tree.lsrk": {
       "file": "tree.lsrk",
@@ -151,7 +151,7 @@
       "seeded": 5,
       "refused": 5,
       "survived": 0,
-      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntree.lsrk\t11\t1\tand\tor\trefused\t2\twhile parent!=0 and i==w[parent+1]:\ntree.lsrk\t20\t1\tor\tand\trefused\t4\tif w[i]==30 or w[i]==36:\ntree.lsrk\t22\t1\tor\tand\trefused\t2\tif link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false\ntree.lsrk\t22\t1\tfalse\ttrue\trefused\t3\tif link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false\ntree.lsrk\t28\t1\t==\t!=\trefused\t2\treturn i!=0 and w[i+4]==s.len and t.eq_at(w[i+3],s)\n"
+      "log": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\ntree.lsrk\t11\t1\tand\tor\trefused\t6\twhile parent!=0 and i==w[parent+1]:\ntree.lsrk\t20\t1\tor\tand\trefused\t8\tif w[i]==30 or w[i]==36:\ntree.lsrk\t22\t1\tor\tand\trefused\t8\tif link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false\ntree.lsrk\t22\t1\tfalse\ttrue\trefused\t6\tif link!=0 and (link%12!=0 or link>=w.len or w[link]!=78): return false\ntree.lsrk\t28\t1\t==\t!=\trefused\t6\treturn i!=0 and w[i+4]==s.len and t.eq_at(w[i+3],s)\n"
     }
   },
   "targeted": [
