@@ -2,10 +2,15 @@
 #![allow(dead_code, unused_imports, unexpected_cfgs)]
 mod aligned;
 mod compare;
+mod early;
 mod half;
 mod integer;
+mod lanecheck;
+mod lanes;
 mod pairs;
 mod portable;
+mod scratch;
+mod stores;
 mod vector;
 include!("vectors.rs");
 use std::hint::black_box;
@@ -89,6 +94,17 @@ fn verify(row: &Row) {
         call!(compare, compare::ffi::compare_transfer, row),
         expected
     );
+    assert_eq!(call!(lanes, lanes::ffi::lanes_transfer, row), expected);
+    assert_eq!(call!(stores, stores::ffi::stores_transfer, row), expected);
+    assert_eq!(
+        call!(scratch, scratch::ffi::scratch_transfer, row),
+        expected
+    );
+    assert_eq!(
+        call!(lanecheck, lanecheck::ffi::lanecheck_transfer, row),
+        expected
+    );
+    assert_eq!(call!(early, early::ffi::early_transfer, row), expected);
     let r = half::transfer(&row[0], &row[1], &row[2]).unwrap();
     assert_eq!([r.a0, r.a1, r.a2, r.a3], expected[0]);
 }
@@ -150,6 +166,11 @@ fn boundaries() {
     shorts!(integer, integer::ffi::integer_transfer);
     shorts!(portable, portable::ffi::portable_transfer);
     shorts!(compare, compare::ffi::compare_transfer);
+    shorts!(lanes, lanes::ffi::lanes_transfer);
+    shorts!(stores, stores::ffi::stores_transfer);
+    shorts!(scratch, scratch::ffi::scratch_transfer);
+    shorts!(early, early::ffi::early_transfer);
+    shorts!(lanecheck, lanecheck::ffi::lanecheck_transfer);
     shorts!(vector, rust_transfer);
 }
 
@@ -243,6 +264,20 @@ fn main() {
                 black_box(call!(vector, vector::ffi::vector_transfer, r));
             }
         });
+        macro_rules! row_case {
+            ($m:ident,$target:ident) => {
+                measure!(concat!("rows_", stringify!($m)), matched, || {
+                    for r in black_box(&rows) {
+                        black_box(call!($m, $m::ffi::$target, r));
+                    }
+                });
+            };
+        }
+        row_case!(early, early_transfer);
+        row_case!(lanes, lanes_transfer);
+        row_case!(stores, stores_transfer);
+        row_case!(scratch, scratch_transfer);
+        row_case!(lanecheck, lanecheck_transfer);
         measure!("live_noise", live, live);
         measure!("analysis_noise", cargo_analysis, cargo_analysis);
         measure!("emit_noise", cargo, cargo);
@@ -292,9 +327,17 @@ fn main() {
         evaluate!(rustsimd);
         evaluate!(kaligned);
         evaluate!(kcombo);
+        evaluate!(rustthin);
+        evaluate!(klanes);
+        evaluate!(kstores);
+        evaluate!(rustneon);
+        evaluate!(kearly);
         // Match the successor policy on each side. Keep the Cargo comparisons.
         macro_rules! direct {
-            ($rust:ident, $k:ident) => {{
+            ($rust:ident,$k:ident) => {
+                direct!($rust, $k, "direct");
+            };
+            ($rust:ident, $k:ident,$label:literal) => {{
                 use $k::analyze as k;
                 use $rust::analyze as r;
                 let ra = (0..m.header.num_functions)
@@ -304,7 +347,7 @@ fn main() {
                     .map(|i| k::analyze_function(&m, i).unwrap())
                     .collect::<Vec<_>>();
                 measure!(
-                    concat!("live_direct_", stringify!($k)),
+                    concat!("live_", $label, "_", stringify!($k)),
                     || {
                         for f in black_box(&ra) {
                             black_box(r::isolated(f));
@@ -317,7 +360,7 @@ fn main() {
                     }
                 );
                 measure!(
-                    concat!("analysis_direct_", stringify!($k)),
+                    concat!("analysis_", $label, "_", stringify!($k)),
                     || {
                         for i in 0..m.header.num_functions {
                             black_box(r::analyze_function(black_box(&m), i).unwrap());
@@ -330,7 +373,7 @@ fn main() {
                     }
                 );
                 measure!(
-                    concat!("emit_direct_", stringify!($k)),
+                    concat!("emit_", $label, "_", stringify!($k)),
                     || {
                         black_box($rust::emit_c_module(black_box(&bytes)).unwrap());
                     },
@@ -345,5 +388,19 @@ fn main() {
         direct!(rustborrow, borrowed);
         direct!(rustborrow, kaligned);
         direct!(rustborrow, kcombo);
+        direct!(rustborrow, klanes);
+        direct!(rustborrow, kstores);
+        direct!(rustborrow, rustthin);
+        direct!(kcombo, klanes, "integer");
+        direct!(kcombo, kstores, "integer");
+        direct!(rustborrow, rustneon);
+        direct!(rustborrow, kearly);
+        direct!(rustneon, klanes, "neon");
+        direct!(rustneon, kstores, "neon");
+        direct!(rustneon, kearly, "neon");
+        direct!(rustthin, klanes, "thin");
+        direct!(rustthin, kstores, "thin");
+        direct!(rustthin, kearly, "thin");
+        direct!(kcombo, kearly, "integer");
     }
 }

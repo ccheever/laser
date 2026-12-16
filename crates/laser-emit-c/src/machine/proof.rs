@@ -63,7 +63,8 @@ pub struct Selection {
     pub layout: Vec<laser_syntax::compact::MachineInput>,
     pub registers: Vec<usize>,
     pub site_inputs: Vec<usize>,
-    pub outputs: Vec<usize>,
+    pub outputs: Vec<laser_syntax::compact::MachineOutput>,
+    pub stores: Option<laser_syntax::compact::ResultStores>,
 }
 
 // @ref LLP 0046.025#revision — validate the complete declaration
@@ -217,6 +218,11 @@ impl<'a> Proved<'a> {
                 .body
                 .iter()
                 .any(|s| matches!(s, IrStmt::ForCounted { .. }));
+            projection |= block
+                .leaf
+                .output_registers()
+                .iter()
+                .any(|r| matches!(r, laser_syntax::compact::MachineOutput::Lane(..)));
             for &(_, word) in block.leaf.code() {
                 loops |= word & 0xfffffc00 == 0x4e205800;
                 maximum |= word & 0xfffffc00 == 0x6e30a800;
@@ -283,13 +289,19 @@ impl<'a> Proved<'a> {
                 Some(row) => row
                     .fields
                     .iter()
-                    .map(|field| {
-                        leaf.field_register(&field.name)
+                    .enumerate()
+                    .map(|(i, field)| {
+                        leaf.field_register(i, &field.name)
                             .ok_or("missing result register")
                     })
                     .collect::<Result<Vec<_>, _>>()?,
                 None => leaf.output_registers().to_vec(),
             };
+            let codes = outputs.iter().map(|r| r.proof_code()).collect::<Vec<_>>();
+            let destination = leaf.stores().map_or_else(
+                || "none".into(),
+                |s| format!("some ({}, {})", s.base, s.count),
+            );
             let mut guarded_sites = Vec::new();
             let mut site_inputs = Vec::new();
             for stmt in &f.body {
@@ -332,7 +344,7 @@ impl<'a> Proved<'a> {
             // Only typed values and closed tags enter Lean. Neither source
             // identifiers nor user-provided assembly text become proof code.
             script.push_str(&format!(
-                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
+                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {codes:?}, {destination}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
             let finish = if outputs.len() > 6 { WIDE } else { STANDARD };
             script.push_str(
@@ -349,6 +361,7 @@ impl<'a> Proved<'a> {
                 registers: inputs.to_vec(),
                 site_inputs,
                 outputs,
+                stores: leaf.stores(),
             });
         }
         if variants.is_empty() || only.is_some() && variants.len() != requested.len() {

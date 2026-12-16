@@ -503,6 +503,11 @@ stack, allocator overhead, C-library allocations and process RSS.
 | `khalf` | K returning only four after words, caller computes live-in |
 | `borrowed` | Vector K borrowing the single normal successor directly |
 | `kaligned` | Same borrow with bases in x0, x2, x4, x6 |
+| `klanes` | Same borrow, K fields in four final vector registers |
+| `kstores` | Same borrow, explicit paired stores with the high half first |
+| `kearly` | Same borrow, interleaved loads and arithmetic, low half stored first |
+| `rustneon` | Same borrow, inline Rust NEON on fixed-size arrays |
+| `rustthin` | Same calculation out of line with statically known extents |
 | `kcombo` | Integer K with that successor borrow |
 | `rustborrow` | Rust with the same successor borrowing policy |
 | `rustsimd` | Explicit Rust NEON on the original inputs |
@@ -515,8 +520,9 @@ The matched Rust function has a checked slice and status ABI.
 original. `analysis_` runs `analyze_function` on every function against
 the shipping Cargo implementation. `emit_` compares complete module
 emission to that same build. `direct_` after one of these prefixes
-pairs `kvec` and `kint` with `rustsimd`, and the three successor
-borrow variants with `rustborrow`. `noise` and `rows_control` pair
+pairs `kvec` and `kint` with `rustsimd` and the successor borrow
+variants with `rustborrow`. The other paired references are `integer_`
+for `kcombo`, `neon_` for `rustneon` and `thin_` for `rustthin`. `noise` and `rows_control` pair
 Rust with itself. The analyzer work includes allocation and
 destruction. The harness never executes the generated C.
 
@@ -528,3 +534,30 @@ take the process median, then the median of those nine. `live.summary`
 resamples process medians 10,000 times with seed 46 for the central
 95% interval. Report link orders separately. See
 [LLP 0046.033](../../../llp/0046.033-eight-outputs.rfc.md).
+
+### Keeping the vector result in a register
+
+[stores.lsrk](stores.lsrk) uses two final store pairs. The high
+half goes first. To check just this function on Darwin Arm64,
+use a fresh output directory and a release K compiler.
+
+```sh
+target/release/laser build examples/ibex3/bytecode/stores.lsrk --release \
+  --prove-asm --emit-abi out --static-lib out/lib.a --json
+llvm-objdump -d out/lib.a
+```
+
+The full `transfer.py` trial uses the command above the table.
+It derives `lanes` by binding the final D lanes and removing
+the explicit stores. It also tries `early` with a different
+instruction schedule and store order. `rows_lanecheck` and
+`rows_scratch` include the portable comparison and the latter
+stores through a temporary. These are diagnostics against the
+same checked Rust row. The linked-word test constrains explicit
+stores. For compiler-chosen stores it reports observed register
+pairs and coverage. See [LLP 0046.035](../../../llp/0046.035-result-stores.rfc.md#measurements)
+for linked caller costs and the adoption decision.
+
+[Raw transfer timings](result-placement.csv) include both store
+orders and the Rust NEON and fixed-size array comparisons. The
+earlier [placement timings](placement.csv) cover the scanner.

@@ -6,7 +6,7 @@ use crate::{assembly::NativeBody, names::c_field};
 use laser_ir::*;
 use laser_syntax::{
     BinOp, ParamMode,
-    compact::{AsmVariant, MachineInput, MachineLeaf},
+    compact::{AsmVariant, MachineInput, MachineLeaf, MachineOutput},
 };
 use std::fmt::Write;
 
@@ -178,8 +178,25 @@ pub(super) fn validate<'a>(
                 .ok_or_else(|| {
                     format!("K line {}: expected a local copy record {name}", v.line())
                 })?;
-            for field in &row.fields {
-                if field.ty != u64_ty || leaf.field_register(&field.name).is_none() {
+            // @ref LLP 0046.035#revision — a private field order or
+            // padding must never be the basis of an authored store.
+            if leaf.stores().is_some()
+                && (row.layout_request.is_none()
+                    || row.align != 8
+                    || row.size as usize != 8 * row.fields.len()
+                    || row
+                        .fields
+                        .iter()
+                        .enumerate()
+                        .any(|(i, f)| f.offset as usize != i * 8 || f.size != 8))
+            {
+                return Err(format!(
+                    "K line {}: result stores require an explicit contiguous u64 record aligned to 8",
+                    v.line()
+                ));
+            }
+            for (i, field) in row.fields.iter().enumerate() {
+                if field.ty != u64_ty || leaf.field_register(i, &field.name).is_none() {
                     return Err(format!(
                         "K line {}: expected a u64 output for {name}.{}",
                         v.line(),
@@ -244,11 +261,33 @@ pub(super) fn validate<'a>(
 // @ref LLP 0046.015#revision — a register can occur in exactly one
 // constraint. Tied inputs carry the result through the same variable.
 // All arguments here are locals. No expression can lower to a call.
-fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[String]) {
+fn register_block(
+    body: &mut String,
+    leaf: &MachineLeaf,
+    text: &str,
+    args: &[String],
+    scratch: bool,
+) {
     let mut clobbers = leaf.writes().clone();
     let mut outputs = vec![];
     let mut inputs = vec![];
-    let results = leaf.output_registers();
+    let results = if let Some(plan) = leaf.stores() {
+        // @ref LLP 0046.035#revision — name both the exact object
+        // written and the pinned input used for every store address.
+        let target = if scratch { "&result" } else { "out_ret" };
+        let object = if scratch { "result" } else { "*out_ret" };
+        writeln!(
+            body,
+            r#"    register __typeof__(out_ret) kdest __asm__("x{}") = {target};"#,
+            plan.base
+        )
+        .unwrap();
+        inputs.push(r#""r"(kdest)"#.to_owned());
+        outputs.push(format!(r#""=m"({object})"#));
+        &[][..]
+    } else {
+        leaf.output_registers()
+    };
     for (&i, arg) in leaf.input_registers().iter().zip(args) {
         let reg = format!("x{i}");
         let written = clobbers.remove(&reg);
@@ -257,29 +296,41 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[Str
             r#"    register uint64_t kr{i} __asm__("{reg}") = (uint64_t)(uintptr_t){arg};"#
         )
         .unwrap();
-        if written || results.contains(&i) {
+        if written || results.contains(&MachineOutput::X(i)) {
             outputs.push(format!(r#""+&r"(kr{i})"#));
         } else {
             inputs.push(format!(r#""r"(kr{i})"#));
         }
     }
-    for &result in results {
-        if leaf.input_registers().contains(&result) {
-            continue;
+    // @ref LLP 0046.034#revision — one early output per physical
+    // vector even when its lanes are separated in the result map.
+    let mut vectors = std::collections::BTreeSet::new();
+    for &place in results {
+        match place {
+            MachineOutput::X(r) => {
+                if leaf.input_registers().contains(&r) {
+                    continue;
+                }
+                let reg = format!("x{r}");
+                clobbers.remove(&reg);
+                writeln!(body, r#"    register uint64_t kr{r} __asm__("{reg}");"#).unwrap();
+                outputs.push(format!(r#""=&r"(kr{r})"#));
+            }
+            MachineOutput::Lane(v, _) if vectors.insert(v) => {
+                if vectors.len() == 1 {
+                    body.push_str("    typedef uint64_t kpair __attribute__((vector_size(16)));\n");
+                }
+                clobbers.remove(&format!("v{v}"));
+                writeln!(body, r#"    register kpair kv{v} __asm__("v{v}");"#).unwrap();
+                outputs.push(format!(r#""=&w"(kv{v})"#));
+            }
+            _ => {}
         }
-        let reg = format!("x{result}");
-        clobbers.remove(&reg);
-        writeln!(
-            body,
-            r#"    register uint64_t kr{result} __asm__("{reg}");"#
-        )
-        .unwrap();
-        outputs.push(format!(r#""=&r"(kr{result})"#));
     }
     if leaf.writes_flags() {
         clobbers.insert("cc".into());
     }
-    if leaf.read_bytes() != 0 {
+    if leaf.read_bytes() != 0 || leaf.stores().is_some() {
         clobbers.insert("memory".into());
     }
     let clobbers = clobbers
@@ -299,11 +350,16 @@ fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, args: &[Str
         outputs.join(", ")
     )
     .unwrap();
-    if let [result] = results {
+    if let [MachineOutput::X(result)] = results {
         writeln!(body, "    uint64_t result = kr{result};").unwrap();
     } else {
-        for r in results {
-            writeln!(body, "    uint64_t saved{r} = kr{r};").unwrap();
+        for &place in results {
+            if let MachineOutput::X(r) = place {
+                writeln!(body, "    uint64_t saved{r} = kr{r};").unwrap();
+            }
+        }
+        for v in vectors {
+            writeln!(body, "    kpair savedv{v} = kv{v};").unwrap();
         }
     }
 }
@@ -394,11 +450,18 @@ pub(super) fn render(
         };
         writeln!(body,"    {init};\n    uint32_t status = {pfx}{name}({args}, &expected);\n    if (status != LASER_OK) return status;").unwrap();
     }
+    let direct = leaf.stores().is_some() && reference.is_none();
+    if let (Some(_), Some(row)) = (leaf.stores(), row) {
+        writeln!(body,r#"    _Static_assert(sizeof(*out_ret) == {} && _Alignof(__typeof__(*out_ret)) == 8, "result dimensions");"#,row.size).unwrap();
+        for (i, field) in row.fields.iter().enumerate() {
+            writeln!(body,r#"    _Static_assert(__builtin_offsetof(__typeof__(*out_ret), {}) == {}, "result field");"#,c_field(row,i),field.offset).unwrap();
+        }
+    }
     if leaf.block() {
-        if row.is_some() {
+        if row.is_some() && !direct {
             body.push_str("    __typeof__(*out_ret) result = {0};\n");
         }
-        register_block(&mut body, leaf, &text, &actual);
+        register_block(&mut body, leaf, &text, &actual, reference.is_some());
     } else {
         writeln!(
             body,
@@ -407,13 +470,29 @@ pub(super) fn render(
         )
         .unwrap();
     }
+    if direct {
+        // Every guard precedes the block. The authored stores completed
+        // publication. No local aggregate may overwrite them.
+        body.push_str("    return LASER_OK;\n");
+        return NativeBody {
+            reference,
+            body,
+            prelude,
+            keep_bridge: !leaf.inline_requested(),
+        };
+    }
     if let Some(row) = row {
         // @ref LLP 0046.020#revision — no aggregate writes between
         // binding the physical registers and snapshotting all results.
         for (i, field) in row.fields.iter().enumerate() {
-            let reg = leaf.field_register(&field.name).unwrap();
             let member = c_field(row, i);
-            writeln!(body, "    result.{member} = saved{reg};").unwrap();
+            if leaf.stores().is_none() {
+                let saved = match leaf.field_register(i, &field.name).unwrap() {
+                    MachineOutput::X(r) => format!("saved{r}"),
+                    MachineOutput::Lane(v, k) => format!("savedv{v}[{k}]"),
+                };
+                writeln!(body, "    result.{member} = {saved};").unwrap();
+            }
             if reference.is_some() {
                 writeln!(
                     body,

@@ -25,9 +25,9 @@ BORROW = """            let temp;
                 [None, None] => &RegSet::EMPTY,
             };"""
 CRATES = ("control", "kvec", "kint", "kplain", "khalf", "borrowed", "rustborrow", "rustsimd",
-          "kaligned", "kcombo")
+          "kaligned", "kcombo", "klanes", "kstores", "rustthin", "rustneon", "kearly")
 KERNELS = dict(kvec="vector", kint="integer", kplain="portable", khalf="half", borrowed="vector",
-               kaligned="aligned", kcombo="integer")
+               kaligned="aligned", kcombo="integer", klanes="lanes", kstores="stores", kearly="early")
 
 
 def build(w):
@@ -41,11 +41,23 @@ def build(w):
     for i in range(4):
         aligned = aligned.replace(f"[x{8+i}]", f"[x{2*i}]")
     variants = dict(vector=vector, aligned=aligned, integer=integer, portable=vector, half=half, compare=vector)
+    stores = (HERE/"stores.lsrk").read_text()
+    locations = [f"v{v}.d[{i}]" for v in (0, 1, 6, 7) for i in (0, 1)]
+    places = " ".join(f"{name} {r}" for name, r in zip("a0 a1 a2 a3 l0 l1 l2 l3".split(), locations))
+    lanes = re.sub(r' "stp .*', "", stores).replace("stores x8", "outputs "+places)
+    # Interleave independent loads and computation. Store low words first.
+    ins = re.findall(r'"[^"]+"', next(s for s in stores.splitlines() if "unsafe asm" in s))
+    require(len(ins) == 12 and stores.count(" ".join(ins)) == 1, "store schedule")
+    order = [0,1,4,2,5,6,3,7,8,9,11,10]
+    early = stores.replace(" ".join(ins), " ".join(ins[i] for i in order))
+    variants.update(lanes=lanes, stores=stores, lanecheck=lanes, scratch=stores, early=early)
     packets = {}
     for name, text in variants.items():
-        flag = dict(portable="--portable-blocks", compare="--check-asm").get(name, "--prove-asm")
+        flag = "--check-asm" if name in ("compare", "scratch", "lanecheck") else "--prove-asm"
+        if name == "portable":
+            flag = "--portable-blocks"
         src = w/"transfer.lsrk"
-        if name == "compare":
+        if flag == "--check-asm":
             text = text.replace("  certify no_alloc\n", "")
         src.write_text(text)
         d = w/name
@@ -57,17 +69,26 @@ def build(w):
             query = json.loads(subprocess.check_output([LASER, "query", "machine", src, "transfer", "--proof-input"]))
             ops = encoding(next(s for s in text.splitlines() if "unsafe asm" in s))
             [sel] = result["assembly"]["selections"]
-            views = [dict(parameter=i, register="x"+str(2*i if name == "aligned" else 8+i), element_bytes=8, prefix_elements=4,
+            views = [dict(parameter=i, register="x"+str(2*i if name in ("aligned","lanes","stores","early") else 8+i), element_bytes=8, prefix_elements=4,
                           prefix_bytes=32) for i in range(n)]
             require(sel["words"] == ops == [c["expected_word"] for c in query["code"]], "words")
-            require(query["views"] == views and sel["output_registers"] == list(range(4 if n == 3 else 8)),
-                    "view metadata")
+            require(query["views"] == views, "view metadata")
+            if name in ("lanes","stores","early"):
+                require(sel["output_locations"] == [f["register"] for f in query["outputs"]] == locations, name)
+                if name in ("stores","early"):
+                    for report in (sel,query):
+                        require(report["write_bytes"] == 64 and report["result_base"] == "x8"
+                                and report["result_stores"] == 2, "store metadata")
+                else:
+                    require(query["write_bytes"] == 0 and "result_base" not in query, "lane metadata")
+            else:
+                require(sel["output_registers"] == list(range(4 if n == 3 else 8)), "integer metadata")
             require(result["prefix_guards"] == n and result["displaced_prefix_sites"] == 4*n
                     and result["checks_emitted"] == 0 and result["lean_ir"]["total"] == n*4, "guard counts")
             require(sel["views"] == [dict(v, guarded_sites=list(range(4*i,4*i+4))) for i,v in enumerate(views)],
                     "guard sites")
             packets[name] = query
-        if name in ("vector", "integer", "portable", "aligned"):
+        if name in ("vector", "integer", "portable", "aligned", "lanes", "stores", "early"):
             identity = tuple(result[k+"_blake3"] for k in ("ir","mask","witness"))
             if name == "vector":
                 first = identity
@@ -92,8 +113,9 @@ def variants(root, w, libs):
     [libc] = deps.glob("liblibc-*.rlib")
     for name in CRATES:
         body = vanilla
-        if name in ("borrowed", "rustborrow", "kcombo", "kaligned"):
+        if name in ("borrowed", "rustborrow", "kcombo", "kaligned", "rustthin", "klanes", "kstores", "rustneon", "kearly"):
             body = body.replace(NORMAL, BORROW)
+            require(body.count(BORROW) == 1 and NORMAL not in body, "successor replacement")
         if name in KERNELS:
             mod = KERNELS[name]
             args = "&normal_out.0,&defs[i].0,&exc_out.0"
@@ -106,10 +128,19 @@ def variants(root, w, libs):
             let lin={live};"""
             body = body.replace(RUST,call)
             body += f'\n#[allow(dead_code,unused_imports)] #[path="../../{mod}.rs"] mod selected;\n'
-        if name == "rustsimd":
+        if name in ("rustsimd", "rustthin", "rustneon"):
             body = body.replace(RUST, """            let [a,b] = vectors(&normal_out.0,&defs[i].0,&exc_out.0,&uses[i].0);
             let (after,lin)=(RegSet(a),RegSet(b));""")
-            body += (HERE/"vectors.rs").read_text()
+            neon = (HERE/"vectors.rs").read_text()
+            if name == "rustthin":
+                # Out-of-line Rust ABI with a statically known extent. Check
+                # the emitted function separately from the inlined version.
+                require(neon.count("#[inline(always)]") == 1, "thin boundary")
+                neon = neon.replace("#[inline(always)]", '#[unsafe(export_name="thin_transfer")]\n#[inline(never)]')
+            body += neon
+        if name in KERNELS or name in ("rustsimd", "rustthin", "rustneon"):
+            callsite = "selected::transfer(" if name in KERNELS else "= vectors("
+            require(RUST not in body and body.count(callsite) == 1, "transfer replacement")
         # Untimed oracle and isolated timing access the engine's own types.
         body += """
 pub fn isolated(f:&FuncAnalysis)->(Vec<RegSet>,Vec<RegSet>,BTreeMap<usize,usize>){
@@ -162,7 +193,7 @@ def link(w, libs, names, order):
 
 def inspect(exe, packets):
     data = exe.read_bytes()
-    for name in (*packets, "portable", "rust"):
+    for name in (*packets, "portable", "rust", "thin", "scratch", "lanecheck"):
         symbol = "_"+name+"_transfer"
         if name in packets:
             report = observe(data, [packets[name]], symbol)
@@ -170,6 +201,17 @@ def inspect(exe, packets):
         code = subprocess.check_output(["llvm-objdump", "--disassemble-symbols="+symbol, exe], text=True)
         ops = re.findall(r"^[0-9a-f]+:\s+[0-9a-f]{8}\s+(\w+)", code, re.M)
         require(ops, symbol)
+        if name in ("lanes","stores","thin","early"):
+            pairs = re.findall(r"\bstp\s+q(\d+), q(\d+), \[x(\d+)(?:, #(0x[0-9a-f]+|\d+))?\]", code)
+            # Only authored stores constrain Clang. A different lowering
+            # of the lane and Rust functions remains a valid comparison.
+            actual = [(int(off or "0",0), int(a), int(b)) for a,b,base,off in pairs]
+            coverage = len(pairs) == 2 and len({p[2] for p in pairs}) == 1 and sorted(p[0] for p in actual) == [0,32]
+            if name in ("stores","early"):
+                expected = [(0,0,1),(32,6,7)]
+                require(coverage and pairs[0][2] == "8" and
+                        actual == (expected[::-1] if name == "stores" else expected), "reordered stores")
+            print("result stores", name, pairs, "covers 64 bytes", coverage, flush=True)
         print(symbol, len(ops)*4, "bytes", " ".join(ops))
 
 
@@ -209,7 +251,7 @@ def run(args, w):
         exe = link(w, libs, names, order)
         rows.extend(trial(exe, apps, packets, args.csv))
     if rows:
-        require(len(rows) == 54*2*2*9*12, "missing time pairs")
+        require(len(rows) == 116*2*2*9*12, "missing time pairs")
         retain(args.csv, rows)
         summary(rows)
 

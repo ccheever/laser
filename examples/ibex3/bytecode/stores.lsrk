@@ -1,0 +1,37 @@
+// @ref LLP 0046.035#revision — write the second set first using the dedicated result base.
+pub record Transfer size 64 align 8:
+  a0: u64 at 0
+  a1: u64 at 8
+  a2: u64 at 16
+  a3: u64 at 24
+  l0: u64 at 32
+  l1: u64 at 40
+  l2: u64 at 48
+  l3: u64 at 56
+
+@export_abi
+pub fn transfer(normal: Slice[u64], defs: Slice[u64], exc: Slice[u64], uses: Slice[u64]) -> Transfer:
+  unsafe asm arm64 block inputs x0 x2 x4 x6 stores x8 "ldp q0, q1, [x0]" "ldp q2, q3, [x2]" "ldp q4, q5, [x4]" "ldp q6, q7, [x6]" "bic v0.16b, v0.16b, v2.16b" "bic v1.16b, v1.16b, v3.16b" "orr v0.16b, v0.16b, v4.16b" "orr v1.16b, v1.16b, v5.16b" "orr v6.16b, v6.16b, v0.16b" "orr v7.16b, v7.16b, v1.16b" "stp q6, q7, [x8, #32]" "stp q0, q1, [x8]"
+  facets no_gc, fuel
+  certify no_alloc
+  let n0=normal[0]
+  let n1=normal[1]
+  let n2=normal[2]
+  let n3=normal[3]
+  let d0=defs[0]
+  let d1=defs[1]
+  let d2=defs[2]
+  let d3=defs[3]
+  let e0=exc[0]
+  let e1=exc[1]
+  let e2=exc[2]
+  let e3=exc[3]
+  let u0=uses[0]
+  let u1=uses[1]
+  let u2=uses[2]
+  let u3=uses[3]
+  let a0=e0|(n0&(d0^0xffffffffffffffff))
+  let a1=e1|(n1&(d1^0xffffffffffffffff))
+  let a2=e2|(n2&(d2^0xffffffffffffffff))
+  let a3=e3|(n3&(d3^0xffffffffffffffff))
+  return Transfer(a0:,a1:,a2:,a3:,l0:u0|a0,l1:u1|a1,l2:u2|a2,l3:u3|a3)

@@ -574,3 +574,114 @@ int main(void){
     );
     t.run("./host", &[], true);
 }
+
+const LANES: &str = include_str!("../../../../examples/direct/lanes.lsrk");
+
+// @ref LLP 0046.035#revision — only the current call owns its result.
+// Failure, including an incorrect last field, cannot publish scratch.
+#[test]
+fn register_results_and_direct_stores_preserve_publication() {
+    let t = Trial::new("result-placement");
+    t.write("host.c",r#"#include "entry.h"
+#include <string.h>
+int main(void){
+    const uint64_t w[]={0x9102030405060718,0x9817263544536271,0x7531345138180201};
+    const uint64_t tag=0x8712145826387011;
+    _Alignas(16) struct { uint64_t left; Triple out; uint64_t right; } s={23,{13,17,19},29};
+    if ((uintptr_t)&s.out%16!=8) return 1;
+    for(unsigned i=0;i<=3;i++){
+        LaserSliceU64 in={w,i};
+        for(unsigned j=0;j<=1;j++){
+            const Triple old={0xf0000003,0x86ff0130,0xfeb40100};
+            s.out=old;
+            unsigned status=j?laser_fill(in,tag,&s.out):laser_split(in,tag,&s.out);
+            if (s.left!=23 || s.right!=29) return 2;
+            if (i<2 || MISMATCH) {
+                if(status!=(i<2?LASER_TRAP_BOUNDS:LASER_TRAP_CONTRACT) || memcmp(&old,&s.out,sizeof old)) return 3;
+            } else {
+                Triple expected=j?(Triple){w[0],w[1],tag}:(Triple){w[1],tag+tag,w[0]};
+                if (status || memcmp(&expected,&s.out,sizeof expected)) return 4;
+            }
+        }
+        uint64_t out=57;
+        unsigned st=laser_high(in,tag,&out);
+        if(i<2 ? st!=1 || out!=57 : st || out!=(w[0]^w[1]^tag))return 5;
+        if(laser_folded(tag,&out) || out!=tag*6)return 6;
+    }
+    return 0;
+}
+"#);
+    let bad = LANES
+        .replace(
+            "first:hi,middle:tag+%tag,last:lo",
+            "first:hi,middle:tag+%tag,last:hi",
+        )
+        .replace("first:lo,middle:hi,last:tag", "first:lo,middle:hi,last:lo");
+    for (dir, flag, mismatch) in [
+        ("proved", "--prove-asm", false),
+        ("direct", "--asm", false),
+        ("portable", "--portable-blocks", false),
+        ("checked", "--check-asm", false),
+        ("wrong", "--check-asm", true),
+    ] {
+        t.write("entry.lsrk", if mismatch { &bad } else { LANES });
+        let archive = format!("{dir}/lib.a");
+        let mut cmd = args(dir, &archive);
+        cmd[2] = flag;
+        let report = t.run(LASER, &cmd, true);
+        if flag == "--prove-asm" {
+            assert!(report.contains(r#""output_locations":["v7.d[1]", "x7", "v7.d[0]"]"#));
+            assert!(report.contains(r#""output_locations":["x15", "x15", "x15"]"#));
+            assert!(report.contains(r#""result_base":"x12","result_stores":2,"write_bytes":24"#));
+            let code = fs::read_to_string(t.0.join("proved/entry.c")).unwrap();
+            assert_eq!(code.matches(r#""=&w"(kv7)"#).count(), 2);
+            assert!(code.contains(r#""+&r"(kr7), "=&w"(kv7)"#));
+            assert!(code.contains(r#""=m"(*out_ret) : "r"(kdest)"#));
+        }
+        t.run(
+            "clang",
+            &[
+                &format!("-I{dir}"),
+                "host.c",
+                &archive,
+                &format!("-DMISMATCH={}", u8::from(mismatch)),
+                "-o",
+                "host",
+            ],
+            true,
+        );
+        t.run("./host", &[], true);
+    }
+    for wrong in [
+        bad,
+        LANES.replace(
+            "str x7, [x12, #16]",
+            "umov x1, v7.d[1]\" \"str x1, [x12, #16]",
+        ),
+    ] {
+        let log = reject(&t, &wrong, &[]);
+        assert!(
+            log.contains("Lean did not prove") && !log.contains("timeout"),
+            "{log}"
+        );
+    }
+}
+
+// @ref LLP 0046.035#revision — even an otherwise contiguous store
+// must fit the actual declaration in all modes, without relying on Lean.
+#[test]
+fn result_extent_cannot_exceed_its_record() {
+    let t = Trial::new("result-extent");
+    let extra = LANES.replace("str x15, [x8]\"", "str x15, [x8]\" \"str x15, [x8, #24]\"");
+    assert_ne!(extra, LANES);
+    t.write("entry.lsrk", &extra);
+    for flag in ["--prove-asm", "--check-asm", "--asm", "--portable-blocks"] {
+        let dir = &flag[2..];
+        let lib = format!("{dir}/lib.a");
+        let mut a = args(dir, &lib);
+        a[2] = flag;
+        let log = t.run(LASER, &a, false);
+        assert!(log.contains("extra output for Triple"), "{flag} {log}");
+        assert!(!t.0.join(lib).exists());
+    }
+}

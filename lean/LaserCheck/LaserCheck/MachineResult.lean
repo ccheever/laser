@@ -240,6 +240,7 @@ structure Program where
   registers : List Nat
   arity : Nat
   outputs : List Nat
+  stores : Option (Nat × Nat)
   layout : List (Nat × Nat)
   xWrites : Nat
   vWrites : Nat
@@ -460,10 +461,58 @@ def step (s : File) (w : Nat) : Option File := do
     | _ => none
   return s.put d (.alu kind a b)
 
+-- @ref LLP 0046.034#revision — X and V have disjoint codes.
+-- A byte-wise computation is not generally a word computation.
+def File.output (s : File) (r : Nat) : Option Value := do
+  if r < 16 then return ← s.x r
+  guard (r < 32)
+  let .full lo hi ← s.v ((r-16)/2) | none
+  return ← (if r%2 == 0 then lo else hi).scalar?
+
+-- @ref LLP 0046.035#revision — no computation follows the first
+-- store, so every store sees exactly the same final register file.
+-- Decode the offset and all source lanes from the word itself.
+def storeMask (base : Nat) (outputs : List Nat) (mask w : Nat) : Option Nat := do
+  guard (w < 2^32 && (w >>> 5)%32 == base)
+  let op := w &&& 0xffc00000
+  let pair := op == 0xa9000000 || op == 0xad000000
+  guard (pair || op == 0xf9000000 || op == 0x3d800000)
+  let vector := op == 0xad000000 || op == 0x3d800000
+  let scaled := if pair then (w >>> 15)%128 else (w >>> 10)%4096
+  -- A negative signed pair offset has scaled ≥ 64, outside this record.
+  let i := if vector then 2*scaled else scaled
+  let source := fun (r : Nat) => do
+    if vector then
+      guard (r < 8)
+      return [16+2*r, 17+2*r]
+    guard (r < 16)
+    return [r]
+  let first ← source (w%32)
+  let second ← if pair then source ((w >>> 10)%32) else some []
+  let slots := first ++ second
+  guard (i + slots.length ≤ outputs.length && (outputs.drop i).take slots.length == slots)
+  let bits := ((1 <<< slots.length) - 1) <<< i
+  guard (mask &&& bits == 0)
+  return mask ||| bits
+
+-- @ref LLP 0046.035#compiler-cost — ordinary programs never
+-- split or reconstruct their instruction list.
+def withStores (p : Program) (s : File) (base n : Nat) : Option File := do
+  guard (!p.leaf && p.arity ≥ 2 && n > 0 && n ≤ p.code.length)
+  guard (base < 16 && !p.registers.contains base)
+  let (prefixCode, suffix) := p.code.splitAt (p.code.length-n)
+  let out ← prefixCode.foldlM step s
+  guard (out.xWrites &&& (1 <<< base) == 0)
+  let mask ← suffix.foldlM (storeMask base p.outputs) 0
+  guard (mask == (1 <<< p.arity) - 1)
+  return out
+
 -- @ref LLP 0046.020#revision — all results come from the same final
 -- register state. Preserve the full declaration order, including aliases.
 def machine (p : Program) : Option (List Value) := do
-  guard (p.outputs.length == p.arity && p.outputs.all (· < 16) && decide p.outputs.Nodup)
+  guard (1 ≤ p.arity && p.arity ≤ 8 && p.outputs.length == p.arity)
+  guard (p.arity > 1 || p.outputs.all (· < 16))
+  guard (p.stores.isSome || decide p.outputs.Nodup)
   guard (validLayout p && p.registers.all (· < 16) && decide p.registers.Nodup)
   let mut s : File := {}
   let mut expected := 0
@@ -488,11 +537,13 @@ def machine (p : Program) : Option (List Value) := do
     guard (code.getLast? == some 0xd65f03c0)
     code := code.dropLast
   guard (!p.code.isEmpty && p.code.length ≤ 64)
-  let out ← code.foldlM step s
+  let out ← match p.stores with
+    | none => code.foldlM step s
+    | some (base,n) => withStores p s base n
   guard (out.loads == expected)
   guard (out.xWrites == p.xWrites && out.vWrites == p.vWrites &&
          out.readsFlags == p.readsFlags && out.flags.isSome == p.writesFlags)
-  p.outputs.mapM out.x
+  p.outputs.mapM out.output
 
 def agree : Option (List Value) → Option (List Value) → Prop
   | some k, some a => ∀ w : Nat → Word, k.map (eval w) = a.map (eval w)

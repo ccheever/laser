@@ -174,8 +174,16 @@ pub(crate) fn build(
         } else {
             format!(r#","element_bytes":{},"prefix_elements":{}"#, f.layout[0].unit, f.layout[0].elements())
         };
-        format!(r#"{{"function":{},"words":[{words}],"output_registers":{:?},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
-            jstr(&f.function), f.outputs, f.bytes, f.guarded_sites)
+        let outputs=if f.stores.is_some() || f.outputs.iter().any(|p|matches!(p,laser_syntax::compact::MachineOutput::Lane(..))){
+            let locations=f.outputs.iter().map(ToString::to_string).collect::<Vec<_>>();
+            let stores=f.stores.map(|s|format!(r#","result_base":"x{}","result_stores":{},"write_bytes":{},"store_target":"result","exclusive_result":"caller_obligation""#,s.base,s.count,f.outputs.len()*8)).unwrap_or_default();
+            format!(r#""output_locations":{locations:?}{stores}"#)
+        }else{
+            let regs=f.outputs.iter().map(|p|p.proof_code()).collect::<Vec<_>>();
+            format!(r#""output_registers":{regs:?}"#)
+        };
+        format!(r#"{{"function":{},"words":[{words}],{outputs},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
+            jstr(&f.function), f.bytes, f.guarded_sites)
     }).collect::<Vec<_>>().join(",");
     let portable_json = portable
         .iter()

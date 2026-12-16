@@ -95,13 +95,41 @@ def results(p, ref):
             and len(fields) == len(set(fields)) == len(ref["results"])
             and [out["field"] for out in p["outputs"]] == fields
             and all(out["type"] == "u64" for out in p["outputs"]), "record outputs mismatch")
-    return [reg(out["register"], "x") for out in p["outputs"]], ref["results"]
+    def place(s):
+        lane = re.fullmatch(r"v([0-7])\.d\[([01])\]",s)
+        if lane:
+            return 16 + 2*int(lane[1]) + int(lane[2])
+        r = reg(s,"x")
+        require(s == f"x{r}", "noncanonical register")
+        return r
+    return [place(out["register"]) for out in p["outputs"]], ref["results"]
+
+
+def destination(p, arity):
+    # @ref LLP 0046.035#revision — keep the result object separate
+    # from every view. Lean independently decodes all suffix words.
+    keys = {"result_base","result_stores","exclusive_result","store_target"}
+    size = int(nat(p["write_bytes"], 65))
+    if not size:
+        require(not keys.intersection(p), "unexpected result stores")
+        return "none"
+    require(keys.issubset(p) and arity >= 2 and size == arity*8
+            and p["exclusive_result"] == "caller_obligation"
+            and p["store_target"] == "result_or_comparison_scratch", "result stores")
+    layout = p["declaration"]
+    require(layout["size"] == size and layout["align"] == 8
+            and [field["offset"] for field in layout["fields"]] == list(range(0,size,8)),
+            "result layout")
+    r = reg(p["result_base"],"x")
+    n = int(nat(p["result_stores"],9))
+    require(p["result_base"] == f"x{r}" and 0 < n <= len(p["code"]), "result suffix")
+    return f"some ({r}, {n})"
 
 
 def literal(p):
     ref = p["proof_input"]
     require(ref["version"] in (1, 2) and p["target"] == "arm64" and p["scope"] in ("leaf", "block")
-            and p["write_bytes"] == p["stack_bytes"] == 0 and 1 <= len(ref["nodes"]) <= 256,
+            and p["stack_bytes"] == 0 and 1 <= len(ref["nodes"]) <= 256,
             "unsupported proof input")
     loops = [row for row in ref["nodes"] if row[0] == "loop"]
     require(len(loops) <= 1 and len(ref["nodes"]) +
@@ -146,7 +174,7 @@ def literal(p):
         masks[name[0]] |= 1 << reg(name, name[0])
     require(all(type(p[k]) is bool for k in ["reads_nzcv", "writes_nzcv"]), "missing flag effects")
     arity = 1 if ref["version"] == 1 else len(p["declaration"]["fields"])
-    fields = [str(registers), str(arity), str(outputs), str(layout), str(masks["x"]), str(masks["v"]),
+    fields = [str(registers), str(arity), str(outputs), destination(p, arity), str(layout), str(masks["x"]), str(masks["v"]),
               str(p["reads_nzcv"]).lower(), str(p["writes_nzcv"]).lower(), str(p["scope"] == "leaf").lower(),
               "[" + ",".join(words(p)) + "]",
               "[" + ",".join(map(encode, ref["nodes"])) + "]", "[" + ",".join(nat(i, 256) for i in ids) + "]"]

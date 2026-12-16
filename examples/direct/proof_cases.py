@@ -271,6 +271,60 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
     for index, bits in [(4,"0x4e221c00"), (10,"0x4e003c00"), (11,"0x4e1c3c01"),
                         (4,"0x4e228400")]:  # modular sum cannot use a word projection
         add(f"(machine {literal(changed(transfer,index,bits))}).isNone = true")
+    # @ref LLP 0046.035#revision — a changed map alone is malformed.
+    # A consistent change to map and instruction has a concrete witness.
+    stores = query(HERE.parent/"ibex3/bytecode/stores.lsrk", "transfer")
+    proof([stores])
+    for key, n in (("result_stores",0),("result_stores",9),("write_bytes",56)):
+        rejects("invalid numeric" if n == 9 else "result",literal,dict(stores,**{key:n}))
+    q = copy.deepcopy(stores)
+    q["declaration"]["fields"][-1]["offset"] = 48
+    rejects("result layout",literal,q)
+    for spell in ("x16","v8.d[0]","v7.d[2]"):
+        q = copy.deepcopy(stores)
+        q["outputs"][1]["register"] = spell
+        rejects("invalid",literal,q)
+    for i,word in [(-1,0xad010500),(-1,0xad000520),(-1,0xad000501),
+                   (-2,0xad011d07),(-1,0x4e621c00),(-1,0xad400500)]:
+        add(f"(machine {literal(changed(stores,i,hex(word)))}).isNone = true")
+    for base,n in [(0,2),(8,1),(8,3),(8,0),(8,13),(16,2),(31,2)]:
+        add(f"(machine {{ ({literal(stores)} : Program) with stores := some ({base},{n}) }}).isNone = true")
+    # Keep the encoded stores in sync with each forged base.
+    for base in [0, 8, 31]:
+        q = copy.deepcopy(stores)
+        for j in (-2,-1):
+            w = int(q["code"][j]["expected_word"],16)
+            q["code"][j]["expected_word"] = hex((w & ~(31<<5)) | (base<<5))
+        if base == 8:
+            q["register_writes"].append("x8")
+            q["code"].insert(-2, {"expected_word":"0x4e083c08"})  # umov x8, v0.d[0]
+        add(f"(machine {{ ({literal(q)} : Program) with stores := some ({base},2) }}).isNone = true")
+    q = changed(stores,-2,"0xad011906")  # repeat q6 in the second pair
+    q["outputs"][6]["register"], q["outputs"][7]["register"] = "v6.d[0]", "v6.d[1]"
+    diff(q,witness)
+    # Build a register-only packet. Changing just the high lane
+    # into another distinct, live location is a value disagreement.
+    p = copy.deepcopy(stores)
+    for key in ("result_stores","result_base","store_target","exclusive_result"):
+        del p[key]
+    p["write_bytes"]=0
+    p["code"]=p["code"][:-2]
+    add(f"answers machine {literal(p)} {witness} = some {witness[8:]}")
+    add(f"(machine {literal(changed(p,4,'0x4e228400'))}).isNone = true")
+    p["outputs"][-1]["register"] = "v2.d[1]"
+    diff(p,witness)
+    p["outputs"][-1]["register"] = "v7.d[0]"
+    add(f"(machine {literal(p)}).isNone = true")
+    # Check stores in isolation so a second unrelated effect cannot
+    # invalidate the packet first. Include post-index, STNP, D, S, STUR.
+    for bits in (0xacf00500,0xac800500,0xad800500,0xac000500,0x6d000500,0x2d000500,
+                 0x3c800100,0x3d000100,0xad200500,0xad3f8500,0xad0007e0,
+                 0x3d800108,0xf900011f,0xa9007d00,0xf9002110,0x1ad000500):
+        add(f"(storeMask 8 [16,17,18,19] 0 {bits}).isNone = true")
+    for word,fields,mask in ((0xad000500,[16,17,18,19],15),(0x3d800500,[1,2,16,17],12),
+                             (0xf9001d0f,[0]*7+[15],128),(0xa9008903,[0,3,2],6)):
+        add(f"storeMask 8 {fields} 0 {word} = some {mask}")
+        add(f"(storeMask 8 {fields} {mask} {word}).isNone = true")
     # The final chunk may not claim a bit from the next argument.
     add("(step {base := fun _ => some (0,0,4)} 0xad418520).isNone = true")
     add("(step {base := fun _ => some (0,4,1)} 0xad400520).isNone = true")

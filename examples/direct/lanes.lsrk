@@ -1,0 +1,47 @@
+// @ref LLP 0046.034#revision — independent X and D sources.
+pub record Triple size 24 align 8:
+  first: u64 at 0
+  middle: u64 at 8
+  last: u64 at 16
+
+@export_abi
+pub fn split(data:Slice[u64], tag:u64) -> Triple:
+  unsafe asm arm64 block inputs x0 x7 outputs last v7.d[0] middle x7 first v7.d[1] "ldr q7, [x0]" "add x7, x7, x7"
+  facets no_gc
+  let lo=data[0]
+  let hi=data[1]
+  return Triple(first:hi,middle:tag+%tag,last:lo)
+
+fn upper(data:Slice[u64], tag:u64) -> Triple:
+  unsafe asm arm64 block inline inputs x9 x7 outputs first v7.d[1] middle x7 last x1 "ldr q7, [x9]" "umov x1, v7.d[0]"
+  facets no_gc
+  let lo=data[0]
+  let hi=data[1]
+  return Triple(first:hi,middle:tag,last:lo)
+
+@export_abi
+pub fn high(data:Slice[u64], tag:u64) -> u64:
+  facets no_gc
+  let result=upper(data:,tag:)
+  return result.first^result.last^result.middle
+
+// @ref LLP 0046.035#revision — stores can run in reverse field order.
+@export_abi
+pub fn fill(data:Slice[u64], tag:u64) -> Triple:
+  unsafe asm arm64 block inputs x15 x7 stores x12 "ldr q7, [x15]" "str x7, [x12, #16]" "str q7, [x12]"
+  facets no_gc
+  let lo=data[0]
+  let hi=data[1]
+  return Triple(first:lo,middle:hi,last:tag)
+
+fn repeated(tag:u64) -> Triple:
+  unsafe asm arm64 block inline inputs x15 stores x8 "add x15, x15, x15" "stp x15, x15, [x8, #8]" "str x15, [x8]"
+  facets no_gc
+  let twice=tag+%tag
+  return Triple(first:twice,middle:twice,last:twice)
+
+@export_abi
+pub fn folded(tag:u64) -> u64:
+  facets no_gc
+  let result=repeated(tag:)
+  return result.first+%result.last+%result.middle

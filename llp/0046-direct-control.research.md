@@ -1360,3 +1360,113 @@ Lean cases and the encoding sweep checked 18,048 load pairs
 and 4,864 bit clears and lane moves against LLVM. These are
 independent checks on parts of the translation. The result
 proof still begins after successful input checks.
+
+## Where the result goes
+
+[observed] The [four-view trial](0046.033-eight-outputs.rfc.md#results)
+at 45995ed6a removed four moves by reusing input registers,
+yet its pinned vector function still needs eight instructions
+to put the eight u64 fields in X registers. Clang then writes
+the fields with four STP X pairs. The checked Rust comparator
+writes them with two STP Q pairs. The optimized integer K
+loop still lost to Rust. Both final code shape and the
+frequency of calls matter.
+
+[observed] The [K return](../examples/ibex3/bytecode/transfer.lsrk)
+already describes a 64-byte record with every offset specified.
+The [emitter](../crates/laser-emit-c/src/machine.rs) only
+accepts X result registers. The [model](../lean/LaserCheck/LaserCheck/MachineResult.lean)
+can already recover the mathematical value of each D lane
+of a loaded, ORed or bit-cleared vector. It propagates
+partial results separately and never treats the byte sum
+of two vectors as addition of whole words.
+
+[inferred] Investigate two levels of control. First let an
+author name the final location of each field, including
+`v0.d[1]`. The compiler binds the entire register and
+constructs the ordinary record once, preserving comparison
+before publication. Second let the author choose exact stores
+to a dedicated result base, including order and instruction
+words. This would require a different contract. The only
+writable object would be the result record. Finish every
+input read first. Require complete nonoverlapping coverage
+and prove the stored fields by independently decoding the
+store instructions. In comparison mode give the block fresh
+storage and publish only on agreement.
+
+[inferred] Compare the two approaches at the same ABI and
+on the same live sets. Keeping a vector resident gives the
+optimizer latitude to choose stores. Exact instructions may
+avoid remaining moves, force an unwanted pointer register or
+constrain scheduling. Neither removes a call. Measure the
+choice against the best previous integer block and against
+Rust with the same successor borrow. Also keep a shipping
+baseline and distinguish time spent in the row, the loop,
+analysis and emission. Count memory, compilation and disk
+costs. The desired outcome is precise control with visible
+evidence even where the production decision remains Rust.
+
+## Result placement review
+
+[observed] [Astra](reviews/0046-lanestudy59.astra.md) asked
+for mixed outputs, one binding per physical vector and an
+independent store decoder. [Neon](reviews/0046-lanestudy59.neon.md)
+and [Fable](reviews/0046-lanestudy59.fable.md) preferred
+letting the bridge choose stores if it can do as well.
+Fable suggested a thin-pointer Rust comparison and looking
+at the actual final store words. All three challenged a
+speed claim based on the row. In a four-word Clang 22.1.8
+trial both binding q6 and q7 as 16-byte outputs and assigning
+all four lanes and writing the pair explicitly gave the same
+load and store words, 0xad401c06 and 0xad001c26.
+
+[inferred] Default to [named lanes](0046.034-vector-results.rfc.md).
+Permit arbitrary assignments to u64 fields. A C field assignment
+does not rely on adjacency. Require adjacent eight-byte fields
+and exact physical layout for [explicit result stores](0046.035-result-stores.rfc.md).
+Try both because the control goal includes instruction choice,
+even when the default chooses equally well. Test reversed store
+order to distinguish a real choice. Separate exact words in a
+block from observations of compiler-generated stores. Charge
+the reference computation and publication separately. Retain
+the ordinary export contract and caller ownership rules.
+
+[inferred] Measure the two applications and both link orders
+as in [the transfer study](0046.033-eight-outputs.rfc.md#results).
+Use the same successor borrow. Compare the matched Rust row,
+the integer K combination, Rust with the same borrow, the
+unaltered rebuild and the shipping Cargo build. Add a diagnostic
+out-of-line Rust operation over four fixed-size arrays to price
+the boundary without dynamic lengths. Use the same count of
+processes and balanced pairs. Keep Rust unless the upper
+95% ratio is at most one on every primary comparison. Include
+the original Rust allocation measures, linked stores, frame
+traffic, compilation and temporary and retained disk use.
+
+## Result placement assessment
+
+[observed] [Named vector lanes](0046.034-vector-results.rfc.md)
+and [explicit result stores](0046.035-result-stores.rfc.md#measurements)
+both removed eight extractions and halved the store count
+in the linked Ibex3 transfer. Choosing the result base and
+reversing the stores changed the words as requested. The
+smaller version still loses time in the full liveness pass.
+The portable implementation remains the comparison target.
+Lean checks the selected words and relative reads, writes
+and values after successful guards. The foreign call, actual
+storage and linked binary remain outside that proof.
+
+[observed] The workspace passed 613 tests. The seven optional
+cases passed separately, including ThinLTO and the six SDK
+tests using the same tools and Ibex revision as in the
+[four-input study](#four-input-assessment). The direct tests
+covered 136 proof cases and 30,704 result-store encodings
+against LLVM. See [compiler cost](0046.035-result-stores.rfc.md#compiler-cost)
+for the decoder revision, uncertainty and disk measurements.
+
+[inferred] Keep both controls. Prefer names when the store
+sequence is immaterial. Move the next experiment to a loop
+that keeps several results in registers between steps and
+test the cost of the whole caller. Preserve the current
+successful-input proof and add evidence for the traversal
+before making claims about it.

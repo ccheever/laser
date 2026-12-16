@@ -272,3 +272,22 @@ order established emission parity.
 [inferred] Keep Rust in production. Price a larger unit
 of work so K can hold intermediate results in registers
 and reuse storage without a call for every instruction.
+
+## Choosing where the two sets land
+
+[observed] [The placement study](0046.035-result-stores.rfc.md#measurements)
+kept both sets in vector registers until two paired stores.
+Both requested orders produced the same live sets and C as
+Rust on both applications. Across schedules and link orders
+the three new versions took 1.064–1.079× the liveness time
+of unchanged rebuilt Rust and 1.064–1.090× Rust with the same
+successor borrowing policy. Analysis took 1.032–1.050× the
+shipping version. Emission medians ranged from 0.988 to
+1.010× and the intervals did not establish parity. Measured
+Rust allocation costs matched.
+
+[inferred] Keep the controls and the Rust implementation.
+Moving two stores saves instructions in the helper. The
+caller still materializes the full result for each transfer.
+Test keeping the traversal in K before adding further
+special cases to the single-instruction interface.

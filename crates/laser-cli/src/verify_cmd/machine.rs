@@ -72,13 +72,16 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         let fields = row
             .fields
             .iter()
-            .map(|field| {
+            .enumerate()
+            .map(|(i, field)| {
                 let name = &field.name;
-                let r = leaf.field_register(name).ok_or("missing machine result")?;
+                let r = leaf
+                    .field_register(i, name)
+                    .ok_or("missing machine result")?;
                 Ok(if json {
-                    format!(r#"{{"field":"{name}","register":"x{r}","type":"u64"}}"#)
+                    format!(r#"{{"field":"{name}","register":"{r}","type":"u64"}}"#)
                 } else {
-                    format!("{name}=x{r}:u64")
+                    format!("{name}={r}:u64")
                 })
             })
             .collect::<Result<Vec<_>, &str>>()?
@@ -92,11 +95,19 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     } else {
         let r = leaf.output_registers()[0];
         if json {
-            format!(r#""output":"x{r}:u64""#)
+            format!(r#""output":"{r}:u64""#)
         } else {
-            format!("x{r}:u64")
+            format!("{r}:u64")
         }
     };
+    let write_size = leaf
+        .stores()
+        .map_or(0, |_| 8 * leaf.output_registers().len());
+    let stores=leaf.stores().map(|s|if json{
+        format!(r#","result_base":"x{}","result_stores":{},"store_target":"result_or_comparison_scratch","exclusive_result":"caller_obligation""#,s.base,s.count)
+    }else{
+        format!(", {} stores via x{} write {write_size} bytes to exclusive result (caller obligation) or comparison scratch",s.count,s.base)
+    }).unwrap_or_default();
     let inline = leaf.inline_requested();
     let code = leaf
         .code()
@@ -140,12 +151,12 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     };
     if json {
         Ok(format!(
-            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read}{unit_text},"write_bytes":0,"stack_bytes":0,"pinned":{pinned}{certs},"code":[{}]{packet}}}"#,
+            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output}{stores},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read}{unit_text},"write_bytes":{write_size},"stack_bytes":0,"pinned":{pinned}{certs},"code":[{}]{packet}}}"#,
             code.join(",")
         ))
     } else {
         Ok(format!(
-            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> {output}, inline requested {inline}, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes{unit_text}, expected {bytes} code bytes, pinned {pinned}{certs}\n{}",
+            "{name} arm64 {scope}, source only, unverified, bridge excluded\n{inputs:?} -> {output}{stores}, inline requested {inline}, writes {writes:?}, NZCV read {reads_flags} written {writes_flags}, reads {read} bytes{unit_text}, expected {bytes} code bytes, pinned {pinned}{certs}\n{}",
             code.join("\n")
         ))
     }

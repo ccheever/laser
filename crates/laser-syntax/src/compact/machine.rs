@@ -15,6 +15,36 @@ impl MachineInput {
     }
 }
 
+// @ref LLP 0046.034#revision — two distinct lanes can share one
+// physical register. Neither aliases an integer with the same number.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum MachineOutput {
+    X(usize),
+    Lane(usize, usize),
+}
+impl MachineOutput {
+    pub fn proof_code(self) -> usize {
+        match self {
+            Self::X(r) => r,
+            Self::Lane(v, i) => 16 + 2 * v + i,
+        }
+    }
+}
+impl std::fmt::Display for MachineOutput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::X(r) => write!(f, "x{r}"),
+            Self::Lane(v, i) => write!(f, "v{v}.d[{i}]"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ResultStores {
+    pub base: usize,
+    pub count: usize,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MachineLeaf {
     code: Vec<(String, u32)>,
@@ -26,7 +56,8 @@ pub struct MachineLeaf {
     block: bool,
     inline: bool,
     inputs: Vec<usize>,
-    outputs: Vec<usize>,
+    outputs: Vec<MachineOutput>,
+    stores: Option<ResultStores>,
     fields: Vec<String>,
 }
 
@@ -165,6 +196,69 @@ impl State {
         let bits = opcode | scaled << 15 | (e as u32) << 10 | (base as u32) << 5 | d as u32;
         Ok((
             format!("ldp {class}{d}, {class}{e}, [x{base}{suffix}]"),
+            bits,
+        ))
+    }
+
+    // @ref LLP 0046.035#revision — index the final writers by
+    // eight-byte field. A store never changes the register file.
+    fn store(
+        &mut self,
+        text: &str,
+        slots: &mut [Option<MachineOutput>; 8],
+    ) -> Result<(String, u32)> {
+        let plan = self.leaf.stores.as_mut().ok_or("unexpected store")?;
+        let (op, tail) = text.split_once(' ').ok_or("expected result store")?;
+        let parts = tail.split(',').map(str::trim).collect::<Vec<_>>();
+        let (sources, address) = match (op, parts.as_slice()) {
+            ("str", [a, rest @ ..]) => (vec![*a], rest),
+            ("stp", [a, b, rest @ ..]) => (vec![*a, *b], rest),
+            _ => return Err("expected only str or stp in result suffix".into()),
+        };
+        let invalid = "expected result base and optional constant byte offset without writeback";
+        let (base, offset) = match address {
+            [b] => (b.strip_suffix(']').ok_or(invalid)?, 0),
+            [b, k] => (*b, immediate(k.strip_suffix(']').ok_or(invalid)?, 64)?),
+            _ => return Err(invalid.into()),
+        };
+        if reg(base.strip_prefix('[').ok_or(invalid)?, 'x', "")? != plan.base {
+            return Err("wrong result base".into());
+        }
+        let vector = sources[0].starts_with('q');
+        let class = if vector { 'q' } else { 'x' };
+        let unit = if vector { 16 } else { 8 };
+        if offset % unit != 0 || offset + unit * sources.len() > 64 {
+            return Err("result store exceeds or splits a field group".into());
+        }
+        let (opcode, shift) = match (op, vector) {
+            ("str", false) => (0xf9000000, 10),
+            ("str", true) => (0x3d800000, 10),
+            (_, false) => (0xa9000000, 15),
+            (_, true) => (0xad000000, 15),
+        };
+        let mut bits = opcode | ((offset / unit) as u32) << shift | (plan.base as u32) << 5;
+        for (j, src) in sources.iter().enumerate() {
+            let r = reg(src, class, "")?;
+            bits |= (r as u32) << (j * 10);
+            for i in 0..unit / 8 {
+                let place = if vector {
+                    MachineOutput::Lane(r, i)
+                } else {
+                    MachineOutput::X(r)
+                };
+                if slots[(offset + j * unit) / 8 + i].replace(place).is_some() {
+                    return Err("overlapping result stores".into());
+                }
+            }
+        }
+        plan.count += 1;
+        let suffix = if offset == 0 {
+            String::new()
+        } else {
+            format!(", #{offset}")
+        };
+        Ok((
+            format!("{op} {}, [x{}{suffix}]", sources.join(", "), plan.base),
             bits,
         ))
     }
@@ -392,14 +486,19 @@ impl MachineLeaf {
     pub fn input_registers(&self) -> &[usize] {
         &self.inputs
     }
-    pub fn output_registers(&self) -> &[usize] {
+    pub fn output_registers(&self) -> &[MachineOutput] {
         &self.outputs
     }
-    pub fn field_register(&self, name: &str) -> Option<usize> {
-        self.fields
-            .iter()
-            .position(|f| f == name)
-            .map(|i| self.outputs[i])
+    pub fn field_register(&self, index: usize, name: &str) -> Option<MachineOutput> {
+        let slot = if self.stores.is_some() {
+            index
+        } else {
+            self.fields.iter().position(|f| f == name)?
+        };
+        self.outputs.get(slot).copied()
+    }
+    pub fn stores(&self) -> Option<ResultStores> {
+        self.stores
     }
     pub fn code(&self) -> &[(String, u32)] {
         &self.code
@@ -431,6 +530,7 @@ impl MachineLeaf {
         let inline = block && body.first() == Some(&"inline");
         let body = &body[usize::from(inline)..];
         let mut fields = Vec::new();
+        let mut stores = None;
         let (inputs, outputs, body) = if let ["inputs", rest @ ..] = body {
             if !block {
                 return Err("register maps require an Arm64 block".into());
@@ -448,7 +548,17 @@ impl MachineLeaf {
                 mapped.push(r);
             }
             match suffix {
-                ["output", result, ops @ ..] => (mapped, vec![reg(result, 'x', "")?], ops),
+                ["output", result, ops @ ..] => {
+                    (mapped, vec![MachineOutput::X(reg(result, 'x', "")?)], ops)
+                }
+                ["stores", name, ops @ ..] => {
+                    let base = reg(name, 'x', "")?;
+                    if mapped.contains(&base) {
+                        return Err("result base must be distinct from every input".into());
+                    }
+                    stores = Some(ResultStores { base, count: 0 });
+                    (mapped, vec![], ops)
+                }
                 ["outputs", pairs @ ..] => {
                     let mut rest = pairs;
                     // @ref LLP 0046.020#revision — a field may itself be
@@ -468,9 +578,16 @@ impl MachineLeaf {
                         if !super::expressions::name(field) || fields.iter().any(|f| f == *field) {
                             return Err(format!("invalid or repeated result field {field}"));
                         }
-                        let r = reg(register, 'x', "")?;
+                        let (r, ops) = if let [".", "d", "[", i, "]", tail @ ..] = ops {
+                            (
+                                MachineOutput::Lane(reg(register, 'v', "")?, number(i, 2)?),
+                                tail,
+                            )
+                        } else {
+                            (MachineOutput::X(reg(register, 'x', "")?), ops)
+                        };
                         if results.contains(&r) {
-                            return Err(format!("duplicate output register x{r}"));
+                            return Err(format!("duplicate output register {r}"));
                         }
                         fields.push(field.to_string());
                         results.push(r);
@@ -488,7 +605,7 @@ impl MachineLeaf {
                 }
             }
         } else {
-            ((0..inputs).collect(), vec![0], body)
+            ((0..inputs).collect(), vec![MachineOutput::X(0)], body)
         };
         let (ops, pins) = match body.iter().position(|t| *t == "words") {
             Some(i) => (&body[..i], Some(&body[i + 1..])),
@@ -515,18 +632,27 @@ impl MachineLeaf {
                 inline,
                 inputs,
                 outputs,
+                stores,
                 fields,
             },
         };
         for (&r, &unit) in state.leaf.inputs.iter().zip(units) {
             state.integer[r] = unit == 0;
         }
+        let mut slots = [None; 8];
         for token in &ops[..ops.len() - usize::from(!block)] {
             let raw = token
                 .strip_prefix('"')
                 .and_then(|s| s.strip_suffix('"'))
                 .ok_or("quote each fixed instruction")?;
-            let instruction = state.step(raw)?;
+            let instruction =
+                if state.leaf.stores.is_some_and(|s| {
+                    s.count != 0 || raw.starts_with("stp ") || raw.starts_with("str ")
+                }) {
+                    state.store(raw, &mut slots)?
+                } else {
+                    state.step(raw)?
+                };
             state.leaf.code.push(instruction);
         }
         for (input, mask) in state.leaf.layout.iter_mut().zip(state.chunks) {
@@ -539,10 +665,28 @@ impl MachineLeaf {
                 _ => return Err("machine reads must cover a nonempty prefix without gaps".into()),
             };
         }
-        if let Some(&output) = state.leaf.outputs.iter().find(|&&r| !state.integer[r]) {
-            return Err(format!(
-                "fixed body must initialize x{output} and read its declared view"
-            ));
+        if let Some(plan) = state.leaf.stores {
+            if state.integer[plan.base] {
+                return Err("result base cannot be overwritten".into());
+            }
+            let count = slots.iter().flatten().count();
+            if count < 2 || slots[..count].contains(&None) {
+                return Err(
+                    "result stores must cover at least two consecutive words from zero".into(),
+                );
+            }
+            state.leaf.outputs = slots.into_iter().flatten().collect();
+        }
+        for &place in &state.leaf.outputs {
+            let initialized = match place {
+                MachineOutput::X(r) => state.integer[r],
+                MachineOutput::Lane(v, _) => state.vector[v] == Vector::Bytes,
+            };
+            if !initialized {
+                return Err(format!(
+                    "fixed body must initialize {place} and read its declared view"
+                ));
+            }
         }
         if !block {
             state.leaf.code.push(("ret".into(), 0xd65f03c0));

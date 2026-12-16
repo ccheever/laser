@@ -178,8 +178,68 @@ def load_pairs(work):
     print("checked", len(pairs), "paired loads and", len(bits), "bit clear and D moves against llvm-mc", flush=True)
 
 
+# @ref LLP 0046.035#revision — generate every admitted store
+# encoding, filling the other fields with the first source.
+def store_cases():
+    for base in range(16):
+        for cls in "xq":
+            group = 1 if cls == "x" else 2
+            regs = [i for i in range(16) if i != base] if cls == "x" else range(8)
+            for a in regs:
+                for b in [None, *regs]:
+                    sources = [a] if b is None else [a,b]
+                    op = "str" if b is None else "stp"
+                    unique = list(dict.fromkeys(sources))
+                    words = {r: [f"w{j*group+k}" for k in range(group)] for j,r in enumerate(unique)}
+                    if cls == "x":
+                        params = ",".join(words[r][0] for r in unique)+":u64"
+                        inputs = " ".join(f"x{r}" for r in unique)
+                        loads, reads = [], ""
+                    else:
+                        params = "data:Slice[u64]"
+                        inputs = f"x{(base+1)%16}"
+                        loads = [f"ldr q{r}, [{inputs}"+(", #16]" if j else "]") for j,r in enumerate(unique)]
+                        reads = "".join(f"  let w{i}=data[{i}]\n" for i in range(2*len(unique)))
+                    n = group*len(sources)
+                    for start in range(0,9-n,group):
+                        def addr(i):
+                            return f"[x{base}, #{i*8}]" if i else f"[x{base}]"
+                        target = op+" "+", ".join(f"{cls}{r}" for r in sources)+", "+addr(start)
+                        others = [f"str {cls}{a}, "+addr(i) for i in range(0,8,group) if not start <= i < start+n]
+                        result = words[a]*(8//group)
+                        result[start:start+n] = sum((words[r] for r in sources),[])
+                        fields = ",".join(f"a{j}:{v}" for j,v in enumerate(result))
+                        yield params, inputs, base, [*loads,target,*others], reads, fields, target
+
+
+def store_words(work):
+    cases = list(store_cases())
+    lines = list(dict.fromkeys(line for _,_,_,ops,_,_,_ in cases for line in ops))
+    enc = dict(zip(lines,assemble(lines)))
+    count = len({case[-1] for case in cases})
+    if count != 30704 or len(cases) != count:
+        raise ValueError(("incomplete store domain",count))
+    record = "record Output size 64 align 8:\n"+"".join(f"  a{i}:u64 at {8*i}\n" for i in range(8))
+    for start in range(0,count,256):
+        parts = [record]
+        for j,(params,inputs,base,ops,reads,fields,_) in enumerate(cases[start:start+256]):
+            words = " ".join(enc[s] for s in ops)
+            code = " ".join(f'"{s}"' for s in ops)
+            parts.append(f"fn save{j}({params})->Output:\n"
+                         f"  unsafe asm arm64 block inputs {inputs} stores x{base} {code} words {words}\n"
+                         f"  facets no_gc\n{reads}  return Output({fields})\n")
+        path = work/"stores.lsrk"
+        path.write_text("\n".join(parts))
+        checked = subprocess.run([HERE.parents[1]/"target/release/laser","check",path],
+                                 capture_output=True,text=True)
+        if checked.returncode:
+            raise ValueError((start,(checked.stdout+checked.stderr)[:700]))
+    print("checked",count,"result store encodings against llvm-mc",flush=True)
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="laser-loads-") as wd:
+        store_words(Path(wd))
         load_pairs(Path(wd))
     for variant in ("fixed", "block"):
         for flag in ("--check-asm", "--asm"):

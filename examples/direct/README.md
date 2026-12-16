@@ -217,7 +217,7 @@ for the evidence boundary.
 ## Multiple results
 
 A block can return a record with two through eight u64 fields. Pair
-each field name with a distinct final register. Specify the input
+each field name with a distinct X register or D lane. Specify the input
 registers first. The name order in `outputs` is independent of the
 record declaration and constructor.
 
@@ -250,6 +250,57 @@ order and the proof input uses version 2. The driver separately queries
 the record layout at the same source revision. [The test driver](register_results.py)
 checks Rust comparisons, a wrong opcode, a changed result capture and
 the exact linked words. See [LLP 0046.020](../../llp/0046.020-register-results.rfc.md).
+
+## Returning vector lanes
+
+Use `outputs last v7.d[0] middle x7 first v7.d[1]` to take two fields
+from one vector while using x7 independently. The final contents
+of v7 must include all 16 bytes, even when you only use one lane.
+A reduction to a byte or halfword no longer provides a whole vector.
+The bridge captures each vector once. Clang decides how to copy its
+lanes into the result. Try this first, especially for inline blocks
+where the caller may use only part of the result.
+
+## Choosing stores
+
+Use `stores x12` in place of the field map to place the output address
+in x12. End with stores covering the record in any order. For example,
+[fill](lanes.lsrk) writes a scalar followed by a vector.
+
+```text
+unsafe asm arm64 block inputs x15 x7 stores x12 "ldr q7, [x15]" "str x7, [x12, #16]" "str q7, [x12]"
+```
+
+- Declare every offset in an eight-byte-aligned record of two through
+  eight consecutive u64 fields. Use `str` or `stp` with X registers or
+  Q registers from the ordinary block set. Offsets are nonnegative byte
+  counts divisible by eight for X and sixteen for Q. No writeback.
+- Choose a base distinct from all inputs and leave it untouched.
+  Finish all computation and reads before storing. Write each byte
+  once. Repeating a source register is fine. The result must be live,
+  writable, exclusive and disjoint from the inputs. Foreign callers
+  are responsible for this. No allocation or pointer escapes.
+- Explicit stores can force a temporary in an inline caller. In
+  comparison mode they target private scratch. Only after all fields
+  agree does the bridge publish the result. In direct and proved builds
+  the authored stores write to the result object itself.
+
+```sh
+target/release/laser query machine examples/direct/lanes.lsrk fill --proof-input
+python3 -B examples/direct/prove.py examples/direct/lanes.lsrk split upper fill repeated
+python3 -B examples/direct/prove.py examples/ibex3/bytecode/stores.lsrk transfer
+```
+
+The source query reports `outputs` in field order. `write_bytes`
+counts only stores inside the authored block. For explicit stores,
+`result_base` and `result_stores` give the address register and
+suffix length. The source query leaves `store_target` conditional
+on selection. A proved selection targets `result`. Its `output_locations`
+lists the X and D names for lane or store blocks. Earlier X-only
+register maps still use numeric `output_registers`. Lean checks
+the decoded source of every stored field and complete coverage
+of the assumed output region. It leaves the actual address, lifetime,
+bridge and linked implementation outside the claim.
 
 ## Inlining a caller of a register block
 

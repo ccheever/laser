@@ -10,7 +10,9 @@ const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.ls
 
 #[test]
 fn formatting_preserves_requested_layout_words_and_operands() {
-    for src in [BITS, DECODE, PLACEMENT, WINDOWS, LIVE, WORDS, TRANSFER] {
+    for src in [
+        BITS, DECODE, PLACEMENT, WINDOWS, LIVE, WORDS, TRANSFER, LANES, STORES,
+    ] {
         let before = compact::lower_with_asm(src).unwrap();
         for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
             let pretty = compact::format(src, layout).unwrap();
@@ -1102,4 +1104,83 @@ fn guard_each_view_before_entering_either_body() {
         let msg = t.run(LASER, &query, false);
         assert!(msg.contains(why), "{bad} {msg}");
     }
+}
+
+const LANES: &str = include_str!("../../../../examples/direct/lanes.lsrk");
+const STORES: &str = include_str!("../../../../examples/ibex3/bytecode/stores.lsrk");
+
+// @ref LLP 0046.035#revision — reject address and footprint errors
+// even before any particular build mode or proof path is chosen.
+#[test]
+fn result_locations_preserve_class_and_exclusive_coverage() {
+    let t = Trial::new("result-locations");
+    let query = ["query", "machine", "entry.lsrk", "fill", "--proof-input"];
+    t.write("entry.lsrk", LANES);
+    let report = t.run(LASER, &query, true);
+    for expected in [
+        r#""result_base":"x12""#,
+        r#""result_stores":2"#,
+        r#""write_bytes":24"#,
+        r#""exclusive_result":"caller_obligation""#,
+        r#""register":"v7.d[1]""#,
+        r#""equivalence":"unverified""#,
+    ] {
+        assert!(report.contains(expected), "{report}");
+    }
+    for (from, to) in [
+        ("middle x7", "middle x16"),
+        ("first v7.d[1]", "first v7.d[0]"),
+        ("last v7.d[0]", "last v7.d[2]"),
+        ("last v7.d[0]", "last v8.d[0]"),
+        ("last v7.d[0]", "last v6.d[0]"),
+        ("last v7.d[0]", "last v7.b[0]"),
+        ("add x7, x7, x7", "addv b7, v7.16b"),
+        ("stores x12", "stores x15"),
+        ("stores x12", "stores x31"),
+        ("str x7, [x12, #16]", "str x7, [x15, #16]"),
+        ("str x7, [x12, #16]", "str x12, [x12, #16]"),
+        ("str x7, [x12, #16]", "str x31, [x12, #16]"),
+        ("str x7, [x12, #16]", "str x7, [x12, #-8]"),
+        ("str x7, [x12, #16]", "str x7, [x12, #8]"),
+        ("str x7, [x12, #16]", "str x7, [x12, #24]"),
+        ("str x7, [x12, #16]", "str x7, [x12, #64]"),
+        ("str x7, [x12, #16]", "str x7, [x12], #16"),
+        ("str q7, [x12]", "str d7, [x12]"),
+        ("str q7, [x12]", "str q7, [x12, #8]"),
+        ("str q7, [x12]", "str q7, [x12]!"),
+        ("str q7, [x12]", "str q7, [x12, #48]"),
+        ("str q7, [x12]", "str q4, [x12]"),
+        ("stp x15, x15,", "stp x15, q7,"),
+        ("stp x15, x15,", "stp x8, x15,"),
+        ("stp x15, x15,", "stp x15, x15, [x8],"),
+        ("stores x8", "stores x8 \"add x15, x8, x15\""),
+        ("stores x8", "stores x8 \"add x8, x15, x15\""),
+        ("str x7,", "umov w12, v7.b[0]\" \"str x7,"),
+        ("str x7,", "addv b7, v7.16b\" \"str x7,"),
+        ("str q7,", "add x7, x7, x7\" \"str q7,"),
+        ("str q7,", "ldr q4, [x15, #16]\" \"str q7,"),
+        ("ldr q7, [x15]", "ldr q7, [x12]"),
+        (" size 24 align 8", " size 32 align 16"),
+        ("str x15, [x8]", "str x15, [x8, #16]"),
+    ] {
+        let src = LANES.replacen(from, to, 1);
+        assert_ne!(src, LANES);
+        t.write("entry.lsrk", &src);
+        let msg = t.run(LASER, &query, false);
+        assert!(!msg.contains("panicked"), "{msg}");
+    }
+    let restored = LANES.replacen("ldr q7, [x0]","ldr q7, [x0]\" \"addv b7, v7.16b\" \"ldr q7, [x0, #16]",1)
+      .replacen("  return Triple(first:hi,middle:tag+%tag,last:lo)","  let lo2=data[2]\n  let hi2=data[3]\n  return Triple(first:hi2,middle:tag+%tag,last:lo2)",1);
+    t.write("entry.lsrk", &restored);
+    t.run(LASER, &query, true);
+    let one = "record One:\n  a:u64\npub fn fill(input:Slice[u64])->One:\n  unsafe asm arm64 block inputs x0 outputs a v0.d[0] \"ldr q0, [x0]\"\n  facets no_gc\n  let x=input[0]\n  let y=input[1]\n  return One(a:x)\n";
+    t.write("entry.lsrk", one);
+    assert!(t.run(LASER, &query, false).contains("2–8"));
+    let implicit = LANES
+        .replace(" size 24 align 8", "")
+        .replace(" at 0", "")
+        .replace(" at 8", "")
+        .replace(" at 16", "");
+    t.write("entry.lsrk", &implicit);
+    assert!(t.run(LASER, &query, false).contains("explicit contiguous"));
 }

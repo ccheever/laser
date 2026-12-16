@@ -102,7 +102,65 @@ def run(d, mode):
         print(mode, level, "all sites matched and Rust oracle passed")
 
 
+# @ref LLP 0046.035#revision — probe the actual ninth parameter
+# at an eight-byte-aligned address, including failed comparison.
+def publication(root):
+    source = HERE.parent/"ibex3/bytecode/stores.lsrk"
+    text = source.read_text()
+    for mode in ("proved", "trusted", "checked", "wrong"):
+        d = root/mode
+        src = root/"transfer.lsrk"
+        if mode == "proved":
+            src.write_text(text)
+        else:
+            unchecked = text.replace("  certify no_alloc\n","")
+            if mode == "wrong":
+                unchecked = unchecked.replace("stp q6, q7","stp q6, q6")
+            src.write_text(unchecked)
+        p = query(src,"transfer")
+        flag = {"proved":"--prove-asm","trusted":"--asm"}.get(mode,"--check-asm")
+        subprocess.run([LASER,"build",src,"--release",flag,"--emit-abi",d,
+                        "--static-lib",d/"lib.a","--json"],check=True,stdout=subprocess.DEVNULL)
+        (d/"host.c").write_text(r"""#include "transfer.h"
+#include <string.h>
+int main(void) {
+    const uint64_t n[]={0x801234567abcdef0ULL,0xabc,0,0};
+    const uint64_t defs[]={0x10,0x555,0x8888,2};
+    const uint64_t e[]={0,0x80,2,1};
+    const uint64_t u[]={1,8,4,0x8000000000000000ULL};
+    uint64_t expected[8];
+    for(int i=0;i<4;i++) {
+        expected[i]=e[i]|(n[i]&~defs[i]);
+        expected[4+i]=expected[i]|u[i];
+    }
+    for(int short_at=0;short_at<=4;short_at++) {
+        _Alignas(16) struct { uint64_t head; Transfer value; uint64_t tail; } out={17,{0},23};
+        if ((uintptr_t)&out.value%16!=8) return 1;
+        memset(&out.value,0xa5,sizeof out.value);
+        Transfer initial=out.value;
+        LaserSliceU64 args[]={{n,4},{defs,4},{e,4},{u,4}};
+        if(short_at<4) args[short_at].len=3;
+        unsigned status=laser_transfer(args[0],args[1],args[2],args[3],&out.value);
+        if(out.head!=17 || out.tail!=23) return 2;
+        if(short_at<4 || WRONG) {
+            if(status!=(short_at<4?LASER_TRAP_BOUNDS:LASER_TRAP_CONTRACT))return 3;
+            if(memcmp(&initial,&out.value,64))return 4;
+        } else if(status || memcmp(&out.value,expected,64))return 5;
+    }
+    return 0;
+}
+""")
+        for level in ("-O0","-O2","-O3"):
+            subprocess.run(["clang",level,"host.c","transfer.c","-o","run",
+                            "-DWRONG="+str(int(mode=="wrong"))],cwd=d,check=True)
+            observe((d/"run").read_bytes(),[p],"_laser_transfer")
+            subprocess.run([d/"run"],check=True)
+            print(mode,level,"8-mod-16 store order, boundaries and publication passed")
+
+
 if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="laser-stores-") as wd:
+        publication(Path(wd))
     subprocess.run([LASER, "test", HERE / "results.lsrk"], check=True)
     for job in ("trusted", "checked", "wrong", "proved"):
         with tempfile.TemporaryDirectory(prefix="laser-results-") as wd:
