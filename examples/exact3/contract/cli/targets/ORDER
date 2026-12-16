@@ -8,3 +8,5 @@ packages.lsrk
 paths.lsrk
 sources_preflight.lsrk
 slices.lsrk
+plan_target.lsrk
+components.lsrk

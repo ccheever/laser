@@ -40,11 +40,11 @@ def capture(update):
     assert len(expected)==22 and all('test '+name+' ... ok' in calls for name in expected)
     c.evidence['assigned'] = sorted(expected)
     c.evidence['assigned_calls'] = dict(Counter(line.split('\t')[0] for line in dest.read_text().splitlines()))
-    run(2,'extra',cargo+['--lib','--','module_targets::','--test-threads=1'],tree)
+    run(2,'extra',cargo+['--lib','--','module_targets::','targets_manifest_refusals','--test-threads=1'],tree)
     assert 'targets_boundaries ... ok' in (work/'extra.log').read_text()
     del env['TARGETS_CAPTURE']
     observed = sorted(set(dest.read_text().splitlines()))
-    records = '\n'.join(observed)+'\n'
+    records = ('\n'.join(observed)+'\n').replace('\t\n','\t-\n')
     path = oracle/'calls.tsv'
     if update:
         path.write_text(records)

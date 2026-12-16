@@ -42,3 +42,26 @@ The K harness allocated exactly enough zeroed bytes and Rust grew the
 path on append. Counts exclude process and allocator overhead. The
 Rust repeat moved substantially on this shared machine. These samples
 include foreign-call costs and cannot establish integrated parity.
+
+## Selection and reachability
+
+A two-call target check walks the immutable plan twice. The first call
+emits distinct (package, digest) requests in reached-slice order, so
+the same package and digest can recur for a different slice. The
+second consumes exactly one response per request, checks declaration
+identity, prefers package refusals, and publishes shared diagnostic
+rows. Diagnostic spans initially name the use by module index. Location
+lookup and the lazy map still live in the Rust caller. The K graph walk
+keeps one queue, marks on enqueue and reads the ordered component table
+to publish roots and the transitive closure. The adapter exposes all
+use edges, even in unreachable components. Its cost and a linear
+backwards name lookup can dominate large inputs.
+
+With the plan and graph phases instrumented the 22 cases made 665
+calls. Five supplemental Rust cases include a plan with duplicate
+requests and empty slices. The first 249 K tests passed on native,
+forced checks, Pilot and wasm32. The earlier smaller adapter had the
+same 116 failed test names as stock. A first mutation sweep missed
+overflow, invalid tags, refusal prefixes and three propagation paths
+on short output. Direct helper inputs, private-state tests and more
+Rust examples now exercise those paths.

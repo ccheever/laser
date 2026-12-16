@@ -178,3 +178,26 @@ pub(crate) fn slices(plan: &exact_plan::Plan) -> Vec<u8> {
     });
     buffer.0
 }
+
+pub(crate) fn target_packet(plan: &exact_plan::Plan, target: &str, replies: Option<&[Value]>) -> Vec<u8> {
+    let mut buffer = Wire(Vec::new());
+    buffer.frame(8, |w| {
+        w.string(target);
+        w.frame(6, |w| {
+            for m in &plan.modules {
+                w.frame(8, |w| {
+                    w.string(plan.str(m.package));
+                    w.string(plan.str(m.request));
+                });
+            }
+        });
+        if let Some(replies) = replies {
+            w.frame(6, |w| {
+                for reply in replies {
+                    w.value(reply);
+                }
+            });
+        }
+    });
+    buffer.0
+}

@@ -17,3 +17,26 @@ pub(crate) fn findings(errors: &[crate::PreflightDiagnostic]) -> Vec<u8> {
     }
     data
 }
+
+pub fn field(dst: &mut Vec<u8>, value: &str) -> u32 {
+    let offset = u32::try_from(dst.len()).unwrap();
+    dst.extend((value.len() as u32).to_le_bytes());
+    dst.extend(value.as_bytes());
+    offset
+}
+
+pub fn target_results(plan: &exact_plan::Plan, target: &str, requests: &[u8], replies: &[serde_json::Value],
+    indices: &[usize], errors: &[crate::CompileError]) {
+    use crate::preflight::transport::target_packet;
+    record("target", &target_packet(plan, target, None), requests);
+    let mut bytes = vec![];
+    let mut words = vec![];
+    assert_eq!(indices.len(), errors.len());
+    for (i, error) in indices.iter().zip(errors) {
+        words.extend([field(&mut bytes, error.pass), field(&mut bytes,&error.id), field(&mut bytes, &error.message),
+            *i as u32, u32::MAX, 0]);
+    }
+    words.push(errors.len() as u32);
+    bytes.extend(words.into_iter().flat_map(u32::to_le_bytes));
+    record("target", &target_packet(plan, target, Some(replies)), &bytes);
+}

@@ -35,7 +35,11 @@ def clean(s):
     return s
 
 
-def run(rung, name, args, cwd=work, negative=False):
+def save():
+    log.write_text(json.dumps(evidence, indent=2)+'\n')
+
+
+def run(rung, name, args, cwd=work, negative=False, audit=False):
     print(name, flush=True)
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work / (name+'.log')).write_bytes(result.stdout)
@@ -63,6 +67,8 @@ def run(rung, name, args, cwd=work, negative=False):
                 ok = True
     if name=='link' or name=='bench_link':
         item['command'] = re.sub(r'(?:-Ldependency=\S+ )+', '$CARGO_ARTIFACT_SEARCH_PATHS ', item['command'])
+    if audit:
+        ok = result.returncode in (0,1) and 'unchanged copy passed' in output
     if negative:
         ok = not ok and 'FAIL test_cli_' in output and 'total' in item
         item['refused'] = ok
@@ -110,15 +116,16 @@ def literal(b):
 
 def replay(vectors):
     src = (oracle/'replay.lsrk').read_text()
-    names = ["test_cli_targets_misuse"]
+    names = ["test_cli_targets_misuse","test_cli_targets_empty_config_space"]
     for i, line in enumerate(vectors.splitlines()):
         kind, *args = line.split('\t')
+        args = ['' if x=='-' else x for x in args]
         a, b = [literal(bytes.fromhex(x)) for x in args]
         name = f'test_cli_targets_{kind}_{i}'
         names.append(name)
         src += f'\n@export_abi\npub fn {name}() -> bool:\n\tfacets no_gc, fuel\n'
         answer = int.from_bytes(bytes.fromhex(args[1]),'little')
-        if kind in ('packages','path','slices','segment'):
+        if kind in ('packages','path','slices','segment','components','target'):
             expr = f'cli_test_{kind}(src: {a},expected: {b})'
         elif kind=='refusal':
             expr = f'cli_has_manifest_refusal({a})=={str(bool(answer)).lower()}'

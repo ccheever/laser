@@ -7,6 +7,7 @@ def join(group, work):
     for f in base.glob('*.lsrk'):
         shutil.copyfile(f, work/f.name)
     shutil.copyfile(group.parent/'shared.lsrk', work/'shared.lsrk')
+    shutil.copyfile(group.parent/"shared/diagnostics.lsrk", work/"diagnostics.lsrk")
     paths = [group/'imports.lsrk', base/'codec.lsrk']
     schema = group/'vendor/modules/schema'
     paths += [schema/(name+'.lsrk') for name in ['wire', 'rows', 'unicode', 'debug', 'local']]

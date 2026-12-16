@@ -59,9 +59,45 @@ fn targets_boundaries() {
         check_packages(&mut Issues::new(Path::new("app.json"), &mut out), &manifest, target,
             &[package(&module)], &[package(&interface)], seed&4!=0);
     }
+    for config in [json!({"demo/pkg~":{"to/kn~":"bad"}}),json!({})] {
+        let manifest = crate::Manifest {
+            json:json!({"packages":["demo/pkg~"], "config":config}),id:String::new(),name:String::new(),declared:true
+        };
+        let mut out = vec![];
+        check_packages(&mut Issues::new(Path::new("app.json"), &mut out), &manifest, Some("linux"),
+            &[PackageUse{name:"demo/pkg~", metadata:Some(&module),operations:BTreeSet::new()}], &[], true);
+    }
     for path in ["", "/", "a/", "a//b", ".", "..", "../..", "../../a", "./a", "a/..", "a\\b", "a:b", "a\0b", "a.b/ok", "a/Å"] {
         for parents in [false, true] {
             let _ = portable_relative(path, parents);
         }
+    }
+}
+
+#[test]
+fn targets_mixed_slices() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/preflight/app.contract");
+    let (mut plan,map) = crate::compile_path_all(&file,true).unwrap();
+    let template = plan.modules[0].clone();
+    plan.modules.clear();
+    for req in ["legacy", "schema:", "schema:alpha:x", "schema:beta:x", "schema:alpha:x", "schema:alpha:y", "schema::", "schema:a:b:c"] {
+        let mut row = template.clone();
+        row.request=StrId(plan.strings.len() as u32);
+        plan.strings.push(req);
+        plan.modules.push(row);
+    }
+    let _ = reached_module_slices(&plan);
+    for mode in 0..6 {
+        let _ = check_target_with(&plan,"web",map.as_ref().map(|m|m.parts().1),&file,|name,_| match mode {
+            0 => None,
+            1 => Some(json!({"name":"other","kind":"module-schema"})),
+            2 => Some(json!({"name":name,"kind":"interface"})),
+            3 => Some(json!({"name":name,"kind":"module-schema","targetRefusals":{"web":"unsupported"}})),
+            4 => Some(json!({"name":name,"kind":"module-schema","slices":{
+                "alpha":{"targetRefusals":{"web":"missing"}},
+                "beta":{"targetRefusals":{"web":"beta"}},
+                "":{"targetRefusals":{"web":false}}}})),
+            _ => Some(json!({"name":name,"kind":"module-schema"})),
+        });
     }
 }

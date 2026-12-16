@@ -22,6 +22,7 @@ def install(work, trace):
     if trace:
         files["module_targets.rs"] += "\n#[cfg(test)]\n"+(oracle/"cases.rs").read_text()
         instrument(files)
+        files["module_targets.rs"] = target_trace(files["module_targets.rs"])
         files['lib.rs'] += '\npub(crate) mod targets_trace {\n'+(oracle/'capture.rs').read_text()+'\n}\n'
         files['preflight.rs'] = body(files['preflight.rs'], 'check_packages', """
     let input = transport::packages(manifest, target, used, saved, complete);
@@ -31,6 +32,12 @@ def install(work, trace):
 """)
     else:
         adapt(files)
+        files["module_targets.rs"] = body(files["module_targets.rs"], "check_target_with", (oracle/"adapter/target.rs").read_text())
+    files["sources/preflight.rs"] = components(files["sources/preflight.rs"], trace)
+    if not trace:
+        files["sources/preflight.rs"] = files["sources/preflight.rs"].replace("BTreeSet, HashMap","BTreeSet")
+    if trace:
+        files["sources/preflight.rs"] += refusal_cases()
     for path, data in files.items():
         (dest/path).write_text(data)
 
@@ -115,3 +122,64 @@ def adapt(files):
     files['module_targets.rs'] = body(target, 'implemented(', '''
     let at = cli_k::cli_targets_implemented(specifier.as_bytes()).unwrap() as usize;
     (&specifier[..at], specifier.get(at+1..).unwrap_or_default())''')
+
+
+def target_trace(source):
+    start = source.index('fn check_target_with')
+    end = source.index('\n}',start)
+    f = source[start:end]
+    f = f.replace('let mut seen', '''let mut lookup = Vec::new();
+    let mut replies = Vec::new();
+    let mut indices = Vec::new();
+    let mut seen''')
+    f = f.replace('let (id, message) = match declaration(pkg, digest)', '''
+        crate::targets_trace::field(&mut lookup,pkg);
+        crate::targets_trace::field(&mut lookup,digest);
+        let answer=declaration(pkg,digest);
+        replies.push(answer.clone().unwrap_or_default());
+        let (id, message) = match answer''')
+    f = f.replace('errors.push(error);','''indices.push(plan.modules.iter().position(|m|
+            plan.str(m.package)==pkg && plan.str(m.request)==format!("schema:{slice}:{digest}")).unwrap());
+        errors.push(error);''')
+    f = f.replace('errors.is_empty().then_some', '''crate::targets_trace::target_results(plan,target,&lookup,&replies,&indices,&errors);
+    errors.is_empty().then_some''')
+    return source[:start]+f+source[end:]
+
+
+def components(source, trace):
+    pos = source.index('fn reached(')
+    start = source.index('{',pos)+1
+    end = source.index('\n    }',start)
+    packet = (oracle/'adapter/components.rs').read_text()
+    if trace:
+        result = source[start:end].replace('        (roots, reached)', '''
+        let mut output = Vec::new();
+        for list in [&roots,&reached] {
+            output.extend((list.len() as u32).to_le_bytes());
+            for &(u,c) in list {
+                output.extend((u as u32).to_le_bytes());
+                output.extend((c as u32).to_le_bytes());
+            }
+        }
+        crate::targets_trace::record("components", &buffer.0, &output);
+        (roots, reached)''')
+    else:
+        result = '''
+        let bytes = crate::targets_binding::write(&buffer.0, cli_k::cli_targets_reached);
+        let mut words = bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap()) as usize);
+        let mut read = || (0..words.next().unwrap()).map(|_| (words.next().unwrap(),words.next().unwrap())).collect();
+        (read(), read())'''
+    return source[:start]+'\n'+packet+result+source[end:]
+
+
+def refusal_cases():
+    return '''
+#[cfg(test)]
+#[test]
+fn targets_manifest_refusals() {
+    for code in ["manifest-", "manifest-target-unknown", "manifest", "source"] {
+        let d = PreflightDiagnostic { code:code.into(),file:Default::default(),pointer:String::new(),remedy:String::new(),name:None };
+        let _ = has_manifest_refusal(&[d]);
+    }
+}
+'''
