@@ -1,8 +1,8 @@
 # exact-motion in Laser K
 
-This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. See the [combined check](research.md#combined-check-on-3214567e) for current results. The [earlier findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
+This experimental library targets the Exact3 motion crate. [PLAN.md](PLAN.md) assigns source and test ownership, publication, cancellation and cleanup. The [group ledgers](#group-ledgers) list each Rust path once. The [evidence](evidence.json) supports all 39 source files and 27 replayed test files at rung 3. The [original run](research.md#combined-check-on-3214567e) on 3214567e generated all 656 permanent mutation reports. The [latest run](research.md#joined-build-without-a-rust-workspace) verifies them against the same inputs. The [earlier findings](research.md#final-evidence-on-the-pinned-compiler) include the remaining integration limits and platform differences.
 
-Run `./check.sh build` for the joined K build. It compiles the native64
+Run `./check.sh build` for the [joined K build](research.md#joined-build-without-a-rust-workspace). It compiles the native64
 static library and wasm32 module with Lean, checks both outputs and
 prints their sizes, verification counts and source hashes as JSON.
 It needs the pinned Laser tools and no Rust workspace. The temporary
