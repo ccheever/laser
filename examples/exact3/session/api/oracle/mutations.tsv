@@ -83,3 +83,4 @@ if event==3 and not used and row[end-3]!=63	if event==3 and not used
 if event==4: return slot	if event==4: return slot+1
 if tag==59: return sa_select	if false: return sa_select
 if tag==10: return sa_select	if false: return sa_select
+if depth!=0:	if false:	last

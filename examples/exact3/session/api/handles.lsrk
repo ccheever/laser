@@ -81,6 +81,7 @@ fn sa_value_bytes(s: Slice[u8], tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 				pos=word.end
 			else:
 				let stop=sa_end(s:, pos:)
+				if stop==pos: return -2
 				written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))
 				pos=stop
 			done=true
