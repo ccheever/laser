@@ -83,3 +83,12 @@ placement. The build and 19 wrong-result controls passed. The published
 route carries a look id and producer only. A scoped accessor for the
 private row slot and the canonical Owner remains necessary for
 LookChange::value and the renderer's restart loan.
+
+### adding.rs
+
+Adding already derives its RcAdding from the live RcSlotTable cursor.
+The check now verifies the three uses in the emitted adapter and
+exercises a stale lease after a second slot commit, the post-sync
+refusal and capability bits. The build and 22 wrong-result controls
+passed. Remains complete. Producer::into_boxed transports the user's
+implementation across the boundary as directed by the lead.

@@ -98,4 +98,17 @@
     assert_eq!(order,[2,0,3,1]);
     assert_eq!(k::rc_loan_group(&spans,1).unwrap().count,0);
 }
+{
+    let mut table=k::rc_slots_new(0x100000001).unwrap();
+    let header=k::rc_registration_new(table.renderer,0).unwrap();
+    assert!(k::rc_slot_commit(&mut table,header).unwrap());
+    let lease=k::rc_adding_new(table.slots.try_into().unwrap(),table.renderer).unwrap();
+    assert_eq!((lease.session,lease.epoch),(1,table.renderer));
+    assert_eq!(k::rc_adding_capabilities(lease,table.renderer,0x8101).unwrap(),0x8101);
+    assert_eq!(k::rc_adding_add(lease,table.renderer,table.slots,false).unwrap(),1);
+    assert_eq!(k::rc_adding_add(lease,table.renderer,table.slots,true).unwrap(),1<<32);
+    let header=k::rc_registration_new(table.renderer,1).unwrap();
+    assert!(k::rc_slot_commit(&mut table,header).unwrap());
+    assert_eq!(k::rc_adding_add(lease,table.renderer,table.slots,false).unwrap(),1<<32);
+}
 }

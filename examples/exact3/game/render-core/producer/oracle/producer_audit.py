@@ -41,6 +41,9 @@ def check(src,group,original):
     assert 'header: crate::rc_native::RcSlotTable,' in renderer
     assert 'rows: Vec<crate::rc_native::RcSlotRoute>' in renderer
     assert '::rc_slot_find(&self.header,&self.rows,id).unwrap().try_into().ok()' in renderer
+    assert 'self.header.slots.try_into()' in renderer
+    adding=(src/'adding.rs').read_text()
+    assert adding.count('.producer_of.next()')==3 and '.slots.len()' not in adding
     expected=(group/'oracle/callers.tsv').read_text()
     if review(src,group)!=expected:
         raise ValueError('producer caller differs from reviewed adapter')
@@ -66,6 +69,9 @@ def check(src,group,original):
 
 # Corrupt only successful results or output rows in the test binding.
 FAULTS={
+    'rc_adding_new':'out_ret.session=0;',
+    'rc_adding_add':'out_ret=0;',
+    'rc_adding_capabilities':'out_ret=0;',
     'rc_row_extent':'out_ret=0;',
     'rc_rows_push':'out_ret=0;',
     'rc_geometry_issue':'out_ret.owner=0;',
