@@ -18,6 +18,7 @@ impl Random {
     }
 }
 fn main() {
+    fetch_checks(&mut Random(0x16826));
     let mut challenged = 0;
     let mut p = contract::compile("component App:\n  view:\n    text \"hi\"\n").unwrap();
     let strings = [
@@ -207,4 +208,27 @@ fn main() {
     }
     assert_eq!(challenged, 3 * plans);
     println!("tier_challenges={challenged} plans={plans} comparisons={checks} press_hits={active}");
+}
+
+fn fetch_checks(random: &mut Random) {
+    let mut runs = 0;
+    for i in 0..100_000 {
+        let ids = (0..random.n(22))
+            .map(|_| {
+                if i % 2 == 0 {
+                    random.n(16) as u32
+                } else {
+                    random.n(u32::MAX as usize) as u32
+                }
+            })
+            .collect::<Vec<_>>();
+        let a = (i % 9 == 0, i & 1 != 0, i & 2 != 0);
+        assert_eq!(
+            probes::fetch_test(a.0, a.1, a.2, &ids),
+            k::fetch_test(a.0, a.1, a.2, &ids),
+            "{ids:?}"
+        );
+        runs += 1;
+    }
+    println!("fetch_links={runs}");
 }

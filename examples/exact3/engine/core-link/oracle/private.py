@@ -56,5 +56,22 @@ pub fn blur(v:&[Option<f32>])->Option<f32>{style::paint_values::probe_blur(v)}
 '''
     }.items():
         with (copy/(name+'.rs')).open('a') as f: print(src,file=f)
+    fetch_probe(copy,mixed)
     from pathlib import Path
     with (copy/'style.rs').open('a') as f: print(Path(__file__).with_name('box_probe.rs').read_text(),file=f)
+
+def fetch_probe(copy,mixed):
+    p=copy/'lib.rs'
+    sig='pub fn fetch_test(empty:bool, failures:bool, pages:bool, ids:&[u32])->String'
+    if mixed:
+        code='bridge::product::fetch_link(empty,failures,pages,ids)'
+    else:
+        # The surrounding plan supplies four facts. Extract both the actual
+        # BTreeSet construction and the original rendering statements.
+        src=p.read_text()
+        code='let delivered: Vec<_> = ids.iter().map(|&id|(0u32,id)).collect();\n'
+        code+=src[src.index('    let resources: BTreeSet'):src.index('    let has_non_component_regions')]
+        code+=src[src.index('    let link = match failures'):src.index('    let link = if p.resource_pages')]
+        code+='    let link = if pages '+src[src.index('{\n        format!("exact_core_fetch::with_pages'):src.index('    let theme = if p.theme')]
+        code=code.replace('p.fetches.is_empty()', 'empty')+'fetches'
+    with p.open('a') as f: print(sig+'{'+code+'}',file=f)

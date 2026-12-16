@@ -7,57 +7,24 @@ fn main() {
     let mut n = 0;
     let mut checks = 0;
     let skip = std::env::args().any(|a| a == "--skip");
-    // A separate process avoids reusing layout_link's static path cache.
-    if std::env::args().any(|a| a == "--layout") {
-        let p = &exact_plan::Plan::default();
-        cl_abi::arm("layout_link");
-        let changed = k::layout_link(p);
-        let observed = if std::env::args().any(|a| a == "--discard") {
-            r::layout_link(p)
-        } else {
-            changed
-        };
-        if !cl_abi::finish() || observed == r::layout_link(p) {
-            std::process::exit(42)
-        }
-        return;
-    }
     let discard = std::env::args().any(|a| a == "--discard");
     let discard_svg = std::env::args().any(|a| a == "--discard-svg");
     let mut tier_checks = 0;
     let mut branches = [[0; 2]; 2];
-    let layout_ok = if skip {
-        false
-    } else {
-        let mut cmd = std::process::Command::new(std::env::current_exe().unwrap());
-        cmd.arg("--layout");
-        if discard {
-            cmd.arg("--discard");
-        }
-        let result = cmd.status().unwrap().code().unwrap();
-        assert!(result == 0 || result == 42);
-        result == 0
-    };
     let mut hits = std::collections::BTreeMap::new();
     macro_rules! pair {
         ($name:expr,$stock:expr,$mixed:expr) => {{
             let abi = reply($name);
             let want = $stock;
-            let before = cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed);
             let got = if skip { $stock } else { $mixed };
             assert_eq!(want, got, "{}", $name);
             let hit = hits.entry($name).or_insert(false);
             if !skip && !*hit {
-                if abi == "layout_link" {
-                    *hit = layout_ok
-                        && cl_abi::CALLS.load(std::sync::atomic::Ordering::Relaxed) > before;
-                } else {
-                    cl_abi::arm(abi);
-                    let changed = $mixed;
-                    let matched = cl_abi::finish();
-                    let observed = if discard { $stock } else { changed };
-                    *hit = matched && observed != want;
-                }
+                cl_abi::arm(abi);
+                let changed = $mixed;
+                let matched = cl_abi::finish();
+                let observed = if discard { $stock } else { changed };
+                *hit = matched && observed != want;
             }
             checks += 1;
         }};
@@ -67,6 +34,11 @@ fn main() {
         style::ViewportUnit, Dimension as D, StyleId, StyleProps, StyleValue,
     };
     let empty = &exact_plan::Plan::default();
+    pair!(
+        "fetch_link",
+        probes::fetch_test(false, true, true, &[2, 10, 2]),
+        k::fetch_test(false, true, true, &[2, 10, 2])
+    );
     let mut patch = StyleProps::default();
     patch
         .set_dynamic(StyleId::Width, &StyleValue::Percent(12.5))

@@ -119,7 +119,7 @@ def prepare(root,rust,work):
     grid=grid[:grid.index('fn configure_with(')]+(adapter/'configure.rs').read_text()
     (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
     with (src/'bridge.rs').open('a') as f:
-        f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+'}\n')
+        f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+(adapter/'fetch.rs').read_text()+'}\n')
         f.write((root/'oracle/math_words.rs').read_text()+(adapter/'math.rs').read_text())
     math=(base/'math.rs').read_text()
     for name,arg in [('reads_env','ops'),('format_op','op')]:

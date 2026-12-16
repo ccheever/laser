@@ -312,13 +312,26 @@ def case(row):
         check(f'cl_dictionary(id: {key}, edit dst: dst.as_mut_slice())',len(word))
         lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
         return lines
+    elif op=='fetch_link':
+        empty,failures,pages,ids,word=args
+        a=array(lines,'ids',ids)
+        size=len(word)
+        lines+=[f'var order: FixedArray[u32, {max(1,len(ids))}]=fixed_new()',f'var dst: FixedArray[u8, {size}]=fixed_new()']
+        call=f'cl_fetch_link(empty: {flag(empty)},failures: {flag(failures)},pages: {flag(pages)},ids: {a},edit order: order.as_mut_slice()'
+        if ids: check(call+f'.take_mut({len(ids)-1}),edit dst: dst.as_mut_slice())',4294967294)
+        call+=',edit dst: dst.as_mut_slice()'
+        # No partial buffer may be published, even mid-number or separator.
+        lines.extend([f'for cut in 0..<{size}:',f'\tif {call}.take_mut(cut))!=CE_BAD: return false'])
+        check(call+')',size)
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(word)})')
+        return lines
     else: raise ValueError(op)
     return lines+['return true']
 
 def replay(root,only=None):
     tests=[]
     for line in (root/'oracle/vectors.jsonl').read_text().splitlines():
-        groups={'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
+        groups={'fetch_link.lsrk':['fetch_link'],'template_store.lsrk':['tracks'],'dimensions.lsrk':['dimension','table','font_eval'],'terminal.lsrk':['terminal'],'configure.lsrk':['configure'],'surface.lsrk':['surface'],'manifest.lsrk':['manifest','value_grant'],'targets.lsrk':['targets'],'collection.lsrk':['collection'],'queries.lsrk':['queries','grant'],'bodies.lsrk':['bodies'],'nodes.lsrk':['nodes'],'press.lsrk':['layers'],'scan.lsrk':['layers','command'],'product.lsrk':['product'],'cli.lsrk':['cli'],'math.lsrk':['math','combine'],'style.lsrk':['placement','returns'],'box_values.lsrk':['units','box_supports','box_lower'],'grid.lsrk':['tracks'],'predicates.lsrk':['images','features','tags'],'tier2.lsrk':['tier','dictionary'],
                 'fonts.lsrk':['features','font','tags'],'development.lsrk':['dev','dev_catalogue'],'links.lsrk':['layout'],'native.lsrk':['grant','clipboard','manifest'],'commands.lsrk':['command'],'paint_values.lsrk':['layers','blur']}
         if only in groups and json.loads(line)[0] not in groups[only]: continue
         row=json.loads(line)
@@ -332,4 +345,6 @@ def replay(root,only=None):
     private=(root/'oracle/refusals.lsrk').read_text()
     if only:
         private=''.join('@export_abi'+s for s in private.split('@export_abi')[1:] if ('test_cl_'+only.split('.')[0]+'_') in s)
+    for path in sorted((root/'oracle/edges').glob('*.lsrk')):
+        if only is None or path.name==only: private+='\n'+path.read_text()
     return '\n'.join(tests)+'\n'+private,len(tests)+private.count('pub fn test_cl_')
