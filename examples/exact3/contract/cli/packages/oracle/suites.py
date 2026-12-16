@@ -13,6 +13,7 @@ def suites(modules):
     for f in [src/'declaration.rs',src/'package_views.rs',*(src/'declaration').glob('*.rs')]:
         f.touch()
     pairs=[]
+    outcomes=[]
     for arm in ('stock','adapter'):
         if arm=='adapter':
             run(3,'install',['python3',oracle/'adapter/install.py'])
@@ -25,6 +26,9 @@ def suites(modules):
             matches=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text,re.M)
             assert matches
             return dict(zip(('passed','failed','ignored'),[sum(map(int,col)) for col in zip(*matches)]))
+        outcomes.append(sorted(re.findall(r'^test (.*?) \.\.\. (ok|FAILED|ignored).*$',log,re.M)))
+        if evidence['rungs']['3'][-1]['exit']!= (101 if 'test result: FAILED' in log else 0):
+            failures.append(arm+' cargo status')
         cases=re.findall(r'^test ((?:packages|package_designs|package_icons|declaration)::.*?) \.\.\. (ok|FAILED)$',contract,re.M)
         failed=sorted(re.findall(r'^test (.*?) \.\.\. FAILED$',log,re.M))
         results=dict(contract=totals(contract),dependent=totals(dep),failed=failed,assigned=dict(cases))
@@ -35,7 +39,15 @@ def suites(modules):
         pairs.append(results)
         print(arm,results['contract'],results['dependent'],len(cases))
     from pathlib import Path
-    seen={p.name:sum(map(int,p.read_text().split())) for p in sorted(Path(trace).iterdir())}
+    traces={}
+    for path in sorted(Path(trace).iterdir()):
+        hits={}
+        for line in path.read_text().splitlines():
+            kind,count=line.split()
+            hits[kind]=hits.get(kind,0)+int(count)
+        traces[path.name]=hits
+    evidence['bindings_by_case']=traces
+    seen={name:hits['placed'] for name,hits in traces.items() if 'placed' in hits}
     evidence['placed_bindings_by_case']=seen
     assert seen and sum(seen.values())>0
     a,b=pairs
@@ -49,5 +61,11 @@ def suites(modules):
     replayed={k for k in b['assigned'] if k.startswith('packages::')}
     if len(replayed)!=16 or any(seen.get(k,0)==0 for k in replayed):
         failures.append('missing packages.rs binding replay')
-    if not evidence['rung3_passed']:
-        failures.append('stock or adapted tests failed')
+    # A stock failure remains visible. Require the same named outcomes,
+    # including failures in unrelated test targets and the dependent.
+    if outcomes[0]!=outcomes[1] or a['failed']!=b['failed'] or a['contract']!=b['contract'] or a['assigned']!=b['assigned']:
+        failures.append('stock and adapter outcomes differ')
+    for arm,results in zip(('stock','adapter'),pairs):
+        if len(results['failed'])!=results['contract']['failed']+results['dependent']['failed']:
+            failures.append(arm+' incomplete failure list')
+    evidence['stock_equivalent']=outcomes[0]==outcomes[1] and a['failed']==b['failed'] and a['contract']==b['contract'] and a['dependent']==b['dependent'] and a['assigned']==b['assigned']

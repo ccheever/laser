@@ -7,5 +7,5 @@ fi
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1
-python3 ../oracle/snapshot.py
+python3 oracle/base.py
 exec python3 -u oracle/check.py "$@"

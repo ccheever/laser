@@ -17,11 +17,12 @@ def copy():
 
 def sample(module,files,limit=8):
     from group_runner import run, work, repo, oracle, evidence, failures
+    from audit_inputs import fingerprint,prior,reviewed
     root=work/('faults_'+module)
     root.mkdir(exist_ok=True)
     for p in (repo.parent/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(p,root/p.name)
-    for f in ['shared.lsrk','workspace_policy.lsrk','json_types.lsrk',module+'_test.lsrk']:
+    for f in ['shared.lsrk','workspace_policy.lsrk','json_types.lsrk','frames.lsrk',module+'_test.lsrk']:
         if (work/f).exists(): shutil.copyfile(work/f,root/f)
     shutil.copyfile(oracle/'audit.py',root/'audit.py')
     shutil.copyfile(repo.parent/'shared/oracle/wasm.js',root/'wasm.js')
@@ -34,6 +35,11 @@ def sample(module,files,limit=8):
     cmd='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
     cmd+='exec python3 -B audit.py copy '+module+' '+' '.join(files)
     for f in files:
+        retained=prior(module,f,limit)
+        if retained:
+            evidence['rungs']['2'].append(retained)
+            print('retained',f,retained['refused'],retained['seeded'],flush=True)
+            continue
         path=work/(f+'.audit.tsv')
         path.unlink(missing_ok=True)
         args=['kmutate',f,'--root','.', '--max',str(limit),'--seed','1',
@@ -46,9 +52,7 @@ def sample(module,files,limit=8):
         bad=[r for r in changes if r['result']!='refused']
         entry=evidence['rungs']['2'][-1]
         entry.update(possible=int(count[1]),seeded=len(changes),refused=len(changes)-len(bad),survivors=bad)
-        known={tuple(r[:4]) for r in csv.reader((repo/'mutation-survivors.tsv').open(),delimiter='\t')
-               if len(r)>4 and r[4] and r[0]==f}
-        got={(r['file'],r['line'],r['was'],r['became']) for r in bad if r['result']=='SURVIVED'}
-        if got!=known or len(got)!=len(bad): failures.append('audit_'+f)
+        entry.update(compiler_pin=evidence['compiler_pin'],input_sha256=fingerprint(module,f,limit))
+        if not reviewed(entry,f): failures.append('audit_'+f)
 
 if __name__=='__main__': copy()

@@ -1,5 +1,5 @@
 pub(super) fn query(op: u32, src: &[u8], arg: &str) -> Result<Vec<u8>, String> {
-    let mut size = src.len().max(128);
+    let mut size = src.len().clamp(128, u32::MAX as usize);
     loop {
         let mut words = vec![0; size];
         let mut bytes = vec![0; size];
@@ -12,6 +12,7 @@ pub(super) fn query(op: u32, src: &[u8], arg: &str) -> Result<Vec<u8>, String> {
             continue;
         }
         assert!(n > 0, "package transport {op} returned {n}");
+        crate::pkg_trace::record(if op == 2 { "dependencies" } else { "standard" }, 1);
         output.truncate(n as usize);
         let status = output.remove(0);
         match status {

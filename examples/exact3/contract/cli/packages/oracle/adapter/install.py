@@ -30,20 +30,32 @@ def body(text, name, implementation):
     return text[:head.end()]+'\n    '+implementation+'\n'+text[text.index('\n}',head.end())+1:]
 
 if 'pub mod reader;' in (w/'link.rs').read_text():
+    shutil.copyfile(here/'trace.rs',dst/'pkg_trace.rs')
     shutil.copyfile(here/'reader.rs',dst/'pkg_adapter.rs')
     with (dst/'lib.rs').open('a') as f:
-        print('\nmod pkg_adapter;',file=f)
+        print('\nmod pkg_adapter;\nmod pkg_trace;',file=f)
     dec=(src/'declaration.rs').read_text()
-    dec=body(dec,'agent_words','crate::pkg_adapter::query(0, words.to_string().as_bytes(), "").map(|v| String::from_utf8(v).unwrap())')
-    dec=body(dec,'images_checked','crate::pkg_adapter::query(1, &serde_json::to_vec(images).unwrap(), "").map(|_| ())')
+    shutil.copyfile(here/'types.rs',dst/'pkg_types.rs')
+    with (dst/'lib.rs').open('a') as f:
+        print('\nmod pkg_types;',file=f)
+    dec=body(dec,'agent_words','crate::pkg_types::words(words)')
+    dec=body(dec,'images_checked','crate::pkg_types::images(images)')
+    dec=body(dec,'fields','crate::pkg_types::fields(map, span)')
+    dec=body(dec,'type_expr','crate::pkg_types::type_expr(ty, span)')
+    dec=body(dec,'shape_names','crate::pkg_types::shape_names(entry,interface)')
+    dec=body(dec,'bare','crate::pkg_types::bare(ty)')
+    dec=body(dec,'carries_bytes','crate::pkg_types::carries(ty,interface)')
+    dec=dec.replace('let shapes = shapes(&json, span);','let shapes = crate::pkg_types::shapes(text.as_bytes(), span);')
+    # keyed() is also used in substitute validation.
+    dec=dec[:dec.index('fn shapes(')]+dec[dec.index('/// A shape declared as a record'):]
+    dec=dec[:dec.index('/// A keyed shape')]+dec[dec.index('fn fields('):]
     (dst/'declaration.rs').write_text(dec)
     impl=(src/'declaration/implementation.rs').read_text()
-    impl=body(impl,'group_members','crate::pkg_adapter::names(4, json.to_string().as_bytes(), group)')
-    impl=body(impl,'groups','''let names = file.modules.iter().map(|m| &m.declared).collect::<Vec<_>>();
-    crate::pkg_adapter::query(5, json.to_string().as_bytes(), &serde_json::to_string(&names).unwrap()).map(|_| ())''')
+    impl=body(impl,'group_members','crate::pkg_types::members(json,group)')
+    impl=body(impl,'groups','crate::pkg_types::groups(json,file.modules.iter().map(|m|m.declared.as_str()))')
     (dst/'declaration/implementation.rs').write_text(impl)
     views=(src/'package_views.rs').read_text()
-    views=body(views,'extension_of','String::from_utf8(crate::pkg_adapter::query(7, &serde_json::to_vec(package).unwrap(), "").unwrap()).unwrap()')
+    views=body(views,'extension_of','crate::pkg_types::extension(package)')
     deps=views.index('    let json: Value = serde_json::from_str(&text).unwrap_or_default();',views.index('fn dependencies('))
     views=views[:deps]+'''    crate::pkg_adapter::names(2, text.as_bytes(), "")'''+views[views.index('\n}',deps):]
     start=views.index('        let json: Value =',views.index('fn standard_with('))
@@ -62,20 +74,17 @@ if 'pub mod reader;' in (w/'link.rs').read_text():
     path=dst/'declaration.rs'
     code=path.read_text()
     start=code.index('    let declared = json["name"]')
-    stop=code.index('    let shapes = shapes(',start)
-    path.write_text(code[:start]+'''    let identity = serde_json::json!([{"name":json["name"],"kind":json["kind"]},
-        selected,matches!(origin, Origin::Pinned(_))]);
-    crate::pkg_adapter::query(8, identity.to_string().as_bytes(), "").map_err(refuse)?;
+    stop=code.index('    let shapes = crate::pkg_types::shapes(',start)
+    path.write_text(code[:start]+'''    crate::pkg_types::identity(&json,selected,matches!(origin,Origin::Pinned(_))).map_err(refuse)?;
 '''+code[stop:])
     path=dst/'package_views.rs'
     code=path.read_text()
     start=code.index('            match out.get(&view.tag)')
     stop=code.index('\n        }\n    }\n    Ok(out)',start)
-    path.write_text(code[:start]+'''            let prior = out.get(&view.tag).map(|p| &p.package);
-            let input = serde_json::json!([view.tag, prior, view.package]);
-            let decision = crate::pkg_adapter::query(9, input.to_string().as_bytes(), "")
+    path.write_text(code[:start]+'''            let prior = out.get(&view.tag).map(|p| p.package.as_str());
+            let decision = crate::pkg_types::merge(&view.tag,prior,&view.package)
                 .map_err(|message| DeclarationError {id:"bake-view-twice",message})?;
-            match decision.as_slice() {
+            match decision.as_bytes() {
                 b"insert" => { out.insert(view.tag.clone(), view); }
                 b"keep" => {}
                 _ => panic!("invalid package decision"),

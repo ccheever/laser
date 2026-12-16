@@ -8,11 +8,11 @@ from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
-integrated=['json_types','permissions','files','reader','placed']
-modules=integrated+['providers','shapes']
+integrated=['json_types','files','reader','placed','shapes','typed']
+modules=integrated+['providers','permissions']
 import readers
 import capture
-from join import join,reader,reader_files
+from join import join,reader,reader_files,typed,typed_files
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in [34,92] else f'\\x{x:02x}' for x in (s.encode() if isinstance(s,str) else s))+'"'
@@ -39,15 +39,20 @@ def replay():
 
     capture.replay(literal)
     readers.replay(literal)
+    from projection import replay as project
+    project(literal,oracle,work)
 
 def build():
     for path in [repo.parent/'shared.lsrk',repo.parent/'paths/workspace_policy.lsrk']:
         shutil.copyfile(path,work/path.name)
     for path in (repo.parent/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
+    shutil.copyfile(repo/'frames.lsrk',work/'frames.lsrk')
     for name in modules:
         file=name+'.lsrk'
-        if name=='shapes':
+        if name=='typed':
+            (work/file).write_text(typed(repo))
+        elif name=='shapes':
             (work/file).write_text(reader(repo,['declaration','shapes']))
         elif name=='reader':
             (work/file).write_text(reader(repo))
@@ -113,13 +118,28 @@ def main():
     build()
     if mode!='k':
         reference()
-        if mode=='harvest': return
         if mode=='bench': return bench()
+        from generate_setup import prepare,measure
+        prepare(cli/'src',work,oracle)
+        measure(work)
+        run(2,'compile_generated',['rustc','@stress.args'])
+        output=run(2,'signature',['./generate','signature'])
+        if mode=='harvest': return
+        assert output==(oracle/'signature.tsv').read_text()
+        evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())
         from probe import controls
         controls(integrated)
         n=run(2,'generated',['./answers','generate'])
         assert int(n)==100000
         evidence['rungs']['2'][-1]['generated']=int(n)
+        count=1000000 if mode in ('diff','all') else 512
+        output=run(2,'grammar',['./generate',str(count)])
+        boundary,generated,report=output.splitlines()
+        calls=json.loads(report)
+        assert calls and all(n>=count for n in calls.values()),calls
+        evidence['rungs']['2'][-1]['calls']=calls
+        assert int(generated)==count and boundary.startswith('transport ')
+        evidence['rungs']['2'][-1].update(seed=1133011,generated=int(generated),transport=int(boundary.split()[1]))
     replay()
     for module in modules:
         file=module+'_test.lsrk'
@@ -132,13 +152,15 @@ def main():
         assert entry['tests']==[dict(name=n,status='passed') for n in names]
         assert report['passed']==len(names)>0
         evidence['rungs']['2'][-1].update(passed=len(names),tests=len(names),arms=report['arms'])
-    wasm_replay('pkg_wasm',[m for m in modules if m not in ('reader','shapes')])
+    wasm_replay('pkg_wasm',[m for m in modules if m not in ('reader','shapes','typed')])
     wasm_replay('pkg_reader',['reader'])
     wasm_replay('pkg_shapes',['shapes'])
+    wasm_replay('pkg_typed',['typed'])
     if mode in ('all','diff'):
         from audit_gate import before_audit
         before_audit()
         from audit import sample
+        sample('typed',typed_files,12)
         sample('shapes',['shapes'],20)
         sample('providers',['providers'],24)
         sample('placed',['placed'],20)

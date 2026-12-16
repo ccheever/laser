@@ -8,3 +8,4 @@ json_types.lsrk	78	>=	>	A bare option opener and its empty payload both fail.
 json_types.lsrk	83	false	true	The unconditional loop exits only through its own return.
 store.lsrk	26	id==CLI_M_NONE	false	The absent row has length zero and offset zero. Publishing its empty range returns zero.
 files.lsrk	67	<	<=	A five-word header has no room for even one row. The read cannot be pending until at least nine words are reserved and shrinking a pending store breaks its lease.
+values.lsrk	17	d[3]!=0	false	Only delays the capacity exit. The store never clears a failed reservation during decoding and project checks d[3] before reading a result. The failed loan is discarded.
