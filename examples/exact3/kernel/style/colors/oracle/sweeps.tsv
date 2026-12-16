@@ -1,7 +1,10 @@
 file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
 color_parse.lsrk	12	12	0	0	0	0
-marks.lsrk	12	12	0	0	0	0
-wide.lsrk	40	38	0	2	2	0
-profiled.lsrk	40	38	0	2	1	1
+wide.lsrk	40	40	0	0	0	0
+profiled.lsrk	40	39	0	1	0	1
+marks.lsrk	40	39	0	1	0	1
 reclaim.lsrk	40	37	0	3	0	3
 table.lsrk	40	40	0	0	0	0
+profiles.lsrk	40	40	0	0	0	0
+holders.lsrk	40	40	0	0	0	0
+registry.lsrk	40	40	0	0	0	0

@@ -2,9 +2,20 @@
 
 Run `./check.sh` here in the parent environment. The group's
 [interface](NOTES.md) maps the [planned public items](../README.md)
-to the current K calls. From the parent, repeat
-`kmutate colors/wide.lsrk --root . --run 'python3 -B colors/oracle/run.py'`
-for each implementation unit in SOURCES.txt.
+to the current K calls. For a fresh mutation sweep from this directory,
+replace the unit with any stem in SOURCES.txt.
+
+```sh
+export KS_STYLE_DIR="$(cd .. && pwd)"
+unit=wide
+kmutate "$unit.lsrk" --root . --max 40 --jobs 2 \
+    --run "python3 -B oracle/sweep.py $unit" --out "$CARGO_TARGET_DIR/$unit.tsv"
+```
+
+The [sweep record](oracle/mutation-traces.tsv) reports individual faults.
+The [equivalence notes](mutation-survivors.tsv) cover each survivor.
+These are observations, separate from the seeded mutations and skipped
+bindings checked on each full run.
 
 K uses the unchanged Exact3 SVG parser for hex and legacy sRGB
 and the color provider for CSS components, conversions, profile
@@ -25,7 +36,8 @@ Generic Rust visitors still project composite rows. The K-only snapshot
 and shadow bridges use the lead's typed references directly. See
 [coverage](coverage.csv) for per-file ownership.
 
-The fixed corpus includes precomputed declaration scopes, duplicate
+The 1,651 fixed vectors include test literals and edge cases. The
+corpus covers precomputed declaration scopes, duplicate
 ICC names, profile shadowing, masks, table saturation, fallback,
 slot reuse and capture. The generated check uses one million
 inputs for each of the five parsers. The generator also sends
@@ -39,7 +51,7 @@ The Rust adapter has 550 lines. The overlay also retains Rust types,
 trait projections and host methods named in the ledger. No scaffold
 is counted as ported code.
 
-## Public interface and ownership target
+## Public interface and ownership
 
 These are the group bindings used by the joined build. The [ledger](coverage.csv)
 records how far each mapping has progressed. The host lends initialized

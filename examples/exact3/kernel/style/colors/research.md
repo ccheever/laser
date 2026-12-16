@@ -166,3 +166,22 @@ older key. The free-list and byte-order walks have different order
 constraints, ascending slot retirement and forward-only byte compaction.
 A mark is a slot bit, while a diagnostic key and capture include all
 sixteen ID bits. Keep these three identity rules distinct.
+
+## Mutation record
+
+[observed] The [per-unit runs](oracle/sweeps.tsv) on compiler 3214567e
+seeded 332 changes and rejected 327. None timed out. The five surviving
+changes have [equivalence arguments](mutation-survivors.tsv), including
+the rejected out-of-range settle edit. The final arity test closed the
+last profile registry gap. A full-width snapshot, mismatched columns,
+missing row and invalid handle closed the other four marks gaps.
+
+[observed] The [raw sweep](oracle/mutation-traces.tsv) combines the last
+run of each unit. Holder and registry probes were isolated by K call
+dependencies. The wide sweep used the earlier 1,201-row corpus before
+the literal expansion. Parser and profile source sweeps used the expanded
+corpus. The direct sweeps of mark and table operations select their
+relevant inputs from the shared replay. No previous sweep count is used
+as a substitute for a fresh check.sh run. The integrated audit also
+requires the stock and overlay stderr lines to agree byte for byte
+apart from line terminators.

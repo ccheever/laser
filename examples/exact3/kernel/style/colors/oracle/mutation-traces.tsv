@@ -1,0 +1,333 @@
+file	line	class	was	became	result	seconds	source
+color_parse.lsrk	15	2	<<	>>	refused	5	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	2	|	&	refused	6	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	2	|	&	refused	7	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	2	<<	>>	refused	7	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	2	|	&	refused	6	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	2	<<	>>	refused	5	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	3	24	25	refused	7	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	3	24	23	refused	7	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	3	16	17	refused	4	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	3	8	9	refused	4	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	3	8	7	refused	4	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+color_parse.lsrk	15	3	16	15	refused	5	return (red<<24)|(green<<16)|(blue<<8)|color_byte(f64_from_bits(a)*255.0)
+wide.lsrk	12	1	c.tag!=1	true	refused	18	if c.tag!=1: return false
+wide.lsrk	14	1	!=	==	refused	15	return c.space!=COLOR_SRGB or c.missing!=0 or c.x!=t.x or c.y!=t.y or c.z!=t.z
+wide.lsrk	14	1	or	and	refused	13	return c.space!=COLOR_SRGB or c.missing!=0 or c.x!=t.x or c.y!=t.y or c.z!=t.z
+wide.lsrk	14	1	or	and	refused	13	return c.space!=COLOR_SRGB or c.missing!=0 or c.x!=t.x or c.y!=t.y or c.z!=t.z
+wide.lsrk	26	1	<	<=	refused	1	for i in 0..<text.len:
+wide.lsrk	31	1	<	<=	refused	1	for i in 0..<8:
+wide.lsrk	34	1	d>9	false	refused	24	if d>9: value=d+87
+wide.lsrk	34	1	d>9	true	refused	21	if d>9: value=d+87
+wide.lsrk	34	1	>	>=	refused	17	if d>9: value=d+87
+wide.lsrk	41	1	split==SVG_BAD	true	refused	14	if split==SVG_BAD: return -1
+wide.lsrk	48	1	or	and	refused	25	if light.tag<1 or light.tag>2 or dark.tag<1 or dark.tag>2: return -1
+wide.lsrk	48	1	or	and	refused	16	if light.tag<1 or light.tag>2 or dark.tag<1 or dark.tag>2: return -1
+wide.lsrk	48	1	<	<=	refused	15	if light.tag<1 or light.tag>2 or dark.tag<1 or dark.tag>2: return -1
+wide.lsrk	48	1	>	>=	refused	13	if light.tag<1 or light.tag>2 or dark.tag<1 or dark.tag>2: return -1
+wide.lsrk	50	1	or	and	refused	14	if light.tag==2 or dark.tag==2: return -1
+wide.lsrk	50	1	light.tag==2 or dark.tag==2	false	refused	16	if light.tag==2 or dark.tag==2: return -1
+wide.lsrk	52	1	and	or	refused	15	else if light.tag!=2 and dark.tag!=2: return -1
+wide.lsrk	52	1	light.tag!=2 and dark.tag!=2	true	refused	17	else if light.tag!=2 and dark.tag!=2: return -1
+wide.lsrk	52	1	!=	==	refused	16	else if light.tag!=2 and dark.tag!=2: return -1
+wide.lsrk	54	1	==	!=	refused	20	if light.tag==2: v[0]=v[0]|2
+wide.lsrk	54	1	light.tag==2	false	refused	20	if light.tag==2: v[0]=v[0]|2
+wide.lsrk	55	1	dark.tag==2	false	refused	19	if dark.tag==2: v[0]=v[0]|4
+wide.lsrk	55	1	dark.tag==2	true	refused	17	if dark.tag==2: v[0]=v[0]|4
+wide.lsrk	55	1	==	!=	refused	17	if dark.tag==2: v[0]=v[0]|4
+wide.lsrk	71	1	and	or	refused	18	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+wide.lsrk	71	1	and	or	refused	18	if s.len>=12 and s.eq_at(0,b"light-dark(") and s[s.len-1]==41:
+wide.lsrk	74	1	legacy	true	refused	16	if legacy:
+wide.lsrk	75	1	not ks_wide_unrounded(c)	false	refused	16	if not ks_wide_unrounded(c): return -1
+wide.lsrk	76	1	!=	==	refused	18	else if c.tag!=2: return -1
+wide.lsrk	78	1	c.tag==2	true	refused	18	if c.tag==2: v[0]=6
+wide.lsrk	78	1	c.tag==2	false	refused	13	if c.tag==2: v[0]=6
+wide.lsrk	87	1	and	or	refused	17	return dark and hasDark
+wide.lsrk	94	1	or	and	refused	18	if space>17 or missing>15: return 0
+wide.lsrk	94	1	>	>=	refused	17	if space>17 or missing>15: return 0
+wide.lsrk	94	1	space>17 or missing>15	true	refused	17	if space>17 or missing>15: return 0
+wide.lsrk	103	1	limited and shown==0	true	refused	17	if limited and shown==0: return 1
+wide.lsrk	104	1	==	!=	refused	19	if limited and pair and shown==1: return 2
+wide.lsrk	104	1	limited and pair and shown==1	false	refused	20	if limited and pair and shown==1: return 2
+wide.lsrk	109	1	==	!=	refused	22	return tag==4 and id<=65535 and ks_values_find(keys:,id:)==keys.len
+wide.lsrk	109	1	and	or	refused	15	return tag==4 and id<=65535 and ks_values_find(keys:,id:)==keys.len
+profiled.lsrk	7	1	<	<=	refused	0	for i in 0..<12:
+profiled.lsrk	9	1	((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len))	true	refused	3	if ((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len)):
+profiled.lsrk	9	1	((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len))	false	refused	4	if ((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len)):
+profiled.lsrk	9	1	==	!=	refused	4	if ((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len)):
+profiled.lsrk	9	1	and	or	refused	4	if ((code>>8)&255)==s.len and s.eq_at(0,name.as_slice().take(s.len)):
+profiled.lsrk	10	1	(code&255)!=count	false	refused	3	if (code&255)!=count: return 0
+profiled.lsrk	10	1	(code&255)!=count	true	refused	4	if (code&255)!=count: return 0
+profiled.lsrk	14	1	p<declared.len	false	refused	3	while p<declared.len:
+profiled.lsrk	14	1	<	<=	SURVIVED	3	while p<declared.len:
+profiled.lsrk	15	1	declared.len-p<4	true	refused	5	if declared.len-p<4: return 0
+profiled.lsrk	15	1	declared.len-p<4	false	refused	4	if declared.len-p<4: return 0
+profiled.lsrk	18	1	n>declared.len-p	true	refused	4	if n>declared.len-p: return 0
+profiled.lsrk	18	1	>	>=	refused	4	if n>declared.len-p: return 0
+profiled.lsrk	18	1	n>declared.len-p	false	refused	3	if n>declared.len-p: return 0
+profiled.lsrk	19	1	==	!=	refused	7	if n==s.len and declared.eq_at(p,s): return id
+profiled.lsrk	19	1	and	or	refused	4	if n==s.len and declared.eq_at(p,s): return id
+profiled.lsrk	19	1	n==s.len and declared.eq_at(p,s)	true	refused	4	if n==s.len and declared.eq_at(p,s): return id
+profiled.lsrk	19	1	n==s.len and declared.eq_at(p,s)	false	refused	3	if n==s.len and declared.eq_at(p,s): return id
+profiled.lsrk	27	1	<	<=	refused	4	if limited or tmp.len<text.len or v.len<7: return -1
+profiled.lsrk	27	1	limited or tmp.len<text.len or v.len<7	false	refused	4	if limited or tmp.len<text.len or v.len<7: return -1
+profiled.lsrk	27	1	<	<=	refused	3	if limited or tmp.len<text.len or v.len<7: return -1
+profiled.lsrk	27	1	or	and	refused	3	if limited or tmp.len<text.len or v.len<7: return -1
+profiled.lsrk	27	1	or	and	refused	4	if limited or tmp.len<text.len or v.len<7: return -1
+profiled.lsrk	27	1	limited or tmp.len<text.len or v.len<7	true	refused	3	if limited or tmp.len<text.len or v.len<7: return -1
+profiled.lsrk	29	1	==	!=	refused	5	if parsed.count==0: return -1
+profiled.lsrk	29	1	parsed.count==0	false	refused	4	if parsed.count==0: return -1
+profiled.lsrk	29	1	parsed.count==0	true	refused	3	if parsed.count==0: return -1
+profiled.lsrk	32	1	==	!=	refused	3	if id==0: return -1
+profiled.lsrk	32	1	id==0	true	refused	4	if id==0: return -1
+profiled.lsrk	42	1	<	<=	refused	1	for i in 0..<parsed.count:
+profiled.lsrk	45	1	parsed.alpha<1.0	false	refused	3	if parsed.alpha<1.0:
+profiled.lsrk	45	1	<	<=	refused	4	if parsed.alpha<1.0:
+profiled.lsrk	45	1	parsed.alpha<1.0	true	refused	4	if parsed.alpha<1.0:
+profiled.lsrk	49	1	<	<=	refused	0	for i in 2..<7:
+profiled.lsrk	56	1	found<count	false	refused	6	if found<count: return found
+profiled.lsrk	56	1	found<count	true	refused	4	if found<count: return found
+profiled.lsrk	56	1	<	<=	refused	4	if found<count: return found
+profiled.lsrk	57	1	>=	>	refused	4	if count>=1024: return 0xffffffff
+profiled.lsrk	57	1	count>=1024	false	refused	3	if count>=1024: return 0xffffffff
+profiled.lsrk	57	1	count>=1024	true	refused	4	if count>=1024: return 0xffffffff
+marks.lsrk	5	1	or	and	refused	7	return codec==8 or codec==9 or codec==31 or ks_codec_color(codec)
+marks.lsrk	5	1	or	and	refused	5	return codec==8 or codec==9 or codec==31 or ks_codec_color(codec)
+marks.lsrk	11	1	or	and	refused	3	if tags.len!=payloads.len or mark.len<64: return false
+marks.lsrk	11	1	tags.len!=payloads.len or mark.len<64	false	refused	4	if tags.len!=payloads.len or mark.len<64: return false
+marks.lsrk	15	1	not ks_color_valid(c)	false	refused	5	if not ks_color_valid(c): return false
+marks.lsrk	16	1	<	<=	refused	0	for i in 0..<tags.len:
+marks.lsrk	17	1	tags[i]==4	true	refused	4	if tags[i]==4:
+marks.lsrk	19	1	true	false	refused	4	return true
+marks.lsrk	25	1	or	and	refused	4	if tags.len!=payloads.len or at>=tags.len: return false
+marks.lsrk	25	1	>=	>	SURVIVED	4	if tags.len!=payloads.len or at>=tags.len: return false
+marks.lsrk	29	1	!=	==	refused	4	if original.tag!=4: return true
+marks.lsrk	33	1	!=	==	refused	3	if v.len!=0:
+marks.lsrk	33	1	v.len!=0	false	refused	4	if v.len!=0:
+marks.lsrk	34	1	v.len!=11 or v[0]>7	true	refused	7	if v.len!=11 or v[0]>7: return false
+marks.lsrk	34	1	false	true	refused	4	if v.len!=11 or v[0]>7: return false
+marks.lsrk	36	1	(v[0]&1)!=0	false	refused	3	if (v[0]&1)!=0:
+marks.lsrk	45	1	list.status!=0 or list.count>rows.len/10 or mark.len<64	true	refused	3	if list.status!=0 or list.count>rows.len/10 or mark.len<64: return false
+marks.lsrk	45	1	list.status!=0 or list.count>rows.len/10 or mark.len<64	false	refused	3	if list.status!=0 or list.count>rows.len/10 or mark.len<64: return false
+marks.lsrk	45	1	or	and	refused	3	if list.status!=0 or list.count>rows.len/10 or mark.len<64: return false
+marks.lsrk	46	1	<	<=	refused	1	for i in 0..<list.count:
+marks.lsrk	48	1	==	!=	refused	4	if rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0): return false
+marks.lsrk	48	1	rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0)	true	refused	6	if rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0): return false
+marks.lsrk	48	1	false	true	refused	3	if rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0): return false
+marks.lsrk	48	1	rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0)	false	refused	5	if rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0): return false
+marks.lsrk	48	1	>	>=	refused	7	if rows[p+7]==4 and (rows[p+8]>65535 or rows[p+9]!=0): return false
+marks.lsrk	49	1	<	<=	refused	0	for i in 0..<list.count:
+marks.lsrk	51	1	rows[p+7]==4	false	refused	5	if rows[p+7]==4:
+marks.lsrk	51	1	==	!=	refused	7	if rows[p+7]==4:
+marks.lsrk	60	1	<	<=	refused	4	if table.width>256 or data.len<8+2*table.width or codecs.len<table.width: return false
+marks.lsrk	60	1	<	<=	refused	3	if table.width>256 or data.len<8+2*table.width or codecs.len<table.width: return false
+marks.lsrk	60	1	>	>=	refused	3	if table.width>256 or data.len<8+2*table.width or codecs.len<table.width: return false
+marks.lsrk	61	1	tags.len!=payloads.len or mark.len<64	false	refused	5	if tags.len!=payloads.len or mark.len<64: return false
+marks.lsrk	64	1	not	(removed)	refused	6	if not ks_style_coloured(codecs[i]): continue
+marks.lsrk	64	1	not ks_style_coloured(codecs[i])	true	refused	4	if not ks_style_coloured(codecs[i]): continue
+marks.lsrk	66	1	row.tag==0xffffffff	false	refused	6	if row.tag==0xffffffff: continue
+marks.lsrk	67	1	row.handle>=ranges.len/2	false	refused	2	if row.handle>=ranges.len/2: return false
+marks.lsrk	71	1	>	>=	refused	8	if first>tags.len or count>tags.len-first: return false
+marks.lsrk	71	1	or	and	refused	7	if first>tags.len or count>tags.len-first: return false
+marks.lsrk	72	1	not ks_colors_visit(tags: tags.tail(first).take(count),payloads: payloads.tail(first).take(count),edit mark: stage.as_mut_slice())	false	refused	6	if not ks_colors_visit(tags: tags.tail(first).take(count),payloads: payloads.tail(first).take(count),edit mark: stage.as_mut_slice()): return false
+marks.lsrk	72	1	not	(removed)	refused	7	if not ks_colors_visit(tags: tags.tail(first).take(count),payloads: payloads.tail(first).take(count),edit mark: stage.as_mut_slice()): return false
+reclaim.lsrk	11	1	<	<=	refused	2	if mark.len<64: return false
+reclaim.lsrk	11	1	mark.len<64	true	refused	5	if mark.len<64: return false
+reclaim.lsrk	11	1	false	true	refused	2	if mark.len<64: return false
+reclaim.lsrk	14	1	true	false	refused	3	return true
+reclaim.lsrk	18	1	or	and	refused	2	if mark.len<64 or other.len<64: return false
+reclaim.lsrk	18	1	mark.len<64 or other.len<64	false	refused	2	if mark.len<64 or other.len<64: return false
+reclaim.lsrk	21	1	true	false	refused	3	return true
+reclaim.lsrk	24	1	!=	==	refused	2	return (mark[i>>6]&(1<<(i&63)))!=0
+reclaim.lsrk	28	1	<	<=	refused	4	if mark.len<64: return 0xffffffff
+reclaim.lsrk	28	1	mark.len<64	true	refused	3	if mark.len<64: return 0xffffffff
+reclaim.lsrk	28	1	mark.len<64	false	refused	2	if mark.len<64: return 0xffffffff
+reclaim.lsrk	30	1	<	<=	refused	1	for i in 0..<KS_WIDE_CAP:
+reclaim.lsrk	31	1	ks_wide_held(mark:,i:)	true	refused	3	if ks_wide_held(mark:,i:):
+reclaim.lsrk	32	1	<	<=	refused	4	if n<dst.len: dst[n]=i
+reclaim.lsrk	32	1	n<dst.len	false	refused	3	if n<dst.len: dst[n]=i
+reclaim.lsrk	32	1	n<dst.len	true	refused	3	if n<dst.len: dst[n]=i
+reclaim.lsrk	39	1	interns<=KS_WIDE_GRACE	true	refused	3	if interns<=KS_WIDE_GRACE: return 0
+reclaim.lsrk	39	1	<=	<	SURVIVED	3	if interns<=KS_WIDE_GRACE: return 0
+reclaim.lsrk	39	1	interns<=KS_WIDE_GRACE	false	refused	6	if interns<=KS_WIDE_GRACE: return 0
+reclaim.lsrk	42	1	>	>=	SURVIVED	2	if interns>KS_WIDE_SPAN: span=interns-KS_WIDE_SPAN
+reclaim.lsrk	42	1	interns>KS_WIDE_SPAN	false	refused	2	if interns>KS_WIDE_SPAN: span=interns-KS_WIDE_SPAN
+reclaim.lsrk	43	1	<	<=	refused	1	for i in 0..<batches.len:
+reclaim.lsrk	45	1	began==0	false	refused	2	if began==0: continue
+reclaim.lsrk	45	1	==	!=	refused	2	if began==0: continue
+reclaim.lsrk	45	1	began==0	true	refused	2	if began==0: continue
+reclaim.lsrk	47	1	before<span	true	refused	3	if before<span: before=span
+reclaim.lsrk	47	1	before<span	false	refused	3	if before<span: before=span
+reclaim.lsrk	48	1	<	<=	SURVIVED	3	if before<recent: recent=before
+reclaim.lsrk	55	1	held.len<64 or minted.len>KS_WIDE_CAP	false	refused	2	if held.len<64 or minted.len>KS_WIDE_CAP: return 0xffffffff
+reclaim.lsrk	55	1	>	>=	refused	2	if held.len<64 or minted.len>KS_WIDE_CAP: return 0xffffffff
+reclaim.lsrk	55	1	or	and	refused	2	if held.len<64 or minted.len>KS_WIDE_CAP: return 0xffffffff
+reclaim.lsrk	55	1	<	<=	refused	2	if held.len<64 or minted.len>KS_WIDE_CAP: return 0xffffffff
+reclaim.lsrk	55	1	held.len<64 or minted.len>KS_WIDE_CAP	true	refused	2	if held.len<64 or minted.len>KS_WIDE_CAP: return 0xffffffff
+reclaim.lsrk	59	1	!=	==	refused	4	if minted[i]!=0 and minted[i]<=recent and not ks_wide_held(mark: held,i:):
+reclaim.lsrk	59	1	minted[i]!=0 and minted[i]<=recent and not ks_wide_held(mark: held,i:)	false	refused	2	if minted[i]!=0 and minted[i]<=recent and not ks_wide_held(mark: held,i:):
+reclaim.lsrk	59	1	and	or	refused	2	if minted[i]!=0 and minted[i]<=recent and not ks_wide_held(mark: held,i:):
+reclaim.lsrk	59	1	and	or	refused	2	if minted[i]!=0 and minted[i]<=recent and not ks_wide_held(mark: held,i:):
+reclaim.lsrk	60	1	n<dst.len	false	refused	4	if n<dst.len: dst[n]=i
+reclaim.lsrk	60	1	n<dst.len	true	refused	4	if n<dst.len: dst[n]=i
+reclaim.lsrk	60	1	<	<=	refused	4	if n<dst.len: dst[n]=i
+table.lsrk	11	1	>	>=	refused	2	if state.len<7 or event>4: return 0
+table.lsrk	11	1	or	and	refused	3	if state.len<7 or event>4: return 0
+table.lsrk	11	1	state.len<7 or event>4	true	refused	2	if state.len<7 or event>4: return 0
+table.lsrk	11	1	state.len<7 or event>4	false	refused	2	if state.len<7 or event>4: return 0
+table.lsrk	11	1	<	<=	refused	5	if state.len<7 or event>4: return 0
+table.lsrk	12	1	event==1	false	refused	3	if event==1:
+table.lsrk	12	1	==	!=	refused	2	if event==1:
+table.lsrk	12	1	event==1	true	refused	5	if event==1:
+table.lsrk	13	1	as_u64(arg)>state[1]	true	refused	2	if as_u64(arg)>state[1]: return 0
+table.lsrk	13	1	as_u64(arg)>state[1]	false	refused	2	if as_u64(arg)>state[1]: return 0
+table.lsrk	16	1	event==4	false	refused	2	if event==4:
+table.lsrk	16	1	==	!=	refused	2	if event==4:
+table.lsrk	19	1	!=	==	refused	2	if event!=0:
+table.lsrk	21	1	==	!=	refused	2	if event==2: return 1
+table.lsrk	21	1	event==2	false	refused	2	if event==2: return 1
+table.lsrk	21	1	event==2	true	refused	2	if event==2: return 1
+table.lsrk	25	1	!=	==	refused	2	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN	false	refused	2	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	and	or	refused	2	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN	true	refused	3	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	>=	>	refused	2	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	not	(removed)	refused	3	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	and	or	refused	3	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	25	1	and	or	refused	2	if not hit and (arg&2)!=0 and state[3]!=0 and state[1]>=KS_WIDE_SPAN:
+table.lsrk	29	1	state[0]%KS_WIDE_GRACE==0	false	refused	2	if state[0]%KS_WIDE_GRACE==0: state[3]=1
+table.lsrk	29	1	==	!=	refused	3	if state[0]%KS_WIDE_GRACE==0: state[3]=1
+table.lsrk	30	1	hit	true	refused	2	if hit: return 1
+table.lsrk	30	1	hit	false	refused	2	if hit: return 1
+table.lsrk	31	1	state[1]==as_u64(KS_WIDE_CAP)	true	refused	2	if state[1]==as_u64(KS_WIDE_CAP):
+table.lsrk	31	1	state[1]==as_u64(KS_WIDE_CAP)	false	refused	3	if state[1]==as_u64(KS_WIDE_CAP):
+table.lsrk	33	1	!=	==	refused	2	if state[4]!=0: return 6
+table.lsrk	33	1	state[4]!=0	false	refused	2	if state[4]!=0: return 6
+table.lsrk	33	1	state[4]!=0	true	refused	2	if state[4]!=0: return 6
+table.lsrk	38	1	(arg&4)!=0	true	refused	2	if (arg&4)!=0: return 3
+table.lsrk	38	1	(arg&4)!=0	false	refused	2	if (arg&4)!=0: return 3
+table.lsrk	38	1	!=	==	refused	2	if (arg&4)!=0: return 3
+table.lsrk	44	1	<	<=	refused	1	for i in 0..<keys.len:
+table.lsrk	45	1	==	!=	refused	2	if keys[i]==id: return i
+table.lsrk	45	1	keys[i]==id	true	refused	2	if keys[i]==id: return i
+table.lsrk	45	1	keys[i]==id	false	refused	3	if keys[i]==id: return i
+profiles.lsrk	5	1	active.len==0	true	refused	3	if active.len==0: return 0xffffffff
+profiles.lsrk	5	1	active.len==0	false	refused	3	if active.len==0: return 0xffffffff
+profiles.lsrk	18	1	>=	>	refused	3	if rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW: return 0
+profiles.lsrk	18	1	>=	>	refused	6	if rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW: return 0
+profiles.lsrk	18	1	or	and	refused	3	if rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW: return 0
+profiles.lsrk	18	1	>=	>	refused	4	if rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW: return 0
+profiles.lsrk	18	1	rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW	false	refused	3	if rows.len<2 or id>=rows[0] or id>=1024 or id>=(rows.len-2)/KS_PROFILE_ROW: return 0
+profiles.lsrk	24	1	>	>=	refused	2	if rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4: return 0xffffffff
+profiles.lsrk	24	1	==	!=	refused	2	if rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4: return 0xffffffff
+profiles.lsrk	24	1	<	<=	refused	2	if rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4: return 0xffffffff
+profiles.lsrk	24	1	or	and	refused	7	if rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4: return 0xffffffff
+profiles.lsrk	24	1	rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4	false	refused	3	if rows.len<2 or v.len<7 or v[0]==0 or v[1]==0 or v[1]>4: return 0xffffffff
+profiles.lsrk	25	1	not	(removed)	refused	5	if not num_utf8(css) or not num_utf8(src) or not num_utf8(intent): return 0xffffffff
+profiles.lsrk	25	1	not	(removed)	refused	4	if not num_utf8(css) or not num_utf8(src) or not num_utf8(intent): return 0xffffffff
+profiles.lsrk	25	1	or	and	refused	6	if not num_utf8(css) or not num_utf8(src) or not num_utf8(intent): return 0xffffffff
+profiles.lsrk	25	1	not num_utf8(css) or not num_utf8(src) or not num_utf8(intent)	true	refused	3	if not num_utf8(css) or not num_utf8(src) or not num_utf8(intent): return 0xffffffff
+profiles.lsrk	25	1	or	and	refused	3	if not num_utf8(css) or not num_utf8(src) or not num_utf8(intent): return 0xffffffff
+profiles.lsrk	29	1	>	>=	refused	2	if n>cap or end>pool.len or n>1024: return 0xffffffff
+profiles.lsrk	29	1	or	and	refused	4	if n>cap or end>pool.len or n>1024: return 0xffffffff
+profiles.lsrk	29	1	>	>=	refused	4	if n>cap or end>pool.len or n>1024: return 0xffffffff
+profiles.lsrk	29	1	n>cap or end>pool.len or n>1024	true	refused	5	if n>cap or end>pool.len or n>1024: return 0xffffffff
+profiles.lsrk	31	1	<=	<	refused	3	if v[0]<=12:
+profiles.lsrk	31	1	v[0]<=12	false	refused	3	if v[0]<=12:
+profiles.lsrk	31	1	v[0]<=12	true	refused	3	if v[0]<=12:
+profiles.lsrk	32	1	src.len!=0 or intent.len!=0	false	refused	3	if src.len!=0 or intent.len!=0: return 0xffffffff
+profiles.lsrk	32	1	!=	==	refused	5	if src.len!=0 or intent.len!=0: return 0xffffffff
+profiles.lsrk	32	1	!=	==	refused	8	if src.len!=0 or intent.len!=0: return 0xffffffff
+profiles.lsrk	37	1	!=	==	refused	7	if rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len: continue
+profiles.lsrk	37	1	rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len	true	refused	3	if rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len: continue
+profiles.lsrk	37	1	!=	==	refused	3	if rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len: continue
+profiles.lsrk	37	1	or	and	refused	4	if rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len: continue
+profiles.lsrk	37	1	or	and	refused	4	if rows[j]!=named or rows[j+2]!=css.len or rows[j+3]!=src.len or rows[j+4]!=intent.len: continue
+profiles.lsrk	39	1	>	>=	refused	3	if as_u64(offset)+len>as_u64(end): return 0xffffffff
+profiles.lsrk	40	1	pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent)	false	refused	3	if pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent):
+profiles.lsrk	40	1	and	or	refused	6	if pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent):
+profiles.lsrk	40	1	and	or	refused	3	if pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent):
+profiles.lsrk	40	1	pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent)	true	refused	6	if pool.eq_at(offset,css) and pool.eq_at(offset+css.len,src) and pool.eq_at(offset+css.len+src.len,intent):
+profiles.lsrk	43	1	or	and	refused	3	if slot>=cap or len>as_u64(pool.len-end): return 0xffffffff
+profiles.lsrk	43	1	slot>=cap or len>as_u64(pool.len-end)	true	refused	2	if slot>=cap or len>as_u64(pool.len-end): return 0xffffffff
+profiles.lsrk	53	1	<	<=	refused	0	for i in 1..<7:
+holders.lsrk	10	1	rows[p]==id and (rows[p+1]==KS_BATCH_THREAD)==batch	false	refused	6	if rows[p]==id and (rows[p+1]==KS_BATCH_THREAD)==batch: return p
+holders.lsrk	10	1	and	or	refused	4	if rows[p]==id and (rows[p+1]==KS_BATCH_THREAD)==batch: return p
+holders.lsrk	10	1	rows[p]==id and (rows[p+1]==KS_BATCH_THREAD)==batch	true	refused	2	if rows[p]==id and (rows[p+1]==KS_BATCH_THREAD)==batch: return p
+holders.lsrk	16	1	==	!=	refused	3	if thread==0 or thread==KS_BATCH_THREAD: return 0
+holders.lsrk	18	1	<	<=	refused	1	for i in 0..<n:
+holders.lsrk	20	1	!=	==	refused	3	if rows[p+1]!=thread: continue
+holders.lsrk	21	1	==	!=	refused	2	if rows[p+2]==0: rows[p+2]=at
+holders.lsrk	21	1	rows[p+2]==0	true	refused	3	if rows[p+2]==0: rows[p+2]=at
+holders.lsrk	34	1	>	>=	refused	7	if state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7: return KS_BATCH_THREAD
+holders.lsrk	34	1	state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7	false	refused	4	if state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7: return KS_BATCH_THREAD
+holders.lsrk	34	1	>	>=	refused	4	if state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7: return KS_BATCH_THREAD
+holders.lsrk	34	1	state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7	true	refused	2	if state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7: return KS_BATCH_THREAD
+holders.lsrk	34	1	<	<=	refused	8	if state.len<12 or state[11]>as_u64(rows.len/KS_HOLD_WORDS) or event>7: return KS_BATCH_THREAD
+holders.lsrk	36	1	event==7	true	refused	4	if event==7:
+holders.lsrk	37	1	true	false	refused	8	let began=ks_hold_thread(thread:,at: 0,close: true,gone: true,n:,edit rows:)
+holders.lsrk	38	1	!=	==	refused	2	if began!=0: state[3]=1
+holders.lsrk	40	1	and	or	refused	2	if (event==1 or event==4) and mark.len!=64: return KS_BATCH_THREAD
+holders.lsrk	40	1	!=	==	refused	3	if (event==1 or event==4) and mark.len!=64: return KS_BATCH_THREAD
+holders.lsrk	41	1	==	!=	refused	7	if event==1:
+holders.lsrk	41	1	event==1	false	refused	4	if event==1:
+holders.lsrk	45	1	==	!=	refused	4	if bits==0: return 0
+holders.lsrk	47	1	or	and	refused	4	if event==2 or event>=4:
+holders.lsrk	47	1	event==2 or event>=4	true	refused	4	if event==2 or event>=4:
+holders.lsrk	49	1	pos==0xffffffff	false	refused	2	if pos==0xffffffff: return KS_BATCH_THREAD
+holders.lsrk	50	1	event==4	false	refused	4	if event==4:
+holders.lsrk	50	1	event==4	true	refused	2	if event==4:
+holders.lsrk	51	1	<	<=	refused	0	for i in 0..<64:
+holders.lsrk	61	1	event==5	true	refused	7	if event==5: state[10]-=1
+holders.lsrk	65	1	==	!=	refused	3	if n==rows.len/KS_HOLD_WORDS: return KS_BATCH_THREAD
+holders.lsrk	65	1	n==rows.len/KS_HOLD_WORDS	false	refused	5	if n==rows.len/KS_HOLD_WORDS: return KS_BATCH_THREAD
+holders.lsrk	71	1	thread==0 or thread==KS_BATCH_THREAD	true	refused	2	if thread==0 or thread==KS_BATCH_THREAD: return KS_BATCH_THREAD
+holders.lsrk	71	1	thread==0 or thread==KS_BATCH_THREAD	false	refused	3	if thread==0 or thread==KS_BATCH_THREAD: return KS_BATCH_THREAD
+holders.lsrk	71	1	or	and	refused	4	if thread==0 or thread==KS_BATCH_THREAD: return KS_BATCH_THREAD
+holders.lsrk	71	1	==	!=	refused	4	if thread==0 or thread==KS_BATCH_THREAD: return KS_BATCH_THREAD
+holders.lsrk	73	1	false	true	refused	3	start=ks_hold_thread(thread:,at: 0,close: false,gone: false,n:,edit rows:)
+holders.lsrk	73	1	false	true	refused	6	start=ks_hold_thread(thread:,at: 0,close: false,gone: false,n:,edit rows:)
+holders.lsrk	74	1	==	!=	refused	4	if event==3:
+holders.lsrk	84	1	event==1	true	refused	3	if event==1: bits=mark[i]
+holders.lsrk	85	1	event==2	true	refused	2	if event==2: bits=rows[pos+3+i]
+holders.lsrk	87	1	event!=3	false	refused	3	if event!=3: state[10]+=1
+registry.lsrk	8	1	<	<=	refused	1	for i in 0..<css.len:
+registry.lsrk	15	1	slot>=slots.len/KS_WIDE_ROW	true	refused	10	if slot>=slots.len/KS_WIDE_ROW: return 0xffffffff
+registry.lsrk	22	1	id>65535 or seen.len<1024	true	refused	11	if id>65535 or seen.len<1024: return 0
+registry.lsrk	22	1	id>65535 or seen.len<1024	false	refused	9	if id>65535 or seen.len<1024: return 0
+registry.lsrk	22	1	<	<=	refused	8	if id>65535 or seen.len<1024: return 0
+registry.lsrk	34	1	<	<=	refused	1	for i in 0..<heads.len:
+registry.lsrk	43	1	slots[p+1]!=0	true	refused	10	if slots[p+1]!=0:
+registry.lsrk	43	1	!=	==	refused	7	if slots[p+1]!=0:
+registry.lsrk	64	1	at!=0 and (earliest[0]==0 or at<earliest[0])	false	refused	10	if at!=0 and (earliest[0]==0 or at<earliest[0]): earliest[0]=at
+registry.lsrk	64	1	and	or	refused	12	if at!=0 and (earliest[0]==0 or at<earliest[0]): earliest[0]=at
+registry.lsrk	67	1	<	<=	refused	1	for i in 0..<n:
+registry.lsrk	72	1	freed==0	true	refused	10	if freed==0: return true
+registry.lsrk	73	1	<	<=	refused	1	for j in 0..<freed:
+registry.lsrk	88	1	<	<=	refused	4	if state.len<13 or v.len<11 or heads.len==0 or not num_utf8(css): return -3
+registry.lsrk	88	1	or	and	refused	10	if state.len<13 or v.len<11 or heads.len==0 or not num_utf8(css): return -3
+registry.lsrk	88	1	state.len<13 or v.len<11 or heads.len==0 or not num_utf8(css)	true	refused	4	if state.len<13 or v.len<11 or heads.len==0 or not num_utf8(css): return -3
+registry.lsrk	88	1	or	and	refused	10	if state.len<13 or v.len<11 or heads.len==0 or not num_utf8(css): return -3
+registry.lsrk	90	1	>	>=	refused	11	if state[7]>as_u64(cap) or state[7]>4096 or state[11]>as_u64(holds.len/KS_HOLD_WORDS): return -3
+registry.lsrk	90	1	>	>=	refused	13	if state[7]>as_u64(cap) or state[7]>4096 or state[11]>as_u64(holds.len/KS_HOLD_WORDS): return -3
+registry.lsrk	90	1	state[7]>as_u64(cap) or state[7]>4096 or state[11]>as_u64(holds.len/KS_HOLD_WORDS)	true	refused	8	if state[7]>as_u64(cap) or state[7]>4096 or state[11]>as_u64(holds.len/KS_HOLD_WORDS): return -3
+registry.lsrk	91	1	state[9]>as_u64(pool.len)	true	refused	6	if state[9]>as_u64(pool.len): return -3
+registry.lsrk	95	1	!=	==	refused	7	while link!=0:
+registry.lsrk	97	1	==	!=	refused	10	if slots[p+4]==as_u64(css.len) and pool.eq_at(as_u32(slots[p+3]),css):
+registry.lsrk	101	1	flags==0	false	refused	9	if flags==0:
+registry.lsrk	101	1	==	!=	refused	10	if flags==0:
+registry.lsrk	102	1	state[10]!=0	false	refused	12	if state[10]!=0: flags=2
+registry.lsrk	102	1	state[10]!=0	true	refused	8	if state[10]!=0: flags=2
+registry.lsrk	103	1	state[8]!=0	false	refused	12	if state[8]!=0: flags=flags|4
+registry.lsrk	104	1	>=	>	refused	11	if state[7]<4096 and state[8]==0 and state[7]>=as_u64(cap): return -3
+registry.lsrk	105	1	state[9]+2+as_u64(css.len)>as_u64(pool.len) or as_u64(removed.len)<state[7]	true	refused	5	if state[9]+2+as_u64(css.len)>as_u64(pool.len) or as_u64(removed.len)<state[7]: return -3
+registry.lsrk	110	1	state[8]!=0	false	refused	10	if state[8]!=0: flags=flags|4
+registry.lsrk	112	1	cmd==5	false	refused	9	if cmd==5: return -1
+registry.lsrk	113	1	==	!=	refused	3	if cmd==6: return -2
+registry.lsrk	115	1	cmd==1	false	refused	10	if cmd==1: slot=link-1
+registry.lsrk	115	1	==	!=	refused	4	if cmd==1: slot=link-1
+registry.lsrk	116	1	cmd==3	false	refused	12	else if cmd==3:
+registry.lsrk	123	1	!=	==	refused	10	if cmd!=1:
+registry.lsrk	123	1	cmd!=1	true	refused	9	if cmd!=1:
+registry.lsrk	123	1	cmd!=1	false	refused	11	if cmd!=1:
+registry.lsrk	133	1	<	<=	refused	1	for j in 0..<11:
