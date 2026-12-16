@@ -127,5 +127,6 @@
   },
   "new_failures": [
     "checks::tests::format::a_low_open_file_limit_is_met_with_one_formatter_at_a_time"
-  ]
+  ],
+  "wasm_exports": 481
 }

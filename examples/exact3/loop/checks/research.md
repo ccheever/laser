@@ -122,3 +122,15 @@ must ask for the maximum capacity, the latter must refuse overflow. Neither
 may publish. The same four faults were refused on the repeat. All ten
 implementation files now have four sampled refusals each. The Unicode
 transition file is data checked separately against every scalar.
+
+## Seven-group build
+
+The optional joined check calls the lead's module assembler on schedule,
+process, inventory, policy, storage, units and checks. Both targets built
+with 7,022 approved sites and 6,541 residuals. The three-arm record test
+and the Wasm record probe passed across 89 records, 503 fields and seven
+group round trips. The same Wasm module ran 481 checks projections via
+their public exports. In particular the ownership cases used the policy
+module from its complete order, and the content keys went through the shared
+tree module. This does not run gate, trace, replay or the root coverage
+preflight. oracle/combined.json records the scope.

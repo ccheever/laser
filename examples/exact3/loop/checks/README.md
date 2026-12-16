@@ -54,7 +54,7 @@ are generated in scratch.
 
 The group contains 966 lines of production K including the two-line Unicode
 table. The two base snapshot files are separate. Scaffolding at this
-checkpoint has 472 lines in oracle/adapter and 1,181 directly in oracle
+checkpoint has 472 lines in oracle/adapter and 1,356 directly in oracle
 (Python, Rust, C, K tests and Node), excluding data, sweep logs and generated
 bindings. None of the scaffolding counts toward source coverage.
 
@@ -75,3 +75,11 @@ Use bash check.sh fault for the Node replay and bash check.sh sweep for
 the sampled source faults. Sweep results are reused only with matching
 implementation, dependencies, replay harness, vector and compiler hashes.
 Use bash check.sh record only to regenerate vectors from the pinned oracle.
+
+Run `bash check.sh joined` for the optional seven-group graph check.
+It stages production code with the lead's import resolver, builds the native
+and Wasm graph, runs the record probe and compares every checks vector
+through the release Wasm exports. It records oracle/combined.json. This
+probe uses only the graph stage. The lead still owns the inventory check,
+group launches, full adapter and dependent gate. The normal group driver
+also compares the same vectors directly against its own release Wasm.
