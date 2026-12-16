@@ -2,10 +2,10 @@
 
 This is the experimental Android hybrid port. [PLAN.md](PLAN.md) defines
 the lifetime of each store and the handoffs between writers.
-[GROUPS.tsv](GROUPS.tsv) partitions the reference. [coverage.csv](coverage.csv)
-covers the field group. [Navigation](navigation/coverage.csv) and
-each other group track their own rows. The coordinator combines these
-files by Rust path.
+[GROUPS.tsv](GROUPS.tsv) partitions the reference. Each group owns
+its coverage rows, including [fields](lead/coverage.csv). The combined
+check rebuilds [coverage.csv](coverage.csv) from the group ledgers.
+Count each Rust path once across the tree.
 
 ## Verified scope
 
@@ -374,9 +374,9 @@ The mapped K functions decide how to service the calls.
 
 ## Lead implementation
 
-The lead ports `src/fields.rs` and `src/entries_delta.rs` in the
-[field](lead/) and [navigation](navigation/README.md) groups. Their
-implementations share one native library and one wasm32 graph. The
+The implementations of `src/fields.rs` and `src/entries_delta.rs` in the
+[field](lead/) and [navigation](navigation/README.md) groups
+share one native library and one wasm32 graph. The
 adapter exercises both replacements in the same Rust process. All
 74 paths, including the 42 test files, have a single writer in
 GROUPS.tsv. The check compares group assignments and coverage with

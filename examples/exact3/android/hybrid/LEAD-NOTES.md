@@ -997,3 +997,20 @@ and commit the returned count only after transfer.
 In jni/tier2.rs preserve the environment and shaper handle for the
 request. Perform only the returned reset, publish, entries or count
 operation.
+
+## Integration after aa4e82d684
+
+### Lead
+
+Accepted the field request in lead/NOTES.md. Use lead/coverage.csv
+for both Rust files. The parent checker now reads every group ledger
+the same way. The two manually maintained field claims have retired.
+The generated aggregate contains one copy of each Rust path with its
+K inputs relative to the crate root.
+
+Run lead/check.sh in a private copy just like the other group checks.
+The joined build and adapter suite are a separate step. They use
+lead/oracle/adapter/fields.rs, including the segmented string loans.
+Both the K boundary flag and Cargo test overflow checks are set to
+true. The standalone boundary test still exercises both settings.
+No change to the shared layout was requested.

@@ -6,10 +6,10 @@ The lead maintains this directory, the public map, [types.lsrk](types.lsrk)
 and [shared/](shared/README.md). At the staffing handoff the lead kept
 dialogs and opened all other groups, including the original fields
 and navigation groups. The group named lead holds the field sources.
-Its ledger and original harness remain in the parent directory.
-Each group lane edits its named subdirectory, including its own oracle,
-check, evidence and coverage rows. Request parent ledger edits in
-NOTES.md instead of duplicating rows. Read "needs" as integration
+The field port is done at rung 2. Each group maintains its own oracle,
+check, evidence and coverage rows inside its named subdirectory.
+The combined check validates these ledgers against the pinned tree
+and regenerates the parent coverage.csv with crate-relative K paths. Read "needs" as integration
 dependencies. Groups marked ready can start against settled input rows,
 recorded engine replies and the shared declarations. Downstream tests
 use the real providers before claiming integration. Keep test fixtures

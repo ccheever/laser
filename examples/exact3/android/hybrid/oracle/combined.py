@@ -22,6 +22,30 @@ def groups():
                 if (ROOT / r["group"]).is_dir()]
 
 
+def publish_coverage(landed):
+    # The per-group ledgers are authoritative. Rebase each K path for
+    # readers at the crate root and retain one row per Rust path.
+    fields = "rust_path rust_lines kind status rung k_paths notes".split()
+    rows = {}
+    for group in landed:
+        folder = ROOT / group
+        with (folder / "coverage.csv").open() as fp:
+            reader = csv.DictReader(fp)
+            assert reader.fieldnames == fields, group
+            for row in reader:
+                path = row["rust_path"]
+                if path in rows:
+                    raise ValueError(f"{path} claimed by multiple groups")
+                row["k_paths"] = " ".join(
+                    str((folder / k).resolve(strict=True).relative_to(ROOT))
+                    for k in row["k_paths"].split())
+                rows[path] = row
+    with (ROOT / "coverage.csv").open("w", newline="") as fp:
+        out = csv.DictWriter(fp, fieldnames=fields, lineterminator="\n")
+        out.writeheader()
+        out.writerows(rows.values())
+
+
 def inputs(group):
     folder = ROOT / group
     listing = folder / "join.txt"
@@ -185,18 +209,13 @@ def execute_groups(landed, mode, cache):
     # Every reader sees the same source revision, before any evidence
     # is collected. Two groups can overlap K replay with a Rust build.
     # The package lease still serializes all access to the Cargo tree.
-    jobs = []
+    jobs = [("joined", [sys.executable, "oracle/check.py", mode], ROOT, None)]
     for group in landed:
-        if group == "lead":
-            cmd = [sys.executable, "oracle/check.py", mode]
-            cwd = ROOT
-        else:
-            cwd = group_copy(group)
-            cmd = ["bash", "./check.sh"]
-            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
-                cmd.append("audit")
-        if group != "lead":
-            (cwd / "evidence.json").unlink(missing_ok=True)
+        cwd = group_copy(group)
+        cmd = ["bash", "./check.sh"]
+        if mode == "audit" and (group in ("lead", "navigation") or "oracle/group.py" in (cwd/"check.sh").read_text()):
+            cmd.append("audit")
+        (cwd / "evidence.json").unlink(missing_ok=True)
         key = cache.key(group, joined) if cache and group != "lead" else None
         jobs.append((group,cmd,cwd,key))
 
@@ -232,10 +251,13 @@ def main():
         failures.append(f"shared declarations {error}")
     for group,cmd,cwd,status,key,reused in execute_groups(landed,mode,cache):
         report = dict(command=" ".join(cmd[1:]), exit=status)
-        info["checks"][group] = report
+        if group == "joined":
+            info["joined"] = report
+        else:
+            info["checks"][group] = report
         if status:
             failures.append(f"{group} exited {status}")
-        elif group != "lead":
+        elif group != "joined":
             path = cwd / "evidence.json"
             if not path.is_file():
                 failures.append(f"{group} did not regenerate evidence.json")
@@ -258,8 +280,14 @@ def main():
             if "oracle/group.py" in (cwd/"check.sh").read_text():
                 report.update(vectors=evidence["replay"]["vectors"],wasm=evidence["wasm"],
                               native=evidence["native"],faults=len(evidence["faults"]))
+            if group == "lead":
+                fields = evidence["rung2"]
+                report.update(vectors=sum(fields["vectors"].values()), wasm=fields["wasm"],
+                              native=evidence["native"], faults=len(evidence["directed"]),
+                              bypasses=len(evidence["integration"]["bypass_refused"]),
+                              cases=evidence["cases"])
             if group == "navigation":
-                if not info["checks"]["lead"]["exit"]:
+                if not info["joined"]["exit"]:
                     program = ROOT / group / "oracle/wasm.js"
                     vectors = program.with_name("vectors.txt")
                     cmd = ["node", program, WORK / "fields.wasm", vectors]
@@ -281,6 +309,7 @@ def main():
     info["seams"] = shared_report
     path = ROOT / "evidence.json"
     data = json.loads(path.read_text())
+    publish_coverage(landed)
     data["combined"] = info
     path.write_text(json.dumps(data, indent=2)+"\n")
 
