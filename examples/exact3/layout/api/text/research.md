@@ -23,7 +23,7 @@ paragraph 10,000 times including backing allocation, after one warm-up pair.
 Rust from &str reserves 352 bytes plus Rc and String metadata. K receives
 352 zeroed bytes and uses three u32 directory words plus local temporaries.
 Both paths check the same accumulated hash. The Rust control repeats the
-Rust side after each pair. The medians were 23.06 ms Rust, 28.75 ms K and 24.22 ms Rust control.
+Rust side after each pair. The medians were 11.17 ms Rust, 12.58 ms K and 11.22 ms Rust control.
 K pays for UTF-8 validation, zero fill and the binding. No attribution
 or adoption claim follows from seven pairs on a shared machine.
 
@@ -248,3 +248,29 @@ the host. Synthetic offsets exercise the addition guards without a
 multi-gigabyte allocation. The physical formatter case still allocates
 the entire 430 MB input and verifies the entire Rust result.
 The equivalence file includes two older results outside this sample.
+
+## Final archive
+
+I ran the group gate on Linux x86-64 from a source archive of
+aad4b55c1c, with KPORT and LANE_ROOT unset. The earlier clean build
+of 18112a636c started with a fresh target. The last run reused its
+Cargo cache. Neither run changed any API source bytes or paths.
+Both ran the build again with RUST_TREE unset. The compiler pin was
+3214567e49a7c269f30b969994aa3e2fde1541a2 with
+rustc 1.100.1 (20ddd0171 2026-11-25). The portable library had 1,297 of
+2,397 sites approved and 1,100 residual checks on each of
+native64 and wasm32. The native owner is a separate release build.
+
+Optimized native, ASan/UBSan and Pilot each passed 584 text tests,
+5 retained-owner tests and 1 graph handoff. The check rejected
+50 seeds, 108 Wasm path changes and 10 owner changes.
+Wasm and the adapted release executable matched 498 stock vectors.
+Each Rust workspace passed 115 layout tests, 12 typesetter tests
+and 6 refusal and workload tests. Both release libraries passed
+14 window cases and wrote 430,000,002 Debug bytes in the large case.
+The wide driver compared 49 outcomes. The dispatch check rejected
+68 Rust-only substitutions and 68 changed K returns.
+The generated comparison covered 1,112,064 scalar values,
+2,048 surrogates, 1,200,000 valid cases and
+1,200,000 malformed strings. See [evidence.json](evidence.json)
+for both pins, commands, digests and per-entry results.
