@@ -200,7 +200,9 @@ The compiler and source hash of each recorded sample are in
 [mutation-pins.tsv](oracle/mutation-pins.tsv). The focused probe retains the functions reached by the selected vectors
 and private tests. For Plan probes the same rule applies to the
 builder and table siblings. Production builds and the ordinary parity
-test include the whole join.
+test include the whole join. The survivor table covers every current
+sample accepted by its initial probe. It also retains seven equivalence
+notes from older samples of port, work, actions and served.
 
 ## Size
 
