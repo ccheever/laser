@@ -88,15 +88,16 @@
     "vendor/num/utf8.lsrk",
     "vendor/num/js.lsrk",
     "verification/checks.lsrk",
-    "commands/options.lsrk"
+    "commands/options.lsrk",
+    "commands/trials.lsrk"
   ],
-  "source_sha256": "f15099d465c208a5e309b6c1a393166ba513f19f563dc056c714f666dd429ee9",
+  "source_sha256": "898cdfb968a245ecf918d73bad00b59f99e24d2f9c7cd8c9d84b0f1d86e4035e",
   "native": {
-    "approved": 2283,
-    "residual": 1645
+    "approved": 2307,
+    "residual": 1656
   },
   "wasm32": {
-    "approved": 2283,
-    "residual": 1645
+    "approved": 2307,
+    "residual": 1656
   }
 }

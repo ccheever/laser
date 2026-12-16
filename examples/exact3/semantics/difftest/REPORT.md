@@ -126,18 +126,18 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Compare](compare/evidence.json) | 467 | 139 | 45 |
 | [Validation](validation/evidence.json) | 46 | 20 | 5 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
-| [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **1,031** | **342** | **113** |
+| [Commands](commands/evidence.json) | 86 | 40 | 12 |
+| **Total** | **1,074** | **361** | **121** |
 
 The [fixed sweeps](oracle/seeded) record the first failed Wasm test
-for each of the 342 faults. Each ordinary run verifies the inputs
+for each of the 361 faults. Each ordinary run verifies the inputs
 and results by hash and executes the original tests again. The
 [negative controls](oracle/test_sweeps.py) cover changed code,
 imports, scripts, vectors, pins, fault order and results.
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 2,283 sites approved by Lean and 1,645 residual
+Wasm libraries each have 2,307 sites approved by Lean and 1,656 residual
 checks. All vendored base files match snapshot 007. The Plan, Core,
 Contract, Origin State and Exact Num sources match the integration
 tree byte for byte. Core now publishes its journal stamps separately.
@@ -153,9 +153,9 @@ documents and session execution still require Rust.
 The toolchain is identified by the pin printed in the evidence.
 No recorded group or provider approval count decreased from Update 6.
 
-The harness rejected 113 skipped calls and detected 113 altered replies,
+The harness rejected 121 skipped calls and detected 121 altered replies,
 including one changed projection of a property step.
-The substitution checks cover all 113 selected entries. For groups
+The substitution checks cover all 121 selected entries. For groups
 with a direct Rust counterpart, the probe substitutes the stock
 result after K finishes. The [12 generator](generate/research.md)
 and [45 comparison](compare/research.md) entries include internal
@@ -215,7 +215,29 @@ match the standalone run.
 The repository check passed 22 tests, issue formatting and validation
 of 2,475 references across 337 LLP documents.
 
+## Argument parsing
+
+The [command parser](commands/trials.lsrk) now handles random,
+lowering, numbers, arith, types, expansion, show and quick revisions.
+K owns numeric parsing, option precedence, defaults and refusals.
+Rust holds selected paths and revisions, formats diagnostics and
+calls the remaining providers. The native harness compares a million
+inputs for each of the 12 command entries. An additional million
+count and batch conversions matched Rust's u32 results. All 289
+prior vectors are unchanged. The [expanded replay](commands/oracle/vectors.txt)
+adds 296 vectors. The first independent sample caught 39 changes.
+Adding a narrow lone-plus case caught the boundary error missed in
+that run. The [repeated sample](commands/oracle/trials-stream.tsv)
+rejected all 40 with no timeouts. See [the command study](commands/research.md)
+for the 32-bit overflow case and mutation checks.
+
 ## Environment and test harness
+
+The first command harvest reached the replay before the new file
+existed and reported FileNotFoundError for trial_replay.lsrk.
+The shared probes rejected a stale joined hash when the 32-bit
+overflow fix changed the assembled source. Fresh runs used the
+completed command replay and the updated joined source.
 
 The first incremental writer replay used take on mutable prefixes,
 which gave LSR0105 followed by LSR1003. The tests now use take_mut.
@@ -298,7 +320,10 @@ Rung 3 remains blocked.
 * All seven RNG operations ran through the public Cargo API and matched
   2,004 Rust streams byte for byte. The two binaries agreed on the
   seeded runner-only verification, overflow, absent proof argument,
-  unknown option and help. The five exits were 0, 2, 2, 2 and 0.
+  unknown option and help. They also agreed on invalid arguments
+  for all eight added parsers and the program and events printed
+  for show +7 with an extra argument. Of 14 invocations, three
+  exited successfully and eleven returned the usage error code 2.
   The command log uses the target directory variable in place of
   local executable paths.
 
@@ -349,5 +374,5 @@ The lane's BLOCKERS.md has commands and diagnostics for each group.
   The four opcode disagreements also block opt-in lowering checks.
 * Verification needs the mapped compiler, live driver, property checker
   and Lean embedding. Rust retains prefix state, identity and proofs.
-* Commands needs those complete execution paths. Other subcommand
-  parsers, git, sorting, scheduling and reporting remain Rust.
+* Commands needs those complete execution paths. Corpus and explore
+  file handling, git, sorting, scheduling and reporting remain Rust.

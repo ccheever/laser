@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/trials.lsrk	8	1	and	or	refused	9	if route!=12 and (route<6 or route>10): return 8
+commands/trials.lsrk	8	1	!=	==	refused	5	if route!=12 and (route<6 or route>10): return 8
+commands/trials.lsrk	8	1	route!=12 and (route<6 or route>10)	true	refused	7	if route!=12 and (route<6 or route>10): return 8
+commands/trials.lsrk	8	1	>	>=	refused	6	if route!=12 and (route<6 or route>10): return 8
+commands/trials.lsrk	8	1	<	<=	refused	9	if route!=12 and (route<6 or route>10): return 8
+commands/trials.lsrk	9	1	op==0	false	refused	11	if op==0:
+commands/trials.lsrk	17	1	route==8	true	refused	10	if route==8: job[1]=1000000
+commands/trials.lsrk	18	1	==	!=	refused	9	if route==10: job[2]=25
+commands/trials.lsrk	19	1	route==12	false	refused	10	if route==12:
+commands/trials.lsrk	19	1	==	!=	refused	10	if route==12:
+commands/trials.lsrk	24	1	pending>3	true	refused	6	if pending>3: return 8
+commands/trials.lsrk	24	1	>	>=	refused	7	if pending>3: return 8
+commands/trials.lsrk	25	1	==	!=	refused	8	if op==2:
+commands/trials.lsrk	26	1	pending!=0	false	refused	7	if pending!=0: return 3
+commands/trials.lsrk	27	1	==	!=	refused	8	if route==12 and job[1]==0 and job[4]==0: return 7
+commands/trials.lsrk	29	1	pending!=0	false	refused	6	if pending!=0:
+commands/trials.lsrk	29	1	!=	==	refused	9	if pending!=0:
+commands/trials.lsrk	33	1	narrow and pending!=1 and error==2	false	refused	8	if narrow and pending!=1 and error==2:
+commands/trials.lsrk	33	1	==	!=	refused	7	if narrow and pending!=1 and error==2:
+commands/trials.lsrk	35	1	==	!=	refused	7	if arg.len>0 and arg[0]==43: end=1
+commands/trials.lsrk	36	1	and	or	refused	1	while end<arg.len and arg[end]>=48 and arg[end]<=57: end+=1
+commands/trials.lsrk	36	1	>=	>	refused	7	while end<arg.len and arg[end]>=48 and arg[end]<=57: end+=1
+commands/trials.lsrk	36	1	end<arg.len and arg[end]>=48 and arg[end]<=57	false	refused	7	while end<arg.len and arg[end]>=48 and arg[end]<=57: end+=1
+commands/trials.lsrk	36	1	<	<=	refused	7	while end<arg.len and arg[end]>=48 and arg[end]<=57: end+=1
+commands/trials.lsrk	38	1	prefix==0 and number[0]>4294967295	false	refused	6	if prefix==0 and number[0]>4294967295: return 6
+commands/trials.lsrk	38	1	>	>=	refused	7	if prefix==0 and number[0]>4294967295: return 6
+commands/trials.lsrk	38	1	and	or	refused	7	if prefix==0 and number[0]>4294967295: return 6
+commands/trials.lsrk	40	1	narrow and pending!=1 and number[0]>4294967295	true	refused	8	if narrow and pending!=1 and number[0]>4294967295: return 6
+commands/trials.lsrk	40	1	and	or	refused	5	if narrow and pending!=1 and number[0]>4294967295: return 6
+commands/trials.lsrk	44	1	arg.len==6 and arg.eq_at(0,b"--seed")	true	refused	7	if arg.len==6 and arg.eq_at(0,b"--seed"): job[3]=1
+commands/trials.lsrk	45	1	==	!=	refused	7	else if arg.len==7 and arg.eq_at(0,b"--count"): job[3]=2
+commands/trials.lsrk	46	1	(route==6 or route==10 or route==12) and arg.len==7 and arg.eq_at(0,b"--batch")	true	refused	8	else if (route==6 or route==10 or route==12) and arg.len==7 and arg.eq_at(0,b"--batch"): job[3]=3
+commands/trials.lsrk	46	1	or	and	refused	8	else if (route==6 or route==10 or route==12) and arg.len==7 and arg.eq_at(0,b"--batch"): job[3]=3
+commands/trials.lsrk	46	1	==	!=	refused	7	else if (route==6 or route==10 or route==12) and arg.len==7 and arg.eq_at(0,b"--batch"): job[3]=3
+commands/trials.lsrk	47	1	==	!=	refused	7	else if route==12 and (arg.len==0 or arg[0]!=45):
+commands/trials.lsrk	62	1	pending!=0	true	refused	9	if pending!=0: return 3
+commands/trials.lsrk	64	1	pending!=0	true	refused	6	if pending!=0:
+commands/trials.lsrk	67	1	arg.len!=6 or not arg.eq_at(0,b"--base")	false	refused	7	if arg.len!=6 or not arg.eq_at(0,b"--base"): return 2
+commands/trials.lsrk	67	1	arg.len!=6 or not arg.eq_at(0,b"--base")	true	refused	10	if arg.len!=6 or not arg.eq_at(0,b"--base"): return 2
+commands/trials.lsrk	67	1	or	and	refused	7	if arg.len!=6 or not arg.eq_at(0,b"--base"): return 2

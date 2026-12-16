@@ -7,9 +7,11 @@
       "commands/imports": "0961196e039b7c06b95da71671c6dbd0bed2d7ba55f20ee18cdbe6c4ddfb2130",
       "commands/options.lsrk": "479ace884dc57901408f3867b12e8c89ac6fe539e6052b1b41850af461bb4d79",
       "commands/oracle/replay.lsrk": "9dcada6f13489f53febabd9f66adc4e55e5eb55bdea3d76148d4818c8bb9a557",
-      "commands/oracle/spec.py": "aaeba04d8651fd1abfebcdea7aadc38a590050b91ed3af28522b4bf8076fd5a4",
-      "commands/oracle/vectors.txt": "137e553a3202b53c36578b9e56137754661552df3d53d52f9da72b90fd659bf4",
-      "commands/order": "df29c8c4caeaabac0964566ff548debaaa3ecd5c7d3f386c72ffc135909e2a68",
+      "commands/oracle/spec.py": "d61973d63b12045e9e41419521de6380fe932e7fe40385463feaa2e2d9e1966d",
+      "commands/oracle/trial_replay.lsrk": "1b746a6468913e2833c43a515af5899e9f6d348d04bb32fdabc96ab155168af2",
+      "commands/oracle/vectors.txt": "efb8dea79b4bc9872a889e4ea8b3e0a495c252973a58e0d136c0693863802331",
+      "commands/order": "bd19e12ffe031d789fb2a6845c7c248bfc779d218d1f29698ad52bed4f426d48",
+      "commands/trials.lsrk": "31ac322954cd036fa2357da261ff1f58fbe2530bafb84e824b2a3fe66522b916",
       "oracle/group.py": "538a9070f407c5d70a238d9e12f228c99e31c6aef2362eb65280c07a54c60cc0",
       "oracle/interface.py": "a1bd37f178a4b88174839d8314fae5ffb15bbb78ce23a57a57a44ba0e8ae4694",
       "oracle/replies.py": "0b33eea26eb283aa449a9292374f7425584254aea63f4582b6d1079592c67243",
@@ -20,7 +22,7 @@
       "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
     },
     "staged": {
-      "test.lsrk": "641f5a055c80b52a09c1f350f7679ea7bb0a02f48d961ba1cdfab32753747958",
+      "test.lsrk": "9962491b21d747d5fd3c509255f82e05050b4656a706c9d74946482a7f57857b",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
@@ -112,31 +114,126 @@
       [
         "name.len>=4 and name.eq_at",
         "name.len>4 and name.eq_at"
+      ],
+      [
+        "job.len<5",
+        "job.len<4"
+      ],
+      [
+        "op>2: return 8",
+        "op>=2: return 8"
+      ],
+      [
+        "route<6 or route>10",
+        "route<6 or route>11"
+      ],
+      [
+        "pending>3: return 8",
+        "pending>=3: return 8"
+      ],
+      [
+        "job[2]=50",
+        "job[2]=51"
+      ],
+      [
+        "job[1]=100000\n",
+        "job[1]=10000\n"
+      ],
+      [
+        "job[1]=1000000",
+        "job[1]=1000001"
+      ],
+      [
+        "job[2]=25",
+        "job[2]=26"
+      ],
+      [
+        "job[2]=32",
+        "job[2]=31"
+      ],
+      [
+        "job[4]==0: return 7",
+        "job[4]!=0: return 7"
+      ],
+      [
+        "prefix==0 and number",
+        "prefix!=0 and number"
+      ],
+      [
+        "number[0]>4294967295: return 6\n\t\tjob",
+        "number[0]>=4294967295: return 6\n\t\tjob"
+      ],
+      [
+        "job[as_u32(pending)-1]",
+        "job[as_u32(pending)]"
+      ],
+      [
+        "b\"--batch\"",
+        "b\"--bAtch\""
+      ],
+      [
+        "arg.len==0 or arg[0]!=45",
+        "arg.len!=0 and arg[0]!=45"
+      ],
+      [
+        "edit dst: seed)==0",
+        "edit dst: seed)!=0"
+      ],
+      [
+        "b\"--base\"",
+        "b\"--bAse\""
+      ],
+      [
+        "if finish:\n\t\tif pending!=0",
+        "if finish:\n\t\tif pending==0"
+      ],
+      [
+        "pending=0\n\t\treturn 1",
+        "pending=0\n\t\treturn 0"
       ]
     ]
   },
   "failures": [
-    "laser_test_dt_args_91 status=0 result=92",
-    "laser_test_dt_args_35 status=0 result=41",
-    "laser_test_dt_args_49 status=0 result=53",
-    "laser_test_dt_args_35 status=0 result=42",
-    "laser_test_dt_args_21 status=0 result=22",
-    "laser_test_dt_args_21 status=0 result=22",
-    "laser_test_dt_args_0 status=0 result=2",
-    "laser_test_dt_args_77 status=0 result=82",
+    "laser_test_dt_args_273 status=0 result=276",
+    "laser_test_dt_args_126 status=0 result=129",
+    "laser_test_dt_args_161 status=0 result=165",
+    "laser_test_dt_args_126 status=0 result=130",
+    "laser_test_dt_args_63 status=0 result=70",
+    "laser_test_dt_args_63 status=0 result=70",
+    "laser_test_dt_args_7 status=0 result=10",
+    "laser_test_dt_args_245 status=0 result=250",
     "laser_test_dt_bad_argv status=0 result=2",
-    "laser_test_dt_args_0 status=0 result=2",
-    "laser_test_dt_args_0 status=0 result=6",
-    "laser_test_dt_args_91 status=0 result=94",
-    "laser_test_dt_args_35 status=0 result=42",
-    "laser_test_dt_args_14 status=0 result=16",
-    "laser_test_dt_args_21 status=0 result=28",
-    "laser_test_dt_args_49 status=0 result=52",
+    "laser_test_dt_args_7 status=0 result=10",
+    "laser_test_dt_args_21 status=0 result=22",
+    "laser_test_dt_args_280 status=0 result=286",
+    "laser_test_dt_args_126 status=0 result=130",
+    "laser_test_dt_args_42 status=0 result=48",
+    "laser_test_dt_args_77 status=0 result=84",
+    "laser_test_dt_args_154 status=0 result=156",
+    "laser_test_dt_args_35 status=0 result=36",
     "laser_test_dt_args_7 status=0 result=12",
-    "laser_test_dt_args_0 status=0 result=4",
-    "laser_test_dt_args_28 status=0 result=31",
-    "laser_test_dt_args_0 status=0 result=7",
-    "laser_test_dt_args_0 status=0 result=7"
+    "laser_test_dt_args_91 status=0 result=95",
+    "laser_test_dt_args_21 status=0 result=23",
+    "laser_test_dt_args_21 status=0 result=23",
+    "laser_test_dt_trial_guards status=1 result=4294967295",
+    "laser_test_dt_args_7 status=0 result=13",
+    "laser_test_dt_trial_guards status=0 result=4",
+    "laser_test_dt_trial_guards status=0 result=12",
+    "laser_test_dt_args_7 status=0 result=13",
+    "laser_test_dt_args_7 status=0 result=14",
+    "laser_test_dt_args_14 status=0 result=15",
+    "laser_test_dt_args_14 status=0 result=17",
+    "laser_test_dt_args_14 status=0 result=18",
+    "laser_test_dt_args_14 status=0 result=18",
+    "laser_test_dt_trial_guards status=0 result=8",
+    "laser_test_dt_trial_guards status=0 result=11",
+    "laser_test_dt_trial_guards status=0 result=7",
+    "laser_test_dt_args_35 status=0 result=37",
+    "laser_test_dt_args_252 status=0 result=258",
+    "laser_test_dt_args_7 status=0 result=8",
+    "laser_test_dt_args_196 status=0 result=199",
+    "laser_test_dt_args_14 status=0 result=19",
+    "laser_test_dt_args_196 status=0 result=199"
   ],
-  "sha256": "f5077f5af95b573439dd361bbaaa7c29e774b90bf46f38b75dae5774f10ee6b7"
+  "sha256": "1c73ee849e9d2c2b6dc4594f9f89e22808d99595011638464f9f4c9ddebdb965"
 }

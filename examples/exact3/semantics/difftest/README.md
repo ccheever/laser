@@ -94,7 +94,7 @@ and [study](research.md) for the initial group.
 | [Compare](compare/README.md) | Shrinking, projections, verdicts, scheduler, corpus and gate | Compiler, observation and property providers, host operations and JSON reading |
 | [Validation](validation/README.md) | Expansion verdicts, bytecode hex and streaming lowering categories | Plan preparation, module generation, comparison runs and reports |
 | [Verification](verification/README.md) | Walk choices, sidecars, number display and receipt commands | Driver state, mapped compilation, proofs, identity and reports |
-| [Commands](commands/README.md) | Command routing, verify options, quick targets and rerun arguments | Other parsers, git, sorting, execution and diagnostics |
+| [Commands](commands/README.md) | Routing, verify and trial options, show seeds, quick revisions, targets and rerun arguments | Corpus and explore paths, git, sorting, execution and diagnostics |
 
 | Rust implementation | Runtime K entry points | Storage and lifetime |
 |---|---|---|
@@ -246,7 +246,7 @@ The current check verifies [19 saved sweeps](oracle/seeded) against
 the assembled K, imported files, scripts, vectors and pins. Each
 failed test has a Wasm witness. A changed input triggers a fresh
 sweep. The [category](validation/research.md), [gate record](compare/research.md)
-and [observation](driver/research.md) samples run the fixed Wasm stage
+[observation](driver/research.md) and [command](commands/research.md) samples run the fixed Wasm stage
 before the full replay on surviving changes.
 
 For the coordinated freeze, rebuild the records once from this
@@ -256,11 +256,11 @@ directory. Each file has at most 40 changes per sweep.
 DT_REFRESH_SWEEPS=1 ./check.sh k
 ```
 
-The ten groups have 3,547 K implementation lines. The shared modules
+The ten groups have 3,616 K implementation lines. The shared modules
 add 2,616 implementation lines, 2,249 K test lines and the unchanged
 292-line schema. The unchanged vendor sources total 11,301 K lines.
 Excluded root scaffolding includes 425 Rust adapter and control lines, another
-946 Rust lines under oracle, 2,248 Python, 343 K, 32 JavaScript
+946 Rust lines under oracle, 2,321 Python, 343 K, 32 JavaScript
 and 38 shell lines.
 The Python scripts handle staging, oracle extraction, comparisons,
 publication checks and accounting. See the [generator](generate/README.md)

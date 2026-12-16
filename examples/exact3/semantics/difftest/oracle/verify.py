@@ -97,7 +97,11 @@ def cli(run, build, arm):
         ['verify','--walks','18446744073709551616'],
         ['verify','file','--prove'],
         ['verify','--unknown'],
-        ['--help']]:
+        ['--help'],
+        ['random','--seed','-1'], ['lowering','--batch'], ['numbers','--batch','2'],
+        ['arith','--count','18446744073709551616'], ['types','--seed',''],
+        ['expansion','some-dir','--bad'], ['quick','--base'], ['show','0x1'],
+        ['show','+7','extra']]:
         proc=run(exe,*args,cwd=overlay.work,suite=True)
         text=proc.stdout.decode()
         # Save wall times separately and compare every other field verbatim.
@@ -234,8 +238,8 @@ def integrated(run,build):
         results['ok']=False
     results['cli']={'adapter':cli(run,build,'adapter')}
     observed=results['cli']['adapter']
-    results['missing_calls']+=sorted({'dt_cli_route','dt_cli_verify','dt_receipt_names','dt_receipt_command'}.difference(observed['calls']))
-    if results['missing_calls'] or [r['exit'] for r in observed['cases']]!=[0,2,2,2,0]:
+    results['missing_calls']+=sorted({'dt_cli_route','dt_cli_verify','dt_cli_trial','dt_cli_show','dt_quick_base','dt_receipt_names','dt_receipt_command'}.difference(observed['calls']))
+    if results['missing_calls'] or [r['exit'] for r in observed['cases']]!=[0,2,2,2,0]+[2]*8+[0]:
         results['ok']=False
     if derivation['exit']:
         results['ok']=False

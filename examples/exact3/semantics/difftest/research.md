@@ -84,7 +84,7 @@ checks also run under the sanitizers, Pilot and Wasm.
 | mirror | 109 packets across 82 traces | 87 | 18 |
 
 All 131 lead tests passed on each of four targets. The joined
-build has 2,283 Lean-approved and 1,645 residual sites.
+build has 2,307 Lean-approved and 1,656 residual sites.
 The 42 cross-module record tests also passed on each target, covering
 all 194 fields as parameters and returned values. Totals for isolated libraries
 overlap because they use some of the same dependencies. All 46 selected
@@ -206,7 +206,8 @@ of Lake. [Validation](validation/research.md) starts at the expansion
 and lowering output boundary. [Verification](verification/research.md)
 substitutes directory completions and the random fallback marker.
 [Commands](commands/research.md) substitutes existence replies and labels
-for dispatch calls in its private comparison. These stand-ins are confined
+for dispatch calls in its private comparison. It uses a fixed project
+root to test the default expansion directory. These stand-ins are confined
 to the probes. The integrated binary executes the actual providers and
 uses the real filesystem. The fixture package helper remains in use for
 the dependent as described in README.md.
@@ -439,7 +440,7 @@ It cannot produce session events or execute the due work.
 
 ### Detecting substituted answers
 
-The [probe generator](oracle/substitute.py) now checks 35 more entries
+The [probe generator](oracle/substitute.py) now checks 43 more entries
 in driver, scripts, properties, semantics, verification and commands.
 It wraps the same entry list used for early returns. The normal probe
 compares Rust with K. Poisoning the selected reply must break that
@@ -464,7 +465,7 @@ of each changed reply at the Rust operation that consumes it. Internal
 loan counts and offsets need not exist in Rust. For those helpers the
 control uses the corresponding Rust expressions or restores the enclosing
 operation's answer. The evidence counts selected entries. It does not
-count 113 independent implementations of the underlying ABI in Rust.
+count 121 independent implementations of the underlying ABI in Rust.
 
 ### Repeating the mutation checks
 

@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import category_sample
 import driver_sample
+import trial_sample
 import record_sample
 import sweeps
 
@@ -94,6 +95,11 @@ class Receipts(unittest.TestCase):
         self.check_inputs(category_sample, 'Stale validation', (
             'validation/verdict.lsrk', 'lead/census.lsrk', 'validation/oracle/vectors.txt',
             'validation/oracle/guards.js', 'validation/oracle/category-mutations.tsv'))
+
+    def test_trial_sample(self):
+        self.check_inputs(trial_sample, 'Stale trials', (
+            'commands/trials.lsrk', 'commands/oracle/trial_replay.lsrk', 'commands/oracle/spec.py',
+            'compare/gate.lsrk', 'commands/oracle/vectors.txt', 'commands/oracle/trials-stream.tsv'))
 
     def test_driver_sample(self):
         self.check_inputs(driver_sample, 'Stale printer', (
