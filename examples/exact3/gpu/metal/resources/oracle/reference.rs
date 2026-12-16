@@ -104,6 +104,9 @@ mod rust {
             }
         }
         batch::run();
+        for row in std::fs::read_to_string("oracle/frames.tsv").unwrap().lines() {
+            println!("{}", row.split_once('\t').unwrap().1);
+        }
         let old = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
         for bytes in [

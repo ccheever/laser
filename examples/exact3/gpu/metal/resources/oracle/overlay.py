@@ -41,6 +41,7 @@ def overlay(tree):
         return Path(f"resources/oracle/adapter/{name}.rs").read_text()
     section(p,"    pub fn acquire(", "    pub fn clear(",read("pool"))
     section(p,"    if draw_count == 0", "    let pipeline = device",read("reserve"))
+    section(p,"fn count_indexed_indirect(", "fn index_bytes(", read("count"))
     section(p,"fn index_bytes(", "/// Scans",binding("resources"))
     replace(p,"(*size / index_bytes(*format)).min(u32::MAX as u64) as u32",
             "gm_resources::gm_resources_limit(*format==IndexFormat::Uint32,*size).unwrap()")

@@ -14,4 +14,16 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         if [[ -d $sdk ]]; then export SDKROOT="$sdk"; fi
     done
 fi
-exec python3 ../oracle/group.py "$@"
+case ${1:-check} in
+    integrate) exec python3 oracle/integrate.py ;;
+    bench)
+        python3 ../oracle/group.py build
+        python3 oracle/bench.py
+        exit ;;
+    check|record)
+        if [[ $(uname -s) == Darwin ]]; then python3 oracle/frames.py "${1:-check}"; fi ;;
+esac
+python3 ../oracle/group.py "$@"
+if [[ ${1:-check} == check || ${1:-check} == record ]]; then
+    python3 oracle/integrate.py
+fi

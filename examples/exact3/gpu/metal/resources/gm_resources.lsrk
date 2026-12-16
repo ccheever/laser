@@ -78,3 +78,12 @@ pub fn gm_resources_batch(edit s: Slice[u64], event, index: u32, ok, loaded: boo
 	if s[4]==0 and s[2]<s[0]: return 1
 	if s[3]<s[2]: return 4
 	return 5
+
+// Device wire tags. The host projects commands in bounded stack windows.
+@export_abi
+pub fn gm_indirect_count(tags: Slice[u8]) -> u32:
+	facets fuel
+	var draws: u32=0
+	for i in 0..<tags.len:
+		if tags[i]==22: draws+=1
+	return draws

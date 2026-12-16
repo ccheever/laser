@@ -3,7 +3,7 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
@@ -72,17 +72,21 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
   ],
   "rung1": {
-    "approved": 20,
+    "approved": 22,
     "residual": 20
   },
   "rung2": {
     "vectors": {
-      "resources": 391
+      "resources": 470
     },
     "generated": {
       "byte_sequences": 1000000,
@@ -91,22 +95,23 @@
     "refused": {
       "h>>59 -> h>>58": 4,
       "0..<data.len -> 0..<data.len-1": 4,
-      "lengths[i]>=n -> lengths[i]>n": 11,
+      "lengths[i]>=n -> lengths[i]>n": 12,
       "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
-      "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
-      "stride=4 -> stride=3": 2,
+      "bytes<=capacity-cursor -> bytes<capacity-cursor": 1,
+      "stride=4 -> stride=3": 4,
       "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
       "reply[1]=0 -> reply[2]=0": 2,
       "count>1 and not loaded -> count>1 or not loaded": 9,
       "key<s[4] -> key>s[4]": 8,
-      "s[3]<s[2] -> s[3]>s[2]": 9
+      "s[3]<s[2] -> s[3]>s[2]": 9,
+      "tags[i]==22 -> tags[i]==16": 2
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 40,
+    "passed": 47,
     "failed": 0
   }
 }

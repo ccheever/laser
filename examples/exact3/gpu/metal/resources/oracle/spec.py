@@ -21,3 +21,4 @@ flags=["-C","overflow-checks=yes"]
 faults += [("bytes>0xfffffffffffff000","bytes>=0xfffffffffffff000"),("reply[1]=0","reply[2]=0")]
 
 faults += [("count>1 and not loaded","count>1 or not loaded"),("key<s[4]","key>s[4]"),("s[3]<s[2]","s[3]>s[2]")]
+faults.append(("tags[i]==22","tags[i]==16"))

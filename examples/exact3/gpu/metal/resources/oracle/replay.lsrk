@@ -1,4 +1,4 @@
-from "gm_resources.lsrk" import gm_resources_word, gm_resources_bytes, gm_resources_pool, gm_resources_reserve, gm_resources_limit, gm_resources_batch
+from "gm_resources.lsrk" import gm_resources_word, gm_resources_bytes, gm_resources_pool, gm_resources_reserve, gm_resources_limit, gm_resources_batch, gm_indirect_count
 fn gm_test_reserve(n, cursor, cap: u64, a: u32, bytes, base, next: u64) -> bool:
 	var r: FixedArray[u64, 3]=fixed_new()
 	if a==1 or a==2: r[1]=89
