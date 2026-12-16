@@ -1,6 +1,1 @@
 file	line	offset	was	became	failures
-browser	39	8	==	!=	1
-browser	72	5	not oa_save(edit m:,edit d:,k: OA_VERIFIER,s: buf.as_slice().take(n))	true	1
-browser	74	5	not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size))	true	1
-browser	74	5	not oa_save(edit m:,edit d:,k: OA_STATE,s: buf.as_slice().take(size))	false	1
-browser	113	13	==	!=	1

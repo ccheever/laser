@@ -13,7 +13,7 @@ fn oa_eq(d: Slice[u8],x,y: u64) -> bool:
   facets no_gc, fuel
   if x==0 or y==0: return x==y
   if oa_len(x)!=oa_len(y): return false
-  return d.eq_at(oa_at(x),d.tail(oa_at(y)).take(oa_len(y)))
+  return gr_eq(a: d.tail(oa_at(x)).take(oa_len(x)),b: d.tail(oa_at(y)).take(oa_len(y)))
 
 fn oa_inside(issuer,subject,key,token: Slice[u8]) -> bool:
   facets no_gc, fuel
@@ -178,7 +178,8 @@ pub fn oa_post(s: Slice[u8],local: bool,edit policy: Slice[u64]) -> bool:
 @export_abi
 pub fn oa_http_request(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst: Slice[u8]) -> bool:
   facets no_gc, fuel
-  if dst.len<96 or s.len>dst.len-96: return false
+  if dst.len<96: return false
+  if local and s.len>dst.len-96: return false
   if not oa_post(s:,local:,edit policy:): return false
   var p: u32=0
   if local:
@@ -192,7 +193,9 @@ pub fn oa_http_request(s: Slice[u8],local: bool,edit policy: Slice[u64],edit dst
     policy[5]=as_u64(p)
     p=gr_put(edit dst:,p:,s: host)
   else:
-    p=gr_put(edit dst:,p:,s:)
+    // An unchanged HTTPS address may be borrowed directly. Zero is
+    // unambiguous here because a valid address is never empty.
+    if s.len<=dst.len-96: p=gr_put(edit dst:,p:,s:)
     policy[5]=as_u64(p)
   policy[6]=as_u64(p)
   p=gr_put(edit dst:,p:,s: b"application/x-www-form-urlencoded")
@@ -240,3 +243,19 @@ pub fn oa_http_result(sent: bool,status: u32,read_ok: bool,s: Slice[u8]) -> u32:
   facets no_gc, fuel
   if not sent: return OA_TokenTransport
   return oa_response(status:,read_ok:,s:)
+
+// Url has already serialized the path and query. A window may start
+// anywhere in a percent escape. Raw fragments and backslashes are
+// forbidden across the entire serialization, even in its last window.
+fn oa_post_part(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    let c=s[i]
+    if c==35 or c==92 or c<32 or c==127: return false
+  return true
+
+@export_abi
+pub fn oa_post_window(s: Slice[u8],local: bool) -> u32:
+  if oa_post_part(s): return 1
+  if local: return 8
+  return 9

@@ -2,7 +2,9 @@
 import os, re, subprocess
 from pathlib import Path as P
 
-def check(abi, crate, ws, cargo, run, section):
+def check(abi, crate, ws, cargo, run, section, reference):
+    import entries
+    overlay=entries.verify(crate/"src")
     # Compile the switches into a scratch copy of the generated FFI. Normal
     # runs use the untouched generated file. A switch returns a well-typed
     # value without calling K or populating any output buffers.
@@ -25,6 +27,7 @@ def check(abi, crate, ws, cargo, run, section):
         "oa_step":"seeded_skips_state_check",
         "oa_secret_error":"locked_keychain_defers_without_clearing_session",
         "oa_http_result":"a_refresh_rotates_the_pair_and_keeps_the_login",
+        "oa_post_window":"a_refresh_rotates_the_pair_and_keeps_the_login",
         "oa_post_plan":"a_refresh_rotates_the_pair_and_keeps_the_login",
         "oa_stamp":"header_refuses_access_at_expiry_after_relaunch",
         "oa_refusal":"seeded_an_array_naming_invalid_grant_signs_out",
@@ -55,10 +58,11 @@ def check(abi, crate, ws, cargo, run, section):
                     fault=f' if std::env::var("OA_REPLACE").as_deref()==Ok("{match[1]}") {{ {substitutes[match[1]][0]} }} '
                 return match[0]+f' eprintln!("OA_ENTRY {key}"); '+fault
             dest.write_text(re.sub(r"pub fn (\w+)\([^{]+?\{",mark,recorded[dest]))
-        calls=run("cargo","test",*cargo,"-p","exact-apple-auth","--tests","--","--nocapture","--test-threads=2",cwd=ws)
+        calls=run("cargo","test",*cargo,"-p","exact-apple-auth","--tests","--","--nocapture","--test-threads=1",cwd=ws)
         missed=[key for key in expected if "OA_ENTRY "+key not in calls]
         assert expected and not missed,missed
         section["public_entries"]=expected
+        section["reference_entry_controls"]=entries.controls(overlay,reference,calls)
         original.write_text(re.sub(pattern,instrument,saved))
         # Cargo emits paths to the actual test harnesses under this toolchain.
         import json

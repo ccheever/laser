@@ -1,7 +1,8 @@
 use crate::{ffi, AuthError};
+use std::borrow::Cow;
 use std::time::Duration;
 use ureq::tls::{RootCerts, TlsConfig};
-use url::Url;
+use url::{Position, Url};
 pub struct TokenResponse {
     pub(crate) raw: Vec<u8>,
     pub(crate) words: [u64; 10],
@@ -55,12 +56,41 @@ impl TokenTransport for HttpsTokenTransport {
 }
 fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> {
     let mut p = [0; 12];
-    let mut bytes = vec![0; url.as_str().len() + 96];
-    if !ffi::oa_post_plan(url.as_str().as_bytes(), local, &mut p, &mut bytes).unwrap() {
+    // Url's authority end is a u32. The following path and query can
+    // exceed that limit, so lend them separately without a combined buffer.
+    let head = &url[..Position::BeforePath];
+    let tail = &url[Position::BeforePath..];
+    let mut bytes = [0; 160];
+    if !ffi::oa_post_plan(head.as_bytes(), local, &mut p, &mut bytes)
+        .map_err(|_| AuthError::TokenTransport)?
+    {
         return Err(crate::config::invalid(p[9] as u32));
     }
-    let fields = std::str::from_utf8(&bytes[..p[8] as usize]).unwrap();
-    let (endpoint, headers) = fields.split_at(p[5] as usize);
+    for part in tail.as_bytes().chunks(65536) {
+        let tag = ffi::oa_post_window(part, local).map_err(|_| AuthError::TokenTransport)?;
+        if tag != 1 {
+            return Err(crate::config::invalid(tag));
+        }
+    }
+    let fields =
+        std::str::from_utf8(&bytes[..p[8] as usize]).map_err(|_| AuthError::TokenTransport)?;
+    let (prefix, headers) = fields.split_at(p[5] as usize);
+    let endpoint = if prefix.is_empty() {
+        Cow::Borrowed(url.as_str())
+    } else {
+        let mut endpoint = String::new();
+        endpoint
+            .try_reserve_exact(
+                prefix
+                    .len()
+                    .checked_add(tail.len())
+                    .ok_or(AuthError::TokenTransport)?,
+            )
+            .map_err(|_| AuthError::TokenTransport)?;
+        endpoint.push_str(prefix);
+        endpoint.push_str(tail);
+        Cow::Owned(endpoint)
+    };
     let (host, types) = headers.split_at((p[6] - p[5]) as usize);
     let (content_type, accept) = types.split_at((p[7] - p[6]) as usize);
     let tls = TlsConfig::builder()
@@ -77,7 +107,7 @@ fn post(url: &Url, form: &str, local: bool) -> Result<TokenResponse, AuthError> 
         .build()
         .new_agent();
     let mut req = agent
-        .post(endpoint)
+        .post(endpoint.as_ref())
         .header("Content-Type", content_type)
         .header("Accept", accept);
     if p[4] != 0 {

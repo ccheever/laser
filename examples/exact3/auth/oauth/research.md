@@ -334,3 +334,43 @@ banned callback with a query and a valid custom path that resembles
 a numeric domain rejected two. Assigning an equal buffer size to
 itself remains equivalent. The original sweeps and column replays for
 the other 11 modules retain their update 4 pin.
+
+## Independent audit, round 2
+
+The reviewer distinguished three more faults. The public Rust probe
+in [review.rs](oracle/review.rs) signs the same identity into two memory
+stores and changes only the record after answering the first request.
+Using the two emitted rows in K proved that an equal turn with a different
+refresh hash is foreign. The original and overlay both returned
+StaleGeneration and left the second record untouched. A separate native
+build changing the comparison to greater than or equal returned
+`Ok(Superseded)`. Removing either empty-port branch failed three new
+portable cases. The other endpoint cases distinguish absence, zero and
+one. Four long-label cases now exercise the Unicode reader on Wasm too.
+
+The transport now borrows the authority from the typed URL and reads
+the suffix in bounded windows. Header scratch is independent of path
+length. K selects a borrowed HTTPS address or provides the replacement
+prefix. Public tests put an invalid fragment in the second window.
+The original account-key function has an explicit 32-bit field limit.
+Preserving it avoids fabricating an encoding for a field with no valid
+length prefix. No 4 GiB allocation was made.
+
+All seven variable comparisons now use bounded views and the vendored
+byte loop. No disagreement was observed with the preceding compiler
+intrinsic. The new tests and the comparisons are independent changes.
+In the five new sweeps the fast stage refused 175 of 200 mutations.
+The remaining fixed vectors refused 18 more. Of seven initial survivors,
+three were caught by tests for undersized token scratch, an incomplete
+object and a malformed ignored value. The other four are documented in
+[mutation-survivors.tsv](mutation-survivors.tsv). A historical result
+for a different compiler or different shared code is not a new run.
+
+Source timestamps matter in scratch. After the instrumented Rust pass,
+Cargo reused a library containing OA_RUST markers when a new copy
+preserved older timestamps. The vector byte comparison caught the extra
+output. The driver now touches the copied sources before the reference
+build. An early version of the Rust fixture also needed an explicit
+lifetime binding the controller to the store (E0106). A generated
+Unicode case initially encoded two bytes as two separate characters.
+Writing literal K byte escapes corrected the fixture.

@@ -156,7 +156,7 @@ fn oa_valid_refresh(d: Slice[u8],x,y: u64) -> bool:
   if oa_len(x)==0 or oa_len(y)!=64: return false
   var hash: FixedArray[u8,64]=fixed_new()
   if not oa_digest(s: d.tail(oa_at(x)).take(oa_len(x)),edit dst: hash.as_mut_slice()): return false
-  return d.eq_at(oa_at(y),hash.as_slice())
+  return gr_eq(a: d.tail(oa_at(y)).take(64),b: hash.as_slice())
 
 fn oa_access(r: Slice[u64],d: Slice[u8],x: u64,edit w: Slice[u8]) -> u64:
   facets no_gc, fuel
@@ -166,7 +166,7 @@ fn oa_access(r: Slice[u64],d: Slice[u8],x: u64,edit w: Slice[u8]) -> u64:
   let n=oa_encode(r:,d:,edit dst: w)
   var tag: FixedArray[u8,64]=fixed_new()
   if not oa_hash(a: w.take(n),b: d.tail(p+65).take(oa_len(x)-65),identity: false,edit dst: tag.as_mut_slice()): return 0
-  if not d.eq_at(p,tag.as_slice()): return 0
+  if not gr_eq(a: d.tail(p).take(64),b: tag.as_slice()): return 0
   return oa_span(p: p+65,n: oa_len(x)-65)
 
 fn oa_serialize(edit m: Slice[u64],edit d: Slice[u8],edit w: Slice[u8],at: u32,k: u32) -> unit:

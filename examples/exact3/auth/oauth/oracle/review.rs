@@ -127,4 +127,28 @@ fn main() {
             println!(r#"  return oa_url(s: b{raw:?},role: 1,edit tmp: d.as_mut_slice())==0"#);
         }
     }
+    // Cross the 4,000-scalar IDNA scratch boundary without large literals.
+    for (i, (unit, count)) in [("a", 3998), ("a", 3999), ("a", 4000), ("é", 4001)]
+        .iter()
+        .enumerate()
+    {
+        let mut c = config();
+        let prefix = "https://%61";
+        c.issuer = format!("{prefix}{}", unit.repeat(*count));
+        let valid = c.validate().is_ok();
+        let size = c.issuer.len();
+        println!(
+            r#"pub fn test_oa_config_long_host_{i}() -> bool:
+  facets no_gc, fuel
+  var s: FixedArray[u8,{size}]=fixed_new()
+  var d: FixedArray[u8,16384]=fixed_new()
+  var a: FixedArray[u8,16384]=fixed_new()
+  var b: FixedArray[u8,16384]=fixed_new()
+  var p=gr_put(edit dst: s.as_mut_slice(),p: 0,s: b"{prefix}")
+  for j in 0..<{count}:
+    p=gr_put(edit dst: s.as_mut_slice(),p:,s: b"{}")
+  return p==s.as_slice().len and oa_validate_url(s: s.as_slice(),role: 0,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())=={valid}"#,
+            if *unit == "a" { "a" } else { r"\xc3\xa9" }
+        );
+    }
 }

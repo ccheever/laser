@@ -86,7 +86,7 @@ fn oa_lookup(q,key: Slice[u8]) -> u64:
     let k=q.read_u32_le(p)
     let v=q.read_u32_le(p+4)
     p+=8
-    if k==key.len and q.eq_at(p,key): return oa_span(p: p+k,n: v)
+    if k==key.len and gr_eq(a: q.tail(p).take(k),b: key): return oa_span(p: p+k,n: v)
     p+=k+v
   return 0
 
@@ -99,7 +99,7 @@ fn oa_includes(q,expected: Slice[u8]) -> bool:
     p+=8
     let x=oa_lookup(q:,key: expected.tail(p).take(k))
     p+=k
-    if x==0 or v!=oa_len(x) or not q.eq_at(oa_at(x),expected.tail(p).take(v)): return false
+    if x==0 or v!=oa_len(x) or not gr_eq(a: q.tail(oa_at(x)).take(v),b: expected.tail(p).take(v)): return false
     p+=v
   return true
 
@@ -120,7 +120,7 @@ fn oa_callback(raw,expected,state,issuer: Slice[u8],edit w: Slice[u8],edit info:
   let a=oa_custom(s: raw,sep:,edit dst: w)
   if a==gr_NONE: return OA_InvalidCallback
   let b=oa_custom(s: expected,sep:,edit dst: w.tail_mut(a))
-  if a!=b or not w.eq_at(a,w.take(a)): return OA_InvalidCallback
+  if a!=b or not gr_eq(a: w.tail(a).take(b),b: w.take(a)): return OA_InvalidCallback
   let n=oa_pairs(s: raw,role: 4,edit dst: w)
   if n==0: return OA_InvalidCallback
   let size=oa_pairs(s: expected,role: 3,edit dst: w.tail_mut(n))

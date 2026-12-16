@@ -11,11 +11,20 @@ for name in sys.argv[1:]:
         path=root/(name+".lsrk")
         source=path.read_text().splitlines(keepends=True)
         command=[sys.executable,"-B","oracle/focused.py",name]
-        if name in ("session","flow","install","refresh"):
+        screen=name in ("refresh","config","frame","browser","transport")
+        if screen:
+            command=[sys.executable,"-B","oracle/screen.py","all"]
+        elif name in ("session","flow","install"):
             # Include the controller traces, with the full effect interpreter.
             command=[sys.executable,"-B","oracle/run.py","replay"]
         def run():
             p=subprocess.run(command,cwd=root,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=300)
+            if screen:
+                if p.returncode==0:
+                    assert re.fullmatch(r"all [1-9][0-9]* passed\n",p.stdout)
+                    return 0
+                assert "failed test_oa_" in p.stdout,p.stdout[-600:]
+                return 1
             try:
                 r=json.loads(p.stdout)
             except ValueError:

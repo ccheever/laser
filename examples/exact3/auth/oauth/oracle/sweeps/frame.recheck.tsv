@@ -1,4 +1,1 @@
 file	line	offset	was	became	failures
-frame	109	5	kind==2	false	1
-frame	156	18	or	and	1
-frame	216	7	i<108 and (i-48)%12<7	false	1

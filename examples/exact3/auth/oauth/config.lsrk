@@ -141,7 +141,7 @@ fn oa_pairs(s: Slice[u8],role: u32,edit dst: Slice[u8]) -> u32:
     var j: u32=0
     while j<p:
       let k=dst.read_u32_le(j)
-      if k==a and dst.eq_at(j+8,dst.tail(p+8).take(a)): return 0
+      if k==a and gr_eq(a: dst.tail(j+8).take(k),b: dst.tail(p+8).take(a)): return 0
       j+=8+k+dst.read_u32_le(j+4)
     for z in 0..<4:
       dst[p+z]=as_u8(a>>(z*8))

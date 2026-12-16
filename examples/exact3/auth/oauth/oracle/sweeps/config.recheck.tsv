@@ -1,9 +1,1 @@
 file	line	offset	was	became	failures
-config	45	12	<=	<	1
-config	78	7	custom	true	1
-config	132	7	size==0	false	1
-config	215	13	or	and	1
-config	215	23	or	and	1
-config	324	5	size==0 or size>dst.len-start	false	1
-config	326	5	colon==4	false	1
-config	363	5	tag==7	true	1

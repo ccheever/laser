@@ -1,0 +1,31 @@
+pub fn test_oa_transport_windows() -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u64,12]=fixed_new()
+  var d: FixedArray[u8,128]=fixed_new()
+  let host=b"https://host"
+  if oa_post_plan(s: host,local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(95)): return false
+  if not oa_post_plan(s: host,local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(96)): return false
+  if p[5]!=0 or p[6]!=0 or not d.as_slice().eq_at(0,b"application/x-www-form-urlencodedapplication/json"): return false
+  if not oa_post_plan(s: host,local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(107)) or p[5]!=0: return false
+  if not oa_post_plan(s: host,local: false,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(108)) or p[5]!=12: return false
+  let local=b"http://localhost"
+  if oa_post_plan(s: local,local: true,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(111)): return false
+  if not oa_post_plan(s: local,local: true,edit policy: p.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(112)): return false
+  if not d.as_slice().eq_at(0,b"http://127.0.0.1localhost"): return false
+  if not oa_post_part(b"") or not oa_post_part(b"/%2") or not oa_post_part(b"3q?x=1&y= "): return false
+  if oa_post_part(b"\x1f") or oa_post_part(b"\x7f") or oa_post_part(b"#") or oa_post_part(b"\\"): return false
+  if oa_post_window(s: b"#",local: true)!=8 or oa_post_window(s: b"#",local: false)!=9: return false
+  return oa_post_part(b"~") and oa_post_window(s: b"/suffix",local: true)==1
+
+pub fn test_oa_transport_bad_events() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,96]=fixed_new()
+  var t: FixedArray[u64,7]=fixed_new()
+  let raw=b"[\"TOK\",null,\"u\",\"i\",0,\"Bearer\"]"
+  if not oa_token(s: raw,edit t: t.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(raw.len)): return false
+  if oa_token(s: raw,edit t: t.as_mut_slice(),edit dst: d.as_mut_slice().take_mut(raw.len-1)): return false
+  if oa_token(s: b"{",edit t: t.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+  if oa_token(s: b"{\"unknown\":]}",edit t: t.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+  if oa_token(s: b"false",edit t: t.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+  if oa_grant(b"{\"error\":\"invalid_grant\",\"unknown\":]}"): return false
+  return not oa_grant(b"{\"error\":\"invalid_grant\",\"unknown\":[1,]}")
