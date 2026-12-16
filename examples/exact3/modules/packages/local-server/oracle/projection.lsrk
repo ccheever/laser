@@ -39,3 +39,18 @@ pub fn test_ls_rule() -> bool:
 		if m[0]!=0 or count!=2: return false
 		if base_compare(a: dst.as_slice().take(11), b: b"statencodex")!=0: return false
 	return false
+
+fn ls_door_error_is(tag: u32, key, value: Slice[u8]) -> bool:
+	facets fuel
+	var code: FixedArray[u8,32]=fixed_new()
+	var msg: FixedArray[u8,128]=fixed_new()
+	let n=ls_door_error(tag:, request: 42, host: b"host", detail: b"reason", edit code: code.as_mut_slice(), edit message: msg.as_mut_slice())
+	if base_compare(a: code.as_slice().take(as_u32(n)), b: key)!=0: return false
+	return base_compare(a: msg.as_slice().take(as_u32(n>>32)), b: value)==0
+
+pub fn test_ls_door_text() -> bool:
+	facets fuel
+	if not ls_door_error_is(tag: 1, key: b"NON_LOOPBACK_REFUSED", value: b"refused non-loopback bind host host"): return false
+	if not ls_door_error_is(tag: 2, key: b"BIND_FAILED", value: b"binding host failed: reason"): return false
+	if not ls_door_error_is(tag: 3, key: b"UNEXPECTED_PENDING", value: b"request 42 is queued behind a held lease"): return false
+	return ls_door_error_is(tag: 4, key: b"expectedState", value: b"OAuth state nonce must not be empty")
