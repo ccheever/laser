@@ -1,4 +1,5 @@
 from native import prepare
+from parity import finished,comparison
 import re,os,subprocess,sys
 REQUIRED={
     'chronobounce':{
@@ -27,7 +28,11 @@ from pathlib import Path
 
 def exercise(tree,work,run):
     from influence import challenge
+    from consumers import compile_sites
+    sites=compile_sites(tree,work,run)
     controls=challenge(tree,work,run)
+    controls['consumers']=sites
+    controls['ok']=controls['ok'] and sites['ok']
     dst=tree('integrated')
     prepare(dst,work)
     results={}
@@ -66,7 +71,7 @@ def exercise(tree,work,run):
         if absent: print('missing K calls',absent,flush=True)
         print(pkg,len(tests),'passed',failed,flush=True)
         (work/(pkg+'.log')).write_text(log)
-        results[pkg]=dict(ok=ok and bool(tests) and not absent,missing=absent,passed=len(tests),tests=tests,failed=failed,
+        results[pkg]=dict(finished=finished(log,ok,tests,failed),ok=ok and bool(tests) and not absent,missing=absent,passed=len(tests),tests=tests,failed=failed,
             named_threads=len(calls),no_direct_call=sorted(set(tests+failed)-calls.keys()),
             calls={key:sorted(calls[key]) for key in sorted(calls)},
             diagnostics=[line.replace(str(work),'$WORK') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M3:', 'M4:', 'assertion', '  left:', ' right:', 'error:','error['))])
@@ -75,17 +80,27 @@ def exercise(tree,work,run):
     apple['ok']=apple['ok'] and controls['ok']
     return results
 
-def baseline(work,run):
+def baseline(work,run,pkg='exact-apple-world'):
     src=Path(os.environ['RUST_TREE'])
     try:
-        log=run('cargo','test','--offline','--locked','-p','exact-apple-world','--no-fail-fast','--','--test-threads=1',cwd=src/'game')
+        log=run('cargo','test','--offline','--locked','-p',pkg,'--no-fail-fast','--','--test-threads=1',cwd=src/'game')
         ok=True
     except subprocess.CalledProcessError as e:
         log=e.output+'\n'+e.stderr
         ok=False
-    (work/'stock.log').write_text(log)
+    (work/('stock.log' if pkg=='exact-apple-world' else 'stock-'+pkg+'.log')).write_text(log)
     passed=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
     failed=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
-    print('stock',len(passed),'passed',failed,flush=True)
-    return dict(skipped=skipped(src),ok=ok and bool(passed),passed=len(passed),failed=failed,
+    print('stock',pkg,len(passed),'passed',failed,flush=True)
+    return dict(finished=finished(log,ok,passed,failed),tests=passed,skipped=skipped(src) if pkg=='exact-apple-world' else [],ok=ok and bool(passed),passed=len(passed),failed=failed,
         diagnostics=[line.replace(str(src),'$RUST_TREE') for line in log.splitlines() if 'panicked at' in line or line.startswith(('M3:', 'M4:', 'assertion', '  left:', ' right:', 'error:','error['))])
+
+def compare_runs(work,run,tree):
+    stock=baseline(work,run)
+    stock['dependent']=baseline(work,run,'chronobounce')
+    data=exercise(tree,work,run)
+    for pkg in ('chronobounce','exact-apple-world'):
+        result=data[pkg]
+        result['comparison']=comparison(stock if pkg=='exact-apple-world' else stock['dependent'],result)
+        print(pkg,'comparison',result['comparison'],flush=True)
+    return stock,data

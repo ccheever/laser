@@ -1,10 +1,7 @@
 """Test one file's transitive callers against the same committed K replay."""
 from pathlib import Path as P
 import os, re, subprocess, sys, tempfile
-from join import join
-
-def declarations(text):
-    return {m[1]:m[0] for m in re.finditer(r'^(?:pub )?(?:fn|record|const|sum) (\w+)[^\n]*(?:\n\t[^\n]*)*',text,re.M)}
+from join import join,declarations
 
 def focused(src, changed):
     items=declarations(src)
@@ -30,7 +27,7 @@ def run():
     source=join()+'\n'+P(os.environ['AW_SUITE']).read_text()
     with tempfile.TemporaryDirectory() as tmp:
         path=P(tmp)/'replay.lsrk'
-        path.write_text(focused(source,changes or actual.keys()))
+        path.write_text(source if '--full' in sys.argv else focused(source,changes or actual.keys()))
         if os.getenv('HOSTED_SDK'): os.environ['SDKROOT']=os.environ['HOSTED_SDK']
         # Non-advancing loop mutants must not strand native test executables.
         import resource

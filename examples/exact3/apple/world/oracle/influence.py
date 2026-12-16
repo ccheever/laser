@@ -1,4 +1,4 @@
-"""Check the effect of a changed K answer through one real adapter per row."""
+"""Check the effect of a changed K answer through the handwritten adapters."""
 import os,re,subprocess
 from native import prepare
 
@@ -43,6 +43,34 @@ CASES = {
     aw_stash_bytes(&mut bytes,text.len() as u64,&text);
     if changed { assert!(bytes.iter().all(|v| *v==0)); }
     else { assert_eq!(bytes,text.as_bytes()); }'''),
+    'host_fifo': ('aw_fifo','q.count=q.count+1\n\t\treturn slot+1',
+                  'q.count=q.count+1\n\t\treturn 0',
+                  '''let status=Status::default();
+    status.refuse(Refusal("first".into()));
+    assert_eq!(status.take_refusal().map(|r|r.0),if changed{None}else{Some("first".to_string())});'''),
+    'host_wait': ('aw_wait','if timed and deadline<=now:\n\t\tw.action=2',
+                  'if timed and deadline<=now:\n\t\tw.action=1',
+                  '''use exact_game_mount::{FrameExecutor,NoticeWake,Wait};
+    let mut host=HeadlessHost::new(AppleClocks::new(),Arc::default(),Arc::new(||{}),None);
+    let wake=NoticeWake::default();
+    let answer=host.pacer().wait(&wake,Some(0),1).unwrap();
+    assert!(if changed{matches!(answer,Wait::Wake)}else{matches!(answer,Wait::Deadline)});'''),
+    'rendered_cues': ('aw_cues','capacity: as_u64(GH_MAX_PENDING_HAPTICS)-queued','capacity: 1',
+                      '''let mut w=ProbeWorld::new();
+    w.refresh_surface();
+    assert_eq!(w.sides.haptics.lock().unwrap().len(),if changed{1}else{32});'''),
+    'rendered_refresh': ('aw_refresh','return state.pending','return 2',
+                         '''let mut w=ProbeWorld::new();
+    w.refresh_surface();
+    assert_eq!(w.pending_record.as_deref(),if changed{None}else{Some("[1]")});'''),
+    'rendered_record': ('aw_record','return action\n\n@export_abi\npub fn aw_cues',
+                        'return 0\n\n@export_abi\npub fn aw_cues',
+                        '''let mut w=ProbeWorld::new();
+    w.publication.pending=1;
+    w.pending_record=Some("[2]".to_string());
+    let mut out=String::new();
+    let r=w.record(&mut out).unwrap();
+    assert_eq!((r.sequence,out.as_str()),if changed{(None,"")}else{(Some(1),"[2]")});'''),
     'lib': ('aw_view','if n>8192: n=8192','if n>8192: n=8191',
             'assert_eq!(view_facts_with_safe([9000,10],1.,[0.;4]).points[0],if changed {8191.} else {8192.});'),
 }
@@ -62,6 +90,15 @@ def challenge(tree,work,run):
     for label,archive in [('normal',work),('changed',variant)]:
         dst=tree('integrated')
         prepare(dst,archive)
+        from pathlib import Path
+        rendered=dst/'apple/world/src/rendered.rs'
+        original=rendered.read_text()
+        fixture=Path('oracle/surface_probe.rs').read_text()
+        for marker,method in [('REFRESH','refresh_surface'),('RECORD','record')]:
+            start=original.index('    fn '+method+'(')
+            end=original.index('\n    }',start)+6
+            fixture=fixture.replace('    /* '+marker+' */',original[start:end])
+        rendered.write_text(original+'\n'+fixture)
         for module,(_,_,_,body) in CASES.items():
             stem='hosted_tests' if module.startswith('hosted_') else module.split('_')[0]
             path=dst/'apple/world/src'/(stem+'.rs')

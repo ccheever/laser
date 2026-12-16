@@ -1,7 +1,8 @@
 """Exercise the existing stock and integrated binaries without rebuilding them."""
 from artifacts import report as artifact
 from pathlib import Path
-import os, re, json, hashlib, subprocess
+from paths import executable
+import os, json, hashlib, subprocess
 
 def repeat(work):
     name='m3_m4_rendered_world_rests_when_hidden_and_recovers_after_suspend'
@@ -13,11 +14,8 @@ def repeat(work):
     arms={}
     for tag,number in [('stock','stock'),('integrated','exact-apple-world')]:
         log=(work/f'{number}.log').read_text()
-        match=re.search(r'Running tests/d33_and_m3_m4.rs \((.+)\)',log)
-        assert match and name in log
-        binary=Path(match[1])
-        assert binary.name.startswith('d33_and_m3_m4-') and binary.is_relative_to(work.parent)
-        arms[tag]=binary
+        assert name in log
+        arms[tag]=executable(log,r'Running tests/d33_and_m3_m4.rs \((.+)\)','d33_and_m3_m4',work.parent)
     rows=[]
     for i in range(3):
         for tag in (['stock','integrated'] if i%2==0 else ['integrated','stock']):
@@ -32,7 +30,8 @@ def repeat(work):
     data=dict(test=name,flags=flags,source_sha256=hashlib.sha256((work/'world.lsrk').read_bytes()).hexdigest(),
         rust_pin=os.environ['EXACT3_PIN'],compiler_pin=os.environ['K_PIN'],results=rows)
     artifact('resume.json').write_text(json.dumps(data,indent=2)+'\n')
-    return all(row['ok'] for row in rows)
+    from parity import repeat_match
+    return repeat_match(rows)
 
 if __name__=='__main__':
     from anchors import repeat_anchors

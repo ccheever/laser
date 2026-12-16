@@ -7,7 +7,8 @@ def fingerprint(f,source):
     tests=focused(source,set(declarations(f.read_text())))
     ledger=[line for line in Path('mutation-survivors.tsv').read_bytes().splitlines()
             if line.split(b'\t')[0]==f.name.encode()]
-    parts=[f.read_bytes(),tests.encode(),Path('oracle/fault.py').read_bytes(),
+    scripts=[Path('oracle',name+'.py').read_bytes() for name in ('fault','join','graph')]
+    parts=[f.read_bytes(),tests.encode(),Path('types.lsrk').read_bytes(),*scripts,
            Path('oracle/vectors.txt').read_bytes(),Path('oracle/answers.txt').read_bytes(),*ledger]
     return hashlib.sha256(b'\0'.join(parts)).hexdigest()
 
@@ -31,15 +32,16 @@ def survey(work):
         digest=fingerprint(f,source)
         old=prior.get(f.name,{})
         if (old.get('inputs_sha256')==digest and not old['unresolved']
-            and old.get('survey_sha256')==stamp(old['compiler_pin'],digest)
-            and len(old['compiler_pin'])==40 and old['seeded']>0
+            and old.get('survey_sha256')==stamp(env['K_PIN'],digest)
+            and old['compiler_pin']==env['K_PIN'] and len(env['K_PIN'])==40 and old['seeded']>0
             and old['refused']+old['equivalent']==old['seeded']):
             print('retained survey',f.name,old['compiler_pin'],flush=True)
             summary[f.name]=old
             continue
         tsv=work/(f.stem+'.tsv')
         cmd=['kmutate',f.name,'--root','.','--max','40','--jobs','2','--seed','17',
-            '--run','python3 -B oracle/fault.py '+f.name,'--out',str(tsv)]
+            '--fast','python3 -B oracle/fault.py '+f.name,
+            '--run','python3 -B oracle/fault.py '+f.name+' --full','--out',str(tsv)]
         tsv.unlink(missing_ok=True)
         res=subprocess.run(cmd,cwd=root,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(res.stdout,flush=True)

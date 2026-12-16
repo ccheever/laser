@@ -30,7 +30,10 @@ def install(s,change,region):
             host_layer,
             _wake,
         }) => {''')
-    s=change(s,'                drop(_wake);\n                #[cfg(target_vendor = "apple")]\n                if let Some(layer) = host_layer {','''                if crate::k::aw_close_request(1,true,false).unwrap()==2 {drop(_wake);}
+    s=change(s,'                drop(_wake);\n                #[cfg(target_vendor = "apple")]\n                if let Some(layer) = host_layer {','''                match crate::k::aw_close_request(1,true,false).unwrap() {
+                    2=>drop(_wake),
+                    _=>unreachable!(),
+                }
                 #[cfg(target_vendor = "apple")]
                 if crate::k::aw_close_request(2,true,host_layer.is_some()).unwrap()==3 {
                     let layer=host_layer.unwrap();''')

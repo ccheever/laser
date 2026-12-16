@@ -268,11 +268,15 @@
       "refused": 36,
       "equivalent": 4,
       "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "ec65c2279132548323ce69ad22a2022b36cb0cdf75808f77f2d7774f85f4cf4d",
-      "survey_sha256": "bbafbb3547ae4d61c83eff2fdfa95389459320b3df1400e3ce698d28b6a217f7"
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "6d1e017abd0588899f44613bba384c8ead27ec36dde2a2cb72b8c641c95a49f6",
+      "survey_sha256": "a1fa6de2473f21d57a14b43ae71ac7b9e3f9811ce3a71f2a4957ba7681c05bcd",
+      "provenance": "Independent round 2 audit F2, Linux x86_64, revision 31a620780c"
     },
     "controls.lsrk": {
+      "inputs_sha256": "e55b67f655126c7024109fc04d77645bf8f187d6dee9975091a1a0b41ff1846a",
+      "survey_sha256": "7a84c7a4a17a9c8eabee8c3a12b148439b8384897e9da4f2250a714b21b517ea",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "controls.lsrk",
@@ -284,20 +288,22 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py controls.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py controls.lsrk --full",
         "--out",
         "$WORK/controls.tsv"
       ],
       "seeded": 33,
       "refused": 33,
       "equivalent": 0,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "13da4bb789d5e9916ac82556b6cb5111ea7343f1893e8678a5b9145e5dd04dc3",
-      "survey_sha256": "b6729174dda751954c31c8b5cb1193f19966c8edf369fad5206d6ad569e367c9"
+      "unresolved": []
     },
     "envelope.lsrk": {
+      "inputs_sha256": "d75c03baccd6092c72d6e59f6c9db02037f1668bb6fbe6e8a4c02858218540e2",
+      "survey_sha256": "eada6d5df1bdf1ba59fd284d0ff0182007117b812054ab0e9bf910e8074e6cce",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "envelope.lsrk",
@@ -309,20 +315,22 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py envelope.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py envelope.lsrk --full",
         "--out",
         "$WORK/envelope.tsv"
       ],
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "1e8afb463049185490403f5a653a51ba65f0140c0f2309cda2877f1d94fbe0a3",
-      "survey_sha256": "b4ed6a2c3af404afeb7f632afbc346ba8820463c8d2abc323da401335df9cbbe"
+      "unresolved": []
     },
     "ffi.lsrk": {
+      "inputs_sha256": "a1e9fedfe99265366b78f93100475bead766985250f9b40992c39fc2e9a1a4b9",
+      "survey_sha256": "366114810554778351847e52b77ee94a884737ecfe26cf8b877aa34790290f36",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "ffi.lsrk",
@@ -334,20 +342,22 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py ffi.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py ffi.lsrk --full",
         "--out",
         "$WORK/ffi.tsv"
       ],
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "1a7c283a699da7627bf4f1f9576d763e15a1babd5cbd6af79a0ba39879b40df8",
-      "survey_sha256": "d0480f188685fa4e363d001806af0ef5b8e5c6496f9a203f1f42c0d5284ff13f"
+      "unresolved": []
     },
     "fixture.lsrk": {
+      "inputs_sha256": "ac90f9da6f51ee11f30a3ca55f7bee350143d3c8f59f3bdb6e3631e8e4b5eeb8",
+      "survey_sha256": "bc102136f01de5449aef93e5ba715cfbae24b21d7b68335aa9e9ec4c94d21215",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "fixture.lsrk",
@@ -359,21 +369,20 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py fixture.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py fixture.lsrk --full",
         "--out",
         "$WORK/fixture.tsv"
       ],
       "seeded": 40,
       "refused": 37,
       "equivalent": 3,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "efc2473639cfeeaa0a7d53113abb111079493e8e6a5aa247021dce2b97fc2fa8",
-      "survey_sha256": "d0b7da28cbdd175cf2ebd6f5bb94bbe0cf1e13743dadbf6f4ebadce78d1ed306"
+      "unresolved": []
     },
     "history.lsrk": {
-      "inputs_sha256": "13218be6dfad07e426ac693b89b354b2917c6a083e20596859b227ec04e5924b",
+      "inputs_sha256": "61cea9d22b8885580c2c174df7690f5e4f62fcf91887b03dd81ae4f316d66625",
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
@@ -395,7 +404,7 @@
       "refused": 39,
       "equivalent": 1,
       "unresolved": [],
-      "survey_sha256": "fbc791d54c131c549e72f25839f909ed840a519f32f170d1bc945acd993b67cd"
+      "survey_sha256": "d98be93fc4cc4b296857c6561c01e5ed4acb4168de96ff094aedff15435fe6ba"
     },
     "host.lsrk": {
       "command": [
@@ -418,11 +427,15 @@
       "refused": 38,
       "equivalent": 2,
       "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "5486e88b0d5c1306be652108845233829922aee84d2c89e93be1eaaec5832728",
-      "survey_sha256": "d4c37dbd56d0af390e1d5c3322965a263558d1679f9323296484ba401d99001c"
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "430747a6efeb9c66aa08da7ef467dd3c2397a725fe03fd97f04eac975033d5cc",
+      "survey_sha256": "3addc1fcaf718d55b1258cd60edd5c0cfbf3b5453af50c9dd6d86d343615d09e",
+      "provenance": "Independent round 2 audit F2, Linux x86_64, revision 31a620780c"
     },
     "hosted.lsrk": {
+      "inputs_sha256": "1f49485811d8eead5a48d6a7064cb4b2a358baac4590a622ed8f7e20d2e3b002",
+      "survey_sha256": "796567a9e9a5c666b1086b52ae0f0d03e60b8061bbf5d251f6a6becd850a2e68",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "hosted.lsrk",
@@ -434,21 +447,20 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py hosted.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py hosted.lsrk --full",
         "--out",
         "$WORK/hosted.tsv"
       ],
       "seeded": 40,
       "refused": 38,
       "equivalent": 2,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "3284db02e824b53b2a51bd2164f07e29f87d9dbb3c76f7e228e1d1c42f07eaeb",
-      "survey_sha256": "7e46ad48f526dcaa0e73c9cf93d6707ba988eafa6b56d03e4a0a2d1f66f4b026"
+      "unresolved": []
     },
     "keys.lsrk": {
-      "inputs_sha256": "70e5ac55558460fd0fe6c6f6dd875a403124d52ea4ee7c60ca785b6a0390bd4e",
+      "inputs_sha256": "867b18dc57500f480f0bd7b5ae8b6c4409f02da09c9ada90def8daa777148056",
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
@@ -470,9 +482,12 @@
       "refused": 40,
       "equivalent": 0,
       "unresolved": [],
-      "survey_sha256": "dc75bb9204c61629625fd0789ab0850cde4d4a9c51df8ebba81f5ddef31133ef"
+      "survey_sha256": "b2c038d2eb9e13a6342eff260b56913d22a42e039464f39a731db1331c67e6f4"
     },
     "lib.lsrk": {
+      "inputs_sha256": "dc91a70c3b5959be17f24ac3a7b79d538f6786d26fde2b7434e97605e09fe9ad",
+      "survey_sha256": "69a55d63e4cf1c04686b592d000f9816928b25e7ac7a560e603eaebe0299f30c",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "lib.lsrk",
@@ -484,18 +499,17 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py lib.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py lib.lsrk --full",
         "--out",
         "$WORK/lib.tsv"
       ],
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "6df685b8fa2c71be6e0fedf0066817945e4353e36c1439788055d4b7499d7b5c",
-      "survey_sha256": "54245ec0da4049099bc07d31bc83787fab9cd2f75beb375511f833a3cb4aa906"
+      "unresolved": []
     },
     "rendered.lsrk": {
       "command": [
@@ -518,12 +532,13 @@
       "refused": 40,
       "equivalent": 0,
       "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "1d8725047a4f67fb189b5b1afdd015a63ae51384071cd3b72424148811e455d9",
-      "survey_sha256": "e36de1a112a2b0b4e4c6226d10e786866099e629c2d8c01bf2f67aae296c1c16"
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "982c7acc267cfee42e5d6b0119250e49adec56b08cbfcb3a7d04a6dafe8bdd4d",
+      "survey_sha256": "b1f9e5f92b6f3b44c037250cfb97cfc81533405dec0984cc2805c7d70c8fa8ac",
+      "provenance": "Independent round 2 audit F2, Linux x86_64, revision 31a620780c"
     },
     "retry.lsrk": {
-      "inputs_sha256": "4d5986febaf3e16ad72743a96ce21dd8845746937e1b8726d67cc06fa3f65fc6",
+      "inputs_sha256": "948cc757de4d79699063a34c53fd7a2c93f395b0aae09f36e3dfc0aab2a29f8b",
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
@@ -545,9 +560,12 @@
       "refused": 15,
       "equivalent": 3,
       "unresolved": [],
-      "survey_sha256": "d2230f526054d8649a68bcf5902e982077ab7e110900d8941f6367ba93798a2f"
+      "survey_sha256": "7cdce0fdd3d9953175d8b376ca94acc43d80118909af358beccf6a054eaf81b5"
     },
     "scene.lsrk": {
+      "inputs_sha256": "0a46d0bec79b599dbe34758822cb85534c41faa13c2315a702974fc4c5319608",
+      "survey_sha256": "8b4ea708c0e26270cbb0cfc28f22545103383fbed7b3895b069cc719a373c41e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "scene.lsrk",
@@ -559,20 +577,22 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py scene.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py scene.lsrk --full",
         "--out",
         "$WORK/scene.tsv"
       ],
       "seeded": 40,
       "refused": 39,
       "equivalent": 1,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "ca154ea6fec80fee0f21eec3df05c460b72c5d3639ea4f9fc26043629d7bf506",
-      "survey_sha256": "f18861188810b6a303f6fcde9226a2a16947bf1d3191b049b19974311d8f450b"
+      "unresolved": []
     },
     "session.lsrk": {
+      "inputs_sha256": "515790e7444e1c202762295d5c3bff26874b801d7855f91aa620eaf85f962407",
+      "survey_sha256": "3b33d207f04a56648292e691914c75543e6d171c3c65f04559d5d3819bd1f464",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
         "session.lsrk",
@@ -584,18 +604,17 @@
         "2",
         "--seed",
         "17",
-        "--run",
+        "--fast",
         "python3 -B oracle/fault.py session.lsrk",
+        "--run",
+        "python3 -B oracle/fault.py session.lsrk --full",
         "--out",
         "$WORK/session.tsv"
       ],
       "seeded": 40,
       "refused": 40,
       "equivalent": 0,
-      "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "7d54f7c06176344a4373dfca61267668326eeb2a512f40ed1b7a276dff94c9b2",
-      "survey_sha256": "a365ce87563a4bf8ddfe2e1b70f12fffd2161ba91df3ebdf8a5aaaf1b8e161aa"
+      "unresolved": []
     },
     "store.lsrk": {
       "command": [
@@ -618,12 +637,13 @@
       "refused": 39,
       "equivalent": 1,
       "unresolved": [],
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "inputs_sha256": "d9e3a65e96f1886ad3dc8236f78cc7d508daa56b7f6c2a3c431581575b1c16dc",
-      "survey_sha256": "8d699f8134bc2174ef7b98053eba62672f1e2558c2467a78b62ff1259bcc0fb3"
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "ef17fd567328762f6e50c225d46304cb6c149ba5d68045ac2f8f71241abb3b77",
+      "survey_sha256": "6cab4f5b8ca6ed0f85deba6e888d3a350493424f62e72e567b24d421e2a7deba",
+      "provenance": "Independent round 2 audit F2, Linux x86_64, revision 31a620780c"
     },
     "wake.lsrk": {
-      "inputs_sha256": "de1ffaa2d2854ac80bd0f10ccdc6ea9b0b2c94ed285ee08508892a873013662e",
+      "inputs_sha256": "58fb73888cbf450f4bf153c6387e6d5c72a31ce4fbc694a5b49df1d58cea788f",
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "command": [
         "kmutate",
@@ -645,7 +665,7 @@
       "refused": 40,
       "equivalent": 0,
       "unresolved": [],
-      "survey_sha256": "ff80df28b5a37302234cedbf247b0fea915f7a6b635858117dae8fb126e03dbf"
+      "survey_sha256": "d4ef637d572f0c4b7f9dd116bd3bce7b689973873182265e4764fac2be2b2b38"
     }
   },
   "unresolved": [],
