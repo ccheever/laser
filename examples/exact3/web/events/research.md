@@ -523,3 +523,19 @@ remain candidates for profiling, particularly for haptic installation
 and runtime generation. Validate each improvement on full publication
 paths before considering adoption. A faster disposition loop offers
 no evidence of parity on those paths.
+
+### Integration after the audit
+
+[observed] The current run passed the mechanism matrix. Web had
+1,041 passes, 43 failures and 250 ignored tests. The dependent had
+86 passes, five failures and 21 ignored. All failed names and panic
+locations recurred in stock, including all four assigned failures and
+both hourly failures. The stock comparison also matched the 89 assigned
+publication lines and the 7,138-byte draft. The comparator refused
+independent changes to a stock name, a panic site and the assigned
+diagnostic match in a separate check of the recorded data.
+
+[observed] The full run and the reconstructed report agreed on every
+value except the extra command to verify the cached sweeps. Both
+reported the stock failures. Keep the coverage at rung 2 pending
+successful integrated tests and the outstanding provider results.
