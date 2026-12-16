@@ -181,3 +181,87 @@ Five samples rejected 191 of 200 faults and the 28 fixed seeds
 still failed. Both session runs passed 432, failed 11 and ignored
 76. Both verify runs passed 114, failed six and ignored 16. Failure
 names matched. Both browser runs passed. Keep rung 3 open.
+
+## Paint conversion and discovery
+
+[observed] Queue::offered receives a decoded Value. Re-encoding it
+would visit ignored subtrees and allocate bytes in proportion to
+unrelated fields. [The visitor](records.lsrk) asks for children by
+tag, keeps presence bits and returns string slot numbers. Only the
+selected strings cross into the posted edit. A missing style value
+refuses while an explicit null removes. The stock decoder refused
+sequence payloads for both enum variants. DialRange accepts a map
+or exactly two sequence entries. The first reduced run exposed that
+distinction. It is covered by fixed and generated cases.
+
+[observed] [Manifest selection](manifest.lsrk) uses the base pull
+reader and unquotes top-level keys, including escaped duplicates.
+It validates through EOF before selecting the last value. Malformed
+input falls back to the sibling only if the OS reports that file.
+The caller supplies an app.contract path. The named path, including
+a zero-length string, remains distinct from the sibling. The stock
+comparison checks Value decoding and the sibling rule for every
+case and invokes contract::design_path on 48 filesystem fixtures.
+
+[observed] The initial fault sweep stalled when two separate
+mutations disabled the error or EOF exits. Every nonterminal event
+consumes a byte, so the loop now allows one pull per byte plus EOF.
+A changed initial pending flag exposed a missing top-level string
+case. The second fixed vector set includes it. The remaining two
+mutations repeat a latched error. The byte bound still refuses.
+
+[observed] [Role projection](schema.lsrk) copies the kernel ROM
+length and name and replaces the tag with the system bit. The
+fixed case checks every short output length and compares 750 bytes
+on a nonzero loan. Four mutations alter only initials absent in the
+pinned schema. [The staging recipe](oracle/schema_input.py) uses
+unchanged kernel and Contract inputs, with the necessary helper
+prefixes in a separate module. The stock comparison reads all 44
+roles from contract_lower::forma_vocab. The live control addresses
+a declaration through its role alias after posting a JSON host edit.
+
+[inferred] Keep paint partial. The other group's CSS operation asks
+for a row set, metric text and dynamic style writes. It cannot
+answer the complete valid_offer call yet. The host lends backing
+storage, matches Rust operation tags, reads files and synchronizes
+posting. Input and tape sizes still have single-slice limits. No
+floating parameters cross these jobs entry points. Role and manifest
+work uses byte equality. No language extension is proposed.
+
+
+## Measurements after the second ownership pass
+
+[observed] The stock decoder and the K visitor agreed on 119,987
+styles, 105,822 tokens and 774,191 refusals. K found 755,373 paths
+and reported 244,627 absent. The Forma lookup test now uses the
+stock vocabulary. The scoped join with the default Wasm linker
+passed 89 jobs and 48 shared cases on each of the four arms. The
+full session join still stops at the stale checks provider recorded
+in [the integration notes](NOTES.md).
+
+[observed] The seven alternating [pairs](bench.json) each checked
+one million Unix host components. The Rust probe uses the same
+two Path::components calls and Normal test as the pinned worker.
+Both arms counted 562,500 valid names. Median times were 8.697 ms
+in optimized Rust and 2.107 ms through the native K binding. The
+paired K/Rust median was 0.318 with a range of 0.105 to 0.885.
+The Rust repeat ranged from 0.488 to 1.015. Maximum resident bytes
+were 2,588,672 in Rust and 2,605,056 in K. This measures a predicate
+in a linked process. It excludes registry growth, verdict retention,
+the new JSON operations, the Forma tape and actor scheduling.
+
+[inferred] The dispersion and limited workload do not establish
+integrated parity. Measure registry prefix rebuilding, retained pool
+bytes and cold versus cached requests together before adoption.
+The lane rules exclude a design panel or independent reviewers.
+
+[observed] The complete paint run on 3214567e approved 196 Lean
+sites with 140 residual per target. All 68 stock vectors matched.
+The 89 standalone cases passed on each arm. All 84 direct and
+123 live controls were rejected. Of 311 sampled changes, 296 were
+refused. The other 15 are listed in [the ledger](mutation-survivors.tsv).
+All 28 fixed seeds were rejected. Stock and linked matched on the 11
+session and six verify failures. Their session commands took 426.188
+and 485.473 seconds, respectively. Verify took 162.298 and 207.042
+seconds. Both hourly browser runs passed. These debug commands include
+build time. No integrated memory or performance conclusion follows.

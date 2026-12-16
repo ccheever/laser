@@ -10,3 +10,9 @@ declarations.lsrk	23	>= to >	For a paired index, success is strictly below the d
 declarations.lsrk	23	8 to 7	The looser threshold is still above every successful index and below 2^32, the smallest error code. The stride for actual addressing stays eight.
 payloads.lsrk	52	< to <=	Seven bytes hold only the prefix. Both reject the call because at least one digit must follow. No buffer is published on failure.
 payloads.lsrk	56	< to <=	Unsigned base_digits returns -1 or a positive digit count. Zero cannot occur.
+manifest.lsrk	24	event>=16 to false	base_pull latches all parse failures in state[7]. Repeating the pull to the byte bound returns the same missing-path sentinel. No partial name is exposed.
+manifest.lsrk	24	>= to >	Event 16 is EOF in an array. The latched event repeats to the byte bound and returns the same missing-path sentinel.
+schema.lsrk	13	<= to <	Only initial Z differs. No role in the pinned kernel image starts with Z. Every output byte is checked.
+schema.lsrk	13	65 to 64	Only initial @ differs. No role in the pinned kernel image starts with @. Every output byte is checked.
+schema.lsrk	13	90 to 91	Only initial [ differs. No role in the pinned kernel image starts with [. Every output byte is checked.
+schema.lsrk	13	90 to 89	Only initial Z differs. No role in the pinned kernel image starts with Z. Every output byte is checked.

@@ -35,3 +35,7 @@ ses_jobs_lines	true	std::str::from_utf8(src).unwrap().lines().filter(|s|!s.trim(
 ses_jobs_parse	true	(out_ret as u32) as u64	1u64<<32
 ses_jobs_index	true	1	u32::MAX
 ses_jobs_resolve	true	true	false
+ses_jobs_roles	true	$roles_len	0
+ses_jobs_manifest	true	"app.forma".len() as i64	-1
+ses_jobs_field	parent==0	1	9
+ses_jobs_edit	true	2	0

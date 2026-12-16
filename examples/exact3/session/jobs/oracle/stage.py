@@ -5,6 +5,7 @@ import shutil
 
 def stage(dest,mode,report,legacy=False,owners=True):
     for f in sorted(Path("vendor/base").glob("*.lsrk")):
+        if f.stem in ("json","pull","radix"): continue
         if mode!="replay":
             snapshot=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert f.read_bytes()==(snapshot/f.name).read_bytes(),f
@@ -20,6 +21,8 @@ def stage(dest,mode,report,legacy=False,owners=True):
     for name in shared:
         shutil.copyfile(Path("../shared", name+".lsrk"), dest/(name+".lsrk"))
     if owners and not legacy:
+        import runpy
+        runpy.run_path("oracle/schema_input.py")["schema"](dest,mode,report)
         shutil.copyfile("jobs_rows.lsrk",dest/"jobs_rows.lsrk")
     lines="\n".join(Path(f).read_text() for f in files).splitlines()
     return "\n".join(sorted(lines, key=lambda line: not line.startswith("from ")))+"\n"

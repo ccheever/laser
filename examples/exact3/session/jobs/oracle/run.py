@@ -47,8 +47,12 @@ def reference():
     if actual!=vectors.read_text():
         (target/"actual-vectors.jsonl").write_text(actual)
         raise AssertionError("stock job vectors changed")
-    good,bad,hits=map(int,run(target/"debug/examples/ses_jobs","generated").split())
+    good,bad,hits,style,token,refused,found,missing,role_bytes=map(int,run(target/"debug/examples/ses_jobs","generated").split())
     assert good==1_000_000 and bad and hits
+    assert style+token+refused==found+missing==1_000_000 and min(style,token,refused,found,missing,role_bytes)>0
+    report[phase]["records"]=dict(style=style,token=token,refused=refused,seed="0x70b5")
+    report[phase]["manifest"]=dict(found=found,missing=missing,role_bytes=role_bytes,seed="0x70b5")
+    print("Record and manifest comparisons",report[phase]["records"],report[phase]["manifest"],flush=True)
     report[phase]["forma"]=dict(resolutions=good,refused_designs=bad,hits=hits,seed="0x70b5")
     from harvest import restore
     restore(tree)
@@ -106,7 +110,7 @@ def main():
         return
     from sweep import sweep
     from seeded import check
-    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry","ingress","declarations","payloads")}
+    report[phase]["sweeps"]={n:sweep(n) for n in ("workers","registry","ingress","declarations","payloads","records","manifest","schema")}
     report[phase]["seeded"]=check()
     report[phase]["rejected"]=report[phase]["seeded"].pop("refused")
     if mode=="all":

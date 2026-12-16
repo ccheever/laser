@@ -5,3 +5,5 @@ registry.lsrk
 ingress.lsrk
 declarations.lsrk
 payloads.lsrk
+records.lsrk
+manifest.lsrk

@@ -38,11 +38,17 @@ impl Capture {
                 _ => return None,
             }
         }
-        let mut roles = vec![];
-        for role in &contract_lower::forma_vocab().roles {
-            roles.push(role.system as u8);
-            roles.extend(u32::try_from(role.name.len()).ok()?.to_le_bytes());
-            roles.extend_from_slice(role.name.as_bytes());
+        let mut roles = vec![0; 1024];
+        loop {
+            let used = k::ses_jobs_roles(&mut roles).unwrap();
+            if used >= 0 {
+                roles.truncate(used as usize);
+                break;
+            }
+            if roles.len() == u32::MAX as usize {
+                return None;
+            }
+            roles.resize(cap(roles.len() * 2), 0);
         }
         let mut rows = vec![0; cap(8 * count)];
         let mut heads = vec![0; cap(2 * count + 1)];
@@ -90,16 +96,26 @@ impl Capture {
     }
 }
 impl Queue {
-    fn cache(&mut self, tag: u32, live: bool) {
-        if let Some(c) = &mut self.design {
-            if k::ses_jobs_cache(std::slice::from_mut(&mut c.design), tag, live).unwrap() == 0 {
-                self.design = None;
-            }
+    // The host owns the backing loans. K selects the only live slot
+    // or releases it and requests a new read.
+    fn cache(&mut self, tag: u32, live: bool) -> u32 {
+        let mut empty = k::SesDesign::default();
+        let row = self.design.as_mut().map_or(&mut empty, |c| &mut c.design);
+        let slot = k::ses_jobs_cache(std::slice::from_mut(row), tag, live).unwrap();
+        if slot == 0 {
+            self.design = None;
         }
+        slot
     }
-    fn declaration(&mut self, app: &Path, name: &str) -> Option<Target> {
-        if self.design.is_none() {
-            let path = contract::design_path(&app.join("app.contract"))?;
+    fn declaration(&mut self, app: &Path, name: &str, slot: u32) -> Option<Target> {
+        if slot == 0 {
+            let manifest = std::fs::read(app.join("app.json")).unwrap_or_default();
+            let mut name = vec![0; manifest.len().max(9)];
+            let length =
+                k::ses_jobs_manifest(&manifest, app.join("app.forma").is_file(), &mut name)
+                    .unwrap();
+            name.truncate(usize::try_from(length).ok()?);
+            let path = app.join(std::ffi::OsString::from_vec(name));
             #[cfg(test)]
             {
                 self.reads += 1;

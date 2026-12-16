@@ -20,13 +20,18 @@ Path("entry.lsrk").write_text("\\n".join(sorted(lines,key=lambda x:not x.startsw
 """
 
 
-fresh={"payloads"}
+fresh={"payloads","schema","manifest","records"}
 full=shell+' && "$LASER" test entry.lsrk --json'
 def inputs(root,name):
     if name in fresh:
         for f in Path("vendor/base").glob("*.lsrk"):
+            if f.stem in ("json","radix","pull"): continue
             shutil.copyfile(f,root/f.name)
-        shutil.copyfile("jobs_rows.lsrk",root/"jobs_rows.lsrk")
+        if name=="payloads":
+            shutil.copyfile("jobs_rows.lsrk",root/"jobs_rows.lsrk")
+        if name in ("manifest","schema"):
+            from schema_input import schema
+            schema(root,"replay",{})
     else:
         stage(root,"replay",{},legacy=name in ("workers","registry"),owners=False)
     files=[name+".lsrk"]
@@ -35,6 +40,19 @@ def inputs(root,name):
         tests=Path("oracle/payload_tests.lsrk").read_text()
         (root/"helpers").write_text('from "number.lsrk" import base_digits\n')
         files.insert(0,"helpers")
+    elif name in ("manifest","records","schema"):
+        tests=Path("oracle",name+"_tests.lsrk").read_text()
+        if name=="schema":
+            provider=root/"jobs_schema.lsrk"
+            code=provider.read_text()
+            assert code.endswith(Path("schema.lsrk").read_text())
+            (root/"helpers").write_text(code[:-len(Path("schema.lsrk").read_text())])
+            provider.unlink()
+            files.insert(0,"helpers")
+        if name=="records":
+            tests+="\n"  # preserve the separator in the sampled test module
+            (root/"helpers").write_text('from "text.lsrk" import base_compare\n')
+            files.insert(0,"helpers")
     elif name in ("workers","registry"):
         tests=Path("oracle/worker_tests.lsrk").read_text()
         split=tests.index("pub fn test_ses_jobs_tickets")

@@ -29,6 +29,8 @@ pub fn jobs_vectors(dir:&std::path::Path) {
 }
 """)
     shutil.copyfile("oracle/reference.rs",root/"examples/ses_jobs.rs")
+    shutil.copyfile("oracle/adapter/record.rs",root/"examples/record.rs")
+    shutil.copyfile("oracle/gen_records.rs",root/"examples/gen_records.rs")
     shutil.copyfile("oracle/generated.rs",root/"examples/generated.rs")
     shutil.copyfile(dest/"jobs.rs",root/"examples/jobs_ffi.rs")
     return tree
@@ -37,5 +39,5 @@ def restore(tree):
     for name in ("handles","paint_requests","lib"):
         rel=Path("session/src",name+".rs")
         shutil.copyfile(Path(os.environ["RUST_TREE"])/rel,tree/rel)
-    for name in ("ses_jobs","jobs_ffi","generated"):
+    for name in ("ses_jobs","jobs_ffi","generated","gen_records","record"):
         (tree/"session/examples"/(name+".rs")).unlink()

@@ -6,7 +6,10 @@
   "base": {
     "fields.lsrk": "007",
     "number.lsrk": "007",
-    "text.lsrk": "007"
+    "text.lsrk": "007",
+    "pull.lsrk": "007",
+    "json.lsrk": "007",
+    "radix.lsrk": "007"
   },
   "rung1": {
     "commands": [
@@ -16,12 +19,12 @@
       "$LASER build $BUILD/jobs.lsrk --lean --release --target=wasm32 -o $BUILD/jobs.wasm"
     ],
     "native64": {
-      "approved": 159,
-      "residual": 126
+      "approved": 196,
+      "residual": 140
     },
     "wasm32": {
-      "approved": 159,
-      "residual": 126
+      "approved": 196,
+      "residual": 140
     }
   },
   "bench": {
@@ -52,78 +55,78 @@
     "workload": "1,000,000 Unix host component validations over 16 paths",
     "pairs": [
       {
-        "rust_ns": 6920042,
-        "rust_peak_bytes": 2555904,
+        "rust_ns": 6968500,
+        "rust_peak_bytes": 2588672,
         "valid": 562500,
-        "k_ns": 2462375,
-        "k_peak_bytes": 2572288,
-        "control_ns": 9247750,
-        "control_peak_bytes": 2555904
-      },
-      {
-        "k_ns": 2420417,
-        "k_peak_bytes": 2572288,
-        "valid": 562500,
-        "rust_ns": 7875417,
-        "rust_peak_bytes": 2555904,
-        "control_ns": 7919916,
-        "control_peak_bytes": 2555904
-      },
-      {
-        "rust_ns": 7128375,
-        "rust_peak_bytes": 2572288,
-        "valid": 562500,
-        "k_ns": 3157959,
-        "k_peak_bytes": 2572288,
-        "control_ns": 7761083,
+        "k_ns": 6169459,
+        "k_peak_bytes": 2605056,
+        "control_ns": 6083042,
         "control_peak_bytes": 2572288
       },
       {
-        "k_ns": 2284083,
-        "k_peak_bytes": 2572288,
-        "valid": 562500,
-        "rust_ns": 6613875,
-        "rust_peak_bytes": 2555904,
-        "control_ns": 7294416,
-        "control_peak_bytes": 2555904
-      },
-      {
-        "rust_ns": 6993333,
-        "rust_peak_bytes": 2572288,
-        "valid": 562500,
-        "k_ns": 2785459,
+        "k_ns": 2077667,
         "k_peak_bytes": 2588672,
-        "control_ns": 7255333,
+        "valid": 562500,
+        "rust_ns": 19862209,
+        "rust_peak_bytes": 2572288,
+        "control_ns": 9697000,
         "control_peak_bytes": 2572288
       },
       {
-        "k_ns": 2586292,
-        "k_peak_bytes": 2572288,
+        "rust_ns": 8873375,
+        "rust_peak_bytes": 2572288,
         "valid": 562500,
-        "rust_ns": 9047167,
-        "rust_peak_bytes": 2555904,
-        "control_ns": 8129583,
-        "control_peak_bytes": 2555904
+        "k_ns": 2078916,
+        "k_peak_bytes": 2588672,
+        "control_ns": 6026917,
+        "control_peak_bytes": 2572288
       },
       {
-        "rust_ns": 7720125,
-        "rust_peak_bytes": 2555904,
+        "k_ns": 2019875,
+        "k_peak_bytes": 2588672,
         "valid": 562500,
-        "k_ns": 2236958,
-        "k_peak_bytes": 2572288,
-        "control_ns": 6088334,
-        "control_peak_bytes": 2555904
+        "rust_ns": 6571541,
+        "rust_peak_bytes": 2572288,
+        "control_ns": 6382375,
+        "control_peak_bytes": 2572288
+      },
+      {
+        "rust_ns": 8697083,
+        "rust_peak_bytes": 2588672,
+        "valid": 562500,
+        "k_ns": 7424875,
+        "k_peak_bytes": 2588672,
+        "control_ns": 6139875,
+        "control_peak_bytes": 2572288
+      },
+      {
+        "k_ns": 2106833,
+        "k_peak_bytes": 2588672,
+        "valid": 562500,
+        "rust_ns": 6213750,
+        "rust_peak_bytes": 2572288,
+        "control_ns": 6305875,
+        "control_peak_bytes": 2572288
+      },
+      {
+        "rust_ns": 9386417,
+        "rust_peak_bytes": 2572288,
+        "valid": 562500,
+        "k_ns": 2986667,
+        "k_peak_bytes": 2605056,
+        "control_ns": 6390500,
+        "control_peak_bytes": 2588672
       }
     ],
     "k_over_rust_min_median_max": [
-      0.28586760916428317,
-      0.34534716788569486,
-      0.44301246777842074
+      0.10460402465808309,
+      0.3181903169228471,
+      0.8853352945397144
     ],
     "control_over_rust_min_median_max": [
-      0.7886315312252068,
-      1.0374642534539682,
-      1.336371946875467
+      0.488213571813689,
+      0.7059694612549978,
+      1.0148259907463286
     ]
   }
 }

@@ -1,10 +1,10 @@
 // Differential for the live parser, index and span projection. The grammar
 // allocates in the same four loans on every iteration, including after errors.
 use crate::k;
-use exact_forma::{EditNames, Vocab};
+use exact_forma::EditNames;
 
-pub fn compare() {
-    let vocab = Vocab::default();
+pub fn compare(roles: &[u8]) {
+    let vocab = contract_lower::forma_vocab();
     let mut seed = 0x70b5_u64;
     let (mut tape, mut heads, mut rows) = ([0; 2048], [0; 7], [0; 64]);
     let (mut lines, mut words, mut tmp) = ([0; 64], [0; 512], [0; 512]);
@@ -44,7 +44,7 @@ pub fn compare() {
             continue;
         };
         let t = &tape[..actual as usize];
-        let used = k::ses_jobs_index(t, &[], &mut heads, &mut rows).unwrap();
+        let used = k::ses_jobs_index(t, roles, &mut heads, &mut rows).unwrap();
         assert!(used <= 8, "{text:?}");
         let q = match (n >> 3) % 9 {
             0 => format!("token:{key}"),
@@ -60,7 +60,7 @@ pub fn compare() {
         let mut span = [0; 3];
         let hit = k::ses_jobs_resolve(
             t,
-            &[],
+            roles,
             q.as_bytes(),
             &heads,
             &rows[..8 * used as usize],

@@ -23,7 +23,7 @@ def paint(src):
     posts="""                let permit = Permit::issue(&mut queue);
                 queue.record(&host, target, &permit);
 """
-    return (prelude+types+Path("oracle/adapter/queue.rs").read_text()+"\n"
+    return (prelude+types+Path("oracle/adapter/record.rs").read_text()+"\n"+Path("oracle/adapter/queue.rs").read_text()+"\n"
             +declaration+"\n"+ingress+posts+src[src.index("                return actor.send(Msg::Edit"):])
 
 def install(tree):

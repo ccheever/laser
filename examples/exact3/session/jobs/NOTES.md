@@ -5,9 +5,7 @@ using oracle/stage.py. Only the adapter in scratch changes Exact3.
 
 ## For the lead
 
-No layout change requested. WorkHandle and OpenVerdict storage, host
-record conversion, literal validation and the Forma role vocabulary are
-still dependency boundaries as listed in NEEDS.md.
+The published layouts suffice. Two provider requests remain.
 
 * Work needs a persistent editable slice API in shared/work.lsrk for
   ses_work_add, ses_work_finish and ses_work_result, or an equivalent
@@ -23,11 +21,16 @@ still dependency boundaries as listed in NEEDS.md.
   stage, elapsed time, text and string checkpoint now use K ranges.
 
 * The queue now uses the published design, Unix path and permit records.
-  It needs the exact contract_lower::forma_vocab role rows (system flag
-  and length-prefixed UTF-8 name in schema order), a reader for the app.json
-  forma field with serde_json error and duplicate key behavior feeding
-  contract/cli/graph/sources.lsrk's cli_design_path and typed
-  SetStyle/SetToken decoding with the editing group's valid_offer. These inputs remain Rust projections.
+  Jobs supplies the SetStyle and SetToken visitor, reads the forma
+  member of app.json and projects the Forma roles from the kernel ROM.
+  In shared/valid_offer.lsrk please publish the editing group's
+  `ses_edit_valid_offer(property, value: Slice[u8]) -> bool` for
+  StyleChange::Set, including style-name lookup, metric evaluation and
+  dynamic property writes. Removal always refuses. ses_edit_css alone
+  needs external rows and a dynamic write result. The requested call is
+  in [the small client](repro/paint_requests.lsrk).
+* Stage jobs_schema.lsrk using oracle/schema_input.py. It imports the
+  kernel image once and keeps private names out of the session root.
 * Joined and k-only currently fail before jobs with
   `AssertionError: vendor/contract/syntax/members/test_steps.lsrk` in
   checks/oracle/stage.py. The checked copy is 3338 bytes and the
@@ -38,4 +41,4 @@ still dependency boundaries as listed in NEEDS.md.
   build. The replay with --wasm-ld-arg -zstack-size=1048576 fails with
   `Wasm arena loans between modules exclude custom shims and linker arguments`.
   Use the default linker for jobs and shared. That scratch run passed
-  80 jobs and 48 shared cases on all four arms.
+  89 jobs and 48 shared cases on all four arms.

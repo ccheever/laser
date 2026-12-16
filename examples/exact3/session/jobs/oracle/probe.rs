@@ -64,6 +64,20 @@ fn exercise() {
     let mut design = [k::ses_jobs_design(b"foo", &mut data).unwrap()];
     assert_eq!(design[0].names, 1);
     assert_eq!(k::ses_jobs_cache(&mut design, 2, true).unwrap(), 1);
+    let mut edit = [k::SesJobsEdit::default()];
+    for (parent, key, action) in [(1, &b"set_token"[..], 2), (2, b"name", 4), (2, b"value", 6)] {
+        let kind = if parent == 1 { 2 } else { 1 };
+        assert_eq!(
+            k::ses_jobs_field(&mut edit, parent, 0, kind, 0, key).unwrap(),
+            action
+        );
+    }
+    assert_eq!(k::ses_jobs_edit(edit[0]).unwrap(), 2);
+    assert!(k::ses_jobs_roles(&mut [0; 1024]).unwrap() > 0);
+    assert_eq!(
+        k::ses_jobs_manifest(br#"{"forma":"d"}"#, false, &mut data).unwrap(),
+        1
+    );
     let source = b"forma scrub\n\ntheme\n  one = #112233\n";
     assert_eq!(k::ses_jobs_lines(source).unwrap(), 3);
     let mut tape = [0; 512];

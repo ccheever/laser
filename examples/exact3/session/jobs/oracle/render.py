@@ -83,4 +83,6 @@ def replay():
 """
         else:
             raise ValueError(tag)
+    for file in ("records","manifest","schema"):
+        s+=Path("oracle",file+"_tests.lsrk").read_text().replace("ses_jobs_role_bytes(","ses_jobs_roles(")
     return s+Path("oracle/payload_tests.lsrk").read_text()+"\n"+Path("oracle/ingress_tests.lsrk").read_text()+"\n"+Path("oracle/declaration_tests.lsrk").read_text()

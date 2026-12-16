@@ -56,7 +56,7 @@ impl Queue {
     fn offered(&mut self, app: Option<&Path>, op: &Op) -> Option<(String, Target, Edit)> {
         let (host, edit, guard) = match op {
             Op::Host { host, record } => {
-                let edit = match serde_json::from_value(record.clone()).ok()? {
+                let edit = match decode_record(record)? {
                     Record::SetStyle {
                         test_id,
                         property,
@@ -114,10 +114,10 @@ impl Queue {
             bytes,
         )
         .unwrap();
-        self.cache(tag, live);
+        let slot = self.cache(tag, live);
         let target = match (tag, &edit) {
             (1, Edit::Style(id, property, _)) => Target::Style(id.clone(), property.clone()),
-            (2 | 3, Edit::Token(Record::SetToken { name, .. })) => self.declaration(app?, name)?,
+            (2 | 3, Edit::Token(Record::SetToken { name, .. })) => self.declaration(app?, name, slot)?,
             _ => return None,
         };
         Some((host.clone(), target, edit))

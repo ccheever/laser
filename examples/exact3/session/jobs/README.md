@@ -17,9 +17,16 @@ actor send. The shared types in [the plan](../PLAN.md) stay unchanged.
 
 The Rust bridge supplies clocks, backing loans, threads, stage files,
 channels and locks. It projects operations, typed payloads, verdicts and
-refusal codes. Host record decoding, style literal validation, design
-path discovery and role enumeration still run in Rust. K parses the
-Forma bytes, builds the captured index and resolves names to spans.
+refusal codes. The editing group still supplies style validation in
+Rust. The adapter lends borrowed JSON children to ses_jobs_field.
+A SesJobsEdit holds presence bits and the selected variant. K decides
+whether to descend, ignore a field, borrow a string or refuse. The
+adapter materializes only the final operation chosen by ses_jobs_edit.
+
+On a miss, ses_jobs_manifest reads the entire app.json loan before
+selecting a path. ses_jobs_roles projects the kernel role vocabulary.
+K parses the Forma bytes, builds the index and resolves names to spans.
+ses_jobs_cache chooses the backing slot or requests release and a read.
 The iOS test creates and deletes dedicated simulators outside the lane.
 
 The private [payload record](jobs_rows.lsrk) borrows handle and host
@@ -45,8 +52,8 @@ remains available to host_edits and has a direct ABI test.
 Use `./check.sh k-only` for both K targets or `./check.sh replay` for
 the three Laser test arms. The `portable` mode adds the native probe
 and mutation checks. The `bench` mode alternates Rust and K on the same
-host names. The harness has 1,293 lines of Rust and Python plus 318
-lines of K test sources. The adapter directory has 1,165 lines including
+host names. The harness has 1,552 lines of Rust and Python plus 424
+lines of K test sources. The adapter directory has 1,270 lines including
 fault probes. None count as ported source.
 
 The key and wait loans use u32 lengths. An incomplete output string
