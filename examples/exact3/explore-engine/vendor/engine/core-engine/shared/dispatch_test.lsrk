@@ -1,0 +1,99 @@
+from "types.lsrk" import CeLifecycle
+from "dispatch.lsrk" import CeLifePublisher, CeLifeCall, CeLifeDrive, CeLifeEntry, ce_life_publisher, ce_life_request, ce_life_present, ce_life_reply, ce_life_drive, ce_life_advance, ce_life_record, ce_life_entry
+
+fn ce_example_life(publisher: u32) -> CeLifecycle:
+	return CeLifecycle(engine:4,publisher:,records:1,posted_viewport:2)
+
+@export_abi
+fn test_ce_life_selection() -> bool:
+	let unit=ce_life_publisher(life:ce_example_life(publisher:0),scoped:0,dialogs:1)
+	let scoped=ce_life_publisher(life:ce_example_life(publisher:3),scoped:1,dialogs:1)
+	let plain=ce_life_publisher(life:ce_example_life(publisher:2),scoped:0,dialogs:0)
+	if scoped.scoped!=1 or plain.scoped!=0: return false
+	for op in 0..<7:
+		let a=ce_life_request(owner:unit,op:)
+		let b=ce_life_request(owner:scoped,op:)
+		let c=ce_life_request(owner:plain,op:)
+		if a.target!=1 or a.handle!=4 or b.target!=2 or b.handle!=3 or b.operation!=op: return false
+		if op==4:
+			if a.operation!=1: return false
+		else if a.operation!=op: return false
+		if op>=5:
+			if c.target!=0 or c.handle!=0 or ce_life_present(call:c,success:true): return false
+		else if c.target!=2 or c.handle!=2: return false
+		if ce_life_present(call:b,success:true)!=(op==2 or op==5): return false
+		if ce_life_present(call:b,success:false): return false
+	return true
+
+@export_abi
+fn test_ce_life_drive() -> bool:
+	let owner=ce_life_publisher(life:ce_example_life(publisher:7),scoped:1,dialogs:0)
+	var job=ce_life_drive(owner:,op:0,selected:1)
+	if job.call.handle!=7 or job.call.operation!=0 or job.call.target!=2: return false
+	if ce_life_advance(edit work:job,before:0,count:0)!=1: return false
+	if ce_life_advance(edit work:job,before:4294967297,count:0)!=2: return false
+	if ce_life_advance(edit work:job,before:0,count:0)!=4: return false
+	if ce_life_advance(edit work:job,before:0,count:2)!=5: return false
+	if ce_life_advance(edit work:job,before:0,count:2)!=6: return false
+	if ce_life_advance(edit work:job,before:0,count:2)!=0 or job.done!=1 or job.start!=4294967297: return false
+	for op in 10..<16:
+		var direct=ce_life_drive(owner:,op:,selected:0)
+		if direct.call.handle!=4 or direct.call.target!=1 or direct.call.operation!=op: return false
+		if ce_life_advance(edit work:direct,before:7,count:0)!=3: return false
+		if ce_life_advance(edit work:direct,before:7,count:9)!=0 or direct.start!=0 or direct.done!=1: return false
+	return true
+
+@export_abi
+fn test_ce_life_log() -> bool:
+	let deliver=ce_life_reply(engine:3,replay:false,suspended:false)
+	let replay=ce_life_reply(engine:4,replay:true,suspended:false)
+	let held=ce_life_reply(engine:5,replay:true,suspended:true)
+	if deliver.operation!=7 or deliver.handle!=3 or replay.operation!=8 or replay.handle!=4 or held.operation!=9 or held.handle!=5: return false
+	var rows: Arena[CeLifeEntry]=arena_new(0)
+	for tag in 0..<4:
+		if not ce_life_record(edit rows:,after:4294967296+as_u64(tag),input:tag+1,tag:): return false
+	if rows.len!=4: return false
+	for i in 0..<4:
+		let row=ce_life_entry(edit rows:,index:i)
+		if row.after!=4294967296+as_u64(i) or row.input!=i+1 or row.tag!=i: return false
+		if i<2:
+			if row.verdict!=0: return false
+		else if row.verdict!=2: return false
+	return true
+
+@export_abi
+fn ce_probe_life_contract(op: u32) -> u32:
+	var life=ce_example_life(publisher:0)
+	var scoped: u32=0
+	var dialogs: u32=0
+	if op==0: life.engine=0
+	if op==1:
+		life.publisher=2
+		scoped=2
+	if op==2: dialogs=2
+	if op==3: scoped=1
+	let owner=ce_life_publisher(life:,scoped:,dialogs:)
+	if op==4:
+		let call=ce_life_request(owner:,op:7)
+		return call.target
+	if op==5:
+		let reply=ce_life_reply(engine:0,replay:false,suspended:false)
+		return reply.operation
+	if op==6 or op==7 or op==8:
+		var action: u32=0
+		var selected: u32=2
+		if op>6:
+			selected=0
+			action=9+(op-7)*7
+		let bad=ce_life_drive(owner:,op:action,selected:)
+		return bad.done
+	if op==9:
+		var job=ce_life_drive(owner:,op:0,selected:0)
+		job.done=1
+		return as_u32(ce_life_advance(edit work:job,before:0,count:0))
+	var rows: Arena[CeLifeEntry]=arena_new(0)
+	if op<12:
+		if ce_life_record(edit rows:,after:0,input:op-10,tag:(op-10)*4): return 1
+		return 0
+	let bad=ce_life_entry(edit rows:,index:0)
+	return bad.verdict

@@ -1,0 +1,30 @@
+// The callback is borrowed by the caller. A nested observation must
+// see an empty slot until the original callback returns.
+pub record ObserverSlot:
+	bound: u32
+	busy: u32
+	token: u32
+
+pub fn observer_empty() -> ObserverSlot:
+	return ObserverSlot(bound: 0,busy: 0,token: 0)
+
+pub fn observer_bind(edit s: ObserverSlot, token: u32) -> bool:
+	if s.bound!=0: return false
+	s.bound=1
+	s.token=token
+	return true
+
+pub fn observer_take(edit s: ObserverSlot) -> bool:
+	if s.bound==0 or s.busy!=0: return false
+	s.busy=1
+	return true
+
+pub fn observer_end(edit s: ObserverSlot, scope: bool) -> bool:
+	if s.bound==0: return false
+	if scope:
+		if s.busy!=0: return false
+		s=observer_empty()
+		return true
+	if s.busy==0: return false
+	s.busy=0
+	return true

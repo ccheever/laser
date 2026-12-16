@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+compiler_job.lsrk	14	1	cached	false	refused	25	if cached: return at_packages_parts(a: b"\x09", b: b"", c: b"", edit dst:)
+compiler_job.lsrk	20	1	job.kind==2	true	refused	22	if job.kind==2: return at_packages_parts(a: b"\x02\x05", b: b"", c: b"", edit dst:)
+compiler_job.lsrk	29	1	false	true	SURVIVED	20	return at_packages_driver_plan(job: AtPackagesCompiler(kind: mode, phase: 0), cached: false, edit dst:)
+compiler_job.lsrk	30	1	at_packages_fields(s:, start: 0)==MS_NONE	true	refused	23	if at_packages_fields(s:, start: 0)==MS_NONE: return AT_PACKAGES_INVALID

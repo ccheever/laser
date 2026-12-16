@@ -1,0 +1,130 @@
+// A chain can contain collisions and exact duplicates. The equality
+// check uses all fields, including the start of an empty field range.
+fn plan_builder_key(row: PlanTypesRow, maximum: u32) -> u64:
+	facets no_gc
+	let h=plan_builder_pair(first: as_u32(row.kind.wire), second: row.elem)
+	let fields=plan_builder_pair(first: row.fields.start, second: row.fields.len)
+	let name=plan_builder_pair(first: row.name.index, second: maximum)
+	return plan_values_mix(h: plan_values_mix(h:, x: fields), x: name)
+
+fn plan_builder_index_types(edit b: PlanBuilder, tables: Arena[PlanTable], cells: Arena[u64], edit keys: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	let t=tables.at(PLAN_TABLE_TYPES)
+	if b.finished or b.types_indexed>t.rows: return false
+	if t.rows>=(keys.len>>1):
+		if not plan_builder_buckets(edit index: keys, count: t.rows): return false
+		b.types_indexed=0
+	while b.types_indexed<t.rows:
+		let id=b.types_indexed
+		let row=plan_types_read(t:, cells:, data: b"", id:)
+		let maximum=plan_list_maximum(tables:, cells:, data: b"", ty: id)
+		if not plan_builder_link(edit index: keys, hash: plan_builder_key(row:, maximum:), id:): return false
+		b.types_indexed+=1
+	return true
+
+fn plan_builder_resize_maxima(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	var t=tables.at(PLAN_TABLE_LIST_MAXIMA)
+	if t.rows>n:
+		t.rows=n
+		tables[PLAN_TABLE_LIST_MAXIMA]=t
+	while tables.at(PLAN_TABLE_LIST_MAXIMA).rows<n:
+		if plan_builder_single(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_LIST_MAXIMA, value: 0)==PLAN_NONE: return false
+	return true
+
+fn plan_builder_push_type(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], row: PlanTypesRow, maximum: u32) -> u32:
+	facets no_gc, fuel
+	if not plan_builder_index_types(edit b:, tables:, cells:, edit keys:): return PLAN_NONE
+	let hash=plan_builder_key(row:, maximum:)
+	let t=tables.at(PLAN_TABLE_TYPES)
+	var link=keys.at(plan_builder_bucket(index: keys, hash:))
+	var best=PLAN_NONE
+	let invalid=row.elem==PLAN_NONE and (row.kind.wire==4 or row.kind.wire==5)
+	while link!=0:
+		let i=link-1
+		let r=plan_types_read(t:, cells:, data: b"", id: i)
+		if i<best and r.kind.wire==row.kind.wire and r.elem==row.elem and r.name.index==row.name.index:
+			let tagged=cells.at(t.first+i*t.width+1)==PLAN_BUILDER_INVALID_ID
+			if invalid==tagged and r.fields.start==row.fields.start and r.fields.len==row.fields.len and maximum==plan_list_maximum(tables:, cells:, data: b"", ty: i):
+				best=i
+		link=keys.at(i*2+1)
+	if best!=PLAN_NONE: return best
+	let packed=plan_schema_types_pack(row)
+	let id=plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_TYPES, row: packed.as_slice())
+	if id==PLAN_NONE: return PLAN_NONE
+	if invalid and not plan_builder_present(tables:, edit cells:, id: PLAN_TABLE_TYPES, row: id, field: 1): return PLAN_NONE
+	if maximum!=0 or tables.at(PLAN_TABLE_LIST_MAXIMA).rows!=0:
+		if not plan_builder_resize_maxima(edit tables:, edit cells:, edit capacity:, n: id+1): return PLAN_NONE
+		if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_LIST_MAXIMA, row: id, field: 0, value: as_u64(maximum)): return PLAN_NONE
+	if not plan_builder_link(edit index: keys, hash:, id:): return PLAN_NONE
+	b.types_indexed+=1
+	return id
+
+fn plan_builder_type(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], kind: u8, elem, maximum: u32, fields: PlanRange, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: name)
+	if id==PLAN_NONE: return PLAN_NONE
+	let row=PlanTypesRow(kind: PlanTypeKind(wire: kind), elem:, fields:, name: PlanStrId(index: id))
+	return plan_builder_push_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, row:, maximum:)
+
+fn plan_builder_primitive(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], kind: u8) -> u32:
+	facets no_gc, fuel
+	if kind>3: return PLAN_NONE
+	let fields=PlanRange(start: 0, len: 0)
+	if kind==0: return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind:, elem: PLAN_NONE, maximum: 0, fields:, name: b"number")
+	if kind==1: return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind:, elem: PLAN_NONE, maximum: 0, fields:, name: b"bool")
+	if kind==2: return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind:, elem: PLAN_NONE, maximum: 0, fields:, name: b"string")
+	return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind:, elem: PLAN_NONE, maximum: 0, fields:, name: b"unit")
+
+fn plan_builder_option(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], elem: u32) -> u32:
+	facets no_gc, fuel
+	return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 4, elem:, maximum: 0, fields: PlanRange(start: 0, len: 0), name: b"option")
+
+fn plan_builder_list_with_maximum(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], elem, maximum: u32) -> u32:
+	facets no_gc, fuel
+	return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 5, elem:, maximum:, fields: PlanRange(start: 0, len: 0), name: b"list")
+
+fn plan_builder_list(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], elem: u32) -> u32:
+	facets no_gc, fuel
+	return plan_builder_list_with_maximum(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, elem:, maximum: 0)
+
+// The names refer to the caller's byte slice. Intern field names before
+// the enclosing record name. Enum fields all use the same string type.
+fn plan_builder_fields(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, data: Slice[u8], names: Arena[PlanText], types: Arena[u32], uniform: u32) -> u32:
+	facets no_gc, fuel
+	if uniform==PLAN_NONE and types.len!=names.len: return PLAN_NONE
+	let fields=PlanRange(start: tables.at(PLAN_TABLE_FIELDS).rows, len: names.len)
+	for i in 0..<names.len:
+		let s=names.at(i)
+		if s.offset>data.len or s.len>data.len-s.offset: return PLAN_NONE
+		let id=plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: data.tail(s.offset).take(s.len))
+		if id==PLAN_NONE: return PLAN_NONE
+		var ty=uniform
+		if ty==PLAN_NONE: ty=types.at(i)
+		let row=plan_schema_fields_pack(PlanFieldsRow(name: PlanStrId(index: id), ty:))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_FIELDS, row: row.as_slice())==PLAN_NONE: return PLAN_NONE
+	return plan_builder_type(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 6, elem: PLAN_NONE, maximum: 0, fields:, name:)
+
+fn plan_builder_record(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name, data: Slice[u8], names: Arena[PlanText], types: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	return plan_builder_fields(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, name:, data:, names:, types:, uniform: PLAN_NONE)
+
+fn plan_builder_string_enum(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit keys: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], data: Slice[u8], names: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let string=plan_builder_primitive(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, kind: 2)
+	if string==PLAN_NONE: return PLAN_NONE
+	var types: Arena[u32]=arena_new(0)
+	let id=plan_builder_fields(edit b:, edit tables:, edit cells:, edit capacity:, edit keys:, edit pool:, edit spans:, edit text:, edit index:, name: b"enum", data:, names:, types:, uniform: string)
+	if id==PLAN_NONE: return PLAN_NONE
+	var row=plan_types_read(t: tables.at(PLAN_TABLE_TYPES), cells:, data: b"", id:)
+	let hash=plan_builder_key(row:, maximum: 0)
+	var pos=plan_builder_bucket(index: keys, hash:)
+	while keys.at(pos)!=id+1:
+		if keys.at(pos)==0: return PLAN_NONE
+		pos=(keys.at(pos)-1)*2+1
+	let older=keys.at(id*2+1)
+	keys[pos]=older
+	row.kind=PlanTypeKind(wire: 2)
+	if not plan_builder_set(tables:, edit cells:, id: PLAN_TABLE_TYPES, row: id, field: 0, value: 2): return PLAN_NONE
+	if not plan_builder_link(edit index: keys, hash: plan_builder_key(row:, maximum: 0), id:): return PLAN_NONE
+	return id

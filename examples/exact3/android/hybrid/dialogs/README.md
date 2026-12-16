@@ -36,13 +36,28 @@ The first bytes of the data loan hold the previously published EXDG.
 The writer returns a byte count and a high word requesting retention,
 clearing or replacement. All ones refuses the draft.
 
-The host still owns the snapshot and session storage. It supplies
-effective inertness, names and target admission, performs engine posts,
-drains and pumps the loader. K supplies dialog admission, press
-classification and command selection, dismissal fences, closure and
-retirement order, projection and cache decisions. The adapter stages
-the output before changing session fields. The consumer must supply
-complete, sorted scene rows and storage for the tree walk.
+## Retained state and effects
+
+One session holds the following K stores. The open stack retains
+node and generation pairs. The hidden root bank receives the membership
+bits emitted by the K scene walk. A row directory with empty payloads
+holds the current turn's close marks. The invoker queue detaches before
+any reentrant call. A separate pair queue holds close notifications in
+retirement order. An independent frame store retains the last published
+tail. Clearing this frame leaves the session delta alone.
+
+The scene supplies rows, names, inertness and target admission. The shim
+projects them into flat loans. K sorts and deduplicates the candidate
+IDs, checks both old and new membership, chooses the projection size,
+then writes and publishes the visible frame. K also owns the request
+counter, decision fence, monotonic timestamp and pending tail policy.
+
+For a native event, ah_dg_post first requests a shown-input post.
+Only a queued verdict can advance. The next requests are an optional
+fence, drain, dispatch verdict and loader pump. The continuation carries
+the answer across the pump. The engine owns its identity and performs
+the requested effects. ah_dg_finish controls presentation, pending
+tail state and delivery of the ordered close events.
 
 ## Checks
 
@@ -53,13 +68,13 @@ reads of the same complete frame. The tests include the Rust dialog
 cases, direct buffer and stack checks, and seeded native comparisons
 of both reader contracts. The focus journey remains device-only.
 
-The five implementation files contain 453 K lines. The three
-adapter files contain 538 Rust lines including scene projection
-and engine calls. The reference instrumentation and generated-input
-checks use 420 Rust lines. The setup has 89 Python lines and the group
-launcher has ten shell lines. Generated bindings and the common check
-driver are excluded.
-The replay and its additional boundary checks use 367 K lines.
-The close notification gate tests the current scene generation
-and inertness before issuing an event. The session still performs
-the notification and synchronization after closing the stack.
+Six files contain 498 group K lines. The seven adapter source files
+contain 751 Rust lines before assembly. They also use 86 shared Rust
+lines for node and frame loans. Capture, fixtures and native comparisons
+use 522 Rust lines. Assembly uses 133 Python lines. The launcher uses
+ten shell lines. The replay uses 403 K lines. Generated bindings and
+the common harness are excluded from these counts.
+
+The Android source contract requires the Kotlin files and a build
+selection. The dropped focus journey requires an APK and a device.
+Those tests remain at rung 0. Neither is counted as a complete K replay.

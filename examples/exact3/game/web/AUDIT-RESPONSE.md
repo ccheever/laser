@@ -1,5 +1,8 @@
 # Response to the independent game/web audit
 
+This records the earlier audit response at 2f0700f0. See [research](research.md)
+for the subsequent compiler update and measurements.
+
 The reviewer confirmed the status and evidence rung of all 23 files.
 [Coverage](coverage.csv) keeps those statuses. The changes below address
 the three findings and the receipt contract note. The port remains

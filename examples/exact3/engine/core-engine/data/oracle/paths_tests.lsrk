@@ -1,0 +1,37 @@
+pub fn test_ce_data_paths() -> bool:
+	if ce_data_dispatch(data:true,selection:0,op:12,same:true)!=0xffffffff: return false
+	if ce_data_dispatch(data:false,selection:0,op:0xffffffff,same:true)!=0xffffffff: return false
+	for op in 0..<12:
+		if ce_data_dispatch(data:true,selection:0,op:,same:false)!=1: return false
+		var expected: u32=6
+		if op<4: expected=267
+		if op>=4 and op<=7: expected=5
+		if op==6: expected=256
+		if ce_data_dispatch(data:false,selection:2,op:,same:true)!=expected: return false
+		if op==2: expected=261
+		if ce_data_dispatch(data:false,selection:0,op:,same:false)!=expected: return false
+		if op>=4 and op<=7: expected=1
+		if ce_data_dispatch(data:false,selection:1,op:,same:false)!=expected: return false
+		if ce_data_dispatch(data:false,selection:262144,op:,same:false)!=expected: return false
+	return true
+
+pub fn test_ce_data_host_callback() -> bool:
+	for completion in 0..<4:
+		var job=ce_facts_start(callback:7,candidate:2,session:13)
+		if ce_data_host_updated(edit job:,candidate:2)!=0xffffffff: return false
+		if ce_data_host_commit(edit job:,candidate:2,completion:)!=EA_COMMIT_REFUSED: return false
+		if ce_data_host_request(edit job:)!=7 or ce_data_host_request(edit job:)!=0: return false
+		if ce_data_host_updated(edit job:,candidate:3)!=0xffffffff: return false
+		if ce_data_host_updated(edit job:,candidate:2)!=13 or job.callback!=0: return false
+		if ce_data_host_updated(edit job:,candidate:2)!=0xffffffff: return false
+		if ce_data_host_commit(edit job:,candidate:3,completion:)!=EA_COMMIT_REFUSED: return false
+		var expected: u32=44
+		if completion==2: expected=45
+		if completion==3: expected=EA_COMMIT_REFUSED
+		if ce_data_host_commit(edit job:,candidate:2,completion:)!=expected: return false
+		if job.phase!=3 or job.candidate!=0: return false
+		if ce_data_host_commit(edit job:,candidate:2,completion:0)!=EA_COMMIT_REFUSED: return false
+	var job=ce_facts_start(callback:9,candidate:1,session:0)
+	if ce_data_host_request(edit job:)!=9: return false
+	if ce_data_host_updated(edit job:,candidate:1)!=0: return false
+	return ce_data_host_commit(edit job:,candidate:1,completion:0)==44

@@ -3,6 +3,20 @@ include!(env!("CD_OWNER"));
 fn main() {
     let mut s=host::Session::new(2).unwrap();
     for slot in 0..2 {s.create(slot).unwrap();}
+    for (id,op,expected) in [(8,0,0),(8,2,0),(8,1,0),(8,1,1),(8,0,2),(2,1,0),
+            (8,4,0),(8,3,2),(8,4,1),(8,2,2),(8,0,0),(8,4,1),(2,0,1),(2,4,0),(2,5,u64::MAX)] {
+        assert_eq!(s.staged(0,id,op),Ok(expected));
+    }
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert_eq!(s.open(0,2),Ok(true));
+    assert_eq!(s.set(0,0,5,1,u64::MAX),Ok(true));
+    assert_eq!(s.first_id(0),Ok(u64::MAX));
+    assert_eq!(s.set(0,1,5,1,1u64<<40),Ok(true));
+    assert_eq!(s.first_id(0),Ok(1u64<<40));
+    assert_eq!(s.first_kind(0),Ok(1));
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
     let mut words = [99u64; 5];
     let mut bytes = [99u8; 6];
     assert_eq!(s.read_terminal(0,&mut bytes,&mut words), Ok(false));

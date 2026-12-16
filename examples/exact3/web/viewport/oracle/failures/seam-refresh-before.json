@@ -1,0 +1,54 @@
+{
+  "ok": false,
+  "passed": 0,
+  "failed": 2,
+  "pilot_fuel": 5000000,
+  "fuel_exhausted": 0,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "failures": [
+    {
+      "test": "test_web_viewport_actions",
+      "path": "seams.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_viewport_actions 0 0",
+      "native-asan-ubsan": "test_web_viewport_actions 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_web_viewport_action_limits",
+      "path": "seams.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_viewport_action_limits 0 0",
+      "native-asan-ubsan": "test_web_viewport_action_limits 0 0",
+      "o3_success": true,
+      "checked_success": true
+    }
+  ],
+  "elapsed_ms": 50813.188,
+  "test_report_version": 2,
+  "entry_errors": 0,
+  "entries": [
+    {
+      "path": "seams.lsrk",
+      "status": "complete",
+      "tests": [
+        {
+          "name": "test_web_viewport_actions",
+          "status": "failed"
+        },
+        {
+          "name": "test_web_viewport_action_limits",
+          "status": "failed"
+        }
+      ],
+      "imported_tests": [],
+      "fuel_exhausted": 0,
+      "error": null
+    }
+  ]
+}

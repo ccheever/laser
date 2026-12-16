@@ -10,5 +10,6 @@ if [[ ${1:-} == matrix ]]; then
 fi
 python3 oracle/join.py scan.lsrk
 python3 oracle/pack.py --committed >/dev/null
+if [[ ${1:-} == bounds ]]; then cat oracle/fault-guards.lsrk >> scan.lsrk; fi
 cat oracle/replay.lsrk stock.lsrk >> scan.lsrk
 "$LASER" lower-k scan.lsrk | "$EA_PILOT"

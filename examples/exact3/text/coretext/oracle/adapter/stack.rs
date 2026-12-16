@@ -1,6 +1,6 @@
-            let cached = k::ct_resolved(&self.custom_resolved, plan).unwrap();
-            if let Ok(index) = u32::try_from(cached) {
-                return FontId(index).at_size(size);
+            let mut cached = [0];
+            if self.custom_resolved.0.get_mut().ct_resolved(0, plan, &mut cached).unwrap() {
+                return FontId(cached[0]).at_size(size);
             }
             let kinds=self.custom_stacks.read(&(u32::from(stack),0),None).unwrap_or_default();
             let mut call = 0;
@@ -10,7 +10,7 @@
                 let value = call as u32;
                 answer = match call >> 32 {
                     0 => {
-                        self.custom_resolved.push((u64::from(plan) << 32) | call);
+                        assert!(self.custom_resolved.0.get_mut().ct_remember(0,plan,value).unwrap());
                         return FontId(value).at_size(size);
                     }
                     1 | 2 => {

@@ -1,8 +1,8 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "adapter": {
-    "terrain/oracle/adapter/contact.rs": "d92f91fd6fdf99635ea0461e461734bf4514cbf7b3bc5375e1f411b86d4cfcfc",
+    "terrain/oracle/adapter/contact.rs": "3ac714f8f158107da92e8ca4df6502c1684e65556e4c730c58e3dc75516f336e",
     "terrain/oracle/adapter/feature.rs": "6f8c5976269a033670433babcb7d77f68a77be8f343e4cfd16d75edbee02eef5",
     "terrain/oracle/adapter/names.rs": "3d33c805e5fa4200ea402a44ed4342cfa9eab04945903bc3d52b5c3fc031c67d",
     "terrain/oracle/adapter/paths.rs": "f0724bcae8e5b6032804819115b671c4201d8be828663e73772bedcd3fedcbad",
@@ -10,15 +10,15 @@
     "terrain/oracle/adapter/source.rs": "9e27528c6eaf779ea048d9966fb45a5bd36d2c0cf40ea69d6774381eb37c8f92",
     "terrain/oracle/adapter/walk.rs": "5188aa8bd462450404dc759feff580f95cd49a8a1e9888a70775a8c743dcbd6c",
     "terrain/oracle/adapter/window.rs": "3d62e92bd55f965e7a90677e20029094126c3083d5e300d74e676244291e74ad",
-    "broad/oracle/adapter/proxy.rs": "ad973a1e7f342db148813007a0c0338a1e8e346bc9540e6a0cbbe014c3d0cba4",
+    "broad/oracle/adapter/proxy.rs": "b94ede0cc0eeab78401f128ad30fc9307c6065f63006a65f741f1744a9059e34",
     "broad/oracle/adapter/tree.rs": "b2f38fc2f96acd020695008f80da6ecc369ceb07d1144e390f5e4133f5872dcd",
     "bodies/oracle/adapter/author.rs": "d82da4a33cc55dabebba3409603ba5e54118b2f2306501798adfcc5e268cbffb",
     "bodies/oracle/adapter/body.rs": "4eb308997365be8135910af49fb9f41247e76d679ebfed7eaedb040b8714e953",
     "bodies/oracle/adapter/mass.rs": "a36a6305006969eab5ab300382f74ff1e46fe08a49e849a68fcde49651280b73",
     "geometry/oracle/adapter/frame.rs": "f8aa902584e7914d282a29f93b2bafd1694e5155ff9c788e7d8778cae1495426",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
-    "geometry/oracle/adapter/mesh_contact.rs": "58d8f6d9ed220f8f637450f7c6bdf8132859013eb5ec278ed54774ef86ba9c1d",
-    "geometry/oracle/adapter/parts.rs": "91ebbef80b484bdbf55372c992444dfdb5a05fb17e23f9a33ec5e8bac72eb37f",
+    "geometry/oracle/adapter/mesh_contact.rs": "62f4a5da8a4d80e98cf608e1837bea355faeaffa35659adcad032ce779afeea9",
+    "geometry/oracle/adapter/parts.rs": "5d3333a2217fdc5e29b66db979f8760307b7d5de33e9a0c5989f6fd0d188d3f8",
     "geometry/oracle/adapter/query.rs": "a2307df596dea54cb3dd61096577067ddd30b17f2892011e1597a41e9304da93",
     "geometry/oracle/adapter/support.rs": "1fc4d4c4dc5f8d157e73ad5201794d0d3921edef4f1b23d89a59bf3a40bcd894",
     "geometry/oracle/adapter/sweep.rs": "02359667a32f322339cd57925facee2e445b9e98a9dbd6250c5e731c8a7a6842",
@@ -33,9 +33,9 @@
     "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
   },
-  "bindings": "e0ab143242e617b3b1250ebd27b982974b98006504c77e44f3dcbf31290e1009",
-  "source": "03a6b42204478020d40b681597bf7c27c1b652c6f2ff7cc2c860ba0312ceb64e",
-  "object": "58f4bc5489f9af57c4111347a61ea4933e7b4e7f29a04216f67e612c58adb05a",
+  "bindings": "4a2e332571a5378ddd1cb7c663ce9368532ef799c1a7adb29b556e864ec78c62",
+  "source": "3f424c97b4a589a4664894ea4718b7412cccb656b8985b5511e69e5aa2b29094",
+  "object": "4724fc2b0c7a3a69ae80b499017994b6d44ea53493b24a10505513618a1c4a02",
   "results": {
     "source": {
       "commands": [

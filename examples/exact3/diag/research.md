@@ -7,8 +7,9 @@ deep rendering, quoting, SHA-256 and edit planning. A flat node pool holds
 objects and children by u32 index, with spans into a second byte pool.
 Parent links allow iterative walks. The parser checks required and unknown
 fields, duplicate keys, escaped surrogate pairs, enums and unsigned ranges.
-Each public builder accepts the current tree as JSON, changes it in K and
-publishes a new tree. Repeated serialization is a cost of the Rust adapter.
+The JSON interface accepts the current tree and publishes a new one.
+The Rust builders use a positional stream. Copying the tree for each
+call remains a cost of the adapter.
 
 A request pass establishes read order before the host supplies completions.
 The second pass verifies paths and revisions and checks overlapping edits,
@@ -17,25 +18,35 @@ passes. Failure vectors include the ordered errors and displayed host text.
 Unreadable data, stale input and insufficient space are separate results.
 The original callback is synchronous and has no cancellation channel.
 
-The shared K TOML reader decodes typed events in creation order.
+The shared K TOML reader links events in decoded key order.
 K projects them into the catalog, validates IDs, severity, classes and
 metadata, walks the inventory through LIST and READ requests, sorts the
 returned trees and generates declarations. The integration build reads
 its supplied TOML file. Other K calls use the checked-in table and schema.
 The original build script has no asynchronous cancellation facility.
 Missing tree roots become empty listings. Invalid replies, missing inputs
-and mismatched names are refused. The TOML reader gives an error offset,
-but omits the parser's detailed reason, span end and serde field path.
-The build adapter reports the TOML byte offset when available. Shape
-errors can still give a generic refusal. Operation 28 selects the first
+and mismatched names are refused. Operation 42 uses the snapshot 007
+reader and shared context and projection formatters. After linking, three
+index words store the destination node, descriptor and child cursor.
+The typed visitor consumes positional and named structs, accepts full
+u64 budgets and handles delayed numeric conversions in field order.
+The legacy compile ABI preserves the original conversion error offset.
+The request queue and input presence flag live in K. The adapter
+executes directory, metadata, file and build-environment calls.
+Operation 28 selects the first
 semantic failure and emits the original message in K. It checks fixture
 presence after each row and unexpected directories after all rows.
 
-The adapter keeps Rust data declarations and derived Serde traits for
-transport. K validates JSON separately. The four fixture source files
-contain only doc comments and are replayed as archive bytes. Shared
-snapshot 006 supplies SHA-256, UTF-8, radix and number operations.
-The TOML reader is copied unchanged from base/snapshot/006/toml.
+Only direct third-party serde calls use Rust derives. Named function
+arguments work inside K, but an exported host visitor gets LSR0105.
+The adapter converts fields to a positional stream. K builds and walks
+the linked nodes, validates the types and writes returned values.
+Checks compare a million native transports with the reference types.
+The external JSON codec accepts positional structs as well as maps.
+The four fixture source files contain only doc comments and are
+replayed as archive bytes. Shared
+snapshot 007 supplies SHA-256, UTF-8, radix and number operations.
+The TOML reader is copied unchanged from base/snapshot/007/toml.
 Local helpers implement lossy decoding, JSON, trim, storage and formatting.
 No Exact3 workspace dependency was reimplemented.
 
@@ -144,3 +155,58 @@ hashing alone on a shared machine.
 | 27381584 | 45218375 |
 | 29811334 | 41823500 |
 | 32012500 | 43593750 |
+
+## Update 7
+
+The public diagnostic type used by web is in shared/diagnostic.lsrk.
+Its separate importer creates and edits fixed arrays of nested records.
+A seeded oracle compares one million lists in web order against Rust
+`exact_diag::render`. It includes equal keys with distinct payloads, an
+absent actual versus an empty actual, non-ASCII text, the u64 byte limit
+and custom documentation links. The K title table is checked against
+the regenerated catalogue. The compiler needs every nested public record
+imported explicitly. A live prefix length allows users to lend a fixed
+array with unused capacity without taking a subslice of record storage.
+
+The Rust serde derives still implement arbitrary external calls.
+The adapter transports no JSON for typed arguments or builder results.
+A serializer supplied by the caller cannot be exported as a K function
+argument. The small reproducer returns LSR0105 on 3214567e.
+
+Build failures use the original table declarations in the oracle.
+New cases include positional rows, missing fields, wide integers, dates
+as map values, nested errors, repeated fields and competing semantic
+refusals. K emits the complete parse diagnostic and issues filesystem
+requests. The host uses std::fs and environment variables, executes the
+issued requests and writes returned source bytes. The build script has
+no cancellation API.
+
+### Mutation evidence on 3214567e
+
+`oracle/u7-faults.tsv` covers all eleven edited or new implementation
+modules. The first run refused 362 of 400 mutations. Added cases caught
+31 survivors in isolation. After whitespace cleanup the transport sweep
+ran again. It caught 39 of 40, including both previous survivors.
+The table uses that last run, giving 364 initial refusals and 29 more
+from follow-up tests. Five equivalent changes are documented in
+mutation-survivors.tsv. Two loop changes timed out and earn no credit.
+The record declarations in types.lsrk offered no mutation sites.
+The shared record sweep runs `bash oracle/shared/check.sh fault` from
+the crate root. It checks the imported file against committed web lists.
+Every other module uses oracle/fault.sh. Unedited modules retain their
+earlier sweeps in oracle/audit-faults.tsv (2f0700f0) and the round 3
+sample is preserved in oracle/round3-faults.tsv (9d7587d8).
+
+### Revision timing on 3214567e
+
+The clean archive's native release harness ran in `bench` mode on the
+shared host. Each sample hashed apply.rs 2,000 times per implementation.
+All samples produced the same digest. The process running both
+implementations peaked at 2,408,448 bytes RSS. These samples measure
+revision hashing only.
+
+| Rust ns | K ns |
+|---:|---:|
+| 42014500 | 64996250 |
+| 38546083 | 54580334 |
+| 39818083 | 56475875 |

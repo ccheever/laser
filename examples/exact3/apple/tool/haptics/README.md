@@ -66,15 +66,41 @@ little-endian byte length followed by those bytes.
 
 ## Reproduction
 
-Run `./check.sh` with the lane environment and `RUST_TREE` pointing to
-the pinned reference. It uses `CARGO_TARGET_DIR/at_haptics` for a private
-workspace, runs Cargo offline and locked, and writes `evidence.json`.
-Use `./check.sh --refresh` only to regenerate committed oracle vectors.
-Run `./check.sh bench` for seven alternating pairs of 20,000 mixed-pattern
-validations with byte comparison and process peak RSS in `baseline.json`.
-The same command records repeated Rust pairs in
-`noise.json`. The default check exits nonzero on the stock Swift ceiling regression.
-See REPORT.md for actual results.
+Run `./check.sh` from this directory with `LASER`, `LASER_LEAN_CHECK`,
+`K_PIN`, `EXACT3_PIN`, `RUST_TREE`, `CARGO_TARGET_DIR` and
+`LASER_CACHE_DIR` exported. Use the matching compiler, the pinned Rust
+workspace and toolchain, offline Cargo dependencies, Python 3, Node,
+Clang and `kmutate` on PATH. The recorded run used compiler 3214567e,
+Rust 1.100.1 and Exact3 fa6a2bcc. The checker verifies the vendored base
+files against the newest numbered snapshot and the plan cue names
+against the lead's table.
+
+* `./check.sh build` joins committed K and builds a native archive and
+  ABI bindings. It runs without `RUST_TREE` and without regenerating K.
+* `./check.sh` runs the oracle, replays, integration tests and fresh
+  mutations. It writes logs, generated samples and `evidence.json` to
+  `$CARGO_TARGET_DIR/at_haptics`. A separate scratch copy of the Rust
+  workspace holds the instrumented sources. Use a separate target for
+  each checkout tested concurrently. The recorded run exits 1 on the
+  stock Swift line ceiling. See [REPORT.md](REPORT.md).
+* `./check.sh storage` runs just the default check's separate storage
+  failure tests. The scratch Wasm builds inject refusals at three
+  producers and verify that each caller rejects the failed job. Their
+  commands and fault results go to `storage.json` alongside the evidence.
+* `./check.sh --refresh` deliberately replaces the two committed
+  JSONL vector files with harvested results. Normal checks compare them
+  without writing to the checkout. Copy reviewed evidence separately.
+* `./check.sh bench` writes `baseline.json`, `noise.json` and
+  `scaling.json` under the same scratch directory. It times seven
+  alternating pairs of 20,000 mixed validations, checks Rust/Rust
+  noise and compares three sizes each of three large workloads.
+
+On macOS the native Laser subprocess uses the SDK from `AT_SDKROOT`,
+`SDKROOT` or `xcrun --show-sdk-path`, in that order. A scratch Clang
+launcher delegates native links to the system linker. If `wasm-ld` is
+missing, the checker exposes the selected Rust toolchain's `rust-lld`
+under that name in scratch. The macOS execution probes require
+`xcrun` and Swift. Other hosts still replay the two argument lists.
 
 The adapter lends fields from an existing serde Value without JSON
 serialization. It supplies external plan facts, executes filesystem
@@ -88,7 +114,7 @@ uses the stamp group's K implementation and host shim. The runner swaps
 the two source bodies in scratch, retaining their test suffixes verbatim.
 It runs the unmodified playback target separately from the K-driven probes.
 
-Scaffolding is excluded from ported lines. The oracle has 632 Rust lines,
-439 Python lines, 11 JavaScript lines and 78 K test lines. The three
-adapter files have 238 Rust lines including the build script. The vendored
+Scaffolding is excluded from ported lines. The oracle contains 858 Rust
+lines, 698 Python lines, 72 JavaScript lines and 209 K lines. Its four
+adapter files add 281 Rust lines including the build script. The vendored
 stamp host shim adds 273 Rust lines. Generated bindings stay in scratch.

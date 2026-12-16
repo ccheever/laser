@@ -8,14 +8,16 @@ fn main(){
     for case in 0..1_000_000 {
         let v=|off:usize,bits:u64| if case<edge.len(){edge[(case+off)%edge.len()]}else{f64::from_bits(bits)};
         let (a,b,scale)=(v(0,next()),v(1,next()),v(2,next()));
-        for (delta,pixels) in [(MouseScrollDelta::LineDelta(a as f32,b as f32),false),
+        let line=|off:usize,v:f64|if case<edge32.len(){edge32[(case+off)%edge32.len()]}else{v as f32};
+        let (lx,ly)=(line(0,a),line(1,b));
+        for (delta,pixels) in [(MouseScrollDelta::LineDelta(lx,ly),false),
                                  (MouseScrollDelta::PixelDelta(Point{x:a,y:b}),true)] {
-            let (x,y)=if pixels{(a,b)}else{(a as f32 as f64,b as f32 as f64)};
+            let (x,y)=if pixels{(a,b)}else{(f64::from(lx),f64::from(ly))};
             let Capture::Wheel([dx,dy],step)=wheel(delta,scale) else{unreachable!()};
             let mut actual=[0;3];
-            assert!(native::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale,&mut actual).unwrap());
+            assert!(native::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale.to_bits(),&mut actual).unwrap());
             for (expect,bits) in [dx,dy,step].into_iter().zip(actual) {
-                assert!(expect.to_bits()==bits || (expect.is_nan() && f64::from_bits(bits).is_nan()),"wheel {case} {a:?} {b:?} {scale:?}");
+                assert!(expect.to_bits()==bits,"wheel {case} {a:?} {b:?} {scale:?}");
             }
         }
         let rect:[f32;4]=std::array::from_fn(|i| if case<edge32.len(){edge32[(case+i)%edge32.len()]}else{f32::from_bits(next() as u32)});

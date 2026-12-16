@@ -1,0 +1,21 @@
+from "types.lsrk" import IdpDraw, IdpFrame, IdpMesh
+
+// Compact only the prepared draws, in submission order. source indexes the
+// caller's immutable mesh bytes. No allocation or edits to those bytes.
+@export_abi
+pub fn idp_layout(initial: IdpFrame, edit meshes: Slice[IdpMesh], edit ops: Slice[u8]) -> IdpFrame:
+	requires initial.prepared==0
+	var state=initial
+	for i in 0..<meshes.len:
+		var row=meshes[i]
+		let draw=idp_draw(first: state.next, vertices: row.vertices, indices: row.indices, masked: row.alpha!=0)
+		let next=idp_prepare(state:, d: draw, mask_bytes: row.alpha, edit ops:)
+		if next.status!=0: return next
+		if next.prepared!=state.prepared:
+			row.source=i
+			row.draw=draw
+			row.at=state.offset
+			row.end=next.offset
+			meshes[state.prepared]=row
+		state=next
+	return idp_finish(state:, edit ops:)

@@ -12,8 +12,10 @@ def flag(n):
 
 def replay_vectors():
     cases=[]
+    artifacts=[]
     def case(label,body):
-        cases.append(f'pub fn test_web_lower_{label}_{len(cases)}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(body))
+        target=artifacts if label.startswith('artifact_') else cases
+        target.append(f'pub fn test_web_lower_{label}_{len(target)}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(body))
     def array(name,words):
         return [f'var {name}: FixedArray[u32,{max(1,len(words))}]=fixed_new()']+[f'{name}[{i}]={n}' for i,n in enumerate(words) if int(n)]
     def writer(label,fn,data,setup=()):
@@ -54,6 +56,10 @@ def replay_vectors():
             setup=array('spans',fields)
             for fn,expected in [('bytes',data),('digest',digest.encode())]:
                 writer(fn,f'web_canonical_artifact_{fn}(store: {literal(blob)}, spans: spans.as_slice().take({len(fields)}), ',expected,setup)
+            flat=b''.join(n.to_bytes(4,'little')+blob[a:a+n] for a,n in zip(fields[::2],fields[1::2]))
+            setup=[f'var bufstore: FixedArray[u8,{max(1,len(blob))}]=fixed_new()',f'var spans: FixedArray[u32,{max(1,len(fields))}]=fixed_new()']
+            for mode,expected in [('false',data),('true',digest.encode())]:
+                writer('artifact_'+mode,f'web_lower_artifact(flat: {literal(flat)}, digest: {mode}, edit store: bufstore.as_mut_slice(), edit spans: spans.as_mut_slice(), ',expected,setup)
             writer('sha',f'web_lower_sha256(data: {literal(data)}, ',digest.encode())
         elif kind=='reuse':
             ident,expected,raw=args
@@ -86,4 +92,4 @@ def replay_vectors():
         writer('visit_fixture',fn,expected.encode(),array('rows',words))
     from extra import extra_cases
     extra_cases(writer,case,literal,flag,array)
-    return '\n'.join(cases)
+    return '\n'.join(cases+artifacts)

@@ -82,8 +82,14 @@ impl ProfileProbe for Result<(), Vec<CompileError>> {
 }
 fn main() {
     let name = std::env::args().nth(1).unwrap();
-    if !profile_probe(&name) {
+    let stock = std::env::args().nth(2).as_deref() == Some("stock");
+    let correct = if stock { stock_probe(&name) } else { profile_probe(&name) };
+    if !correct {
         println!("mismatch {name}");
         std::process::exit(7)
+    }
+    if !cli_k::visited(&name) {
+        println!("skipped {name}");
+        std::process::exit(8)
     }
 }

@@ -57,7 +57,7 @@ def stage(dest, rows, result):
     stage_shared(dest)
     for module in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(module,dest/module.name)
-    order = ['vendor/plan/types.lsrk','vendor/engine/core/types.lsrk']
+    order = ['vendor/plan/types.lsrk','vendor/engine/core/shared/style.lsrk','vendor/engine/core/types.lsrk']
     order += [f'lead/{name}.lsrk' for name in lead]
     literal=Path('vendor/contract/cli/proof/literal.lsrk')
     order.append(str(literal))
