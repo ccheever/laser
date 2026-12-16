@@ -60,6 +60,9 @@ def check(src,group,original):
 
 # Corrupt only successful results or output rows in the test binding.
 FAULTS={
+    'rc_sync_payload':'out_ret=false;',
+    'rc_sync_users':'out_ret=0;',
+    'rc_sync_geometry':'out_ret=0;',
     'rc_draw_subscribe':'row.install=0;',
     'rc_scene_append':'book.used=0;',
     'rc_scene_linear':'out_ret=1u64<<32;',

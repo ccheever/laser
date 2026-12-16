@@ -158,3 +158,8 @@ fn stock_image(binding:u32,size:[u32;2],count:u32,mip:bool)->LoanImage {
         plain,chain=r.split('self.registered.textures.push(Image {')[1:]
         f.write("if mip {LoanImage {"+chain.split('});')[0]+"}} else {LoanImage {"+plain.split('});')[0]+"}}}\n")
         f.write('fn array_size<const MIPS:bool>()->fn(&Array)->usize{'+cut(r,'length: if MIPS {','\n        });')[8:].rstrip(',')+'}\n')
+        records=(src/'records.rs').read_text()
+        live=cut(records,'(held.0 == id.generation','.then_some(&mut held.2)')
+        f.write('fn live(held:(u32,u32),id:Lease)->bool{'+live[1:-1]+'}\nstruct Lease{generation:u32,len:u32}\n')
+        payload_sum=cut(sync,'named.values().sum()',');')
+        f.write('fn user_total(named:&std::collections::BTreeMap<u32,u32>)->u32{'+payload_sum+'}\n')

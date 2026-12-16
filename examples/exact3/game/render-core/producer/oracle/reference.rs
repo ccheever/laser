@@ -186,6 +186,7 @@ fn main() {
     variants();
     uploads();
     loans();
+    access();
 }
 
 // Exercise the public Adding loan repeatedly with the depth-only setup from
@@ -385,5 +386,17 @@ fn loans() {
         words.push(rows.placed.len() as u32);
         words.extend(rows.placed);
         row("loans",words);
+    }
+}
+
+fn access() {
+    for i in 0..64u32 {
+        let generation=if i&1!=0 {u32::MAX} else {0};
+        let len=if i&2!=0 {0} else {8};
+        let lease=(generation^(i>>2&1),len^(i>>3&1));
+        let counts=std::collections::BTreeMap::from([(0,i),(1,i*5),(3,i*13)]);
+        let status=if i&32!=0 {0} else if i&16!=0 {1} else if i&8!=0 {2} else {0};
+        row("access",vec![i,generation,len,lease.0,lease.1,live(lease,Lease{generation,len}) as u32,
+            user_total(&counts),status]);
     }
 }

@@ -32,3 +32,16 @@ core Owners and lends the retained length to rc_loan_shrink. Keep the
 shared slot adapter after these rewrites. Game core would need to
 offer a checked scoped borrow of LookChange and its private row slot
 for a user-defined look type to remove the remaining foreign call.
+
+### producer/sync.rs
+
+Access imports RcPayloadId and RcGeometryId from types.lsrk, RcPayloadLease
+from shared/payload.lsrk and rc_payload_named from records/records.lsrk.
+The records provider still owns issue and retirement. Hold the renderer
+and owner checks ahead of the lease loan. The numeric counts cross after
+the generation and length match. A complete Records path needs a
+Store operation taking scope, canonical Owner, part and RcDraw, returning
+updated user counts and the scope wake list. The published lease has
+neither typed users nor a scoped LookChange accessor. RcProducerCalls
+covers pending and deadline dispatch only. The pending event already
+uses rc_hook_pending before invoking the producer.

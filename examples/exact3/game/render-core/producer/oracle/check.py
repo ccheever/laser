@@ -69,6 +69,19 @@ def mutations():
     return report
 
 def differential():
+    # Only the standalone group lacks the records provider from the join.
+    # Stage it unchanged for this invocation and restore the production order.
+    provider=staged/'shared/records_provider.lsrk'
+    shutil.copyfile(staged/'records/records.lsrk',provider)
+    prior=order.read_text()
+    try:
+        order.write_text(prior+'records_provider.lsrk\n')
+        replay()
+    finally:
+        order.write_text(prior)
+        provider.unlink()
+
+def replay():
     command=[sys.executable, '../oracle/group.py', mode]
     if mode=='bench':
         result=subprocess.run(command,cwd=staged/'producer',text=True,stdout=subprocess.PIPE,check=True)

@@ -50,4 +50,11 @@
     assert!(k::rc_loan_shrink(&mut span,1).unwrap());
     assert_eq!((span.first,span.count),(5,1));
 }
+{
+    let id=k::RcPayloadId{index:3,len:2,renderer:9,owner:1,generation:5};
+    assert!(k::rc_sync_payload(&id,k::RcPayloadLease{generation:5,length:2}).unwrap());
+    assert_eq!(k::rc_sync_users(&[2,7,3]).unwrap(),12);
+    let g=k::RcGeometryId{index:4,owner:1,renderer:9};
+    assert_eq!(k::rc_sync_geometry(g,9,1,false).unwrap(),4);
+}
 }

@@ -45,3 +45,5 @@ pixel	if integer: integer_scale=1	if integer: integer_scale=0
 upload	levels: n),mips: mode	levels: n),mips: 0
 route-log	routes[cursor.used]=route	routes[cursor.used]=0
 shrink	span.count=kept	span.count=0
+loan-users	total+=as_u64(counts[i])	total+=0
+geo-owner	if status==1 or status==2: return 0x100000000+as_u64(status)	if status==1: return 0x100000000+as_u64(status)

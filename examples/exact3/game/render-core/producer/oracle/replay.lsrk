@@ -325,6 +325,24 @@ fn rc_case_changes(v: Slice[u8]) -> bool:
 	return rc_ordered_change_pair(gone:,known: held)==((i&12)==0)
 
 // Additional producer traces
+fn rc_case_access(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let i=v.read_u32_le(0)
+	let id=RcPayloadId(index: 1,len: v.read_u32_le(8),owner: 3,renderer: 7,generation: v.read_u32_le(4))
+	let lease=RcPayloadLease(generation: v.read_u32_le(12),length: v.read_u32_le(16))
+	if rc_sync_payload(id:,lease:)!=(v.read_u32_le(20)!=0): return false
+	var counts: FixedArray[u32,3]=fixed_new()
+	counts[0]=i
+	counts[1]=i*5
+	counts[2]=i*13
+	if rc_sync_users(counts.as_slice())!=as_u64(v.read_u32_le(24)): return false
+	if rc_sync_users(counts.as_slice().take(0))!=0: return false
+	let geo=RcGeometryId(index: 0xffffffff,owner: i&8,renderer: as_u64(i&16))
+	let got=rc_sync_geometry(id: geo,renderer: 0,owner: 0,bypass: (i&32)!=0)
+	let status=v.read_u32_le(28)
+	if status==0: return got==0xffffffff
+	return got==0x100000000+as_u64(status)
+
 fn rc_case_loans(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	let n=v.read_u32_le(0)
