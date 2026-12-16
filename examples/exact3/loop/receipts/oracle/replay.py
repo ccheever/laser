@@ -113,4 +113,37 @@ def contract():
         yield test(f'contract_{i}',body)
 
 def all_tests():
-    return ''.join(grammar())+''.join(contract())+Path('oracle/private.in').read_text()
+    return ''.join(grammar())+''.join(contract())+Path('oracle/private.in').read_text()+Path('oracle/boundaries.in').read_text()+''.join(listing())+''.join(parts())
+
+def listing():
+    for i,line in enumerate(Path('oracle/listing.tsv').read_text().splitlines()):
+        tag,side,hexdata,pos,code,*rest=line.split('\t')
+        data=bytes.fromhex(hexdata)
+        body=[f'let listing={lit(data)}','var row: FixedArray[u64,5]=fixed_new()',
+              check(f'lo_receipts_listing(side: {side}, cursor: {pos}, listing:, edit result: row.as_mut_slice())=={code}')]
+        if rest:
+            for j,name in enumerate(rest[:3]):
+                body.append(expect('listing',f'row[{j+1}]',bytes.fromhex(name)))
+            body+=[check(f'row[4]=={rest[3]}'),check(f'row[0]>{pos} and row[0]<={len(data)}')]
+        yield test(f'listing_{i}',body)
+
+def parts():
+    for i,line in enumerate(Path("oracle/parts.tsv").read_text().splitlines()):
+        tag,src,nums,kind,*values=line.split('\t')
+        answer=[bytes.fromhex(v) for v in values]
+        length=sum(map(len,answer))
+        err=2<<60 if kind=='err' else 0
+        body=array('rows',nums.split(','))+[
+              'var scratch: FixedArray[u8,128]=fixed_new()',
+              'var dst: FixedArray[u8,512]=fixed_new()',
+              'var spans: FixedArray[u64,5]=fixed_new()',
+              f'let text={lit(bytes.fromhex(src))}']
+        call='lo_receipts_parts(unit: b"u", rows: rows.as_slice(), text:, edit tmp: scratch.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: dst.as_mut_slice()'
+        body+=[check(call+f'.take_mut(0))=={err+length}'),check(call+f')=={err+length}')]
+        if err:
+            body+=[check(f'dst.as_slice().eq_at(0,{lit(answer[0])})')]
+        else:
+            body+=[check(f'spans[0]=={len(answer)}')]
+            for j,s in enumerate(answer):
+                body.append(expect('dst.as_slice()',f'spans[{j+1}]',s))
+        yield test(f'parts_{i}',body)

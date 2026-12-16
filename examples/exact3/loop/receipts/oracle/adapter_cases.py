@@ -1,7 +1,7 @@
 from check import *
 import re
 
-contracts=["receipt::receipt_contract","receipt::projection_contract","receipt::history::history_contract"]
+contracts=["receipt::selection_contract","receipt::receipt_contract","receipt::projection_contract","receipt::history::history_contract"]
 def controls(binary,dst):
     result=run([binary,"--exact",*contracts,"--test-threads=1"],dst/"loop")
     assert f"{len(contracts)} passed" in result
@@ -32,3 +32,19 @@ def compare(stock,adapter):
                 regressions=sorted(set(extra)-set(failed)),cases=sorted(a))
 if __name__=="__main__":
     print(controls(work/"receipt_suite",work/"adapter"))
+
+def originals(binary,dst):
+    from integrate import filters
+    for name in ["controls","receipts","receipt_audit","key_compatibility"]:
+        src=Path("loop/src/tests")/(name+".rs")
+        assert (dst/src).read_bytes()==(tree/src).read_bytes()
+    logs=[]
+    for args,where,env in [(cargo,tree,environment(work,"stock")),([binary],dst/"loop",os.environ)]:
+        cmd=args+filters+["--test-threads=1"]
+        commands.append(" ".join(map(str,cmd)).replace(str(work),"$WORK"))
+        print(commands[-1],flush=True)
+        p=subprocess.run(cmd,cwd=where,env=env,stdout=subprocess.PIPE,text=True)
+        print(p.stdout,flush=True)
+        assert p.returncode in (0,101)
+        logs.append(p.stdout)
+    return compare(*logs)

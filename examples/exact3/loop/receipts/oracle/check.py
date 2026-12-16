@@ -12,7 +12,7 @@ vectors = root/"oracle/vectors.json"
 commands = []
 
 def run(cmd, here=work, **kw):
-    commands.append(" ".join(map(str, cmd)).replace(laser, "laser").replace(str(work), "$WORK"))
+    commands.append(" ".join(map(str, cmd)).replace(sys.executable,"python3").replace(str(tree),"$RUST_TREE").replace(laser, "laser").replace(str(work), "$WORK"))
     print(commands[-1], flush=True)
     p = subprocess.run(cmd, cwd=here, stdout=subprocess.PIPE, text=True, **kw)
     if p.returncode:
@@ -30,14 +30,8 @@ def stage():
         shutil.copy(name, work)
     (work/"inventory.lsrk").write_text(Path("../inventory/paths.lsrk").read_text().replace(", base_scalar, base_compare, base_whitespace",""))
     shutil.copy("../units/catalog.lsrk",work/"units.lsrk")
-    lines = [s for f in Path("order").read_text().splitlines() for s in Path(f).read_text().splitlines()]
-    imports={}
-    for line in lines:
-        if line.startswith('from "'):
-            name,labels=line.split(" import ")
-            imports.setdefault(name,[]).extend(labels.split(", "))
-    source="".join(k+" import "+", ".join(dict.fromkeys(v))+"\n" for k,v in imports.items())
-    source+="\n".join(s for s in lines if not s.startswith('from "'))+"\n"
+    from join import joined
+    source=joined()
     (work/"receipts.lsrk").write_text(source)
     return source
 
@@ -86,7 +80,7 @@ pub fn test_lo_receipts_component_{i}() -> bool:
     source+=all_tests()
     (work/"replay.lsrk").write_text(source)
     if write_only: return
-    result = json.loads(run([laser, "test", "replay.lsrk", "--json"]))
+    result = json.loads(run([laser, "test", "replay.lsrk", "--native-timeout-ms", "3600000", "--json"]))
     assert result["ok"] and result["entry_errors"]==0 and len(result["arms"])==3
     entry, = result["entries"]
     assert entry["status"]=="complete" and result["passed"]==source.count("pub fn test_lo_receipts_")
@@ -101,15 +95,52 @@ def build():
         results[name]=dict(approved=b["lean_approved"], residual=b["lean_total"]-b["lean_approved"])
     return results
 
+def provenance():
+    version=run([laser,"--version"]).strip()
+    assert "git="+os.environ["K_PIN"] in version
+    rustc=run(["rustc","--version"]).strip()
+    import tomllib
+    toolchain=tomllib.loads((tree/"rust-toolchain.toml").read_text())["toolchain"]["channel"]
+    assert rustc.startswith("rustc "+toolchain+" ")
+    run(["rustc","-O","../inventory/oracle/unicode.rs","-o",work/"unicode"],root)
+    assert run(["./unicode"]).strip().replace("LO_INVENTORY_HIDDEN","LO_RECEIPTS_HIDDEN") in Path("parts.lsrk").read_text()
+    return dict(host=platform.platform(),compiler=os.environ["K_PIN"],laser=version,
+                rust=os.environ["EXACT3_PIN"],rustc=rustc,commands=commands)
+
+def differential(source):
+    from generated import generated
+    tests=replay(source)
+    tests["wasm_components"]=int(run(["node","oracle/wasm.js",work/"receipts.wasm","oracle/vectors.json"],root))
+    trial=(work/"replay.lsrk").read_text().replace("pub fn test_lo_receipts_","@export_abi\npub fn test_lo_receipts_")
+    (work/"trial.lsrk").write_text(trial)
+    run([laser,"build","trial.lsrk","--dev","--lean","--target=wasm32","-o","trial.wasm"])
+    run(["node",root/"oracle/mutant.js",str(tests["tests"])])
+    commands[-1]=commands[-1].replace(str(root)+"/","$GROUP/")
+    tests["wasm_tests"]=tests["tests"]
+    assert "mutation refused" in run([sys.executable,"-B","oracle/fault.py"],root)
+    tests["component_faults_refused"]=1
+    tests["generated_native"]=generated("record" in sys.argv)
+    return tests
+
 if __name__=="__main__":
+    sys.modules["check"]=sys.modules[__name__]
     source=stage()
     builds=build()
     if "build" in sys.argv: sys.exit()
+    report=provenance()
+    report["builds"]=builds
     if "replay" not in sys.argv: capture()
-    tests=replay(source)
-    tests["wasm"]=int(run(["node","oracle/wasm.js",work/"receipts.wasm","oracle/vectors.json"],root))
-    assert "mutation refused" in run([sys.executable,"-B","oracle/fault.py"],root)
-    tests["mutants_refused"]=1
-    report=dict(host=platform.platform(), compiler=os.environ["K_PIN"], rust=os.environ["EXACT3_PIN"],
-                rustc=run(["rustc","--version"]).strip(), builds=builds, replay=tests, commands=commands)
-    Path("evidence.json").write_text(json.dumps(report, indent=2)+"\n")
+    report["replay"]=differential(source)
+    if "replay" in sys.argv or "vectors" in sys.argv:
+        (work/"differential.json").write_text(json.dumps(report,indent=2)+"\n")
+        print(report["replay"])
+        sys.exit()
+    from mutate import sweep
+    from integrate import launch
+    from adapter_cases import controls,originals
+    report["sweeps"]=sweep()
+    binary,dst=launch()
+    report["adapter"]=controls(binary,dst)
+    report["comparison"]=originals(binary,dst)
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    assert not report["comparison"]["regressions"],report["comparison"]["regressions"]

@@ -31,12 +31,28 @@ fn reference_listing(listing: &str,side: usize)->Vec<Result<(&str,&str,&str),Str
     if let Err(e)=status {rows.push(Err(e));}
     rows
 }""")
+    begin=rust.index("let mut links =")
+    body=rust[begin:rust.index("let entries = &self.entries[path];",begin)]
+    body+="let entries = &self.entries[path]; let values=&selected[path];\n"
+    body+=rust[rust.index("if values.iter().any",begin):rust.index("Ok(parts)",begin)]
+    with (work/"original.rs").open("a") as f:
+        f.write("""use std::collections::BTreeSet;
+impl Captured {
+    fn expected(&self,unit:&Id,selected:BTreeMap<String,Vec<Option<String>>>)->Result<Vec<String>,String>{
+        let mut parts=Vec::new();
+        let names:Vec<_>=self.entries.keys().cloned().collect();
+        """+body+"Ok(parts) } }")
     shutil.copy("oracle/generate.rs",work)
     shutil.copy("oracle/more.rs",work)
     run(["rustc","--edition=2021","-O","generate.rs","-L",".","-lstatic=receipts"])
 def generated(record=False):
     prepare()
     fixed=run(["./generate","fixed"])
+    parts="".join(s for s in fixed.splitlines(keepends=True) if s.startswith("v\t"))
+    fixed="".join(s for s in fixed.splitlines(keepends=True) if not s.startswith("v\t"))
+    part_path=Path("oracle/parts.tsv")
+    if record: part_path.write_text(parts)
+    assert parts and part_path.read_text()==parts
     extra="".join(s for s in fixed.splitlines(keepends=True) if s.startswith("l\t"))
     fixed="".join(s for s in fixed.splitlines(keepends=True) if not s.startswith("l\t"))
     extra_path=Path("oracle/listing.tsv")

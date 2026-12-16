@@ -26,3 +26,18 @@ fn projection_contract() {
     let pair=format!("{:?}",["a","a"]);
     assert_eq!(&dst[..count as usize],format!("a{:?}",[Some(&pair),Some(&pair)]).as_bytes());
 }
+
+#[test]
+fn selection_contract() {
+    assert_eq!(port_order(&["z","a","z"],true),[1,0]);
+    assert_eq!(port_order(&["z","a","z"],false),[1,2,0]);
+    assert_eq!(ffi::lo_receipts_paths(true,1,3).unwrap(),1);
+    assert_eq!(ffi::lo_receipts_paths(false,1,3).unwrap(),3);
+    let mut dst=[0;2];
+    assert_eq!(ffi::lo_receipts_candidates(false,&[3,0,4<<32|1,1],&[1],b"a/b z",&mut dst).unwrap(),2);
+    assert_eq!(dst,[0,1]);
+    let mut flags=[0;2];
+    assert_eq!(ffi::lo_receipts_workspace(&[1],&[],&[1],&[1],&[1],b"*",&mut flags).unwrap(),1);
+    assert_eq!(ffi::lo_receipts_workspace(&[1],&[],&[1],&[1],&[1],b"x",&mut flags).unwrap(),0);
+    assert_eq!(flags,[1,1]);
+}

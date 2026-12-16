@@ -65,6 +65,8 @@ def install(dst,work):
     end=s.index('\n    }',start)
     s=s[:start]+'''port_reads(unit,path,&self.receipt_paths(unit).collect::<Vec<_>>(),
         self.owner(path).is_some_and(|o| packages.contains(o)),false,false,false).then(String::new)'''+s[end:]
+    from adapter.selection import select
+    s=select(s,replace)
     catalog = Path("../units/oracle/report_data.rs").read_text().replace("fn lo_report_catalog", "pub(crate) fn lo_report_catalog")
     with (src/"units.rs").open("a") as f:
         f.write("\npub(crate) mod lo_catalog { use super::Units;\n"+catalog+"\n}\n")

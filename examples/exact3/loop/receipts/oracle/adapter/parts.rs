@@ -1,11 +1,11 @@
 fn port_parts(
-    inputs: &Inputs, names: &BTreeSet<String>, units: &Units, unit: &Unit,
+    inputs: &Inputs, names: Vec<&String>, units: &Units, unit: &Unit,
     packages: &BTreeSet<&str>, declared: &[&String], common: &BTreeSet<String>,
     prose: &impl Fn(&str) -> bool,
 ) -> Result<Vec<String>, String> {
     let mut text=Text::default();
     let mut rows=Vec::new();
-    for path in names {
+    for &path in &names {
         let e=&inputs.entries[path];
         rows.extend(text.words([path.as_str(),&e[0],&e[1],&e[2],&e[3]]));
         let hit=port_reads(unit,path,declared,units.owner(path).is_some_and(|o| packages.contains(o)),
@@ -77,4 +77,28 @@ fn port_listing(inputs:&mut Inputs, root:&Path, side:usize, listing:&str, deadli
         e[side*2]=oid.into();
         e[side*2+1]=field(result[3]).into();
     }
+}
+
+fn port_order(values:&[&str], unique:bool)->Vec<u32> {
+    let mut text=Text::default();
+    let words=text.words(values.iter().copied());
+    let mut index=vec![0;values.len()];
+    let n=ffi::lo_receipts_order(unique,&words,&text.0,&mut index).unwrap();
+    assert!(n<=index.len() as u64);
+    index.truncate(n as usize);
+    index
+}
+
+fn port_candidates<'a>(inputs:&'a Inputs, common:&BTreeSet<String>, whole:bool,
+                       prefixes:impl Iterator<Item=&'a str>)->Vec<&'a String> {
+    let mut text=Text::default();
+    let prefixes=text.words(prefixes);
+    let mut entries=Vec::new();
+    let names:Vec<_>=inputs.entries.keys().collect();
+    for name in &names {
+        entries.extend([text.put(name),common.contains(*name) as u64]);
+    }
+    let mut indices=vec![0;names.len()];
+    let n=ffi::lo_receipts_candidates(whole,&entries,&prefixes,&text.0,&mut indices).unwrap();
+    indices[..n as usize].iter().map(|&i|names[i as usize]).collect()
 }
