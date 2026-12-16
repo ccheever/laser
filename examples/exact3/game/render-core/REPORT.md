@@ -22,8 +22,41 @@ The merged ledgers record 3,732 complete and 14,485 partial source
 lines. Rung 3 covers 52 sources and 74 test files, or 41,364 lines
 in the original inventory units. Rung 0 holds baked.rs and
 tests/suite/registered.rs, or 52 lines. Rungs 1, 2 and 4 are empty.
-The combined run is in progress. The published evidence below
-predates the incoming groups.
+The [combined rerun](evidence.json) passed on the merged sources.
+The subsequent merge of 31a620780c changed no render-core files.
+All 101 production files match the tested copy. The original group
+reports remain in keys/ and values/. The combined check publishes
+the group reruns at the root and updates only the lead's own device
+report in a group directory.
+
+* Native and Wasm each verified 432 functions. Lean approved 2,367
+  of 3,242 sites and left 875 runtime checks. The 98 import probes
+  covered 484 fields.
+* The differential suite passed 304 tests covering 15,082 rows,
+  plus 11 shared tests. The four configurations were native O3,
+  ASan with UBSan, Pilot and Wasm. The suite refused all 618
+  directed changes. The sampled runs rejected 3,525 of 3,629 edits.
+  The [survivor ledger](mutation-survivors.tsv) explains the 104
+  exceptions. Separate contracts passed 82 tests per target with
+  records of 1,420 rejected changes.
+* The original default suites passed 500 render-core and 236
+  exact-game-2d tests. Separate runs passed all eight and two
+  normally ignored cases, one selected post case and two selected
+  3D cases. The longer shelf law checked 3,266,103 complete frames
+  and reports and 56,458,680 state invariants.
+* The [six GPU readbacks](oracle/adapter/readbacks.json) matched
+  across 64,236 bytes. The [model guard mutation](oracle/adapter/model-mutation.json)
+  failed the negative case and left the positive draw intact.
+* Unmodified tests rejected 370 early returns and 42 wrong answers.
+  The direct probe rejected 25 early returns, some overlapping.
+  Of 100 device entries, 99 have an original positive witness.
+  rc_view_forget has a direct invalidation probe only.
+
+The [paired measurements](research.md#values-and-keys-in-the-device-build-on-3214567e)
+used the same native archive and Wasm build. The repeat frame
+regressed 45.75% with a 95% interval from 27.81% to 62.56%.
+Keep shipping Rust. The lane excludes reviewers and remote
+commands. Astra 6.3, Fable and Neon remain open.
 
 ## Before the keys and values handoffs
 
@@ -35,14 +68,14 @@ test remains at rung zero. No files are at rungs 1, 2 or 4.
 throughout their consumers and 0 still open. Those counts include
 external dependencies and overlap in source lines.
 
-The [joined run](evidence.json) verified 398 functions on each target.
+The earlier joined run verified 398 functions on each target.
 Lean approved 1,918 of 2,504 sites with 586 runtime checks.
 The 98 import probes covered 484 fields. All 267 differential tests
 (14,646 rows) and 11 shared tests passed on native O3, native ASan
 and UBSan, Pilot and Wasm. Standalone handoffs passed 82 tests per
 target and rejected 1420 sampled edits. All 534 directed faults were
 refused. The cumulative sample rejected 3,012 of 3,112 changes.
-See the [survivors](mutation-survivors.tsv) for the 100 exceptions.
+The earlier sample left 100 exceptions.
 
 Unmodified suites passed 508 render-core and 238 exact-game-2d cases
 including eight and two normally ignored tests, plus the selected post
@@ -1018,8 +1051,10 @@ The adapter now asks K to select the producer and order of hint
 passes, restore device policy and test the debug fault mask. A probe
 that reversed all hints also enabled an unrelated producer. It
 failed first at lazy_pipelines.rs line 78. The revised probe only
-reverses a nonempty request. The two source rows remain partial
-pending integrated verification.
+reverses a nonempty request. The combined run rejected both the wrong reset policy and the
+reversed order. All 66 device tests passed and the group rejected
+147 directed faults. The new lifecycle sweep refused all 31
+changes. The repeated lazy sweep refused all 40.
 
 ## Combined handoff checks
 

@@ -1,6 +1,6 @@
 {
-  "source": "2f9f363fe3b7bfb0da2a819c833f63a7ea9b4442bd963f03d201a0697a6811e6",
-  "mutant_archive": "a984fb1766e7565373231a23dce93b8bb496664f2bd857131d1afc1341ec1079",
+  "source": "4ef4fd72bffff5b8ee28bab0c60b7126ab924a93504f7ff6a63fb4954682cee6",
+  "mutant_archive": "312320a3061de16f997fab1ff2fdbfb6df81a91fe73fb93533076e933a5b644f",
   "removed": "or (faults&16)!=0",
   "refused_by": "model_limit::seeded_missing_model_limit_is_refused",
   "unchanged": "model_limit::the_last_model_draws_and_the_next_is_refused_before_mutation",
@@ -11,12 +11,12 @@
       "log": "log0"
     },
     {
-      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_51d5b0118178bf3b $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $work/target/rc-ffi/librc_ffi_51d5b0118178bf3b.rlib",
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_28f6a8454e936cfb $work/joined-abi/joined.rs -Lnative=$work -lstatic=joined -o $work/target/rc-ffi/librc_ffi_28f6a8454e936cfb.rlib",
       "exit": 0,
       "log": "log1"
     },
     {
-      "command": "rustc --edition=2021 --extern k=$work/target/rc-ffi/librc_ffi_51d5b0118178bf3b.rlib $work/constant.rs -o $work/constant",
+      "command": "rustc --edition=2021 --extern k=$work/target/rc-ffi/librc_ffi_28f6a8454e936cfb.rlib $work/constant.rs -o $work/constant",
       "exit": 0,
       "log": "log2"
     },
