@@ -113,3 +113,23 @@ def harvest_engine(run):
     run("cargo","build","--offline","--locked","--release","-p","exact-session",
         "--example","ses_command_engine",cwd=tree)
     return run(target/"release/examples/ses_command_engine",cwd=private)
+
+
+def harvest_step(run):
+    target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+    tree=target/"session_commands_reference"
+    examples=tree/"session/examples"
+    private=examples/"private"
+    cli=(tree/"session/src/cli.rs").read_text()
+    functions=[next(l for l in cli.splitlines() if l.startswith("type Pick<"))]
+    for f in ("record","explained","not_running","internal","refused","engine_refused",
+              "reply_owner_refused","asked","on","host_op","other","host_requests","step","settled"):
+        start=cli.index("fn "+f+("<" if f=="asked" else "("))
+        functions.append(cli[start:cli.index("\n}",start)+2])
+    start=cli.index("struct HostEdit {")
+    functions.append(cli[start:cli.index("\n}",cli.index("fn hosted(",start))+2])
+    (private/"step.rs").write_text("\n".join(functions)+"\n")
+    shutil.copyfile("oracle/step.rs",examples/"ses_command_step.rs")
+    run("cargo","build","--offline","--locked","--release","-p","exact-session",
+        "--example","ses_command_step",cwd=tree)
+    return run(target/"release/examples/ses_command_step",cwd=private)
