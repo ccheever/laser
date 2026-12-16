@@ -72,9 +72,9 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 ### Line counts
 
-The 19 top-level K implementation files total 1,694 lines. The 69 lines
+The 19 top-level K implementation files total 1,751 lines. The 69 lines
 of linked/inline.lsrk come from the sanitize group. Vendor files are
-counted separately. Scaffolding comprises 4,840 lines of top-level
+counted separately. Scaffolding comprises 4,909 lines of top-level
 oracle sources, 1,054 lines in oracle/adapter and 9 in check.sh.
 The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
@@ -215,7 +215,13 @@ input plus one when navigation is enabled. A short destination returns
 
 [The audit response](AUDIT-RESPONSE.md) maps the independent faults to
 tests. The constant comparison checks the encoded bytes of every result,
-including the signs and payloads of NaNs. The supplemental proof reader
+including the signs and payloads of NaNs. The arm64 oracle propagated
+a negative payload on addition in [case 5,570](oracle/nan-failure.txt).
+The constant loop uses the core evaluator's frame and dispatches
+arithmetic on NaN operands by their integer words before the K float
+operation can canonicalize them. A signaling operand sets the quiet
+bit. This behavior is tested on the pinned host and in Wasm replay.
+The supplemental proof reader
 also checks the bits of each accepted value. Initializer and writer-arm
 positions include -0.0, positive and negative infinity, NaN and the
 smallest positive subnormal.

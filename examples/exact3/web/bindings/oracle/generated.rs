@@ -59,6 +59,32 @@ fn harvest_web_bindings_generated() {
         f64::from_bits(1),
     ];
     let prefix = compiled.code.len();
+    // Exercise both binary operands independently through the linked adapter.
+    let operands = [specials.as_slice(), &[0.0, 1.0, f64::from_bits(0xfffc224d919a8a2d),
+                    f64::from_bits(0x7ff0000000000001)]].concat();
+    let mut binary_pairs = 0;
+    for op in 15..=19 {
+        for a in &operands {
+            for b in &operands {
+                let code = compiled.code.to_mut();
+                code.truncate(prefix);
+                code.push(0);
+                code.extend(a.to_le_bytes());
+                code.push(0);
+                code.extend(b.to_le_bytes());
+                code.extend([op, 40]);
+                let root = Code { offset: prefix as u32, len: 20 };
+                let plan = Plan::new(&compiled);
+                let mut expected = vec![];
+                let mut actual = vec![];
+                encode_value(&constants::evaluate(&plan, root).unwrap(), &mut expected);
+                encode_value(&adapter_constants::evaluate(&plan, root).unwrap(), &mut actual);
+                assert_eq!(actual, expected, "op {op}, {:x}, {:x}", a.to_bits(), b.to_bits());
+                binary_pairs += 1;
+            }
+        }
+    }
+    compiled.code.to_mut().truncate(prefix);
     let (p, mut rows) = constant_inputs(&Plan::new(&compiled), load);
     for start in (0..n).step_by(1000) {
         let mut programs = vec![];
@@ -415,5 +441,5 @@ fn harvest_web_bindings_generated() {
             eprintln!("generated through {}", start + 1000);
         }
     }
-    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts"]})).unwrap()).unwrap();
+    std::fs::write(path,serde_json::to_vec(&serde_json::json!({"seed":"599c1749428127df","inputs_per_entry":n,"extra_binary_pairs":binary_pairs,"entries":["constant","direct_read","scalar_leaf","members_read","name_guard","visit_name","visit_answer","passive","row_action","row","css","emit","dom","scope_runtime","print","versions","exclusions","plan_row","writers","stop_lookup","member_region","arms","style_text","style_parts"]})).unwrap()).unwrap();
 }
