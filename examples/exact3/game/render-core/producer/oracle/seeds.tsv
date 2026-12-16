@@ -24,3 +24,5 @@ splice	cut=i+3	cut=i+2
 phase	let y=x*256.0	let y=x*255.0
 tick	shown-=1	shown-=0
 cursor	as_u64(lease.session)!=next	as_u64(lease.session)==next
+bucket	cursors[p]=first	cursors[p]=0
+placement	order[placed]=i	order[placed]=0

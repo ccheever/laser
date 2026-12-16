@@ -81,3 +81,10 @@ fn refusal(supported:bool,draw:Draw,registered:bool)->u32{
         for n,name in enumerate(['clip_invalid','clip_unsupported','sort_max','pose_rule'],1):
             check=re.sub('crate::refusal::'+name+r'\(.*?\);','return '+str(n)+';',check)
         f.write(check+'0}\n')
+
+        f.write("""
+struct Buckets {by: Vec<Vec<u32>>, placed: Vec<u32>}
+fn push(rows: &mut Buckets, producer:Option<&u32>, row:u32) {
+""")
+        f.write(cut(rows,'        match producer_of','\n    }').replace('producer_of.get(row.key().1)','producer').replace('self.','rows.').replace('row.key().0.clone()','row'))
+        f.write("}\n")

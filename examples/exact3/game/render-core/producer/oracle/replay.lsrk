@@ -145,3 +145,54 @@ fn rc_case_leases(v: Slice[u8]) -> bool:
 		if rc_adding_add(lease:,renderer: 88,next: table.slots,synced: false)!=0x100000000: return false
 		lease=rc_adding_new(next: as_u32(table.slots),renderer: 88)
 	return table.slots==as_u64(v.read_u32_le(8)) and rc_adding_capabilities(lease:,renderer: 88,bits: 7)==as_u64(v.read_u32_le(4))
+
+fn rc_case_buckets(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var routes: FixedArray[u64,32]=fixed_new()
+	var order: FixedArray[u32,32]=fixed_new()
+	var spans: FixedArray[RcSpan,8]=fixed_new()
+	let n=v.read_u32_le(0)
+	var extent: u64=0
+	for i in 0..<n:
+		let p=v.read_u32_le(4+4*i)
+		routes[i]=as_u64(p)
+		let held=rc_row_extent(mapped: p!=8,producer: p,held: extent)
+		if held==0:
+			routes[i]=0x100000000
+		else:
+			extent=held
+	var at=4+4*n
+	let size=v.read_u32_le(at)
+	if extent!=as_u64(size): return false
+	let mapped=rc_rows_push(routes: routes.as_slice().take(n),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice().take_mut(n))
+	at+=4
+	var cursor: u32=0
+	for p in 0..<size:
+		let group=spans[p]
+		if group.first!=cursor or group.count!=v.read_u32_le(at): return false
+		at+=4
+		for j in 0..<group.count:
+			if order[cursor]!=v.read_u32_le(at): return false
+			cursor+=1
+			at+=4
+	if mapped!=as_u64(cursor) or n-cursor!=v.read_u32_le(at): return false
+	at+=4
+	for i in cursor..<n:
+		if order[i]!=v.read_u32_le(at): return false
+		at+=4
+	return at==v.len
+
+pub fn test_rc_rows_refuse_before_publication() -> bool:
+	facets no_gc, fuel
+	var routes: FixedArray[u64,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[RcSpan,1]=fixed_new()
+	spans[0]=RcSpan(first: 7,count: 8)
+	order[0]=19
+	if rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice().take_mut(1))!=0x100000000: return false
+	for i in 0..<2:
+		routes[1]=1+(as_u64(i)<<32)
+		if rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())!=0x100000000: return false
+		if spans[0].first!=7 or spans[0].count!=8 or order[0]!=19: return false
+	routes[1]=0x100000000
+	return rc_rows_push(routes: routes.as_slice(),edit spans: spans.as_mut_slice(),edit order: order.as_mut_slice())==1 and order[0]==0 and order[1]==1

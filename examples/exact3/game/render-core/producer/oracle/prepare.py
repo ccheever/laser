@@ -1,3 +1,4 @@
+from pathlib import Path
 """Replace decision bodies in the disposable overlay. Keep GPU sinks and trait dispatch."""
 def splice(s,a,b,v):
     i=s.index(a)
@@ -100,13 +101,17 @@ def rows(s):
             (1,Self::Known(..))=>None,
             _=>unreachable!()
         }''')
-    return splice(s,'        match producer_of.get','\n    }','''        let p=producer_of.get(row.key().1).copied();
-        let n=k::rc_row_extent(p.is_some(),p.unwrap_or_default(),self.by.len() as u64).unwrap() as usize;
-        if n==0 {self.placed.push(row.key().0.clone());}
-        else {
-            self.by.resize_with(n,Vec::new);
-            self.by[p.unwrap() as usize].push(row);
-        }''')
+    return s[:s.index("impl<'a> Rows<'a>")] + (Path(__file__).parent/'adapter/rows.rs').read_text()
+
+def route_consumers(src):
+    for name, before, after in [
+            ('world', '        if over {\n            for rows in &mut rows.by',
+             '        let mut rows=rows.finish();\n        if over {\n            for rows in &mut rows.by'),
+            ('sync', '            rows,\n            false,', '            rows.finish(),\n            false,')]:
+        path=src/'renderer'/(name+'.rs')
+        text=path.read_text()
+        assert text.count(before)==1, name
+        path.write_text(text.replace(before,after))
 
 def sync(s):
     s=splice(s,'            Owner::Entity(e)\n                if !self.stale_owner','                #[cfg(debug_assertions)]','''            Owner::Entity(e) => {
@@ -146,6 +151,7 @@ def sync(s):
 ''')
 
 def install(src):
+    route_consumers(src)
     for file,adapt in [('time',time),('adding',adding),('rows',rows),('producer',pipeline),
                        ('producer/registrar',registrar),('producer/sync',sync),('renderer',renderer)]:
         path=src/(file+'.rs')

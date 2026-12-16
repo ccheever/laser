@@ -48,3 +48,16 @@ The mip run in paired.csv used the workload above. All 21 digests agreed.
 K took 12.57% less time than the original Rust method (bootstrap interval
 10.29–18.30% less) and 21.99% less than the flat loop (18.61–27.53%).
 These data replace the prior sample for this host. No shipping conclusion.
+
+## Changed looks
+
+K counts each producer's rows and scatters indices in encounter order.
+A local arena owns one four-byte cursor per bucket. Storage pressure or
+a bad route returns before the caller-visible spans or indices change.
+Three borrowed buffers use 12 bytes per input and 8 bytes per producer.
+The host retains the opaque LookChange references, materializes the
+result for renderer/world and clones foreign Owner values on request.
+The instance_rows contract addresses retained keys. No such key is
+retained by this per-sync loan. The original method body, applied to
+ordinal handles in 33 seeded streams, agrees on all bucket lengths,
+indices and placement order. No speed claim for the added scatter.

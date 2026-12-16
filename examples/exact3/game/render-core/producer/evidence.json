@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "47512b86c7b81433fd5ed179ddd7e8ba9ce24e45ebaf1ea11d934b4aff547d84",
+  "source_sha256": "fd8c1bcd12f27c80faba0d3a79debaa0bf70f77b3595cb17a94ce2cd085cbd95",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -246,6 +246,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -253,21 +269,22 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 55,
-        "lean_total_sites": 136,
-        "lean_approved_sites": 82,
-        "residual_sites": 54
+        "verified_fns": 66,
+        "lean_total_sites": 169,
+        "lean_approved_sites": 95,
+        "residual_sites": 74
       },
       "wasm32": {
-        "verified_fns": 55,
-        "lean_total_sites": 136,
-        "lean_approved_sites": 82,
-        "residual_sites": 54
+        "verified_fns": 66,
+        "lean_total_sites": 169,
+        "lean_approved_sites": 95,
+        "residual_sites": 74
       }
     },
     "2": {
       "cases": {
         "leases": 4,
+        "buckets": 33,
         "variant": 64,
         "draws": 64,
         "part": 64,
@@ -281,8 +298,8 @@
         "check": 192
       },
       "native_arms": 3,
-      "tests": 24,
-      "wasm": 24,
+      "tests": 26,
+      "wasm": 26,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -309,7 +326,9 @@
         "splice",
         "phase",
         "tick",
-        "cursor"
+        "cursor",
+        "bucket",
+        "placement"
       ],
       "generated": {
         "splice": 1000000,

@@ -12,6 +12,7 @@ fn row(name: &str, v: Vec<u32>) {
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     leases();
+    batches();
     for i in 0..64u32 {
         let b = |n: u32| i & (1 << n) != 0;
         let mut p = Pipeline::new(if b(0) { Role::Color } else { Role::DepthOnly }, "v", &[]);
@@ -199,5 +200,27 @@ fn leases() {
         let mut a = Adding::new(&mut renderer);
         for _ in 0..n { a.add(Depth); }
         row("leases", vec![n, a.capabilities().0, renderer.shaders().len() as u32]);
+    }
+}
+
+fn batches() {
+    let mut seed = 0x1c983baf_u32;
+    for n in 0..=32 {
+        let mut rows = Buckets { by: vec![], placed: vec![] };
+        let mut words = vec![n];
+        for j in 0..n {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let route = (seed >> 24) % 9;
+            words.push(route);
+            push(&mut rows, (route < 8).then_some(&route), j);
+        }
+        words.push(rows.by.len() as u32);
+        for group in rows.by {
+            words.push(group.len() as u32);
+            words.extend(group);
+        }
+        words.push(rows.placed.len() as u32);
+        words.extend(rows.placed);
+        row("buckets",words);
     }
 }
