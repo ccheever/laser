@@ -1,0 +1,95 @@
+@export_abi
+pub fn test_ah_dispatch_order() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u64,8]=fixed_new()
+	var f: FixedArray[u64,4]=fixed_new()
+	var g: FixedArray[u64,4]=fixed_new()
+	var h: FixedArray[u64,4]=fixed_new()
+	var b: FixedArray[u8,12]=fixed_new()
+	var small: FixedArray[u8,3]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	st[0]=9
+	st[1]=3
+	st[2]=0x100000007
+	if not ah_dispatch_begin(st:st.as_slice(),width:1,edit cursor:c.as_mut_slice()): return false
+	if c[0]!=1 or c[1]!=3 or c[2]!=st[2] or c[3]!=0 or c[4]!=0 or c[5]!=0: return false
+	rows[0]=2
+	rows[4]=0xfffffffe
+	rows[5]=9
+	if ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:1,rows:rows.as_slice(),admitted:true,edit frozen:f.as_mut_slice()): return false
+	if not ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:rows.as_slice(),admitted:true,edit frozen:f.as_mut_slice()): return false
+	if ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:1,rows:rows.as_slice(),admitted:false,edit frozen:g.as_mut_slice()): return false
+	rows[0]=9
+	if not ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:1,rows:rows.as_slice(),admitted:false,edit frozen:g.as_mut_slice()): return false
+	rows[0]=0
+	if not ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:2,rows:rows.as_slice(),admitted:false,edit frozen:h.as_mut_slice()): return false
+	if c[3]!=1 or c[4]!=0 or c[5]!=9: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=2: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:1,frozen:g.as_slice(),edit prefix:small.as_mut_slice(),edit span:a.as_mut_slice())!=0: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:1,frozen:g.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=12: return false
+	if b[0]!=8 or b[1]!=0 or b[2]!=0 or b[3]!=0 or b[4]!=247: return false
+	for i in 5..<12:
+		if b[i]!=255: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:2,frozen:h.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=2: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:small.as_mut_slice(),edit span:a.as_mut_slice())!=0: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=4: return false
+	if b[0]!=9 or b[1]!=0 or b[2]!=0 or b[3]!=0 or a[0]!=0xfffffffe or a[1]!=st[2]: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:1,frozen:g.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=0: return false
+	a[0]=a[1]
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:1,frozen:g.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=2: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:2,frozen:h.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=2: return false
+	return ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())==1
+
+@export_abi
+pub fn test_ah_dispatch_bounds() -> bool:
+	var st: FixedArray[u64,5]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u64,8]=fixed_new()
+	var f: FixedArray[u64,4]=fixed_new()
+	if ah_dispatch_begin(st:f.as_slice(),width:1,edit cursor:c.as_mut_slice()): return false
+	if ah_dispatch_begin(st:st.as_slice(),width:1,edit cursor:f.as_mut_slice()): return false
+	if ah_dispatch_begin(st:st.as_slice(),width:0,edit cursor:c.as_mut_slice()): return false
+	if ah_dispatch_begin(st:st.as_slice(),width:0x20000000,edit cursor:c.as_mut_slice()): return false
+	if not ah_dispatch_begin(st:st.as_slice(),width:0x1fffffff,edit cursor:c.as_mut_slice()) or c[3]!=3: return false
+	st[1]=1
+	if ah_dispatch_begin(st:st.as_slice(),width:1,edit cursor:c.as_mut_slice()): return false
+	st[0]=0x8000000000000000
+	if ah_dispatch_begin(st:st.as_slice(),width:1,edit cursor:c.as_mut_slice()): return false
+	st[0]-=1
+	if not ah_dispatch_begin(st:st.as_slice(),width:2,edit cursor:c.as_mut_slice()): return false
+	rows[0]=st[0]
+	rows[4]=1
+	if ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:rows.as_slice(),admitted:true,edit frozen:f.as_mut_slice()): return false
+	rows[4]=0
+	rows[5]=1
+	if ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:rows.as_slice(),admitted:true,edit frozen:f.as_mut_slice()): return false
+	rows[5]=0
+	return ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:rows.as_slice(),admitted:true,edit frozen:f.as_mut_slice())
+
+@export_abi
+pub fn test_ah_dispatch_short() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	var c: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u64,8]=fixed_new()
+	var f: FixedArray[u64,4]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u8,4]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	st[0]=1
+	st[1]=1
+	st[2]=0x100000002
+	rows[0]=1
+	rows[5]=st[2]
+	if not ah_dispatch_begin(st:st.as_slice(),width:0x1fffffff,edit cursor:c.as_mut_slice()): return false
+	if ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:st.as_slice(),admitted:true,edit frozen:f.as_mut_slice()): return false
+	if ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:rows.as_slice(),admitted:true,edit frozen:a.as_mut_slice()): return false
+	if not ah_dispatch_freeze(edit cursor:c.as_mut_slice(),page:0,rows:rows.as_slice(),admitted:true,edit frozen:f.as_mut_slice()): return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:short.as_mut_slice())!=0: return false
+	if ah_dispatch_next(edit cursor:st.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=0: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:a.as_slice(),edit prefix:b.as_mut_slice(),edit span:st.as_mut_slice())!=0: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=2: return false
+	if ah_dispatch_next(edit cursor:c.as_mut_slice(),page:0,frozen:f.as_slice(),edit prefix:b.as_mut_slice(),edit span:a.as_mut_slice())!=4: return false
+	return b[0]==2 and b[1]==0 and b[2]==0 and b[3]==0 and a[1]==st[2]

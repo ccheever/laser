@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/issue_api.lsrk	6	1	or	and	refused	1	if st.len<5 or plan.len<5 or width==0 or width>0x1fffffff: return 0
+shared/issue_api.lsrk	6	1	or	and	refused	1	if st.len<5 or plan.len<5 or width==0 or width>0x1fffffff: return 0
+shared/issue_api.lsrk	6	1	or	and	refused	1	if st.len<5 or plan.len<5 or width==0 or width>0x1fffffff: return 0
+shared/issue_api.lsrk	6	1	<	<=	refused	1	if st.len<5 or plan.len<5 or width==0 or width>0x1fffffff: return 0
+shared/issue_api.lsrk	8	1	or	and	refused	1	if st[1]>st[0] or st[2]>0xffffffffffffffe7: return 0
+shared/issue_api.lsrk	10	1	>	>=	refused	1	if package>0xffffffffffffffff-end: return 0
+shared/issue_api.lsrk	10	1	package>0xffffffffffffffff-end	true	refused	1	if package>0xffffffffffffffff-end: return 0
+shared/issue_api.lsrk	12	1	name>0xffffffffffffffff-end	false	refused	1	if name>0xffffffffffffffff-end: return 0
+shared/issue_api.lsrk	12	1	>	>=	refused	1	if name>0xffffffffffffffff-end: return 0
+shared/issue_api.lsrk	28	1	dst.len<24 or ticket==0 or ticket>0x7fffffffffffffff	false	refused	1	if dst.len<24 or ticket==0 or ticket>0x7fffffffffffffff: return false
+shared/issue_api.lsrk	28	1	>	>=	refused	1	if dst.len<24 or ticket==0 or ticket>0x7fffffffffffffff: return false
+shared/issue_api.lsrk	28	1	dst.len<24 or ticket==0 or ticket>0x7fffffffffffffff	true	refused	1	if dst.len<24 or ticket==0 or ticket>0x7fffffffffffffff: return false
+shared/issue_api.lsrk	32	1	mutation	true	refused	1	if mutation: dst[8+i]=as_u8(activation>>(i*8))
+shared/issue_api.lsrk	33	1	<	<=	refused	0	for i in 0..<4:
+shared/issue_api.lsrk	40	1	<	<=	refused	1	if st.len<5 or plan.len<5 or progress.len<2 or width==0 or width>0x1fffffff: return false
+shared/issue_api.lsrk	40	1	or	and	refused	1	if st.len<5 or plan.len<5 or progress.len<2 or width==0 or width>0x1fffffff: return false
+shared/issue_api.lsrk	40	1	st.len<5 or plan.len<5 or progress.len<2 or width==0 or width>0x1fffffff	false	refused	1	if st.len<5 or plan.len<5 or progress.len<2 or width==0 or width>0x1fffffff: return false
+shared/issue_api.lsrk	40	1	or	and	refused	1	if st.len<5 or plan.len<5 or progress.len<2 or width==0 or width>0x1fffffff: return false
+shared/issue_api.lsrk	41	1	!=	==	refused	1	if st[0]>=0x7fffffffffffffff or st[1]>st[0] or plan[2]!=st[0]+1: return false
+shared/issue_api.lsrk	41	1	or	and	refused	1	if st[0]>=0x7fffffffffffffff or st[1]>st[0] or plan[2]!=st[0]+1: return false
+shared/issue_api.lsrk	42	1	!=	==	refused	1	if plan[0]!=page or page!=st[1]/as_u64(width) or st[2]!=plan[3]: return false
+shared/issue_api.lsrk	42	1	plan[0]!=page or page!=st[1]/as_u64(width) or st[2]!=plan[3]	true	refused	1	if plan[0]!=page or page!=st[1]/as_u64(width) or st[2]!=plan[3]: return false
+shared/issue_api.lsrk	43	1	or	and	refused	2	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	43	1	!=	==	refused	2	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	43	1	or	and	refused	1	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	43	1	progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24	false	refused	1	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	43	1	<	<=	refused	1	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	43	1	or	and	refused	1	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	43	1	<	<=	SURVIVED	2	if progress[0]!=plan[4] or progress[1]!=plan[4] or plan[4]<st[2] or plan[4]-st[2]<24: return false
+shared/issue_api.lsrk	45	1	or	and	refused	1	if plan[1]!=as_u64(at+8) or rows.len<at+8: return false
+shared/issue_api.lsrk	45	1	!=	==	refused	1	if plan[1]!=as_u64(at+8) or rows.len<at+8: return false
+shared/issue_api.lsrk	45	1	plan[1]!=as_u64(at+8) or rows.len<at+8	true	refused	1	if plan[1]!=as_u64(at+8) or rows.len<at+8: return false
+shared/issue_api.lsrk	45	1	false	true	refused	1	if plan[1]!=as_u64(at+8) or rows.len<at+8: return false
+shared/issue_api.lsrk	45	1	<	<=	refused	1	if plan[1]!=as_u64(at+8) or rows.len<at+8: return false
+shared/issue_api.lsrk	49	1	live	false	refused	1	if live: rows[at+2]=1
+shared/issue_api.lsrk	64	1	false	true	refused	1	if slot>=rows.len/8 or id==0 or released.len<3: return false
+shared/issue_api.lsrk	64	1	slot>=rows.len/8 or id==0 or released.len<3	false	refused	1	if slot>=rows.len/8 or id==0 or released.len<3: return false
+shared/issue_api.lsrk	66	1	false	true	refused	1	if rows[at]!=id: return false
+shared/issue_api.lsrk	66	1	rows[at]!=id	false	refused	1	if rows[at]!=id: return false
+shared/issue_api.lsrk	73	1	true	false	refused	1	return true

@@ -115,3 +115,10 @@ shared/scripts.lsrk	13	<	<=	The public loop checks both capacities against the a
 shared/scripts.lsrk	14	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
 shared/scripts.lsrk	15	<	<=	The public loop checks both capacities against the admission length and advances at most one retirement per visit. Relaxing a private bound admits no additional public input.
 shared/exchanges.lsrk	19	0xfffffffc	0xfffffffd	The API bounds live rows by the slice length before the loop. Widening the private precondition by a word does not admit another row.
+shared/chunks_api.lsrk	10	<	<=	Assigning the remaining size when it equals the chosen count preserves the count.
+shared/chunks_api.lsrk	24	>	>=	Assigning capacity at equality leaves the same end.
+shared/chunks_api.lsrk	26	>	>=	Assigning the buffer limit at equality leaves the same count.
+shared/chunks_api.lsrk	34	<=	<	Zero is returned only for a valid finished span with nonzero width. The extra remainder is defined and the loop has zero iterations.
+shared/chunks_api.lsrk	43	<=	<	At end of a valid span the divisor is nonzero and the read loop has zero iterations. Both return zero.
+shared/dispatch_api.lsrk	75	<	<=	The enclosing branch already requires different endpoints, so equality cannot reach this comparison.
+shared/issue_api.lsrk	43	<	<=	At equality the difference is zero and the adjacent minimum size check rejects it. The exact 24-byte case passes.

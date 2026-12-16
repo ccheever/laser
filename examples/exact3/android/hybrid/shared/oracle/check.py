@@ -1,5 +1,6 @@
 """Rebuild each shared module with its real sibling imports."""
 import csv
+import wide_stamp
 from labels import labels
 import json
 import os
@@ -54,6 +55,10 @@ def audit(path,kind):
             log=work/archive.name
             cmd=["kmutate",relative,"--root",".","--run","./shared/oracle/mutant.sh "+kind,
                  "--jobs","2","--max",str(len(recorded)),"--out",str(log)]
+            if kind in wide_stamp.kinds:
+                fast = "./shared/oracle/wide.sh " + kind
+                cmd = ["kmutate", relative, "--root", ".", "--fast", fast,
+                       "--run", fast + " full", "--jobs", "2", "--max", "40", "--out", str(log)]
             rc=subprocess.run(cmd,cwd=dst).returncode
             sample=trials(log)
             assert len(sample)==len(recorded) and rc==int(any(x['result']=="SURVIVED" for x in sample))
@@ -122,7 +127,7 @@ def build(kind,compare):
     for target,args in (("native",["--static-lib","libsets.a","--emit-abi","abi"]),
                         ("wasm32",["--target=wasm32","-o","cases.wasm"])):
         out=run(laser,"build","cases.lsrk","--release","--lean",*args)
-        a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",out).groups())
+        a,n=map(int,re.search(r"(?:LEAN |^  )(\d+)/(\d+)(?=\)| CheckIr sites approved by Lean)",out,re.M).groups())
         lean[target]=dict(approved=a,residual=n-a)
     wasm=int(run("node",oracle/"tests.js"))
     assert wasm==passed
@@ -239,8 +244,18 @@ exchanges["native"]=dict(comparisons=n,queued=queued,released=released,refused=r
 shaper,(n,resets,requests,absent)=build("shaper","shaper_compare.rs")
 assert n>=1000000 and min(resets,requests,absent)>0
 shaper["native"]=dict(comparisons=n,resets=resets,faces=requests,absent=absent)
+for kind, counters in (
+        ("chunks", ("split", "wide", "short")),
+        ("issue", ("later_slot", "wide", "consumed")),
+        ("dispatch", ("revoked", "sent", "skipped")),
+        ("outbound", ("removed", "skipped", "found")),
+        ("rollover", ("inserted", "replaced", "overflows"))):
+    record, (n, *values) = build(kind, kind + "_compare.rs")
+    assert n >= 1000000 and len(values) == len(counters) and min(values) > 0
+    record["native"] = dict(comparisons=n, **dict(zip(counters, values)))
 if mode=="probe":
     sys.exit(0)
+assert wide_stamp.current(root) == json.loads((oracle/"wide_stamp.json").read_text())
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}

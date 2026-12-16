@@ -619,3 +619,91 @@ u32)`. Its operations are `ah_shaper_create`, `ah_shaper_find`,
 invalidation or one for faces. Supply shaper presence separately. On
 each reply advance from reset to revision publication or from entries to
 count. Zero from either function ends the call.
+
+## Segmented effects queues
+
+These additions preserve the contiguous APIs. Use disjoint loans.
+K owns logical positions and commits a slot only after payload
+completion. The host supplies storage for each requested segment.
+A descriptor width counts rows. A byte width counts bytes. Keep
+each width fixed for a bank's lifetime. Each segment starts at zero
+in its own slice. A header is separate from the descriptor pages.
+
+### Byte transfer
+
+Import `shared/chunks_api.lsrk`. Initialize a two-word u64 span
+to the half-open range [first, end). `ah_chunk_plan` returns 0 for
+invalid input, 1 for done or 2 with [page, offset, minimum capacity].
+Grow the requested page to this capacity. Pass the page number and
+bank to `ah_chunk_append` or `ah_chunk_read`. These return the byte
+count and advance the first word. Zero means complete. A negative
+result means the loan cannot make progress. Retry without changing the
+span. A short buffer can end inside a page. Keep all pages alive until
+their last borrowed span completes.
+
+### Local calls
+
+Import `shared/issue_api.lsrk` and `shared/dispatch_api.lsrk` alongside
+the byte transfer API. Keep the existing five-word header and eight-word
+rows. Here the count includes tombstones until compaction. Width is
+between 1 and 536,870,911 slots. The ordinal determines both the page
+by division and the slot within that page by remainder.
+
+1. `ah_call_segment_reserve` returns 0 for invalid ranges, 2 for
+   exhausted serial or 1 with [page, required words, ticket, first, end].
+   `ah_call_segment_prefix` writes 24 bytes. Append bytes 0 through
+   19, package, bytes 20 through 23, name and args. Length fields
+   narrow like Rust's wire casts. The actual byte ranges remain u64.
+2. `ah_call_segment_publish` requires the completed span and original
+   reservation. A short bank or stale ticket leaves the header intact.
+   `ah_call_segment_take` returns [capability, script, request] once,
+   clears the ticket and continuation, and leaves a tombstone. Pass
+   that release to `ah_local_resume` exactly once.
+3. `ah_dispatch_begin` captures the count and payload end. Its six
+   words are [width, count, end, phase, ordinal, last ticket]. In
+   phase 0, call `ah_dispatch_freeze` once per slot, in order, with
+   the engine's admission result. Use four frozen words per slot.
+   Ticket zero skips consumed calls. Hold the dispatch fence while
+   collecting admissions. Retain the immutable snapshot for both
+   passes. A subsequent release cannot change a frozen decision.
+4. Initialize a completed span [0, 0]. For phases 1 and 2, call
+   `ah_dispatch_next` with the frozen page for ordinal / width. Code
+   12 emits one revocation. Code 4 emits a frame length and opens
+   a byte span to read before the next call. Code 2 skips the slot.
+   Code 1 ends the batch. Code 0 leaves the cursor in place for a
+   retry. Wait for the last span even if phase has reached 3.
+   An empty queue starts in phase 3. The next batch may retain only
+   admitted, still active tickets, with pending ranges cleared.
+   Keep the original active loan ranks until that compaction.
+
+### Started requests and IDs
+
+Add `shared/outbound_api.lsrk` and `shared/rollover_api.lsrk`.
+The latter uses the existing sibling `active.lsrk`. Keep the initial
+exchange header [1, 0] separate from the packet header [0, 0].
+`ah_exchange_issue` takes the build's checked-overflow setting and
+returns 0 for invalid, 1 to insert, 2 to replace, 3 to grow and retry,
+or 4 to signal checked overflow. The reply holds the original ID
+and one-based rank or required capacity. ID zero has no special
+meaning. Only a successful insert or replacement advances the ID.
+Prepare packet storage before committing the exchange.
+
+Pass [method length, URL length, header count, alternating key and
+value lengths, body length] to `ah_outbound_reserve`. Its six words
+are [page, required words, ID, first, payload, end]. Append the little
+endian lengths from `ah_outbound_prefix` in chunks using an offset
+relative to first. Append the actual fields in order. Supply the
+completed span to `ah_outbound_publish`. Each descriptor occupies
+five words. The maximum width is 858,993,459 descriptors.
+
+`ah_outbound_begin` takes modes 0 read all, 1 find by original ID,
+2 retire by original ID or 3 drain. Its seven words are [ordinal,
+limit, end, width, mode, ID, hits]. Call `ah_outbound_scan` with
+the page for ordinal / width. Code 0 leaves the cursor unchanged.
+Code 1 completes the scan, 2 skips a slot and 3 returns [ID, first,
+payload, end]. Read either subrange with the byte cursor. Retirement
+and drain mark descriptors dead without rebasing outstanding ranges.
+Scan to completion on abort, including duplicate IDs. Queue an abort
+for Kotlin only when hits is zero after removing the live exchange.
+Release retired storage once readers finish. A fresh empty bank can
+replace a drained one.

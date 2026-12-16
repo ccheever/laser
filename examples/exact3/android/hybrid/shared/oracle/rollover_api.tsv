@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/rollover_api.lsrk	4	1	>=	>	refused	1	requires st.len>=2
+shared/rollover_api.lsrk	5	1	>=	>	refused	1	requires reply.len>=2
+shared/rollover_api.lsrk	5	3	2	3	refused	1	requires reply.len>=2
+shared/rollover_api.lsrk	6	1	code==0xffffffffffffffff	true	refused	1	if code==0xffffffffffffffff: return 0
+shared/rollover_api.lsrk	6	1	==	!=	refused	1	if code==0xffffffffffffffff: return 0
+shared/rollover_api.lsrk	6	1	code==0xffffffffffffffff	false	refused	1	if code==0xffffffffffffffff: return 0
+shared/rollover_api.lsrk	6	3	0xffffffffffffffff	0x10000000000000000	refused	0	if code==0xffffffffffffffff: return 0
+shared/rollover_api.lsrk	6	3	0	1	refused	1	if code==0xffffffffffffffff: return 0
+shared/rollover_api.lsrk	7	3	0	1	refused	1	reply[0]=st[0]
+shared/rollover_api.lsrk	8	1	as_u32(code)==0	false	refused	1	if as_u32(code)==0:
+shared/rollover_api.lsrk	8	1	==	!=	refused	1	if as_u32(code)==0:
+shared/rollover_api.lsrk	8	1	as_u32(code)==0	true	refused	1	if as_u32(code)==0:
+shared/rollover_api.lsrk	9	2	>>	<<	refused	1	reply[1]=code>>32
+shared/rollover_api.lsrk	9	3	1	2	refused	1	reply[1]=code>>32
+shared/rollover_api.lsrk	9	3	32	33	refused	1	reply[1]=code>>32
+shared/rollover_api.lsrk	10	3	3	2	refused	1	return 3
+shared/rollover_api.lsrk	11	3	1	2	refused	1	reply[1]=as_u64(as_u32(code))
+shared/rollover_api.lsrk	12	2	+%	-%	refused	1	st[0]=st[0]+%1
+shared/rollover_api.lsrk	12	3	0	1	refused	1	st[0]=st[0]+%1
+shared/rollover_api.lsrk	13	3	1	0	refused	1	st[1]=as_u64(count)
+shared/rollover_api.lsrk	14	1	(code>>32)==1	true	refused	1	if (code>>32)==1: return 2
+shared/rollover_api.lsrk	14	1	==	!=	refused	1	if (code>>32)==1: return 2
+shared/rollover_api.lsrk	14	1	(code>>32)==1	false	refused	1	if (code>>32)==1: return 2
+shared/rollover_api.lsrk	14	2	>>	<<	refused	1	if (code>>32)==1: return 2
+shared/rollover_api.lsrk	14	3	1	2	refused	1	if (code>>32)==1: return 2
+shared/rollover_api.lsrk	14	3	32	31	refused	2	if (code>>32)==1: return 2
+shared/rollover_api.lsrk	23	1	st.len<2 or reply.len<2 or st[1]>as_u64(ids.len)	false	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	1	st.len<2 or reply.len<2 or st[1]>as_u64(ids.len)	true	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	1	or	and	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	1	<	<=	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	1	<	<=	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	1	or	and	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	1	>	>=	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	23	3	2	1	refused	1	if st.len<2 or reply.len<2 or st[1]>as_u64(ids.len): return 0
+shared/rollover_api.lsrk	25	1	and	or	refused	1	if checked and id==0xffffffffffffffff: return 4
+shared/rollover_api.lsrk	25	1	checked and id==0xffffffffffffffff	false	refused	1	if checked and id==0xffffffffffffffff: return 4
+shared/rollover_api.lsrk	25	1	checked and id==0xffffffffffffffff	true	refused	1	if checked and id==0xffffffffffffffff: return 4
+shared/rollover_api.lsrk	25	1	==	!=	refused	1	if checked and id==0xffffffffffffffff: return 4
+shared/rollover_api.lsrk	26	3	1	0	refused	1	var table=AhLoanTable(count:as_u32(st[1]))
+shared/rollover_api.lsrk	27	1	true	false	refused	1	let code=ah_slots_change(edit s:table,edit ids:,id:,insert:true)

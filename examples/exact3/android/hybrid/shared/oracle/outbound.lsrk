@@ -1,0 +1,144 @@
+@export_abi
+pub fn test_ah_outbound_range() -> bool:
+	facets fuel
+	var st: FixedArray[u64,2]=fixed_new()
+	var span: FixedArray[u64,2]=fixed_new()
+	var lengths: FixedArray[u64,6]=fixed_new()
+	var plan: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u64,10]=fixed_new()
+	var b: FixedArray[u8,5]=fixed_new()
+	st[0]=0x100000001
+	st[1]=0xfffffff0
+	lengths[0]=3
+	lengths[1]=12
+	lengths[2]=1
+	lengths[3]=3
+	lengths[4]=7
+	lengths[5]=0x100000000
+	if not ah_outbound_reserve(st:st.as_slice(),width:2,id:0,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	if plan[0]!=0x80000000 or plan[1]!=10 or plan[2]!=0 or plan[3]!=st[1] or plan[4]!=0x100000020 or plan[5]!=0x200000039: return false
+	if ah_outbound_prefix(lengths:lengths.as_slice(),offset:42,edit dst:b.as_mut_slice())!=5: return false
+	if b[0]!=0 or b[1]!=0 or b[2]!=1 or b[3]!=0 or b[4]!=0: return false
+	if ah_outbound_prefix(lengths:lengths.as_slice(),offset:47,edit dst:b.as_mut_slice())!=1: return false
+	if ah_outbound_prefix(lengths:lengths.as_slice(),offset:48,edit dst:b.as_mut_slice())!=0: return false
+	if ah_outbound_prefix(lengths:lengths.as_slice(),offset:49,edit dst:b.as_mut_slice())!=-1: return false
+	span[1]=plan[5]
+	if ah_outbound_publish(edit st:st.as_mut_slice(),width:2,page:plan[0],edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:span.as_slice()): return false
+	span[0]=plan[5]
+	if ah_outbound_publish(edit st:st.as_mut_slice(),width:2,page:0,edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:span.as_slice()): return false
+	if not ah_outbound_publish(edit st:st.as_mut_slice(),width:2,page:plan[0],edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:span.as_slice()): return false
+	if st[0]!=0x100000002 or st[1]!=plan[5]: return false
+	return rows[5]==0 and rows[6]==plan[3] and rows[7]==plan[4] and rows[8]==plan[5] and rows[9]==1
+
+@export_abi
+pub fn test_ah_outbound_retire() -> bool:
+	var a: FixedArray[u64,10]=fixed_new()
+	var b: FixedArray[u64,5]=fixed_new()
+	var hit: FixedArray[u64,4]=fixed_new()
+	var c: FixedArray[u64,7]=fixed_new()
+	var st: FixedArray[u64,2]=fixed_new()
+	st[0]=3
+	st[1]=100
+	a[2]=32
+	a[3]=34
+	a[4]=1
+	a[5]=8
+	a[6]=34
+	a[7]=66
+	a[8]=66
+	a[9]=1
+	b[1]=66
+	b[2]=98
+	b[3]=100
+	b[4]=1
+	if not ah_outbound_begin(st:st.as_slice(),width:2,mode:2,id:0,edit cursor:c.as_mut_slice()): return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:1,edit rows:b.as_mut_slice(),edit hit:hit.as_mut_slice())!=0: return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:a.as_mut_slice(),edit hit:hit.as_mut_slice())!=3: return false
+	if a[4]!=0 or hit[0]!=0 or hit[1]!=0 or hit[2]!=32 or hit[3]!=34: return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:a.as_mut_slice(),edit hit:hit.as_mut_slice())!=2: return false
+	if a[9]!=1 or c[6]!=1: return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:1,edit rows:b.as_mut_slice(),edit hit:hit.as_mut_slice())!=3: return false
+	if b[4]!=0 or hit[0]!=0 or hit[1]!=66 or hit[2]!=98 or hit[3]!=100 or c[6]!=2: return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:1,edit rows:b.as_mut_slice(),edit hit:hit.as_mut_slice())!=1: return false
+	if not ah_outbound_begin(st:st.as_slice(),width:2,mode:1,id:8,edit cursor:c.as_mut_slice()): return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:a.as_mut_slice(),edit hit:hit.as_mut_slice())!=2: return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:a.as_mut_slice(),edit hit:hit.as_mut_slice())!=3: return false
+	if hit[0]!=8 or a[9]!=1: return false
+	if not ah_outbound_begin(st:st.as_slice(),width:2,mode:3,id:0,edit cursor:c.as_mut_slice()): return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:a.as_mut_slice(),edit hit:hit.as_mut_slice())!=2: return false
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:a.as_mut_slice(),edit hit:hit.as_mut_slice())!=3: return false
+	return a[9]==0 and c[6]==1
+
+@export_abi
+pub fn test_ah_outbound_limits() -> bool:
+	facets fuel
+	var st: FixedArray[u64,2]=fixed_new()
+	var plan: FixedArray[u64,6]=fixed_new()
+	var lengths: FixedArray[u64,4]=fixed_new()
+	var odd: FixedArray[u64,5]=fixed_new()
+	if ah_outbound_reserve(st:st.as_slice(),width:1,id:4,lengths:odd.as_slice(),edit plan:plan.as_mut_slice()): return false
+	if ah_outbound_reserve(st:st.as_slice(),width:1,id:4,lengths:st.as_slice(),edit plan:plan.as_mut_slice()): return false
+	if ah_outbound_reserve(st:st.as_slice(),width:0,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	if ah_outbound_reserve(st:st.as_slice(),width:0x33333334,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	lengths[2]=1
+	if ah_outbound_reserve(st:st.as_slice(),width:1,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	lengths[2]=0
+	st[0]=0xffffffffffffffff
+	if ah_outbound_reserve(st:st.as_slice(),width:1,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	st[0]-=1
+	st[1]=0xffffffffffffffe0
+	if ah_outbound_reserve(st:st.as_slice(),width:1,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	st[1]-=1
+	lengths[3]=1
+	if ah_outbound_reserve(st:st.as_slice(),width:1,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	lengths[3]=0
+	if not ah_outbound_reserve(st:st.as_slice(),width:0x33333333,id:4,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	return plan[4]==0xffffffffffffffff and plan[5]==plan[4]
+
+@export_abi
+pub fn test_ah_outbound_retry() -> bool:
+	facets fuel
+	var st: FixedArray[u64,2]=fixed_new()
+	var progress: FixedArray[u64,2]=fixed_new()
+	var plan: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u64,5]=fixed_new()
+	var lengths: FixedArray[u64,4]=fixed_new()
+	var c: FixedArray[u64,7]=fixed_new()
+	var hit: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	if not ah_outbound_reserve(st:st.as_slice(),width:1,id:7,lengths:lengths.as_slice(),edit plan:plan.as_mut_slice()): return false
+	progress[0]=32
+	progress[1]=32
+	plan[3]=1
+	if ah_outbound_publish(edit st:st.as_mut_slice(),width:1,page:0,edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:progress.as_slice()): return false
+	plan[3]=0
+	plan[0]=1
+	if ah_outbound_publish(edit st:st.as_mut_slice(),width:1,page:0,edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:progress.as_slice()): return false
+	plan[0]=0
+	plan[4]=31
+	if ah_outbound_publish(edit st:st.as_mut_slice(),width:1,page:0,edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:progress.as_slice()): return false
+	plan[4]=32
+	plan[4]=33
+	if ah_outbound_publish(edit st:st.as_mut_slice(),width:1,page:0,edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:progress.as_slice()): return false
+	plan[4]=32
+	if not ah_outbound_publish(edit st:st.as_mut_slice(),width:1,page:0,edit rows:rows.as_mut_slice(),plan:plan.as_slice(),progress:progress.as_slice()): return false
+	if ah_outbound_begin(st:short.as_slice(),width:0x33333333,mode:3,id:0,edit cursor:c.as_mut_slice()): return false
+	if ah_outbound_begin(st:st.as_slice(),width:0x33333333,mode:3,id:0,edit cursor:plan.as_mut_slice()): return false
+	if ah_outbound_begin(st:st.as_slice(),width:0,mode:3,id:0,edit cursor:c.as_mut_slice()): return false
+	if ah_outbound_begin(st:st.as_slice(),width:0x33333334,mode:3,id:0,edit cursor:c.as_mut_slice()): return false
+	if ah_outbound_begin(st:st.as_slice(),width:0x33333333,mode:4,id:0,edit cursor:c.as_mut_slice()): return false
+	if not ah_outbound_begin(st:st.as_slice(),width:0x33333333,mode:3,id:0,edit cursor:c.as_mut_slice()): return false
+	c[0]=2
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:rows.as_mut_slice(),edit hit:hit.as_mut_slice())!=0: return false
+	c[0]=0
+	c[3]=0
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:rows.as_mut_slice(),edit hit:hit.as_mut_slice())!=0: return false
+	c[3]=858993459
+	c[3]=858993460
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:rows.as_mut_slice(),edit hit:hit.as_mut_slice())!=0: return false
+	c[3]=858993459
+	c[4]=4
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:rows.as_mut_slice(),edit hit:hit.as_mut_slice())!=0: return false
+	c[4]=3
+	if ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:short.as_mut_slice(),edit hit:hit.as_mut_slice())!=0: return false
+	return ah_outbound_scan(edit cursor:c.as_mut_slice(),page:0,edit rows:rows.as_mut_slice(),edit hit:hit.as_mut_slice())==3 and rows[4]==0 and hit[0]==7

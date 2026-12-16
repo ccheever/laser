@@ -1,0 +1,90 @@
+// Header [next ordinal, byte high water]. A packet has a five-word
+// descriptor [original ID, start, payload, end, live]. The lengths
+// vector, encoded in little endian, precedes the payload in byte pages.
+// plan [descriptor page, words through descriptor, ID, start, payload, end].
+@export_abi
+pub fn ah_outbound_reserve(st: Slice[u64],width: u32,id: u64,lengths: Slice[u64],edit plan: Slice[u64]) -> bool:
+	facets fuel
+	if st.len<2 or plan.len<6 or width==0 or width>0x33333333 or st[0]==0xffffffffffffffff: return false
+	if lengths.len<4 or lengths.len%2!=0 or lengths[2]!=(as_u64(lengths.len)-4)/2: return false
+	let header=as_u64(lengths.len)*8
+	if header>0xffffffffffffffff-st[1]: return false
+	let start=st[1]+header
+	var end=start
+	for i in 0..<lengths.len:
+		if i==2: continue
+		if lengths[i]>0xffffffffffffffff-end: return false
+		end+=lengths[i]
+	plan[0]=st[0]/as_u64(width)
+	plan[1]=((st[0]%as_u64(width))+1)*5
+	plan[2]=id
+	plan[3]=st[1]
+	plan[4]=start
+	plan[5]=end
+	return true
+
+@export_abi
+pub fn ah_outbound_prefix(lengths: Slice[u64],offset: u64,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let end=as_u64(lengths.len)*8
+	if offset>end: return -1
+	var n=end-offset
+	if n>as_u64(dst.len): n=as_u64(dst.len)
+	for i in 0..<as_u32(n):
+		let p=offset+as_u64(i)
+		dst[i]=as_u8(lengths[as_u32(p/8)]>>(as_u32(p%8)*8))
+	return as_i64(n)
+
+@export_abi
+pub fn ah_outbound_publish(edit st: Slice[u64],width: u32,page: u64,edit rows: Slice[u64],plan,progress: Slice[u64]) -> bool:
+	if st.len<2 or plan.len<6 or progress.len<2 or width==0 or width>0x33333333: return false
+	if st[0]==0xffffffffffffffff or page!=st[0]/as_u64(width) or plan[0]!=page or plan[3]!=st[1]: return false
+	if plan[4]<st[1] or plan[4]-st[1]<32 or plan[5]<plan[4]: return false
+	if progress[0]!=plan[5] or progress[1]!=plan[5]: return false
+	let at=as_u32(st[0]%as_u64(width))*5
+	if plan[1]!=as_u64(at+5) or rows.len<at+5: return false
+	rows[at]=plan[2]
+	rows[at+1]=plan[3]
+	rows[at+2]=plan[4]
+	rows[at+3]=plan[5]
+	rows[at+4]=1
+	st[0]+=1
+	st[1]=plan[5]
+	return true
+
+// Modes 0 read all, 1 find by original ID, 2 retire all matches,
+// 3 drain. Cursor [ordinal, limit, end, page width, mode, ID, hits].
+@export_abi
+pub fn ah_outbound_begin(st: Slice[u64],width,mode: u32,id: u64,edit cursor: Slice[u64]) -> bool:
+	if st.len<2 or cursor.len<7 or width==0 or width>0x33333333 or mode>3: return false
+	cursor[0]=0
+	cursor[1]=st[0]
+	cursor[2]=st[1]
+	cursor[3]=as_u64(width)
+	cursor[4]=as_u64(mode)
+	cursor[5]=id
+	cursor[6]=0
+	return true
+
+// 0 invalid, 1 done, 2 skipped, 3 hit with [id,first,payload,end].
+// Keep ranges stable while any cursor borrows the byte pages.
+@export_abi
+pub fn ah_outbound_scan(edit cursor: Slice[u64],page: u64,edit rows: Slice[u64],edit hit: Slice[u64]) -> u32:
+	if cursor.len<7 or cursor[0]>cursor[1] or cursor[3]==0 or cursor[3]>0x33333333 or cursor[4]>3: return 0
+	if cursor[0]==cursor[1]: return 1
+	if cursor[0]/cursor[3]!=page or cursor[6]>cursor[0]: return 0
+	let at=as_u32(cursor[0]%cursor[3])*5
+	if rows.len<at+5: return 0
+	let mode=cursor[4]
+	if rows[at+4]==0 or ((mode==1 or mode==2) and rows[at]!=cursor[5]):
+		cursor[0]+=1
+		return 2
+	if hit.len<4 or rows[at+1]>rows[at+2] or rows[at+2]>rows[at+3] or rows[at+3]>cursor[2]: return 0
+	hit[0]=rows[at]
+	hit[1]=rows[at+1]
+	hit[2]=rows[at+2]
+	hit[3]=rows[at+3]
+	if mode>=2: rows[at+4]=0
+	cursor[6]+=1
+	cursor[0]+=1
+	return 3

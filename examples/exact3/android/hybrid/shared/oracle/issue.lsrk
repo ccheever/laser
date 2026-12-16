@@ -1,0 +1,104 @@
+@export_abi
+pub fn test_ah_segment_issue() -> bool:
+	var st: FixedArray[u64,5]=fixed_new()
+	var plan: FixedArray[u64,5]=fixed_new()
+	var progress: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u64,16]=fixed_new()
+	var reply: FixedArray[u64,3]=fixed_new()
+	st[0]=0x100000005
+	st[1]=0x100000001
+	st[2]=0xfffffffe
+	if ah_call_segment_reserve(st:st.as_slice(),width:2,package:2,name:3,args:0x100000000,edit plan:plan.as_mut_slice())!=1: return false
+	if plan[0]!=0x80000000 or plan[1]!=16 or plan[2]!=0x100000006 or plan[3]!=0xfffffffe or plan[4]!=0x20000001b: return false
+	progress[1]=plan[4]
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:2,plan:plan.as_slice(),progress:progress.as_slice(),page:plan[0],edit rows:rows.as_mut_slice(),cap:42,live:true,script:7,request:8): return false
+	progress[0]=plan[4]
+	if not ah_call_segment_publish(edit st:st.as_mut_slice(),width:2,plan:plan.as_slice(),progress:progress.as_slice(),page:plan[0],edit rows:rows.as_mut_slice(),cap:42,live:true,script:7,request:8): return false
+	if st[0]!=plan[2] or st[1]!=0x100000002 or st[2]!=plan[4]: return false
+	if rows[8]!=st[0] or rows[9]!=42 or rows[10]!=1 or rows[11]!=0 or rows[12]!=plan[3] or rows[13]!=0x10000001d: return false
+	if ah_call_segment_take(edit rows:rows.as_mut_slice(),slot:0,id:st[0],edit released:reply.as_mut_slice()): return false
+	if not ah_call_segment_take(edit rows:rows.as_mut_slice(),slot:1,id:st[0],edit released:reply.as_mut_slice()): return false
+	if reply[0]!=42 or reply[1]!=7 or reply[2]!=8 or rows[8]!=0 or rows[14]!=0 or rows[15]!=0: return false
+	return not ah_call_segment_take(edit rows:rows.as_mut_slice(),slot:1,id:st[0],edit released:reply.as_mut_slice())
+
+@export_abi
+pub fn test_ah_segment_limits() -> bool:
+	var st: FixedArray[u64,5]=fixed_new()
+	var plan: FixedArray[u64,5]=fixed_new()
+	var short: FixedArray[u64,4]=fixed_new()
+	if ah_call_segment_reserve(st:short.as_slice(),width:1,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:0,args:0,edit plan:short.as_mut_slice())!=0: return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:0,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:0x20000000,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	st[0]=0x7fffffffffffffff
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=2: return false
+	st[0]-=1
+	st[1]=st[0]+1
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	st[1]-=1
+	st[2]=0xffffffffffffffe8
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	st[2]-=1
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:1,name:0,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:1,args:0,edit plan:plan.as_mut_slice())!=0: return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:0,args:1,edit plan:plan.as_mut_slice())!=0: return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:0x1fffffff,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=1: return false
+	return plan[4]==0xffffffffffffffff and plan[2]==0x7fffffffffffffff
+
+@export_abi
+pub fn test_ah_segment_prefix() -> bool:
+	facets fuel
+	var b: FixedArray[u8,24]=fixed_new()
+	if not ah_call_segment_prefix(ticket:0x3837363534333231,activation:0x4847464544434241,mutation:true,package:0x164636261,name:0x268676665,edit dst:b.as_mut_slice()): return false
+	if not b.as_slice().eq_at(0,b"12345678ABCDEFGHabcdefgh"): return false
+	if not ah_call_segment_prefix(ticket:1,activation:88,mutation:false,package:2,name:3,edit dst:b.as_mut_slice()): return false
+	if b[0]!=1 or b[16]!=2 or b[20]!=3: return false
+	for i in 1..<16:
+		if b[i]!=0: return false
+	return true
+
+@export_abi
+pub fn test_ah_segment_retry() -> bool:
+	facets fuel
+	var st: FixedArray[u64,5]=fixed_new()
+	var plan: FixedArray[u64,5]=fixed_new()
+	var progress: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u64,8]=fixed_new()
+	var reply: FixedArray[u64,3]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u8,24]=fixed_new()
+	if ah_call_segment_prefix(ticket:0,activation:0,mutation:false,package:0,name:0,edit dst:b.as_mut_slice()): return false
+	if not ah_call_segment_prefix(ticket:0x7fffffffffffffff,activation:0,mutation:false,package:0,name:0,edit dst:b.as_mut_slice()): return false
+	if ah_call_segment_reserve(st:st.as_slice(),width:1,package:0,name:0,args:0,edit plan:plan.as_mut_slice())!=1: return false
+	progress[0]=24
+	progress[1]=24
+	if ah_call_segment_publish(edit st:short.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:short.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:short.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:0,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:0x20000000,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:1,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:short.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	st[1]=1
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	st[1]=0
+	plan[2]=2
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	plan[2]=1
+	plan[1]=9
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	plan[1]=8
+	progress[1]=25
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	progress[1]=24
+	plan[4]=23
+	progress[0]=23
+	progress[1]=23
+	if ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	plan[4]=24
+	progress[0]=24
+	progress[1]=24
+	if not ah_call_segment_publish(edit st:st.as_mut_slice(),width:1,plan:plan.as_slice(),progress:progress.as_slice(),page:0,edit rows:rows.as_mut_slice(),cap:11,live:false,script:0,request:0): return false
+	if ah_call_segment_take(edit rows:rows.as_mut_slice(),slot:0,id:1,edit released:short.as_mut_slice()): return false
+	if ah_call_segment_take(edit rows:rows.as_mut_slice(),slot:1,id:1,edit released:reply.as_mut_slice()): return false
+	return rows[0]==1 and rows[1]==11 and rows[2]==0 and st[2]==24

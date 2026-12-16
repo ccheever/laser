@@ -1,0 +1,46 @@
+// Logical byte ranges are half open. A mutable pair holds next and end.
+// Return zero on malformed arguments, one at end, two for a page request.
+@export_abi
+pub fn ah_chunk_plan(span: Slice[u64],width: u32,edit request: Slice[u64]) -> u32:
+	if span.len<2 or request.len<3 or width==0 or span[0]>span[1]: return 0
+	if span[0]==span[1]: return 1
+	let w=as_u64(width)
+	let offset=span[0]%w
+	var take=w-offset
+	if span[1]-span[0]<take: take=span[1]-span[0]
+	request[0]=span[0]/w
+	request[1]=offset
+	request[2]=offset+take
+	return 2
+
+// One transfer advances by the shortest of remaining, bank and buffer.
+// The signed return leaves the entire u32 range available for counts.
+fn ah_chunk_transfer(edit span: Slice[u64],width: u32,page: u64,capacity,limit: u32) -> i64:
+	var request: FixedArray[u64,3]=fixed_new()
+	let code=ah_chunk_plan(span:,width:,edit request:request.as_mut_slice())
+	if code==1: return 0
+	if code!=2 or request[0]!=page or request[1]>=as_u64(capacity) or limit==0: return -1
+	var end=as_u32(request[2])
+	if end>capacity: end=capacity
+	var count=end-as_u32(request[1])
+	if count>limit: count=limit
+	span[0]+=as_u64(count)
+	return as_i64(count)
+
+@export_abi
+pub fn ah_chunk_append(edit span: Slice[u64],width: u32,page: u64,edit bank: Slice[u8],src: Slice[u8]) -> i64:
+	facets fuel
+	let n=ah_chunk_transfer(edit span:,width:,page:,capacity:bank.len,limit:src.len)
+	if n<=0: return n
+	let offset=as_u32((span[0]-as_u64(n))%as_u64(width))
+	for i in 0..<as_u32(n): bank[offset+i]=src[i]
+	return n
+
+@export_abi
+pub fn ah_chunk_read(edit span: Slice[u64],width: u32,page: u64,bank: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=ah_chunk_transfer(edit span:,width:,page:,capacity:bank.len,limit:dst.len)
+	if n<=0: return n
+	let offset=as_u32((span[0]-as_u64(n))%as_u64(width))
+	for i in 0..<as_u32(n): dst[i]=bank[offset+i]
+	return n

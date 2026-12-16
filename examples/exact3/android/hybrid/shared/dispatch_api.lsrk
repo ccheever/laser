@@ -1,0 +1,81 @@
+// Cursor [slots per page, high water, bytes, phase, ordinal, last ticket].
+// Phases are snapshot, revocations, frames, done. Admissions are read
+// once. Each frozen row holds [id, decision, byte start, byte end].
+@export_abi
+pub fn ah_dispatch_begin(st: Slice[u64],width: u32,edit cursor: Slice[u64]) -> bool:
+	if st.len<5 or cursor.len<6 or width==0 or width>0x1fffffff: return false
+	if st[0]>0x7fffffffffffffff or st[1]>st[0]: return false
+	cursor[0]=as_u64(width)
+	cursor[1]=st[1]
+	cursor[2]=st[2]
+	cursor[3]=0
+	if st[1]==0: cursor[3]=3
+	cursor[4]=0
+	cursor[5]=0
+	return true
+
+fn ah_dispatch_ready(cursor: Slice[u64],page: u64) -> bool:
+	if cursor.len<6 or cursor[0]==0 or cursor[0]>0x1fffffff or cursor[4]>=cursor[1]: return false
+	return cursor[4]/cursor[0]==page
+
+fn ah_dispatch_advance(edit cursor: Slice[u64]) -> unit:
+	requires cursor.len>=6
+	cursor[4]+=1
+	if cursor[4]==cursor[1]:
+		cursor[4]=0
+		cursor[3]+=1
+
+@export_abi
+pub fn ah_dispatch_freeze(edit cursor: Slice[u64],page: u64,rows: Slice[u64],admitted: bool,edit frozen: Slice[u64]) -> bool:
+	if not ah_dispatch_ready(cursor:,page:) or cursor[3]!=0: return false
+	let slot=as_u32(cursor[4]%cursor[0])
+	if slot>=rows.len/8 or slot>=frozen.len/4: return false
+	let id=rows[8*slot]
+	let start=rows[8*slot+4]
+	let size=rows[8*slot+5]
+	if id!=0:
+		if id<=cursor[5] or id>0x7fffffffffffffff: return false
+		if start>cursor[2] or size>cursor[2]-start: return false
+		cursor[5]=id
+	let at=4*slot
+	frozen[at]=id
+	frozen[at+1]=0
+	frozen[at+2]=0
+	frozen[at+3]=0
+	if admitted and id!=0:
+		frozen[at+1]=1
+		frozen[at+2]=start
+		frozen[at+3]=start+size
+	ah_dispatch_advance(edit cursor:)
+	return true
+
+// 0 invalid or prior span still outstanding, 1 done, 2 skip,
+// 4 emit length and stream the span, 12 emit a whole revocation.
+@export_abi
+pub fn ah_dispatch_next(edit cursor: Slice[u64],page: u64,frozen: Slice[u64],edit prefix: Slice[u8],edit span: Slice[u64]) -> u32:
+	facets fuel
+	if cursor.len<6 or span.len<2 or span[0]!=span[1]: return 0
+	if cursor[3]==3: return 1
+	if not ah_dispatch_ready(cursor:,page:) or cursor[3]<1 or cursor[3]>2: return 0
+	let slot=as_u32(cursor[4]%cursor[0])
+	if slot>=frozen.len/4: return 0
+	let at=4*slot
+	let id=frozen[at]
+	let start=frozen[at+2]
+	let end=frozen[at+3]
+	var code: u32=2
+	if id!=0 and cursor[3]==1 and frozen[at+1]==0:
+		if prefix.len<12: return 0
+		prefix[0]=8
+		for i in 1..<4: prefix[i]=0
+		let ticket: u64=0-%id
+		for i in 0..<8: prefix[4+i]=as_u8(ticket>>(i*8))
+		code=12
+	if id!=0 and cursor[3]==2 and frozen[at+1]!=0 and start!=end:
+		if prefix.len<4 or end<start or end>cursor[2]: return 0
+		for i in 0..<4: prefix[i]=as_u8((end-start)>>(i*8))
+		span[0]=start
+		span[1]=end
+		code=4
+	ah_dispatch_advance(edit cursor:)
+	return code

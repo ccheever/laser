@@ -1171,3 +1171,20 @@ actual build setting. A checked overflow must leave all state
 unchanged. An unchecked increment of the maximum value issues the
 maximum ID, followed by a valid zero. The local serial still stops
 at the maximum positive signed 64-bit value in either build.
+
+### Segmented operations available
+
+Both requested extensions are ready. See the [layouts and return
+codes](EXPORTS.md#segmented-effects-queues). For pending local calls
+add `../shared/chunks_api.lsrk`, `../shared/issue_api.lsrk` and
+`../shared/dispatch_api.lsrk` to join.txt. These cover the growth
+and output cases where `ah_call_reserve` or `ah_call_output` cannot
+represent both sizes. Pass each release to the existing continuation
+operation once. The admission snapshot survives a later release.
+
+For started requests add the same chunks API once, then
+`../shared/outbound_api.lsrk` and `../shared/rollover_api.lsrk`.
+Keep the existing `../shared/active.lsrk` sibling. These replace
+the bounded packet bank and zero-as-exhaustion ID result for the
+wide path. Do not retry an already successful exchange allocation
+when publishing its packet. The group still owns the effects adapter.
