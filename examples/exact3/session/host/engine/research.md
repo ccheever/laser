@@ -252,3 +252,11 @@ header span. The replay refused all six edits without a timeout.
 See oracle/review827.tsv. Journal and storage retain seed 701 on
 that compiler. The four remaining files retain seed 593 on
 91ed8193ec878057442a32463ff2c33e4a7b57be.
+
+On Clang 18 the first Wasm link requested memmove for a single
+72-byte SeCompletion copy inside se_payload. This is the row copy
+problem described in workaround 59. K now reads the named fields into
+a fresh value before publication. This preserves the ABI and lets
+the ordinary freestanding flags link without extra libraries. The
+repeat of seed 827 on this source refused all six edits. The direct
+Node replay of the rebuilt module passed 193 tests.
