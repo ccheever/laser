@@ -47,15 +47,13 @@ def extra():
     public=[m for m in browser_entries if m not in ('line','capture_html','exchange')]
     assert sorted(names)==sorted(forwards+public),(names,forwards,public)
     refused=[]
-    discarded=[]
     for name in names:
         log=run(exe,name,env=env,failure=True)
         assert ('no K result for '+name).encode() in log,(name,log[-600:])
         refused.append(name)
-        log=run(exe,'discard-'+name,env=env,failure=True)
-        assert ('stock fallback for '+name).encode() in log,(name,log[-600:])
-        discarded.append(name)
-    ans['bypass']=dict(entries=len(names),refused=len(refused),names=refused,discard_refused=len(discarded))
+    from variants import discard_builds
+    discarded=discard_builds(names,env)
+    ans['bypass']=dict(entries=len(names),refused=len(refused),names=refused,discard_refused=len(discarded),discard_builds=discarded)
     return ans
 
 faults={

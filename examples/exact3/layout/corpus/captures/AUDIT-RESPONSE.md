@@ -31,7 +31,7 @@ is in mutation-survivors.tsv.
 
 The previous startup error was `TypeError: zip() takes no keyword arguments`.
 The witness count is now checked explicitly before pairing lists with
-plain zip. All 38 group and shared oracle Python sources parsed with the
+plain zip. All 39 group and shared oracle Python sources parsed with the
 Python 3.9 grammar under Python 3.12.3. The executing host is Linux.
 Darwin and the 3.9.6 interpreter were unavailable for a runtime check.
 
@@ -96,8 +96,10 @@ a non-UTF-8 name inside its scratch directory.
 
 The diagnostic binary arms a counter after the expected result has been
 computed. It also watches for entry into the corresponding Rust original.
-For each entry one branch skips K, another calls K and returns the
-original result. This runs both substitutions in the diagnostic binary.
+The skip probes select one entry at runtime. For each entry a separate
+rustc build selects a discard branch at compile time. It calls K, returns
+the original result and must fail the armed stock entry check. Each
+build uses the Cargo artifact paths from locked offline JSON output.
 A separate source check pins the installed forwarding code. The locked
 Cargo suites use the original tests without these instrumentation hooks.
 

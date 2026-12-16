@@ -32,8 +32,6 @@ fn verify_return(name: &str) {
 }
 
 fn entries(which: &str) {
-    let discard = which.starts_with("discard-");
-    let which = which.strip_prefix("discard-").unwrap_or(which);
     use std::{fs, path::PathBuf};
     let root = PathBuf::from(std::env::var("LC_CHILD").unwrap());
     let mut reached = Vec::new();
@@ -43,7 +41,7 @@ fn entries(which: &str) {
                 let expected = $original;
                 arm($entry);
                 let actual = if which == $entry {
-                    if discard {
+                    if cfg!(lc_discard = $entry) {
                         let _ = $port;
                     }
                     $original
@@ -191,7 +189,7 @@ fn entries(which: &str) {
         let another = browser::Browser::start().unwrap();
         arm("drop");
         if which == "drop" {
-            if discard {
+            if cfg!(lc_discard = "drop") {
                 drop(port);
             }
             drop(another)

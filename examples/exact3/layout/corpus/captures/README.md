@@ -129,7 +129,8 @@ of these hashes so they can be used to measure a fault directly.
 The native probe compares all 27 entries with the original. It then
 tries skipping K and separately calls K and returns the stock result.
 A call counter and an armed stock entry hook detect the two substitutions
-at runtime. Each probe selects one branch in the diagnostic binary.
+at runtime. Each discard probe recompiles the diagnostic with one
+entry selected by rustc cfg. The skip probes share a binary.
 A separate source check pins the installed Rust code and rejects edits
 that skip or discard each forwarded call. Review forwarding.json on
 adapter edits.
@@ -139,7 +140,7 @@ adapter edits.
 The 14 implementation files contain 1,673 K lines. The group has
 1,163 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 2,923 lines under oracle are test drivers,
+and its import. The remaining 2,962 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.
