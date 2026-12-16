@@ -464,3 +464,8 @@ pub fn test_oa_messages() -> bool:
   if not d.as_slice().eq_at(0, b"PKCE verifier must be 43..=128 RFC 7636 unreserved ASCII chars"): return false
   if oa_message(code: 0, value: b"x", edit dst: d.as_mut_slice())!=-2: return false
   return oa_message(code: 99, value: b"", edit dst: d.as_mut_slice())==-2
+
+pub fn test_oa_empty_scheme() -> bool:
+  var dst: FixedArray[u8, 64]=fixed_new()
+  let n=oa_message(code: 0, value: b"://s", edit dst: dst.as_mut_slice())
+  return n==24 and dst.as_slice().eq_at(0,b"scheme  refused for ://s")

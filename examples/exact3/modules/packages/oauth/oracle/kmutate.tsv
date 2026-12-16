@@ -196,6 +196,46 @@ lib.lsrk	111	1	code!=6 or expiry.len==0	false	refused	if code!=6 or expiry.len==
 lib.lsrk	113	1	at>=s.len	false	SURVIVED	if at>=s.len: return -2
 lib.lsrk	116	1	base_integer(s: number, is_signed: true, edit dst: expiry)!=0	true	refused	if base_integer(s: number, is_signed: true, edit dst: expiry)!=0: return -2
 lib.lsrk	116	1	true	false	refused	if base_integer(s: number, is_signed: true, edit dst: expiry)!=0: return -2
+messages.lsrk	5	1	code==0	false	refused	if code==0:
+messages.lsrk	5	1	code==0	true	refused	if code==0:
+messages.lsrk	5	1	==	!=	refused	if code==0:
+messages.lsrk	6	3	0	1	refused	let colon=base_find(s: value, needle: b"://", start: 0)
+messages.lsrk	7	1	colon<0	false	refused	if colon<0: return -2
+messages.lsrk	7	1	<	<=	refused	if colon<0: return -2
+messages.lsrk	7	1	colon<0	true	refused	if colon<0: return -2
+messages.lsrk	7	2	-	+	refused	if colon<0: return -2
+messages.lsrk	7	3	2	1	refused	if colon<0: return -2
+messages.lsrk	7	3	0	1	refused	if colon<0: return -2
+messages.lsrk	8	3	0	1	refused	var p=oa_append(edit dst:, p: 0, value: b"scheme ")
+messages.lsrk	10	1	or	and	refused	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	10	1	>	>=	SURVIVED	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	10	1	p>dst.len or n>dst.len-p	true	refused	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	10	1	p>dst.len or n>dst.len-p	false	refused	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	10	1	>	>=	SURVIVED	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	10	2	-	+	refused	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	10	2	-	+	refused	if p>dst.len or n>dst.len-p: return -1
+messages.lsrk	11	1	<	<=	refused	for i in 0..<n: dst[p+i]=oa_lower(value[i])
+messages.lsrk	11	2	+	-	refused	for i in 0..<n: dst[p+i]=oa_lower(value[i])
+messages.lsrk	12	2	+	-	refused	p=oa_append(edit dst:, p: p+n, value: b" refused for ")
+messages.lsrk	14	1	code==1	false	refused	if code==1:
+messages.lsrk	14	1	==	!=	refused	if code==1:
+messages.lsrk	14	1	code==1	true	refused	if code==1:
+messages.lsrk	14	3	1	0	refused	if code==1:
+messages.lsrk	15	3	0	1	refused	var p=oa_append(edit dst:, p: 0, value: b"extra_params may not override reserved OAuth parameter `")
+messages.lsrk	19	1	code==2	false	refused	if code==2:
+messages.lsrk	19	1	==	!=	refused	if code==2:
+messages.lsrk	19	1	code==2	true	refused	if code==2:
+messages.lsrk	19	3	2	3	refused	if code==2:
+messages.lsrk	23	1	code==3	true	refused	if code==3:
+messages.lsrk	23	1	code==3	false	refused	if code==3:
+messages.lsrk	23	1	==	!=	refused	if code==3:
+messages.lsrk	23	3	3	4	refused	if code==3:
+messages.lsrk	27	1	code==4	false	refused	if code==4:
+messages.lsrk	27	1	code==4	true	refused	if code==4:
+messages.lsrk	27	1	==	!=	refused	if code==4:
+messages.lsrk	27	3	4	5	refused	if code==4:
+messages.lsrk	29	2	-	+	refused	return -2
+messages.lsrk	29	3	2	3	refused	return -2
 native.lsrk	11	1	op==2	false	refused	if op==2:
 native.lsrk	25	1	true	false	refused	return true
 native.lsrk	36	1	and	or	refused	return state.len>=13 and tokens and has_observed and current>observed and state[10]==1 and state[11]==current
