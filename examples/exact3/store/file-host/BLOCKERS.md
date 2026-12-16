@@ -15,11 +15,11 @@ K replacements applied. The 17 partial rows span these 12 groups.
 | Handles | Eviction still removes live files from the volume's cells and updates usage. Retirement now uses K throughout. | `rg -A22 'fn room\(' "$host/src/native/handles.rs"` |
 | Log | Append and close operate on the same web Group and underlying buffers across a failed barrier. | `rg -e 'stream.append' -e 'stream.close' "$host/src/native/log.rs"` |
 | Segments | Installation needs the same frozen image and live map through root sync, retry and replacement. | `rg -e 'self.with_log' -e 'write_root' "$host/src/native/segments.rs"` |
-| Recovery | The volume publishes the durable head, hydrated layout and certification after replay. | `rg -e 'sync_and_witness' -e 'publish_certification' "$host/src/native"/{heads,open}.rs` |
+| Recovery | K orders head publication and retry. Rust retains the hydrated layout, encodes slot fields and publishes certification after replay. | `rg -e 'layout_slot_bytes' -e 'publish_certification' "$host/src/native"/{heads,open}.rs` |
 | Fill | Real hole seeking needs Linux or Android. The witness still borrows a live stream and its lease. | `rg -e 'AHEAD' -e 'fn witness' -e 'seek' "$host/src/native"/{fill,witness}.rs` |
 | Volume | Cleanup, reservation and settlement still share mutable stream, segment and root maps. | `rg -e 'self.files' -e 'self.segs' -e 'self.root' "$host/src/native/volume.rs"` |
 | Native | Admission calls a reader over a live handle while preserving lease ordering and callback reentry. | `rg -e 'OpenReader' -e 'namespace_if_present' "$host/src/native/mod.rs"` |
-| Store | The numbered store includes web-host debt. Its K provider is absent. Visit and admission callbacks still need live value and refusal loans. | `rg -e 'browser_debt' -e 'visit:' -e 'self.store.commit' "$host/src/lib.rs"` and `test -d ../web-host` |
+| Store | The numbered store includes web-host debt. Its K provider supplies only the rate. Visit and admission callbacks still need live value and refusal loans. | `rg -e 'browser_debt' -e 'visit:' -e 'self.store.commit' "$host/src/lib.rs"` and `rg -n "pub fn wh_" vendor/web-host` |
 | Probes | The external guest process, ordered ledger and device power cuts require the guest protocol and an actual test device. Profiling, VFS and comparison workloads use platform features. | `rg -e 'fn inspect' -e 'fn matching' -e 'fn parse' "$host/powercut"/{guest,ledger}.rs` and `rg -e 'required-features' -e 'harness = false' "$host/Cargo.toml"` |
 
 ## Missing whole-file replays
