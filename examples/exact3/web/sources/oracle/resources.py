@@ -28,6 +28,14 @@ def joined(code):
 def bridge():
     # Reuse the peer's lazy query driver without changing resource.rs.
     live=Path('../resources/oracle/adapter/live.rs').read_text()
+    # The peer installs its own K slot closure as crate::resource_closure.
+    # That closure belongs to the resource and active owners, so this
+    # bridge keeps the pinned sibling functions the probe answered before.
+    for peer,stock in [('crate::resource_closure::writable','crate::active::writable'),
+                       ('crate::resource_closure::changing','active::changing_regions'),
+                       ('crate::resource_closure::reached','active::reached')]:
+        live=live.replace(peer,stock)
+    assert 'resource_closure' not in live
     return '''
 use crate::{active,projection::props,resource::sources};
 use super::extended_events;
